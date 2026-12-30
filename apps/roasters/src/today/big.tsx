@@ -127,11 +127,12 @@ function Rings({ n }: { readonly n: number }) {
 const SHOWN_ON_PHONE = 5;
 
 export function BigCard({ field, sign, end, title, amount, sub, coffees = [], buttons }: Big) {
+  const { width } = useLook();
   return (
     <On field={field}>
       <Box bg={field.field} round={CARD_ROUND} px={18} pt={16} pb={16} gap={4}>
         <Sign sign={sign} end={end} k="small" />
-        {amount ? <Amount n={amount.n} unit={amount.unit} size={78} /> : null}
+        {amount ? <Amount n={amount.n} unit={amount.unit} size={78} room={width - 68} /> : null}
         {title ? (
           <T k={title.length < 14 ? "first" : "hero"} style={{ marginTop: 6 }}>
             {title}
@@ -176,7 +177,7 @@ export function BigHalf({
   const room = useRoom();
   const shape = useShape();
   const scale = useScale();
-  const { height } = useLook();
+  const { width, height } = useLook();
   const isWide = shape === "wide";
   const size = (title ? (title.length < 12 ? 104 : title.length < 28 ? 84 : 66) : 0) * scale;
   return (
@@ -207,7 +208,13 @@ export function BigHalf({
         >
           <Sign sign={sign} end={end} k="body" />
           {amount ? (
-            <Amount n={amount.n} unit={amount.unit} size={(isWide ? 176 : 132) * scale} unitSize={26} />
+            <Amount
+              n={amount.n}
+              unit={amount.unit}
+              size={(isWide ? 176 : 132) * scale}
+              unitSize={26}
+              room={(isWide ? width / 2 : width) - room.left - 84 * scale}
+            />
           ) : null}
           {title ? (
             <T

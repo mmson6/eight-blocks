@@ -19,6 +19,7 @@ export type PageOfShop =
   | "alerts"
   | "help"
   | "printers"
+  | "review"
   | "sign-out"
   | "me"
   | "qr";

@@ -4,7 +4,7 @@ import * as w from "@eightblocks/words";
 import type { Href } from "expo-router";
 import type { Shade } from "../kit/parts";
 import { paths } from "../paths";
-import { greenIn } from "../roast/plan";
+import { greenIn, toWeigh } from "../roast/plan";
 import { isHanded, type LineHere } from "../taps/after";
 
 // What the first page says (roasters 2.1 to 2.14). One thing is to be done now, and it is as large as the screen. Everything else is one line below
@@ -101,9 +101,8 @@ export function byCoffee(lines: readonly WorkLine[]): readonly CoffeeCount[] {
     .map(({ name, color, bags }) => ({ name, color, says: w.count(bags, "bag") }));
 }
 
-const POUND = 453.592_37;
-/** "32.2": green coffee is weighed in tenths. */
-export const tenths = (grams: number): string => (grams / POUND).toFixed(1);
+/** "32.2": green coffee is weighed in tenths. "1,087": nobody looks for a tenth in so much. */
+export const tenths = (grams: number): string => toWeigh(grams, "lb");
 /** "about 2½ hours" */
 export const roughly = (minutes: number): string => {
   const halves = Math.max(1, Math.round(minutes / 30));

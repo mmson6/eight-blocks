@@ -12,7 +12,7 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
-import { Share } from "react-native";
+import { Share, View } from "react-native";
 import { Pane } from "../kit/pane";
 import { Dot, Hint, Num, PartsBar, Tile } from "../kit/parts";
 import { useScale, useShape } from "../kit/shape";
@@ -133,7 +133,13 @@ export function Turn({
   );
 }
 
-function Review({ page: p, steps }: { readonly page: WeekPageAnswer; readonly steps: React.ReactNode }) {
+export function Review({
+  page: p,
+  steps,
+}: {
+  readonly page: WeekPageAnswer;
+  readonly steps: React.ReactNode;
+}) {
   const isPhone = useShape() === "phone";
   const { leads } = useShop();
   const scale = useScale();
@@ -236,8 +242,8 @@ function Went({ page: p }: { readonly page: WeekPageAnswer }) {
   );
 }
 
-/** What to do about it. Each opens as one page of its own. */
-function Steps({ page: p, week }: { readonly page: WeekPageAnswer; readonly week: string }) {
+/** What to do about it. Each opens as one page of its own. `week`: null for somebody who may read it and open nothing. */
+export function Steps({ page: p, week }: { readonly page: WeekPageAnswer; readonly week: string | null }) {
   const { c } = useLook();
   const { work } = useShop();
   const isPhone = useShape() === "phone";
@@ -255,7 +261,7 @@ function Steps({ page: p, week }: { readonly page: WeekPageAnswer; readonly week
       n: String(i + 1),
       title: says.title,
       sub: subOf(s, says.text),
-      to: paths.thing(i, week || undefined),
+      to: week === null ? undefined : paths.thing(i, week || undefined),
     };
   };
   const all = p.steps.map(line);
@@ -270,31 +276,38 @@ function Steps({ page: p, week }: { readonly page: WeekPageAnswer; readonly week
   return (
     <Box gap={10}>
       <T k="h2">{title}</T>
-      {all.map((x) => (
-        <Press
-          key={x.key}
-          to={x.to}
-          feel="card"
-          round={CARD_ROUND}
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            gap: 18,
-            backgroundColor: c.card,
-            paddingVertical: 18,
-            paddingHorizontal: 22,
-          }}
-        >
-          <Num size={50}>{x.n}</Num>
-          <Box flex gap={2}>
-            <T k="card">{x.title}</T>
-            <T k="small" tone="soft">
-              {x.sub}
-            </T>
-          </Box>
-          <Icon name="next" size={20} color={c.soft} stroke={2.2} />
-        </Press>
-      ))}
+      {all.map((x) => {
+        const look = {
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 18,
+          backgroundColor: c.card,
+          borderRadius: CARD_ROUND,
+          paddingVertical: 18,
+          paddingHorizontal: 22,
+        } as const;
+        const inside = (
+          <>
+            <Num size={50}>{x.n}</Num>
+            <Box flex gap={2}>
+              <T k="card">{x.title}</T>
+              <T k="small" tone="soft">
+                {x.sub}
+              </T>
+            </Box>
+            {x.to ? <Icon name="next" size={20} color={c.soft} stroke={2.2} /> : null}
+          </>
+        );
+        return x.to ? (
+          <Press key={x.key} to={x.to} feel="card" round={CARD_ROUND} style={look}>
+            {inside}
+          </Press>
+        ) : (
+          <View key={x.key} style={look}>
+            {inside}
+          </View>
+        );
+      })}
     </Box>
   );
 }

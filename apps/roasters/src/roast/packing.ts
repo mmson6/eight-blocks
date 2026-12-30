@@ -91,7 +91,7 @@ export function ownOf(plan: RoastPlan): readonly OwnLine[] {
               key: `${key} ${c.id}`,
               where,
               name: `${bags} × ${w.shortCoffee(c.name)}`,
-              line: `${Number((c.stepGrams / 453.592_37).toFixed(2))} lb each`,
+              line: `${w.weight(c.stepGrams)} each`,
               color: c.look.color,
               bags,
               product: c.id,

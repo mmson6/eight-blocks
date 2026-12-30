@@ -27,6 +27,7 @@ import { handOver, useTap } from "../taps/use-tap";
 import { theirPage } from "../today/stage";
 import { useShelf } from "./lists";
 import { BagBehind, BagWords, BigName, LineOnField } from "./names";
+import { isSamePerson } from "./people";
 import { bagsOf, type Theirs, theirsOf, useLeftToUndo } from "./theirs";
 
 export const useHereOf = (numbers: readonly string[]): Waiting | null =>
@@ -71,7 +72,7 @@ function toldAbout(
       key: "name",
       icon: "people",
       title: `${w.list(namesakes)} ${namesakes.length === 1 ? "has" : "have"} a bag here, too.`,
-      sub: "Ask for the last name",
+      sub: namesakes.includes(o?.called ?? line?.called ?? "") ? "Ask for the code" : "Ask for the last name",
     },
     o?.atBankSince && {
       key: "bank",
@@ -145,8 +146,10 @@ export function HandOver({
   const smaller = useSmaller();
   useSeen(here);
   const look = t.items[0]?.look;
+  const mine = all.find((l) => l.number === t.number);
   const namesakes = all
-    .filter((l) => l.number !== t.number && l.called !== t.called && w.firstName(l.called) === t.first)
+    .filter((l) => l.number !== t.number && w.firstName(l.called) === t.first)
+    .filter((l) => (mine ? !isSamePerson(l, mine) : l.called !== t.called))
     .map((l) => l.called);
   const told = toldAbout(order, line, known ? [] : namesakes);
   const needsCode = (order?.needsCode ?? false) && !known;
@@ -350,7 +353,8 @@ export function SetAside({
   const { busy, wrong, run } = useTap();
   const smaller = useSmaller();
   const toTheShelf = useToTheShelf();
-  const others = all.filter((l) => l.called === t.called && l.number !== t.number);
+  const mine = all.find((l) => l.number === t.number);
+  const others = all.filter((l) => l.number !== t.number && mine && isSamePerson(l, mine));
   const more = others.reduce((n, l) => n + l.bags, 0);
   const letter = letterOf(t.called);
   const put = async () => {

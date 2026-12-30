@@ -35,8 +35,8 @@ export function Num({
       style={{
         fontSize: size,
         lineHeight: Math.round(size * 1.02),
-        // A point between two numbers needs its own room.
-        letterSpacing: -size * (children.includes(".") ? 0.018 : 0.045),
+        // A point between two numbers needs its own room, and so does a comma.
+        letterSpacing: -size * (/[.,]/.test(children) ? 0.018 : 0.045),
         paddingRight: size * 0.04,
       }}
     >
@@ -44,20 +44,26 @@ export function Num({
     </T>
   );
 }
-/** "32.2 lb green": a number, and what it counts at its foot. */
+/** So wide is a number, for each point of its size: a digit, and a point or a comma. */
+const wideOf = (n: string): number => [...n].reduce((sum, x) => sum + (/\d/.test(x) ? 0.64 : 0.3), 0.04);
+
+/** "32.2 lb green": a number, and what it counts at its foot. `room`: so wide may both be. A long number gets smaller, and is never cut. */
 export function Amount({
   n,
   unit,
-  size,
+  size: most,
   color,
   unitSize = 20,
+  room,
 }: {
   readonly n: string;
   readonly unit: string;
   readonly size: number;
   readonly color?: string | undefined;
   readonly unitSize?: number;
+  readonly room?: number;
 }) {
+  const size = room ? Math.min(most, (room - 8 - unit.length * unitSize * 0.56) / wideOf(n)) : most;
   return (
     <Box row at="end" gap={8}>
       <Num size={size} color={color}>

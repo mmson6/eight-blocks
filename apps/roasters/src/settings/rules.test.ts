@@ -47,7 +47,7 @@ it("reads the code of a new tablet, and no other one", () => {
 it("finds the page of the app behind an address of the website", () => {
   const at = (path: string) => String(toOurs(path, "blue-door"));
   expect(at("/roaster/blue-door/roasts/2027-04-22")).toBe("/roast?on=2027-04-22");
-  expect(at("/roaster/blue-door/review/week?week=2027-04-12")).toBe("/week?of=2027-04-12");
+  expect(at("/roaster/blue-door/review?week=2027-04-12")).toBe("/week?of=2027-04-12");
   expect(at("/roaster/blue-door")).toBe("/");
   // What only the website has opens inside of the app.
   expect(at("/roaster/blue-door/tax")).toBe("/web?to=%2Ftax");

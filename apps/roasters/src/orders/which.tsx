@@ -27,6 +27,9 @@ export function WhichOnePage({ first = "" }: { readonly first?: string }) {
   const isPhone = useShape() === "phone";
   const { all, here } = useShelf();
   const people = byPerson(all.filter((l) => w.firstName(l.called).toLowerCase() === first.toLowerCase()));
+  // Two people may even have the same last name.
+  const isSame = new Set(people.map((p) => p.called.toLowerCase())).size < people.length;
+  const asks = isSame ? "Ask for the code." : "Ask for the last name.";
   /** "Here since 10:12", or when their bag came on the shelf. */
   const since = (p: Person) => {
     const [line] = p.lines;
@@ -40,14 +43,20 @@ export function WhichOnePage({ first = "" }: { readonly first?: string }) {
     return (
       <View style={{ flex: 1, flexDirection: "row" }}>
         {people.map((p, i) => (
-          <Half key={p.key} person={p} since={since(p)} asks={i === 0 ? `Which ${first}?` : null} />
+          <Half
+            key={p.key}
+            person={p}
+            since={since(p)}
+            says={i === 0 ? `Which ${first}?` : asks}
+            isFirst={i === 0}
+          />
         ))}
       </View>
     );
   return (
     <Pane
       title={`Which ${first}?`}
-      sub={`${w.sentence(w.numberWord(people.length))} people named ${first} have a bag here. Ask for the last name.`}
+      sub={`${w.sentence(w.numberWord(people.length))} people named ${first} have a bag here. ${isSame ? "Two of them have the same name, so ask for the code." : asks}`}
       home={paths.orders}
     >
       <Box gap={12}>
@@ -76,12 +85,14 @@ const LETTER = 0.58;
 function Half({
   person: p,
   since,
-  asks,
+  says,
+  isFirst,
 }: {
   readonly person: Person;
   readonly since: string;
   /** The question begins in the first half and ends in the second one. */
-  readonly asks: string | null;
+  readonly says: string;
+  readonly isFirst: boolean;
 }) {
   const { width } = useLook();
   const room = useRoom();
@@ -92,7 +103,6 @@ function Half({
   const look = items[0]?.look ?? { color: "straw" as const, bag: null };
   const field = fieldOf(look.color);
   const side = 28 * scale;
-  const isFirst = asks !== null;
   // On Android the bar with the tabs lies over the left edge of a tablet that stands.
   const left = side + (isUpright && isFirst ? room.left : 0);
   const name = p.called.trim().replace(/\s+(\S+)$/, "\n$1");
@@ -133,7 +143,7 @@ function Half({
           maxFontSizeMultiplier={1.2}
           style={{ paddingBottom: (isUpright ? 14 : 30) * scale }}
         >
-          {asks ?? "Ask for the last name."}
+          {says}
         </T>
         <T
           k="hero"

@@ -13,7 +13,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { type ScrollViewInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { PhoneSigns, ShopPill } from "../kit/bars";
+import { BelowTheScan, PhoneSigns, ShopPill } from "../kit/bars";
 import { ShownByItself } from "../kit/beside";
 import { InTab, ListColumn } from "../kit/in-tab";
 import { useRoom, useScale, useShape } from "../kit/shape";
@@ -79,7 +79,7 @@ function OnPhone() {
           </T>
         </Press>
         <Lists />
-        {shown === "ship" ? <View style={{ height: 76 }} /> : null}
+        {shown === "ship" ? <View style={{ height: 76 }} /> : <BelowTheScan />}
       </Page>
       {shown === "ship" ? <PrintAll floats /> : null}
       {/* Above the button of the camera, and below the bar. */}

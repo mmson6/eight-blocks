@@ -107,6 +107,7 @@ describe("which batch is next", () => {
 
 describe("weights", () => {
   it("each scale in its own way", () => {
+    expect([toWeigh(1087.2 * LB, "lb"), toWeigh(999.9 * LB, "lb")]).toEqual(["1,087", "999.9"]);
     expect([toWeigh(4.9 * LB, "lb"), toWeigh(4.9 * LB, "kg"), toWeigh(4.9 * LB, "g")]).toEqual([
       "4.9",
       "2.22",

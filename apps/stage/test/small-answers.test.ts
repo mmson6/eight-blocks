@@ -71,6 +71,20 @@ describe.skipIf(!adminUrl)("small answers for a shop", () => {
     expect((await jamie.call(listBoxes, { params })).boxes[0]?.hint).toBe("not_scanned");
   });
 
+  it("two people with the same name are two people on the shelf, and nobody can tell who they are", async () => {
+    const one = await buy();
+    const again = await buy({ lines: [{ coffee: RWANDA }] });
+    const other = await buy({ email: "another.dana@example.com" });
+    const jamie = await stage.team("jamie");
+    const { orders } = await jamie.call(listShopOrders, { params, query: { show: "open" } });
+    const of = (number: string) => orders.find((o) => o.number === number);
+    expect([one, again, other].map((n) => of(n)?.called)).toEqual(["Dana Kim", "Dana Kim", "Dana Kim"]);
+    expect(of(again)?.person).toBe(of(one)?.person);
+    expect(of(other)?.person).not.toBe(of(one)?.person);
+    expect(of(one)?.person).toMatch(/^[\w-]{16}$/);
+    expect(JSON.stringify(orders)).not.toContain("example.com");
+  });
+
   it("whoever has a bag in a shop that moves hears where it is now", async () => {
     const number = await buy();
     await stage.given.until({ number, status: "ready" });

@@ -16,7 +16,7 @@ import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { useNowField } from "../today/big";
 import { chooseDay, useSort, useUnit } from "./day";
-import { batchCount, type CoffeeNow, coffeeNow, greenIn, inPounds, toWeigh } from "./plan";
+import { batchCount, type CoffeeNow, coffeeNow, forAll, greenIn, inPounds, toWeigh } from "./plan";
 
 const SHOWN = 4;
 /** The next days with a roast, as tiles. */
@@ -61,7 +61,7 @@ export function Days({ plan, today }: { readonly plan: RoastPlan; readonly today
 /** "32.2 lb green, 2 of 7 batches done" */
 export function Total({ plan }: { readonly plan: RoastPlan }) {
   const now = useNowField();
-  const [unit] = useUnit();
+  const unit = forAll(useUnit()[0]);
   const { done, of } = batchCount(plan);
   const isPhone = useShape() === "phone";
   return (

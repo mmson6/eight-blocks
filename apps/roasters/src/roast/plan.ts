@@ -9,13 +9,16 @@ const POUND = 453.592_37;
 export const lbOf = (grams: number): number => grams / POUND;
 export const gramsOf = (lb: number): number => lb * POUND;
 
-/** A weight as it stands on a scale of this kind: "4.9" to weigh, "4.90" when it was weighed. */
+/** A weight as it stands on a scale of this kind: "4.9" to weigh, "4.90" when it was weighed. Nobody looks for a tenth in "1,087". */
 export type Unit = "lb" | "kg" | "g";
 export const UNITS: readonly Unit[] = ["lb", "kg", "g"];
 export function toWeigh(grams: number, unit: Unit): string {
-  if (unit === "g") return Math.round(grams).toLocaleString("en-US");
-  return unit === "kg" ? (grams / 1000).toFixed(2) : lbOf(grams).toFixed(1);
+  const n = { g: grams, kg: grams / 1000, lb: lbOf(grams) }[unit];
+  if (unit === "g" || n >= 1000) return Math.round(n).toLocaleString("en-US");
+  return n.toFixed(unit === "kg" ? 2 : 1);
 }
+/** All that a day needs. Whoever weighs in grams adds up in kilograms. */
+export const forAll = (unit: Unit): Unit => (unit === "g" ? "kg" : unit);
 export const weighed = (grams: number, unit: Unit): string =>
   unit === "g" ? String(Math.round(grams)) : (unit === "kg" ? grams / 1000 : lbOf(grams)).toFixed(2);
 /** "16.5 lb": without zeros that say nothing. */

@@ -12,7 +12,7 @@ import { DANA, Given, isSound, type SentMail } from "./test";
 
 export type Os = "ios" | "android";
 /** What our app keeps on a phone of somebody who has been here before. */
-const BEEN_HERE = {
+export const BEEN_HERE = {
   welcomed: true,
   area: { market: "chicago", slug: "logan-square", name: "Logan Square", zip: "60647" },
 };
@@ -20,6 +20,26 @@ const BEEN_HERE = {
 const TWICE_MS = 450;
 /** Pins stand where the places are, also close together. The list beside the map says the same (WCAG 2.5.8, "Essential"). */
 const MAPS: readonly ScreenId[] = ["1.5", "1.21", "3.8", "3.9"];
+
+/** What a browser needs before our app runs in it as on a phone. `kept`: what lies on the device already. */
+export async function likeAPhone(
+  page: Page,
+  given: Given,
+  o: { readonly os: Os; readonly look?: string; readonly text?: string },
+  kept: Readonly<Record<string, unknown>>,
+): Promise<void> {
+  await page.context().addInitScript(
+    ([phone, kept]) => {
+      if (location.protocol === "about:") return;
+      for (const [key, value] of Object.entries(phone)) sessionStorage.setItem(key, value);
+      for (const [key, value] of Object.entries(kept))
+        if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(value));
+    },
+    [{ look: "light", text: "1", ...o, phone: "1" }, kept] as const,
+  );
+  const { now } = await given.ask<{ now: string }>("clock");
+  await page.clock.install({ time: new Date(now) });
+}
 
 /** One phone or tablet, and somebody who holds it. `Id`: the screens of its design. */
 export class Phone<Id extends string = ScreenId> {
@@ -123,14 +143,28 @@ export class Phone<Id extends string = ScreenId> {
     // The app takes a second tap in the same moment for a slip of the finger. People are not as fast as this test.
     const soon = this.last.name === `${name}` ? this.last.at + TWICE_MS - Date.now() : 0;
     if (soon > 0) await this.page.waitForTimeout(soon);
-    await this.canTap(this.button(name, within));
-    await this.button(name, within).click();
+    await this.tap(this.button(name, within));
     this.last = { name: `${name}`, at: Date.now() };
   }
-  /** After its page has changed by itself, the app takes no tap at all for half a second (packages/phone/kit/still.ts). */
-  private async canTap(what: Locator): Promise<void> {
+  /**
+   * After its page has changed by itself, the app takes no tap at all for half a second (packages/phone/kit/still.ts). If that is the very
+   * moment of this one, it taps again, as people do.
+   */
+  private async tap(what: Locator): Promise<void> {
+    const mayTap = () =>
+      this.page.waitForFunction(() => !(window as { isStill?: () => boolean }).isStill?.());
+    const missed = () =>
+      this.page
+        .evaluate(() => (window as { missedTaps?: () => number }).missedTaps?.() ?? 0)
+        // The tap has led to another page.
+        .catch(() => 0);
     await what.waitFor();
-    await this.page.waitForFunction(() => !(window as { isStill?: () => boolean }).isStill?.());
+    await mayTap();
+    const before = await missed();
+    await what.click();
+    if ((await missed()) <= before) return;
+    await mayTap();
+    await what.click();
   }
   /** What its camera sees: a code on the phone of somebody else. */
   async scan(text: string): Promise<void> {
@@ -155,8 +189,7 @@ export class Phone<Id extends string = ScreenId> {
   async tick(name: string | RegExp): Promise<void> {
     const how = typeof name === "string" ? { name, exact: true } : { name };
     const box = this.page.getByRole("checkbox", how).filter({ visible: true }).last();
-    await this.canTap(box);
-    await box.click();
+    await this.tap(box);
   }
   async type(field: string | RegExp, words: string): Promise<void> {
     // Letter by letter, as people do: a page may ask about half of an address.
@@ -255,17 +288,7 @@ const testOf = <Id extends string>(
         context.on("console", (m) => {
           if (m.type() === "error" && !/^Failed to load resource/.test(m.text())) inTheApp.push(m.text());
         });
-        await context.addInitScript(
-          ([phone, kept]) => {
-            if (location.protocol === "about:") return;
-            for (const [key, value] of Object.entries(phone)) sessionStorage.setItem(key, value);
-            for (const [key, value] of Object.entries(kept))
-              if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(value));
-          },
-          [{ os, look, text: `${text}`, phone: "1" }, isNew ? {} : kept] as const,
-        );
-        const { now } = await given.ask<{ now: string }>("clock");
-        await page.clock.install({ time: new Date(now) });
+        await likeAPhone(page, given, { os, look, text: `${text}` }, isNew ? {} : kept);
         await use(undefined);
         const problems = (await fetch(`${stand.api}/test/problems`).then((r) => r.json())) as string[];
         expect(problems, "nothing went wrong behind the pages").toEqual([]);

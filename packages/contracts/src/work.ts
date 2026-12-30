@@ -169,6 +169,8 @@ export const WorkLine = z.object({
   gift: z.enum(["waits", "ready"]).nullable(),
   /** The whole name, as it is called out: "Dana Kim". */
   called: z.string(),
+  /** The same for all orders of one person at this shop, and for nobody else, also if two have the same name. It says nothing about them. */
+  person: z.string(),
   items: z.array(LineItem),
   /** They get it every so many weeks. */
   regular: EveryWeeks.nullable(),

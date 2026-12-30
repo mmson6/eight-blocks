@@ -9,13 +9,18 @@ export interface Person {
   readonly called: string;
   readonly lines: readonly LineHere[];
 }
+/** One person may order under two names, and then the bags stand under two letters. Two people may have one name, and each has a bag. */
+const keyOf = (l: Pick<LineHere, "person" | "called">): string =>
+  `${l.person} ${l.called.trim().toLowerCase()}`;
+export const isSamePerson = (
+  a: Pick<LineHere, "person" | "called">,
+  b: Pick<LineHere, "person" | "called">,
+): boolean => keyOf(a) === keyOf(b);
+
 /** Whoever has two orders comes once, so they stand on one card. */
 export function byPerson(lines: readonly LineHere[]): readonly Person[] {
   const all = new Map<string, LineHere[]>();
-  for (const line of lines) {
-    const key = line.called.trim().toLowerCase();
-    all.set(key, [...(all.get(key) ?? []), line]);
-  }
+  for (const line of lines) all.set(keyOf(line), [...(all.get(keyOf(line)) ?? []), line]);
   return [...all].map(([key, some]) => ({
     key,
     name: some[0]?.name ?? "",

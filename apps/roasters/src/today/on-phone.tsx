@@ -4,7 +4,7 @@ import { Page } from "@eightblocks/phone/kit/page";
 import { Card } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
-import { PhoneSigns, ShopPill } from "../kit/bars";
+import { BelowTheScan, PhoneSigns, ShopPill } from "../kit/bars";
 import { NoSignalCard } from "../shop/no-signal";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
@@ -81,6 +81,7 @@ function Day() {
           ) : null
         }
       </Loaded>
+      <BelowTheScan />
     </Page>
   );
 }

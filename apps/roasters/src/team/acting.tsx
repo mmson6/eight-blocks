@@ -74,7 +74,14 @@ export function Acting({
   const text = { all: `${first}, ${left} left`, "name and clock": `${first}, ${left}`, clock: left ?? "" };
   return (
     <Box row gap={10} h={48} round={24} bg={c.ink} style={{ paddingLeft: 16, paddingRight: 6 }}>
-      <T w={600} sums color={c.page} maxFontSizeMultiplier={1.2}>
+      <T
+        w={600}
+        sums
+        color={c.page}
+        maxFontSizeMultiplier={1.2}
+        accessibilityRole="timer"
+        accessibilityLabel={left ? text.all : first}
+      >
         {left ? text[says] : first}
       </T>
       <Press

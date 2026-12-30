@@ -115,3 +115,33 @@ test("staff and the shop’s own tablet see no numbers", async ({ phone, given, 
   );
   expect(places.length).toBeGreaterThan(0);
 });
+
+test("a barista reads the Monday review that the owner shows, and nothing behind it", async ({
+  phone,
+  given,
+  browser,
+}) => {
+  await given.ask("business");
+  await phone.clock({ to: "2027-04-19T11:00:00Z" });
+  const shop = "/roaster/blue-door";
+  const ana = <T>(what: Parameters<typeof byAnother>[4], data?: object) =>
+    byAnother<T>(phone, browser, given, TEAM.ana, what, data);
+  await ana(`PUT ${shop}/numbers/typed-week/2027-04-12`, {
+    places: { counter: 150_000, website: 90_000, wholesale: 80_000 },
+    sure: true,
+  });
+  const { people } = await ana<{ people: { id: string; name: string }[] }>(`GET ${shop}/team`);
+  const jamie = people.find((p) => p.name === "Jamie Ruiz");
+  await workAs(phone, "jamie", "/shop");
+  await expect(phone.button("The Monday review")).toHaveCount(0);
+  await ana(`PATCH ${shop}/team/${jamie?.id}`, { seesReview: true });
+  // Seven o'clock in Chicago: the review is written.
+  await phone.clock({ to: "2027-04-19T12:05:00Z" });
+  await phone.open("/shop");
+  await phone.press("The Monday review");
+  await expect(phone.text(/^You kept \$/)).toBeVisible();
+  await expect(phone.text(/^As it stood on /)).toBeVisible();
+  await phone.isSound();
+  await expect(phone.button(/^Order |^Ask |^Sales tax/)).toHaveCount(0);
+  await expect(phone.page.getByRole("tab", { name: "Numbers" })).toHaveCount(0);
+});

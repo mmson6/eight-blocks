@@ -7,7 +7,7 @@ describe("the letters at the edge of a long shelf", () => {
   });
 
   it("have a place for a name that begins with something else", () => {
-    expect([letterFor("7-Eleven"), letterFor("  Élodie"), letterFor("")]).toEqual(["#", "E", "#"]);
+    expect(["7-Eleven", "  Élodie", "김민서", ""].map(letterFor)).toEqual(["#", "E", "#", "#"]);
   });
 
   it("follow a finger, also over both ends", () => {

@@ -67,6 +67,8 @@ jobs:
       - uses: ./.github/actions/ready
       - run: pnpm --filter @eightblocks/e2e exec playwright install --with-deps chromium
       - run: pnpm --filter @eightblocks/roasters browser
+      # One test plays both apps in one world.
+      - run: pnpm --filter @eightblocks/mobile browser
       - run: pnpm --filter @eightblocks/e2e roasters --project=iphone --project=ipad
         env:
           E2E_WORKERS: 2

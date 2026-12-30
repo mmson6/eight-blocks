@@ -24,7 +24,7 @@ const PAGES: readonly (readonly [RegExp, To])[] = [
   [/^\/wholesale\/orders\/([\w-]+)$/, ([, number = ""]) => paths.business(number)],
   [/^\/payouts\/([\w-]{36})$/, ([, id = ""]) => paths.payout(id)],
   [/^\/payouts$/, () => paths.payouts],
-  [/^\/review\/week$/, (_, q) => paths.week(q.get("week") ?? undefined)],
+  [/^\/review$/, (_, q) => paths.week(q.get("week") ?? undefined)],
   [/^\/ahead\/cash$/, () => paths.ahead],
   [/^\/ahead\/green(\/order)?$/, () => paths.green],
   [/^\/costs\/receipts\/([\w-]{36})$/, ([, id = ""]) => paths.receipt(id)],

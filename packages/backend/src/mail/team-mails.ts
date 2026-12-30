@@ -926,7 +926,7 @@ const weekReady = fromNumbers(
       ? {
           key: `week:${a.week}`,
           words: w.teamNotices.week_is_ready({ things: week.steps.length }),
-          page: `/review/week?week=${a.week}`,
+          page: `/review?week=${a.week}`,
           topic: "week",
         }
       : null;

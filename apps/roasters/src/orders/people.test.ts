@@ -3,7 +3,15 @@ import type { LineHere } from "../taps/after";
 import { badgeOf, byPerson, inOrder, sharedNames } from "./people";
 
 const line = (called: string, more: Partial<LineHere> = {}): LineHere =>
-  ({ number: `EB-${called}`, called, name: called, status: "ready", holdUntil: null, ...more }) as LineHere;
+  ({
+    number: `EB-${called}`,
+    called,
+    person: called.trim().toLowerCase(),
+    name: called,
+    status: "ready",
+    holdUntil: null,
+    ...more,
+  }) as LineHere;
 
 describe("who stands on the shelf", () => {
   it("puts two orders of one person on one card", () => {
@@ -13,6 +21,19 @@ describe("who stands on the shelf", () => {
       line("Sam Ortiz"),
     ]);
     expect(people.map((p) => p.lines.length)).toEqual([2, 1]);
+  });
+  it("keeps two people with the same name apart, and two names of one person", () => {
+    const people = byPerson([
+      line("Ana Adler", { number: "1", person: "a" }),
+      line("Ana Adler", { number: "2", person: "b" }),
+      line("Theo Adler", { number: "3", person: "a" }),
+    ]);
+    expect(people.map((p) => [p.called, p.lines.length])).toEqual([
+      ["Ana Adler", 1],
+      ["Ana Adler", 1],
+      ["Theo Adler", 1],
+    ]);
+    expect([...sharedNames(people)]).toEqual(["ana"]);
   });
   it("knows which first names more than one of them has", () => {
     const names = sharedNames([{ called: "Dana Kim" }, { called: "dana Webb" }, { called: "Owen Lund" }]);

@@ -13,6 +13,8 @@ const folder = path.resolve(process.env.APP_FOLDER ?? path.join(import.meta.dirn
 const api = new URL(process.env.API_URL ?? "http://127.0.0.1:4000");
 const port = Number(process.env.PORT ?? 3200);
 const isDemo = process.env.DEMO === "yes";
+/** The API knows another address as its website: the one of the other app, if both play in one world (apps/e2e/src/beside.ts). */
+const isBeside = isDemo || process.env.BESIDE === "yes";
 /** For a simulated phone. When our server is gone there, nobody answers at all: no one stands in front of it who could say so. */
 const isForAPhone = process.env.FOR_A_PHONE === "yes";
 const FOR_THE_API = /^\/(v1|files|test)\//;
@@ -71,8 +73,8 @@ createServer((incoming, outgoing) => {
   }
   if (FOR_THE_API.test(pathname)) {
     const headers = { ...incoming.headers };
-    // The demo stands at an address that the API does not know as its website. Our app never says one.
-    if (isDemo) delete headers.origin;
+    // Our app on a phone never says where it stands.
+    if (isBeside) delete headers.origin;
     const passed = ask(
       {
         host: api.hostname,

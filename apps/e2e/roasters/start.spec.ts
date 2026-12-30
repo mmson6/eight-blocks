@@ -148,7 +148,9 @@ async function isThePhoneOfAll(phone: PhoneAtWork, browser: Browser, given: Give
     {},
   );
   await byAnother(phone, browser, given, TEAM.ana, `POST /shop/me/its-me/${hers.itsMe.id}`, { isMe: true });
-  const hersIsOpen = phone.page.getByText(/^Ana, \d+:\d\d left$/).filter({ visible: true });
+  const hersIsOpen = phone.page
+    .getByRole("timer", { name: /^Ana, \d+:\d\d left$/ })
+    .filter({ visible: true });
   await expect(hersIsOpen).toBeVisible();
   await expect(phone.button(/^It is me/)).toHaveCount(0);
   await phone.press("Back");
@@ -231,7 +233,7 @@ test("“It is me”: ten minutes of numbers, after a yes on her own phone", { t
     {},
   );
   await byAnother(phone, browser, given, TEAM.ana, `POST /shop/me/its-me/${hers.itsMe.id}`, { isMe: true });
-  await expect(phone.page.getByText(/^Ana, \d+:\d\d left$/)).toBeVisible();
+  await expect(phone.page.getByRole("timer", { name: /^Ana, \d+:\d\d left$/ })).toBeVisible();
   await phone.page.getByRole("tab", { name: /^Numbers/ }).click();
   await expect(phone.title("Numbers")).toBeVisible();
   await expect(phone.text("Sold since Monday")).toBeVisible();
@@ -251,7 +253,7 @@ test("her phone is at home: six numbers by email", { tag: ["@s126"] }, async ({ 
   await expect(phone.page.getByText(/^That code is not right/)).toBeVisible();
   await phone.page.getByLabel("Code from the email, 6 numbers").fill("");
   await typeCode(phone, code);
-  await expect(phone.page.getByText(/^Ana, \d+:\d\d left$/)).toBeVisible();
+  await expect(phone.page.getByRole("timer", { name: /^Ana, \d+:\d\d left$/ })).toBeVisible();
 
   // The bank wants a sign-in of its own. That would stay on the tablet, so the page goes to Ana, and so does a file with amounts.
   const press = (link: string) =>

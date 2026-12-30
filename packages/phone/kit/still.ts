@@ -26,5 +26,11 @@ export function useHoldsStill(key: string | null): void {
   }, [key]);
 }
 
-// A test is faster than any finger, and has to wait for it.
-if (isBrowser && typeof window !== "undefined") Object.assign(window, { isStill });
+/** So many taps came in such a moment, and did not count. */
+let missed = 0;
+export const missTap = (): void => {
+  missed++;
+};
+
+// A test is faster than any finger, and has to wait for it. If the page changes in the very moment of its tap, it taps again, as people do.
+if (isBrowser && typeof window !== "undefined") Object.assign(window, { isStill, missedTaps: () => missed });

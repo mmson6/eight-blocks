@@ -72,6 +72,7 @@ import {
   type Member,
   menuNumbers,
   nameForShop,
+  personOf,
   plainDate,
   promisesOf,
   Refused,
@@ -95,6 +96,15 @@ const typedName = (o: LineOnPage["order"]): string | null =>
   !o.gift && o.pickupName && o.counterName !== o.pickupName && o.counterName !== o.number
     ? o.pickupName
     : null;
+
+/** Two people with the same name are two people at the counter. Without our key nobody finds out from it who they are. */
+const personAt = (app: App, o: LineOnPage["order"]): string =>
+  (
+    app.secrets
+      .sign(`person at ${o.shop.id}: ${personOf(o)}`)
+      .split(".")
+      .at(-1) ?? ""
+  ).slice(0, 16);
 
 const itemsOf = (
   app: App,
@@ -137,6 +147,7 @@ const lineOf =
     stopped: l.stopped,
     gift: l.order.gift ? (l.order.waitsForAddress ? "waits" : "ready") : null,
     called: nameForShop(l.order),
+    person: personAt(app, l.order),
     items: itemsOf(app, l, null),
     regular: l.everyWeeks,
     holdUntil: l.order.holdUntil,

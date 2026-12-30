@@ -208,6 +208,12 @@ export function Bars() {
   return useShape() === "phone" ? <PhoneBar /> : <TabletBars />;
 }
 
+/** At the end of a page that has the button of the camera in its corner, so that nothing has to stay below it. */
+export function BelowTheScan() {
+  const { worksThere } = useShop();
+  return worksThere ? <View style={{ height: 60 }} /> : null;
+}
+
 function PhoneBar() {
   const { c } = useLook();
   const insets = useSafeAreaInsets();

@@ -20,6 +20,7 @@ import { ListColumn, Split } from "../kit/in-tab";
 import { Pane } from "../kit/pane";
 import { Dot, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
+import { SharedWeekPage } from "../numbers/shared-week";
 import { type PageOfShop, paths } from "../paths";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
@@ -51,6 +52,7 @@ const PAGES = {
   alerts: AlertsPage,
   help: HelpPage,
   printers: PrintersPage,
+  review: SharedWeekPage,
   "sign-out": SignThisOutPage,
   me: MePage,
 } as const satisfies Readonly<Record<Exclude<PageOfShop, "qr">, SubPage>>;
@@ -152,6 +154,12 @@ function useLines(): readonly (readonly Line[])[] {
         title: isShops ? "Questions" : "Problems",
         end: work.waiting > 0 ? `${work.waiting} waiting` : undefined,
         to: paths.problems,
+      }),
+      // Whoever leads the shop has it in the tab Numbers.
+      ...only(role === "staff" && work.seesReview && !isShops, {
+        key: "review",
+        icon: "chart",
+        title: "The Monday review",
       }),
       { key: "qr", icon: "qr", title: "QR code", to: paths.shopAt("qr") },
       ...only(!isShops && role !== "staff", {
