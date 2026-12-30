@@ -1,11 +1,11 @@
 import { getRoast, type Today, type WorkLine } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
+import { SignsAbove } from "@eightblocks/phone/kit/signs";
 import { T } from "@eightblocks/phone/kit/text";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
 import * as w from "@eightblocks/words";
-import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -48,7 +48,7 @@ function Night({ children }: { readonly children: ReactNode }) {
       accessibilityViewIsModal
       style={{ position: "absolute", top: 0, bottom: 0, left: 0, right: 0, backgroundColor: "#000000" }}
     >
-      <StatusBar style="light" />
+      <SignsAbove white />
       <Pressable
         role="button"
         accessibilityHint="Wakes the screen up"

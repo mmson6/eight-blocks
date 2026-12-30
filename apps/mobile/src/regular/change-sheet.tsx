@@ -55,7 +55,7 @@ export function RegularChangeSheet() {
   const saved = useAsk(listAddresses, {});
   if (!page.data || !choices.data || !saved.data)
     return (
-      <Sheet title="Change" tall>
+      <Sheet title="Change">
         <StillComing of={[page, choices, saved]} />
       </Sheet>
     );
@@ -147,7 +147,6 @@ function Change({
   return (
     <Sheet
       title="Change"
-      tall
       footer={
         <>
           <Wrong>{wrong ?? lookWrong}</Wrong>

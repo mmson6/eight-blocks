@@ -105,7 +105,6 @@ export function OtherHoursSheet() {
   return (
     <Sheet
       title="Other hours"
-      tall
       gap={16}
       footer={
         <>

@@ -16,5 +16,5 @@ apps/stage
 assets
 data
 docs
-test-results
+test-results*
 playwright-report

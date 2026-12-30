@@ -36,7 +36,7 @@ export function CannotRoastSheet() {
   const c = plan?.coffees.find((x) => x.id === id);
   if (!plan || !c)
     return (
-      <Sheet title="We cannot roast it" tall>
+      <Sheet title="We cannot roast it">
         <StillComing of={[of]} />
       </Sheet>
     );
@@ -66,7 +66,6 @@ export function CannotRoastSheet() {
   return (
     <Sheet
       title="We cannot roast it"
-      tall
       footer={
         <>
           <Wrong>{wrong ?? leaves.wrong}</Wrong>

@@ -86,12 +86,15 @@ export class Maestro {
     const all = await this.found(text).evaluateAll((some) =>
       [
         ...new Set(
-          some.map(
-            (e) =>
-              e.closest(
-                "a, button, input, textarea, [role=button], [role=link], [role=tab], [role=radio], [role=menuitem], [role=switch], [role=checkbox]",
-              ) ?? e,
-          ),
+          some
+            // Nobody hears it, and a phone does not name it either: the name beside a field.
+            .filter((e) => !e.closest("[aria-hidden=true]"))
+            .map(
+              (e) =>
+                e.closest(
+                  "a, button, input, textarea, [role=button], [role=link], [role=tab], [role=radio], [role=menuitem], [role=switch], [role=checkbox]",
+                ) ?? e,
+            ),
         ),
       ].map((e) => (e.getAttribute("aria-label") ?? e.textContent ?? "").slice(0, 80)),
     );

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { results } from "./src/folder";
 
 // The whole product in a real browser, on a computer, an Android phone and an iPhone. Everything of ours is real. Only
 // the companies outside are fakes, and they behave like the real ones (apps/stage).
@@ -9,7 +10,7 @@ const onlyChromium = process.env.E2E_ENGINES === "chromium";
 export default defineConfig({
   testDir: "tests",
   globalTeardown: "./src/lists.ts",
-  outputDir: "../../test-results",
+  outputDir: results,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,

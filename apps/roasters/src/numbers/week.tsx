@@ -114,7 +114,8 @@ export function Turn({
 }) {
   if (!older && !newer) return null;
   return (
-    <Box row gap={8}>
+    // At the right edge, also in a line of its own.
+    <Box row gap={8} style={{ marginLeft: "auto" }}>
       <Round
         icon="back"
         label={`The ${what} before`}

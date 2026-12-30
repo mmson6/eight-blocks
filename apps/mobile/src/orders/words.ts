@@ -539,14 +539,15 @@ export function choiceStar(o: Order): Star {
   switch (c.kind) {
     case "moved": {
       const day = c.roastOn ?? o.roastOn ?? today;
+      const isOne = o.items.reduce((n, i) => n + i.quantity, 0) === 1;
       const later = c.wasOn ? Math.round((Date.parse(day) - Date.parse(c.wasOn)) / 86_400_000) : 0;
       const ready =
         o.get === "pickup"
           ? c.pickupFrom
-            ? ` and is ready ${w.dayAndTime(c.pickupFrom, zoneOf(o), today)}`
+            ? ` and ${isOne ? "is" : "are"} ready ${w.dayAndTime(c.pickupFrom, zoneOf(o), today)}`
             : ""
           : o.arrives
-            ? ` and arrives ${w.days(o.arrives.from, o.arrives.until)}`
+            ? ` and ${isOne ? "arrives" : "arrive"} ${w.days(o.arrives.from, o.arrives.until)}`
             : "";
       return {
         over: `New date from ${shop}`,
@@ -560,7 +561,7 @@ export function choiceStar(o: Order): Star {
         },
         text: [
           c.shopSays,
-          `Your ${coffeesOf(o.items)} now roasts ${w.day(day, today)}${ready}.`,
+          `Your ${coffeesOf(o.items)} now ${isOne ? "roasts" : "roast"} ${w.day(day, today)}${ready}.`,
           c.withoutAnswer === "refund"
             ? "It moved for the second time, so please tell us."
             : "You do not have to do anything.",

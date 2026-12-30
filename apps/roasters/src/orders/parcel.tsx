@@ -3,11 +3,11 @@ import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { CameraSign, CameraWords } from "@eightblocks/phone/kit/camera-page";
 import { useBack } from "@eightblocks/phone/kit/go";
+import { Signs } from "@eightblocks/phone/kit/signs";
 import { useLook } from "@eightblocks/phone/look/look";
 import { type Camera, CameraPicture } from "@eightblocks/phone/platform/camera";
 import { feel } from "@eightblocks/phone/platform/feel";
 import { useIsFocused, useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -44,7 +44,7 @@ export function ParcelPage() {
   };
   return (
     <View style={{ flex: 1, backgroundColor: "#0D0E10" }}>
-      <StatusBar style="light" />
+      <Signs white />
       <CameraPicture
         camera={camera}
         on={isOn}

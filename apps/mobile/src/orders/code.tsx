@@ -6,12 +6,12 @@ import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Page } from "@eightblocks/phone/kit/page";
 import { Press } from "@eightblocks/phone/kit/press";
 import { Qr } from "@eightblocks/phone/kit/qr";
+import { Signs } from "@eightblocks/phone/kit/signs";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { useBright } from "@eightblocks/phone/platform/bright";
 import { useAwake } from "@eightblocks/phone/platform/steady";
 import { useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { paths } from "../paths";
@@ -46,7 +46,7 @@ export function CodeScreen() {
         paddingHorizontal: 24,
       }}
     >
-      <StatusBar style="dark" />
+      <Signs white={false} />
       <Box row spread="end" style={{ alignSelf: "stretch" }}>
         <Press
           label="Close"

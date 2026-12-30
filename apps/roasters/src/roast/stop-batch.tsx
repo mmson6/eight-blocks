@@ -38,14 +38,14 @@ export function StopBatchSheet() {
   const instead = useGoInstead();
   if (!look.data)
     return (
-      <Sheet title="Take a roast off sale" tall>
+      <Sheet title="Take a roast off sale">
         <StillComing of={[look]} />
       </Sheet>
     );
   const c = chosen ? look.data.chosen : null;
   if (!c)
     return (
-      <Sheet title="Take a roast off sale" tall>
+      <Sheet title="Take a roast off sale">
         <T k="h2">Which one?</T>
         <Loaded of={look}>
           {({ roasts }) => (
@@ -84,7 +84,6 @@ export function StopBatchSheet() {
   return (
     <Sheet
       title="Take it off sale"
-      tall
       footer={
         <>
           <Wrong>{wrong}</Wrong>

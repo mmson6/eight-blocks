@@ -190,6 +190,8 @@ function OnTablet({
           {title ? (
             <T
               k="h1"
+              // Half a screen, or a line with buttons in it, has no room for a long word in very large letters.
+              maxFontSizeMultiplier={isTwo || right ? 1.2 : 1.6}
               style={{
                 fontSize: 40 * scale,
                 lineHeight: 45 * scale,

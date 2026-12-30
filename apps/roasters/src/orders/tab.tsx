@@ -3,7 +3,6 @@ import { Button } from "@eightblocks/phone/kit/button";
 import { Icon } from "@eightblocks/phone/kit/icon";
 import { Page } from "@eightblocks/phone/kit/page";
 import { Press } from "@eightblocks/phone/kit/press";
-import { SearchBox } from "@eightblocks/phone/kit/search-box";
 import { useHoldsStill } from "@eightblocks/phone/kit/still";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
@@ -23,7 +22,7 @@ import { renewWork } from "../shop/renew";
 import { Letters } from "./letters";
 import { Lists, useBoxes, useShelf } from "./lists";
 import { OrderPage } from "./order";
-import { Found, MOST_LETTERS, useAskedToFind } from "./search";
+import { BoxAboveTheList, Found } from "./search";
 import { PrintAll } from "./ship";
 import { type Shown, show, useShown } from "./shown";
 
@@ -43,7 +42,7 @@ export function OrdersTab() {
 }
 
 function OnPhone() {
-  const { c } = useLook();
+  const { c, large } = useLook();
   const shown = useShown();
   const insets = useSafeAreaInsets();
   const scroll = useRef<ScrollViewInstance>(null);
@@ -78,10 +77,12 @@ function OnPhone() {
             Find a name
           </T>
         </Press>
+        {/* In very large letters the button and its line would lie over most of the list. */}
+        {shown === "ship" && large ? <PrintAll /> : null}
         <Lists />
-        {shown === "ship" ? <View style={{ height: 76 }} /> : <BelowTheScan />}
+        {shown === "ship" ? <View style={{ height: large ? 0 : 76 }} /> : <BelowTheScan />}
       </Page>
-      {shown === "ship" ? <PrintAll floats /> : null}
+      {shown === "ship" && !large ? <PrintAll floats /> : null}
       {/* Above the button of the camera, and below the bar. */}
       <Letters scroll={scroll} top={insets.top + 64} bottom={insets.bottom + 156} />
     </>
@@ -90,7 +91,6 @@ function OnPhone() {
 
 function OnTablet() {
   const [words, setWords] = useState("");
-  const [asked, isNew] = useAskedToFind();
   const shown = useShown();
   const room = useRoom();
   const isWide = useShape() === "wide";
@@ -98,14 +98,7 @@ function OnTablet() {
   const list = (
     <View style={{ flex: 1 }}>
       <ListColumn scroll={scroll} foot={shown === "ship" && !words ? <PrintAll /> : undefined}>
-        <SearchBox
-          key={asked}
-          value={words}
-          onChange={setWords}
-          says="Find a name"
-          most={MOST_LETTERS}
-          autoFocus={isNew}
-        />
+        <BoxAboveTheList words={words} onChange={setWords} />
         {words.trim() ? <Found words={words} /> : <Lists />}
       </ListColumn>
       {words.trim() ? null : <Letters scroll={scroll} top={isWide ? room.top : 12} bottom={room.bottom} />}

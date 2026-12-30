@@ -29,7 +29,7 @@ export function CannotMakeSheet() {
   const o = order.data;
   if (!o)
     return (
-      <Sheet title="We cannot make it" tall>
+      <Sheet title="We cannot make it">
         <StillComing of={[order]} />
       </Sheet>
     );
@@ -55,7 +55,6 @@ export function CannotMakeSheet() {
   return (
     <Sheet
       title="We cannot make it"
-      tall
       footer={
         <>
           <Wrong>{wrong}</Wrong>

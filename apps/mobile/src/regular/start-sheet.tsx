@@ -54,7 +54,7 @@ export function StartRegularSheet() {
       {page.data && addresses && me !== undefined ? (
         <Start key={page.data.id} coffee={page.data} saved={addresses} />
       ) : (
-        <Sheet title={TITLE} tall>
+        <Sheet title={TITLE}>
           <StillComing of={me ? [page, saved] : [page]} />
         </Sheet>
       )}
@@ -112,7 +112,7 @@ function Start({
     );
   if (!look.data || !sums.data || !wish)
     return (
-      <Sheet title={TITLE} tall>
+      <Sheet title={TITLE}>
         <StillComing of={look.data ? [look, sums] : [look]} />
       </Sheet>
     );
@@ -210,7 +210,6 @@ function Ready({
   return (
     <Sheet
       title={TITLE}
-      tall
       footer={
         me ? (
           <Button onPress={() => void press()} busy={now !== "nothing"} off={isOld} testID="start">

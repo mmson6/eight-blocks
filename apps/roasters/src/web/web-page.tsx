@@ -9,12 +9,12 @@ import { useBack } from "@eightblocks/phone/kit/go";
 import { Icon } from "@eightblocks/phone/kit/icon";
 import { TroubleCard, Waiting } from "@eightblocks/phone/kit/loaded";
 import { Press } from "@eightblocks/phone/kit/press";
+import { Signs } from "@eightblocks/phone/kit/signs";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import { useBackButton } from "@eightblocks/phone/platform/back-button";
 import { useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -127,7 +127,7 @@ export function WebPage() {
   const host = new URL(webPage("/")).host;
   return (
     <View style={{ flex: 1, backgroundColor: c.page }}>
-      <StatusBar style={dark ? "light" : "dark"} />
+      <Signs white={dark} />
       {/* A screen reader finds nothing under the question. */}
       <View style={{ flex: 1 }} aria-hidden={notHere !== null}>
         <Box

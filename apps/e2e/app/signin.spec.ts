@@ -33,6 +33,15 @@ test("a new account with a code, and the name for the counter", async ({ phone, 
   await expect(phone.title("Ana Lopez")).toBeVisible();
 });
 
+test("a finger on the name of a field means the field", async ({ phone }) => {
+  await phone.open("/signin/email");
+  const field = phone.page.getByLabel("Email", { exact: true });
+  await field.blur();
+  await expect(field).not.toBeFocused();
+  await phone.text(/^Email$/).click();
+  await expect(field).toBeFocused();
+});
+
 /** A phone that keeps passkeys, and somebody whose finger or face it knows. */
 const withKeys = async (phone: Phone) => {
   await passkeyDevice(phone.page);

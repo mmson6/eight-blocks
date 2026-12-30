@@ -258,7 +258,10 @@ export function Row({
   return (
     <Box row={!isBelow}>
       <Box flex={!isBelow}>{button}</Box>
-      <Box style={isBelow ? { paddingLeft: picture ? 74 : 16, paddingBottom: 14 } : { paddingRight: 16 }}>
+      <Box
+        {...(isBelow ? { at: "start" as const } : {})}
+        style={isBelow ? { paddingLeft: picture ? 74 : 16, paddingBottom: 14 } : { paddingRight: 16 }}
+      >
         {beside}
       </Box>
     </Box>

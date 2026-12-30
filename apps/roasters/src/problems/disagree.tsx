@@ -120,7 +120,7 @@ export function DisagreeSheet() {
         </Box>
       ) : null}
       {photos.length < MOST_PHOTOS ? (
-        <Box row gap={8}>
+        <Box row wrap gap={8}>
           <Button kind="soft" small narrow icon="camera" onPress={() => void add("camera")}>
             Add a photo
           </Button>

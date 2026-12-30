@@ -184,7 +184,7 @@ function Leaves({
   readonly cents: number;
 }) {
   const { shop } = useShop();
-  const { c: colors } = useLook();
+  const { c: colors, large } = useLook();
   const { data } = useAsk(
     whatItKeeps,
     { params: { shop, id: c.id }, query: { grams: size.grams, cents } },
@@ -207,7 +207,7 @@ function Leaves({
   return (
     <>
       <Card gap={0}>
-        <Box row at="end" spread="between" gap={12} pb={6}>
+        <Box row wrap at="end" spread="between" gap={12} pb={6} style={{ rowGap: 0 }}>
           <T k="row" w={600}>
             It leaves you
           </T>
@@ -218,8 +218,16 @@ function Leaves({
         {PLACES.map(([key, name]) => {
           const more = before ? after[key] - before[key] : 0;
           return (
-            <Box key={key} row gap={12} py={9} style={{ borderTopWidth: 1, borderTopColor: colors.line }}>
-              <T flex>{name}</T>
+            <Box
+              key={key}
+              row
+              wrap={large}
+              gap={12}
+              py={9}
+              style={{ borderTopWidth: 1, borderTopColor: colors.line, rowGap: 0 }}
+            >
+              {/* Three of them do not fit beside each other in very large letters. */}
+              <T {...(large ? { style: { width: "100%" } } : { flex: true })}>{name}</T>
               <T k="row" w={600}>
                 {w.usd(after[key])}
               </T>

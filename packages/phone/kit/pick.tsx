@@ -77,7 +77,7 @@ export function Segments<K extends string>({
   readonly onChange: (key: K) => void;
   readonly label: string;
 }) {
-  const { c, dark } = useLook();
+  const { c, dark, large } = useLook();
   const isOnCard = useOnCard();
   const choose = (key: K) => {
     if (key === value) return;
@@ -105,7 +105,7 @@ export function Segments<K extends string>({
             style={{
               flex: 1,
               minHeight: byOs(40, 48),
-              paddingHorizontal: 8,
+              paddingHorizontal: large ? 3 : 8,
               paddingVertical: 6,
               flexDirection: "row",
               gap: 6,
@@ -138,6 +138,8 @@ export function Segments<K extends string>({
               k="small"
               w={on && isIphone ? 600 : 500}
               center
+              // Up to four of them share the width of a phone.
+              maxFontSizeMultiplier={1.4}
               {...(on && !isIphone ? { color: c.onBlue } : {})}
             >
               {name}

@@ -61,6 +61,14 @@ const together = (text: string): string =>
     digit ? `${digit}\u00A0${half}` : `${month}\u00A0${day}`,
   );
 
+/** A size that a page gives to its words grows with the letters of the phone as well. */
+const larger = (style: TextStyle | undefined, scale: number): TextStyle | undefined =>
+  style && {
+    ...style,
+    ...(style.fontSize === undefined ? {} : { fontSize: style.fontSize * scale }),
+    ...(style.lineHeight === undefined ? {} : { lineHeight: style.lineHeight * scale }),
+  };
+
 /** Everything that is written in the app goes through this. */
 export function T({
   k = "text",
@@ -73,15 +81,17 @@ export function T({
   sums,
   flex,
   style,
+  maxFontSizeMultiplier,
   children,
   ...rest
 }: TProps) {
   const { c, text } = useLook();
   const field = use(OnField);
-  const most = LARGEST[k];
+  const most = maxFontSizeMultiplier ?? LARGEST[k];
   const isLarge = TITLES.includes(k);
   // A phone makes letters larger itself. A browser does not, so the pictures of large text would show nothing.
   const scale = isBrowser ? Math.min(text, most ?? text) : 1;
+  const own = isBrowser && scale !== 1 ? larger(style, scale) : style;
   const tones: Readonly<Record<Tone, string>> = {
     ink: field?.ink ?? c.ink,
     soft: field?.soft ?? c.soft,
@@ -98,7 +108,7 @@ export function T({
       : null,
     flex ? { flex: 1 } : null,
     isBrowser && isLarge ? ({ textWrap: "balance" } as TextStyle) : null,
-    style,
+    own,
   ];
   return (
     <Text

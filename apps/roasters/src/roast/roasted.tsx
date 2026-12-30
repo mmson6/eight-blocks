@@ -153,14 +153,14 @@ function useNews(plan: RoastPlan) {
 
 /** "Only the Rwanda", and it was the wrong one: that can be taken back, too, while the rest is still roasted. */
 export function SomeIsRoasted({ plan }: { readonly plan: RoastPlan }) {
-  const { c } = useLook();
+  const { c, large } = useLook();
   const news = useNews(plan);
   const names = plan.coffees.filter((x) => x.roasted).map((x) => w.shortCoffee(x.name));
   if (!news.left || names.length === 0) return null;
   return (
     <>
-      <Box row gap={14} px={18} py={14} round={byOs(26, 20)} bg={c.card}>
-        <Box flex gap={2}>
+      <Box row={!large} gap={14} px={18} py={14} round={byOs(26, 20)} bg={c.card}>
+        <Box flex={!large} gap={2}>
           <T k="h3">{`${w.list(names)} ${names.length === 1 ? "is" : "are"} roasted.`}</T>
           <T>{news.says}</T>
           <T k="small" tone="soft">{`You can take it back for ${news.left}`}</T>
@@ -177,6 +177,7 @@ export function SomeIsRoasted({ plan }: { readonly plan: RoastPlan }) {
 /** On a phone it takes the place of the plan. */
 export function RoastedOnPhone({ plan }: { readonly plan: RoastPlan }) {
   const { work } = useShop();
+  const { large } = useLook();
   const now = useNowField();
   const news = useNews(plan);
   const steps = stepsOf(plan, { today: work.today, zone: work.timeZone });
@@ -185,8 +186,8 @@ export function RoastedOnPhone({ plan }: { readonly plan: RoastPlan }) {
   return (
     <>
       <On field={now}>
-        <Box row gap={14} px={18} py={14} round={byOs(26, 20)} bg={now.field}>
-          <Box flex gap={2}>
+        <Box row={!large} gap={14} px={18} py={14} round={byOs(26, 20)} bg={now.field}>
+          <Box flex={!large} gap={2}>
             <T w={600}>{news.says}</T>
             {news.left ? <T k="small" tone="soft">{`${news.after} ${news.left} left`}</T> : null}
           </Box>

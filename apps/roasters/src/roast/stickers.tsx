@@ -26,7 +26,6 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 import { Choice, Tile } from "../kit/parts";
-import { useShape } from "../kit/shape";
 import { ON_A_SHEET, type OwnSticker, printStickers, type StickerPaper } from "../print/stickers";
 import { useShop } from "../shop/shop";
 import { ownOf } from "./packing";
@@ -55,7 +54,7 @@ export function StickersSheet() {
   );
   if (!of.data)
     return (
-      <Sheet title="Stickers" tall>
+      <Sheet title="Stickers">
         <StillComing of={[of]} />
       </Sheet>
     );
@@ -110,7 +109,6 @@ function Stickers({
   readonly own: readonly OwnSticker[];
 }) {
   const { shop } = useShop();
-  const isPhone = useShape() === "phone";
   const { busy, wrong, run } = usePress();
   const [paper, setPaper] = useKept<StickerPaper>("sticker_paper", "roll");
   const [used, setUsed] = useKept<number>("sheet_used", 0);
@@ -148,7 +146,6 @@ function Stickers({
   return (
     <Sheet
       title={stickers.length === 0 && own.length === 0 ? "No stickers" : w.sentence(w.count(n, "sticker"))}
-      tall={isPhone}
       footer={
         n > 0 ? (
           <>

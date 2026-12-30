@@ -10,6 +10,7 @@ import { GUTTER, topGround } from "@eightblocks/phone/kit/page";
 import { Press } from "@eightblocks/phone/kit/press";
 import { Round } from "@eightblocks/phone/kit/round";
 import { say } from "@eightblocks/phone/kit/say";
+import { Signs } from "@eightblocks/phone/kit/signs";
 import { On, T } from "@eightblocks/phone/kit/text";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
@@ -18,7 +19,6 @@ import { feel } from "@eightblocks/phone/platform/feel";
 import { Glass } from "@eightblocks/phone/platform/glass";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import { FlatList, ScrollView, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -77,7 +77,7 @@ export function CoffeeScreen() {
         style={{ flex: 1, backgroundColor: field.field }}
         onLayout={(e) => setRoom(e.nativeEvent.layout.height)}
       >
-        <StatusBar style={field.ink === "#FFFFFF" ? "light" : "dark"} />
+        <Signs white={field.ink === "#FFFFFF"} />
         <FlatList
           horizontal
           pagingEnabled

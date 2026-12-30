@@ -36,7 +36,8 @@ export function RoastLogPage() {
   const [most, setMost] = useState(SOME);
   const [chosen, setChosen] = useState<string | null>(null);
   useChosenInside("roast", chosen ? paths.batch(chosen) : null);
-  const isPhone = shape === "phone";
+  // Five columns need small letters.
+  const isPhone = useLook().large || shape === "phone";
   const colorOf = (id: string) => coffees.data?.coffees.find((c) => c.id === id)?.look.color ?? "straw";
   const q = words.trim().toLowerCase();
   const found = (log.data?.batches ?? []).filter(

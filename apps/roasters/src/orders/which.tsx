@@ -94,7 +94,7 @@ function Half({
   readonly says: string;
   readonly isFirst: boolean;
 }) {
-  const { width } = useLook();
+  const { width, large } = useLook();
   const room = useRoom();
   const scale = useScale();
   const isUpright = useShape() === "upright";
@@ -130,13 +130,16 @@ function Half({
           ...(isFirst ? {} : { borderLeftWidth: 1, borderLeftColor: "rgba(0,0,0,0.12)" }),
         }}
       >
-        <View
-          aria-hidden
-          pointerEvents="none"
-          style={{ position: "absolute", right: -26 * scale, bottom: (isUpright ? 84 : 112) * scale }}
-        >
-          <BagPicture look={look} height={high} />
-        </View>
+        {/* Very large letters take the whole place, and nobody reads dark words on a bag. */}
+        {large ? null : (
+          <View
+            aria-hidden
+            pointerEvents="none"
+            style={{ position: "absolute", right: -26 * scale, bottom: (isUpright ? 84 : 112) * scale }}
+          >
+            <BagPicture look={look} height={high} />
+          </View>
+        )}
         <T
           k="h2"
           {...(isFirst ? { accessibilityRole: "header" as const } : {})}

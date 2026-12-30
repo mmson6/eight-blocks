@@ -5,11 +5,11 @@ import { Logo } from "@eightblocks/phone/kit/logo";
 import { Page } from "@eightblocks/phone/kit/page";
 import { Photo } from "@eightblocks/phone/kit/photo";
 import { Round } from "@eightblocks/phone/kit/round";
+import { Signs } from "@eightblocks/phone/kit/signs";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { isIphone } from "@eightblocks/phone/look/os";
 import type { Href } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -103,7 +103,7 @@ function OnTablet({
   const sight = useKeepInSight({ above: 0, below: FIELD_TO_BUTTON });
   return (
     <View style={{ flex: 1, flexDirection: isWide ? "row" : "column", backgroundColor: c.page }}>
-      <StatusBar style={isWide && !dark ? "dark" : "light"} />
+      <Signs white={!isWide || dark} />
       <View style={isWide ? { width: "43%" } : { height: "34%" }}>
         <Beans>
           <View style={{ position: "absolute", left: 38, top: insets.top + 22 }}>

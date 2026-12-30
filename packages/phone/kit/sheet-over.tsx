@@ -5,7 +5,7 @@ import { byOs, isBrowser, isIphone } from "../look/os";
 import { Box } from "./box";
 import { useBack } from "./go";
 import { Press } from "./press";
-import { type SheetProps, SheetTop } from "./sheet-parts";
+import { type SheetProps, SheetTop, useIsTall } from "./sheet-parts";
 
 const SIDE = byOs(20, 24);
 /** As wide as the sheet that an iPad draws itself. */
@@ -18,8 +18,9 @@ const TALL = 720;
  * A sheet that we draw over the page: in a browser, which has none, and on a tablet with Android, which would draw one from its left edge to its
  * right one. On anything wide it is a card in the middle, as on an iPad.
  */
-export function SheetOver({ title, children, tall = false, footer, onClose, gap = 18 }: SheetProps) {
+export function SheetOver({ title, children, footer, onClose, gap = 18 }: SheetProps) {
   const { c, height, wide } = useLook();
+  const tall = useIsTall();
   const insets = useSafeAreaInsets();
   const back = useBack();
   const edge = isIphone ? 8 : 0;

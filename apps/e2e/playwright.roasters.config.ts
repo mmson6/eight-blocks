@@ -1,6 +1,7 @@
 import { defineConfig } from "@playwright/test";
 import app, { sizeOf } from "./playwright.app.config";
 import type { Os } from "./src/app";
+import { results } from "./src/folder";
 
 // The app for roasteries in a browser: on an iPhone, on an iPad that lies on a counter, and on an Android tablet that stands. `pnpm --filter
 // @eightblocks/roasters browser` makes it.
@@ -24,7 +25,7 @@ export default defineConfig<object, { os: Os }>({
   ...app,
   testDir: "roasters",
   globalTeardown: "./src/lists-of-the-roasters.ts",
-  outputDir: "../../test-results/roasters",
+  outputDir: `${results}/roasters`,
   projects: [
     { name: "iphone", use: { ...device("iphone", 402, 874), os: "ios" } },
     { name: "ipad", use: { ...device("ipad", 1180, 820), os: "ios" } },

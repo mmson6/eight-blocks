@@ -1,5 +1,4 @@
 import type { Href } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { type ReactNode, type Ref, useImperativeHandle, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -21,6 +20,7 @@ import { useBack } from "./go";
 import { KeepInSight, useKeepInSight } from "./in-sight";
 import { Press } from "./press";
 import { Round } from "./round";
+import { Signs } from "./signs";
 import { On, T } from "./text";
 import { useWhose } from "./whose";
 
@@ -167,7 +167,7 @@ export function Page({
   return (
     <On field={field ?? null}>
       <View style={{ flex: 1, backgroundColor: page }}>
-        <StatusBar style={isDarkGround ? "light" : "dark"} />
+        <Signs white={isDarkGround} />
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === "web" ? undefined : "padding"}

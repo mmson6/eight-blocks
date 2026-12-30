@@ -41,7 +41,7 @@ export function BuyAgainSheet() {
   const last = known?.last ?? null;
   if (!c)
     return (
-      <Sheet title="Buy again" tall>
+      <Sheet title="Buy again">
         <Loaded of={page} shape={<Waiting />}>
           {() => null}
         </Loaded>
@@ -81,7 +81,7 @@ function Again({ coffee: c, last }: { readonly coffee: CoffeePage; readonly last
   const toggle = (what: "size" | "grind" | "get") => () => setOpen(open === what ? null : what);
   if (c.problem) return <NotNow coffee={c} last={last} />;
   return (
-    <Sheet title={last ? "Buy again" : "Buy it"} tall footer={<Ways coffee={c} pick={pick} get={get} />}>
+    <Sheet title={last ? "Buy again" : "Buy it"} footer={<Ways coffee={c} pick={pick} get={get} />}>
       <Which coffee={c} pick={pick} last={last} today={today} />
       <Rows>
         <Unfold

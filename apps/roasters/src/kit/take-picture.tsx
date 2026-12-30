@@ -3,12 +3,12 @@ import { Button } from "@eightblocks/phone/kit/button";
 import { CameraSign, CameraWords } from "@eightblocks/phone/kit/camera-page";
 import { useBack } from "@eightblocks/phone/kit/go";
 import { Press } from "@eightblocks/phone/kit/press";
+import { Signs } from "@eightblocks/phone/kit/signs";
 import { On, T } from "@eightblocks/phone/kit/text";
 import { type Camera, CameraPicture } from "@eightblocks/phone/platform/camera";
 import { feel } from "@eightblocks/phone/platform/feel";
 import { choosePhotos } from "@eightblocks/phone/platform/photo";
 import { type Href, useIsFocused } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useRef, useState } from "react";
 import { Linking, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -94,7 +94,7 @@ export function TakePicture({
   );
   return (
     <View style={{ flex: 1, flexDirection: isWide ? "row" : "column", backgroundColor: ON_BLACK.field }}>
-      <StatusBar style="light" />
+      <Signs white />
       <View style={{ flex: 1 }}>
         <CameraPicture
           camera={camera}

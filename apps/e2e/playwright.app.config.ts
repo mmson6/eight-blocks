@@ -1,6 +1,7 @@
 import path from "node:path";
 import { defineConfig } from "@playwright/test";
 import type { Os } from "./src/app";
+import { results } from "./src/folder";
 
 // Our app in a browser that looks like a phone, once as an iPhone and once as an Android phone. `pnpm --filter @eightblocks/mobile
 // browser` makes it. Real phones do the rest: apps/mobile/flows.
@@ -21,7 +22,7 @@ const phone = (width: number, height: number) => ({
 export default defineConfig<object, { os: Os }>({
   testDir: "app",
   globalTeardown: "./src/lists-of-the-app.ts",
-  outputDir: "../../test-results/app",
+  outputDir: `${results}/app`,
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,

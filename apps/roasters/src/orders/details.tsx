@@ -358,7 +358,7 @@ function About({ order: o, theirs: t }: { readonly order: ShopOrder; readonly th
         {o.box?.tracking ? (
           <Row
             title="Track it with USPS"
-            sub={o.box.tracking}
+            sub={w.inFours(o.box.tracking)}
             picture={<Tile icon="truck" />}
             leaves
             onPress={() => void Linking.openURL(w.tracking(o.box?.tracking ?? ""))}
@@ -618,7 +618,7 @@ function Receive({
         ];
   return (
     <Card gap={8}>
-      <Box row spread="between" gap={10}>
+      <Box row wrap spread="between" gap={10} style={{ rowGap: 0 }}>
         <T w={600}>{o.isTest ? "You would receive" : m.receiveCents < 0 ? "It costs you" : "You receive"}</T>
         <T w={500} sums style={{ fontSize: 26, lineHeight: 32 }}>
           {w.usd(Math.abs(m.receiveCents))}

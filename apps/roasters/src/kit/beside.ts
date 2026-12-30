@@ -16,6 +16,11 @@ export const closeThis = (tab: TabInfo["name"], address: string): void => {
   if (open.now()[tab]?.at(-1) === address) closeLast(tab);
 };
 export const closeAll = (tab: TabInfo["name"]): void => open.set({ [tab]: [] });
+/** Somebody is led to a tab itself, by a button, a notice or a widget. What was left open in it would lie over what they want to see. */
+export function clearTabAt(address: string): void {
+  const tab = TABS.find((t) => addressOf(t.name) === address.split("?")[0]);
+  if (tab) closeAll(tab.name);
+}
 /** Another shop, or somebody else: nothing of the last one stays on the screen. */
 export const closeEverything = (): void =>
   open.set((now) => Object.fromEntries(Object.keys(now).map((tab) => [tab, []])));
@@ -119,7 +124,10 @@ export function useOpensBeside(isInside: boolean): ((to: string) => boolean) | n
         ? null
         : (to: string) => {
             const tab = putInTab(to, isInside);
-            if (tab === null) return false;
+            if (tab === null) {
+              clearTabAt(to);
+              return false;
+            }
             // What lies over the page, like a sheet, goes first.
             if (router.canDismiss()) router.dismissAll();
             router.navigate(tab as Href);

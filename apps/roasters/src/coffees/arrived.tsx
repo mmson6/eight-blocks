@@ -37,7 +37,7 @@ function WithPrice() {
   const of = useAsk(getArrived, { params: { shop } }, { fresh: 30 });
   if (!of.data)
     return (
-      <Sheet title="Green arrived" tall>
+      <Sheet title="Green arrived">
         <StillComing of={[of]} />
       </Sheet>
     );
@@ -147,7 +147,6 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
   return (
     <Sheet
       title="Green arrived"
-      tall
       footer={
         <>
           <Wrong>{wrong ?? (odd && isSure === odd ? odd : null)}</Wrong>
@@ -249,7 +248,7 @@ function WithoutPrice() {
   const [name, setName] = useState("");
   if (!of.data)
     return (
-      <Sheet title="Green came in" tall>
+      <Sheet title="Green came in">
         <StillComing of={[of]} />
       </Sheet>
     );
@@ -290,7 +289,6 @@ function WithoutPrice() {
   return (
     <Sheet
       title="Green came in"
-      tall
       footer={
         <>
           <Wrong>{wrong ?? (odd && isSure === odd ? odd : null)}</Wrong>

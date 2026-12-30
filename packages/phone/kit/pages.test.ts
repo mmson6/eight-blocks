@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { makePages } from "./pages";
 
-const { isSheet, isLowSheet, isTab, sheetsOnTop, afterSignIn } = makePages({
+const { isSheet, isLowSheet, isTall, isTab, sheetsOnTop, afterSignIn } = makePages({
   tabs: ["index", "shop", "orders", "shelf", "search"].map((name) => ({ name })),
   sheets: [
     { name: "bag", tall: true },
@@ -13,6 +13,7 @@ const { isSheet, isLowSheet, isTab, sheetsOnTop, afterSignIn } = makePages({
     { name: "buy-again", tall: true },
     { name: "start-regular", tall: true },
     { name: "signin-known" },
+    { name: "stickers", tall: "phone" },
   ],
 });
 const stack = (...names: string[]) => ({
@@ -27,6 +28,10 @@ describe("a sheet", () => {
     expect(isSheet("/")).toBe(false);
     expect(isLowSheet("/bag-line")).toBe(true);
     expect(isLowSheet("/bag")).toBe(false);
+  });
+  it("is as high as its list says, and on a tablet some have room for everything", () => {
+    expect(["bag", "ship-to", "stickers"].map((name) => isTall(name, false))).toEqual([true, false, true]);
+    expect(["bag", "ship-to", "stickers"].map((name) => isTall(name, true))).toEqual([true, false, false]);
   });
 
   it("is closed by the one place that opens something", () => {

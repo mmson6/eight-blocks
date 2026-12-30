@@ -17,7 +17,7 @@ import { CafeCard, colorsIn, PersonOf } from "./cards";
 import { doneSays, Empty, Heading, useShelf } from "./lists";
 import { useChosen } from "./shown";
 
-export const MOST_LETTERS = 80;
+const MOST_LETTERS = 80;
 const IS_OPEN = ["placed", "scheduled", "roasted", "ready"];
 
 /** Whoever has this name, or one that sounds like it, and orders with this number (3.2). Without a signal: only who is on the shelf. */
@@ -97,17 +97,28 @@ export function Found({ words }: { readonly words: string }) {
   );
 }
 
-/** Somebody wants to type a name: on a tablet that is the box above the list. */
+/** So often somebody wanted to type a name, and so often the keyboard came for it. */
 const asked = makeShared({ times: 0 });
 const answered = { times: 0 };
-/** How often somebody asked, and whether the keyboard has to come for it. It comes once: a tablet that is turned makes the box anew. */
-export function useAskedToFind(): readonly [times: number, isNew: boolean] {
+
+interface Typed {
+  readonly words: string;
+  readonly onChange: (words: string) => void;
+}
+/** On a tablet the box stands above the list. Whoever asked for it can type at once. */
+export function BoxAboveTheList(typed: Typed) {
   const { times } = asked.useNow();
-  const [before] = useState(() => answered.times);
+  return <OneBox key={times} times={times} {...typed} />;
+}
+/** A tablet that is turned makes the box anew, and nobody has asked for the keyboard again. */
+function OneBox({ times, words, onChange }: Typed & { readonly times: number }) {
+  const [isNew] = useState(() => times > answered.times);
   useEffect(() => {
     answered.times = times;
   }, [times]);
-  return [times, times > before];
+  return (
+    <SearchBox value={words} onChange={onChange} says="Find a name" most={MOST_LETTERS} autoFocus={isNew} />
+  );
 }
 
 /** The same as a page, on a phone. */

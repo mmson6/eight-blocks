@@ -34,7 +34,7 @@ export function BagSheet() {
   if (wish.lines.length === 0) return <EmptyBag />;
   const odd = page.data?.lines.filter(isOdd) ?? [];
   return (
-    <Sheet title="Your bag" tall>
+    <Sheet title="Your bag">
       <Loaded of={page}>
         {(bag) => (
           <>
@@ -67,7 +67,7 @@ function EmptyBag() {
   );
   const ready = page.data?.ready ?? [];
   return (
-    <Sheet title="Your bag" tall>
+    <Sheet title="Your bag">
       <Box gap={6}>
         <T k="heroSmall">Nothing in here yet.</T>
         {ready.length > 0 ? (

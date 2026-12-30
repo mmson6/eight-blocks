@@ -32,8 +32,10 @@ export function closesSays(r: Pick<RoastRhythm, "closes">): string {
 /** All days with a roast, the month as a picture (4.12). */
 export function RoastDaysPage() {
   const { shop, work, leads } = useShop();
-  const { c } = useLook();
+  const { c, large } = useLook();
   const isPhone = useShape() === "phone";
+  /** There is room for the bags below the number of a day. The list beside the month says them as well. */
+  const says = !isPhone && !large;
   const spot = useSpot();
   const go = useGo();
   const plan = useAsk(getRoast, { params: { shop, on: "next" } }, { keep: true, fresh: 30 });
@@ -67,7 +69,7 @@ export function RoastDaysPage() {
               >
                 {w.dayNumber(on)}
               </T>
-              {roast && !isPhone ? (
+              {roast && says ? (
                 <T k="tiny" color={ink}>
                   {w.count(roast.bags, "bag")}
                 </T>
@@ -87,7 +89,7 @@ export function RoastDaysPage() {
               feel="card"
               round={12}
               onPress={() => open(on)}
-              {...(isPhone ? { label: `${w.dayNumber(on)}, ${w.count(roast.bags, "bag")}` } : {})}
+              {...(says ? {} : { label: `${w.dayNumber(on)}, ${w.count(roast.bags, "bag")}` })}
               style={look}
             >
               {inside}

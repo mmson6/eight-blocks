@@ -1,10 +1,13 @@
 import type { Href } from "expo-router";
 import { createContext, use } from "react";
 
-/** A page that lies over another one as a sheet, by the name of its file. `tall`: nearly the whole screen. */
+/**
+ * A page that lies over another one as a sheet, by the name of its file. `tall`: nearly the whole screen, and what is in it moves. Every other
+ * one is as high as what stands in it. "phone": on a tablet there is room for all of it.
+ */
 export interface SheetInfo {
   readonly name: string;
-  readonly tall?: boolean;
+  readonly tall?: boolean | "phone";
 }
 
 interface Stack {
@@ -47,6 +50,7 @@ export function makePages({
   readonly trouble?: TroubleWords;
 }) {
   const names = new Set(sheets.map((s) => s.name));
+  const tall = new Map(sheets.map((s) => [s.name, s.tall ?? false]));
   const low = new Set(sheets.filter((s) => !s.tall).map((s) => `/${s.name}`));
   const TAB = new RegExp(`^/(${tabs.map((t) => (t.name === "index" ? "" : t.name)).join("|")})(\\?|$)`);
   const isTab = (address: string): boolean => TAB.test(address);
@@ -56,6 +60,11 @@ export function makePages({
     isTab,
     /** "/bag-line?at=2" is one, "/coffee/blue-door/guji" is a page. */
     isSheet: (address: string): boolean => names.has(address.split(/[/?]/)[1] ?? ""),
+    /** The phone that draws the sheet and what stands in it both ask here, or one of them would be higher than the other. */
+    isTall(name: string, wide: boolean): boolean {
+      const is = tall.get(name) ?? false;
+      return is === "phone" ? !wide : is;
+    },
     /** One that leaves the upper part of the screen free. */
     isLowSheet: (address: string): boolean => low.has(address),
     /** So many sheets lie over the last page. */

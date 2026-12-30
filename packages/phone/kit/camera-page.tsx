@@ -1,5 +1,4 @@
 import { usePathname } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { type ReactNode, type Ref, useState } from "react";
 import { Linking, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -10,6 +9,7 @@ import { Button } from "./button";
 import { Icon, type IconName } from "./icon";
 import { usePages } from "./pages";
 import { Press } from "./press";
+import { Signs } from "./signs";
 import { On, T } from "./text";
 
 const WHITE = "#FFFFFF";
@@ -48,7 +48,7 @@ export function CameraPage({
   const close = <CameraSign icon="close" label="Close" onPress={onClose} />;
   return (
     <View style={{ flex: 1, backgroundColor: "#0C0D0F" }}>
-      <StatusBar style="light" />
+      <Signs white />
       <CameraPicture
         camera={camera}
         on={isSeen}

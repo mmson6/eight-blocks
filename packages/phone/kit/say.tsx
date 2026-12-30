@@ -128,7 +128,9 @@ export function SayHost() {
         }}
       >
         {isIphone ? (
-          <Glass style={row}>{inside}</Glass>
+          <Glass firm style={row}>
+            {inside}
+          </Glass>
         ) : (
           <Box style={[row, { backgroundColor: c.ink, justifyContent: "space-between" }]}>{inside}</Box>
         )}

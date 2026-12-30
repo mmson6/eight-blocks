@@ -122,7 +122,7 @@ const DateLine = () => {
 
 /** The day as it goes. The hour that is now has the ink. */
 function Hours({ hours }: { readonly hours: readonly Hour[] }) {
-  const { c } = useLook();
+  const { c, text } = useLook();
   if (hours.length === 0) return null;
   return (
     <Box bg={c.card} round={CARD_ROUND} px={22} py={6}>
@@ -133,7 +133,7 @@ function Hours({ hours }: { readonly hours: readonly Hour[] }) {
               sums
               w={500}
               tone={h.isNow ? "ink" : "soft"}
-              style={{ width: 88, fontSize: 17, lineHeight: 26 }}
+              style={{ width: 88 * Math.min(text, 1.5), fontSize: 17, lineHeight: 26 }}
             >
               {h.at}
             </T>

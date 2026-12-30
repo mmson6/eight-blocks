@@ -1,5 +1,6 @@
 import { Box } from "@eightblocks/phone/kit/box";
 import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
 import * as w from "@eightblocks/words";
 import { Num, Step } from "./parts";
 
@@ -23,6 +24,7 @@ export function ClockStep({
   readonly under?: string | undefined;
   readonly onStep: (way: -1 | 1) => void;
 }) {
+  const { large } = useLook();
   const [n, half] = partsOf(at);
   return (
     <Box gap={2}>
@@ -30,8 +32,13 @@ export function ClockStep({
         {says}
       </T>
       <Box row gap={8} at="end">
-        <Num size={66}>{n}</Num>
-        <T w={500} flex style={{ fontSize: 22, lineHeight: 28, paddingBottom: 8 }}>
+        <Num size={large ? 52 : 66}>{n}</Num>
+        <T
+          w={500}
+          flex
+          maxFontSizeMultiplier={1.2}
+          style={{ fontSize: 22, lineHeight: 28, paddingBottom: large ? 4 : 8 }}
+        >
           {half}
         </T>
         <Step sign="minus" label="Earlier" onPress={() => onStep(-1)} />

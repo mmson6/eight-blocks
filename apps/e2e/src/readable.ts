@@ -1,8 +1,9 @@
 import { expect, type Page } from "@playwright/test";
 
 /**
- * Nobody misses a word: no box cuts words off because it does not grow with them, none breaks in the middle, no line lies over another, and nothing lies over a line. A
- * line that ends in "…" on purpose is all right, and so is what moves: a bar may lie over words that come out from under it.
+ * Nobody misses a word: no box cuts words off because it does not grow with them, none breaks in the middle, no line lies over another, and
+ * nothing lies over a line. A line that ends in "…" on purpose is all right, and so is what moves: a bar may lie over words that come out from
+ * under it.
  */
 export async function isReadable(page: Page): Promise<void> {
   let wrong = await unreadable(page);
@@ -48,10 +49,16 @@ const unreadable = (page: Page): Promise<string[]> =>
     const glass = new DOMRect(0, 0, innerWidth, innerHeight);
     const all: Words[] = [];
     const wrong: string[] = [];
+    /** An email and an address in the web are one long word, and half of a line is often too short for it. */
+    const isAddress = (text: string, at: number): boolean => {
+      const from = text.slice(0, at).search(/\S*$/);
+      return /@|\w\.\w{2,}|:\d/.test(text.slice(from).split(/\s/)[0] ?? "");
+    };
     /** A word that is wider than its place goes on in the next line, without anything that says so. */
     const broken = (texts: readonly Node[]): readonly string[] =>
       texts.flatMap((node) =>
         [...(node.textContent ?? "").matchAll(/[\p{L}\p{N}]{4,}/gu)].flatMap((word) => {
+          if (isAddress(node.textContent ?? "", word.index)) return [];
           const range = document.createRange();
           range.setStart(node, word.index);
           range.setEnd(node, word.index + word[0].length);
@@ -92,6 +99,9 @@ const unreadable = (page: Page): Promise<string[]> =>
         }
       }
       if (!isShort) wrong.push(...broken(own));
+      // "10…" is not ten. A name may end like that, and a number never.
+      else if (/^[\s\d$.,:%×+−-]+$/.test(says(e)) && e.scrollWidth > e.clientWidth + 1)
+        wrong.push(`a number without its end: ${says(e)}`);
       all.push({ e, box, mover });
     }
     /** Something without a hole lies between them, so only one of them is there to be read. */

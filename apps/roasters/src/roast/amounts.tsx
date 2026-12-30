@@ -38,7 +38,7 @@ export function AmountsSheet() {
   const [added, setAdded] = useState<string | null>(null);
   if (!plan)
     return (
-      <Sheet title="Roast more or less" tall>
+      <Sheet title="Roast more or less">
         <StillComing of={[of]} />
       </Sheet>
     );
@@ -50,7 +50,7 @@ export function AmountsSheet() {
   if (other)
     return <Amounts plan={plan} id={other.id} name={other.name} coffee={null} step={other.stepGrams} />;
   return (
-    <Sheet title="Another coffee" tall>
+    <Sheet title="Another coffee">
       <T tone="soft">For bags of your own. Nobody has ordered it here for this roast.</T>
       <Rows>
         {plan.addable.map((c) => (
@@ -102,7 +102,6 @@ function Amounts({
   return (
     <Sheet
       title={name}
-      tall
       footer={
         <>
           <Wrong>{wrong}</Wrong>

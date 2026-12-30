@@ -6,7 +6,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { nowAt } from "../api/mistakes";
 import { Queries } from "../api/query";
 import { LookProvider, useLook } from "../look/look";
-import { isBrowser } from "../look/os";
+import { isBrowser, isIphone } from "../look/os";
 import { isAndroidTablet } from "../look/tablet";
 import { DialogHost } from "../platform/dialog";
 import { Insets } from "../platform/insets";
@@ -17,6 +17,7 @@ import { useCloseSheets } from "./go";
 import { MenuHost } from "./menu";
 import { type Pages, PagesProvider, usePages } from "./pages";
 import { SayHost } from "./say";
+import { useWhiteSigns } from "./signs";
 
 /** What stands around every page of an app, and above it. */
 export function Frame({ pages, children }: { readonly pages: Pages; readonly children: ReactNode }) {
@@ -30,7 +31,7 @@ export function Frame({ pages, children }: { readonly pages: Pages; readonly chi
       <PagesProvider value={pages}>
         <Insets>
           <LookProvider>
-            <Signs />
+            <SignsOfAndroid />
             <Queries>
               <UnderLock>
                 <Broken>{children}</Broken>
@@ -47,10 +48,15 @@ export function Frame({ pages, children }: { readonly pages: Pages; readonly chi
   );
 }
 
-/** The clock and the battery, wherever a page says nothing else about them. It stands first, so every page has the last word. */
-function Signs() {
+/** The clock and the battery are white where the page says so (kit/signs.tsx), and otherwise as the look wants it. */
+function useSignStyle(): "light" | "dark" {
   const { dark } = useLook();
-  return <StatusBar style={dark ? "light" : "dark"} />;
+  return (useWhiteSigns() ?? dark) ? "light" : "dark";
+}
+/** An iPhone asks its page instead, below: what the app as a whole says there is not heard. */
+function SignsOfAndroid() {
+  const style = useSignStyle();
+  return isIphone ? null : <StatusBar style={style} />;
 }
 
 /** Then the sheet lies on nothing, and kit/sheet-over.tsx draws what is seen. */
@@ -58,15 +64,22 @@ const drawsItself = isBrowser || isAndroidTablet;
 
 /** Every page lies over the tabs. A sheet lies over the page that opened it. */
 export function PageStack() {
-  const { c } = useLook();
-  const { sheets } = usePages();
+  const { c, wide } = useLook();
+  const { sheets, isTall } = usePages();
+  const signs = useSignStyle();
   const place = usePathname();
   useEffect(() => nowAt(place), [place]);
   useCloseSheets();
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.page } }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: c.page },
+        ...(isIphone ? { statusBarStyle: signs } : {}),
+      }}
+    >
       <Stack.Screen name="(tabs)" />
-      {sheets.map(({ name, tall }) => (
+      {sheets.map(({ name }) => (
         <Stack.Screen
           key={name}
           name={name}
@@ -79,7 +92,7 @@ export function PageStack() {
                 }
               : {
                   presentation: "formSheet",
-                  sheetAllowedDetents: tall ? [0.94] : "fitToContents",
+                  sheetAllowedDetents: isTall(name, wide) ? [0.94] : "fitToContents",
                   sheetGrabberVisible: true,
                   contentStyle: { backgroundColor: c.sheet },
                 }

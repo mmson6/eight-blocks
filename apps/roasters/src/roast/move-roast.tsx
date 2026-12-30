@@ -45,7 +45,7 @@ export function MoveRoastSheet() {
   );
   if (!plan)
     return (
-      <Sheet title="Another day?" tall>
+      <Sheet title="Another day?">
         <StillComing of={[of]} />
       </Sheet>
     );
@@ -100,7 +100,6 @@ export function MoveRoastSheet() {
   return (
     <Sheet
       title={title}
-      tall
       footer={
         <>
           <Wrong>{wrong ?? leaves.wrong}</Wrong>

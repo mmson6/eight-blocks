@@ -51,7 +51,7 @@ export function CoffeePage({ id = "" }: { readonly id?: string }) {
 function useCover(
   c: { readonly name: string; readonly look: CoffeeSheet["look"]; readonly says: string } | null,
 ): Cover | undefined {
-  const { width } = useLook();
+  const { width, large } = useLook();
   const insets = useSafeAreaInsets();
   const shape = useShape();
   const scale = useScale();
@@ -62,6 +62,8 @@ function useCover(
   const field = fieldOf(c.look.color);
   const height = (isPhone ? insets.top + 262 : room.top + 268 * scale) + TOP_ROUND;
   const bag = isPhone ? 200 : 268 * scale;
+  // Beside it there would be no room for a long name in very large letters.
+  const hasBag = !(large && isPhone);
   const size = isPhone ? 30 : 54 * scale;
   const left = isPhone
     ? byOs(20, 16)
@@ -76,20 +78,28 @@ function useCover(
     isDark: field.ink === "#FFFFFF",
     shown: (
       <On field={field}>
-        <View style={{ height, backgroundColor: field.field, overflow: "hidden" }}>
-          <View
-            aria-hidden
-            pointerEvents="none"
-            style={{ position: "absolute", right: isPhone ? 6 : 40 * scale, bottom: TOP_ROUND - bag * 0.12 }}
-          >
-            <BagPicture look={c.look} height={bag} />
-          </View>
+        <View style={{ minHeight: height, backgroundColor: field.field, overflow: "hidden" }}>
+          {hasBag ? (
+            <View
+              aria-hidden
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                right: isPhone ? 6 : 40 * scale,
+                bottom: TOP_ROUND - bag * 0.12,
+              }}
+            >
+              <BagPicture look={c.look} height={bag} />
+            </View>
+          ) : null}
           <Box
             gap={6}
             style={{
               paddingTop: isPhone ? insets.top + byOs(56, 66) : room.top + (spot?.leave ? 62 : 14),
+              paddingBottom: TOP_ROUND + 14,
               paddingLeft: left,
-              width: isPhone ? width * 0.66 : "68%",
+              paddingRight: hasBag ? 0 : left,
+              width: isPhone ? (hasBag ? width * 0.66 : width) : "68%",
             }}
           >
             <T

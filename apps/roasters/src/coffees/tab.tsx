@@ -197,7 +197,7 @@ function NoCoffee() {
 
 /** Its bag, its price, and at the end how it stands. That end is a button of its own: "sold out" is said more often than anything else. */
 function CoffeeRow({ coffee: c, isOn }: { readonly coffee: CoffeeLine; readonly isOn: boolean }) {
-  const { c: colors } = useLook();
+  const { c: colors, large } = useLook();
   const { leads, work } = useShop();
   const isPhone = useShape() === "phone";
   const pill = pillOf(c);
@@ -215,8 +215,8 @@ function CoffeeRow({ coffee: c, isOn }: { readonly coffee: CoffeeLine; readonly 
     return <Row title={name} sub={sub} picture={<Thumb look={c.look} />} to={to} control={end} hasWords />;
   return (
     <Box
-      row
-      gap={6}
+      row={!large}
+      gap={large ? 0 : 6}
       bg={colors.card}
       round={byOs(20, 18)}
       style={{
@@ -230,7 +230,7 @@ function CoffeeRow({ coffee: c, isOn }: { readonly coffee: CoffeeLine; readonly 
         on={isOn}
         round={byOs(18, 16)}
         style={{
-          flex: 1,
+          ...(large ? {} : { flex: 1 }),
           flexDirection: "row",
           alignItems: "center",
           gap: 12,
@@ -240,15 +240,21 @@ function CoffeeRow({ coffee: c, isOn }: { readonly coffee: CoffeeLine; readonly 
       >
         <Thumb look={c.look} size={46} />
         <Box flex gap={1}>
-          <T k="row" w={600} lines={2}>
+          <T k="row" w={600} {...(large ? {} : { lines: 2 })}>
             {name}
           </T>
-          <T k="rowSub" tone="soft" lines={1}>
+          <T k="rowSub" tone="soft" {...(large ? {} : { lines: 1 })}>
             {sub}
           </T>
         </Box>
       </Press>
-      {end}
+      {large ? (
+        <Box at="start" style={{ paddingLeft: 70, paddingBottom: 12 }}>
+          {end}
+        </Box>
+      ) : (
+        end
+      )}
     </Box>
   );
 }

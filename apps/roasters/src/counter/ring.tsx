@@ -9,13 +9,13 @@ import { useGo } from "@eightblocks/phone/kit/go";
 import { Icon } from "@eightblocks/phone/kit/icon";
 import { Press } from "@eightblocks/phone/kit/press";
 import { say } from "@eightblocks/phone/kit/say";
+import { SignsAbove } from "@eightblocks/phone/kit/signs";
 import { useHoldsStill } from "@eightblocks/phone/kit/still";
 import { On, T } from "@eightblocks/phone/kit/text";
 import { type Field, fieldOf } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
-import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -178,7 +178,7 @@ function One({ who: h }: { readonly who: Waiting }) {
         accessibilityViewIsModal
         style={{ position: "absolute", inset: 0, backgroundColor: field.field, overflow: "hidden" }}
       >
-        <StatusBar style={field.ink === "#FFFFFF" ? "light" : "dark"} />
+        <SignsAbove white={field.ink === "#FFFFFF"} />
         {isDoor ? null : (
           <View
             aria-hidden
@@ -318,7 +318,7 @@ function Column({
   readonly isFirst: boolean;
 }) {
   const { work } = useShop();
-  const { width } = useLook();
+  const { width, large } = useLook();
   const insets = useSafeAreaInsets();
   const scale = useScale();
   const field = useFieldOf(h);
@@ -338,7 +338,7 @@ function Column({
           ...(isFirst ? {} : { [isUpright ? "borderTopWidth" : "borderLeftWidth"]: 1, borderColor: EDGE }),
         }}
       >
-        {isDoor ? null : (
+        {isDoor || large ? null : (
           <View
             aria-hidden
             pointerEvents="none"
@@ -397,6 +397,8 @@ function Column({
 function Line({ who: h, more }: { readonly who: Waiting; readonly more: number }) {
   const insets = useSafeAreaInsets();
   const isPhone = useShape() === "phone";
+  // Beside a button there would be no room for a name in very large letters.
+  const isStacked = useLook().large && isPhone;
   const go = useGo();
   const field = useFieldOf(h);
   const { answer } = useAnswer();
@@ -410,67 +412,70 @@ function Line({ who: h, more }: { readonly who: Waiting; readonly more: number }
         ? "is here, and nobody finds the bag"
         : "is at the counter"
   }${more > 0 ? `, and ${more} more` : ""}`;
+  const button = (
+    <Button
+      kind="dark"
+      narrow={!isStacked}
+      small={isPhone}
+      onPress={() => answer(h, isDoor ? "opens_soon" : "one_minute")}
+    >
+      {isDoor ? (isPhone ? "In 5 min" : "We open in 5 minutes") : "One minute"}
+    </Button>
+  );
   return (
     <View
       pointerEvents="box-none"
       style={{ position: "absolute", left: isPhone ? 10 : 14, right: isPhone ? 10 : 14, top: insets.top + 6 }}
     >
       <On field={field}>
-        <Box
-          row
+        <View
           role="alert"
-          gap={10}
-          pt={6}
-          pb={6}
-          round={34}
-          bg={field.field}
           style={{
+            borderRadius: isStacked ? 28 : 34,
+            backgroundColor: field.field,
+            paddingVertical: 6,
             paddingLeft: 18,
             paddingRight: 8,
             minHeight: 62,
             boxShadow: "0px 8px 28px rgba(0,0,0,0.26)",
           }}
         >
-          <Press
-            onPress={() => {
-              close(h);
-              go(isDoor ? paths.today : theirPage(h));
-            }}
-            style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 14, minHeight: 50 }}
-          >
-            <Icon name={h.kind === "not_found" ? "search" : "pin"} size={24} stroke={2.2} />
-            <Box flex>
-              <T
-                w={700}
-                lines={isPhone ? 2 : 1}
-                style={{ fontSize: isPhone ? 16 : 19, lineHeight: isPhone ? 20 : 24 }}
-              >
-                {title}
-              </T>
-              {isPhone || isDoor ? null : (
-                <T k="small" tone="soft" lines={1}>
-                  {`${saysWhat(h)}. ${letterFor(h)}`}
+          <Box row gap={10}>
+            <Press
+              onPress={() => {
+                close(h);
+                go(isDoor ? paths.today : theirPage(h));
+              }}
+              style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 14, minHeight: 50 }}
+            >
+              <Icon name={h.kind === "not_found" ? "search" : "pin"} size={24} stroke={2.2} />
+              <Box flex>
+                <T
+                  w={700}
+                  lines={isStacked ? 3 : isPhone ? 2 : 1}
+                  style={{ fontSize: isPhone ? 16 : 19, lineHeight: isPhone ? 20 : 24 }}
+                >
+                  {title}
                 </T>
-              )}
-            </Box>
-          </Press>
-          <Button
-            kind="dark"
-            narrow
-            small={isPhone}
-            onPress={() => answer(h, isDoor ? "opens_soon" : "one_minute")}
-          >
-            {isDoor ? (isPhone ? "In 5 min" : "We open in 5 minutes") : "One minute"}
-          </Button>
-          <Press
-            label="Close this line"
-            round={24}
-            onPress={() => close(h)}
-            style={{ width: 44, height: 48, alignItems: "center", justifyContent: "center" }}
-          >
-            <Icon name="close" size={20} stroke={2.4} />
-          </Press>
-        </Box>
+                {isPhone || isDoor ? null : (
+                  <T k="small" tone="soft" lines={1}>
+                    {`${saysWhat(h)}. ${letterFor(h)}`}
+                  </T>
+                )}
+              </Box>
+            </Press>
+            {isStacked ? null : button}
+            <Press
+              label="Close this line"
+              round={24}
+              onPress={() => close(h)}
+              style={{ width: 44, height: 48, alignItems: "center", justifyContent: "center" }}
+            >
+              <Icon name="close" size={20} stroke={2.4} />
+            </Press>
+          </Box>
+          {isStacked ? <Box style={{ padding: 6, paddingRight: 16 }}>{button}</Box> : null}
+        </View>
       </On>
     </View>
   );

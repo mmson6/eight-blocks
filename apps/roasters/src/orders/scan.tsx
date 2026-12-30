@@ -3,11 +3,11 @@ import { Button } from "@eightblocks/phone/kit/button";
 import { CameraSign, CameraWords } from "@eightblocks/phone/kit/camera-page";
 import { useBack, useGoInstead } from "@eightblocks/phone/kit/go";
 import { Icon } from "@eightblocks/phone/kit/icon";
+import { Signs } from "@eightblocks/phone/kit/signs";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { type Camera, CameraPicture } from "@eightblocks/phone/platform/camera";
 import { useIsFocused } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Dimensions, Linking, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -98,7 +98,7 @@ function OnPhone() {
   if (KEEPS_ITS_CAMERA && width < Dimensions.get("screen").width - 1) return <TypesInstead why="beside" />;
   return (
     <View style={{ flex: 1, backgroundColor: "#0D0E10" }}>
-      <StatusBar style="light" />
+      <Signs white />
       <CameraPicture
         camera={camera}
         on={isOn}
@@ -163,7 +163,7 @@ function OnTablet() {
   const side = Math.min(330, height * 0.36);
   return (
     <View style={{ flex: 1, flexDirection: isWide ? "row" : "column", backgroundColor: "#0D0E10" }}>
-      <StatusBar style={isWide && !dark ? "dark" : "light"} />
+      <Signs white={!isWide || dark} />
       <View style={{ flex: isWide ? 1 : 0.8 }}>
         <CameraPicture
           camera={camera}

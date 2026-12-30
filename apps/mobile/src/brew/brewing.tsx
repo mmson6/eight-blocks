@@ -4,6 +4,7 @@ import { useBack } from "@eightblocks/phone/kit/go";
 import { Ring } from "@eightblocks/phone/kit/marks";
 import { Round } from "@eightblocks/phone/kit/round";
 import { say } from "@eightblocks/phone/kit/say";
+import { Signs } from "@eightblocks/phone/kit/signs";
 import { On, T, useField } from "@eightblocks/phone/kit/text";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
@@ -13,7 +14,6 @@ import { now, zoneHere } from "@eightblocks/phone/platform/now";
 import { useAwake } from "@eightblocks/phone/platform/steady";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
 import { AppState, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -270,7 +270,7 @@ function Face({
   return (
     <On field={field}>
       <View style={{ flex: 1, backgroundColor: field?.field ?? c.page }}>
-        <StatusBar style={isDark ? "light" : "dark"} />
+        <Signs white={isDark} />
         <ScrollView
           contentInsetAdjustmentBehavior="never"
           contentContainerStyle={{

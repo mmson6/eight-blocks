@@ -7,11 +7,11 @@ import { Icon } from "@eightblocks/phone/kit/icon";
 import { StillComing } from "@eightblocks/phone/kit/loaded";
 import { Press } from "@eightblocks/phone/kit/press";
 import { Qr } from "@eightblocks/phone/kit/qr";
+import { Signs } from "@eightblocks/phone/kit/signs";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { useBright } from "@eightblocks/phone/platform/bright";
 import * as w from "@eightblocks/words";
-import { StatusBar } from "expo-status-bar";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Hint } from "../kit/parts";
@@ -21,6 +21,8 @@ import { useShop } from "../shop/shop";
 
 const INK = "#15171A";
 const SOFT = "#5C6066";
+/** So wide are the words beside the code on a tablet that lies. */
+const BESIDE = 420;
 /** "eightblocks.market/bluedoor" */
 const shortOf = (url: string): string => url.replace(/^https?:\/\//, "").replace(/\?.*$/, "");
 
@@ -46,9 +48,18 @@ export function QrPage() {
       {isWide ? "Scan it once.\nOrder from\nanywhere." : "Scan it once.\nOrder from anywhere."}
     </T>
   );
+  // It stays in one line, whatever the name of the shop is: people type it.
+  const line = shortOf(url ?? "");
+  const letter = Math.min(isPhone ? 20 : 26, (isWide ? BESIDE : width - 48) / (line.length * 0.58));
   const address = url ? (
-    <T k={isPhone ? "h3" : "h2"} color={INK} center={!isWide}>
-      {shortOf(url)}
+    <T
+      k="h3"
+      color={INK}
+      center={!isWide}
+      maxFontSizeMultiplier={1}
+      style={{ fontSize: letter, lineHeight: Math.round(letter * 1.3) }}
+    >
+      {line}
     </T>
   ) : null;
   // On a tablet of the shop customers read this page. This line is for whoever leads the shop.
@@ -62,7 +73,7 @@ export function QrPage() {
   ) : null;
   return (
     <View style={{ flex: 1, backgroundColor: "#FFFFFF" }}>
-      <StatusBar style="dark" />
+      <Signs white={false} />
       <ScrollView
         contentInsetAdjustmentBehavior="never"
         contentContainerStyle={{
@@ -80,7 +91,7 @@ export function QrPage() {
           isWide ? (
             <>
               <Qr text={url} label="Code of this shop" size={size} signed />
-              <Box gap={20} style={{ width: 420 }}>
+              <Box gap={20} style={{ width: BESIDE }}>
                 {title}
                 {address}
                 {note}

@@ -105,7 +105,6 @@ function Edit({ all, first }: { readonly all: readonly OpenWindow[]; readonly fi
   return (
     <Sheet
       title="Hours"
-      tall
       footer={
         <>
           <Wrong>{wrong}</Wrong>

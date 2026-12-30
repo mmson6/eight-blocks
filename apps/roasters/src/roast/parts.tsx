@@ -66,7 +66,17 @@ export function Total({ plan }: { readonly plan: RoastPlan }) {
   const isPhone = useShape() === "phone";
   return (
     <On field={now}>
-      <Box row spread="between" gap={10} px={18} py={10} round={byOs(24, 20)} bg={now.field}>
+      <Box
+        row
+        wrap
+        spread="between"
+        gap={10}
+        px={18}
+        py={10}
+        round={byOs(24, 20)}
+        bg={now.field}
+        style={{ rowGap: 2 }}
+      >
         <Amount
           n={toWeigh(greenIn(plan), unit)}
           unit={`${unit} green`}
@@ -108,7 +118,7 @@ export function PlanCard({
   /** Its page stands beside the list. */
   readonly on: boolean;
 }) {
-  const { c: look } = useLook();
+  const { c: look, large } = useLook();
   const [unit] = useUnit();
   const isPhone = useShape() === "phone";
   const now = coffeeNow(c);
@@ -140,15 +150,15 @@ export function PlanCard({
             backgroundColor: fieldOf(c.look.color).field,
           }}
         />
-        <Box row at="start" gap={10}>
-          <Box flex gap={1}>
+        <Box row={!large} at="start" gap={large ? 2 : 10}>
+          <Box flex={!large} gap={1}>
             <T w={600} style={{ fontSize: 18, lineHeight: 23 }}>
               {c.name}
             </T>
             {isPhone ? <T k="small" tone="soft">{`${inPounds(c.grams)} roasted`}</T> : null}
             {c.without ? <Badge shade="amber">Sold out for this roast</Badge> : null}
           </Box>
-          <Box at="end" style={{ flexShrink: 0 }}>
+          <Box row={large} at={large ? "center" : "end"} gap={large ? 6 : 0} style={{ flexShrink: 0 }}>
             <Box row at="center" gap={5}>
               {now.of > 1 ? (
                 <>

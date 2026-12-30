@@ -128,6 +128,8 @@ export const stopText = (kind: "quality" | "safety", coffee: string, on: string)
     ? `A batch of ${coffee} from ${on} came out wrong, and yours may be from it. You get a new bag or your money back. Keep the old one or throw it away.`
     : `Please do not drink ${coffee} roasted on ${on}. Throw it away, also if the bag is open. You get a new bag or your money back.`;
 
+/** "9400 1000 0000 0000 0000 01": as it stands on the label. Nobody reads twenty-two digits to somebody else in one go. */
+export const inFours = (number: string): string => number.replace(/(.{4})(?=.)/g, "$1 ");
 export const tracking = (number: string): string =>
   `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(number)}`;
 

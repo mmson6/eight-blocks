@@ -68,13 +68,15 @@ function Mark({ n, style }: { readonly n: number; readonly style?: object }) {
 
 /** The shop, and a dot that says whether it takes orders. It opens everything about the shop. */
 export function ShopPill() {
-  const { c } = useLook();
+  const { c, width } = useLook();
   const { work } = useShop();
   const isOff = work.status === "paused" || work.heldBecause !== null;
   const isSoon = work.status === "onboarding" || work.status === "page_only";
   const shape = useShape();
   // On a tablet it lies over the page, and what is below it can be as dark as its letters.
   const isOver = shape !== "phone";
+  // On the smallest phones the signs at the right keep their room.
+  const most = shape === "upright" ? 92 : Math.min(170, isOver ? 170 : width - 232);
   const says = isSoon ? "Not open yet" : isOff ? "Takes no new orders" : "Takes orders";
   return (
     <Press to={paths.shop} label={`${w.shortShop(work.name)}. ${says}. The shop`} round={24}>
@@ -100,7 +102,7 @@ export function ShopPill() {
             }}
           />
         )}
-        <T w={600} lines={1} maxFontSizeMultiplier={1.4} style={{ maxWidth: shape === "upright" ? 92 : 170 }}>
+        <T w={600} lines={1} maxFontSizeMultiplier={1.4} style={{ maxWidth: most }}>
           {w.shortShop(work.name)}
         </T>
         <Icon name="down" size={16} stroke={2.4} />
@@ -480,7 +482,7 @@ function TabletBars() {
                   backgroundColor: t.on ? c.fill : "transparent",
                 }}
               >
-                <T w={600} color={t.on ? c.tab : c.ink} maxFontSizeMultiplier={1.2}>
+                <T w={600} color={t.on ? c.tab : c.ink} maxFontSizeMultiplier={isTight ? 1 : 1.2}>
                   {t.title}
                 </T>
                 <Mark n={t.mark} />

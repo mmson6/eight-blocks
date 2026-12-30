@@ -295,7 +295,7 @@ All of it is built. The numbers are those of the design.
 - An iPhone without a signal cannot take a card off its lock screen by itself. So the card knows the hour at which the shop closes, and says it from then on.
 - A widget on Android has no picture in the list from which people pick it: the package cannot give it one yet. And it draws no rings, so the numbers stand above plain bars.
 - Somebody who hides their email at Apple gets a new account with it. We cannot join that by ourselves to the one they have here, or to their place in a shop's team, because nobody proves to us that both are theirs. They write to us and type two codes (Web 10.20), or sign in with the code by email from the start.
-- Under its icon a phone has room for about twelve letters. “Eight Blocks for Roasters” is cut there. So its sign is blue on white, and the one for customers is white on blue.
+- Under its icon a phone has room for about twelve letters, so “EB Roasters” stands there (`underItsIcon` in `packages/phone/app-config.ts`). The stores and the settings of the phone show the whole name. Its sign is blue on white, and the one for customers is white on blue.
 
 ## 9. Where it differs from the drawings
 

@@ -61,7 +61,7 @@ export function useShelf() {
 /** A line above some cards: what they are, and how many. */
 export function Heading({ children, end }: { readonly children: string; readonly end?: string }) {
   return (
-    <Box row spread="between" gap={10} px={4} pt={6}>
+    <Box row wrap spread="between" gap={10} px={4} pt={6} style={{ rowGap: 0 }}>
       <T k="small" tone="soft" accessibilityRole="header">
         {children}
       </T>

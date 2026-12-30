@@ -68,7 +68,7 @@ export function LostSheet() {
   const at = (bps: number) =>
     `${Math.max(0, Math.min(100, ((bps - least) / (most - least)) * 100))}%` as const;
   return (
-    <Sheet title="More than usual" tall={isPhone}>
+    <Sheet title="More than usual">
       <Box row gap={12}>
         <Swatch color={coffee.look.color} w={10} h={34} />
         <T k="h1" flex>{`${name} lost ${((loss.bps ?? 0) / 100).toFixed(1)}%.`}</T>

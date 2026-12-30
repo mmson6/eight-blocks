@@ -32,7 +32,7 @@ export function AreaSheet() {
 
   const me = useFindMe({ near: () => back() });
   return (
-    <Sheet title="Your area" tall>
+    <Sheet title="Your area">
       <SearchBox value={typed} onChange={setTyped} says="Neighborhood or ZIP" most={60} />
       <Loaded of={page}>
         {({ areas, far, market }) => {

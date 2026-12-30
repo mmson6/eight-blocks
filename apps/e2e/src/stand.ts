@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { mkdirSync, openSync } from "node:fs";
 import path from "node:path";
+import { results } from "./folder";
 
 const here = (to: string) => path.resolve(import.meta.dirname, "../..", to);
 
@@ -13,7 +14,7 @@ export async function openStand(worker: number, what: "website" | "app" | "roast
   const from = Number(process.env.E2E_PORTS ?? 0) + worker + { website: 0, app: 50, roasters: 70 }[what];
   const [api, web] = [4300 + from, 3300 + from];
   const url = `http://localhost:${web}`;
-  const logs = here("../test-results/logs");
+  const logs = path.join(results, "logs");
   mkdirSync(logs, { recursive: true });
   const run = (name: string, cwd: string, args: string[], env: Record<string, string>): ChildProcess => {
     // After a test that failed Playwright opens a new stand. What the old one said is what one wants to read then.
@@ -92,6 +93,6 @@ async function answers(url: string): Promise<void> {
     await new Promise((later) => setTimeout(later, 250));
   }
   throw new Error(
-    `${url} does not answer. See test-results/logs, and run "pnpm build" first, or "pnpm --filter @eightblocks/mobile browser", or the same with "roasters".`,
+    `${url} does not answer. See ${path.join(results, "logs")}, and run "pnpm build" first, or "pnpm --filter @eightblocks/mobile browser", or the same with "roasters".`,
   );
 }

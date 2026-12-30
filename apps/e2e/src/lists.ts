@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import { PAGES } from "../lists/pages";
+import { results } from "./folder";
 
 // Lists that say what a full run must have touched: every situation of docs/FLOWS.md, every page and email of the
 // designs, every email that the code can send, and every call of the API. A page that is built and not on a list is as
@@ -17,7 +18,7 @@ type What =
   | "mails"
   | "all mails";
 
-export const folder = path.resolve(import.meta.dirname, "../../../test-results/seen");
+export const folder = path.join(results, "seen");
 const file = (what: What) => path.join(folder, `${what}.txt`);
 
 export function note(what: What, ...lines: readonly string[]): void {

@@ -24,8 +24,10 @@ test("at a counter in a basement the order still opens", async ({ phone, given }
   await expect(phone.text(/^No signal\. Showing what we saved/)).toBeVisible();
   await expect(phone.text(/^Come by /)).toBeVisible();
   await phone.see("10.1");
+  // It cannot ring there. So the page says what always works, and the name is large enough to show it.
   await phone.press("I am here");
-  await expect(phone.text("Pickup for")).toBeVisible();
+  await expect(phone.title("Say your name.")).toBeVisible();
+  await expect(phone.text("Dana Kim")).toBeVisible();
 });
 
 test("the shop needs a signal, and comes back with it", async ({ phone }) => {

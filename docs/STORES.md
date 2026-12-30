@@ -157,6 +157,7 @@ An app of its own, because it is for other people. Also only in the United State
 | Where | At most | Text |
 | --- | --- | --- |
 | Name (both) | 30 | `Eight Blocks for Roasters` |
+| Under the icon | 12 | `EB Roasters`. Both stores want it to be like the name above. If one of them does not take it, the whole name stands there, and a phone cuts it off |
 | Subtitle (Apple) | 30 | `Orders, roasts and your shelf` |
 | Short description (Google) | 80 | `For roasteries on Eight Blocks: orders, roast plans, pickups and your numbers.` |
 | Words to be found by (Apple) | 100 | `coffee,roastery,roaster,orders,pickup,green,batch,roast log,wholesale,labels,shop,counter,tablet` |

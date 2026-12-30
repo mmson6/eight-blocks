@@ -97,7 +97,10 @@ test("the order of today stands on the lock screen, unless somebody does not wan
   await expect(wanted).toBeChecked();
   await wanted.click();
   await expect.poll(there).toEqual([]);
+  // This browser forgets with each page that it may show notices. A phone does not.
   await phone.open("/notice-settings");
+  await phone.press("Turn on notifications");
+  await expect(phone.button("Turn on notifications")).toHaveCount(0);
   await expect(wanted).not.toBeChecked();
   expect(await there()).toEqual([]);
   await wanted.click();

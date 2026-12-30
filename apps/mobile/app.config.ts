@@ -4,6 +4,7 @@ import links from "../../app-links.json";
 import {
   BLUE,
   backwards,
+  eachPageSays,
   FACE,
   firebaseFile,
   googleWeb,
@@ -126,6 +127,7 @@ const config: ExpoConfig = {
       // Only the languages that we speak, so that the phone does not offer others.
       CFBundleAllowMixedLocalizations: false,
       ...(isReal ? {} : heardAs),
+      ...eachPageSays,
       LSApplicationQueriesSchemes: ["comgooglemaps"],
     },
   },

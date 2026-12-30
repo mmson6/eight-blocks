@@ -6,6 +6,7 @@ const week = (from: string, until: string, counter: number, here: number) => ({
   from,
   until,
   cents: counter + here,
+  complete: true,
   places: [
     { place: "eightblocks" as const, cents: here },
     { place: "counter" as const, cents: counter },
@@ -36,6 +37,12 @@ describe("sales, put together", () => {
       ["2027-03-22", "2027-04-04", 350],
     ]);
     expect(partsOf(WEEKS, "year")).toMatchObject([{ cents: 1140 }]);
+  });
+
+  it("says when a number is missing, also for the month with that week in it", () => {
+    const some = WEEKS.map((row, i) => (i === 3 ? { ...row, complete: false } : row));
+    expect(partsOf(some, "week").map((p) => p.isComplete)).toEqual([false, true, true, true]);
+    expect(partsOf(some, "month").map((p) => p.isComplete)).toEqual([false, true]);
   });
 });
 

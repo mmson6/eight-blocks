@@ -28,7 +28,8 @@ export function Glass({
         glassEffectStyle={clear ? "clear" : "regular"}
         colorScheme={dark ? "dark" : "light"}
         isInteractive
-        style={style}
+        // Over something black this glass is black, too, and our letters on it stay as dark as they are.
+        style={firm ? [style, { backgroundColor: c.glassFirm }] : style}
         {...rest}
       >
         {children}

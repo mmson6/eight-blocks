@@ -47,6 +47,8 @@ export function Num({
 /** So wide is a number, for each point of its size: a digit, and a point or a comma. */
 const wideOf = (n: string): number => [...n].reduce((sum, x) => sum + (/\d/.test(x) ? 0.64 : 0.3), 0.04);
 
+/** It stands beside a number that is large already. */
+const LARGEST_UNIT = 1.4;
 /** "32.2 lb green": a number, and what it counts at its foot. `room`: so wide may both be. A long number gets smaller, and is never cut. */
 export function Amount({
   n,
@@ -63,15 +65,17 @@ export function Amount({
   readonly unitSize?: number;
   readonly room?: number;
 }) {
-  const size = room ? Math.min(most, (room - 8 - unit.length * unitSize * 0.56) / wideOf(n)) : most;
+  const larger = Math.min(useLook().text, LARGEST_UNIT);
+  const size = room ? Math.min(most, (room - 8 - unit.length * unitSize * larger * 0.56) / wideOf(n)) : most;
   return (
-    <Box row at="end" gap={8}>
+    <Box row wrap at="end" gap={8} style={{ rowGap: 0 }}>
       <Num size={size} color={color}>
         {n}
       </Num>
       <T
         w={500}
         color={color}
+        maxFontSizeMultiplier={LARGEST_UNIT}
         style={{ fontSize: unitSize, lineHeight: unitSize * 1.3, paddingBottom: size * 0.1 }}
       >
         {unit}
@@ -267,15 +271,17 @@ export function Hint({
   readonly end?: ReactNode;
 }) {
   const [ground, ink] = useShade(shade);
+  const isBelow = useLook().large && end !== undefined;
   return (
-    <Box row at={end ? "center" : "start"} gap={12} px={16} py={14} bg={ground} round={20}>
+    <Box row at={end && !isBelow ? "center" : "start"} gap={12} px={16} py={14} bg={ground} round={20}>
       <Icon name={icon} size={21} color={ink} stroke={2} />
-      <Box flex>
+      <Box flex gap={10} at="start">
         <T k="small" color={ink}>
           {children}
         </T>
+        {isBelow ? end : null}
       </Box>
-      {end ? <View>{end}</View> : null}
+      {end && !isBelow ? <View>{end}</View> : null}
     </Box>
   );
 }

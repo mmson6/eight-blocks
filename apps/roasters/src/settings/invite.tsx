@@ -71,7 +71,6 @@ export function InviteSheet() {
   return (
     <Sheet
       title="Invite somebody"
-      tall
       footer={
         <>
           <Wrong>{wrong}</Wrong>

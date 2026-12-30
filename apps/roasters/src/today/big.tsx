@@ -77,7 +77,7 @@ function Sign({ sign, end, k }: Pick<Big, "sign" | "end"> & { readonly k: "small
 }
 
 function Coffees({ all, isLarge }: { readonly all: readonly CoffeeCount[]; readonly isLarge: boolean }) {
-  const { c, width } = useLook();
+  const { c, width, large } = useLook();
   return (
     <View>
       {all.map((one) => (
@@ -88,24 +88,27 @@ function Coffees({ all, isLarge }: { readonly all: readonly CoffeeCount[]; reado
           style={{ minHeight: isLarge ? 64 : 46, borderTopWidth: 1, borderColor: c.lineNow }}
         >
           <Swatch color={one.color} w={isLarge ? 12 : 8} h={isLarge ? 40 : 26} />
-          <T
-            w={isLarge ? 600 : 500}
-            flex
-            style={isLarge ? { fontSize: 22, lineHeight: 28 } : { fontSize: 17, lineHeight: 22 }}
-          >
-            {one.name}
-          </T>
-          {isLarge && width >= 1000 && one.rings && one.rings < 9 ? <Rings n={one.rings} /> : null}
-          <T
-            w={500}
-            sums
-            right
-            style={
-              isLarge ? { fontSize: 22, lineHeight: 28, minWidth: 112 } : { fontSize: 17, lineHeight: 22 }
-            }
-          >
-            {one.says}
-          </T>
+          {/* Very large letters need the whole width for the name. */}
+          <Box flex row={!large} gap={large ? 0 : isLarge ? 16 : 12} py={large ? 6 : 0}>
+            <T
+              w={isLarge ? 600 : 500}
+              flex={!large}
+              style={isLarge ? { fontSize: 22, lineHeight: 28 } : { fontSize: 17, lineHeight: 22 }}
+            >
+              {one.name}
+            </T>
+            {isLarge && width >= 1000 && one.rings && one.rings < 9 ? <Rings n={one.rings} /> : null}
+            <T
+              w={500}
+              sums
+              right={!large}
+              style={
+                isLarge ? { fontSize: 22, lineHeight: 28, minWidth: 112 } : { fontSize: 17, lineHeight: 22 }
+              }
+            >
+              {one.says}
+            </T>
+          </Box>
         </Box>
       ))}
     </View>

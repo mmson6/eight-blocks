@@ -145,7 +145,7 @@ function Sold({ n }: { readonly n: SoFar }) {
         : `${n.more > 0 ? "More" : "Less"} than last ${day} at this time`;
   const words = (
     <Box gap={4} style={isPhone ? {} : share()}>
-      <Box row spread="between" gap={10}>
+      <Box row wrap spread="between" gap={10} style={{ rowGap: 0 }}>
         <T k="small" tone="soft">
           Sold since Monday
         </T>

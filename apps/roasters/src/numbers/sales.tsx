@@ -96,32 +96,42 @@ function Sum({
 }) {
   const isPhone = useShape() === "phone";
   const scale = useScale();
+  // Nothing at all, and something is missing: that is no zero.
+  const isKnown = p.isComplete || p.cents > 0;
   return (
     <>
-      <Box row at="end" spread="between" gap={12}>
+      <Box row wrap at="end" spread="between" gap={12}>
         <Box gap={0}>
           <T k="small" tone="soft">
-            {w.daysInFull(p.from, p.until)}
+            {`${w.daysInFull(p.from, p.until)}${isKnown && !p.isComplete ? ", at least" : ""}`}
           </T>
-          <Num size={isPhone ? 56 : 110 * scale}>{whole(p.cents)}</Num>
+          <Num size={isPhone ? 56 : 110 * scale}>{isKnown ? whole(p.cents) : "?"}</Num>
         </Box>
         <Turn older={older} newer={newer} onTurn={onTurn} what={span} />
       </Box>
-      <PartsBar
-        h={18}
-        parts={p.places.map((x) => ({ key: x.place, part: x.cents, color: PLACE_COLORS[x.place] }))}
-      />
-      <Rows>
-        {p.places.map((x) => (
-          <Row
-            key={x.place}
-            title={w.placeName(x.place)}
-            end={whole(x.cents)}
-            picture={<Dot color={PLACE_COLORS[x.place]} size={12} />}
+      {p.places.length > 0 ? (
+        <>
+          <PartsBar
+            h={18}
+            parts={p.places.map((x) => ({ key: x.place, part: x.cents, color: PLACE_COLORS[x.place] }))}
           />
-        ))}
-      </Rows>
-      <Hint>Your own places you typed or connected. Eight Blocks comes from us.</Hint>
+          <Rows>
+            {p.places.map((x) => (
+              <Row
+                key={x.place}
+                title={w.placeName(x.place)}
+                end={whole(x.cents)}
+                picture={<Dot color={PLACE_COLORS[x.place]} size={12} />}
+              />
+            ))}
+          </Rows>
+        </>
+      ) : null}
+      <Hint>
+        {p.isComplete
+          ? "Your own places you typed or connected. Eight Blocks comes from us."
+          : "Some places have no number yet. You can type those of last week on the first page of the numbers."}
+      </Hint>
     </>
   );
 }

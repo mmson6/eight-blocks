@@ -1,6 +1,7 @@
 import type { ExpoConfig } from "expo/config";
 import {
   AndroidConfig,
+  withAndroidManifest,
   withAndroidStyles,
   withEntitlementsPlist,
   withGradleProperties,
@@ -28,6 +29,7 @@ if (isReal && process.env.EXPO_PUBLIC_PRETEND === "yes")
 export const backwards: string = ours.address.split(".").reverse().join(".");
 export const word: string = ours.name.replaceAll(" ", "").toLowerCase();
 export const ourName: string = ours.name;
+export const ourLetters: string = ours.letters;
 
 /** Public, all of them: they stand in every copy of the app, and Google lets only our apps use them. Without the first there is no such button. */
 export const googleWeb = process.env.GOOGLE_CLIENT_ID;
@@ -36,6 +38,9 @@ export const firebaseFile = process.env.GOOGLE_SERVICES_JSON;
 
 /** “… in Eight Blocks”: Siri knows an app by the name under its icon, and that one is longer in the second app and in the versions for a test. */
 export const heardAs = { INAlternativeAppNames: [{ INAlternativeAppName: ourName }] };
+
+/** An iPhone asks each page whether the clock and the battery are black or white on it. Without this line nobody could tell it (kit/frame.tsx). */
+export const eachPageSays = { UIViewControllerBasedStatusBarAppearance: true };
 
 export const BLUE = "#2F6FB5";
 export const FACE = "Opens the app and confirms a payment.";
@@ -64,6 +69,18 @@ export const withoutApple: Change = (c) =>
     made.modResults = shared ? { [SHARED]: shared } : {};
     return made;
   });
+
+/** Under an icon there is room for about twelve letters. The stores and the settings of the phone show the whole name. */
+export const underItsIcon =
+  (short: string): Change =>
+  (c) =>
+    withAndroidManifest(
+      { ...c, ios: { ...c.ios, infoPlist: { ...c.ios?.infoPlist, CFBundleDisplayName: short } } },
+      (made) => {
+        AndroidConfig.Manifest.getMainActivityOrThrow(made.modResults).$["android:label"] = short;
+        return made;
+      },
+    );
 
 /** Our server wakes the app for the widgets, and nothing else does. A package asks for more than that by itself. */
 export const wokenOnlyByUs: Change = (c) =>

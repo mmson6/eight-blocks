@@ -5,6 +5,7 @@ import { Icon } from "@eightblocks/phone/kit/icon";
 import { Logo } from "@eightblocks/phone/kit/logo";
 import { Press } from "@eightblocks/phone/kit/press";
 import { CARD_ROUND } from "@eightblocks/phone/kit/rows";
+import { Signs } from "@eightblocks/phone/kit/signs";
 import { On, T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
@@ -12,7 +13,6 @@ import { useMe } from "@eightblocks/phone/me/me";
 import { keptValue } from "@eightblocks/phone/platform/kept-value";
 import { openOnTheWebsite } from "@eightblocks/phone/platform/web-page";
 import { Redirect } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tile } from "../kit/parts";
@@ -36,7 +36,7 @@ function OnPhone() {
   const was = keptValue<{ email: string }>("was_in");
   return (
     <On field={{ field: "#1A1410", ink: WHITE, soft: "#E9E3DC" }}>
-      <StatusBar style="light" />
+      <Signs white />
       <Beans>
         <View style={{ paddingTop: insets.top + 18, paddingHorizontal: 24 }}>
           <Logo height={22} cup={WHITE} name={WHITE} />
@@ -71,7 +71,7 @@ function OnPhone() {
               <Quiet name="Use a passkey" onPress={withKey} />
             </Box>
           ) : null}
-          <Box row spread="between" gap={12}>
+          <Box row wrap spread="between" gap={12} style={{ rowGap: 0 }}>
             <Quiet name="This is the shop’s phone" to={paths.pair} />
             <Quiet name="Not with us yet?" onPress={notYet} />
           </Box>

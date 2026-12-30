@@ -5,6 +5,8 @@ interface SalesRow {
   readonly from: string;
   readonly until: string;
   readonly cents: number;
+  /** false: somebody still has to type a number of this week. */
+  readonly complete: boolean;
   readonly places: readonly { readonly place: Place; readonly cents: number }[];
 }
 export const SPANS = [
@@ -18,6 +20,8 @@ export interface Part {
   readonly from: string;
   readonly until: string;
   readonly cents: number;
+  /** false: it was at least so much. */
+  readonly isComplete: boolean;
   readonly places: readonly { readonly place: Place; readonly cents: number }[];
 }
 /** Weeks put together: one of them, those that begin in one month, or all that we know. The newest part stands first. */
@@ -34,6 +38,7 @@ export function partsOf(rows: readonly SalesRow[], span: Span): readonly Part[] 
       from: some[0]?.from ?? "",
       until: some.at(-1)?.until ?? "",
       cents: some.reduce((n, r) => n + r.cents, 0),
+      isComplete: some.every((r) => r.complete),
       places: [...places]
         .map(([place, cents]) => ({ place, cents }))
         .filter((x) => x.cents > 0)

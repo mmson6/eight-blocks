@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useState } from "react";
+import { type ReactNode, type Ref, useImperativeHandle, useRef, useState } from "react";
 import { TextInput, type TextInputInstance, type TextInputProps, View } from "react-native";
 import { useLook } from "../look/look";
 import { isBrowser, isIphone } from "../look/os";
@@ -41,11 +41,19 @@ export function Field({
   const { c, text, large } = useLook();
   const [here, setHere] = useState(false);
   const bring = useInSight();
+  const own = useRef<TextInputInstance>(null);
+  useImperativeHandle(box, () => own.current as TextInputInstance);
+  // A finger on the name means the field. A screen reader hears the name from the field itself, so not a second time.
+  const isItsName = {
+    "aria-hidden": true,
+    onStartShouldSetResponder: () => true,
+    onResponderRelease: () => own.current?.focus(),
+  };
   /** In large letters there would be room for three of them beside its name. */
   const isBelow = isIphone && (named || (large && !tall));
   const input = (
     <TextInput
-      ref={box}
+      ref={own}
       value={value}
       onChangeText={onChange}
       accessibilityLabel={name}
@@ -69,7 +77,11 @@ export function Field({
           color: c.ink,
           paddingTop: isBelow ? 4 : 14,
           paddingBottom: 14,
-          ...(tall ? { minHeight: tall === true ? 110 : tall, textAlignVertical: "top" } : {}),
+          ...(tall
+            ? { minHeight: (tall === true ? 110 : tall) * Math.min(text, 1.7), textAlignVertical: "top" }
+            : {}),
+          // An iPhone cuts off the lower half of large letters that only say what could stand here, when their lines have a height.
+          ...(isIphone ? { lineHeight: undefined } : {}),
           ...(isBrowser ? ({ outlineStyle: "none" } as object) : {}),
         },
       ]}
@@ -79,7 +91,7 @@ export function Field({
     return (
       <View>
         {isBelow ? (
-          <Box px={16} pt={10}>
+          <Box px={16} pt={10} {...isItsName}>
             <T k="small" tone={wrong ? "danger" : "soft"}>
               {name}
             </T>
@@ -87,9 +99,11 @@ export function Field({
         ) : null}
         <Box row gap={12} px={16} at={tall ? "start" : "center"} style={{ minHeight: 52 }}>
           {tall || isBelow ? null : (
-            <T k="row" style={{ minWidth: 88 }} tone={wrong ? "danger" : "ink"}>
-              {name}
-            </T>
+            <View style={{ minWidth: 88, alignSelf: "stretch", justifyContent: "center" }} {...isItsName}>
+              <T k="row" tone={wrong ? "danger" : "ink"}>
+                {name}
+              </T>
+            </View>
           )}
           {input}
           {end}
@@ -111,7 +125,7 @@ export function Field({
         round={14}
         style={{ minHeight: 56, borderWidth: here ? 2 : 1, borderColor: edge, margin: here ? 0 : 1 }}
       >
-        <Box px={4} bg={c.page} style={{ position: "absolute", top: -11, left: 12 }}>
+        <Box px={4} bg={c.page} style={{ position: "absolute", top: -11, left: 12 }} {...isItsName}>
           <T k="tiny" color={wrong ? c.danger : here ? c.link : c.soft}>
             {name}
           </T>

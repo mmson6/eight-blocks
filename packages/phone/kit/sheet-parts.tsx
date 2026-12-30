@@ -1,21 +1,27 @@
+import { useRoute } from "expo-router";
 import type { ReactNode } from "react";
 import { useLook } from "../look/look";
 import { isIphone } from "../look/os";
 import { Box } from "./box";
+import { usePages } from "./pages";
 import { Round } from "./round";
 import { T } from "./text";
 import { useWhose } from "./whose";
 
 export interface SheetProps {
   readonly title?: string | undefined;
-  /** What stands in it. Without `tall` the sheet is as high as this. */
   readonly children: ReactNode;
-  /** Nearly the whole screen, and what is in it moves. */
-  readonly tall?: boolean;
   /** Stays at the bottom while the rest moves. */
   readonly footer?: ReactNode;
   readonly onClose?: () => void;
   readonly gap?: number;
+}
+
+/** Whether this sheet is a tall one (src/sheets.ts of the app). */
+export function useIsTall(): boolean {
+  const { name } = useRoute();
+  const { wide } = useLook();
+  return usePages().isTall(name, wide);
 }
 
 /** Its name and the way out: at the left on an iPhone, at the right on Android. */

@@ -4,6 +4,7 @@ import links from "../../app-links.json";
 import {
   BLUE,
   backwards,
+  eachPageSays,
   firebaseFile,
   googleWeb,
   heardAs,
@@ -13,8 +14,10 @@ import {
   isReal,
   kind,
   never,
+  ourLetters,
   ourName,
   site,
+  underItsIcon,
   withEnoughMemory,
   withoutApple,
   wokenOnlyByUs,
@@ -151,6 +154,7 @@ const config: ExpoConfig = {
     infoPlist: {
       CFBundleAllowMixedLocalizations: false,
       ...heardAs,
+      ...eachPageSays,
       // It stands beside the cash register on the same tablet.
       UIRequiresFullScreen: false,
       UISupportedInterfaceOrientations: [
@@ -242,4 +246,5 @@ const config: ExpoConfig = {
   experiments: { reactCompiler: true, inlineModules: { watchedDirectories: ["siri"] } },
 };
 
-export default withEnoughMemory(inOurColor(wokenOnlyByUs(isAtHome ? withoutApple(config) : config)));
+const short = underItsIcon(`${ourLetters} Roasters${isReal ? "" : ` ${kind}`}`);
+export default withEnoughMemory(inOurColor(wokenOnlyByUs(short(isAtHome ? withoutApple(config) : config))));

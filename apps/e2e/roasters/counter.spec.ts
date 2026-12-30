@@ -75,6 +75,27 @@ test("beside the cash register half a tablet is a phone, and the page stays when
   await expect(phone.text("Did they say this name?")).toBeVisible();
 });
 
+test("whoever wants to type a name can do it at once, and a tablet that is turned does not ask again", {
+  tag: ["@s125"],
+}, async ({ phone, given }) => {
+  test.skip(!phone.isTablet, "On a phone it is a page of its own.");
+  const n = await sixOrders(given);
+  await given.until(n.Dana ?? "", "ready");
+  await workAs(phone, "ana", "/find");
+  const box = phone.page.getByRole("searchbox", { name: "Find a name" });
+  await expect(box).toBeFocused();
+  await phone.press(/^Dana K\./);
+  await expect(phone.title("Dana Kim")).toBeVisible();
+  const as = phone.page.viewportSize() ?? { width: 1180, height: 820 };
+  const turned = { width: as.height, height: as.width };
+  // Upright the order has the whole screen, and the list with its box comes again when the tablet lies.
+  for (const size of [turned, as, turned]) {
+    await phone.page.setViewportSize(size);
+    await expect(phone.title("Dana Kim")).toBeVisible();
+    await expect(box.and(phone.page.locator(":focus"))).toHaveCount(0);
+  }
+});
+
 test("what is chosen beside a list stays as well when the window gets small", { tag: ["@s125"] }, async ({
   phone,
 }) => {

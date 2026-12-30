@@ -45,6 +45,28 @@ test("a roast day begins, and in the evening nobody has pressed the button", {
   await expect(phone.text(/hear/).first()).toBeVisible();
 });
 
+test("a button that leads to a tab shows the tab, whatever was left open in it", { tag: ["@s65"] }, async ({
+  phone,
+  given,
+}) => {
+  test.skip(!phone.isTablet, "On a phone a page lies over the tabs, so nothing is left open.");
+  await sixOrders(given);
+  await phone.clock({ to: AT.roast });
+  await workAs(phone, "ana");
+  await phone.tab("Roast");
+  await phone.press("All roast days");
+  await expect(phone.title("Roast days")).toBeVisible();
+  await phone.tab("Today");
+  await phone.press("Open the roast plan");
+  await expect(phone.title("Roast days")).toHaveCount(0);
+  await expect(phone.button("Everything is roasted")).toBeVisible();
+  // Whoever only changes the tab finds it as they have left it.
+  await phone.press("All roast days");
+  await phone.tab("Today");
+  await phone.tab("Roast");
+  await expect(phone.title("Roast days")).toBeVisible();
+});
+
 test("the morning of a pickup day, somebody at the counter, and what happened", {
   tag: ["@s66", "@s113"],
 }, async ({ phone, given, browser }) => {

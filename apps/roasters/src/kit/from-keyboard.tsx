@@ -22,6 +22,10 @@ export function FromKeyboard({
       showSoftInputOnFocus={false}
       caretHidden
       contextMenuHidden
+      // Or an iPad shows its bar with suggestions and a microphone below our keys.
+      disableKeyboardShortcuts
+      autoCorrect={false}
+      spellCheck={false}
       aria-hidden
       accessible={false}
       importantForAccessibility="no-hide-descendants"

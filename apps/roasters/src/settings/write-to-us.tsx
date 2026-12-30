@@ -37,7 +37,6 @@ export function WriteToUsSheet() {
   return (
     <Sheet
       title="Write to us"
-      tall
       footer={
         <>
           <Wrong>{wrong}</Wrong>

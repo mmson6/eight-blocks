@@ -277,6 +277,8 @@ function GreenIn({
             <Num size={size}>{text}</Num>
             <T
               w={500}
+              // It is as large as its number wants it already.
+              maxFontSizeMultiplier={1.1}
               style={{ fontSize: size * 0.15 + 12, lineHeight: size * 0.2 + 12, paddingBottom: size * 0.1 }}
             >
               {unit}
@@ -312,6 +314,8 @@ function PartOfBlend({
   const isPhone = useShape() === "phone";
   const scale = useScale();
   const size = isPhone ? 84 : 128 * scale;
+  // In very large letters the name needs the whole width.
+  const isStacked = useLook().large && isPhone;
   return (
     <Press
       role="checkbox"
@@ -328,16 +332,20 @@ function PartOfBlend({
         gap: 14,
       }}
     >
-      <Box flex>
-        <T w={600} style={{ fontSize: isPhone ? 19 : 28, lineHeight: isPhone ? 24 : 34 }}>
-          {name}
-        </T>
-        <T tone="soft">{share}</T>
+      <Box flex row={!isStacked} gap={isStacked ? 0 : 14}>
+        <Box flex={!isStacked}>
+          <T w={600} style={{ fontSize: isPhone ? 19 : 28, lineHeight: isPhone ? 24 : 34 }}>
+            {name}
+          </T>
+          <T tone="soft">{share}</T>
+        </Box>
+        <Box row gap={14}>
+          <Num size={size}>{amount}</Num>
+          <T w={500} style={{ fontSize: 22, lineHeight: 28 }}>
+            {unit}
+          </T>
+        </Box>
       </Box>
-      <Num size={size}>{amount}</Num>
-      <T w={500} style={{ fontSize: 22, lineHeight: 28 }}>
-        {unit}
-      </T>
       <Tick on={on} size={isPhone ? 38 : 56} />
     </Press>
   );

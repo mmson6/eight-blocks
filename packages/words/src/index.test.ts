@@ -136,6 +136,11 @@ describe("amounts and lists", () => {
     expect(w.miles(12.3)).toBe("12 mi");
   });
 
+  it("the number of a parcel, as it stands on the label", () => {
+    expect(w.inFours("9400100000000000000001")).toBe("9400 1000 0000 0000 0000 01");
+    expect(w.inFours("9400")).toBe("9400");
+  });
+
   it("words from a list, and a key we do not know stays readable", () => {
     expect(w.grind("french_press")).toBe("French press");
     expect(w.grind("turkish")).toBe("turkish");

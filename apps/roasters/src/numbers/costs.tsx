@@ -67,7 +67,7 @@ export function CostsPage({ month: asked = "" }: { readonly month?: string }) {
       <Loaded of={of} needs="Your costs">
         {(p) => (
           <>
-            <Box row at="end" spread="between" gap={12}>
+            <Box row wrap at="end" spread="between" gap={12}>
               <Box>
                 <Num size={isPhone ? 56 : 104 * scale}>{whole(p.total)}</Num>
                 <Usual page={p} />

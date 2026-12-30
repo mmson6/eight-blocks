@@ -38,7 +38,7 @@ function Which() {
       </Sheet>
     );
   return (
-    <Sheet title="Sold out" tall={all.length > 6}>
+    <Sheet title="Sold out">
       <T k="h2">{all.length === 0 ? "Nothing is for sale now." : "Which one is sold out?"}</T>
       <Rows>
         {all.map((c) => (
