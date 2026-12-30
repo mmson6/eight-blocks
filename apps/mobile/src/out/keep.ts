@@ -78,33 +78,48 @@ const ready = (turns: readonly Turn<CardSays>[]): Promise<Turn<CardSays>[]> =>
     })),
   );
 
-let isAtWork = false;
+/** Each part stands for itself: one that fails takes no other with it. The log of the phone says which one, and why. */
+async function part(name: string, work: () => unknown): Promise<void> {
+  try {
+    await work();
+  } catch (error) {
+    console.warn(`Outside, ${name}: ${String(error)}`);
+  }
+}
+
+/** When the last one began. One that never ends must not keep all later ones away. */
+let since = 0;
+const LONG_ENOUGH = 60_000;
+const isAtWork = (): boolean => Date.now() - since < LONG_ENOUGH;
 /** Writes all of it. `seconds`: so old an answer may be. */
 export async function bringOutside(seconds = 60): Promise<void> {
-  if (isBrowser || isAtWork) return;
-  isAtWork = true;
+  if (isBrowser || isAtWork()) return;
+  since = Date.now();
   try {
     const f = await facts(seconds);
     const at = now();
-    const [pickup, roast] = [
-      await ready(pickupTurns(f.orders, f.roasts, at, f.isIn)),
-      await ready(roastTurns(f.roasts, f.follows, at, f.isIn)),
-    ];
-    const shelf = shelfTurns(f.bags, at, f.zone, f.isIn).map(({ from, says }) => ({
-      from,
-      says: { ...says, opens: opens(says.opens) },
-    }));
-    widgets.pickup(pickup);
-    widgets.roast(roast);
-    widgets.shelf(shelf);
-    outside.wakeWidgets([...pickup, ...roast, ...shelf].map((t) => t.from));
-    outside.setSayings(sayings(f.orders, at, f.isIn));
-    outside.toSearch(await foundIn(f));
-    await iconMenu(f.orders, f.bags);
+    const moments: number[] = [];
+    const keep = <S>(turns: readonly Turn<S>[]): readonly Turn<S>[] => {
+      moments.push(...turns.map((t) => t.from));
+      return turns;
+    };
+    await part("pickup", async () =>
+      widgets.pickup(keep(await ready(pickupTurns(f.orders, f.roasts, at, f.isIn)))),
+    );
+    await part("roast", async () =>
+      widgets.roast(keep(await ready(roastTurns(f.roasts, f.follows, at, f.isIn)))),
+    );
+    await part("shelf", () => widgets.shelf(keep(shelfReady(shelfTurns(f.bags, at, f.zone, f.isIn)))));
+    await part("moments", () => outside.wakeWidgets(moments));
+    await part("sayings", () => outside.setSayings(sayings(f.orders, at, f.isIn)));
+    await part("search", async () => outside.toSearch(await foundIn(f)));
+    await part("menu", () => iconMenu(f.orders, f.bags));
   } finally {
-    isAtWork = false;
+    since = 0;
   }
 }
+const shelfReady = (turns: ReturnType<typeof shelfTurns>): ReturnType<typeof shelfTurns> =>
+  turns.map(({ from, says }) => ({ from, says: { ...says, opens: opens(says.opens) } }));
 
 /** "Guji Hambela, on your shelf", "Order EB-1042" (App 9.13). */
 async function foundIn(f: Facts): Promise<Found[]> {
@@ -127,18 +142,13 @@ async function foundIn(f: Facts): Promise<Found[]> {
 export async function clearOutside(): Promise<void> {
   if (isBrowser) return;
   const at = now();
-  widgets.pickup(await ready(pickupTurns([], [], at, false)));
-  widgets.roast(await ready(roastTurns([], [], at, false)));
-  widgets.shelf(
-    shelfTurns([], at, zoneHere(), false).map((t) => ({
-      ...t,
-      says: { ...t.says, opens: opens(t.says.opens) },
-    })),
-  );
-  outside.setSayings(sayings([], at, false));
-  outside.toSearch([]);
-  await iconMenu([], []);
-  await outside.keepOnly([]);
+  await part("pickup", async () => widgets.pickup(await ready(pickupTurns([], [], at, false))));
+  await part("roast", async () => widgets.roast(await ready(roastTurns([], [], at, false))));
+  await part("shelf", () => widgets.shelf(shelfReady(shelfTurns([], at, zoneHere(), false))));
+  await part("sayings", () => outside.setSayings(sayings([], at, false)));
+  await part("search", () => outside.toSearch([]));
+  await part("menu", () => iconMenu([], []));
+  await part("cards", () => outside.keepOnly([]));
 }
 
 /** Something that stands outside has a new answer. A few of them come together, and are written once. */
@@ -150,16 +160,17 @@ export function useOutsideIsRight(): void {
   useEffect(() => {
     if (isBrowser) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const bring = (seconds?: number) => void part("facts", () => bringOutside(seconds));
     const soon = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => void bringOutside(600).catch(() => undefined), TOGETHER);
+      timer = setTimeout(() => bring(600), TOGETHER);
     };
-    void bringOutside().catch(() => undefined);
+    bring();
     const app = AppState.addEventListener("change", (state) => {
-      if (state === "active") void bringOutside().catch(() => undefined);
+      if (state === "active") bring();
     });
     const answers = onAnswers((id) => {
-      if (ABOUT.has(id) && !isAtWork) soon();
+      if (ABOUT.has(id) && !isAtWork()) soon();
     });
     return () => {
       clearTimeout(timer);

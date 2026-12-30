@@ -172,19 +172,45 @@ async function outsideOfAndroid(quietly) {
     adb("shell", "cmd", "statusbar", "collapse");
   });
   await quietly("the order on the lock screen", async () => {
-    adb("shell", "input", "keyevent", "KEYCODE_SLEEP");
-    await wait(1500);
-    adb("shell", "input", "keyevent", "KEYCODE_WAKEUP");
-    await wait(2000);
-    await picture("outside-lock");
+    // Without a code the phone has no lock screen that stays.
+    adb("shell", "locksettings", "set-pin", "1111");
+    try {
+      adb("shell", "input", "keyevent", "KEYCODE_SLEEP");
+      await wait(1500);
+      adb("shell", "input", "keyevent", "KEYCODE_WAKEUP");
+      await wait(2500);
+      await picture("outside-lock");
+      adb("shell", "input", "keyevent", "KEYCODE_MENU");
+      await wait(1000);
+      adb("shell", "input", "text", "1111");
+      adb("shell", "input", "keyevent", "KEYCODE_ENTER");
+      await wait(1500);
+    } finally {
+      adb("shell", "locksettings", "clear", "--old", "1111");
+    }
     adb("shell", "wm", "dismiss-keyguard");
     await wait(1500);
+  });
+  await quietly("what the widgets know", async () => {
+    adb("root");
+    await wait(3000);
+    const kept = adb("shell", `cat /data/data/${id}/shared_prefs/expo.modules.widgets.xml`);
+    const names = [...kept.matchAll(/name="([^"]+)"/g)].map((m) => m[1]);
+    writeFileSync(path.join(folder, "widgets.txt"), `${names.join("\n")}\n\n${kept.slice(-6000)}`);
+    say(`The widgets have: ${names.filter((n) => n?.endsWith("_props")).join(", ") || "nothing"}`);
   });
   const allApps = async () => {
     adb("shell", "input", "keyevent", "KEYCODE_HOME");
     await wait(1200);
-    adb("shell", "input", "swipe", "360", "1300", "360", "300", "200");
-    await wait(1500);
+    // The first one is lost when the phone has just been unlocked.
+    for (let i = 0; i < 3; i++) {
+      adb("shell", "input", "swipe", "360", "1300", "360", "300", "200");
+      await wait(1500);
+      try {
+        placeOf(name);
+        return;
+      } catch {}
+    }
   };
   await quietly("the menu behind the icon", async () => {
     await allApps();

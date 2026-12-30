@@ -22,11 +22,28 @@ interface All<S> {
   readonly turns: readonly Turn<S>[];
 }
 
-const card = (p: All<CardSays>, _at: WidgetEnvironment) => {
+const card = (p: All<CardSays>, at: WidgetEnvironment) => {
   "widget";
   const now = Date.now();
   const s = p.turns.filter((t) => t.from <= now).at(-1)?.says ?? p.turns[0]?.says;
-  if (!s) return <Text>Open the app once</Text>;
+  if (!s) {
+    const isDark = at.colorScheme === "dark";
+    return (
+      <Column
+        modifiers={[
+          fillMaxSize(),
+          background(isDark ? "#1E2124" : "#FFFFFF"),
+          cornerRadius(24),
+          paddingAll(16),
+          openURL("eightblocks://open/"),
+        ]}
+      >
+        <Text color={isDark ? "#F6F5F3" : "#15171A"} style={{ fontSize: 15, fontWeight: "700" }}>
+          Open the app once
+        </Text>
+      </Column>
+    );
+  }
   return (
     <Box
       contentAlignment="bottomEnd"
@@ -65,8 +82,13 @@ const card = (p: All<CardSays>, _at: WidgetEnvironment) => {
 const shelf = (p: All<ShelfSays>, at: WidgetEnvironment) => {
   "widget";
   const now = Date.now();
-  const s = p.turns.filter((t) => t.from <= now).at(-1)?.says ?? p.turns[0]?.says;
-  if (!s) return <Text>Open the app once</Text>;
+  const s = p.turns.filter((t) => t.from <= now).at(-1)?.says ??
+    p.turns[0]?.says ?? {
+      title: "Open the app once",
+      line: "Then your bags stand here",
+      bags: [],
+      opens: "eightblocks://open/shelf",
+    };
   const isDark = at.colorScheme === "dark";
   const ink = isDark ? "#F6F5F3" : "#15171A";
   const soft = isDark ? "#A2A7AD" : "#60656B";
