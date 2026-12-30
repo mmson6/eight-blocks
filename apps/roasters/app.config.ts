@@ -13,6 +13,7 @@ import {
   never,
   ourName,
   site,
+  withEnoughMemory,
   withoutApple,
   wokenOnlyByUs,
   word,
@@ -189,4 +190,4 @@ const config: ExpoConfig = {
   experiments: { reactCompiler: true, inlineModules: { watchedDirectories: ["siri"] } },
 };
 
-export default inOurColor(wokenOnlyByUs(isAtHome ? withoutApple(config) : config));
+export default withEnoughMemory(inOurColor(wokenOnlyByUs(isAtHome ? withoutApple(config) : config)));

@@ -15,6 +15,7 @@ import {
   never,
   ourName,
   site,
+  withEnoughMemory,
   withoutApple,
   wokenOnlyByUs,
   word,
@@ -258,4 +259,6 @@ const withoutThatLook = (c: ExpoConfig): ExpoConfig =>
     return made;
   });
 
-export default withoutThatLook(inOurColor(wokenOnlyByUs(isAtHome ? withoutApple(config) : config)));
+export default withEnoughMemory(
+  withoutThatLook(inOurColor(wokenOnlyByUs(isAtHome ? withoutApple(config) : config))),
+);

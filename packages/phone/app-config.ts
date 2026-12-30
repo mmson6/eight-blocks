@@ -1,5 +1,11 @@
 import type { ExpoConfig } from "expo/config";
-import { AndroidConfig, withAndroidStyles, withEntitlementsPlist, withInfoPlist } from "expo/config-plugins";
+import {
+  AndroidConfig,
+  withAndroidStyles,
+  withEntitlementsPlist,
+  withGradleProperties,
+  withInfoPlist,
+} from "expo/config-plugins";
 import ours from "../../name.json" with { type: "json" };
 
 // What the settings of both our apps say in the same way (apps/mobile/app.config.ts, apps/roasters/app.config.ts). Expo reads it before
@@ -67,5 +73,16 @@ export const inOurColor: Change = (c) =>
       name: "colorAccent",
       value: "@color/colorPrimary",
     });
+    return made;
+  });
+
+const MEMORY = { key: "org.gradle.jvmargs", value: "-Xmx4g -XX:MaxMetaspaceSize=1g" };
+/** The last step of an Android build makes the app small. With the memory that Expo gives it, it stood still for an hour and ended nowhere. */
+export const withEnoughMemory: Change = (c) =>
+  withGradleProperties(c, (made) => {
+    made.modResults = [
+      ...made.modResults.filter((x) => x.type !== "property" || x.key !== MEMORY.key),
+      { type: "property", ...MEMORY },
+    ];
     return made;
   });

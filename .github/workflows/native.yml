@@ -131,13 +131,14 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: apps/${{ env.APP }}/kept
-          key: android-${{ env.APP }}-${{ env.BUILD }}-${{ hashFiles(format('apps/{0}/app.config.ts', env.APP), format('apps/{0}/package.json', env.APP), format('apps/{0}/modules/**', env.APP), format('apps/{0}/assets/**', env.APP), 'packages/phone/assets/**', 'pnpm-lock.yaml', 'name.json', 'app-links.json') }}
+          key: android-${{ env.APP }}-${{ env.BUILD }}-${{ hashFiles(format('apps/{0}/app.config.ts', env.APP), format('apps/{0}/package.json', env.APP), format('apps/{0}/modules/**', env.APP), format('apps/{0}/assets/**', env.APP), 'packages/phone/assets/**', 'packages/phone/app-config.ts', 'pnpm-lock.yaml', 'name.json', 'app-links.json') }}
       - if: steps.kept.outputs.cache-hit != 'true'
         run: pnpm exec expo prebuild --platform android --no-install
-      # Only for a simulated phone: a quarter of the work.
+      # Only for a simulated phone: a quarter of the work. One program does all of it, because this machine has 8 GB for everything.
       - if: steps.kept.outputs.cache-hit != 'true'
+        timeout-minutes: 45
         run: |
-          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 --console=plain
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 -Pkotlin.compiler.execution.strategy=in-process --console=plain
           mkdir -p ../kept
           cp app/build/outputs/apk/release/*.apk ../kept/eight-blocks.apk
           # Both would keep the memory that the simulated phone needs.
@@ -214,7 +215,7 @@ jobs:
         uses: actions/cache/restore@v5
         with:
           path: apps/${{ env.APP }}/kept
-          key: iphone-${{ env.APP }}-${{ env.BUILD }}-${{ hashFiles(format('apps/{0}/app.config.ts', env.APP), format('apps/{0}/package.json', env.APP), format('apps/{0}/modules/**', env.APP), format('apps/{0}/siri/**', env.APP), format('apps/{0}/assets/**', env.APP), 'packages/phone/assets/**', 'pnpm-lock.yaml', 'name.json', 'app-links.json') }}
+          key: iphone-${{ env.APP }}-${{ env.BUILD }}-${{ hashFiles(format('apps/{0}/app.config.ts', env.APP), format('apps/{0}/package.json', env.APP), format('apps/{0}/modules/**', env.APP), format('apps/{0}/siri/**', env.APP), format('apps/{0}/assets/**', env.APP), 'packages/phone/assets/**', 'packages/phone/app-config.ts', 'pnpm-lock.yaml', 'name.json', 'app-links.json') }}
       # Signed by nobody ("-"). Without any signature a simulator gives the app neither its keychain nor the shelf that it shares with the
       # widgets.
       - name: Build it
