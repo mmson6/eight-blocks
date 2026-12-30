@@ -12,6 +12,7 @@ import { fieldOf } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import { feel } from "@eightblocks/phone/platform/feel";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { type ReactNode, useState } from "react";
 import { View } from "react-native";
@@ -394,13 +395,13 @@ function CameOut({
   const shape = useShape();
   const [unit, setUnit] = useUnit();
   const first = (u: Unit) => weighed(batch.greenGrams ?? now.each, u);
-  const [green, setGreen] = useState(() => first(unit));
-  const [out, setOut] = useState(() =>
-    batch.roastedGrams === null ? "" : weighed(batch.roastedGrams, unit),
-  );
+  const scale = `weigh/${plan.id}/${c.id}/${batch.number}`;
+  const [green, setGreen, sentGreen] = useTyped(`${scale}/green`, first(unit));
+  const before = batch.roastedGrams === null ? "" : weighed(batch.roastedGrams, unit);
+  const [out, setOut, sentOut] = useTyped(`${scale}/out`, before);
   const [field, setField] = useState<"green" | "out">("out");
   /** The first key takes the place of what stood there. */
-  const [isFresh, setIsFresh] = useState(true);
+  const [isFresh, setIsFresh] = useState(out === before);
   const { busy, wrong, run } = useTap();
   useStaysOn(nextWeight(plan, unit));
   const [greenLb, outLb] = [inLb(green, unit), inLb(out, unit)];
@@ -440,6 +441,8 @@ function CameOut({
       note: null,
     });
     if (!done) return;
+    sentGreen();
+    sentOut();
     feel.done();
     const after = {
       ...c,

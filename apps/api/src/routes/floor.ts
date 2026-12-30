@@ -194,7 +194,8 @@ export function floorRoutes(open: Open, app: App) {
 
   open(keepTeamPhone, async (call) => {
     const { userId, sessionId } = signedIn(call);
-    await teamPhones.keep({ userId, sessionId, ...call.body });
+    const { hasWidget = false, ...phone } = call.body;
+    await teamPhones.keep({ userId, sessionId, hasWidget, ...phone });
     return done;
   });
   open(dropTeamPhone, async (call) => {

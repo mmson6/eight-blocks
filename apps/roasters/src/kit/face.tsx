@@ -16,7 +16,8 @@ export function Face({
   readonly size?: number;
 }) {
   return (
-    <Box w={size} h={size} round={size / 2} bg={colorAt(at)} at="center" spread="center">
+    // The name stands beside it, so nobody has to hear its first letter.
+    <Box w={size} h={size} round={size / 2} bg={colorAt(at)} at="center" spread="center" aria-hidden>
       <T w={600} color="#FFFFFF" maxFontSizeMultiplier={1}>
         {(name.trim()[0] ?? "?").toUpperCase()}
       </T>

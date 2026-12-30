@@ -6,8 +6,8 @@ import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
-import { useState } from "react";
 import { Pane } from "../kit/pane";
 import { Hint } from "../kit/parts";
 import { paths } from "../paths";
@@ -20,7 +20,7 @@ const MOST = 1000;
 export function WritePage({ number = "" }: { readonly number?: string }) {
   const { shop, work } = useShop();
   const order = useAsk(getShopOrder, { params: { shop, number } }, { fresh: 5, every: 30 });
-  const [text, setText] = useState("");
+  const [text, setText] = useTyped(`write/${number}`, "");
   const { wrong, run } = useLeaves();
   const unsent = useWordsFor(number);
   const hasNoSignal = useTrouble() !== null;

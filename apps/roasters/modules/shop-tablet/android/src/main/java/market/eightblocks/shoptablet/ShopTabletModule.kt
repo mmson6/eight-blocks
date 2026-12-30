@@ -10,14 +10,13 @@ import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
  * How the tablet of a shop is. Somebody presses "I am here" outside, and a ring that nobody hears helps nobody: so it says when its battery is
- * low, when it is too quiet, and when its sound comes out of a speaker for music.
+ * low, when it is too quiet, and when its sound comes out of a speaker for music. And what the app leaves outside when it is closed.
  */
 class ShopTabletModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("ShopTablet")
 
     AsyncFunction("howItIs") {
-      val context = appContext.reactContext ?: throw Exceptions.ReactContextLost()
       val battery = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
       val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
       val percent = battery.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
@@ -30,7 +29,19 @@ class ShopTabletModule : Module() {
         "goesTo" to otherSpeaker(audio),
       )
     }
+
+    AsyncFunction("hasWidget") { Widgets.isThere(context) }
+
+    // Milliseconds, as in JavaScript.
+    Function("wakeWidgets") { moments: List<Double> -> Widgets.wakeAt(context, moments.map { it.toLong() }) }
+
+    // Only an iPhone has Siri.
+    Function("setUp") { _: String -> }
+    Function("setSayings") { _: String -> }
   }
+
+  private val context: Context
+    get() = appContext.reactContext ?: throw Exceptions.ReactContextLost()
 
   /** What plays music instead of the tablet: "JBL Flip 6". null: its own speaker. */
   private fun otherSpeaker(audio: AudioManager): String? =

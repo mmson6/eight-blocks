@@ -15,7 +15,7 @@ import * as w from "@eightblocks/words";
 import type { Href } from "expo-router";
 import { type ComponentType, useState } from "react";
 import { MyPicture } from "../kit/bars";
-import { SpotIs } from "../kit/beside";
+import { SpotIs, useChosenInside } from "../kit/beside";
 import { ListColumn, Split } from "../kit/in-tab";
 import { Pane } from "../kit/pane";
 import { Dot, Tile } from "../kit/parts";
@@ -162,7 +162,7 @@ function useLines(): readonly (readonly Line[])[] {
         to: paths.web("/menu"),
       }),
       ...only(!isPhone, { key: "help", icon: "help", title: "Help" }),
-      ...only(work.others && isPhone && !isShops, {
+      ...only(work.others && !isShops, {
         key: "another",
         icon: "repeat",
         title: "Another shop",
@@ -276,7 +276,9 @@ function OnTablet({ first, about }: { readonly first: PageName | null; readonly 
   const isShops = useTablet() !== null;
   const lines = useLines();
   const go = useGo();
-  const [open, setOpen] = useState<PageName>(first ?? (leads ? "pickup" : "help"));
+  const start = first ?? (leads ? "pickup" : "help");
+  const [open, setOpen] = useState<PageName>(start);
+  useChosenInside("index", open === start ? null : paths.shopAt(open));
   const Of: SubPage = PAGES[open];
   return (
     <Split

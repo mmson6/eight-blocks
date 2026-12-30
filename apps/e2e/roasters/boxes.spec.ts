@@ -36,7 +36,7 @@ test("all boxes with one button, and the labels of USPS", { tag: ["@s132"] }, as
   // Two days later USPS has not seen one of them.
   await phone.clock({ days: 2 });
   await phone.open("/orders?show=ship");
-  await expect(phone.text(/scanned/).or(phone.button(/^Lee P\./))).toBeVisible();
+  await expect(phone.button(/^Lee P\./)).toBeVisible();
   await phone.see("3.24");
   expect(grace.number).toMatch(/^EB-/);
 });

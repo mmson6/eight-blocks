@@ -10,6 +10,7 @@ import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import { Unfold } from "@eightblocks/phone/kit/unfold";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { Pane } from "../kit/pane";
@@ -39,14 +40,17 @@ export function BatchFacts({ id }: { readonly id: string }) {
   const { shop, work } = useShop();
   const batch = useAsk(getBatch, { params: { shop, id } }, { fresh: 15 });
   const { busy, wrong, run } = usePress();
-  const [open, setOpen] = useState<"why" | "again" | null>(null);
-  const [green, setGreen] = useState("");
-  const [out, setOut] = useState("");
-  const [note, setNote] = useState("");
+  const [green, setGreen] = useTyped(`batch/${id}/green`, "");
+  const [out, setOut] = useTyped(`batch/${id}/out`, "");
+  const [note, setNote] = useTyped(`batch/${id}/note`, "");
+  const [open, setOpen] = useState<"why" | "again" | null>(green || out ? "again" : note ? "why" : null);
   const change = (body: { greenLb?: number; roastedLb?: number; because?: BatchBecause; note?: string }) =>
     run(async () => {
       await ask(changeBatch, { params: { shop, id }, body });
       await renew(getBatch, getRoastLog);
+      setGreen("");
+      setOut("");
+      setNote("");
       setOpen(null);
       say("It is in the log. What stood there before stays readable.");
     });

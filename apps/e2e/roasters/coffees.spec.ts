@@ -40,6 +40,27 @@ test("a coffee is sold out, for one roast and for longer", { tag: ["@s10", "@s69
   expect((await sheet()).without).toBeNull();
 });
 
+test("from the menu of the icon, or from Siri: which coffee, and is it roasted", {
+  tag: ["@s10", "@s65"],
+}, async ({ phone, given }) => {
+  await sixOrders(given);
+  await phone.clock({ to: AT.roast });
+  await workAs(phone, "jamie", "/sold-out");
+  await expect(phone.text("Which one is sold out?")).toBeVisible();
+  await phone.press(/^Guji Hambela|^Ethiopia Guji/);
+  await expect(phone.text(/^Until I turn it on again/)).toBeVisible();
+  await phone.open("/all-roasted");
+  await expect(phone.text("What came out of the roaster?")).toBeVisible();
+  await phone.press("Yes, all of it");
+  await expect(phone.text("What came out of the roaster?")).toBeHidden();
+  // The next day there is nothing to roast, and the page says when there is.
+  await phone.clock({ to: AT.morning });
+  await phone.open("/all-roasted");
+  await expect(phone.text(/^The next roast is on Thursday\.$/)).toBeVisible();
+  await phone.press("See the roast");
+  await expect(phone.text("bags so far")).toBeVisible();
+});
+
 test("staff says what is sold out, and what is ready", { tag: ["@s10"] }, async ({
   phone,
   given,

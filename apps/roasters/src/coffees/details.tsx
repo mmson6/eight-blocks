@@ -11,6 +11,7 @@ import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import { Unfold } from "@eightblocks/phone/kit/unfold";
 import { feel } from "@eightblocks/phone/platform/feel";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { useLeave } from "../kit/beside";
@@ -115,11 +116,11 @@ function Form({ coffee: c }: { readonly coffee: CoffeeSheet }) {
   const leave = useLeave(paths.coffee(c.id));
   const { busy, wrong, run } = usePress();
   const [before] = useState(() => typedOf(c));
-  const [now, setNow] = useState(before);
+  const [now, setNow, wasSent] = useTyped(`details/${c.id}`, before);
   const all: readonly Grind[] = [...new Set(c.sizes.flatMap((s) => s.grinds))];
   const [grinds, setGrinds] = useState(all);
   const [isOpen, setIsOpen] = useState(false);
-  const put = (some: Partial<Typed>) => setNow((t) => ({ ...t, ...some }));
+  const put = (some: Partial<Typed>) => setNow({ ...now, ...some });
   const changes = changesOf(before, now);
   const grindsChange = c.sizes.length > 0 && [...grinds].sort().join() !== [...all].sort().join();
   const isNew = Object.keys(changes).length > 0 || grindsChange;
@@ -134,6 +135,7 @@ function Form({ coffee: c }: { readonly coffee: CoffeeSheet }) {
             params: { shop },
             body: { ids: [c.id], change: { what: "grinds", grinds: [...grinds] }, look: false },
           });
+        wasSent();
         await renewCoffees();
         feel.done();
         const [missing] = state?.missing ?? [];

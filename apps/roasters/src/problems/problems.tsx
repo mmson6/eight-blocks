@@ -9,7 +9,7 @@ import { T } from "@eightblocks/phone/kit/text";
 import { isIphone } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import { type ReactNode, useState } from "react";
-import { SpotIs, useLeave } from "../kit/beside";
+import { SpotIs, useChosenInside, useLeave } from "../kit/beside";
 import { ListColumn, Split } from "../kit/in-tab";
 import { Pane } from "../kit/pane";
 import { Swatch, Tile } from "../kit/parts";
@@ -69,6 +69,10 @@ function OnTablet({
   const leave = useLeave(paths.today);
   const isShops = useTablet() !== null;
   const [open, setOpen] = useState(chosen);
+  useChosenInside(
+    "index",
+    open === null || open === chosen ? null : open === PATTERN ? paths.pattern : paths.problem(open),
+  );
   const p = of.data;
   /** What waits for an answer comes first, then the newest one from here. */
   const first =

@@ -2,8 +2,9 @@ import { backForRoast, type CoffeeSheet, setCoffeeState, soldOutOnce } from "@ei
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Button } from "@eightblocks/phone/kit/button";
+import { Thumb } from "@eightblocks/phone/kit/coffee";
 import { Wrong } from "@eightblocks/phone/kit/field";
-import { useBack } from "@eightblocks/phone/kit/go";
+import { useBack, useGoInstead } from "@eightblocks/phone/kit/go";
 import { StillComing } from "@eightblocks/phone/kit/loaded";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
@@ -16,7 +17,7 @@ import { useState } from "react";
 import { Choice, Hint } from "../kit/parts";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
-import { renewCoffees, useCoffee } from "./coffees";
+import { isForSale, renewCoffees, useCoffee, useCoffees } from "./coffees";
 
 type Next = "once" | "sold_out" | "season_over" | "draft" | "on_sale";
 interface Way {
@@ -63,7 +64,40 @@ export function waysOf(
 
 /** Sold out for one roast, or longer (5.3). It is two taps, because it is said while somebody waits at the counter. */
 export function SoldOutSheet() {
-  const { id = "" } = useLocalSearchParams<{ id: string }>();
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  return id ? <OfOne id={id} /> : <Which />;
+}
+
+/** From the menu of our icon, or from Siri: nobody has said yet which one. */
+function Which() {
+  const of = useCoffees();
+  const instead = useGoInstead();
+  const all = of.data?.coffees.filter(isForSale) ?? [];
+  if (!of.data)
+    return (
+      <Sheet title="Sold out">
+        <StillComing of={[of]} />
+      </Sheet>
+    );
+  return (
+    <Sheet title="Sold out" tall={all.length > 6}>
+      <T k="h2">{all.length === 0 ? "Nothing is for sale now." : "Which one is sold out?"}</T>
+      <Rows>
+        {all.map((c) => (
+          <Row
+            key={c.id}
+            title={w.shortCoffee(c.name)}
+            sub={c.saleState === "sold_out" ? "Sold out already" : undefined}
+            picture={<Thumb look={c.look} size={44} />}
+            onPress={() => instead(paths.soldOut(c.id))}
+          />
+        ))}
+      </Rows>
+    </Sheet>
+  );
+}
+
+function OfOne({ id }: { readonly id: string }) {
   const of = useCoffee(id);
   if (!of.data)
     return (

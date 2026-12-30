@@ -8,14 +8,21 @@ export function teamPhoneStore(trx: Scoped): TeamPhones {
     trx.selectFrom("device").select("id").where("session_id", "=", sessionId).executeTakeFirst();
 
   return {
-    keep: ({ sessionId, userId, platform, token, timeZone, at }) =>
+    keep: ({ sessionId, userId, platform, token, timeZone, hasWidget, at }) =>
       asSystem(trx, async () => {
         await trx
           .deleteFrom("device")
           .where("push_token", "=", token)
           .where("session_id", "!=", sessionId)
           .execute();
-        const phone = { platform, push_token: token, time_zone: timeZone, last_seen_at: at, warned_at: null };
+        const phone = {
+          platform,
+          push_token: token,
+          time_zone: timeZone,
+          has_widget: hasWidget,
+          last_seen_at: at,
+          warned_at: null,
+        };
         await trx
           .insertInto("device")
           .values({ session_id: sessionId, user_id: userId, app: "roaster", created_at: at, ...phone })

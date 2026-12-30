@@ -10,6 +10,7 @@ import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import { feel } from "@eightblocks/phone/platform/feel";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { Pane } from "../kit/pane";
@@ -148,12 +149,13 @@ function Helps({ page: p }: { readonly page: Ready }) {
 function Balance({ now, onDone }: { readonly now: number | null; readonly onDone?: () => void }) {
   const { shop } = useShop();
   const { busy, wrong, run } = usePress();
-  const [text, setText] = useState(now === null ? "" : w.centsInField(now));
+  const [text, setText, wasSent] = useTyped("balance", now === null ? "" : w.centsInField(now));
   const cents = w.centsTyped(text);
   const save = () =>
     run(async () => {
       if (cents === null) return;
       await ask(setBalance, { params: { shop }, body: { cents } });
+      wasSent();
       await renew(getCash, getWeekSoFar);
       feel.done();
       say("Thank you. The plan counts from there.");

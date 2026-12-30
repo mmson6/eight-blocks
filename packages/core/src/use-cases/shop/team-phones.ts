@@ -16,6 +16,8 @@ export interface TeamPhones {
     readonly platform: Platform;
     readonly token: string;
     readonly timeZone: string | null;
+    /** One of our widgets stands on it. */
+    readonly hasWidget: boolean;
     readonly at: Date;
   }): Promise<void>;
   /** The app was open in this shop on this day. Also counts as use, so nobody forgets this phone. */
@@ -49,6 +51,7 @@ export function makeTeamPhones({ unit, clock }: Deps) {
       readonly platform: Platform;
       readonly token: string;
       readonly timeZone: string | null;
+      readonly hasWidget: boolean;
     }): Promise<void> => unit.run(SYSTEM, (tx) => tx.teamPhones.keep({ ...o, at: clock.now() })),
 
     used: (sessionId: string, shopId: string): Promise<void> =>

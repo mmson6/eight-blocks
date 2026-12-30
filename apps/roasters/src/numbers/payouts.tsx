@@ -9,6 +9,7 @@ import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
+import { useChosenInside } from "../kit/beside";
 import { Pane } from "../kit/pane";
 import { Badge, Hint, More, Num, Tile } from "../kit/parts";
 import { useScale, useShape } from "../kit/shape";
@@ -35,6 +36,7 @@ export function PayoutsPage() {
   const older = useAskAll(getPayouts, from.map(query), { fresh: 60 });
   const isWide = useShape() === "wide";
   const [chosen, setChosen] = useState<string | null>(null);
+  useChosenInside("numbers", chosen ? paths.payout(chosen) : null);
   const all = [...(of.data?.payouts ?? []), ...older.flatMap((p) => p.payouts)];
   const shown = chosen ?? all[0]?.id ?? null;
   const last = older.at(-1) ?? of.data;

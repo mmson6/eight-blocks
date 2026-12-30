@@ -34,6 +34,7 @@ export type { At, LineOnPage, RoastOnPage } from "./postgres/read/work";
 export { openRoastsAhead } from "./postgres/roasts-ahead";
 export { asSystem } from "./postgres/roles";
 export type { DB } from "./postgres/schema";
+export { teamWidgetsToWake } from "./postgres/shop-stamp";
 export { ownStoreStore } from "./postgres/stores/imports";
 export { US } from "./postgres/stores/mistakes";
 export { type PhoneOfTeam, tabletsAtTheCounter, teamPhones } from "./postgres/team-phones";

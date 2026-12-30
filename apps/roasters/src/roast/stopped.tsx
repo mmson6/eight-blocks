@@ -11,6 +11,7 @@ import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { askUser } from "@eightblocks/phone/platform/dialog";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
@@ -158,8 +159,8 @@ function Stopped({ stop: s }: { readonly stop: Stop }) {
 function Steps({ stop: s }: { readonly stop: Stop }) {
   const { shop, work } = useShop();
   const { busy, wrong, run } = usePress();
-  const [writes, setWrites] = useState(false);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useTyped(`stopped/${s.id}`, "");
+  const [writes, setWrites] = useState(note !== "");
   // A sign on the door does not wait for our email.
   const text = s.message ?? (s.reason ? w.stopDraft(s.reason, w.shortShop(work.name)) : "");
   const tick = (step: Step, done: boolean, says?: string) =>
@@ -168,6 +169,7 @@ function Steps({ stop: s }: { readonly stop: Stop }) {
         params: { shop, id: s.id, step },
         body: { done, ...(says ? { note: says } : {}) },
       });
+      if (says) setNote("");
       setWrites(false);
       await renew(getShopStop);
     });

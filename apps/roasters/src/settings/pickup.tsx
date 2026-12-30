@@ -10,8 +10,8 @@ import { Switch } from "@eightblocks/phone/kit/pick";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
-import { useState } from "react";
 import { Pane } from "../kit/pane";
 import { Hint, Tile } from "../kit/parts";
 import { paths } from "../paths";
@@ -24,7 +24,7 @@ export function PickupPage() {
   const { shop } = useShop();
   const of = useAsk(getPlace, { params: { shop } }, { keep: true, fresh: 30 });
   const { busy, wrong, run } = usePress();
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote] = useTyped<string | null>("pickup", null);
   const was = of.data?.note ?? "";
   const isNew = note !== null && note.trim() !== was;
   const save = () =>

@@ -65,6 +65,8 @@ export const lookedAt = (id: string): void =>
   change((q) => ({ missed: q.missed.filter((m) => m.id !== id) }));
 /** Somebody has signed out, and the taps are sent, or lost with them. */
 export const forgetTaps = (): void => change(() => ({ taps: [], missed: [] }));
+/** The same for what stands outside of the app: its widgets. */
+export const keptTaps = (shop: string): readonly KeptTap[] => queue.now().taps.filter((t) => t.shop === shop);
 export const hasTaps = (): boolean => queue.now().taps.some((t) => !t.isDone);
 
 /** Who still stands in front of the button that they pressed. The others hear of a "no" on a page of its own. */

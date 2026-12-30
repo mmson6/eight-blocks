@@ -21,6 +21,7 @@ import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
 import { asSystem } from "../roles";
+import { stampOf, stampOfTeam } from "../shop-stamp";
 import { loadOrders } from "../stores/orders";
 import { shopDeviceStore } from "../stores/shop-devices";
 import { mustWorkAt } from "../stores/shops";
@@ -73,50 +74,6 @@ export interface NoteOnPage {
 
 /** After this a bag that was just sold is an ordinary one on the shelf. */
 const ASIDE_SHOWN_HOURS = 3;
-
-/**
- * A word that is another one as soon as something of this shop has changed. `xmin` is the number of the last change of a row, which the
- * database keeps by itself, so nothing has to be remembered anywhere else.
- */
-const stampOf = async (trx: Scoped, shopId: string, today: PlainDate): Promise<string> => {
-  const { rows } = await sql<{ stamp: string }>`
-    select md5(concat_ws('|',
-      ${today}::text,
-      (select r.xmin::text from roastery r where r.id = ${shopId}),
-      (select string_agg(o.xmin::text, '' order by o.id) from orders o where o.roastery_id = ${shopId}
-        and (o.status in ('placed', 'scheduled', 'roasted', 'ready', 'expired')
-             or o.fulfilled_at > now() - interval '20 hours')),
-      (select string_agg(x.xmin::text, '' order by x.id) from roast x where x.roastery_id = ${shopId} and x.roast_on >= ${today}::date - 2),
-      (select sum(('x' || substr(md5(p.xmin::text || p.id::text), 1, 8))::bit(32)::bigint)::text from product p where p.roastery_id = ${shopId}),
-      (select sum(('x' || substr(md5(v.xmin::text || v.id::text), 1, 8))::bit(32)::bigint)::text
-         from product_variant v join product p on p.id = v.product_id where p.roastery_id = ${shopId}),
-      (select string_agg(w.xmin::text, '' order by w.roast_id, w.product_id) from roast_without w join roast x on x.id = w.roast_id
-        where x.roastery_id = ${shopId} and x.roast_on >= ${today}::date),
-      (select string_agg(a.xmin::text, '' order by a.id) from arrival a where a.roastery_id = ${shopId} and a.ended_at is null),
-      (select count(*)::text || max(n.created_at)::text || max(n.ended_at)::text from shop_note n where n.roastery_id = ${shopId}),
-      (select string_agg(d.xmin::text, '' order by d.day) from other_day d where d.roastery_id = ${shopId} and d.day >= ${today}::date),
-      (select string_agg(s.xmin::text, '' order by s.id) from shipment s join orders o on o.id = s.order_id
-        where o.roastery_id = ${shopId} and s.created_at > now() - interval '14 days'),
-      (select string_agg(r.xmin::text, '' order by r.id) from problem_report r join orders o on o.id = r.order_id
-        where o.roastery_id = ${shopId} and r.created_at > now() - interval '21 days'),
-      (select string_agg(w.xmin::text, '' order by w.id) from wholesale_order w where w.roastery_id = ${shopId}
-        and w.status in ('asked', 'placed'))
-    )) as stamp`.execute(trx);
-  return rows[0]?.stamp ?? "";
-};
-
-/** The same for what only the team may read: weights, the order of the roast, and the ticks at the packing table. */
-const stampOfTeam = async (trx: Scoped, shopId: string): Promise<string> => {
-  const { rows } = await sql<{ stamp: string }>`
-    select md5(concat_ws('|',
-      (select count(*)::text || max(b.packed_at)::text from packed_bag b where b.roastery_id = ${shopId}),
-      (select string_agg(w.xmin::text, '' order by w.roast_id, w.product_id, w.number) from batch_in_work w where w.roastery_id = ${shopId}),
-      (select string_agg(o.xmin::text, '' order by o.place) from roast_order o where o.roastery_id = ${shopId}),
-      (select count(*)::text || max(b.created_at)::text || max(b.corrected_at)::text from roast_batch b
-        where b.roastery_id = ${shopId} and b.roasted_at > now() - interval '3 days')
-    )) as stamp`.execute(trx);
-  return rows[0]?.stamp ?? "";
-};
 
 export function makeFloorPages({ database, clock }: { readonly database: Database; readonly clock: Clock }) {
   const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>

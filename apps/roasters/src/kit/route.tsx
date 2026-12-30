@@ -1,8 +1,15 @@
 import { OpensItself } from "@eightblocks/phone/kit/go";
 import { Waiting } from "@eightblocks/phone/kit/loaded";
 import { useLook } from "@eightblocks/phone/look/look";
-import { type Href, Redirect, useLocalSearchParams, usePathname } from "expo-router";
-import { type ReactNode, useEffect } from "react";
+import {
+  type Href,
+  Redirect,
+  useFocusEffect,
+  useLocalSearchParams,
+  usePathname,
+  useRouter,
+} from "expo-router";
+import { type ReactNode, useCallback } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -69,8 +76,16 @@ export function PageRoute({ is }: { readonly is: PagePattern }) {
 }
 
 function LedTo({ tab, open }: { readonly tab: string; readonly open: string }) {
-  useEffect(() => {
-    putInTab(open);
-  }, [open]);
-  return <Redirect href={tab as Href} />;
+  const router = useRouter();
+  useFocusEffect(
+    useCallback(() => {
+      putInTab(open);
+      // The window grew while the page lay over its tab: the tab is still there, and a second one on top would do everything twice.
+      if (router.canDismiss()) {
+        router.dismissAll();
+        router.navigate(tab as Href);
+      } else router.replace(tab as Href);
+    }, [router, tab, open]),
+  );
+  return null;
 }

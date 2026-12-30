@@ -3,8 +3,8 @@ import { ask } from "@eightblocks/phone/api/ask";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
-import { useBack, useGo } from "@eightblocks/phone/kit/go";
-import { StillComing } from "@eightblocks/phone/kit/loaded";
+import { useBack, useGo, useGoInstead } from "@eightblocks/phone/kit/go";
+import { StillComing, troubleOf } from "@eightblocks/phone/kit/loaded";
 import { Segments } from "@eightblocks/phone/kit/pick";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
@@ -22,7 +22,9 @@ import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { useTap } from "../taps/use-tap";
 import { names, personCount } from "../today/matters";
+import { useWork } from "../today/work";
 import { useRoast } from "./day";
+import { phaseOf } from "./plan";
 import { REASONS, type Reason } from "./reasons";
 
 type Coffee = RoastPlan["coffees"][number];
@@ -46,15 +48,51 @@ const list = (coffees: readonly Coffee[]) => w.list(coffees.map((c) => w.shortCo
 
 /** "What came out of the roaster?" One tap for all of it, or only some, and then what becomes of the rest (4.6, 4.19). */
 export function AllRoastedSheet() {
-  const { on = "next" } = useLocalSearchParams<{ on: string }>();
-  const { of, plan } = useRoast(on);
-  if (!plan)
-    return (
-      <Sheet title="Is it roasted?">
+  const { on } = useLocalSearchParams<{ on?: string }>();
+  const { day } = useWork();
+  // Siri and the menu of our icon name no day: then it is the roast of today, or the next one.
+  const { of, plan } = useRoast(on ?? day.data?.roast?.on ?? "next");
+  if (plan)
+    return on || phaseOf(plan) === "now" ? <Asks key={plan.id} plan={plan} /> : <NotNow plan={plan} />;
+  return (
+    <Sheet title="Is it roasted?">
+      {of.error && troubleOf(of.error) === "gone" ? (
+        <T k="h2">No roast is planned.</T>
+      ) : (
         <StillComing of={[of]} />
-      </Sheet>
-    );
-  return <Asks key={plan.id} plan={plan} />;
+      )}
+    </Sheet>
+  );
+}
+
+/** Somebody said "All roasted" to Siri, and there is nothing to roast now. */
+function NotNow({ plan }: { readonly plan: RoastPlan }) {
+  const { work } = useShop();
+  const instead = useGoInstead();
+  const phase = phaseOf(plan);
+  const day = w.onDay(plan.on, work.today);
+  const [says, more] =
+    phase === "roasted"
+      ? [`The roast ${day} is roasted already.`, "Nothing more has to be said."]
+      : phase === "off"
+        ? [`The roast ${day} does not take place.`, "Everybody who had ordered was asked."]
+        : [
+            `The next roast is ${day === "today" ? day : `on ${day}`}.`,
+            `Orders are open until ${w.deadline(plan.orderBy, work.timeZone, work.today)}.`,
+          ];
+  return (
+    <Sheet
+      title="Is it roasted?"
+      footer={
+        <Button large kind="soft" onPress={() => instead(paths.roast)}>
+          See the roast
+        </Button>
+      }
+    >
+      <T k="h1">{says}</T>
+      <T tone="soft">{more}</T>
+    </Sheet>
+  );
 }
 
 function Asks({ plan }: { readonly plan: RoastPlan }) {

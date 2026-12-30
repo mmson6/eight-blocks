@@ -18,6 +18,7 @@ import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import { feel } from "@eightblocks/phone/platform/feel";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { useLeave } from "../kit/beside";
@@ -62,8 +63,8 @@ function Asks({ problem: p, question: q }: { readonly problem: Problem; readonly
   const scale = useScale();
   const leave = useLeave(paths.problems);
   const { busy, wrong, run } = usePress();
-  const [isTelling, setIsTelling] = useState(false);
-  const [note, setNote] = useState("");
+  const [note, setNote, wasSent] = useTyped(`problem/${p.id}`, "");
+  const [isTelling, setIsTelling] = useState(note !== "");
   const first = w.firstName(p.name);
   const given = q.handedOver;
   const [item] = p.items;
@@ -74,6 +75,7 @@ function Asks({ problem: p, question: q }: { readonly problem: Problem; readonly
           params: { shop, id: p.id },
           body: { answer, note: answer === "was_here" ? note.trim() : null },
         });
+        wasSent();
         await renewWork();
         feel.done();
         say(

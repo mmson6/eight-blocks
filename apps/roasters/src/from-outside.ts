@@ -21,6 +21,8 @@ const OURS: Readonly<Record<string, Href>> = {
   "/scan": paths.scan,
   "/receipt": paths.receipt(),
   "/week": paths.week(),
+  "/sold-out": paths.soldOutWhich,
+  "/all-roasted": paths.allRoastedNow,
 };
 
 /**
@@ -28,10 +30,11 @@ const OURS: Readonly<Record<string, Href>> = {
  * website (app-links.json, "roasters"), and those of our own scheme.
  */
 export function fromOutside(address: string): FromOutside {
-  const own = /^[a-z]+:\/\/open(\/[^?]*)?/.exec(address);
-  if (own) return { open: OURS[own[1] ?? "/"] ?? paths.today };
+  const own = /^[a-z]+:\/\/open(\/[^?]*)?(?:\?shop=([\w-]+))?/.exec(address);
+  if (own) return { open: OURS[own[1] ?? "/"] ?? paths.today, ...(own[2] ? { shop: own[2] } : {}) };
   if (/^exp[+:]/.test(address)) return { tool: address };
-  if (/^[a-z]+:\/\//.test(address) && !/^https?:/.test(address)) return { nothing: true };
+  // "com.googleusercontent.apps.123:/oauth2redirect": somebody comes back from the page of Google.
+  if (!address.startsWith("/") && !/^https?:\/\//.test(address)) return { nothing: true };
   const path = address.replace(/^https?:\/\/[^/]+/, "") || "/";
   const code = tabletCode(path);
   if (code) return { open: paths.addTabletWith(code) };

@@ -1,6 +1,7 @@
 import { Frame, PageStack } from "@eightblocks/phone/kit/frame";
 import * as SplashScreen from "expo-splash-screen";
 import { NoticesHost } from "../src/out/notices-host";
+import { OutsideHost } from "../src/out/outside-host";
 import "../src/panes";
 import { pages } from "../src/sheets";
 import { FeelsTouch, WorkHost } from "../src/shop/host";
@@ -18,6 +19,7 @@ export default function Root() {
       </FeelsTouch>
       <WorkHost />
       <NoticesHost />
+      <OutsideHost />
     </Frame>
   );
 }

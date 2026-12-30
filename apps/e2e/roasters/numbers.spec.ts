@@ -26,6 +26,7 @@ test("the week so far, the Monday review, and one thing to do about it", { tag: 
   await workAs(phone, "ana", "/numbers");
   await expect(phone.text("Sold since Monday")).toBeVisible();
   await phone.see("6.1");
+  if (phone.isUpright) await phone.see("12.14");
   await phone.open("/week");
   await expect(phone.title(/^You kept/)).toBeVisible();
   await phone.see("6.2");
@@ -40,6 +41,19 @@ test("the week so far, the Monday review, and one thing to do about it", { tag: 
   await phone.open("/bags");
   await expect(phone.text(/a week pay for the shop\./)).toBeVisible();
   await phone.see("6.5");
+});
+
+test("before the first week there are no numbers, and how to begin", { tag: ["@s130"] }, async ({
+  phone,
+  given,
+}) => {
+  const ben = { email: "ben@halstedcoffee.example", name: "Ben Halsted" };
+  await given.ask("almostOpen", { listing: "halsted-street-coffee", ...ben });
+  await phone.page.context().clearCookies();
+  await phone.signIn(ben);
+  await phone.open("/numbers");
+  await expect(phone.title("What did you keep last week?")).toBeVisible();
+  await phone.see("6.13");
 });
 
 test("one number is missing, and it is typed on the way", { tag: ["@s130"] }, async ({ phone, given }) => {

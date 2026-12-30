@@ -23,6 +23,7 @@ import { T } from "@eightblocks/phone/kit/text";
 import { Unfold } from "@eightblocks/phone/kit/unfold";
 import { useLook } from "@eightblocks/phone/look/look";
 import { feel } from "@eightblocks/phone/platform/feel";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { Pane } from "../kit/pane";
@@ -42,10 +43,10 @@ export function DaysOffPage() {
   const { shop, work } = useShop();
   const { c } = useLook();
   const { busy, wrong, run } = usePress();
-  const [from, setFrom] = useState<string | null>(null);
-  const [until, setUntil] = useState<string | null>(null);
+  const [from, setFrom] = useTyped<string | null>("days-off/from", null);
+  const [until, setUntil] = useTyped<string | null>("days-off/until", null);
   const [picks, setPicks] = useState<"from" | "until" | null>(null);
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useTyped("days-off/reason", "");
   const last = until ?? from;
   const look = useAsk(
     lookAtDaysOff,

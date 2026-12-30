@@ -171,7 +171,9 @@ test("the next roast: earlier, on another day, or not at all", { tag: ["@s18", "
   await phone.see("4.13");
   await phone.press("Move it, and tell 3 people");
   await itLeaves(phone, /^We write to 3 people in/);
-  await expect(phone.text("Friday, April 23")).toBeVisible();
+  // The page follows the roast to its new day.
+  if (phone.isTablet) await expect(phone.text("Friday, April 23")).toBeVisible();
+  else await expect(phone.page.getByRole("radio", { name: /^Fri 23/ }).last()).toBeChecked();
 });
 
 test("one coffee does not work out, and the others do", { tag: ["@s69", "@s124"] }, async ({

@@ -26,6 +26,7 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { type Camera, CameraPicture } from "@eightblocks/phone/platform/camera";
 import { feel } from "@eightblocks/phone/platform/feel";
 import { asJpeg, choosePhotos } from "@eightblocks/phone/platform/photo";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { Image } from "expo-image";
 import { useIsFocused, useLocalSearchParams } from "expo-router";
@@ -223,9 +224,12 @@ function Form({ receipt: r, onAgain }: { readonly receipt: Receipt; readonly onA
   const isPhone = useShape() === "phone";
   const back = useBack(paths.costs());
   const { busy, wrong, run } = usePress();
-  const [paidTo, setPaidTo] = useState(r.paidTo ?? r.from ?? "");
-  const [amount, setAmount] = useState(r.cents === null ? "" : w.centsInField(r.cents));
-  const [kind, setKind] = useState<CostKind | null>(r.category);
+  const [paidTo, setPaidTo] = useTyped(`receipt/${r.id}/who`, r.paidTo ?? r.from ?? "");
+  const [amount, setAmount] = useTyped(
+    `receipt/${r.id}/cents`,
+    r.cents === null ? "" : w.centsInField(r.cents),
+  );
+  const [kind, setKind] = useTyped<CostKind | null>(`receipt/${r.id}/kind`, r.category);
   const [isOpen, setIsOpen] = useState(r.category === null);
   const cents = w.centsTyped(amount);
   const params = { shop, id: r.id };

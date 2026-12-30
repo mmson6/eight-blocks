@@ -405,6 +405,8 @@ export const keepTeamPhone = endpoint({
     token: z.string().min(8).max(4096),
     /** The quiet hours go by the clock of the phone: "America/Chicago". */
     timeZone: z.string().max(60).nullable(),
+    /** One of our widgets stands on a screen of this phone. It hears of changes without a sound. */
+    hasWidget: z.boolean().optional(),
   }),
   answer: Done,
 });

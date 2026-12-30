@@ -36,6 +36,7 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | People at the counter (`people_at_counters`) | Every minute | Somebody pressed “I am here”, and nobody has tapped for a minute: it rings on the phones, too. After three minutes the customer reads “Say your name”. After 45 minutes it is over ([0038](decisions/0038-i-am-here.md)) | The team, on phones and tablets | Each ring is written down, and rings once |
 | Notices that are over (`notices_that_are_over`) | Every minute | What is not true any more leaves the phones of the team: in the evening what says “today”, a tablet that is back, a roast that was done | Nobody hears it. It goes away | It is gone already |
 | Orders on lock screens (`lock_screens`) | Every minute | An order comes to a lock screen on the first day on which the shop is open for half an hour more, changes at an hour (“closes at 3:00 pm”), and leaves when the shop closes ([0038](decisions/0038-i-am-here.md)) | The phone of the customer, without a sound | Each card holds what it shows, and the same again is not sent |
+| Widgets of the teams (`widgets_of_the_teams`) | Every minute | Something in a shop has changed, and a phone of its team has one of our widgets: we wake the app without a sound, and it writes the widget anew. At most once in 20 minutes for each phone, because an iPhone allows no more. So each widget says from when it is | The phone, without a sound | Each phone holds what it was told (`device.shop_stamp`) |
 | Tablets that are dark (`tablets_that_are_dark`) | Every minute | A tablet of a shop has not asked us for five minutes while the shop is open. Never in the first quarter of an hour, and once a day | Owner and manager. Until it is back their phones ring | One key for each tablet and day |
 | Labels before the mail (`labels_before_the_mail`) | Every 5 minutes | An hour before the mail comes, or before the shop closes if that is earlier, some boxes have no label. Not on Sundays and the holidays of USPS | Owner, manager, tablet | One key for each shop and day |
 | Phones we would forget (`phones_we_would_forget`) | Daily | A phone of a team has not opened the app for 53 days. A week later we would forget it, and nobody would know that it hears nothing | This phone | It is marked as warned |
@@ -168,6 +169,7 @@ The table `job` holds these names, with when each one ran last and what went wro
 | `people_at_counters` | People at the counter |
 | `notices_that_are_over` | Notices that are over |
 | `lock_screens` | Orders on lock screens |
+| `widgets_of_the_teams` | Widgets of the teams |
 | `tablets_that_are_dark` | Tablets that are dark |
 | `labels_before_the_mail` | Labels before the mail |
 | `phones_we_would_forget` | Phones we would forget |

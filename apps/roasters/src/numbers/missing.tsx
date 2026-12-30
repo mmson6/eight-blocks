@@ -10,6 +10,7 @@ import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { feel } from "@eightblocks/phone/platform/feel";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { View } from "react-native";
@@ -80,7 +81,7 @@ function Ask({
   const { height } = useLook();
   const leave = useLeave(paths.week());
   const { busy, wrong, run } = usePress();
-  const [text, setText] = useState("");
+  const [text, setText, wasSent] = useTyped(`missing/${from}/${place}`, "");
   const [isOdd, setIsOdd] = useState(false);
   const [title, where] = ASKS[place];
   const cents = text ? Math.round(Number(text) * 100) : null;
@@ -91,6 +92,7 @@ function Ask({
           params: { shop, week: from },
           body: { places: { [place]: cents }, ...(isOdd ? { sure: true } : {}) },
         });
+        wasSent();
         await renew(getTypedWeek, getWeek, getWeekSoFar);
         feel.done();
         say(others > 0 ? "Thank you. One more." : "Thank you. The week is complete.");

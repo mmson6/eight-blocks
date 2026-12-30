@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
-import { type Database, looksOf, phonesWithWidgets, withActor } from "@eightblocks/adapters";
+import {
+  type Database,
+  looksOf,
+  phonesWithWidgets,
+  teamWidgetsToWake,
+  withActor,
+} from "@eightblocks/adapters";
 import {
   type Clock,
   type CoffeeColor,
@@ -165,6 +171,15 @@ export function makeLiveRoom({
     async wake(userId: string): Promise<void> {
       const phones = await withActor(database, { kind: "system" }, (trx) => phonesWithWidgets(trx, userId));
       for (const phone of phones) if (notices.ready[phone.platform]) await notices.wake(phone);
+    },
+    /** Every minute: something in a shop has changed, and somebody of its team has it on a screen of their phone. */
+    async wakeTeams(): Promise<number> {
+      const phones = await teamWidgetsToWake(database, clock.now());
+      const reached = phones.filter((phone) => notices.ready[phone.platform]);
+      return oneByOne(reached, async (phone) => {
+        await notices.wake({ ...phone, app: "roaster" });
+        return 1;
+      });
     },
   };
 }

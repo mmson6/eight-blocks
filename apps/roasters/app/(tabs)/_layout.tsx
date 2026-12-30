@@ -1,7 +1,13 @@
 import { TabList, TabSlot, Tabs, TabTrigger } from "expo-router/ui";
 import { Bars } from "../../src/kit/bars";
+import { useFollowsTheWindow } from "../../src/kit/beside";
 import { AtWork } from "../../src/kit/route";
 import { addressOf, TABS } from "../../src/kit/tabs";
+
+function FollowsTheWindow() {
+  useFollowsTheWindow();
+  return null;
+}
 
 /** The tabs are our own on every device: they depend on who works, and on a tablet they float over the color of a coffee. */
 export default function TabsOfTheShop() {
@@ -15,6 +21,7 @@ export default function TabsOfTheShop() {
           ))}
         </TabList>
         <Bars />
+        <FollowsTheWindow />
       </Tabs>
     </AtWork>
   );

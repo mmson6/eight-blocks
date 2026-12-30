@@ -305,4 +305,49 @@ describe.skipIf(!adminUrl)("the devices of a shop", () => {
     expect(on("phone-of-mia")).toEqual([]);
     expect((await jamie.ask(pauseShop, { params, body: { until: null } })).code).toBe("not_yours");
   });
+
+  it("wakes a phone with one of our widgets when something in the shop has changed, and never more than three times an hour", async () => {
+    const ana = await stage.team("ana");
+    const jamie = await stage.team("jamie");
+    const body = { platform: "ios", timeZone: "America/Chicago" } as const;
+    await ana.call(keepTeamPhone, { body: { ...body, token: "phone-of-ana", hasWidget: true } });
+    await jamie.call(keepTeamPhone, { body: { ...body, token: "phone-of-jamie" } });
+    const woken = () => stage.outside.notices.woken.filter((t) => t.startsWith("phone-of"));
+    const minutes = async (n: number) => {
+      await stage.given.clock({ minutes: n });
+      await stage.settle();
+    };
+    // The first time it only learns how the shop looks.
+    await minutes(1);
+    expect(woken()).toEqual(["phone-of-ana"]);
+    await minutes(30);
+    expect(woken()).toHaveLength(1);
+    // Three orders in a few minutes are one change, and the phone without a widget is left alone.
+    for (const email of ["dana@example.com", "sam@example.com", "lee@example.com"])
+      await stage.given.order({
+        email,
+        name: "Some Body",
+        lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],
+      });
+    await minutes(1);
+    await stage.given.order({
+      email: "omar@example.com",
+      name: "Omar Diaz",
+      lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],
+    });
+    await minutes(5);
+    expect(woken()).toHaveLength(2);
+    // What has come since then waits for the next turn.
+    await minutes(20);
+    expect(woken()).toEqual(["phone-of-ana", "phone-of-ana", "phone-of-ana"]);
+    // Somebody took the widget away.
+    await ana.call(keepTeamPhone, { body: { ...body, token: "phone-of-ana", hasWidget: false } });
+    await stage.given.order({
+      email: "ruth@example.com",
+      name: "Ruth Adler",
+      lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],
+    });
+    await minutes(30);
+    expect(woken()).toHaveLength(3);
+  });
 });

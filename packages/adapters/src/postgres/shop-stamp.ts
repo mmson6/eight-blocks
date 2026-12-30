@@ -1,0 +1,103 @@
+import { localTime, type PlainDate, SYSTEM } from "@eightblocks/core";
+import { sql } from "kysely";
+import { type Scoped, withActor, withLook } from "./actor";
+import type { Database } from "./database";
+import type { OnePhone } from "./phones";
+import { asSystem } from "./roles";
+
+/**
+ * A word that is another one as soon as something of this shop has changed. `xmin` is the number of the last change of a row, which the
+ * database keeps by itself, so nothing has to be remembered anywhere else.
+ */
+export const stampOf = async (trx: Scoped, shopId: string, today: PlainDate): Promise<string> => {
+  const { rows } = await sql<{ stamp: string }>`
+    select md5(concat_ws('|',
+      ${today}::text,
+      (select r.xmin::text from roastery r where r.id = ${shopId}),
+      (select string_agg(o.xmin::text, '' order by o.id) from orders o where o.roastery_id = ${shopId}
+        and (o.status in ('placed', 'scheduled', 'roasted', 'ready', 'expired')
+             or o.fulfilled_at > now() - interval '20 hours')),
+      (select string_agg(x.xmin::text, '' order by x.id) from roast x where x.roastery_id = ${shopId} and x.roast_on >= ${today}::date - 2),
+      (select sum(('x' || substr(md5(p.xmin::text || p.id::text), 1, 8))::bit(32)::bigint)::text from product p where p.roastery_id = ${shopId}),
+      (select sum(('x' || substr(md5(v.xmin::text || v.id::text), 1, 8))::bit(32)::bigint)::text
+         from product_variant v join product p on p.id = v.product_id where p.roastery_id = ${shopId}),
+      (select string_agg(w.xmin::text, '' order by w.roast_id, w.product_id) from roast_without w join roast x on x.id = w.roast_id
+        where x.roastery_id = ${shopId} and x.roast_on >= ${today}::date),
+      (select string_agg(a.xmin::text, '' order by a.id) from arrival a where a.roastery_id = ${shopId} and a.ended_at is null),
+      (select count(*)::text || max(n.created_at)::text || max(n.ended_at)::text from shop_note n where n.roastery_id = ${shopId}),
+      (select string_agg(d.xmin::text, '' order by d.day) from other_day d where d.roastery_id = ${shopId} and d.day >= ${today}::date),
+      (select string_agg(s.xmin::text, '' order by s.id) from shipment s join orders o on o.id = s.order_id
+        where o.roastery_id = ${shopId} and s.created_at > now() - interval '14 days'),
+      (select string_agg(r.xmin::text, '' order by r.id) from problem_report r join orders o on o.id = r.order_id
+        where o.roastery_id = ${shopId} and r.created_at > now() - interval '21 days'),
+      (select string_agg(w.xmin::text, '' order by w.id) from wholesale_order w where w.roastery_id = ${shopId}
+        and w.status in ('asked', 'placed'))
+    )) as stamp`.execute(trx);
+  return rows[0]?.stamp ?? "";
+};
+
+/** The same for what only the team may read: weights, the order of the roast, and the ticks at the packing table. */
+export const stampOfTeam = async (trx: Scoped, shopId: string): Promise<string> => {
+  const { rows } = await sql<{ stamp: string }>`
+    select md5(concat_ws('|',
+      (select count(*)::text || max(b.packed_at)::text from packed_bag b where b.roastery_id = ${shopId}),
+      (select string_agg(w.xmin::text, '' order by w.roast_id, w.product_id, w.number) from batch_in_work w where w.roastery_id = ${shopId}),
+      (select string_agg(o.xmin::text, '' order by o.place) from roast_order o where o.roastery_id = ${shopId}),
+      (select count(*)::text || max(b.created_at)::text || max(b.corrected_at)::text from roast_batch b
+        where b.roastery_id = ${shopId} and b.roasted_at > now() - interval '3 days')
+    )) as stamp`.execute(trx);
+  return rows[0]?.stamp ?? "";
+};
+
+/** An iPhone lets us wake an app two or three times an hour. After more than that it listens less, and for all of them. */
+const PAUSE_MS = 20 * 60_000;
+
+/** What all shops of this person look like, with their own eyes: weights and batches are for nobody else, not even for us. */
+const lookOf = (db: Database, userId: string, now: Date): Promise<string> =>
+  withLook(db, { kind: "user", userId }, async (trx) => {
+    const shops = await asSystem(trx, () =>
+      trx
+        .selectFrom("roastery_member as m")
+        .innerJoin("roastery as r", "r.id", "m.roastery_id")
+        .select(["r.id", "r.timezone"])
+        .where("m.user_id", "=", userId)
+        .orderBy("r.id")
+        .execute(),
+    );
+    const all: string[] = [];
+    for (const s of shops) {
+      all.push(await stampOfTeam(trx, s.id));
+      all.push(await asSystem(trx, () => stampOf(trx, s.id, localTime(now, s.timezone).day)));
+    }
+    return all.join("");
+  });
+
+/**
+ * The phones with one of our widgets whose shops look different from what they were told the last time (roasters 9.4). It notes what they know from
+ * now on, so each change wakes a phone once.
+ */
+export async function teamWidgetsToWake(db: Database, now: Date): Promise<readonly OnePhone[]> {
+  const phones = await withLook(db, SYSTEM, (trx) =>
+    trx
+      .selectFrom("device")
+      .select(["id", "user_id", "platform", "push_token as token", "shop_stamp"])
+      .where("app", "=", "roaster")
+      .where("has_widget", "=", true)
+      .where((e) =>
+        e.or([e("shop_told_at", "is", null), e("shop_told_at", "<=", new Date(now.getTime() - PAUSE_MS))]),
+      )
+      .execute(),
+  );
+  const looks = new Map<string, string>();
+  const wakes: OnePhone[] = [];
+  for (const { id, platform, token, user_id, shop_stamp } of phones) {
+    const look = looks.get(user_id) ?? (await lookOf(db, user_id, now));
+    looks.set(user_id, look);
+    if (look === shop_stamp) continue;
+    await withActor(db, SYSTEM, (trx) =>
+      trx.updateTable("device").set({ shop_stamp: look, shop_told_at: now }).where("id", "=", id).execute(),
+    );
+    wakes.push({ id, platform, token });
+  }
+  return wakes;
+}

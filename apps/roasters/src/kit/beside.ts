@@ -1,10 +1,10 @@
 import { makeShared } from "@eightblocks/phone/api/shared";
 import { useBack } from "@eightblocks/phone/kit/go";
-import { type Href, useRouter } from "expo-router";
-import { createContext, use, useMemo } from "react";
+import { type Href, usePathname, useRouter } from "expo-router";
+import { createContext, use, useEffect, useMemo, useRef } from "react";
 import { pageAt } from "../where";
 import { useShape } from "./shape";
-import { addressOf, type TabInfo } from "./tabs";
+import { addressOf, TABS, type TabInfo } from "./tabs";
 
 /** What is open in each tab of a tablet, the last one on top. */
 const open = makeShared<Readonly<Partial<Record<TabInfo["name"], readonly string[]>>>>({});
@@ -53,6 +53,39 @@ export function putInTab(to: string, isOnTop = false): string | null {
     return { [tab]: [...(isSame ? before.slice(0, -1) : before), to] };
   });
   return addressOf(tab);
+}
+
+const inside = new Map<string, string>();
+/** A page of a tablet that has a list of its own, like the shop or the problems: what somebody has chosen in it is another page on a phone. */
+export function useChosenInside(tab: TabInfo["name"], address: Href | null): void {
+  const chosen = address === null ? null : String(address);
+  const top = useOpenIn(tab).at(-1);
+  useEffect(() => {
+    if (top && chosen) inside.set(top, chosen);
+    else if (top) inside.delete(top);
+  }, [top, chosen]);
+}
+
+/**
+ * A window can get small while somebody works in it: half a tablet beside the cash register, or a phone that folds. What stood beside its list is a
+ * page of its own then (rule 9). The other way round each page leads itself into its tab (`PageRoute`).
+ */
+export function useFollowsTheWindow(): void {
+  const shape = useShape();
+  const path = usePathname();
+  const router = useRouter();
+  const last = useRef(shape);
+  useEffect(() => {
+    const was = last.current;
+    last.current = shape;
+    if (shape !== "phone" || was === "phone") return;
+    const tab = TABS.find((t) => addressOf(t.name) === path)?.name;
+    const pages = tab ? (open.now()[tab] ?? []) : [];
+    const chosen = inside.get(pages.at(-1) ?? "");
+    inside.clear();
+    closeEverything();
+    for (const to of chosen ? [...pages, chosen] : pages) router.push(to as Href);
+  }, [shape, path, router]);
 }
 
 /**

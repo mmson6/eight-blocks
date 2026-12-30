@@ -569,6 +569,8 @@ export interface DeviceTable {
   app: Generated<"customer" | "roaster">;
   time_zone: string | null;
   warned_at: Date | null;
+  shop_stamp: string | null;
+  shop_told_at: Date | null;
 }
 
 export interface DeviceDayTable {

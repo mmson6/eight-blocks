@@ -12,6 +12,7 @@ import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { feel } from "@eightblocks/phone/platform/feel";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { TextInput } from "react-native";
@@ -47,9 +48,12 @@ function Prices({ coffee: c }: { readonly coffee: CoffeeSheet }) {
   const { shop, seesMoney } = useShop();
   const leave = useLeave(paths.coffee(c.id));
   const { busy, wrong, run } = usePress();
-  const [at, setAt] = useState(() => w.mainSize(c)?.id ?? "");
+  const [at, setAt] = useTyped(`price/${c.id}/size`, w.mainSize(c)?.id ?? "");
   const size: SizeOfCoffee | null = c.sizes.find((s) => s.id === at) ?? c.sizes[0] ?? null;
-  const [typed, setTyped] = useState<{ readonly of: string; readonly text: string } | null>(null);
+  const [typed, setTyped] = useTyped<{ readonly of: string; readonly text: string } | null>(
+    `price/${c.id}`,
+    null,
+  );
   const was = size?.cents ?? null;
   const text = typed?.of === (size?.id ?? "") ? typed.text : was === null ? "" : w.centsInField(was);
   const cents = w.centsTyped(text);
@@ -78,6 +82,7 @@ function Prices({ coffee: c }: { readonly coffee: CoffeeSheet }) {
           },
         });
         await renewCoffees();
+        setTyped(null);
         feel.done();
         say(`${w.shortCoffee(c.name)} costs ${w.usd(cents)} now.`);
         leave();

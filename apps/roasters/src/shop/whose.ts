@@ -5,9 +5,11 @@ import { forgetAnswers, forgetSeen } from "@eightblocks/phone/api/query";
 import { useMe } from "@eightblocks/phone/me/me";
 import { type KeptKey, keep, keptValue } from "@eightblocks/phone/platform/kept-value";
 import { forgetNotices } from "@eightblocks/phone/platform/notices";
+import { forgetTyped } from "@eightblocks/phone/platform/typed";
 import { forgetGoogle } from "@eightblocks/phone/platform/who";
 import { useEffect } from "react";
 import { closeEverything } from "../kit/beside";
+import { clearOutside } from "../out/keep";
 import { numbersLock } from "../settings/numbers-lock";
 import { forgetLeaving, sendNow } from "../taps/leaves";
 import { forgetTaps, sendWaiting } from "../taps/queue";
@@ -34,7 +36,8 @@ const elsewhere = () => {
   numbersLock.reset();
   forgetTaps();
   forgetLeaving();
-  return [forgetNotices(), forgetGoogle()];
+  forgetTyped();
+  return [forgetNotices(), forgetGoogle(), clearOutside()];
 };
 /** Somebody else is here now: nothing of the last one is left. */
 export const goes = (): Promise<unknown> => {

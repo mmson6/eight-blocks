@@ -9,6 +9,7 @@ import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import { feel } from "@eightblocks/phone/platform/feel";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { useLeave } from "../kit/beside";
@@ -47,7 +48,7 @@ function Pause() {
   const { busy, wrong, run } = usePress();
   const [until, setUntil] = useState<Until>("tomorrow");
   const [day, setDay] = useState(w.plusDays(work.today, 7));
-  const [note, setNote] = useState("");
+  const [note, setNote, wasSent] = useTyped("pause", "");
   const bags = usePaidBags();
   const pause = () =>
     run(async () => {
@@ -58,6 +59,7 @@ function Pause() {
           note: note.trim() || null,
         },
       });
+      wasSent();
       await renewWork();
       feel.done();
       say(until === "tomorrow" ? "No new orders until tomorrow morning." : "No new orders from now on.");

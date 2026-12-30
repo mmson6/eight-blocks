@@ -306,7 +306,11 @@ export function dayOf(o: {
   };
 }
 
-function roastStage(roast: NonNullable<Today["roast"]>, plan: RoastPlan | null): Stage {
+/** What there is to roast today, coffee by coffee. */
+export function roastStage(
+  roast: NonNullable<Today["roast"]>,
+  plan: RoastPlan | null,
+): Extract<Stage, { readonly is: "roast" }> {
   const batches = roast.batches === null ? null : w.count(roast.batches, "batch", "batches");
   const minutes = plan?.minutes ?? null;
   const green = plan

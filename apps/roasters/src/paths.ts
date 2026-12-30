@@ -98,6 +98,8 @@ export const paths = {
   }) => q("/lost", o),
   short: (on: string, coffee: string) => at(`/short/${on}/${coffee}`),
   allRoasted: (on: string) => q("/all-roasted", { on }),
+  /** Of today, or the next one. */
+  allRoastedNow: at("/all-roasted"),
   cannotRoast: (on: string, coffee: string) => q("/cannot-roast", { on, coffee }),
   roasted: (on: string) => at(`/roasted/${on}`),
   pack: (on: string) => at(`/pack/${on}`),
@@ -111,6 +113,8 @@ export const paths = {
 
   coffee: (id: string) => at(`/coffee/${id}`),
   soldOut: (id: string) => q("/sold-out", { id }),
+  /** From outside of the app: it asks which one. */
+  soldOutWhich: at("/sold-out"),
   readyBags: (id: string) => q("/ready-bags", { id }),
   price: (id: string) => at(`/price/${id}`),
   photo: (id: string) => at(`/photo/${id}`),

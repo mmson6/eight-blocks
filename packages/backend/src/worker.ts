@@ -51,6 +51,7 @@ export const JOBS: readonly JobSpec[] = [
   { name: "notices_that_are_over", next: everyMinutes(1), run: (app) => app.endNotes() },
   // The door opens or closes, nobody has answered for three minutes, or a bag has its first day.
   { name: "lock_screens", next: everyMinutes(1), run: (app) => app.liveRoom.showWhatTurns() },
+  { name: "widgets_of_the_teams", next: everyMinutes(1), run: (app) => app.liveRoom.wakeTeams() },
   { name: "tablets_that_are_dark", next: everyMinutes(1), run: (app) => app.watchTablets() },
   { name: "labels_before_the_mail", next: everyMinutes(5), run: (app) => app.remindLabels() },
   { name: "end_of_holds", next: everyMinutes(10), run: (app) => app.endHolds() },

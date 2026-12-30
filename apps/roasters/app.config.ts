@@ -1,4 +1,5 @@
 import type { ExpoConfig } from "expo/config";
+import { withXcodeProject } from "expo/config-plugins";
 import links from "../../app-links.json";
 import {
   BLUE,
@@ -36,23 +37,74 @@ const CAMERA = "Reads the code of a customer, the label of a bag and a receipt."
 const PHOTOS = "To choose a photo of a coffee, a receipt or a bag.";
 const FACE = "Shows your numbers only to you.";
 
-const HOME = ["systemSmall", "systemMedium"];
+const SMALL = ["systemSmall"];
 const LOCK_SCREEN = ["accessoryRectangular", "accessoryCircular", "accessoryInline"];
-/** src/out/widgets.*.tsx draws them. */
+/** Whoever works for several shops chooses one for each widget. The app says which ones there are. */
+const WHICH_SHOP = {
+  title: "Shop",
+  description: "Which of your shops this widget shows.",
+  parameters: {
+    shop: {
+      title: "Shop",
+      type: "enum",
+      dynamic: true,
+      // No shop can be called that: their names on the web have no such line in them.
+      values: [{ name: "The one I opened last", value: "opened_last" }],
+      default: "opened_last",
+    },
+  },
+};
+/** src/out/widgets.*.tsx draws them. Names and amounts never stand on a lock screen. */
 const WIDGETS = [
-  { name: "RoastToday", displayName: "Roast today", description: "What to roast, and how much is done." },
-  { name: "OnTheShelf", displayName: "On the shelf", description: "How many bags wait, and for whom." },
+  {
+    name: "RoastToday",
+    displayName: "Roast today",
+    description: "What to roast, and how much is done.",
+    sizes: [...SMALL, "systemMedium", "systemLarge", ...LOCK_SCREEN],
+  },
+  {
+    name: "OnTheShelf",
+    displayName: "On the shelf",
+    description: "How many people have a bag there, and who.",
+    sizes: SMALL,
+  },
   {
     name: "ThisWeek",
     displayName: "This week",
-    description: "What came in since Monday. Not on a tablet of the shop.",
+    description: "What came in since Monday. Only for whoever leads the shop.",
+    sizes: SMALL,
   },
-  { name: "NextRoasts", displayName: "Next roasts", description: "The next days, and how many bags so far." },
-].map((widget) => ({
+  {
+    name: "NextRoasts",
+    displayName: "Next roasts",
+    description: "The next days, and how many bags so far.",
+    sizes: SMALL,
+  },
+].map(({ sizes, ...widget }) => ({
   ...widget,
-  ios: { supportedFamilies: [...HOME, ...LOCK_SCREEN] },
+  ios: { supportedFamilies: sizes, configuration: WHICH_SHOP } as object | null,
   android: { targetCellWidth: 2, targetCellHeight: 2, resizeMode: "both" },
 }));
+/** On Android a widget does not know how large it is, so the wide one is a widget of its own. */
+WIDGETS.push({
+  name: "RoastPlan",
+  displayName: "Today, coffee by coffee",
+  description: "Every coffee of today’s roast, with its batches.",
+  ios: null,
+  android: { targetCellWidth: 4, targetCellHeight: 2, resizeMode: "both" },
+});
+/** A widget with a choice needs iOS 17. The app itself runs on older ones, too: an iPad from 2017 stands on many counters. */
+const widgetsFromSeventeen = (c: ExpoConfig): ExpoConfig =>
+  withXcodeProject(c, (made) => {
+    const all = Object.values(made.modResults.pbxXCBuildConfigurationSection()) as {
+      buildSettings?: Record<string, string>;
+    }[];
+    const ofWidgets = all.filter((x) => x.buildSettings?.PRODUCT_BUNDLE_IDENTIFIER?.includes("ExpoWidgets"));
+    if (ofWidgets.length === 0) throw new Error("The part for widgets has another name now: app.config.ts");
+    for (const { buildSettings } of ofWidgets)
+      if (buildSettings) buildSettings.IPHONEOS_DEPLOYMENT_TARGET = "17.0";
+    return made;
+  });
 /** The small pictures in the menu behind our icon. An iPhone has its own (src/out/icon-menu.ts). */
 const MENU = Object.fromEntries(
   ["scan", "roast", "sold_out", "receipt"].map((name) => [
@@ -169,6 +221,8 @@ const config: ExpoConfig = {
     ...(isAtHome
       ? []
       : [
+          // The first one here has the last word.
+          [widgetsFromSeventeen, undefined] as unknown as [string, object],
           [
             "expo-widgets",
             {

@@ -18,7 +18,7 @@ import { isHanded, type LineHere, linesAfter } from "../taps/after";
 import { useAskedNow } from "../taps/leaves";
 import { theirPage } from "../today/stage";
 import { useWork } from "../today/work";
-import { BoxCard, byPerson, CafeCard, colorsIn, HereCard, inOrder, PersonOf } from "./cards";
+import { BoxCard, byPerson, CafeCard, colorsIn, HereCard, inOrder, PersonOf, sharedNames } from "./cards";
 import { type Shown, show, useChosen, useShown } from "./shown";
 
 /** What stands on the shelf, what should stand there, and who is here (roasters 3.1, 3.29). */
@@ -106,15 +106,26 @@ export function Lists() {
 
 function Shelf() {
   const { work } = useShop();
-  const { day, here, unsent, sold, over, shelf, roasted, off } = useShelf();
+  const { day, here, unsent, sold, over, shelf, roasted, off, all } = useShelf();
   const isOn = useChosen();
   const isAny = (h: Waiting) => h.orders.some((o) => isOn(o.number));
-  const cards = (lines: readonly LineHere[]) =>
+  const shared = sharedNames(byPerson(all));
+  const cards = (lines: readonly LineHere[], asksName = false) =>
     lines.length === 0 ? null : (
       <Cards>
-        {byPerson(lines).map((p) => (
-          <PersonOf key={p.key} person={p} today={work.today} on={p.lines.some((l) => isOn(l.number))} />
-        ))}
+        {byPerson(lines).map((p) => {
+          const first = w.firstName(p.called);
+          return (
+            <PersonOf
+              key={p.key}
+              person={p}
+              today={work.today}
+              on={p.lines.some((l) => isOn(l.number))}
+              // Two people with this name have a bag here, so a tap asks for the last name first (3.6).
+              {...(asksName && shared.has(first.toLowerCase()) ? { to: paths.whichOne(first) } : {})}
+            />
+          );
+        })}
       </Cards>
     );
   const count = [here, unsent, sold, over, shelf, roasted, off].reduce((n, some) => n + some.length, 0);
@@ -149,11 +160,11 @@ function Shelf() {
           {sold.length > 0 ? <Heading>Just sold. Set them aside</Heading> : null}
           {cards(sold)}
           {over.length > 0 ? <Heading>Seven days are over</Heading> : null}
-          {cards(over)}
+          {cards(over, true)}
           {shelf.length > 0 ? (
             <Heading end={people(byPerson(shelf).length)}>On the shelf, A to Z</Heading>
           ) : null}
-          {cards(shelf)}
+          {cards(shelf, true)}
           {roasted.length > 0 ? (
             <Heading end={people(byPerson(roasted).length)}>Roasted, not on the shelf yet</Heading>
           ) : null}

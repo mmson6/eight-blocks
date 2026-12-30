@@ -28,6 +28,11 @@ export function byPerson(lines: readonly LineHere[]): readonly Person[] {
     lines: some,
   }));
 }
+/** First names that more than one of them has. */
+export function sharedNames(people: readonly Pick<Person, "called">[]): ReadonlySet<string> {
+  const names = people.map((p) => w.firstName(p.called).toLowerCase());
+  return new Set(names.filter((name, i) => names.indexOf(name) !== i));
+}
 /** The order of the shelf: A to Z by the name on the sticker. */
 export const inOrder = (a: { readonly name: string }, b: { readonly name: string }): number =>
   a.name.localeCompare(b.name);

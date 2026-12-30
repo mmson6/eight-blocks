@@ -50,6 +50,64 @@ test("in the morning the bags go on the shelf, and one name after the other leav
   await expect(phone.text("Did they say this name?")).toBeVisible();
 });
 
+test("beside the cash register half a tablet is a phone, and the page stays when the window grows", {
+  tag: ["@s125"],
+}, async ({ phone, given, browser }) => {
+  test.skip(!phone.isTablet, "A phone has one window.");
+  const n = await sixOrders(given);
+  for (const number of [n.Dana, n["Dana Webb"], n.Owen]) await given.until(number ?? "", "ready");
+  await phone.clock({ to: AT.counter });
+  const whole = phone.page.viewportSize() ?? { width: 1180, height: 820 };
+  await phone.page.setViewportSize({ width: 375, height: whole.height });
+  await shopTablet(phone, browser, given, { place: "counter", path: "/orders" });
+  await expect(phone.text("On the shelf, A to Z")).toBeVisible();
+  await phone.see("12.9");
+  await phone.press(/^Dana K\./);
+  await expect(phone.title("Which Dana?")).toBeVisible();
+  await phone.press(/^Dana Kim/);
+  await expect(phone.text("Did they say this name?")).toBeVisible();
+  await phone.page.setViewportSize(whole);
+  await expect(phone.text("Did they say this name?")).toBeVisible();
+  await expect(phone.button(/^Dana W\./)).toBeVisible();
+  await expect(phone.page.locator('[role="tablist"]')).toHaveCount(1);
+  await phone.page.setViewportSize({ width: 375, height: whole.height });
+  await expect(phone.text("Did they say this name?")).toBeVisible();
+});
+
+test("what is chosen beside a list stays as well when the window gets small", { tag: ["@s125"] }, async ({
+  phone,
+}) => {
+  test.skip(!phone.isTablet, "A phone has one window.");
+  await workAs(phone, "ana", "/shop");
+  const whole = phone.page.viewportSize() ?? { width: 1180, height: 820 };
+  await phone.press(/^Team/);
+  await expect(phone.title("Team")).toBeVisible();
+  await phone.page.setViewportSize({ width: 375, height: whole.height });
+  await expect(phone.title("Team")).toBeVisible();
+  await expect(phone.button("Back")).toBeVisible();
+  await phone.press("Back");
+  await expect(phone.button(/^Roast days/)).toBeVisible();
+});
+
+test("a phone is unfolded in the middle of a message, and folded again", { tag: ["@s72"] }, async ({
+  phone,
+  given,
+}) => {
+  const n = await sixOrders(given);
+  const small = phone.page.viewportSize() ?? { width: 393, height: 852 };
+  await workAs(phone, "ana", `/write/${n.Dana}`);
+  await phone.type("Your message", "Your Guji is ready");
+  await phone.page.setViewportSize(
+    phone.isTablet ? { width: 390, height: 820 } : { width: 884, height: 1000 },
+  );
+  await expect(phone.page.getByLabel("Your message").last()).toHaveValue("Your Guji is ready");
+  await phone.page.setViewportSize(small);
+  await expect(phone.page.getByLabel("Your message").last()).toHaveValue("Your Guji is ready");
+  await phone.press("Send it");
+  await itLeaves(phone, /^This goes to Dana in/);
+  await expect(phone.page.getByLabel("Your message").last()).toHaveValue("");
+});
+
 test("two people named Dana, one with two orders, and a name that nobody has", { tag: ["@s113"] }, async ({
   phone,
   given,

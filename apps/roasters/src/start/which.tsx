@@ -42,7 +42,7 @@ export function WhichPage() {
             title={s.name}
             sub={SEES[s.role]}
             picture={
-              <Box w={46} h={46} round={14} bg={colorAt(i + 4)} at="center" spread="center">
+              <Box w={46} h={46} round={14} bg={colorAt(i + 4)} at="center" spread="center" aria-hidden>
                 <T w={700} color="#FFFFFF" maxFontSizeMultiplier={1}>
                   {initials(w.shortShop(s.name))}
                 </T>

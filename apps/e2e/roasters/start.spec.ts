@@ -90,6 +90,28 @@ test("an invite: who asks, as what, and one tap", { tag: ["@s71"] }, async ({ ph
   await expect(phone.title("You are on the team of Blue Door already.")).toBeVisible();
 });
 
+test("somebody works for two shops: which one, and the other one behind its name", { tag: ["@s71"] }, async ({
+  phone,
+  given,
+}) => {
+  await given.ask("almostOpen", { listing: "halsted-street-coffee", ...TEAM.ana });
+  await phone.page.context().clearCookies();
+  await phone.signIn(TEAM.ana);
+  await phone.open("/");
+  await expect(phone.title("Which shop?")).toBeVisible();
+  await phone.see("1.3");
+  await phone.press(/^Blue Door/);
+  await expect(phone.page.getByRole("tab", { name: /^Today/ })).toBeVisible();
+  await expect(phone.title(/until you open\.$/)).toHaveCount(0);
+  await phone.press(/^Blue Door\. Takes orders/);
+  await phone.press("Another shop");
+  await phone.press(/^Halsted Street/);
+  await expect(phone.title(/until you open\.$/)).toBeVisible();
+  // It stays with this phone.
+  await phone.open("/");
+  await expect(phone.title(/until you open\.$/)).toBeVisible();
+});
+
 async function letIn(phone: PhoneAtWork, browser: Browser, given: Given, code: string): Promise<void> {
   await byAnother(phone, browser, given, TEAM.ana, "POST /roaster/blue-door/devices", { code });
 }
@@ -168,6 +190,8 @@ test("“It is me”: ten minutes of numbers, after a yes on her own phone", { t
   await expect(phone.page.getByText(/^Ana, \d+:\d\d left$/)).toBeVisible();
   await phone.page.getByRole("tab", { name: /^Numbers/ }).click();
   await expect(phone.title("Numbers")).toBeVisible();
+  await expect(phone.text("Sold since Monday")).toBeVisible();
+  await phone.see("12.8");
   await phone.press(/^End/);
   await expect(phone.page.getByRole("tab", { name: /^Numbers/ })).toHaveCount(0);
 });

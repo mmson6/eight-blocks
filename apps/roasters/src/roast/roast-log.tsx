@@ -12,6 +12,7 @@ import { useLook } from "@eightblocks/phone/look/look";
 import * as w from "@eightblocks/words";
 import { type ReactNode, useState } from "react";
 import { Share, View } from "react-native";
+import { useChosenInside } from "../kit/beside";
 import { Pane } from "../kit/pane";
 import { Swatch, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
@@ -34,6 +35,7 @@ export function RoastLogPage() {
   const [searches, setSearches] = useState(false);
   const [most, setMost] = useState(SOME);
   const [chosen, setChosen] = useState<string | null>(null);
+  useChosenInside("roast", chosen ? paths.batch(chosen) : null);
   const isPhone = shape === "phone";
   const colorOf = (id: string) => coffees.data?.coffees.find((c) => c.id === id)?.look.color ?? "straw";
   const q = words.trim().toLowerCase();
