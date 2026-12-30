@@ -1,0 +1,4 @@
+# Somebody takes the iPad from the counter and holds it upright, with a page open.
+appId: market.eightblocks.roasters.test
+---
+- setOrientation: PORTRAIT

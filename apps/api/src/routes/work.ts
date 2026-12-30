@@ -76,6 +76,7 @@ import {
   plainDate,
   promisesOf,
   Refused,
+  roastedOnOf,
 } from "@eightblocks/core";
 import * as w from "@eightblocks/words";
 import type { Entered } from "../door";
@@ -136,7 +137,7 @@ const lineOf =
     get: l.order.fulfillment,
     status: l.order.status,
     roastOn: l.order.roastOn,
-    roastedOn: l.order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
+    roastedOn: roastedOnOf(l.order.items),
     readyAt: l.order.status === "ready" || l.order.status === "expired" ? isoOrNull(l.readyAt) : null,
     town: l.order.fulfillment === "shipping" ? townOf(l.order.shipTo) : null,
     label: l.label,
@@ -284,7 +285,7 @@ export function workRoutes(open: Open, app: App) {
         counted: t.closing.counted && { at: iso(t.closing.counted.at), by: t.closing.counted.by },
       },
       mailAt: isoOrNull(t.mailAt),
-      late: t.late.map((l) => ({ ...lineView(l), what: l.what, since: iso(l.since) })),
+      late: t.late.map((l) => ({ ...lineView(l), roastOn: l.roastOn, what: l.what, since: iso(l.since) })),
       questions: t.questions.map((q) => ({
         ...q,
         name: w.shortName(q.name),
@@ -546,7 +547,7 @@ export function workRoutes(open: Open, app: App) {
       undoUntil: isoOrNull(o.undoUntil),
       placedAt: iso(order.placedAt ?? o.now),
       roastOn: order.roastOn,
-      roastedOn: order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
+      roastedOn: roastedOnOf(order.items),
       pickupFrom: isoOrNull(order.pickupFrom),
       readyAt: isoOrNull(o.readyAt),
       holdUntil: order.holdUntil,
@@ -747,7 +748,7 @@ export function workRoutes(open: Open, app: App) {
         status: b.status,
         labelUrl: b.labelUrl,
         printedAt: b.status === "label" ? isoOrNull(b.printedAt) : null,
-        roastedOn: b.order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
+        roastedOn: roastedOnOf(b.order.items),
         cameBack: b.order.cameBack ?? false,
         isGift: b.order.gift !== null,
         hint: b.hint,

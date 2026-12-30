@@ -177,7 +177,7 @@ Every coffee of the day with its batches, as large as you need it beside the roa
 PACK WITHOUT A LIST
 The bags in the order in which you grind. Tick them off with several people at once. Stickers and shipping labels go to any printer in your Wi-Fi.
 
-ON AN IPAD IN THE SHOP
+ON A TABLET IN THE SHOP
 A tablet that belongs to the shop stays at the counter, at the roaster or at the packing table. It shows no amounts, and it stays when somebody leaves.
 
 SOLD OUT, A NEW PRICE, A NEW COFFEE

@@ -76,7 +76,13 @@ export const pages = ({ number, id }) => ({
   qr: "/shop/qr",
   help: "/shop/help",
   me: "/me",
+  "write-to-us": "/write-to-us",
 });
+
+/** Large letters, and at night. */
+export const again = ["today", "orders", "order", "roast", "weigh", "amounts", "coffee", "numbers", "shop"];
+/** On a tablet that somebody turns while the page is open. */
+export const turned = ["today", "order", "weigh", "sales", "costs"];
 
 /** As they are called in app.config.ts. */
 export const widgets = ["Roast today", "On the shelf", "This week", "Next roasts", "Today, coffee by coffee"];

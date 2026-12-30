@@ -30,6 +30,7 @@ import { useLocalSearchParams } from "expo-router";
 import { type ComponentProps, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ClockLine } from "../kit/clock-line";
 import { Choice, Hint, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { TakePicture } from "../kit/take-picture";
@@ -131,6 +132,7 @@ function Check({ id, onAgain }: { readonly id: string; readonly onAgain: () => v
         <View style={{ position: "absolute", left: 20, top: insets.top + 14 }}>
           <CameraSign icon="close" label="Close" onPress={back} />
         </View>
+        <ClockLine ground={c.now} />
       </View>
       <View style={{ flex: 1 }}>{page}</View>
     </View>

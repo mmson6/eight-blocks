@@ -1,4 +1,4 @@
-import { localTime, type MenuShop, NotFound, type PlainDate, type Who } from "@eightblocks/core";
+import { localTime, type MenuShop, NotFound, type PlainDate, roastedOnOf, type Who } from "@eightblocks/core";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { type Look, looksOf, PLAIN } from "../looks";
@@ -147,7 +147,14 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
             shop,
             get: o.fulfillment,
             roastOn: o.roast_date,
-            roastedOn: mine.find((i) => i.roasted_on !== null)?.roasted_on ?? null,
+            roastedOn: roastedOnOf(
+              mine.map((i) => ({
+                roastedOn: i.roasted_on,
+                quantity: i.quantity,
+                replaced: 0,
+                moneyBack: i.money_back_bags,
+              })),
+            ),
             pickupFrom: o.pickup_from,
             arrives:
               o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,

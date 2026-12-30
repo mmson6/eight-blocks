@@ -44,5 +44,8 @@ export const pages = ({ number }) => ({
   privacy: "/legal/privacy",
 });
 
+/** Large letters, and at night. */
+export const again = ["today", "coffee", "options", "order", "shelf", "bag", "points"];
+
 /** As they are called in app.config.ts. */
 export const widgets = ["My next pickup", "The next roast", "At home"];

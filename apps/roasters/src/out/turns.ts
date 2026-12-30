@@ -2,6 +2,7 @@ import type { AnswerOf, getRoastDays, RoastPlan, Today, WeekSoFar, Work } from "
 import { atLocal, plainDate } from "@eightblocks/core/live";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import * as w from "@eightblocks/words";
+import { byPerson } from "../orders/people";
 import { batchCount } from "../roast/plan";
 import { roastStage } from "../today/matters";
 
@@ -186,7 +187,7 @@ export function shopTurns(
   const shop = w.shortShop(f.work.name);
   const says = (on: string, asOf: string): ShopSays => {
     const head = { shop, asOf };
-    const waits = f.today.pickups;
+    const waits = byPerson(f.today.pickups);
     return {
       roast: roastAt(f, head, on, to("/roast")),
       shelf: {
@@ -223,8 +224,11 @@ export function shopTurns(
 
 /** "Marcus and Nina", "Dana, Elena, and 4 more" */
 function firstNames(all: readonly string[]): string {
-  const names = [...new Set(all.map((name) => w.firstName(name) || name))];
-  return names.length <= 2 ? w.list(names) : `${names.slice(0, 2).join(", ")}, and ${names.length - 2} more`;
+  const firsts = all.map((name) => w.firstName(name) || name);
+  const names = [...new Set(firsts)];
+  // Two of them may be called Dana.
+  const more = firsts.filter((name) => !names.slice(0, 2).includes(name)).length;
+  return more === 0 ? w.list(names) : `${names.slice(0, 2).join(", ")}, and ${more} more`;
 }
 
 /** Several shops, each with its own turns: at each of these moments every one of them says something. */

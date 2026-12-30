@@ -162,7 +162,7 @@ test("a tablet of a person becomes one of the shop", { tag: ["@s125"] }, async (
 
 test("a question to us, and our answer in the app", { tag: ["@s135"] }, async ({ phone, given }) => {
   await workAs(phone, "ana", "/shop/help");
-  await phone.press("Write to us");
+  await phone.press(/^Write to us/);
   await expect(phone.title("Write to us")).toBeVisible();
   await phone.type("Your question", "Which labels fit the printer?");
   await phone.isSound();

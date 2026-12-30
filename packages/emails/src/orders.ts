@@ -5,6 +5,8 @@ import type { CoffeeInMail, Mail, MoneyInMail } from "./render";
 // each of them goes out.
 
 export interface BagInMail {
+  /** The day on this bag. With "one trip" (Web 2.8) the bags of an order can have two. */
+  readonly roastedOn?: string | null;
   readonly name: string;
   readonly size: string;
   readonly grind: string;
@@ -200,6 +202,11 @@ const isAre = (o: OrderInMail): string => (isMany(o) ? "are" : "is");
 /** 5.3 */
 export function justRoasted(o: OrderInMail): Mail {
   const on = o.roastedOn ?? o.today;
+  // "One trip" (Web 2.8): the last bag is there now, and another one came out of the roast before.
+  const now = { ...o, bags: o.bags.filter((b) => (b.roastedOn ?? on) === on) };
+  const before = o.bags
+    .filter((b) => !now.bags.includes(b))
+    .map((b) => ` The ${w.shortCoffee(b.name)} is from ${w.day(b.roastedOn ?? on, o.today)}.`);
   const next =
     o.get === "shipping"
       ? o.arrives
@@ -209,11 +216,11 @@ export function justRoasted(o: OrderInMail): Mail {
         ? ` It rests and is ready ${w.deadline(o.pickupFrom, o.timeZone, o.today).replace(/, (?=\d)/, " from ")}.`
         : "";
   return {
-    subject: `Your ${names(o)} ${isMany(o) ? "were" : "was"} roasted ${on === o.today ? "today" : w.day(on, o.today)}`,
+    subject: `Your ${names(now)} ${isMany(now) ? "were" : "was"} roasted ${on === o.today ? "today" : w.day(on, o.today)}`,
     blocks: [
       ...picture(o),
       { title: "Just roasted." },
-      { text: `${o.shop} roasted your coffee on ${w.day(on, o.today)}.${next}` },
+      { text: `${o.shop} roasted your coffee on ${w.day(on, o.today)}.${before.join("")}${next}` },
       ...(best(o) ? [{ small: `It tastes best from ${best(o)}.` }] : []),
     ],
   };

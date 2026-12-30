@@ -23,6 +23,7 @@ import { calls, useLeaves } from "../taps/leaves";
 import { personCount } from "../today/matters";
 import { chooseDay, useRoast } from "./day";
 import { REASONS, type Reason } from "./reasons";
+import { whoMoves } from "./who-hears";
 
 const OFF = "off";
 /** A whole roast on another day, or called off. Everybody in it hears it (4.13). */
@@ -63,7 +64,10 @@ export function MoveRoastSheet() {
       </Sheet>
     );
   const orders = look.data?.orders ?? plan.orders;
-  const people = heads(plan.bagsToPack) || orders;
+  const done = new Set(plan.coffees.filter((c) => c.roasted).map((c) => c.id));
+  const open = plan.bagsToPack.filter((b) => !b.roasted && !done.has(b.product));
+  // A gift without an address is in no list, and its giver hears it too.
+  const people = open.length > 0 ? heads(whoMoves(open, day)) : orders;
   const days = (look.data?.days ?? []).filter((d) => d !== plan.on).slice(0, 5);
   const target = look.data?.to && look.data.to.on === day ? look.data.to : null;
   const save = () => {
@@ -73,7 +77,7 @@ export function MoveRoastSheet() {
       closeAll("roast");
       back();
     };
-    if (orders > 0) {
+    if (people > 0) {
       const one = day
         ? calls("moveRoast", { params, body: { on: day, reason } })
         : calls("cancelRoast", { params, body: { reason } });
@@ -87,7 +91,7 @@ export function MoveRoastSheet() {
         else await ask(cancelRoast, { params, body: { reason } });
         await renewWork();
         chooseDay(day);
-        say("Nobody had ordered for it.");
+        say(orders > 0 ? "Nobody gets their coffee later." : "Nobody had ordered for it.");
         goes();
       },
       (error) => (error.code === "too_late" ? "It is roasted already." : null),
@@ -101,7 +105,7 @@ export function MoveRoastSheet() {
         <>
           <Wrong>{wrong ?? leaves.wrong}</Wrong>
           <Button large off={!to || !reason} busy={busy} onPress={save}>
-            {`${to === OFF ? "Call it off" : "Move it"}${orders > 0 ? `, and tell ${personCount(people)}` : ""}`}
+            {`${to === OFF ? "Call it off" : "Move it"}${people > 0 ? `, and tell ${personCount(people)}` : ""}`}
           </Button>
         </>
       }
@@ -146,7 +150,7 @@ export function MoveRoastSheet() {
           <Row key={r.key} title={r.says} on={r.key === reason} onPress={() => setReason(r.key)} />
         ))}
       </Rows>
-      {orders > 0 ? (
+      {people > 0 ? (
         <Hint>
           {to === OFF
             ? `${w.sentence(personCount(people))} ${people === 1 ? "chooses" : "choose"}: your next roast, another coffee, or the money.`

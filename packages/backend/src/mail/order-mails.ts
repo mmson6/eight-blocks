@@ -80,6 +80,14 @@ export async function forCustomer(context: MailContext, o: OrderForMail): Promis
   return { ...inMail(o, context), url: await linkTo(context, o) };
 }
 
+/**
+ * An order "o" with a bag out of the roast of this day, and nobody has said that it is roasted. With "one trip" (Web 2.8) the day of the order can be
+ * that of a later roast.
+ */
+export const waitsForRoast = (on: string) => sql<boolean>`exists (
+  select 1 from order_item i join roast r on r.id = i.roast_id
+  where i.order_id = o.id and i.roasted_on is null and i.money_back_bags < i.quantity and r.roast_on = ${on})`;
+
 export const oneOrder = async (
   { trx, now }: MailContext,
   orderId: string | undefined,

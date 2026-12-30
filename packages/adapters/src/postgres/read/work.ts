@@ -4,6 +4,7 @@ import {
   arrival,
   arrivesAt,
   atLocal,
+  awaitedOn,
   type BagInOrder,
   bagsOfLine,
   batchesAfter,
@@ -18,6 +19,7 @@ import {
   findByName,
   type GetsThere,
   inPackingOrder,
+  isAwaited,
   isOwnTest,
   KEEP_AFTER_HOLD_DAYS,
   type LossRange,
@@ -511,14 +513,14 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           const state = plan ? overdue(plan, hours, now) : "on_time";
           if (!plan || state === "on_time") return [];
           const waits = l.order.status !== "roasted";
-          const what = state === "ask_shop" ? "roast" : l.order.fulfillment === "pickup" ? "ready" : "box";
+          const isRoast = state === "ask_shop" || (waits && l.order.roastId !== null);
+          const what = isRoast ? "roast" : l.order.fulfillment === "pickup" ? "ready" : "box";
           return [
             {
               ...l,
-              what: (waits && what !== "roast" && l.order.roastId ? "roast" : what) as
-                | "roast"
-                | "ready"
-                | "box",
+              what: what as "roast" | "ready" | "box",
+              // With "one trip" it can be the first of two roasts that somebody has forgotten.
+              roastOn: isRoast ? awaitedOn(l.order) : l.order.roastOn,
               since: state === "ask_shop" && plan.askIfRoastedAt ? plan.askIfRoastedAt : plan.promisedAt,
             },
           ];
@@ -698,26 +700,22 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
               .execute()
           ).map((x) => x.id),
         );
-        const roastIds = await asSystem(trx, () =>
-          trx
-            .selectFrom("order_item")
-            .select(["id", "roast_id"])
-            .where("order_id", "in", inIt.length > 0 ? inIt.map((l) => l.order.id) : [NOBODY])
-            .execute(),
-        );
-        const inRoast = new Set(roastIds.filter((x) => x.roast_id === r.id).map((x) => x.id));
-        const otherRoast = (l: LineOnPage): PlainDate | null => {
-          const open = l.order.items.filter((i) => i.roastedOn === null && !inRoast.has(i.id));
-          const days = open.flatMap(
-            (i) => around.find((x) => x.id === roastIds.find((y) => y.id === i.id)?.roast_id)?.roast_on ?? [],
-          );
-          return days.sort().at(-1) ?? null;
-        };
+        /** The day of another bag of this order that is still to come ("one trip", Web 2.8). */
+        const otherRoast = (l: LineOnPage): PlainDate | null =>
+          l.order.items
+            .filter((i) => i.roastId !== r.id && isAwaited(i))
+            .flatMap((i) => i.roastOn ?? [])
+            .sort()
+            .at(-1) ?? null;
         const movedBefore = await asSystem(trx, () =>
           trx
             .selectFrom("order_choice")
             .select((e) => e.fn.count<number>("order_id").distinct().as("n"))
-            .where("order_id", "in", inIt.length > 0 ? inIt.map((l) => l.order.id) : [NOBODY])
+            // Whoever waits for a later roast anyway hears nothing of this one.
+            .where("order_id", "in", [
+              NOBODY,
+              ...inIt.filter((l) => l.order.roastId === r.id).map((l) => l.order.id),
+            ])
             .where("kind", "=", "moved")
             .executeTakeFirstOrThrow(),
         );
@@ -763,7 +761,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         const bags = inPackingOrder(
           inIt.flatMap((l) =>
             l.order.items
-              .filter((i) => inRoast.has(i.id))
+              .filter((i) => i.roastId === r.id)
               .flatMap((i) => bagsOfLine(l.order.id, nameForShop(l.order), i)),
           ),
           (id) => placeOf.get(id),
@@ -813,7 +811,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           movedFrom: r.moved_from,
           pack: inIt.flatMap((l) =>
             l.order.items
-              .filter((i) => inRoast.has(i.id))
+              .filter((i) => i.roastId === r.id)
               .map((i) => ({ order: l.order, item: i, roasted: i.roastedOn !== null })),
           ),
           toSetAside: inIt

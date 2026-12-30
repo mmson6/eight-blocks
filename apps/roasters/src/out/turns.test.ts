@@ -7,7 +7,7 @@ const NOW = new Date("2027-04-20T13:05:00Z");
 const opens = (page: string, shop: string) => `app://open${page}?shop=${shop}`;
 const LB = 453.592_37;
 
-const line = (called: string) => ({ called }) as Today["pickups"][number];
+const line = (called: string, person = called) => ({ called, person }) as Today["pickups"][number];
 const roast = {
   id: "r1",
   on: "2027-04-20",
@@ -68,6 +68,18 @@ const facts = (more: Partial<Facts> = {}): Facts => ({
 const first = (f: Facts) => shopTurns(f, NOW, opens)[0]?.says;
 
 describe("the widgets of a team", () => {
+  it("count people on the shelf, also if one of them has two orders and two have the same first name", () => {
+    const shelf = (...pickups: Today["pickups"]) => {
+      const says = first(facts({ today: today({ pickups }) }))?.shelf;
+      return `${says?.big}: ${says?.line}`;
+    };
+    expect(shelf(line("Dana Kim"), line("Dana Kim"), line("Marcus Tran"))).toBe("2: Dana and Marcus");
+    expect(shelf(line("Dana Kim"), line("Dana Webb"), line("Marcus Tran"))).toBe("3: Dana and Marcus");
+    expect(
+      shelf(line("Dana Kim"), line("Dana Webb"), line("Marcus Tran"), line("Nina Berg"), line("Nina Lee")),
+    ).toBe("5: Dana, Marcus, and 2 more");
+  });
+
   it("say what to roast today, and from when that is", () => {
     const says = first(facts());
     expect(says?.roast).toMatchObject({

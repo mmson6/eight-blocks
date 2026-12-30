@@ -203,7 +203,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **order_event**: **id**= int8, order_id →orders, kind placed/scheduled/changed/moved/roasted/ready/hold_extended/handed_over/label_printed/label_cancelled/second_box/shipped/late/returned/reshipped/delivered/expired/cancelled/refunded/problem_reported/problem_decided/customer_notified/undone/shop_asked/shop_answered/batch_stopped/batch_choice/got_it/new_time/counter, occurred_at= timestamptz, actor_kind system/customer/roastery_member, actor_user_id? text, proof? name/code/qr/count, note? text
 
-**order_item**: **id**= uuid, order_id →orders, product_variant_id →product_variant, name_snapshot text, unit_price_cents int4, quantity int4, roasted_on? date, grind= text, roast_id? →roast, size_snapshot= text, grams? int4, made_of? jsonb, instead_of_id? →order_item, money_back_bags= int4
+**order_item**: **id**= uuid, order_id →orders, product_variant_id →product_variant, name_snapshot text, unit_price_cents int4, quantity int4, roasted_on? date, grind= text, roast_id? →roast, size_snapshot= text, grams? int4, made_of? jsonb, instead_of_id? →order_item, money_back_bags= int4, said_roasted_at? timestamptz
 
 **order_transfer**: **order_id** →orders, roastery_id →roastery, payout_id? →payout, amount_cents int4, card_fee_cents int4, released_at? timestamptz, created_at= timestamptz
 

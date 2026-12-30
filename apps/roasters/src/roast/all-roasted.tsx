@@ -27,7 +27,7 @@ import { useWork } from "../today/work";
 import { useRoast } from "./day";
 import { phaseOf } from "./plan";
 import { REASONS, type Reason } from "./reasons";
-import { peopleFor, whoHears } from "./who-hears";
+import { peopleFor, whoHears, whoMoves } from "./who-hears";
 
 type Coffee = RoastPlan["coffees"][number];
 type Rest = "later" | "other_day" | "next";
@@ -121,8 +121,11 @@ function Asks({ plan }: { readonly plan: RoastPlan }) {
           body: { products: done.map((c) => c.id), on: day, others: { to: "next_roast", reason } },
         });
         await renewWork();
+        const n = heads(whoMoves(peopleFor(plan, others), plan.next));
         say(
-          `${w.sentence(personCount(heads(peopleFor(plan, others))))} read that it comes with the next roast.`,
+          n === 0
+            ? "It is in the next roast."
+            : `${w.sentence(personCount(n))} ${n === 1 ? "reads" : "read"} that it comes with the next roast.`,
         );
         finish();
       });

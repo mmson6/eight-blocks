@@ -31,7 +31,7 @@ import {
   type Waiting,
   whoIsOnShift,
 } from "@eightblocks/contracts";
-import { localTime, plainDate } from "@eightblocks/core";
+import { localTime, plainDate, roastedOnOf } from "@eightblocks/core";
 import * as w from "@eightblocks/words";
 import type { Open } from "../open";
 import { iso, isoOrNull, lookOf, photoOf } from "../views";
@@ -63,7 +63,7 @@ const waitingView = (app: App, p: PulseNow["here"][number]): Waiting => ({
     }),
     stopped,
     fromShelf: order.roastId === null,
-    roastedOn: order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
+    roastedOn: roastedOnOf(order.items),
   })),
 });
 

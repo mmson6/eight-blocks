@@ -17,7 +17,7 @@ import {
 import * as w from "@eightblocks/words";
 import { sql } from "kysely";
 import type { MailContext } from "./mail-room";
-import { oneOrder } from "./order-mails";
+import { oneOrder, waitsForRoast } from "./order-mails";
 import type { ForTheTeam } from "./team-room";
 
 // Which message shows what on the phones of a team, and in "What happened" (docs/JOBS_AND_MESSAGES.md, part 3, "To the team of a shop").
@@ -240,13 +240,21 @@ const didYouRoast: WriteTeam = async (context, a) => {
   if (!one) return [];
   const shop = shopOf(one);
   const asked = a.round === "ask_shop";
+  // The roast that is asked about. The day of an order can be that of a later one ("one trip", Web 2.8).
+  const on = (asked && a.on ? plainDate(a.on) : one.roastOn) ?? one.today;
   const rows = await context.trx
     .selectFrom("orders as o")
     .select(["o.id", "o.number", "o.status", "o.fulfillment", person.as("person")])
     .where("o.roastery_id", "=", one.shopId)
     .where("o.is_test", "=", false)
     .where("o.status", "in", asked ? ["placed", "scheduled"] : ["placed", "scheduled", "roasted"])
-    .where((e) => (one.roastOn ? e("o.roast_date", "=", one.roastOn) : e("o.id", "=", one.id)))
+    .where((e) =>
+      one.roastOn
+        ? asked
+          ? waitsForRoast(on)
+          : e("o.roast_date", "=", one.roastOn)
+        : e("o.id", "=", one.id),
+    )
     .$if(!asked, (q) => q.where("o.fulfillment", "=", one.get))
     .execute();
   if (rows.length === 0) return [];
@@ -256,7 +264,7 @@ const didYouRoast: WriteTeam = async (context, a) => {
       .selectFrom("roast")
       .select("id")
       .where("roastery_id", "=", one.shopId)
-      .where("roast_on", "=", one.roastOn)
+      .where("roast_on", "=", on)
       .where("ask_again_at", ">", context.now)
       .executeTakeFirst();
     if (later) return [];
@@ -274,7 +282,7 @@ const didYouRoast: WriteTeam = async (context, a) => {
       key: `forgotten:${a.on}:${a.round}:${one.get}${a.again ? `:${a.again}` : ""}`,
       kind: asked ? "did_you_roast" : one.get === "pickup" ? "are_they_ready" : "did_they_leave",
       words,
-      page: asked && one.roastOn ? `/roasts/${one.roastOn}` : "",
+      page: asked && one.roastOn ? `/roasts/${on}` : "",
       audience: "leads",
       topic: "forgotten",
       phones: {
@@ -284,7 +292,7 @@ const didYouRoast: WriteTeam = async (context, a) => {
         ...(asked ? { until: midnight(shop) } : {}),
       },
       data: {
-        on: one.roastOn ?? "",
+        on: one.roastOn ? on : "",
         get: one.get,
         // "Yes, all of them". Apple and Google take only a small message, and with so many somebody looks at the list anyway.
         ...(rows.length <= MOST_IN_A_NOTICE ? { orders: rows.map((r) => r.number).join(" ") } : {}),

@@ -203,11 +203,14 @@ test("everything is roasted, and then the bags", { tag: ["@s65", "@s128"] }, asy
   await phone.see("4.19");
 
   await phone.open(`/all-roasted?on=${ON}`);
+  // Elena has a bag in this roast, and one in that of Thursday. She hears of it once, on Thursday.
+  await expect(phone.text(/^3 people hear about it in ten minutes/)).toBeVisible();
   await phone.press("Yes, all of it");
   await phone.open(`/roast?on=${ON}`);
   await expect(phone.title(/^Roasted at/)).toBeVisible();
   await phone.see("4.7");
   await phone.open(`/pack/${ON}`);
+  await expect(phone.text("The rest is roasted on Thursday")).toBeVisible();
   await phone.tick(/^Elena R\./);
   await expect(phone.text("of 5 bags")).toBeVisible();
   await phone.see("4.8");

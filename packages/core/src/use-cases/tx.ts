@@ -380,7 +380,7 @@ export interface OrderRecord extends OrderNow {
   /** The shop needed longer once already. */
   readonly newTime: boolean;
   readonly boxesLeaveAt: Date | null;
-  /** "Later tonight": we ask about its roast at this hour. */
+  /** "Later tonight": we ask at this hour about the first roast that somebody still has to confirm. */
   readonly askAgainAt: Date | null;
   /** A box should be with the mail on this day. */
   readonly leavesOn: PlainDate | null;
@@ -433,8 +433,14 @@ export interface OrderItem {
   /** And so many went back as money. Whoever has got something for a bag gets nothing more for it (`openBags`). */
   readonly moneyBack: number;
   readonly price: Cents;
+  /** The roast that makes it. With "one trip" (Web 2.8) not always that of the order. null: from the shelf, or its money went back. */
+  readonly roastId: string | null;
+  /** The day of that roast. */
+  readonly roastOn: PlainDate | null;
   /** The day its bag was roasted, once we know it. */
   readonly roastedOn: PlainDate | null;
+  /** When somebody said so. An undo takes back what the tap of the last ten minutes has said. */
+  readonly saidRoastedAt: Date | null;
   /** The coffees of a set, as it was when it was sold. Empty for a coffee. */
   readonly madeOf: readonly { readonly productId: string; readonly name: string; readonly grams: number }[];
 }
@@ -482,7 +488,7 @@ export interface Orders {
   /** Locks it until the transaction ends. Only an order that `who` may see: their own, or one of their shop. */
   get(ref: { readonly number: string } | { readonly id: string }): Promise<OrderRecord>;
   ofCheckout(checkoutId: string): Promise<OrderRecord[]>;
-  /** Orders in this roast, in these states. */
+  /** Orders with a bag in this roast, in these states. Their own day can be that of a later one ("one trip", Web 2.8). */
   ofRoast(roastId: string, statuses: readonly OrderStatus[]): Promise<OrderRecord[]>;
   /**
    * Writes a step into the order and its history. `applyAction` has decided it. If somebody else was faster,
@@ -506,6 +512,7 @@ export interface Orders {
       readonly grind?: string;
       readonly roastId?: string | null;
       readonly roastedOn?: PlainDate | null;
+      readonly saidRoastedAt?: Date | null;
       readonly variantId?: string;
       readonly name?: string;
       readonly size?: string;

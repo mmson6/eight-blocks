@@ -244,6 +244,7 @@ export * from "./use-cases/orders/more";
 export * from "./use-cases/orders/moving";
 export * from "./use-cases/orders/names";
 export * from "./use-cases/orders/off-shelf";
+export * from "./use-cases/orders/one-trip";
 export * from "./use-cases/orders/promises";
 export * from "./use-cases/orders/refunds";
 export * from "./use-cases/orders/shop";

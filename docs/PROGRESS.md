@@ -57,6 +57,8 @@ Not there:
 - What Next calls `reset` on its error page shows the answer that failed once more. Only a new load asks again (`app/error.tsx`).
 - A switch that counts at once must not use `useCall`: that one drops a second press while the first is on its way. `useAtOnce` keeps them in a line.
 - A call that must happen once goes through `useCall` and takes the key that `run` hands it. A key made on the spot (`crypto.randomUUID()`) is another one for the next press, and then an order whose answer got lost is ordered twice.
+- What a browser lays out right a phone may not. A view that gets `flex` only when a tablet is turned keeps its old height as its width there (`share` in `packages/phone/kit/box.tsx`). So the runs on simulated devices turn a tablet while a page is open.
+- The words of a notice or a widget count people, bags or boxes. The rows behind them are orders, and somebody can have two. `heads` in the app and `people` in `team-mails.ts` do it right.
 - An adapter from memory is a guess. The first one for EasyPost was one, and half of it was wrong: a lost answer would have bought two labels. Open the company's page for each call, and write its address beside the code.
 - A company says what is possible in its manual, and what is allowed in the rules of its store. Shopify's manual had everything for our button, and its rules forbade it (`decisions/0026`).
 - One press in many thousands said that our server cannot be reached, and it was there. Next passes calls on over lines that it keeps open, and does not notice when the other side closes a quiet one. So `apps/web/proxy.ts` asks for a line of its own for each call. When a browser test fails once and never again, read `test-results/logs` first: “Failed to proxy” stood there.

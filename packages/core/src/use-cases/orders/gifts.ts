@@ -11,7 +11,7 @@ import { lookLater } from "./address-later";
 import { plainAddress, refuseUnclear } from "./customer";
 import { may } from "./may";
 import { endWithMoneyBack } from "./money-back";
-import { moveTo, offersFor } from "./moving";
+import { moveBags, offersFor } from "./moving";
 
 // Coffee for somebody else (Web 12.9, 12.12; docs/FLOWS.md, situation 38). The giver is the customer: they pay, they get the news,
 // they decide when something goes wrong. The friend only says where it goes and how it is ground, on a page of their own.
@@ -118,20 +118,25 @@ export const giftOpenUntil = (order: Pick<OrderRecord, "changeUntil">, giveUpAt:
   order.changeUntil ? giftAnswerBy(order.changeUntil, giveUpAt) : giveUpAt;
 
 /**
- * Orders for its roast close, and nobody has said where it goes: the bag waits for the next one, and we ask once more. Without
- * another roast the giver has the money back.
+ * Orders for its roast close, and nobody has said where it goes: the bag waits for the next one of its coffee, and we ask once more. Without another
+ * roast the giver has the money back. A bag from a later roast has its place there until that one closes, too.
  */
 export async function giftWaits(tx: Tx, order: OrderRecord, now: Date): Promise<void> {
   const asked = order.gift?.asked;
-  const items = order.items.map((i) => i.id);
-  const { options, offers } = await offersFor(tx, order, items, now, order.roastId);
-  const next = options.includes("next_roast") && offers.roastId ? offers.roastId : null;
   const giveUpAt = asked?.giveUpAt ?? now;
-  if (next === null || whenGiftWaits({ now, giveUpAt, hasNextRoast: true }) === "money_back") {
-    await endUnanswered(tx, order, now);
-    return;
+  const isOver = whenGiftWaits({ now, giveUpAt, hasNextRoast: true }) === "money_back";
+  const next = new Map<string, string>();
+  for (const item of order.items) {
+    // A bag from the shelf stands there already.
+    if (item.roastId === null || (await tx.roasts.get(item.roastId)).orderBy > now) continue;
+    const { options, offers } = await offersFor(tx, order, [item.id], now, item.roastId);
+    if (isOver || !options.includes("next_roast") || !offers.roastId) {
+      await endUnanswered(tx, order, now);
+      return;
+    }
+    next.set(item.id, offers.roastId);
   }
-  await moveTo(tx, order, await tx.roasts.get(next), items, system, now, "gift_waits");
+  await moveBags(tx, order, next, system, now, "gift_waits");
   if (asked && !asked.again) {
     await tx.gifts.remindedAt(order.id, now);
     await write(tx, order.id, await tx.gifts.askAgain(order.id, { email: asked.email, at: now }));

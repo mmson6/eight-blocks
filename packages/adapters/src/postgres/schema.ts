@@ -1297,6 +1297,7 @@ export interface OrderItemTable {
   made_of: ColumnType<Json | null, unknown, unknown>;
   instead_of_id: string | null;
   money_back_bags: Generated<number>;
+  said_roasted_at: Date | null;
 }
 
 export interface OrderTransferTable {

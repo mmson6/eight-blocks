@@ -9,10 +9,11 @@ import { cents } from "../../shared/money";
 import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { boxPrice, forLists, type MenuCoffee, type MenuShop, openDaysOf } from "../menu";
-import type { By, OrderRecord, Tx } from "../tx";
+import type { By, OrderChange, OrderItem, OrderRecord, Tx } from "../tx";
 import type { OpenChoice } from "./choose";
 import { may } from "./may";
-import { giveMoneyBack } from "./money-back";
+import { giveMoneyBack, openBags } from "./money-back";
+import { dayOfTrip, isAwaited } from "./one-trip";
 
 // How an order takes another way: another roast, a box instead of the counter, a longer wait on the shelf. Used by the
 // customer, the shop, the clock and by us alike.
@@ -172,34 +173,92 @@ export interface RoastRecord {
   readonly roastedAt: Date | null;
 }
 
-/** Another roast makes these bags. The order goes back to "placed" and can be changed again until its order-by time. */
-export async function moveTo(
+/** The day of an order with these bags. null: it is what it was, or no roast makes any of them any more. */
+async function newDayOf(
   tx: Tx,
   order: OrderRecord,
-  roast: RoastRecord,
-  itemIds: readonly string[],
+  items: readonly OrderItem[],
+): Promise<{ readonly last: RoastRecord; readonly change: OrderChange } | null> {
+  const roasts = new Map<string, RoastRecord>();
+  const bags = [];
+  for (const i of items) {
+    if (i.roastId === null || openBags(i) === 0) continue;
+    const roast = roasts.get(i.roastId) ?? (await tx.roasts.get(i.roastId));
+    roasts.set(roast.id, roast);
+    bags.push({ roast, isAwaited: isAwaited(i) });
+  }
+  const day = dayOfTrip(bags);
+  if (!day || (day.last.id === order.roastId && day.last.roastOn === order.roastOn)) return null;
+  const { last, changeUntil } = day;
+  const leavesOn = localTime(last.boxesLeaveAt, order.shop.timeZone).day;
+  return {
+    last,
+    change: {
+      roastId: last.id,
+      roastOn: last.roastOn,
+      changeUntil,
+      ...(order.fulfillment === "shipping"
+        ? { arrives: await arrivesAt(tx, order, leavesOn), leavesOn }
+        : {}),
+    },
+  };
+}
+
+/**
+ * Other roasts make these bags. The order goes back to "placed" and can be changed again until its order-by time. With "one trip" (Web 2.8) another
+ * bag of it can come out of a later roast: then its day stays, and there is nothing to tell. Returns the roast that decides the new day.
+ */
+export async function moveBags(
+  tx: Tx,
+  order: OrderRecord,
+  /** By the lines of the order. */
+  roasts: ReadonlyMap<string, string>,
   by: By,
   now: Date,
   note?: string,
-): Promise<void> {
+): Promise<RoastRecord | null> {
   const to = may(order, "move_roast", "us", now);
-  for (const id of itemIds) await tx.orders.changeItem(id, { roastId: roast.id });
-  const leaves = localTime(roast.boxesLeaveAt, order.shop.timeZone).day;
+  for (const [id, roastId] of roasts) await tx.orders.changeItem(id, { roastId });
+  const day = await newDayOf(
+    tx,
+    order,
+    order.items.map((i) => ({ ...i, roastId: roasts.get(i.id) ?? i.roastId })),
+  );
+  if (!day) return null;
   await tx.orders.step(order, {
     to,
     event: "moved",
     at: now,
     by,
     ...(note ? { note } : {}),
-    change: {
-      roastId: roast.id,
-      roastOn: roast.roastOn,
-      changeUntil: roast.orderBy,
-      ...(order.fulfillment === "shipping"
-        ? { arrives: await arrivesAt(tx, order, leaves), leavesOn: leaves }
-        : {}),
-    },
+    change: day.change,
   });
+  return day.last;
+}
+
+/**
+ * The money for these bags went back, and the rest still comes. Its day is that of what is left. If all of that is roasted, the order goes on the list
+ * of what can stand on the shelf, because no roast makes anything for it any more.
+ */
+export async function goOnWithout(
+  tx: Tx,
+  order: OrderRecord,
+  itemIds: readonly string[],
+  by: By,
+  now: Date,
+): Promise<void> {
+  for (const id of itemIds) await tx.orders.changeItem(id, { roastId: null });
+  // A bag that was bought from the shelf waits for no roast (`changeUntil`), and what is roasted stays roasted.
+  if (!["placed", "scheduled"].includes(order.status) || order.changeUntil === null) return;
+  const rest = order.items.filter((i) => !itemIds.includes(i.id) && openBags(i) > 0);
+  if (rest.length === 0) return;
+  if (!rest.some(isAwaited)) {
+    const to = may(order, "roast", "roastery", now);
+    await tx.orders.step(order, { to, event: "roasted", at: now, by });
+    return;
+  }
+  const day = await newDayOf(tx, order, rest);
+  if (day) await tx.orders.step(order, { to: order.status, event: "moved", at: now, by, change: day.change });
 }
 
 /** A similar coffee instead. If it costs more we pay the difference, if it costs less the customer gets it back. */

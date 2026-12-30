@@ -46,3 +46,4 @@ One page for each choice that is hard to undo: what, why, what else we looked at
 | [0040](0040-one-list-for-several-hands.md) | One list for several hands, and taps that have waited |
 | [0041](0041-a-made-up-shop-for-the-stores.md) | A made-up shop for the people at Apple and Google who try our apps |
 | [0042](0042-a-pickup-in-the-wallet.md) | A pickup is a card in the wallet of the phone |
+| [0043](0043-one-trip-two-roasts.md) | One order with bags from two roasts: the day is that of the last one |

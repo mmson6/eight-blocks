@@ -341,7 +341,7 @@ One coffee is ready today, the other roasts on Tuesday.
 
 - **App:** 4.1 Bag → 4.24 Two dates at one roaster
 - **Website:** 2.1 Bag → 2.8 Two dates at one roaster
-- **Rule:** “One trip” is the default. “Two trips” makes two orders. The $3.00 and the first-order fee count once for both.
+- **Rule:** “One trip” is the default. “Two trips” makes two orders. The $3.00 and the first-order fee count once for both. With one trip the order has the day of the later roast. What happens to one roast is nothing about the bag of the other one ([0043](decisions/0043-one-trip-two-roasts.md)).
 
 #### 10. It cannot be bought right now
 

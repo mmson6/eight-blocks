@@ -138,6 +138,8 @@ export const lookAtMove = endpoint({
     orders: z.number(),
     bags: z.number(),
     boxes: z.number(),
+    /** So many of these orders get another day and hear of it. The others wait for a later roast anyway: one trip for bags from two roasts. */
+    hear: z.number(),
     /** Moved once already: without a yes their money goes back. */
     movedBefore: z.number(),
     /** Days that make sense: their next roasts, and the days around. */

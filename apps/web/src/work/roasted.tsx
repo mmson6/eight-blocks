@@ -13,6 +13,7 @@ import {
   ButtonLink,
   Check,
   Choices,
+  Muted,
   P,
   Select,
   Sheet,
@@ -28,7 +29,7 @@ import { useAtOnce, useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 import { Do } from "./buttons";
 import { SHOP_REASONS, type ShopReason } from "./line-words";
-import { packed, rowKey } from "./pack-lines";
+import { packed, rowKey, waitForAnother } from "./pack-lines";
 
 const TOO_SOON = "This roast is not due yet.";
 
@@ -48,6 +49,7 @@ export function AllRoasted({
   const isLater = plan.on < today;
   const days = isLater ? daysFrom(plan.on, today) : [plan.on];
   const [on, setOn] = useState(plan.on);
+  const later = waitForAnother(plan).size;
   const button = (
     <Do
       full
@@ -78,6 +80,9 @@ export function AllRoasted({
         )}{" "}
         in {w.count(plan.orders, "order")}. The customers get their email ten minutes later. Until then you
         can undo it.
+        {later > 0
+          ? ` ${w.sentence(w.count(later, "order"))} ${later === 1 ? "waits" : "wait"} for another roast, and ${later === 1 ? "hears" : "hear"} of it after that one.`
+          : ""}
       </P>
       {isLater ? (
         <Choices
@@ -188,7 +193,12 @@ export function PackList({ shop, plan }: { readonly shop: string; readonly plan:
     );
   };
   const roasted = plan.pack.filter((p) => p.roasted);
-  const waiting = roasted.filter((p) => plan.toSetAside.includes(p.number) || plan.toShip.includes(p.number));
+  // A bag whose order waits for another roast is packed today, too. It is ready with the other one.
+  const later = waitForAnother(plan);
+  const waiting = roasted.filter(
+    (p) => plan.toSetAside.includes(p.number) || plan.toShip.includes(p.number) || later.has(p.number),
+  );
+  const keep = waiting.filter((p) => later.has(p.number)).reduce((n, p) => n + p.quantity, 0);
   const rows = packed(waiting);
   const done = rows.filter((r) => isDone(r.key)).map((r) => r.key);
   // With ticks only the orders whose bags are all packed. Without any, all of them.
@@ -216,6 +226,12 @@ export function PackList({ shop, plan }: { readonly shop: string; readonly plan:
           </Check>
         ))}
       </div>
+      {keep > 0 ? (
+        <Muted as="p">
+          {w.sentence(w.count(keep, "bag"))} {keep === 1 ? "stays" : "stay"} with you until the rest of the
+          order is roasted.
+        </Muted>
+      ) : null}
       <Stack gap={10}>
         {plan.toSetAside.length > 0 ? (
           <Button full busy={busy} disabled={ready.length === 0} onClick={tell}>

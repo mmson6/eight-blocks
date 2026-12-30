@@ -15,6 +15,10 @@ export interface PackRow {
   readonly numbers: readonly string[];
 }
 
+/** An order is roasted when all its bags are. These wait for a bag of another roast, and hear of it once, after that one ("one trip"). */
+export const waitForAnother = (plan: Pick<RoastPlan, "bagsToPack">): ReadonlySet<string> =>
+  new Set(plan.bagsToPack.filter((b) => b.waitsFor !== null).map((b) => b.number));
+
 export const rowKey = (line: { readonly coffee: string; readonly size: string }): string =>
   `${line.coffee}, ${line.size}`;
 

@@ -70,6 +70,8 @@ const {
   before,
   pages,
   widgets = [],
+  again = [],
+  turned = [],
 } = await import(pathToFileURL(path.join(root, "flows/pages.mjs")).href);
 const only = process.env.FLOWS?.split(",").filter(Boolean);
 const flows = readdirSync(path.join(root, "flows"))
@@ -128,20 +130,60 @@ if (isAndroid)
     } catch {}
 const facts = await before(given);
 const wanted = process.env.PAGES?.split(",").filter(Boolean);
+const isIpad = path.basename(folder) === "ipad";
+const turn = (to) => {
+  const flow = path.join(root, `flows/outside/${to}.yaml`);
+  if (isAndroid) adb("shell", "wm", "size", to === "lies" ? "1280x800" : "800x1280");
+  else if (existsSync(flow))
+    spawnSync(maestro, ["--device", udid, "test", flow], { cwd: folder, timeout: 2 * 60_000 });
+};
 // An iPad stands when it starts, and on a counter it lies.
-const lies = path.join(root, "flows/outside/lies.yaml");
-if (path.basename(folder) === "ipad" && existsSync(lies))
-  spawnSync(maestro, ["--device", udid, "test", lies], { cwd: folder, timeout: 2 * 60_000 });
-for (const [name, page] of Object.entries(pages(facts))) {
-  if (wanted && !wanted.includes(name)) continue;
+if (isIpad) turn("lies");
+const all = pages(facts);
+const look = async (name, as, first = () => undefined) => {
+  if (wanted && !wanted.includes(name)) return;
   try {
-    open(page);
+    open(all[name]);
     await wait(isAndroid ? 3500 : 2500);
-    await picture(`page-${name}`);
+    await first();
+    await picture(`${as}-${name}`);
   } catch (error) {
-    say(`FAILED page ${name}: ${String(error).slice(0, 400)}`);
+    say(`FAILED ${as} ${name}: ${String(error).slice(0, 400)}`);
   }
+};
+for (const name of Object.keys(all)) await look(name, "page");
+
+// Some of them once more: with large letters, at night, and on a tablet that somebody turns while the page is open. A browser does this right by
+// itself, and a phone only if we have.
+const letters = (large) =>
+  isAndroid
+    ? adb("shell", "settings", "put", "system", "font_scale", large ? "1.5" : "1.0")
+    : simctl("ui", udid, "content_size", large ? "accessibility-large" : "large");
+const night = (on) =>
+  isAndroid
+    ? adb("shell", "cmd", "uimode", "night", on ? "yes" : "no")
+    : simctl("ui", udid, "appearance", on ? "dark" : "light");
+if (again.length > 0 && !wanted) {
+  letters(true);
+  await wait(4000);
+  for (const name of again) await look(name, "large");
+  letters(false);
+  night(true);
+  await wait(4000);
+  for (const name of again) await look(name, "night");
+  night(false);
+  await wait(3000);
 }
+if ((isTablet || isIpad) && !wanted)
+  for (const name of turned) {
+    await look(name, "stands", async () => {
+      turn("stands");
+      await wait(2500);
+    });
+    turn("lies");
+    await wait(2500);
+    await picture(`turned-${name}`);
+  }
 
 // What the phone shows of the app while it is closed: the order of today, the menu behind the icon, the widgets. Phones change how all this is
 // pressed from year to year. So a step that finds nothing is told, and does not fail the run.

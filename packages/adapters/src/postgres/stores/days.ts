@@ -65,21 +65,22 @@ export function loadPlanned(trx: Scoped, shopId: string, from: string): Promise<
     const orders = await trx
       .selectFrom("orders as o")
       .innerJoin("order_item as i", "i.order_id", "o.id")
+      // By their bags: an order with bags from two roasts ("one trip", Web 2.8) stands under the later one, and the first one makes its bag too.
       .select([
-        "o.roast_id",
+        "i.roast_id",
         (e) => e.fn.count<string>("o.id").distinct().as("orders"),
         (e) => e.fn.sum<string>("i.quantity").as("bags"),
         (e) =>
           e.fn.count<string>("o.id").distinct().filterWhere("o.fulfillment", "=", "shipping").as("boxes"),
       ])
       .where(
-        "o.roast_id",
+        "i.roast_id",
         "in",
         roasts.map((r) => r.id),
       )
       // A draft is paid in a minute or never, but until then its roast must not vanish.
       .where("o.status", "in", ["draft", "placed", "scheduled"])
-      .groupBy("o.roast_id")
+      .groupBy("i.roast_id")
       .execute();
     return roasts.map((r) => {
       const o = orders.find((x) => x.roast_id === r.id);

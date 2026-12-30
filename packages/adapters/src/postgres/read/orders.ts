@@ -551,7 +551,6 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
   const plan = planOf(order, now);
   const answerHours = order.shop.market.shopAnswerHours;
   const late = plan && !isOwnTest(order) ? overdue(plan, answerHours, now) : "on_time";
-  const roastedOn = order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? order.roastOn;
   // Empty when its bag was stopped before it left the shop, and a new one goes out instead.
   const gotItAt = row.fulfilled_at;
   const open = await tx.choices.openOf(id);
@@ -591,7 +590,8 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       plan && late !== "on_time" ? new Date(plan.promisedAt.getTime() + answerHours * 3_600_000) : null,
     items: order.items.map((i) => {
       const coffee = menu.find((c) => c.id === i.productId) ?? null;
-      const from = i.roastedOn ?? roastedOn;
+      // With "one trip" each bag has a day of its own (Web 2.8).
+      const from = i.roastedOn ?? order.roastOn;
       return {
         id: i.id,
         coffee,

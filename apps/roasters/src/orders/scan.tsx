@@ -195,7 +195,13 @@ function OnTablet() {
         </View>
         {isWide ? <ClockLine ground="#0D0E10" /> : null}
       </View>
-      <View style={{ width: isWide ? 440 : "100%", flex: isWide ? undefined : 1, backgroundColor: c.page }}>
+      <View
+        style={{
+          backgroundColor: c.page,
+          // See `share` in kit/box.tsx: a tablet is turned.
+          ...(isWide ? { width: 440 } : { width: "100%", height: 0, flexGrow: 1 }),
+        }}
+      >
         <ScrollView
           contentInsetAdjustmentBehavior="never"
           contentContainerStyle={{

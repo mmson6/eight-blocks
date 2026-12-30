@@ -17,13 +17,15 @@ import {
 } from "./money-back";
 import {
   becomeParcel,
+  goOnWithout,
   isComingBack,
   longerHold,
-  moveTo,
+  moveBags,
   planReturn,
   swapItems,
   waitAtTheShop,
 } from "./moving";
+import { askWhatInstead } from "./shop";
 
 // A question was open, and somebody answers it: the customer, or the clock when nobody did.
 
@@ -129,7 +131,7 @@ export async function applyChoice(
           now,
         });
         await tx.orders.note(order.id, "refunded", now, by, items.join(","));
-        for (const id of items) await tx.orders.changeItem(id, { roastId: null });
+        await goOnWithout(tx, order, items, by, now);
         await tx.choices.answer(choice.id, option, now);
       } else {
         await endWithMoneyBack(tx, order, {
@@ -158,7 +160,7 @@ export async function applyChoice(
       if (!roast || roast.orderBy <= now) throw new Refused("roast_closed");
       const items = choice.offers.items?.split(",") ?? order.items.map((i) => i.id);
       if (option === "swap" && swapVariantId) await swapItems(tx, order, items, swapVariantId, now);
-      await moveTo(tx, order, roast, items, by, now);
+      await moveBags(tx, order, new Map(items.map((id) => [id, roast.id])), by, now);
       await tx.choices.answer(choice.id, option, now);
       await tx.outbox.add({
         kind: "email",
@@ -210,8 +212,11 @@ export async function applyChoice(
       return;
 
     case "new_day":
-    case "wait":
+    case "wait": {
       await tx.choices.answer(choice.id, option, now);
+      const { askNext, says } = choice.offers;
+      if (askNext) await askWhatInstead(tx, order, askNext.split(","), says ?? "", now);
       return;
+    }
   }
 }

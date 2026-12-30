@@ -17,6 +17,7 @@ import { applyChoice } from "./choose";
 import { giftWaits } from "./gifts";
 import { may } from "./may";
 import { isComingBack, longerHold } from "./moving";
+import { awaitedOn, madeIn } from "./one-trip";
 
 // What happens to orders without anybody pressing a button (docs/JOBS_AND_MESSAGES.md, part 2). Every job asks "is
 // this still so?" in the transaction in which it changes something, so it can run late or twice.
@@ -42,19 +43,20 @@ export const makeCloseRoasts =
         const orders = await tx.orders.ofRoast(id, ["placed"]);
         let mine = 0;
         for (const order of orders) {
-          // Bags of two roasts in one order: it closes with the later one.
-          if (order.roastId !== id || (order.changeUntil && order.changeUntil > now)) continue;
+          if (order.changeUntil && order.changeUntil > now) continue;
           if (order.waitsForAddress) {
             await giftWaits(tx, order, now);
             continue;
           }
+          if (madeIn(order, id).length > 0) mine += 1;
+          // Bags of two roasts in one order: it closes with the later one.
+          if (order.roastId !== id) continue;
           await tx.orders.step(order, {
             to: may(order, "close_roast", "clock", now),
             event: "scheduled",
             at: now,
             by: system,
           });
-          mine += 1;
         }
         await tx.roasts.set(id, { status: "closed", roastedAt: null, roastedBy: null });
         if (mine > 0) await tx.outbox.add({ kind: "email", email: "before_roast", about: { roastId: id } });
@@ -82,11 +84,12 @@ export function planOf(order: OrderRecord, now: Date): OrderPlan | null {
   if (!promisedAt) return null;
   // A bag that stood ready for pickup and goes in the mail after all waits like any other box.
   const waits = order.fulfillment === "shipping" && order.status === "ready";
+  const on = awaitedOn(order);
   return {
     status: waits ? "roasted" : order.status,
     askIfRoastedAt:
-      order.roastOn && order.changeUntil
-        ? (order.askAgainAt ?? askIfRoastedAt(order.roastOn, order.shop.timeZone, order.shop.roastsLate))
+      on && order.changeUntil
+        ? (order.askAgainAt ?? askIfRoastedAt(on, order.shop.timeZone, order.shop.roastsLate))
         : null,
     promisedAt,
     isSecondPromise: order.newTime,
@@ -112,7 +115,9 @@ export const makeAskWhoForgot =
         const hours = order.shop.market.shopAnswerHours;
         const state = overdue(plan, hours, now);
         if (state === "on_time") return 0;
-        const day = order.roastOn ?? localTime(order.placedAt ?? now, order.shop.timeZone).day;
+        const day =
+          (state === "ask_shop" ? awaitedOn(order) : order.roastOn) ??
+          localTime(order.placedAt ?? now, order.shop.timeZone).day;
         if (state === "ask_shop" || state === "late") {
           // One question for each roast and round, however many orders wait for it.
           // "Later tonight" is a new question.

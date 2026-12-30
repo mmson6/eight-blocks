@@ -13,6 +13,7 @@ import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import type { Href } from "expo-router";
 import { ScrollView, View } from "react-native";
+import { ClockLine } from "../kit/clock-line";
 import { Pane } from "../kit/pane";
 import { Num, Tile } from "../kit/parts";
 import { useRoom, useScale, useShape } from "../kit/shape";
@@ -236,6 +237,7 @@ export function RoastedOnTablet({ plan }: { readonly plan: RoastPlan }) {
               {`Undo, ${news.left} left`}
             </Button>
           ) : null}
+          <ClockLine ground={now.field} />
         </View>
       </On>
       <ScrollView

@@ -66,10 +66,11 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
     closeEarly: (id, at) =>
       asSystem(trx, async () => {
         await trx.updateTable("roast").set({ cutoff_at: at }).where("id", "=", id).execute();
+        // Changes end with the first roast that closes, also when another bag of the order comes out of a later one.
         await trx
           .updateTable("orders")
           .set({ change_until: at })
-          .where("roast_id", "=", id)
+          .where("id", "in", (q) => q.selectFrom("order_item").select("order_id").where("roast_id", "=", id))
           .where("status", "=", "placed")
           .where("change_until", ">", at)
           .execute();

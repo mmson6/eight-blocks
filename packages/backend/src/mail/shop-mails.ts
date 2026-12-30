@@ -14,7 +14,7 @@ import {
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import type { MailContext, WriteMail } from "./mail-room";
-import { inMail, oneOrder } from "./order-mails";
+import { inMail, oneOrder, waitsForRoast } from "./order-mails";
 
 // What a shop hears about its orders (docs/JOBS_AND_MESSAGES.md, "To an owner: orders and money").
 
@@ -174,21 +174,32 @@ const didYouRoast: WriteMail = async (context, about) => {
   const { trx, now } = context;
   const one = await oneOrder(context, about.orderId);
   if (!one) return [];
+  const asked = about.round === "ask_shop";
   const rows = await trx
     .selectFrom("orders as o")
     .innerJoin("order_item as i", "i.order_id", "o.id")
+    .leftJoin("roast as r", "r.id", "i.roast_id")
     .select((e) => ["o.id", "o.status", "o.fulfillment", e.fn.sum<number>("i.quantity").as("bags")])
     .where("o.roastery_id", "=", one.shopId)
     .where("o.is_test", "=", false)
     .where("o.status", "in", ["placed", "scheduled", "roasted"])
-    .where((e) => (one.roastOn ? e("o.roast_date", "=", one.roastOn) : e("o.id", "=", one.id)))
+    .where((e) =>
+      one.roastOn
+        ? asked && about.on
+          ? waitsForRoast(about.on)
+          : e("o.roast_date", "=", one.roastOn)
+        : e("o.id", "=", one.id),
+    )
+    // Of an order with bags from two roasts only those of this one.
+    .$if(asked && one.roastOn !== null, (q) =>
+      q.where("i.roasted_on", "is", null).where("r.roast_on", "=", about.on as never),
+    )
     .groupBy(["o.id", "o.status", "o.fulfillment"])
     .execute();
-  const asked = about.round === "ask_shop";
   const waiting = rows.filter((r) => (asked ? r.status !== "roasted" : r.fulfillment === one.get));
   if (waiting.length === 0) return [];
   const people = await shopPeople(trx, one.shopId, ["owner", "manager", "staff"]);
-  const plan = one.roastOn ? `/roasts/${one.roastOn}` : "";
+  const plan = one.roastOn ? `/roasts/${about.on ?? one.roastOn}` : "";
   return people.map((p) => ({
     to: p.email,
     key: `did_you_roast:${one.shopId}:${about.on}:${about.round}:${one.get}${about.again ? `:${about.again}` : ""}`,

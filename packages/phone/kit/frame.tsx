@@ -1,5 +1,6 @@
 import { Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
 import { type ReactNode, useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { nowAt } from "../api/mistakes";
@@ -29,6 +30,7 @@ export function Frame({ pages, children }: { readonly pages: Pages; readonly chi
       <PagesProvider value={pages}>
         <Insets>
           <LookProvider>
+            <Signs />
             <Queries>
               <UnderLock>
                 <Broken>{children}</Broken>
@@ -43,6 +45,12 @@ export function Frame({ pages, children }: { readonly pages: Pages; readonly chi
       </PagesProvider>
     </GestureHandlerRootView>
   );
+}
+
+/** The clock and the battery, wherever a page says nothing else about them. It stands first, so every page has the last word. */
+function Signs() {
+  const { dark } = useLook();
+  return <StatusBar style={dark ? "light" : "dark"} />;
 }
 
 /** Then the sheet lies on nothing, and kit/sheet-over.tsx draws what is seen. */

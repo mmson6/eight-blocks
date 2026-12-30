@@ -39,6 +39,7 @@ import {
   type MenuShop,
   promisesOf,
   Refused,
+  roastedOnOf,
   walletShows,
 } from "@eightblocks/core";
 import * as w from "@eightblocks/words";
@@ -92,7 +93,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
     allowed: page.allowed.filter((a): a is Step => STEPS.includes(a)),
     placedAt: iso(order.placedAt ?? app.clock.now()),
     roastOn: order.roastOn,
-    roastedOn: order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
+    roastedOn: roastedOnOf(order.items),
     roastedAt: isoOrNull(page.roastedAt),
     pickupFrom: isoOrNull(order.pickupFrom),
     readyAt: isoOrNull(page.readyAt),

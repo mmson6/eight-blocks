@@ -67,7 +67,9 @@ async function lateOnes(tx: Tx, m: Member, o: NewTime): Promise<OrderRecord[]> {
   else if (o.roastOn) {
     const roast = await tx.roasts.on(m.shopId, o.roastOn);
     if (!roast) throw new NotFound("roast");
-    all.push(...(await tx.orders.ofRoast(roast.id, ["placed", "scheduled", "roasted"])));
+    const orders = await tx.orders.ofRoast(roast.id, ["placed", "scheduled", "roasted"]);
+    // Whoever waits for a later roast anyway ("one trip") was promised that day.
+    all.push(...orders.filter((x) => x.roastId === roast.id));
   }
   return all.filter(
     (x) =>

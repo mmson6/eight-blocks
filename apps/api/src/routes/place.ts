@@ -114,6 +114,7 @@ export function placeRoutes(open: Open, app: App) {
       orders: look.roast.orders,
       bags: look.roast.bags,
       boxes: look.roast.boxes,
+      hear: look.hear,
       movedBefore: look.movedBefore,
       days: [...look.days],
       to: look.to && { ...look.to, pickupFrom: iso(look.to.pickupFrom) },

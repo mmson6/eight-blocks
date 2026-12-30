@@ -8,7 +8,6 @@ import { byOs, isIphone } from "@eightblocks/phone/look/os";
 import { Glass } from "@eightblocks/phone/platform/glass";
 import * as w from "@eightblocks/words";
 import { type Href, usePathname, useRouter } from "expo-router";
-import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -344,7 +343,7 @@ function PhoneBar() {
 type Opened = "notices" | "tablet" | null;
 
 function TabletBars() {
-  const { c, dark, width } = useLook();
+  const { c, width } = useLook();
   const insets = useSafeAreaInsets();
   const tabs = useTabs();
   const { work } = useShop();
@@ -401,7 +400,6 @@ function TabletBars() {
   );
   return (
     <>
-      <StatusBar style={dark ? "light" : "dark"} />
       {isIphone ? null : <Rail tabs={tabs} scan={scan} bell={bell} />}
       <View
         pointerEvents="box-none"

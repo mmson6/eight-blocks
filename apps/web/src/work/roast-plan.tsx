@@ -28,7 +28,7 @@ import Link from "next/link";
 import { paths } from "../paths";
 import { BusinessLine } from "../wholesale/business-line";
 import { ChangeAmounts } from "./amounts";
-import { packed } from "./pack-lines";
+import { packed, waitForAnother } from "./pack-lines";
 import { AllRoasted, PackList, RoastItToday, UndoRoasted } from "./roasted";
 
 export const PLACES = [
@@ -82,7 +82,11 @@ export function RoastPlanPage({
   // Closed a day early, or roasted on the evening before: the bags carry the day of the tap.
   const mayRoast = !done && (plan.on <= work.today || plan.status === "closed");
   const bags = plan.pack.reduce((n, p) => n + p.quantity, 0);
-  const somethingRoasted = plan.toSetAside.length + plan.toShip.length > 0;
+  const later = waitForAnother(plan);
+  const hear = plan.orders - later.size;
+  const somethingRoasted =
+    plan.toSetAside.length + plan.toShip.length > 0 ||
+    plan.pack.some((p) => p.roasted && later.has(p.number));
   const waits = plan.orders + plan.businesses.length > 0;
   return (
     <Stack gap={[22, 36]}>
@@ -102,18 +106,17 @@ export function RoastPlanPage({
           {plan.undoUntil ? (
             <>
               <span>
-                {w.count(plan.orders, "customer")} {plan.orders === 1 ? "hears" : "hear"} it at{" "}
-                {w.time(plan.undoUntil, work.timeZone)}. Until then you can undo it.
+                {hear === 0
+                  ? "You can undo it until "
+                  : `${w.count(hear, "customer")} ${hear === 1 ? "hears" : "hear"} it at `}
+                {w.time(plan.undoUntil, work.timeZone)}.{hear === 0 ? "" : " Until then you can undo it."}
               </span>
               <div className="note__act">
                 <UndoRoasted shop={work.slug} id={plan.id} />
               </div>
             </>
           ) : (
-            <span>
-              {plan.orders === 1 ? "Your customer has" : `${w.count(plan.orders, "customer")} have`} been
-              told.
-            </span>
+            <span>{hear === 1 ? "Your customer has" : `${w.count(hear, "customer")} have`} been told.</span>
           )}
         </Note>
       ) : null}

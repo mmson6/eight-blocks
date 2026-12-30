@@ -1,5 +1,6 @@
 import {
   type Address,
+  awaitedOn,
   ChangedMeanwhile,
   cents,
   localTime,
@@ -59,7 +60,6 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         "u.email as user_email",
         "r.pickup_from",
         "r.boxes_leave_at",
-        "r.ask_again_at",
         "t.released_at",
         "t.card_fee_cents",
       ])
@@ -95,9 +95,12 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
     const items = await trx
       .selectFrom("order_item as i")
       .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
+      .leftJoin("roast as r", "r.id", "i.roast_id")
       .selectAll("i")
       .select((e) => [
         "v.product_id",
+        "r.roast_on",
+        "r.ask_again_at",
         e
           .selectFrom("order_item as n")
           .select((x) => x.fn.coalesce(x.fn.sum<number>("n.quantity"), x.lit(0)).as("bags"))
@@ -119,6 +122,28 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
       const shop = shops.get(o.roastery_id);
       if (!shop) throw new NotFound("roastery");
       const fee = o.fee_snapshot as { cardFeeCents?: number } | null;
+      const mine = items.filter((i) => i.order_id === o.id);
+      const lines = mine.map(
+        (i): OrderItem => ({
+          id: i.id,
+          variantId: i.product_variant_id,
+          productId: i.product_id,
+          name: i.name_snapshot,
+          size: i.size_snapshot,
+          grams: i.grams ?? 0,
+          grind: i.grind,
+          quantity: i.quantity,
+          replaced: Number(i.replaced),
+          moneyBack: i.money_back_bags,
+          price: cents(i.unit_price_cents),
+          roastId: i.roast_id,
+          roastOn: i.roast_on,
+          roastedOn: i.roasted_on,
+          saidRoastedAt: i.said_roasted_at,
+          madeOf: partsFrom(i.made_of),
+        }),
+      );
+      const askedOn = awaitedOn({ roastOn: o.roast_date, items: lines });
       return {
         id: o.id,
         number: o.number,
@@ -140,7 +165,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         pickupFrom: o.ready_by ?? o.pickup_from,
         newTime: o.ready_by !== null,
         boxesLeaveAt: o.boxes_leave_at,
-        askAgainAt: o.ask_again_at,
+        askAgainAt: mine.find((i) => i.roast_on === askedOn)?.ask_again_at ?? null,
         leavesOn: o.leaves_on,
         holdUntil: o.hold_until,
         arrives: o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
@@ -167,25 +192,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         labelOn: o.label_on,
         waitsForAddress: o.waits_for_address,
         gift: gift ? giftFrom(gift) : null,
-        items: items
-          .filter((i) => i.order_id === o.id)
-          .map(
-            (i): OrderItem => ({
-              id: i.id,
-              variantId: i.product_variant_id,
-              productId: i.product_id,
-              name: i.name_snapshot,
-              size: i.size_snapshot,
-              grams: i.grams ?? 0,
-              grind: i.grind,
-              quantity: i.quantity,
-              replaced: Number(i.replaced),
-              moneyBack: i.money_back_bags,
-              price: cents(i.unit_price_cents),
-              roastedOn: i.roasted_on,
-              madeOf: partsFrom(i.made_of),
-            }),
-          ),
+        items: lines,
       };
     });
   });
@@ -298,6 +305,7 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
             ...(change.grind === undefined ? {} : { grind: change.grind }),
             ...(change.roastId === undefined ? {} : { roast_id: change.roastId }),
             ...(change.roastedOn === undefined ? {} : { roasted_on: change.roastedOn }),
+            ...(change.saidRoastedAt === undefined ? {} : { said_roasted_at: change.saidRoastedAt }),
             ...(change.variantId === undefined ? {} : { product_variant_id: change.variantId }),
             ...(change.name === undefined ? {} : { name_snapshot: change.name }),
             ...(change.size === undefined ? {} : { size_snapshot: change.size }),
@@ -370,6 +378,16 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
             e.or([
               // From the evening of its roast day on, or a bag from the shelf that nobody has set aside.
               e("r.roast_on", "<=", localTime(at, "UTC").day),
+              // "One trip": the first of two roasts is over, and nobody has confirmed it.
+              e.exists(
+                e
+                  .selectFrom("order_item as i")
+                  .innerJoin("roast as x", "x.id", "i.roast_id")
+                  .select("i.id")
+                  .whereRef("i.order_id", "=", "o.id")
+                  .where("i.roasted_on", "is", null)
+                  .where("x.roast_on", "<=", localTime(at, "UTC").day),
+              ),
               e.and([e("o.roast_id", "is", null), e("o.placed_at", "<", new Date(at.getTime() - 3_600_000))]),
             ]),
           )

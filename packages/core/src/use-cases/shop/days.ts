@@ -213,6 +213,8 @@ export const makeAddExtraRoast =
 
 export interface MoveLook {
   readonly roast: PlannedRoast;
+  /** So many orders get another day. */
+  readonly hear: number;
   readonly movedBefore: number;
   readonly days: readonly PlainDate[];
   readonly to: {
@@ -245,14 +247,18 @@ export const makeLookAtMove =
         .filter((d) => d !== roast.on && d >= today && !off.has(d))
         .sort()
         .slice(0, 9);
-      const orders = await tx.orders.ofRoast(roastId, ["placed", "scheduled"]);
+      const target = on ?? others[0] ?? days[0] ?? null;
+      // Whoever waits for a later roast anyway ("one trip", Web 2.8) hears nothing, unless this one goes behind it.
+      const orders = (await tx.orders.ofRoast(roastId, ["placed", "scheduled"])).filter(
+        (o) => o.roastId === roastId || (o.roastOn !== null && target !== null && target > o.roastOn),
+      );
       let movedBefore = 0;
       for (const o of orders) if ((await tx.choices.asked(o.id)).includes("moved")) movedBefore += 1;
-      const target = on ?? others[0] ?? days[0] ?? null;
       const there = target ? planned.find((r) => r.on === target) : undefined;
       const times = target ? timesOn({ ...roast, roastOn: roast.on }, target, shop) : null;
       return {
         roast,
+        hear: orders.length,
         movedBefore,
         days,
         to:
