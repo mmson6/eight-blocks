@@ -40,34 +40,6 @@ export const sortRoast = endpoint({
   answer: Done,
 });
 
-export const putBatchIn = endpoint({
-  id: "putBatchIn",
-  method: "PUT",
-  path: "/v1/roaster/:shop/roasts/:id/batches",
-  door: "staff",
-  evenOld: true,
-  what: "The green coffee of a batch is weighed. Without a weight it is only ticked off.",
-  params: byId,
-  body: z.object({
-    product: z.uuid(),
-    number: z.number().int().min(1).max(500),
-    greenLb: Pounds.nullable(),
-    ago: Ago,
-  }),
-  answer: Done,
-});
-
-export const takeBatchOut = endpoint({
-  id: "takeBatchOut",
-  method: "DELETE",
-  path: "/v1/roaster/:shop/roasts/:id/batches/:product/:batch",
-  door: "staff",
-  evenOld: true,
-  what: "The first weight or the tick was a mistake.",
-  params: byId.extend({ product: z.uuid(), batch: z.coerce.number().int().min(1).max(500) }),
-  answer: Done,
-});
-
 export const notePrinted = endpoint({
   id: "notePrinted",
   method: "PUT",

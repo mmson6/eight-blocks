@@ -11,7 +11,7 @@ import { Round } from "@eightblocks/phone/kit/round";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { Section, Strip } from "@eightblocks/phone/kit/section";
 import { T } from "@eightblocks/phone/kit/text";
-import { fieldOf } from "@eightblocks/phone/look/colors";
+import { edgeOf, fieldOf } from "@eightblocks/phone/look/colors";
 import { PAGE_WIDTH, useLook } from "@eightblocks/phone/look/look";
 import { byOs, isIphone } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
@@ -222,7 +222,7 @@ function Week({ roaster: r }: { readonly roaster: RoasterPage }) {
               w={48}
               h={64}
               round={byOs(20, 18)}
-              {...(field ? { bg: field.field } : {})}
+              {...(field ? { bg: field.field, style: edgeOf(field.field, c.page, c.soft) } : {})}
             >
               <T k="tiny" w={600} color={field?.ink ?? c.soft} maxFontSizeMultiplier={1.2}>
                 {w.weekdayName(day).charAt(0)}

@@ -119,7 +119,8 @@ export function BestBar({
         <Box row gap={thick ? 3 : 2}>
           {[rest, best, fade].map((days, i) => (
             <Box key={names[i]} style={{ flex: Math.max(days, total * 0.06) }}>
-              <T k="tiny" tone="soft" lines={1}>
+              {/* The first part is so short that a larger word would end in "…". */}
+              <T k="tiny" tone="soft" lines={1} maxFontSizeMultiplier={1.4}>
                 {names[i]}
               </T>
             </Box>

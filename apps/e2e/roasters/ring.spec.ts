@@ -74,6 +74,24 @@ test("somebody is at the counter: the whole screen, four sounds, and one tap", {
   await expect(phone.title(/^Owen is here, and nobody can find the bags/)).toBeVisible();
 });
 
+test("somebody has just bought a ready bag, and stands there already", { tag: ["@s113", "@s119"] }, async ({
+  phone,
+  given,
+  browser,
+}) => {
+  test.skip(!phone.isTablet, "A phone rings with a notice.");
+  await phone.clock({ to: "2027-04-15T15:09:00Z" });
+  const { number } = await given.order({ ...DANA, lines: [{ coffee: "blue-door/honduras-marcala" }] });
+  await shopTablet(phone, browser, given, { place: "counter", path: "/orders" });
+  await arrives(phone, browser, given, DANA, number);
+  await wait(phone, 11);
+  // Nobody has put a name on it yet, so nobody finds it under D.
+  await expect(phone.text("Paid. Look with the bags that anybody can buy.")).toBeVisible();
+  await phone.isSound();
+  await phone.press("Hand over");
+  await expect(phone.text("Dana has the coffee.")).toBeVisible();
+});
+
 test("three at once", { tag: ["@s113"] }, async ({ phone, given, browser }) => {
   test.skip(!phone.isTablet, "A phone rings with a notice.");
   const n = await morning(phone, given);

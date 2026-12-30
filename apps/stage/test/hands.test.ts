@@ -26,7 +26,6 @@ import {
   listShopNotes,
   makeWebLink,
   notePrinted,
-  putBatchIn,
   sendTaps,
   sendToMe,
   setExtra,
@@ -34,7 +33,6 @@ import {
   signOutDevice,
   soldOutOnce,
   sortRoast,
-  takeBatchOut,
   tickPacked,
   type WaitingTap,
   weighBatch,
@@ -138,13 +136,13 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     const done = async (b: Browser) =>
       (await roast(b)).coffees.find((x) => x.id === product)?.done.map((x) => [x.number, x.state, x.by]) ??
       [];
-    await jamie.call(putBatchIn, { params: { ...params, id }, body: { product, number: 1, greenLb: 4.7 } });
-    await ana.call(putBatchIn, { params: { ...params, id }, body: { product, number: 2, greenLb: null } });
+    await send(jamie, tap({ what: "batch_in", roast: id, product, number: 1, greenLb: 4.7 }));
+    await send(ana, tap({ what: "batch_in", roast: id, product, number: 2, greenLb: null }));
     expect(await done(ana)).toEqual([
       [1, "in_work", "Jamie"],
       [2, "checked", "Ana"],
     ]);
-    await ana.call(takeBatchOut, { params: { ...params, id, product, batch: "2" } });
+    await send(ana, tap({ what: "batch_out", roast: id, product, number: 2 }));
     const batch = { coffeeId: product, roastId: id, number: 1, greenLb: 4.7, roastedLb: 3.5, note: null };
     const weighed = await jamie.call(weighBatch, { params, body: batch });
     expect(await done(ana)).toEqual([[1, "weighed", "Jamie"]]);
@@ -190,7 +188,7 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     const before = await now();
     expect(before).toMatchObject({ count: 2 });
     const put = (number: number, greenLb: number) =>
-      jamie.call(putBatchIn, { params: { ...params, id: plan.id }, body: { product, number, greenLb } });
+      send(jamie, tap({ what: "batch_in", roast: plan.id, product, number, greenLb }));
     await put(1, before.each);
     // A scale that says a little less is no reason for another plan.
     await put(1, before.each - 0.3);

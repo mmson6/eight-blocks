@@ -283,16 +283,17 @@ export function Hero({
   /** Whose bag it is, if no word says it. */
   readonly alt?: string;
 }) {
-  const { text } = useLook();
+  const { text, large } = useLook();
   const field = fieldOf(look.color);
-  // Below a long name the bag is smaller, so that no word lies on it.
+  // Below a long name the bag is smaller, so that no word lies on it. In large letters the words beside it get some of its place.
   const [high, setHigh] = useState(0);
   const [end, setEnd] = useState(0);
-  const room = high > 0 && end > 0 ? high - low - end + 4 : bag;
+  const most = large ? bag * 0.76 : bag;
+  const room = high > 0 && end > 0 ? high - low - end + 4 : most;
   const inside = (
     <>
       <View style={{ position: "absolute", right, bottom: low }}>
-        <BagPicture look={look} height={Math.max(140, Math.min(bag, room))} {...(alt ? { alt } : {})} />
+        <BagPicture look={look} height={Math.max(140, Math.min(most, room))} {...(alt ? { alt } : {})} />
       </View>
       <Box flex p={20} spread="between" gap={16}>
         <Box gap={8} onLayout={({ nativeEvent: { layout: l } }) => setEnd(Math.round(l.y + l.height))}>
@@ -304,7 +305,9 @@ export function Hero({
           {typeof title === "string" ? <T k="hero">{title}</T> : title}
           {sub ? <T tone="soft">{sub}</T> : null}
         </Box>
-        {aside ? <Box style={{ width: 160, paddingBottom: children ? 66 : 0 }}>{aside}</Box> : null}
+        {aside ? (
+          <Box style={{ width: 160 * Math.min(text, 1.35), paddingBottom: children ? 66 : 0 }}>{aside}</Box>
+        ) : null}
       </Box>
     </>
   );

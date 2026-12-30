@@ -61,6 +61,9 @@ const together = (text: string): string =>
     digit ? `${digit}\u00A0${half}` : `${month}\u00A0${day}`,
   );
 
+/** An email is one long word. In very large letters it goes on below after its "@", and not after any letter. */
+const inTwoAtMost = (text: string): string => text.replace(/@(?=\S{12,})/g, "@\u200B");
+
 /** A size that a page gives to its words grows with the letters of the phone as well. */
 const larger = (style: TextStyle | undefined, scale: number): TextStyle | undefined =>
   style && {
@@ -85,7 +88,7 @@ export function T({
   children,
   ...rest
 }: TProps) {
-  const { c, text } = useLook();
+  const { c, text, large } = useLook();
   const field = use(OnField);
   const most = maxFontSizeMultiplier ?? LARGEST[k];
   const isLarge = TITLES.includes(k);
@@ -121,7 +124,11 @@ export function T({
       {...rest}
       style={Platform.OS === "ios" ? [all, roomForLetters(StyleSheet.flatten(all) ?? {})] : all}
     >
-      {typeof children === "string" ? together(children) : children}
+      {typeof children === "string"
+        ? large
+          ? inTwoAtMost(together(children))
+          : together(children)
+        : children}
     </Text>
   );
 }

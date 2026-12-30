@@ -85,6 +85,22 @@ test("nobody taps, nobody finds it, and they have their coffee", { tag: ["@s114"
   await phone.see("C.12");
 });
 
+test("a ready bag that they have just bought, and they stand in the shop already", {
+  tag: ["@s113", "@s119"],
+}, async ({ phone, given }) => {
+  await phone.signIn();
+  await given.ask("listens", {});
+  const { number } = await given.order({ lines: [{ coffee: "blue-door/honduras-marcala" }] });
+  await phone.open(`/order/${number}`);
+  await expect(phone.text("Set aside for you")).toBeVisible();
+  await phone.isSound();
+  await phone.press("I am here");
+  await expect(phone.title("We told Blue Door.")).toBeVisible();
+  await phone.isSound();
+  await given.ask("handOver", { number });
+  await expect(phone.text("Enjoy it, Dana.")).toBeVisible(SOON);
+});
+
 test("“I am not there yet”, and nobody looks for them", { tag: ["@s114"] }, async ({ phone, given }) => {
   await ready({ phone, given });
   await phone.press("I am here");

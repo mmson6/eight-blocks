@@ -162,6 +162,14 @@ export const contrastOf = (a: string, b: string): number => {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 
+/** A dark coffee on a dark page at night: nobody would see its ground. Then a line goes around it. */
+export const edgeOf = (
+  color: string,
+  on: string,
+  line: string,
+): { readonly borderWidth?: number; readonly borderColor?: string } =>
+  contrastOf(color, on) < 1.6 ? { borderWidth: 1.5, borderColor: line } : {};
+
 /** So much of white (255) or black (0) in a color. */
 const mix = (hex: string, other: 0 | 255, share: number): string => {
   const n = Number.parseInt(hex.slice(1), 16);

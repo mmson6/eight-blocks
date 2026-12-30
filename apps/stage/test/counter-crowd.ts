@@ -18,7 +18,6 @@ import {
   lookAtOtherDay,
   makeFriendLink,
   nameForCounter,
-  putBatchIn,
   removeOtherDay,
   roastEarly,
   sayGotIt,
@@ -30,7 +29,6 @@ import {
   shelfIsRight,
   soldOutOnce,
   sortRoast,
-  takeBatchOut,
   takeOffShelf,
   tickPacked,
   undoGotIt,
@@ -222,7 +220,6 @@ export function makeCounterCrowd(
     const plan = await ask(w.browser, getRoast, { params: { ...shop, on: "next" } });
     if (isFine(plan)) {
       const p = plan.body;
-      const c = dice.one(p.coffees.filter((x) => !x.isBlend));
       todo.push(() =>
         ask(w.browser, sortRoast, {
           params: shop,
@@ -237,17 +234,6 @@ export function makeCounterCrowd(
             body: { bags: [{ item: bag.item, bag: bag.bag }], packed: dice.chance(0.7) },
           }),
         );
-      if (c) {
-        const at = { ...shop, id: p.id };
-        todo.push(
-          () =>
-            ask(w.browser, putBatchIn, {
-              params: at,
-              body: { product: c.id, number: 1 + dice.upTo(3), greenLb: 5 },
-            }),
-          () => ask(w.browser, takeBatchOut, { params: { ...at, product: c.id, batch: 1 + dice.upTo(3) } }),
-        );
-      }
       // One tap closes its orders, and the regular ones come along.
       if (w.isOwner && p.status === "open" && p.on === day(1) && dice.chance(0.3))
         todo.push(() => ask(w.browser, roastEarly, { params: { ...shop, id: p.id } }));

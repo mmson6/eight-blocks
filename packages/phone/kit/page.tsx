@@ -116,8 +116,10 @@ export function Page({
   const [nameHeight, setNameHeight] = useState(40);
   const page = ground ?? field?.field ?? c.page;
   const bar = isTab ? TAB_BAR : BAR;
-  /** The bar still lies over the picture. */
-  const isOver = top !== undefined && y < topHeight - insets.top - bar;
+  /** The bar still lies over the picture. In large letters the words on it make it higher than it was drawn. */
+  const [topIs, setTopIs] = useState(0);
+  const topEnds = topIs > 0 ? topIs - (topRound ? TOP_ROUND : 0) : topHeight;
+  const isOver = top !== undefined && y < topEnds - insets.top - bar;
   const isDarkGround = isOver ? topIsDark : field ? field.ink === "#FFFFFF" : dark;
   const most = wide ? 1100 : PAGE_WIDTH;
   const side = Math.max(GUTTER, (width - most) / 2);
@@ -205,7 +207,7 @@ export function Page({
                   paddingBottom: footer ? below : insets.bottom + (isTab ? 100 : 12),
                 }}
               >
-                {top}
+                {top ? <View onLayout={(e) => setTopIs(e.nativeEvent.layout.height)}>{top}</View> : null}
                 <Box
                   gap={gap}
                   style={{

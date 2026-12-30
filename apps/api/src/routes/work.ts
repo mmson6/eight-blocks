@@ -59,7 +59,6 @@ import {
   takeOffShelf,
   tickStopStep,
   undoHandOver,
-  undoReady,
   undoRoasted,
   type WorkLine,
   writeToCustomer,
@@ -637,11 +636,6 @@ export function workRoutes(open: Open, app: App) {
       }
     }
     return { ready, not };
-  });
-  open(undoReady, async (call) => {
-    const { member } = atWork(call);
-    for (const number of call.body.numbers) await app.undoReady(member, number);
-    return done;
   });
   open(handOver, async (call) => {
     const { proof, code, idSeen, at, ago } = call.body;

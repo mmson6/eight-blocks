@@ -30,17 +30,6 @@ export function handRoutes(open: Open, app: App) {
     await hands.sortRoast(atWork(call).member, call.body.products);
     return done;
   });
-  open(c.putBatchIn, async (call) => {
-    const { product, number, greenLb, ago } = call.body;
-    const batch = { roastId: call.params.id, productId: product, number, greenLb };
-    await hands.putIn(atWork(call).member, batch, when(ago));
-    return done;
-  });
-  open(c.takeBatchOut, async (call) => {
-    const { id, product, batch } = call.params;
-    await hands.takeOut(atWork(call).member, { roastId: id, productId: product, number: batch });
-    return done;
-  });
   open(c.notePrinted, async (call) => {
     await hands.printed(atWork(call).member, call.body.what);
     return done;

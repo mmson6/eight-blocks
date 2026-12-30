@@ -108,7 +108,7 @@ function ReadyHero({ order: o }: { readonly order: Order }) {
 
 /** The day as large as on the page of the order, and where it stands. */
 function WaitingHero({ order: o }: { readonly order: Order }) {
-  const { text } = useLook();
+  const { text, large } = useLook();
   const look = o.items[0]?.look ?? { color: "straw" as const, bag: null };
   const field = fieldOf(look.color);
   const s = o.choice ? choiceStar(o) : starOf(o);
@@ -126,7 +126,8 @@ function WaitingHero({ order: o }: { readonly order: Order }) {
         }}
       >
         <View style={{ position: "absolute", right: -26, bottom: -40 }}>
-          <BagPicture look={look} height={330} alt={coffeesOf(o.items)} />
+          {/* In large letters the words beside it get some of its place. */}
+          <BagPicture look={look} height={large ? 260 : 330} alt={coffeesOf(o.items)} />
         </View>
         <Box flex p={20} spread="between" gap={20}>
           <Box gap={12}>
@@ -143,7 +144,7 @@ function WaitingHero({ order: o }: { readonly order: Order }) {
             </Box>
           </Box>
           {when && !isUnsafe(o) ? (
-            <Box gap={2} style={{ width: 150 }}>
+            <Box gap={2} style={{ width: 150 * Math.min(text, 1.35) }}>
               <T k="small" tone="soft">
                 {when.name}
               </T>

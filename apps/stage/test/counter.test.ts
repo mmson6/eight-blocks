@@ -21,10 +21,10 @@ import {
   reportProblem,
   sayGotIt,
   sayHere,
+  sendTaps,
   setOffToday,
   setThisDevice,
   undoGotIt,
-  undoReady,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -382,12 +382,17 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
     const heard = async () => (await stage.mailsTo(dana.email)).filter((m) => m === "ready").length;
     await jamie.call(markReady, { params, body: { numbers: [number] } });
     await stage.given.clock({ minutes: 1 });
-    await jamie.call(undoReady, { params, body: { numbers: [number] } });
+    /** The app sends it as a tap. */
+    const undo = async () => {
+      const tap = { id: crypto.randomUUID(), ago: 0, what: "undo_ready" as const, numbers: [number] };
+      return (await jamie.call(sendTaps, { params, body: { taps: [tap] } })).taps[0];
+    };
+    expect(await undo()).toMatchObject({ state: "done" });
     expect((await dana.browser.call(getOrder, { params: { number } })).status).toBe("roasted");
     await jamie.call(markReady, { params, body: { numbers: [number] } });
     await stage.given.clock({ minutes: 5 });
     expect(await heard()).toBe(0);
-    expect((await jamie.ask(undoReady, { params, body: { numbers: [number] } })).code).toBe("too_late");
+    expect(await undo()).toMatchObject({ state: "no", code: "too_late" });
     await stage.given.clock({ to: "2027-04-21T07:00:30-05:00" });
     expect(await heard()).toBe(1);
   });

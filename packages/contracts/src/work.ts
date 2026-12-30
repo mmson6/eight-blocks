@@ -891,18 +891,6 @@ export const markReady = endpoint({
   answer: z.object({ ready: z.array(z.string()), not: z.array(z.string()) }),
 });
 
-export const undoReady = endpoint({
-  id: "undoReady",
-  method: "POST",
-  path: "/v1/roaster/:shop/ready/undo",
-  door: "staff",
-  evenOld: true,
-  what: "The wrong names, within two minutes. Nobody has heard of it yet.",
-  params: shop,
-  body: z.object({ numbers: Numbers }),
-  answer: Done,
-});
-
 export const handOver = endpoint({
   id: "handOver",
   method: "POST",

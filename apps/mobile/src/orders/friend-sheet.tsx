@@ -11,6 +11,7 @@ import { Card } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
 import { Sheet } from "@eightblocks/phone/kit/sheet";
 import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
 import { isBrowser, isIphone } from "@eightblocks/phone/look/os";
 import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
@@ -46,6 +47,7 @@ function Friend({
   readonly pickup: NonNullable<Order["pickup"]>;
 }) {
   const back = useBack();
+  const { large } = useLook();
   const [email, setEmail] = useState<string | null>(null);
   const [missing, setMissing] = useState<string | undefined>();
   const { busy, wrong, run, clear } = usePress();
@@ -87,7 +89,8 @@ function Friend({
       </T>
       <Card>
         <Box row gap={14}>
-          {o.items[0] ? <BagPicture look={o.items[0].look} height={84} /> : null}
+          {/* A long name in large letters needs the whole line. */}
+          {o.items[0] && !large ? <BagPicture look={o.items[0].look} height={84} /> : null}
           <Box flex gap={2}>
             <T k="row" w={700}>{`Pick up for ${pickup.name}`}</T>
             <T k="small" tone="soft">

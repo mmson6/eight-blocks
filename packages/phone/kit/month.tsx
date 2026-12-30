@@ -1,5 +1,6 @@
 import * as w from "@eightblocks/words";
 import { type ReactNode, useState } from "react";
+import { edgeOf } from "../look/colors";
 import { useLook } from "../look/look";
 import { feel } from "../platform/feel";
 import { Box } from "./box";
@@ -110,7 +111,9 @@ export function DayNumber({
       at="center"
       spread="center"
       {...(ground ? { bg: ground } : {})}
-      style={isToday && !ground ? { borderWidth: 1.5, borderColor: c.ink } : {}}
+      style={
+        ground ? edgeOf(ground, c.card, c.soft) : isToday ? { borderWidth: 1.5, borderColor: c.ink } : {}
+      }
     >
       <T k="row" w={strong ? 700 : 400} color={ink} maxFontSizeMultiplier={1.2}>
         {w.dayNumber(on)}

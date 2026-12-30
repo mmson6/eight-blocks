@@ -209,8 +209,6 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/roaster/:shop/wholesale/invoices/:number` | `setWholesaleBill` | Managers, owners | “It arrived”, “It did not arrive”, or “Send a reminder”, for a bill that is paid to the shop. |  |
 | `PUT /v1/roaster/:shop/packed` | `tickPacked` | Staff, managers, owners | These bags are packed, or not after all. Every device of the shop shows the same ticks. |  |
 | `PUT /v1/roaster/:shop/roast-order` | `sortRoast` | Staff, managers, owners | In which order the shop roasts its coffees. It stays for the next roast. |  |
-| `PUT /v1/roaster/:shop/roasts/:id/batches` | `putBatchIn` | Staff, managers, owners | The green coffee of a batch is weighed. Without a weight it is only ticked off. |  |
-| `DELETE /v1/roaster/:shop/roasts/:id/batches/:product/:batch` | `takeBatchOut` | Staff, managers, owners | The first weight or the tick was a mistake. |  |
 | `PUT /v1/roaster/:shop/printer` | `notePrinted` | Staff, managers, owners | What the label printer has printed last, so that the next person puts the right paper in. |  |
 | `PATCH /v1/roaster/:shop/habits` | `setShopHabits` | Staff, managers, owners | What a page asks once, and everybody on the shift may answer: when the mail comes, and whether our sticker has to name the shop. |  |
 | `PUT /v1/roaster/:shop/shelf-count` | `shelfIsRight` | Staff, managers, owners | Somebody has counted the shelf before closing, and it is right now. |  |
@@ -241,7 +239,6 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/roaster/:shop/shown-code` | `lookAtCode` | Staff, managers, owners | Whose bag it is, from the four numbers, or from the picture on a phone. Nothing found: nobody has this code. |  |
 | `GET /v1/roaster/:shop/orders/:number` | `getShopOrder` | Staff, managers, owners | One order as the shop sees it. |  |
 | `POST /v1/roaster/:shop/ready` | `markReady` | Staff, managers, owners | These bags stand on the shelf. Each customer gets an email, and the seven days start. |  |
-| `POST /v1/roaster/:shop/ready/undo` | `undoReady` | Staff, managers, owners | The wrong names, within two minutes. Nobody has heard of it yet. |  |
 | `POST /v1/roaster/:shop/orders/:number/hand-over` | `handOver` | Staff, managers, owners | The bag is in their hands. A tap without a signal carries its own time. |  |
 | `POST /v1/roaster/:shop/bags/hand-over` | `handOverMany` | Staff, managers, owners | One person, several bags: all of them at once, or none. |  |
 | `POST /v1/roaster/:shop/orders/:number/counter` | `atCounter` | Staff, managers, owners | What happened to a bag: another one given, none left, or it lay on the table when they were gone. |  |

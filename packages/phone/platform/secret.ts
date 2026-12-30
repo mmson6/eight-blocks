@@ -1,12 +1,21 @@
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
+import { IS_FOR_SHOPS } from "../api/site";
 import { keep, keptValue } from "./kept-value";
 
 /** The keychain of the phone, for what signs somebody in. */
 type Name = "cookies";
 
-/** Our server wakes the app for its widgets, also while the phone lies there locked. So it can be read from the first time on that they unlock it. */
-const HOW: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK };
+/**
+ * Our server wakes the app for its widgets, also while the phone lies there locked. So it can be read from the first time on that they unlock it.
+ * Somebody who sets up a new iPhone from the old one is still signed in to the app for customers. A tablet of a shop is not: a new iPad that is
+ * set up from it would be the same one twice, so there the key stays where it is, and the new one asks whose it is.
+ */
+const HOW: SecureStore.SecureStoreOptions = {
+  keychainAccessible: IS_FOR_SHOPS
+    ? SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY
+    : SecureStore.AFTER_FIRST_UNLOCK,
+};
 
 const write = (name: Name, value: string): void => {
   try {
