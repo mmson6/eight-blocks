@@ -909,7 +909,7 @@ export const handOverMany = endpoint({
   path: "/v1/roaster/:shop/bags/hand-over",
   door: "staff",
   evenOld: true,
-  what: "One person, several bags: all of them at once, or none.",
+  what: "One person, several bags: all of them at once, or none. The code of one of them is enough for all that this person has bought.",
   params: shop,
   body: HowHandedOver.extend({ numbers: z.array(z.string().max(20)).min(1).max(20) }),
   answer: Done,

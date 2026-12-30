@@ -2,6 +2,7 @@ import { localTime, NotFound, promisedOn, type Shops, type TestOrders, type Who 
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
+import { freeCode } from "./pickup-code";
 
 /** Whether this person works there is asked by the database itself, before anything is written with more rights. */
 export async function mustWorkAt(
@@ -168,7 +169,7 @@ export function testOrderStore(trx: Scoped, who: Who, secrets: { code(length: nu
             roast_id: roast?.id ?? null,
             roast_date: roast?.roastOn ?? null,
             change_until: roast?.orderBy ?? null,
-            pickup_code: secrets.code(4),
+            pickup_code: await freeCode(trx, secrets, shop.id),
             pickup_name: person?.name || "Test",
             ship_to:
               get === "shipping"

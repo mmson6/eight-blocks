@@ -1,6 +1,6 @@
 import * as w from "@eightblocks/words";
 import type { PersonBadge } from "../kit/person-card";
-import type { LineHere } from "../taps/after";
+import { isHanded, type LineHere } from "../taps/after";
 
 /** All bags of one person that stand under the same letter. */
 export interface Person {
@@ -31,6 +31,32 @@ export function byPerson(lines: readonly LineHere[]): readonly Person[] {
     called: some[0]?.called ?? "",
     lines: some,
   }));
+}
+/** Whoever looks for a name finds all bags on the shelf at once, so that nobody forgets the second one. Any other order stands by itself. */
+export const foundPeople = (lines: readonly LineHere[]): readonly Person[] =>
+  byPerson(lines).flatMap((p) => {
+    const there = p.lines.filter((l) => l.status === "ready");
+    const rest = p.lines
+      .filter((l) => l.status !== "ready")
+      .map((l) => ({ ...p, key: l.number, lines: [l] }));
+    return there.length > 0 ? [{ ...p, lines: there }, ...rest] : rest;
+  });
+/**
+ * The numbers of all bags that this person can take along now, beginning with the one that they have asked for. A friend takes only the bag for which
+ * they were sent.
+ */
+export function withTheirOthers(lines: readonly LineHere[], number: string): readonly string[] {
+  const mine = lines.find((l) => l.number === number);
+  if (!mine || mine.friend) return [number];
+  const others = lines.filter(
+    (l) =>
+      l.number !== number &&
+      isSamePerson(l, mine) &&
+      !l.friend &&
+      !isHanded(l) &&
+      (l.status === "ready" || l.here?.what === "ready"),
+  );
+  return [number, ...others.map((l) => l.number)];
 }
 /** First names that more than one of them has. */
 export function sharedNames(people: readonly Pick<Person, "called">[]): ReadonlySet<string> {

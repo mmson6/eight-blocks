@@ -773,7 +773,7 @@ Five minutes of screen time.
 
 - **Website:** 7.1 Today → 7.10 Hand over: by name → 7.11 Hand over: code required → 7.18 Handed over, with undo → 7.12 Shipping labels → 7.19 Labels printed → 7.20 A box came back → 7.7 Orders
 - **Shop app:** 2.2 Today, a pickup day → 3.1 Orders, by name → 3.2 Find a name → 3.3 Scan a code → 3.5 Handed over, with undo → 3.10 Boxes to send → 3.11 One box, before it prints → 3.12 Labels are printed → 3.13 A box came back
-- **Rule:** By name. Can be undone for 10 minutes. The money for a bag is released at that moment, or at the first USPS scan.
+- **Rule:** By name. Can be undone for 10 minutes. The money for a bag is released at that moment, or at the first USPS scan. A shop can ask for the code each time: one code is then enough for all bags of that person. No two open orders of a shop have the same code.
 
 #### 67. Forgets to press a button
 
@@ -1096,13 +1096,13 @@ The power is out, or it is December 24.
 - **Website:** 3.21 The shop was closed → 7.25 Somebody stands at a closed door
 - **App:** 5.12 The shop is closed
 - **Shop app:** 2.14 Somebody stands at a closed door
-- **Rule:** It rings, also outside of the quiet hours. “We open in 5 minutes” is on the customer’s screen a moment later. They can still choose another day, the mail for free, or the money, and the shop pays for that because the hours were its own.
+- **Rule:** It rings, also outside of the quiet hours. “We open in 5 minutes” is on the customer’s screen a moment later. They can still choose another day, the mail for free, or the money, and the shop pays for that because the hours were its own. As soon as they have chosen, nobody stands there anymore: the notice leaves every phone of the team, and no tablet shows them (`goesElsewhere`).
 
 #### 119. A ready bag is bought by somebody who stands in the shop
 
 - **Website:** 7.24 Somebody is at the counter
 - **Shop app:** 3.23 A ready bag was sold
-- **Rule:** It has to be set aside within half an hour, or at the time that the checkout promised. “I am here” works for it at once. If the rest of the order is still roasted, or it goes in a box, somebody takes it away from the others and keeps it, and the customer hears nothing yet.
+- **Rule:** It has to be set aside within half an hour, or at the time that the checkout promised. “I am here” works for it at once. Whoever cancels it after that is not looked for anymore. If the rest of the order is still roasted, or it goes in a box, somebody takes it away from the others and keeps it, and the customer hears nothing yet.
 
 #### 120. A name in other letters
 

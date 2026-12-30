@@ -63,9 +63,12 @@ export const paths = {
   /** The camera sees nothing: nobody has allowed it, or the iPad keeps it beside another app. */
   codeBecause: (why: "off" | "beside") => q("/code", { why }),
   /** The shop asks for the code each time, and they have none: a photo ID with this name does as well. */
-  photoId: (number: string) => q(`/order/${e(number)}`, { id: "1" }),
-  /** The code of one order, where the shop wants it each time. */
-  codeFor: (number: string) => q("/code", { number }),
+  photoId: (...numbers: readonly string[]) =>
+    q(numbers.length > 1 ? `/both/${numbers.map(e).join("+")}` : `/order/${e(numbers[0] ?? "")}`, {
+      id: "1",
+    }),
+  /** The code of one of these orders, where the shop wants it each time. */
+  codeFor: (...numbers: readonly string[]) => q("/code", { number: numbers.join(",") }),
   find: at("/find"),
   notHere: (code: string, number?: string) => q("/not-here", { code, number }),
   order: (number: string) => at(`/order/${e(number)}`),
@@ -84,6 +87,9 @@ export const paths = {
   whichOne: (first: string) => at(`/which-one/${e(first)}`),
   cannotMake: (number: string) => q("/cannot-make", { number }),
   both: (numbers: readonly string[]) => at(`/both/${numbers.map(e).join("+")}`),
+  /** They have shown the code of one of them, and the others are theirs, too. */
+  bothShown: (numbers: readonly string[], code: string, proof: "code" | "qr") =>
+    q(`/both/${numbers.map(e).join("+")}`, { code, proof }),
   box: (number: string) => at(`/box/${e(number)}`),
   /** The card that goes into the box of a gift. */
   cards: (number: string) => q("/web", { to: `/cards?order=${number}` }),

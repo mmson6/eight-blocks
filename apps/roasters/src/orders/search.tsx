@@ -15,6 +15,7 @@ import { paths } from "../paths";
 import { useShop } from "../shop/shop";
 import { CafeCard, colorsIn, PersonOf } from "./cards";
 import { doneSays, Empty, Heading, useShelf } from "./lists";
+import { byPerson, foundPeople } from "./people";
 import { useChosen } from "./shown";
 
 const MOST_LETTERS = 80;
@@ -38,13 +39,8 @@ export function Found({ words }: { readonly words: string }) {
         <T k="small" tone="soft" style={{ paddingHorizontal: 4 }}>
           There is no signal. This is only who has a bag on the shelf.
         </T>
-        {here.map((l) => (
-          <PersonOf
-            key={l.number}
-            person={{ key: l.number, name: l.name, called: l.called, lines: [l] }}
-            today={work.today}
-            on={isOn(l.number)}
-          />
+        {byPerson(here).map((p) => (
+          <PersonOf key={p.key} person={p} today={work.today} on={p.lines.some((l) => isOn(l.number))} />
         ))}
       </>
     );
@@ -57,13 +53,8 @@ export function Found({ words }: { readonly words: string }) {
         ];
         return (
           <>
-            {open.map((l) => (
-              <PersonOf
-                key={l.number}
-                person={{ key: l.number, name: l.name, called: l.called, lines: [l] }}
-                today={work.today}
-                on={isOn(l.number)}
-              />
+            {foundPeople(open).map((p) => (
+              <PersonOf key={p.key} person={p} today={work.today} on={p.lines.some((l) => isOn(l.number))} />
             ))}
             {cafes.map((b) => (
               <CafeCard key={b.number} bags={b} on={isOn(b.number)} />

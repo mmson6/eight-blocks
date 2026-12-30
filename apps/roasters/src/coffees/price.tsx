@@ -130,9 +130,14 @@ function Prices({ coffee: c }: { readonly coffee: CoffeeSheet }) {
         />
       ) : null}
       <Box row at="center" spread="center" gap={isPhone ? 14 : 34} py={isPhone ? 6 : 18}>
-        <Step sign="minus" label="50 cents less" onPress={() => step(-1)} />
+        <Step
+          sign="minus"
+          label="50 cents less"
+          off={(cents ?? LEAST + 1) <= LEAST}
+          onPress={() => step(-1)}
+        />
         <Typed text={text} onChange={put} />
-        <Step sign="plus" label="50 cents more" onPress={() => step(1)} />
+        <Step sign="plus" label="50 cents more" off={(cents ?? 0) >= MOST} onPress={() => step(1)} />
       </Box>
       <T k="small" tone="soft" center>
         {was === null

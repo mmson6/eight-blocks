@@ -20,7 +20,7 @@ import { useShop } from "../shop/shop";
 import { calls, useClock, useLeaves } from "../taps/leaves";
 import { handOver, useTap } from "../taps/use-tap";
 import { type Big, useAmber, useNowField } from "./big";
-import { personCount, type Stage } from "./matters";
+import { bagsIn, personCount, type Stage } from "./matters";
 
 type Of = ComponentType<Big>;
 /** On a tablet buttons stand beside each other, on a phone below each other. */
@@ -205,6 +205,7 @@ function NotReady({
   const { busy, wrong, run } = useTap();
   const leaves = useLeaves();
   const n = heads(stage.lines);
+  const bags = bagsIn(stage.lines);
   const numbers = stage.lines.map((l) => l.number);
   const yes = async () => {
     if (await run({ what: "ready", numbers }))
@@ -227,16 +228,16 @@ function NotReady({
         says: `${personCount(n)} ${n === 1 ? "sees" : "see"} “It is not ready yet”`,
       }}
       title={
-        stage.lines.length === 1
-          ? `Is ${w.firstName(stage.lines[0]?.name ?? "")}’s bag on the shelf?`
-          : "Are their bags on the shelf?"
+        n > 1
+          ? "Are their bags on the shelf?"
+          : `${bags === 1 ? "Is" : "Are"} ${w.firstName(stage.lines[0]?.name ?? "")}’s ${bags === 1 ? "bag" : "bags"} on the shelf?`
       }
       buttons={
         <>
           <Wrong>{wrong ?? leaves.wrong}</Wrong>
           <Two>
             <Button flex large busy={busy} onPress={yes}>
-              {n === 1 ? "Yes, it is there" : `Yes, all ${n}`}
+              {n > 1 ? `Yes, all ${n}` : bags === 1 ? "Yes, it is there" : "Yes, they are there"}
             </Button>
             {n > 1 ? (
               <Button kind="soft" flex large to={paths.shelfReady}>

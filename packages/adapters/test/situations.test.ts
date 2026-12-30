@@ -4,6 +4,7 @@ import { type RawBuilder, sql } from "kysely";
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { type Actor, createDatabase, type Database, migrate, withActor } from "../src";
+import { freeCode } from "../src/postgres/stores/pickup-code";
 import { accountsFor } from "./accounts";
 
 // Situations from docs/FLOWS.md, checked where the database itself must hold the rule.
@@ -118,6 +119,27 @@ describe.skipIf(!adminUrl)("situations", () => {
   it("two trips: one payment can hold two orders at the same roastery", async () => {
     const found = await rows(user(ANA), sql`select number from orders order by number`);
     expect(found).toEqual([{ number: "EB-1-A" }, { number: "EB-1-B" }]);
+  });
+
+  it("no two open orders of a shop have the same four numbers", async () => {
+    const draws = (...codes: string[]) => ({ code: () => codes.shift() ?? "0000" });
+    const free = (shopId = "", ...codes: string[]) =>
+      withActor(db, user(BEN), (trx) => freeCode(trx, draws(...codes), shopId));
+    const [mine] = await rows(
+      system,
+      sql<{
+        id: string;
+      }>`insert into orders (checkout_id, roastery_id, part, number, fulfillment, subtotal_cents, total_cents, acquisition,
+                             order_seq, fee_bps, fee_cents, fee_snapshot, status, placed_at, pickup_code)
+         values (${id.checkout}, ${id.x}, 9, 'EB-1-I', 'pickup', 2100, 2100, 'platform', 'first', 2500, 525, '{}', 'placed', now(), '4071')
+         returning id`,
+    );
+    expect(await free(id.x, "4071", "5520")).toBe("5520");
+    // Another shop has a shelf of its own.
+    expect(await free(id.y, "4071", "5520")).toBe("4071");
+    await rows(system, sql`update orders set status = 'fulfilled' where id = ${mine?.id}`);
+    expect(await free(id.x, "4071", "5520")).toBe("4071");
+    await rows(system, sql`delete from orders where id = ${mine?.id}`);
   });
 
   it("the same part twice is refused, so a double click cannot make a third order", async () => {

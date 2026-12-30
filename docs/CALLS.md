@@ -240,7 +240,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/roaster/:shop/orders/:number` | `getShopOrder` | Staff, managers, owners | One order as the shop sees it. |  |
 | `POST /v1/roaster/:shop/ready` | `markReady` | Staff, managers, owners | These bags stand on the shelf. Each customer gets an email, and the seven days start. |  |
 | `POST /v1/roaster/:shop/orders/:number/hand-over` | `handOver` | Staff, managers, owners | The bag is in their hands. A tap without a signal carries its own time. |  |
-| `POST /v1/roaster/:shop/bags/hand-over` | `handOverMany` | Staff, managers, owners | One person, several bags: all of them at once, or none. |  |
+| `POST /v1/roaster/:shop/bags/hand-over` | `handOverMany` | Staff, managers, owners | One person, several bags: all of them at once, or none. The code of one of them is enough for all that this person has bought. |  |
 | `POST /v1/roaster/:shop/orders/:number/counter` | `atCounter` | Staff, managers, owners | What happened to a bag: another one given, none left, or it lay on the table when they were gone. |  |
 | `POST /v1/roaster/:shop/orders/:number/hide-name` | `hideName` | Staff, managers, owners | Somebody has typed an insult. The number of the order stands in its place, and we hear of it. |  |
 | `POST /v1/roaster/:shop/new-time` | `sayNewTime` | Staff, managers, owners | Their bags are ready later. They hear it right away, and until then nobody can take the money back. |  |

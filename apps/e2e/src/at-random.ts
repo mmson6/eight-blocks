@@ -138,11 +138,9 @@ export async function pressAtRandom(page: Page, o: AtRandom): Promise<void> {
   const looks = () =>
     page
       .evaluate(() => {
-        const states = [...document.querySelectorAll("[aria-checked], [aria-selected], [aria-expanded]")].map(
-          (e) =>
-            ["aria-checked", "aria-selected", "aria-expanded"]
-              .map((a) => e.getAttribute(a)?.[0] ?? "")
-              .join(""),
+        const says = ["checked", "selected", "expanded", "pressed", "current"].map((a) => `aria-${a}`);
+        const states = [...document.querySelectorAll(says.map((a) => `[${a}]`).join())].map((e) =>
+          says.map((a) => e.getAttribute(a)?.[0] ?? "").join(""),
         );
         // biome-ignore lint/performance/useDomNodeTextContent: only what can be seen
         return `${location.href} ${document.body.innerText} ${states.join("")} ${document.querySelectorAll("*").length} ${(window as unknown as { left: number }).left}`;
@@ -159,7 +157,8 @@ export async function pressAtRandom(page: Page, o: AtRandom): Promise<void> {
     const says = await r.text().catch(() => "");
     const what = `${r.status()} ${r.request().method()} ${new URL(r.url()).pathname} ${says.slice(0, 200)} ← ${(r.request().postData() ?? "").slice(0, 300)}`;
     appendFileSync(log, `    ${what}\n`);
-    if (r.status() >= 500 || /invalid_request/.test(says)) isWrong(what);
+    // "why" is for a page that has words of its own for it. Anything else that our server cannot read, the page should not have sent.
+    if (r.status() >= 500 || (/invalid_request/.test(says) && !/"why"/.test(says))) isWrong(what);
   });
   const isStill = () =>
     page

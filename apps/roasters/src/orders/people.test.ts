@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { LineHere } from "../taps/after";
-import { badgeOf, byPerson, inOrder, sharedNames } from "./people";
+import { badgeOf, byPerson, foundPeople, inOrder, sharedNames, withTheirOthers } from "./people";
 
 const line = (called: string, more: Partial<LineHere> = {}): LineHere =>
   ({
@@ -34,6 +34,28 @@ describe("who stands on the shelf", () => {
       ["Theo Adler", 1],
     ]);
     expect([...sharedNames(people)]).toEqual(["ana"]);
+  });
+  it("finds the two bags of one person at once, and an order that waits for its roast by itself", () => {
+    const found = foundPeople([
+      line("Owen Lund", { number: "1" }),
+      line("Owen Lund", { number: "2", status: "placed" }),
+      line("Owen Lund", { number: "3" }),
+      line("Owen Reed", { number: "4", status: "placed" }),
+    ]);
+    expect(found.map((p) => p.lines.map((l) => l.number))).toEqual([["1", "3"], ["2"], ["4"]]);
+    expect(new Set(found.map((p) => p.key)).size).toBe(3);
+  });
+  it("whoever shows the code of one bag takes their others along, and a friend does not", () => {
+    const [one, two] = [line("Dana Kim", { number: "1" }), line("Dana Kim", { number: "2" })];
+    const more = [
+      line("Dana Kim", { number: "3", status: "roasted" }),
+      line("Dana Kim", { number: "4", person: "another" }),
+      line("Dana Kim", { number: "5", friend: true }),
+      line("Dana Kim", { number: "6", here: { what: "handed", at: "", isSent: false } }),
+    ];
+    expect(withTheirOthers([one, two, ...more], "1")).toEqual(["1", "2"]);
+    expect(withTheirOthers([one, two, ...more], "5")).toEqual(["5"]);
+    expect(withTheirOthers([one], "9")).toEqual(["9"]);
   });
   it("knows which first names more than one of them has", () => {
     const names = sharedNames([{ called: "Dana Kim" }, { called: "dana Webb" }, { called: "Owen Lund" }]);

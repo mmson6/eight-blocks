@@ -11,7 +11,7 @@ import type { Who } from "../../shared/who";
 import { openDaysOf } from "../menu";
 import { leaveOut } from "../regular/leave-out";
 import type { By, OrderRecord, Tx } from "../tx";
-import { nobodyWaitsFor } from "./arrivals";
+import { nobodyWaitsFor, personOf } from "./arrivals";
 import { askWhatInstead } from "./asking";
 import { changed } from "./changed";
 import { withoutTheMissing, withoutTheStopped } from "./choose";
@@ -424,10 +424,19 @@ export const makeHandOverMany =
   (m: Member, numbers: readonly string[], o: HandOver): Promise<readonly string[]> =>
     unit.run(whoIs(m), async (tx) => {
       const now = clock.now();
+      const orders: OrderRecord[] = [];
+      for (const number of [...numbers].sort()) orders.push(await orderAt(tx, m, number));
+      // Every order has its own code. Whoever shows the one of the first bag is the one who has bought the others, too.
+      let shown: OrderRecord | null = null;
+      for (const order of orders)
+        if (!shown && o.code !== null && (await tx.orders.codeIs(order.id, o.code))) shown = order;
       const twice: string[] = [];
-      for (const number of [...numbers].sort())
-        if ((await handOverOne(tx, m, await orderAt(tx, m, number), o, tappedAt(now, o), now)) === "twice")
-          twice.push(number);
+      for (const order of orders) {
+        const isTheirs = shown !== null && shown !== order && personOf(order) === personOf(shown);
+        const how = isTheirs ? { ...o, code: null, isKnown: true as const } : o;
+        if ((await handOverOne(tx, m, order, how, tappedAt(now, o), now)) === "twice")
+          twice.push(order.number);
+      }
       return twice;
     });
 
@@ -438,7 +447,8 @@ async function handOverOne(
   tx: Tx,
   m: Member,
   whole: OrderRecord,
-  o: HandOver,
+  /** isKnown: they have shown the code of another bag of theirs. */
+  o: HandOver & { readonly isKnown?: true },
   at: Date,
   now: Date,
 ): Promise<"done" | "twice"> {
@@ -451,6 +461,7 @@ async function handOverOne(
   if (isWrong && !o.unchecked) throw new Refused("code_wrong");
   if (
     !o.unchecked &&
+    !o.isKnown &&
     o.code === null &&
     !o.idSeen &&
     o.proof !== "count" &&

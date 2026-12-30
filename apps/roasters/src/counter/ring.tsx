@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNow } from "../kit/clock";
 import { ClockLine } from "../kit/clock-line";
 import { useScale, useShape } from "../kit/shape";
-import { letterOf } from "../orders/hand";
+import { letterOf, WITH_THE_READY } from "../orders/hand";
 import { paths } from "../paths";
 import { ring } from "../platform/ring-sound";
 import { useHere } from "../shop/here";
@@ -150,9 +150,8 @@ const useFieldOf = (h: Waiting): Field => {
 /** Where to look. A ready bag that was bought a moment ago has no name on it yet. */
 const whereFor = (h: Waiting) => {
   const isLoose = h.orders.filter((o) => o.fromShelf).length;
-  const loose = "with the bags that anybody can buy";
-  if (isLoose === h.orders.length) return `Look ${loose}`;
-  return `Look under ${letterOf(h.name)}${isLoose > 0 ? `, and ${loose}` : ""}`;
+  if (isLoose === h.orders.length) return `Look ${WITH_THE_READY}`;
+  return `Look under ${letterOf(h.name)}${isLoose > 0 ? `, and ${WITH_THE_READY}` : ""}`;
 };
 const bagsIn = (h: Waiting) => h.orders.flatMap((o) => o.coffees).reduce((n, c) => n + c.quantity, 0);
 /** "1 bag of Guji Hambela, 12 oz, whole bean" */

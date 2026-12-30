@@ -16,6 +16,7 @@ import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
 import { openRoastsAhead } from "../roasts-ahead";
 import { asSystem } from "../roles";
+import { freeCode } from "./pickup-code";
 
 const DAYS = [0, 1, 2, 3, 4, 5, 6] as const;
 const CLOSES_AT = 20 * 60;
@@ -310,7 +311,7 @@ export function sampleShopStore(trx: Scoped, secrets: { code(length: number): st
               roast_id: roast.id,
               roast_date: roast.roast_on,
               change_until: roast.cutoff_at,
-              pickup_code: secrets.code(4),
+              pickup_code: await freeCode(trx, secrets, shopId),
               pickup_name: name,
               ship_to:
                 o.get === "shipping"

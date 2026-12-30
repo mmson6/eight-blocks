@@ -60,8 +60,11 @@ export function MailRow({ mail, collect }: Pick<Boxes, "mail" | "collect">) {
         <Box gap={12} pt={4}>
           <ClockStep
             at={at}
+            first={FIRST}
+            last={LAST}
+            step={QUARTER}
             says="It usually comes at"
-            onStep={(way) => setPicked(Math.min(LAST, Math.max(FIRST, at + way * QUARTER)))}
+            onChange={setPicked}
           />
           <T k="small" tone="soft">
             An hour before, we tell you if a box has no label yet. A label that you print after it carries the

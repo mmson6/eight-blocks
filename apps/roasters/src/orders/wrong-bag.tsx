@@ -150,7 +150,7 @@ export function WrongBagSheet() {
             <Tick on={fromReady} size={26} />
             <T flex>The other bag is one of those that anybody can buy</T>
           </Press>
-          <Wrong>{another.wrong ?? none.wrong}</Wrong>
+          <Wrong>{another.wrong}</Wrong>
           <Button large off={!why} busy={another.busy} onPress={() => void gave()}>
             {`I gave ${first} another bag`}
           </Button>

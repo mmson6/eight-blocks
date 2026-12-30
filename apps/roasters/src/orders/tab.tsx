@@ -23,6 +23,7 @@ import { Letters } from "./letters";
 import { Lists, useBoxes, useShelf } from "./lists";
 import { OrderPage } from "./order";
 import { BoxAboveTheList, Found } from "./search";
+import { BothPage } from "./several";
 import { PrintAll } from "./ship";
 import { type Shown, show, useShown } from "./shown";
 
@@ -117,10 +118,11 @@ function First() {
   const isUpright = useShape() === "upright";
   const [first] = here;
   useHoldsStill(first?.id ?? "nobody");
-  if (shown === "shelf" && first?.orders[0])
+  const theirs = first?.orders.map((o) => o.number) ?? [];
+  if (shown === "shelf" && theirs.length > 0)
     return (
       <ShownByItself value>
-        <OrderPage number={first.orders[0].number} />
+        {theirs.length > 1 ? <BothPage numbers={theirs.join("+")} /> : <OrderPage number={theirs[0] ?? ""} />}
       </ShownByItself>
     );
   const [title, sub] = {

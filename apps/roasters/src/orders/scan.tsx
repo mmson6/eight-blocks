@@ -46,7 +46,7 @@ function useSeenCode() {
               `That is the code of a new tablet. ${leads ? "It belongs under “Add a tablet for the shop”, behind your picture." : "The owner lets it in."}`
             : "That is another code. Theirs is in our app, or in our email.",
       );
-      if (ours) void look(ours.code, ours.number);
+      if (ours) void look(ours.code, ours.number, "qr");
     },
     [look, busy, leads],
   );

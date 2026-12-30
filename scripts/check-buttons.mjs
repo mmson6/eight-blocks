@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
-const WHERE = ["apps/mobile/src", "apps/roasters/src", "packages/phone"];
+const WHERE = ["apps/web/src", "apps/mobile/src", "apps/roasters/src", "packages/phone"];
 const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", ...WHERE], {
   cwd: root,
   encoding: "utf8",
@@ -15,7 +15,7 @@ const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclud
   .split("\n")
   .filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f));
 
-const TAKES = /const (\{[^}]*\}|\w+) = use(?:Press|PersonPress|Tap)\(([^)]*)\)/g;
+const TAKES = /const (\{[^}]*\}|\w+) = use(?:Press|PersonPress|Tap|Call|AtOnce)\(([^)]*)\)/g;
 const problems = [];
 let buttons = 0;
 for (const file of files) {

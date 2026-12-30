@@ -42,7 +42,7 @@ export function WhichOnePage({ first = "" }: { readonly first?: string }) {
   };
   // Half the height of a tablet that stands is too low for this in very large letters. A list goes on below.
   const hasRoom = shape === "wide" || (shape === "upright" && !large);
-  if (hasRoom && people.length === 2)
+  if (hasRoom && people.length === 2 && !isSame)
     return (
       <View style={{ flex: 1, flexDirection: "row" }}>
         {people.map((p, i) => (
@@ -61,6 +61,15 @@ export function WhichOnePage({ first = "" }: { readonly first?: string }) {
       title={`Which ${first}?`}
       sub={`${w.sentence(w.numberWord(people.length))} people named ${first} have a bag here. ${isSame ? "Two of them have the same name, so ask for the code." : asks}`}
       home={paths.orders}
+      {...(isSame
+        ? {
+            footer: (
+              <Button icon="qr" large to={paths.code}>
+                Type the four numbers
+              </Button>
+            ),
+          }
+        : {})}
     >
       <Box gap={12}>
         {people.map((p) => (

@@ -163,7 +163,13 @@ function Amounts({
                 </T>
               </Box>
               <Box row gap={10}>
-                <Step sign="minus" label={`Less for ${words}`} size={50} onPress={() => set(now - step)} />
+                <Step
+                  sign="minus"
+                  label={`Less for ${words}`}
+                  size={50}
+                  off={now <= 0}
+                  onPress={() => set(now - step)}
+                />
                 <TypedNum
                   value={lbOf(now).toFixed(2)}
                   label={`Pounds for ${words}`}

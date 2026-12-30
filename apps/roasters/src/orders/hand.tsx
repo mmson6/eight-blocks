@@ -30,7 +30,7 @@ import { Pane, useSmaller } from "../kit/pane";
 import { Tile } from "../kit/parts";
 import { paths } from "../paths";
 import { useHere } from "../shop/here";
-import { askPulse } from "../shop/pulse";
+import { askPulse, beat } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import type { LineHere } from "../taps/after";
 import { tap } from "../taps/queue";
@@ -51,6 +51,15 @@ export function useToTheShelf() {
 }
 /** The letter of the shelf: bags stand by the first letter of the name. */
 export const letterOf = (name: string): string => (name.trim()[0] ?? "").toUpperCase();
+/** Bought a moment ago from the ready bags, and nobody has set it aside: it has no name on it yet, and stands under no letter. */
+export function useLoose(): (number: string) => boolean {
+  const { pulse } = beat.useNow();
+  const { all } = useShelf();
+  return (number) =>
+    (pulse?.toSetAside.some((b) => b.number === number && !b.keep) ?? false) &&
+    all.find((l) => l.number === number)?.here?.what !== "ready";
+}
+export const WITH_THE_READY = "with the bags that anybody can buy";
 
 /** Whoever works here has seen that somebody waits, so nothing rings anymore. */
 export function useSeen(here: Waiting | null): void {
@@ -172,6 +181,7 @@ export function HandOver({
     .filter((l) => (mine ? !isSamePerson(l, mine) : l.called !== t.called))
     .map((l) => l.called);
   const told = toldAbout(order, line, known ? [] : namesakes);
+  const isLoose = useLoose()(t.number);
   const needsCode = (order?.needsCode ?? false) && !known;
   const roasted = t.roastedOn ? `Roasted ${w.when(t.roastedOn, work.today)}` : undefined;
   const give = () => void run(handOver([t.number], known ?? { proof: "name" }));
@@ -237,7 +247,7 @@ export function HandOver({
           <Icon name="check" size={22} stroke={2.6} />
           <T w={600}>Paid. Nothing to collect.</T>
         </Box>
-        <T tone="soft">{`Look under ${letterOf(t.called)}`}</T>
+        <T tone="soft">{`Look ${isLoose ? WITH_THE_READY : `under ${letterOf(t.called)}`}`}</T>
       </Box>
     </Pane>
   );
@@ -523,6 +533,7 @@ export function NotFound({
   const { busy, wrong, run } = usePress();
   useSeen(here);
   const isOne = bagsOf(t.items) === 1;
+  const isLoose = useLoose()(t.number);
   const { data: plan } = useAsk(
     getRoast,
     { params: { shop, on: t.roastedOn ?? "next" } },
@@ -567,11 +578,13 @@ export function NotFound({
           <Rows inset={62}>
             <Row
               strong
-              title={`${isOne ? "It" : "They"} should be under ${letterOf(t.called)}`}
+              title={`${isOne ? "It" : "They"} should be ${isLoose ? WITH_THE_READY : `under ${letterOf(t.called)}`}`}
               sub={
-                readyAt
-                  ? `On the shelf since ${w.deadline(readyAt, zone, work.today)}`
-                  : "Nobody has said that it is on the shelf"
+                isLoose
+                  ? "Just sold, and nobody has set it aside yet"
+                  : readyAt
+                    ? `On the shelf since ${w.deadline(readyAt, zone, work.today)}`
+                    : "Nobody has said that it is on the shelf"
               }
               picture={<Tile icon="pin" />}
             />

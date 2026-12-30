@@ -21,7 +21,7 @@ for (const [i, [who, name, at]] of LIVES.entries())
     test.skip(STEPS === 0, "Only with E2E_RANDOM.");
     test.setTimeout(60_000 + STEPS * 2500);
     const n = await sixOrders(given);
-    if (at !== AT.roast) for (const x of ["Dana", "Owen", "Sam"]) await given.until(n[x] ?? "", "ready");
+    if (at !== AT.roast) for (const x of ["Dana", "Owen", "Priya"]) await given.until(n[x] ?? "", "ready");
     await phone.clock({ to: at });
     const begins = async () => {
       if (name === "tablet") await shopTablet(phone, browser, given, { place: "all" });

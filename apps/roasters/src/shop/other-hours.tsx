@@ -1,8 +1,9 @@
-import { lookAtOtherDay, removeOtherDay, setOtherDay } from "@eightblocks/contracts";
+import { type AnswerOf, lookAtOtherDay, removeOtherDay, setOtherDay } from "@eightblocks/contracts";
 import { localTime, plainDate } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
 import { useBack } from "@eightblocks/phone/kit/go";
@@ -26,6 +27,18 @@ import { renewWork } from "./renew";
 import { useShop } from "./shop";
 
 type How = "closes" | "opens" | "closed" | "note";
+type OtherDayNow = AnswerOf<typeof lookAtOtherDay>["now"];
+/** What somebody has said about this day before. */
+const howOf = (now: OtherDayNow): How =>
+  !now
+    ? "closes"
+    : now.isClosed
+      ? "closed"
+      : now.opens !== null
+        ? "opens"
+        : now.closes !== null
+          ? "closes"
+          : "note";
 /** The next full or half hour that is not over in a moment, in minutes after midnight. */
 function nextHalfHour(timeZone: string): number {
   const { minutes } = localTime(new Date(serverNow()), timeZone);
@@ -43,8 +56,8 @@ export function OtherHoursSheet() {
   const { shop, work, leads } = useShop();
   const [day, setDay] = useState(asked ?? work.today);
   const [picks, setPicks] = useState(false);
-  const [how, setHow] = useState<How>(
-    as === "closed" ? "closed" : as === "later" ? "opens" : as === "note" ? "note" : "closes",
+  const [picked, setHow] = useState<How | null>(
+    as === "closed" ? "closed" : as === "later" ? "opens" : as === "note" ? "note" : null,
   );
   const [at, setAt] = useState<{ readonly opens?: number; readonly closes?: number }>({});
   const [note, setNote, wasSent] = useTyped<string | null>(`other-hours/${asked ?? work.today}`, null);
@@ -57,24 +70,37 @@ export function OtherHoursSheet() {
   const roast = plan?.days.find((d) => d.on === day && ["open", "closed"].includes(d.status)) ?? null;
   const isToday = day === work.today;
   const word = isToday ? "today" : w.when(day, work.today);
-  const usual = look.data?.usual[0] ?? null;
+  const hours = look.data?.usual ?? [];
+  /** From the first hour to the last one, also if they close for lunch. */
+  const usual = hours[0] ? { opens: hours[0].opens, closes: hours.at(-1)?.closes ?? LAST } : null;
   const now = look.data?.now ?? null;
+  /** What stands there already comes first. */
+  const how = picked ?? howOf(now);
+  /** On a day on which the shop is closed anyway, both hours have to be said. */
+  const isExtra = look.data !== undefined && !usual;
+  const asks = {
+    opens: how === "opens" || (isExtra && how === "closes"),
+    closes: how === "closes" || (isExtra && how === "opens"),
+  };
   // At a quarter past eight nobody opens at eight anymore.
-  const soonest = isToday && how === "opens" ? nextHalfHour(work.timeZone) : 0;
-  const opens = at.opens ?? Math.max(soonest, now?.opens ?? usual?.opens ?? 480);
+  const soonest = isToday ? nextHalfHour(work.timeZone) : 0;
   const closes = at.closes ?? now?.closes ?? usual?.closes ?? 900;
+  const opens = at.opens ?? Math.max(asks.opens ? soonest : 0, now?.opens ?? usual?.opens ?? 480);
   const says = note ?? now?.note ?? "";
-  const hour = how === "opens" ? opens : closes;
-  const usually = usual && (how === "opens" ? usual.opens : usual.closes);
   /** "Close at 3:00 pm" on a day that ends at three anyway is no other hour. */
-  const isAsAlways = (how === "opens" || how === "closes") && hour === usually && !now && !says.trim();
+  const isAsAlways =
+    !isExtra &&
+    (how === "opens" || how === "closes") &&
+    (how === "opens" ? opens === usual?.opens : closes === usual?.closes) &&
+    !now &&
+    !says.trim();
   const save = () => {
     const what = {
       params: { shop, day: plainDate(day) },
       body: {
         isClosed: how === "closed",
-        opens: how === "opens" ? opens : how === "note" ? null : (now?.opens ?? null),
-        closes: how === "closes" ? closes : how === "note" ? null : (now?.closes ?? null),
+        opens: asks.opens ? opens : how === "closes" ? (now?.opens ?? null) : null,
+        closes: asks.closes ? closes : how === "opens" ? (now?.closes ?? null) : null,
         note: says.trim() || null,
       },
     };
@@ -101,18 +127,23 @@ export function OtherHoursSheet() {
       await Promise.all([renewWork(), askPulse(shop)]);
       back();
     });
-  const step = (by: number) => {
-    if (how === "opens") setAt({ ...at, opens: Math.min(LAST - HALF_HOUR, Math.max(soonest, opens + by)) });
-    else setAt({ ...at, closes: Math.min(LAST, Math.max(HALF_HOUR, closes + by)) });
-  };
+  /** In the last half hour of a day nobody opens later anymore. */
+  const isTooLate = asks.opens && opens >= closes;
+  /** It closes after it has opened, and nothing of this day is over yet. */
+  const within = {
+    opens: [soonest, closes - HALF_HOUR],
+    closes: [Math.max(soonest, opens + HALF_HOUR), LAST],
+  } as const;
   const button =
     how === "closed"
       ? `Closed ${word}`
       : how === "note"
         ? "Show it to them"
-        : how === "opens"
-          ? `Open at ${w.clock(opens)} ${word}`
-          : `Close at ${w.clock(closes % LAST)} ${word}`;
+        : isExtra
+          ? `Open ${word} until ${w.clock(closes % LAST)}`
+          : how === "opens"
+            ? `Open at ${w.clock(opens)} ${word}`
+            : `Close at ${w.clock(closes % LAST)} ${word}`;
   return (
     <Sheet
       title="Other hours"
@@ -122,7 +153,7 @@ export function OtherHoursSheet() {
           <Wrong>{wrong ?? leaves.wrong}</Wrong>
           <Button
             large
-            off={!look.data || isAsAlways || (how === "note" && !says.trim())}
+            off={!look.data || isAsAlways || isTooLate || (how === "note" && !says.trim())}
             busy={busy}
             onPress={save}
           >
@@ -142,7 +173,9 @@ export function OtherHoursSheet() {
           sub={
             usual
               ? `Usually open from ${w.clock(usual.opens)} to ${w.clock(usual.closes % LAST)}`
-              : "Usually closed"
+              : isExtra
+                ? "Usually closed"
+                : undefined
           }
           {...(leads ? { onPress: () => setPicks(!picks), end: picks ? "" : "Another day" } : {})}
         />
@@ -175,18 +208,34 @@ export function OtherHoursSheet() {
       />
       {how === "closes" || how === "opens" ? (
         <Card>
-          <ClockStep
-            at={hour}
-            says={`${w.sentence(word)} you ${how === "opens" ? "open" : "close"} at`}
-            under={
-              usually == null
-                ? undefined
-                : hour === usually
-                  ? "As always"
-                  : `Instead of ${w.clock(usually % LAST)}`
-            }
-            onStep={(way) => step(way * HALF_HOUR)}
-          />
+          <Box gap={18}>
+            {(["opens", "closes"] as const).map((which) => {
+              if (!asks[which]) return null;
+              const hour = which === "opens" ? opens : closes;
+              const usually = usual?.[which];
+              const [first, last] = within[which];
+              return (
+                <ClockStep
+                  key={which}
+                  at={hour}
+                  first={first}
+                  last={last}
+                  step={HALF_HOUR}
+                  says={`${w.sentence(word)} you ${which === "opens" ? "open" : "close"} at`}
+                  under={
+                    usually === undefined
+                      ? undefined
+                      : which === "opens" && isTooLate
+                        ? `You close at ${w.clock(closes % LAST)}`
+                        : hour === usually
+                          ? "As always"
+                          : `Instead of ${w.clock(usually % LAST)}`
+                  }
+                  onChange={(to) => setAt({ ...at, [which]: to })}
+                />
+              );
+            })}
+          </Box>
         </Card>
       ) : null}
       {how === "closed" && roast ? (

@@ -20,31 +20,43 @@ import { Hint, Keys, Num, Tile } from "../kit/parts";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
 import { useWork } from "../today/work";
+import { withTheirOthers } from "./people";
 
 const LENGTH = 4;
 
-/** Whose bag a code is about. Without a signal nobody can say it, except for the picture: that one names the order. */
-export function useCode() {
+/**
+ * Whose bag a code is about. Without a signal nobody can say it, except for the picture: that one names the order. `asked`: these orders wait for
+ * their code, so they come first.
+ */
+export function useCode(asked: readonly string[] = []) {
   const { shop } = useShop();
   const { pickups, toSetAside } = useWork();
   const instead = useGoInstead();
   const press = usePress();
-  const look = (code: string, number: string | null) =>
+  const here = [...pickups, ...toSetAside];
+  /** Whoever has two bags on this shelf takes both, and nobody has to think of the other one. */
+  const show = (number: string, code: string, proof: "code" | "qr") => {
+    const all = withTheirOthers(here, number);
+    instead(all.length > 1 ? paths.bothShown(all, code, proof) : paths.orderShown(number, code, proof));
+  };
+  const look = (code: string, number: string | null, proof: "code" | "qr") =>
     press.run(async () => {
       let found: readonly CodeFound[];
       try {
         found = (await ask(lookAtCode, { params: { shop }, body: { code, ...(number ? { number } : {}) } }))
           .found;
       } catch (error) {
-        const isHere = number && [...pickups, ...toSetAside].some((l) => l.number === number);
-        if (isHere && error instanceof ApiError && error.status === 0)
-          return instead(paths.orderShown(number, code, "qr"));
-        throw error;
+        const only = number ?? (asked.length === 1 ? asked[0] : undefined);
+        if (!only || !here.some((l) => l.number === only)) throw error;
+        if (!(error instanceof ApiError) || error.status !== 0) throw error;
+        return show(only, code, proof);
       }
-      const [first] = found.filter((f) => f.state === "here");
-      if (first?.number) {
+      const theirs = found.flatMap((f) => (f.state === "here" && f.number ? [f.number] : []));
+      const first = theirs.find((n) => asked.includes(n)) ?? theirs[0];
+      // Two people may have the same four numbers. Then somebody has to ask for the name.
+      if (first && (asked.includes(first) || theirs.every((n) => withTheirOthers(here, first).includes(n)))) {
         feel.done();
-        return instead(paths.orderShown(first.number, code, number ? "qr" : "code"));
+        return show(first, code, proof);
       }
       feel.no();
       instead(paths.notHere(code, number ?? undefined));
@@ -52,11 +64,17 @@ export function useCode() {
   return { ...press, look };
 }
 
-/** The four boxes, and the keys below them. */
-export function CodeKeys({ number, h = 70 }: { readonly number?: string | undefined; readonly h?: number }) {
+/** The four boxes, and the keys below them. `asked`: the orders that wait for their code. */
+export function CodeKeys({
+  asked = [],
+  h = 70,
+}: {
+  readonly asked?: readonly string[];
+  readonly h?: number;
+}) {
   const { c } = useLook();
   const [typed, setTyped] = useState("");
-  const { busy, wrong, look, clear } = useCode();
+  const { busy, wrong, look, clear } = useCode(asked);
   const onKey = (key: string) => {
     if (busy) return;
     clear();
@@ -64,7 +82,7 @@ export function CodeKeys({ number, h = 70 }: { readonly number?: string | undefi
     feel.tick();
     setTyped(next);
     if (next.length < LENGTH || key === "back") return;
-    void look(next, number ?? null).then(() => setTyped(""));
+    void look(next, null, "code").then(() => setTyped(""));
   };
   return (
     <Box gap={18}>
@@ -97,9 +115,10 @@ export function CodeKeys({ number, h = 70 }: { readonly number?: string | undefi
   );
 }
 
-/** The four numbers from their phone, email or message (3.7). `number`: this shop asks for the code each time. */
+/** The four numbers from their phone, email or message (3.7). `number`: this shop asks for the code each time, and it is about these orders. */
 export function CodePage() {
-  const { number, why } = useLocalSearchParams<{ number?: string; why?: "off" | "beside" }>();
+  const { number = "", why } = useLocalSearchParams<{ number?: string; why?: "off" | "beside" }>();
+  const numbers = number.split(",").filter(Boolean);
   return (
     <Page
       title="Pickup code"
@@ -110,7 +129,7 @@ export function CodePage() {
       tall
     >
       <View style={{ width: "100%", maxWidth: 440, alignSelf: "center" }}>
-        <CodeKeys number={number} />
+        <CodeKeys asked={numbers} />
       </View>
       {why ? (
         <Hint
@@ -128,14 +147,14 @@ export function CodePage() {
             : "Beside another app the iPad keeps its camera for itself. As large as the screen, this app can scan."}
         </Hint>
       ) : null}
-      <NoCode number={number} />
+      <NoCode numbers={numbers} />
     </Page>
   );
 }
-export function NoCode({ number }: { readonly number?: string | undefined }) {
+export function NoCode({ numbers = [] }: { readonly numbers?: readonly string[] }) {
   return (
-    <Button kind="soft" to={number ? paths.photoId(number) : paths.find}>
-      {number ? "No code? Check a photo ID" : "No code? Find the name"}
+    <Button kind="soft" to={numbers.length > 0 ? paths.photoId(...numbers) : paths.find}>
+      {numbers.length > 0 ? "No code? Check a photo ID" : "No code? Find the name"}
     </Button>
   );
 }
@@ -184,8 +203,14 @@ export function NotHerePage({ code = "", number }: { readonly code?: string; rea
     });
   }
   const [first] = found ?? [];
+  const several = (found ?? []).filter((f) => f.state === "here");
   const [title, sub] = first
-    ? SAYS[first.state](first, { zone: work.timeZone, today: work.today })
+    ? several.length > 1
+      ? [
+          "Whose bag is it?",
+          `${w.sentence(w.numberWord(several.length))} people have this code. Ask for the name.`,
+        ]
+      : SAYS[first.state](first, { zone: work.timeZone, today: work.today })
     : found
       ? ["Nobody has this code.", "It was typed wrong. Try it once more, or ask for the name."]
       : ["One moment.", ""];
@@ -202,7 +227,17 @@ export function NotHerePage({ code = "", number }: { readonly code?: string; rea
     >
       <Wrong>{wrong}</Wrong>
       <Rows inset={62}>
-        {first?.number && first.state !== "elsewhere" ? (
+        {several.length > 1 ? (
+          several.map((f) => (
+            <Row
+              key={f.number}
+              title={f.name}
+              sub={f.coffees}
+              picture={<Tile icon="orders" />}
+              to={paths.orderShown(f.number ?? "", code, "code")}
+            />
+          ))
+        ) : first?.number && first.state !== "elsewhere" ? (
           <Row
             title={`Open ${first.name}’s order`}
             sub={first.number}

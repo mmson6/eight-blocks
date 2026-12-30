@@ -267,6 +267,41 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
       expect((await dana.browser.call(getOrder, { params: { number } })).status).toBe("fulfilled");
   });
 
+  it("wants the code each time: the one of one bag is enough for all bags of this person, and for nobody else's", async () => {
+    const dana = await ready();
+    await twoOnTheShelf();
+    const [second, sam] = [
+      await stage.given.order({
+        email: dana.email,
+        name: "Dana Kim",
+        lines: [{ coffee: ESPRESSO, from: "shelf" }],
+      }),
+      await stage.given.order({
+        email: "sam@example.com",
+        name: "Sam Ortiz",
+        lines: [{ coffee: ESPRESSO, from: "shelf" }],
+      }),
+    ];
+    await stage.given.change({ table: "roastery", where: { slug: shop }, set: { pickup_proof: "code" } });
+    const jamie = await stage.team("jamie");
+    const both = [dana.number, second.number];
+    const give = (numbers: readonly string[], code?: string) =>
+      jamie.ask(handOverMany, {
+        params,
+        body: { numbers: [...numbers], proof: code ? "code" : "name", ...(code ? { code } : {}) },
+      });
+    const { pickup } = await dana.browser.call(getOrder, { params: { number: second.number } });
+    const code = pickup?.code ?? "";
+    expect((await give(both)).code).toBe("code_wrong");
+    expect((await give([...both, sam.number], code)).code).toBe("code_wrong");
+    expect((await give(both, code)).status).toBe(200);
+    for (const number of both) {
+      const order = await jamie.call(getShopOrder, { params: { shop, number } });
+      expect(order.history.at(-1)).toMatchObject({ what: "handed_over", proof: "code" });
+    }
+    expect((await jamie.call(getShopOrder, { params: { shop, number: sam.number } })).status).toBe("placed");
+  });
+
   it("'Not here yet' brings the button back, and 'I have my coffee' can be taken back", async () => {
     const dana = await ready();
     await dana.browser.call(keepPhone, {

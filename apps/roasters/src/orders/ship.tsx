@@ -108,6 +108,9 @@ export function PrintAll({ floats = false }: { readonly floats?: boolean }) {
 
 const TENTH = 45.359_237;
 const LEAST = 1;
+/** 66 lb. A box of coffee never is, and the mail takes little more. */
+const MOST = 660;
+const between = (tenths: number): number => Math.min(MOST, Math.max(LEAST, tenths));
 /** One box, before its label is bought: what is in it, what it weighs, and how large it is (3.11, 3.24). */
 export function BoxPage({ number = "" }: { readonly number?: string }) {
   const { shop, work } = useShop();
@@ -234,13 +237,23 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
                         value={(now / 10).toFixed(1)}
                         label="Weight of the box in pounds"
                         size={48}
-                        onChange={(pounds) => setTenths(Math.max(LEAST, Math.round(pounds * 10)))}
+                        onChange={(pounds) => setTenths(between(Math.round(pounds * 10)))}
                       />
                       <T w={500}>lb</T>
                     </Box>
                   </Box>
-                  <Step sign="minus" label="Less" onPress={() => setTenths(Math.max(LEAST, now - 1))} />
-                  <Step sign="plus" label="More" onPress={() => setTenths(now + 1)} />
+                  <Step
+                    sign="minus"
+                    label="Less"
+                    off={now <= LEAST}
+                    onPress={() => setTenths(between(now - 1))}
+                  />
+                  <Step
+                    sign="plus"
+                    label="More"
+                    off={now >= MOST}
+                    onPress={() => setTenths(between(now + 1))}
+                  />
                 </Box>
                 <T k="note" tone="soft">
                   {weighThem

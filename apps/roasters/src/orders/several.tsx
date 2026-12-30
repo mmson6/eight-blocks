@@ -7,6 +7,7 @@ import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { Pane } from "../kit/pane";
+import { Hint } from "../kit/parts";
 import { PersonCard } from "../kit/person-card";
 import { paths } from "../paths";
 import { serverNow } from "../shop/pulse";
@@ -17,7 +18,7 @@ import { UNDO_MS } from "../taps/undo-time";
 import { handOver, useTap } from "../taps/use-tap";
 import { useWork } from "../today/work";
 import { colorsIn } from "./cards";
-import { Handed, letterOf, Stopped, useHereOf, useSeen } from "./hand";
+import { Handed, letterOf, Stopped, useHereOf, useLoose, useSeen, WITH_THE_READY } from "./hand";
 import { theirsOf } from "./theirs";
 
 const bagsIn = (items: readonly LineItem[]) => items.reduce((n, i) => n + i.quantity, 0);
@@ -31,11 +32,31 @@ const whence = (l: LineHere, today: string): string =>
         ? `Roasts ${w.when(l.roastOn, today)}`
         : "";
 
-/** One person with two orders: all bags at once (3.18). */
-export function BothPage({ numbers = "" }: { readonly numbers?: string }) {
+/**
+ * One person with two orders: all bags at once (3.18). `code`: they have shown the one of the first bag. `id`: the shop wants a code each time, and
+ * somebody has seen a photo ID instead.
+ */
+export function BothPage({
+  numbers = "",
+  code,
+  proof,
+  id,
+}: {
+  readonly numbers?: string;
+  readonly code?: string;
+  readonly proof?: string;
+  readonly id?: string;
+}) {
   const { shop, work } = useShop();
   const all = numbers.split(/[+ ]/).filter(Boolean);
-  const { toSetAside, pickups } = useWork();
+  const { day, toSetAside, pickups } = useWork();
+  const isLoose = useLoose();
+  const known: Parameters<typeof handOver>[1] | null = code
+    ? { proof: proof === "qr" ? "qr" : "code", code }
+    : id
+      ? { proof: "name", idSeen: true }
+      : null;
+  const needsCode = (day.data?.needsCode ?? false) && !known;
   const [without, setWithout] = useState<readonly string[]>([]);
   const { busy, wrong, run } = useTap();
   const here = useHereOf(all);
@@ -76,25 +97,52 @@ export function BothPage({ numbers = "" }: { readonly numbers?: string }) {
     if (t) return <Stopped theirs={t} />;
   }
   const chosen = lines.filter((l) => !without.includes(l.number) && !l.stopped);
-  const bags = lines.reduce((n, l) => n + bagsIn(l.items), 0);
+  const bagsOf = (some: readonly LineHere[]) => some.reduce((n, l) => n + bagsIn(l.items), 0);
+  const [loose, named] = [lines.filter((l) => isLoose(l.number)), lines.filter((l) => !isLoose(l.number))];
+  const areThere = (n: number) => `${w.count(n, "bag")} ${n === 1 ? "is" : "are"}`;
+  const where = [
+    named.length > 0 ? `${areThere(bagsOf(named))} under ${letterOf(first.called)}` : "",
+    loose.length > 0 ? `${areThere(bagsOf(loose))} ${WITH_THE_READY}` : "",
+  ].filter(Boolean);
   const give = async () => {
-    if (await run(handOver(chosen.map((l) => l.number)))) setGiven({ at: Date.now(), lines: chosen });
+    if (
+      await run(
+        handOver(
+          chosen.map((l) => l.number),
+          known ?? undefined,
+        ),
+      )
+    )
+      setGiven({ at: Date.now(), lines: chosen });
   };
   return (
     <Pane
       title={`${name} has ${w.numberWord(lines.length)} orders.`}
-      sub={`${w.count(bags, "bag")} ${bags === 1 ? "is" : "are"} under ${letterOf(first.called)}.`}
+      sub={`${w.sentence(where.join(", and "))}.`}
       home={paths.orders}
       footer={
-        <Button large busy={busy} off={chosen.length === 0} onPress={() => void give()}>
-          {chosen.length === lines.length
-            ? `Hand over ${lines.length === 2 ? "both" : `all ${lines.length}`}`
-            : chosen.length === 0
-              ? "Hand over"
-              : `Hand over ${w.numberWord(chosen.length)} of ${w.numberWord(lines.length)}`}
-        </Button>
+        needsCode ? (
+          <Button large to={paths.codeFor(...lines.map((l) => l.number))}>
+            Ask for the code
+          </Button>
+        ) : (
+          <Button large busy={busy} off={chosen.length === 0} onPress={() => void give()}>
+            {chosen.length === lines.length
+              ? `Hand over ${lines.length === 2 ? "both" : `all ${lines.length}`}`
+              : chosen.length === 0
+                ? "Hand over"
+                : `Hand over ${w.numberWord(chosen.length)} of ${w.numberWord(lines.length)}`}
+          </Button>
+        )
       }
     >
+      {needsCode ? (
+        <Hint icon="qr">You want a code each time. The code of one order is enough.</Hint>
+      ) : known ? (
+        <Hint icon="check">
+          {known.code ? "Their code is right." : `Does the photo ID say “${first.called}”?`}
+        </Hint>
+      ) : null}
       <Box gap={10}>
         {lines.map((l) => {
           const on = chosen.includes(l);

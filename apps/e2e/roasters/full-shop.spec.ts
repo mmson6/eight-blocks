@@ -122,6 +122,7 @@ test("a Saturday before Christmas", { tag: ["@s65", "@s113"] }, async ({ phone, 
   await expect(
     phone.text(/^Seven people named Ana have a bag here\. Two of them have the same name/),
   ).toBeVisible();
+  await expect(phone.button("Type the four numbers")).toBeVisible();
   await phone.isSound();
 
   // Before closing: all bags that should still be there.

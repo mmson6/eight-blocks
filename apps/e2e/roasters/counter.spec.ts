@@ -205,6 +205,49 @@ test("a code from their phone, one that is typed, and one for another shelf", {
   await expect(phone.title("Nobody has this code.")).toBeVisible();
 });
 
+test("a shop wants the code each time: one is enough for two bags, and two people may have the same one", {
+  tag: ["@s113", "@s115"],
+}, async ({ phone, given, browser }) => {
+  const n = await sixOrders(given);
+  const two = await given.order({
+    email: "owen@example.com",
+    name: "Owen Lund",
+    lines: [{ coffee: COFFEE.brazil }],
+  });
+  for (const number of [n.Owen, two.number, n.Priya, n.Sam]) await given.until(number ?? "", "ready");
+  await given.ask("change", {
+    table: "roastery",
+    where: { slug: "blue-door" },
+    set: { pickup_proof: "code" },
+  });
+  const has = (number = "", code = "") =>
+    given.ask("change", { table: "orders", where: { number }, set: { pickup_code: code } });
+  await has(two.number, "4071");
+  await has(n.Priya, "5520");
+  await has(n.Sam, "5520");
+  await phone.clock({ to: AT.counter });
+  await shopTablet(phone, browser, given, { place: "counter", path: "/find" });
+  await phone.type(phone.isTablet ? "Find a name" : "A name, or a number", "owe");
+  await phone.press(/^Owen L/);
+  await expect(phone.title("Owen has two orders.")).toBeVisible();
+  await expect(phone.text("You want a code each time. The code of one order is enough.")).toBeVisible();
+  await phone.isSound();
+  await phone.press("Ask for the code");
+  for (const digit of "4071") await phone.press(digit);
+  await expect(phone.text("Their code is right.")).toBeVisible();
+  await phone.press("Hand over both");
+  await expect(phone.text("Owen has the coffee.")).toBeVisible();
+
+  await phone.open("/code");
+  for (const digit of "5520") await phone.press(digit);
+  await expect(phone.title("Whose bag is it?")).toBeVisible();
+  await phone.isSound();
+  await phone.press(/^Sam O/);
+  await expect(phone.text("Their code is right for")).toBeVisible();
+  await phone.press("Hand over");
+  await expect(phone.text("Sam has the coffee.")).toBeVisible();
+});
+
 test("the camera is off for this app, so the numbers come at once", { tag: ["@s115"] }, async ({
   phone,
   given,

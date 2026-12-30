@@ -11,6 +11,7 @@ import {
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
+import { freeCode } from "./pickup-code";
 
 const UNIQUE_VIOLATION = "23505";
 
@@ -102,7 +103,7 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
             roast_id: o.trip.roast?.id ?? null,
             roast_date: o.roastOn,
             change_until: o.trip.changeUntil,
-            pickup_code: secrets.code(4),
+            pickup_code: await freeCode(trx, secrets, o.shop.id),
             pickup_name: wish.name,
             // They have told us once how the counter reads their name.
             name_for_counter: canReadAtCounter(wish.name) ? null : known,

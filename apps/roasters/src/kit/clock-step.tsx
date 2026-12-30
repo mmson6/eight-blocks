@@ -14,16 +14,24 @@ const partsOf = (minutes: number): readonly [string, string] => {
 /** An hour as large as it matters, and a step earlier or later. */
 export function ClockStep({
   at,
+  first,
+  last,
+  step,
   says,
   under,
-  onStep,
+  onChange,
 }: {
-  /** Minutes after midnight. */
+  /** Minutes after midnight. So are the first and the last hour that make sense. */
   readonly at: number;
+  readonly first: number;
+  readonly last: number;
+  /** Minutes. */
+  readonly step: number;
   readonly says: string;
   readonly under?: string | undefined;
-  readonly onStep: (way: -1 | 1) => void;
+  readonly onChange: (at: number) => void;
 }) {
+  const go = (way: -1 | 1) => onChange(Math.min(last, Math.max(first, at + way * step)));
   const { large } = useLook();
   const [n, half] = partsOf(at);
   return (
@@ -41,8 +49,8 @@ export function ClockStep({
         >
           {half}
         </T>
-        <Step sign="minus" label="Earlier" onPress={() => onStep(-1)} />
-        <Step sign="plus" label="Later" onPress={() => onStep(1)} />
+        <Step sign="minus" label="Earlier" off={at <= first} onPress={() => go(-1)} />
+        <Step sign="plus" label="Later" off={at >= last} onPress={() => go(1)} />
       </Box>
       {under ? (
         <T k="note" tone="soft">
