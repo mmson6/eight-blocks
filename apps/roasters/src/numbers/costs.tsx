@@ -197,7 +197,7 @@ function Lists({ page: p }: { readonly page: Costs }) {
           {p.payments.slice(0, MOST_PAYMENTS).map((x) => (
             <Row
               key={x.id}
-              title={x.note ? `${x.paidTo}, ${x.note.charAt(0).toLowerCase()}${x.note.slice(1)}` : x.paidTo}
+              title={x.note ? `${x.paidTo}, ${w.goesOn(x.note)}` : x.paidTo}
               sub={`${w.day(x.on, work.today)}${x.receiptId ? ", with a photo" : ""}`}
               end={w.usd(x.cents)}
               picture={<Tile icon="receipt" />}

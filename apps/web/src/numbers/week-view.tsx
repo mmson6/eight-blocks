@@ -93,7 +93,7 @@ export function wentRows(p: WeekPage): FallRow[] {
       isRepair ? "Repairs" : "Paid once",
       "one_offs",
       p.oneOffs.length === 1 && once
-        ? `${once.paidTo}${once.note ? `, ${once.note.charAt(0).toLowerCase()}${once.note.slice(1)}` : ""}, paid once`
+        ? `${once.paidTo}${once.note ? `, ${w.goesOn(once.note)}` : ""}, paid once`
         : p.oneOffs.map((o) => o.paidTo).join(", "),
       OUT[2],
     ),

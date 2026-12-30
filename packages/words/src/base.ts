@@ -364,7 +364,8 @@ export function list(words: readonly string[], and = "and"): string {
 /** "Jasmine, peach, black tea": the first letter large, the rest as it is. */
 export const sentence = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 /** The same words in the middle of a line. A name in them keeps its large letter. */
-export const goesOn = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
+export const goesOn = (text: string): string =>
+  /^\p{Lu}\p{Lu}/u.test(text) ? text : text.charAt(0).toLowerCase() + text.slice(1);
 
 /** "0.8 mi", "12 mi" */
 export const miles = (m: number): string =>

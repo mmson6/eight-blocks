@@ -141,6 +141,11 @@ describe("amounts and lists", () => {
     expect(w.inFours("9400")).toBe("9400");
   });
 
+  it("words of a shop in the middle of a line, and initials stay as they are", () => {
+    expect(w.goesOn("Bags for March")).toBe("bags for March");
+    expect(w.goesOn("DHL to Milwaukee")).toBe("DHL to Milwaukee");
+  });
+
   it("words from a list, and a key we do not know stays readable", () => {
     expect(w.grind("french_press")).toBe("French press");
     expect(w.grind("turkish")).toBe("turkish");
