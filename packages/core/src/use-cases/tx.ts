@@ -546,12 +546,12 @@ export interface Orders {
   >;
   /** Something happened that is no step, for example an email that came back. */
   note(orderId: string, event: OrderEventKind, at: Date, by: By, note?: string): Promise<void>;
-  /** Takes bags off the shelf. False: somebody else was faster, and the bags are gone. */
-  takeFromShelf(order: OrderRecord): Promise<boolean>;
+  /** Takes bags off the shelf. Returns the lines for which somebody else was faster: their bags are gone. */
+  takeFromShelf(order: OrderRecord): Promise<readonly string[]>;
   /** Puts the bags of a cancelled order back, if they are still fresh enough to sell. */
   putBackOnShelf(order: OrderRecord): Promise<void>;
-  /** Too many bags in its roast after all, because two people paid in the same moment. */
-  hasNoRoom(order: OrderRecord): Promise<boolean>;
+  /** Too many bags in its roast after all, because two people paid in the same moment. Returns the lines without a place in it. */
+  withoutRoom(order: OrderRecord): Promise<readonly string[]>;
   /** What the shop will get, waiting until the coffee is with the customer. */
   owe(order: OrderRecord, amount: Cents): Promise<void>;
   /** The money of an order is released once. */

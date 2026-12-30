@@ -83,6 +83,7 @@ export function RoastPlanPage({
   const mayRoast = !done && (plan.on <= work.today || plan.status === "closed");
   const bags = plan.pack.reduce((n, p) => n + p.quantity, 0);
   const later = waitForAnother(plan);
+  const some = plan.coffees.filter((c) => c.roasted).map((c) => w.shortCoffee(c.name));
   const hear = plan.orders - later.size;
   const somethingRoasted =
     plan.toSetAside.length + plan.toShip.length > 0 ||
@@ -118,6 +119,17 @@ export function RoastPlanPage({
           ) : (
             <span>{hear === 1 ? "Your customer has" : `${w.count(hear, "customer")} have`} been told.</span>
           )}
+        </Note>
+      ) : null}
+      {!done && plan.undoUntil ? (
+        <Note title={`${w.list(some)} ${some.length === 1 ? "is" : "are"} roasted`}>
+          <span>
+            Whoever has all of their coffee hears it at {w.time(plan.undoUntil, work.timeZone)}. Until then
+            you can undo it.
+          </span>
+          <div className="note__act">
+            <UndoRoasted shop={work.slug} id={plan.id} />
+          </div>
         </Note>
       ) : null}
       {somethingRoasted ? <PackList shop={work.slug} plan={plan} /> : null}

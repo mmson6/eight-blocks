@@ -2,6 +2,7 @@ import {
   type Clock,
   deviceName,
   hearsOnPhoneAtFirst,
+  isAsked,
   localTime,
   type MenuCoffee,
   mayHearOnPhone,
@@ -207,10 +208,13 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
             today,
             isOpen,
             here: await waiting(trx, now, at.shopId),
-            aside: aside.map((order) => ({
-              order,
-              by: order.placedAt ? shelfPromise(order.shop, order.placedAt) : now,
-            })),
+            // One of its bags is not there, and the customer is choosing what they want instead.
+            aside: aside
+              .filter((order) => !order.items.some(isAsked))
+              .map((order) => ({
+                order,
+                by: order.placedAt ? shelfPromise(order.shop, order.placedAt) : now,
+              })),
             itsMe: ask ? { id: ask.id, device: deviceName(ask), until: ask.until } : null,
             device: device ? await withName(trx, device, now) : null,
             isOffToday: off?.is_off ?? false,

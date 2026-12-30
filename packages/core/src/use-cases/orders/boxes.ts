@@ -14,6 +14,7 @@ import { SYSTEM } from "../../shared/who";
 import { addressOf } from "../menu";
 import { oneByOne } from "../one-by-one";
 import type { OrderRecord, Tx } from "../tx";
+import { withoutTheMissing } from "./choose";
 import { askCustomer } from "./clock";
 import { aboutLabel, giveLabelBack } from "./label-back";
 import { may } from "./may";
@@ -254,8 +255,9 @@ export const makeBoxNews =
 
       const scanned = async () => {
         if (order.status === "shipped" || order.status === "fulfilled") return;
-        const to = may(order, "scan", "clock", now);
-        await tx.orders.step(order, { to, event: "shipped", at: news.at, by: system });
+        const sent = await withoutTheMissing(tx, order, now);
+        const to = may(sent, "scan", "clock", now);
+        await tx.orders.step(sent, { to, event: "shipped", at: news.at, by: system });
         if (!order.isTest) await tx.orders.release(order.id, news.at);
         await tx.choices.close(order.id, "outdated", now);
         await mail("shipped");

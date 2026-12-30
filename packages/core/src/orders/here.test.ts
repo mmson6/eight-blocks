@@ -54,6 +54,9 @@ describe("I am here", () => {
     });
     expect(isAtTheCounter(order({}), at(0))).toBe(true);
     expect(isAtTheCounter(order({ status: "placed", changeUntil: null }), at(0))).toBe(true);
+    // Nobody can find it, and she is choosing what she wants instead.
+    const missing = order({ status: "placed", changeUntil: null, isMissing: true });
+    expect(isAtTheCounter(missing, at(0))).toBe(false);
     expect(isAtTheCounter(order({ status: "placed" }), at(0))).toBe(false);
     expect(isAtTheCounter(order({ status: "roasted" }), at(0))).toBe(false);
     expect(isAtTheCounter(order({ status: "expired" }), at(6 * 1440))).toBe(true);

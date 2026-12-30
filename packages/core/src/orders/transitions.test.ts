@@ -108,7 +108,14 @@ describe("order transitions", () => {
     const now = at("2027-04-15T12:00:00-05:00");
     const bag = order({ changeUntil: null });
     expect(allowedActions(bag, "customer", now)).toEqual(["change", "cancel", "say_got_it", "ship_instead"]);
-    expect(allowedActions(bag, "roastery", now)).toEqual(["cannot_make", "mark_ready", "hand_over"]);
+    // Or there is none, although the page has sold one.
+    expect(allowedActions(bag, "roastery", now)).toEqual([
+      "cannot_make",
+      "none_left",
+      "mark_ready",
+      "hand_over",
+    ]);
+    expect(applyAction(bag, "move_roast", "us", now)).toBe("placed");
     expect(allowedActions({ ...bag, status: "ready" }, "customer", now)).toEqual([
       "extend_hold",
       "say_got_it",

@@ -11,6 +11,10 @@ export interface PackCard {
   readonly line: string;
   /** Something else belongs to this order that is roasted only on that day. */
   readonly restOn: string | null;
+  /** Or it is here already, with this day on it. Both bags go to the same person. */
+  readonly alsoFrom: string | null;
+  /** Nobody can make the rest, and they have not said yet what they want instead. */
+  readonly asked: boolean;
   readonly bags: readonly { readonly item: string; readonly bag: number }[];
   readonly isPacked: boolean;
   readonly get: PackBag["get"];
@@ -51,6 +55,8 @@ export function groupsOf(plan: RoastPlan): readonly PackGroup[] {
               name: one.name,
               line: `${mine.length > 1 ? `${mine.length} × ` : ""}${w.bothWeights(one.size)}`,
               restOn: one.waitsFor,
+              alsoFrom: one.alsoFrom,
+              asked: one.asked,
               bags: mine.map((b) => ({ item: b.item, bag: b.bag })),
               isPacked: mine.every((b) => b.packed !== null),
               get: one.get,
@@ -71,6 +77,13 @@ export function groupsOf(plan: RoastPlan): readonly PackGroup[] {
       },
     ];
   });
+}
+
+/** What somebody has to know who puts the bag away: the rest of the order comes later, or it is here already. */
+export function restOf(card: Pick<PackCard, "restOn" | "alsoFrom" | "asked">, today: string): string | null {
+  if (card.asked) return "We have asked them about the rest";
+  if (card.restOn) return `The rest is roasted ${w.onWhen(card.restOn, today)}`;
+  return card.alsoFrom ? `Goes with the bag from ${w.day(card.alsoFrom, today)}` : null;
 }
 
 /** Bags that nobody ordered here: for their own website, for cafés, for the shelf. Only this device knows their ticks. */

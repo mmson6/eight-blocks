@@ -383,14 +383,19 @@ const cannotMake = toCustomer(
     if (!c) return null;
     const { options } = c.options as { options?: string[] };
     const offers = offersOf(c.options);
+    const ids = offers.items?.split(",") ?? [];
+    const some = o.bags.filter((_, i) => ids.includes(raw.bags[i]?.id ?? ""));
+    const isPart = some.length > 0 && some.length < o.bags.length;
+    const missing = isPart ? { ...o, bags: some } : o;
     return {
-      mail: mails.cannotMake(o, {
-        shopSays: c.shop_says ?? "The last places in this roast were taken in the same minute.",
+      mail: mails.cannotMake(missing, {
+        shopSays: c.shop_says ?? "",
+        isPart,
         nextRoast: options?.includes("next_roast") ? (offers.roastOn ?? null) : null,
         swap: options?.includes("swap") ? (offers.swapName ?? null) : null,
         answerBy: c.answer_by.toISOString(),
       }),
-      app: { words: w.notices.cannot_make(o) },
+      app: { words: w.notices.cannot_make(missing) },
     };
   },
   { atOnce: true },

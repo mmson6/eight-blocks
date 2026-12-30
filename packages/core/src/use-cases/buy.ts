@@ -1,5 +1,4 @@
 import { orderPaid, shopGets } from "../books/entries";
-import { CHOICES, whenSilent } from "../orders/choices";
 import { applyAction } from "../orders/transitions";
 import { HelperSilent, orWithout } from "../ports/helper-silent";
 import { AT_THE_BANK_MS, type PaymentGateway, type PaymentState } from "../ports/payment-gateway";
@@ -17,6 +16,7 @@ import { closeOne } from "./close-checkout";
 import { addressOf, type MenuCoffee, parcelOf } from "./menu";
 import { oneByOne } from "./one-by-one";
 import { lookLater } from "./orders/address-later";
+import { askWhatInstead } from "./orders/asking";
 import { refuseUnclear } from "./orders/customer";
 import { beginGift, type GiftWish, readGift } from "./orders/gifts";
 import { keepInvite } from "./points/invites";
@@ -639,18 +639,13 @@ async function place(tx: Tx, draft: OrderRecord, paymentId: string, now: Date): 
     await tx.outbox.add({ kind: "email", email: "set_aside", about: { orderId: order.id } });
 
   // Two people paid in the same moment for the last bag. The money is in, so the customer decides.
-  const bagsAreThere = await tx.orders.takeFromShelf(order);
-  if (!bagsAreThere || (await tx.orders.hasNoRoom(order))) {
-    await tx.choices.open(order, {
-      kind: "cannot_make",
-      options: CHOICES.cannot_make.options,
-      withoutAnswer: whenSilent("cannot_make"),
-      answerBy: new Date(now.getTime() + 24 * 3_600_000),
-      at: now,
-    });
-    await tx.outbox.add({ kind: "email", email: "cannot_make", about: { orderId: order.id } });
-  }
+  const gone = await tx.orders.takeFromShelf(order);
+  const full = await tx.orders.withoutRoom(order);
+  if (gone.length + full.length > 0)
+    await askWhatInstead(tx, order, [...gone, ...full], gone.length > 0 ? LAST_BAG : LAST_PLACES, now);
 }
+const LAST_BAG = "The last bag was sold in the same minute.";
+const LAST_PLACES = "The last places in this roast were taken in the same minute.";
 
 /**
  * Every minute: somebody pressed "Pay", and we never heard how it ended, because a line broke or a server stopped. Their page says that we

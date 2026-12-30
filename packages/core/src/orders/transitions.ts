@@ -139,9 +139,13 @@ export const RULES: readonly Rule[] = [
     by: ["roastery", "us"],
     needsRoast: true,
   },
+  // Somebody has bought a ready bag that is not there, and wants one from the next roast instead.
+  { action: "move_roast", from: ["placed"], to: "placed", by: ["us"], needsRoast: false },
   { action: "cannot_make", from: ["placed", "scheduled"], to: "same", by: ["roastery", "us"] },
   // The bag is torn, or nobody can find it, and there is no other one. Then the order waits for its coffee again, and the customer chooses.
   { action: "none_left", from: ["roasted", "ready"], to: "placed", by: ["roastery"] },
+  // The same with a ready bag that was sold a moment ago, before anybody has set it aside.
+  { action: "none_left", from: ["placed"], to: "placed", by: ["roastery"], needsRoast: false },
   {
     action: "none_left",
     from: ["expired"],
@@ -312,6 +316,8 @@ export interface OrderNow {
   readonly isNewBag?: boolean;
   /** A gift, and nobody has said where it goes. Nothing is roasted and nothing leaves before that (Web 12.12). */
   readonly waitsForAddress?: boolean;
+  /** Nobody can find any bag of it, or make one, and the customer has not said yet what they want instead. */
+  readonly isMissing?: boolean;
   /** The customer said it, and not the shop. */
   readonly saidSo?: boolean;
   /** When the current status began. Undo is measured from here. */

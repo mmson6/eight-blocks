@@ -10,6 +10,15 @@ type Bag = Pick<OrderItem, "roastedOn" | "quantity" | "replaced" | "moneyBack">;
 /** No roast has made it yet, and its customer has neither the money back nor another bag for it. */
 export const isAwaited = (i: Bag): boolean => i.roastedOn === null && openBags(i) > 0;
 
+/** Nobody can make this bag, or find it. The customer has not said yet what they want instead (`askWhatInstead`). */
+export const isAsked = (i: Bag & Pick<OrderItem, "roastId">): boolean => i.roastId === null && isAwaited(i);
+
+/** All that is left of an order. */
+export function isMissing(items: readonly (Bag & Pick<OrderItem, "roastId">)[]): boolean {
+  const open = items.filter((i) => openBags(i) > 0);
+  return open.length > 0 && open.every(isAsked);
+}
+
 /** The bags of an order that this roast still has to make. */
 export const madeIn = (order: Pick<OrderRecord, "items">, roastId: string): readonly OrderItem[] =>
   order.items.filter((i) => i.roastId === roastId && isAwaited(i));

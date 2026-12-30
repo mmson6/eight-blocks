@@ -498,20 +498,23 @@ export function cannotMake(
     readonly nextRoast: string | null;
     readonly swap: string | null;
     readonly answerBy: string;
+    /** The rest of the order comes as planned. Then `o` holds only the bags that do not. */
+    readonly isPart: boolean;
   },
 ): Mail {
   const ways = [
     ...(d.nextRoast ? [`wait for ${w.day(d.nextRoast, o.today)}`] : []),
     ...(d.swap ? [`swap it for ${d.swap}`] : []),
-    "take a full refund",
+    d.isPart ? "take the money for it" : "take a full refund",
   ];
+  const by = w.deadline(d.answerBy, o.timeZone, o.today).replace(/, (?=\d)/, " at ");
   return {
     subject: `Your ${names(o)} missed the roast`,
     blocks: [
       ...picture(o),
       { title: ways.length > 1 ? "It missed the roast. Pick what works." : "It missed the roast." },
       {
-        text: `${d.shopSays} ${w.sentence(w.list(ways, "or"))}. If you do nothing, we refund you on ${w.deadline(d.answerBy, o.timeZone, o.today).replace(/, (?=\d)/, " at ")}.`,
+        text: `${d.shopSays ? `${d.shopSays} ` : ""}${w.sentence(w.list(ways, "or"))}. If you do nothing, we ${d.isPart ? "give you the money for it back" : "refund you"} on ${by}.${d.isPart ? " The rest of your order comes as planned." : ""}`,
       },
       { button: "Choose", to: o.url },
     ],

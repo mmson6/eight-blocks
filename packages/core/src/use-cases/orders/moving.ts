@@ -14,6 +14,7 @@ import type { OpenChoice } from "./choose";
 import { may } from "./may";
 import { giveMoneyBack, openBags } from "./money-back";
 import { dayOfTrip, isAwaited } from "./one-trip";
+import { closeOther } from "./questions";
 
 // How an order takes another way: another roast, a box instead of the counter, a longer wait on the shelf. Used by the
 // customer, the shop, the clock and by us alike.
@@ -49,7 +50,7 @@ export async function becomeParcel(
     },
   });
   if (because === "send_again") await tx.boxes.close(order.id);
-  await tx.choices.close(order.id, "ship", now);
+  await closeOther(tx, order.id, "ship", now);
   await tx.outbox.add({
     kind: "email",
     email: "order_changed",

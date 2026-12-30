@@ -18,6 +18,7 @@ import { type MenuShop, openDaysOf } from "../menu";
 import { oneByOne } from "../one-by-one";
 import { opensNext } from "../price-bag";
 import type { OrderRecord, Tx } from "../tx";
+import { withoutTheMissing } from "./choose";
 import { byCustomer } from "./customer";
 import { may } from "./may";
 import type { Member } from "./shop";
@@ -301,8 +302,9 @@ export const makeSayGotIt =
       const ids = a?.orderIds.includes(order.id) ? a.orderIds : [order.id];
       const numbers: string[] = [];
       for (const id of ids) {
-        const one = id === order.id ? order : await tx.orders.get({ id });
-        if (one.id !== order.id && !isAtTheCounter(one, now)) continue;
+        const whole = id === order.id ? order : await tx.orders.get({ id });
+        if (whole.id !== order.id && !isAtTheCounter(whole, now)) continue;
+        const one = await withoutTheMissing(tx, whole, now);
         await tx.orders.step(one, {
           to: may(one, "say_got_it", "customer", now),
           event: "got_it",

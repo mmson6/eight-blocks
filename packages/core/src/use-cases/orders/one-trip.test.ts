@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { plainDate } from "../../shared/plain-date";
-import { awaitedOn, dayOfTrip, isAwaited, roastedOnOf } from "./one-trip";
+import { awaitedOn, dayOfTrip, isAsked, isAwaited, isMissing, roastedOnOf } from "./one-trip";
 
 const [TUE, THU] = [plainDate("2027-04-20"), plainDate("2027-04-22")];
 const bag = (
@@ -34,6 +34,17 @@ describe("one trip for bags from two roasts", () => {
     expect(roastedOnOf([bag(THU), bag(TUE)])).toBe(THU);
     expect(roastedOnOf([bag(TUE), bag(null, { moneyBack: 1 })])).toBe(TUE);
     expect(roastedOnOf([])).toBeNull();
+  });
+
+  it("a bag in no roast and without a day is one that nobody can make", () => {
+    const there = { ...bag(TUE), roastId: null };
+    const gone = { ...bag(null), roastId: null };
+    expect([there, gone, { ...bag(null), roastId: "tue" }].map(isAsked)).toEqual([false, true, false]);
+    expect(isMissing([gone])).toBe(true);
+    expect(isMissing([gone, there])).toBe(false);
+    // The money for it went back, and the other one is there.
+    expect(isMissing([{ ...gone, moneyBack: 1 }, there])).toBe(false);
+    expect(isMissing([])).toBe(false);
   });
 
   it("the shop is asked about the first roast that it has not confirmed", () => {

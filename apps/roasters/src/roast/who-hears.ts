@@ -18,13 +18,13 @@ export const whoMoves = (bags: readonly PackBag[], to: string | null): readonly 
 
 /**
  * Who hears "Just roasted" when these coffees are done. An order is roasted when all its bags are, as on the server: somebody with a bag that is
- * still missing here, or that comes out of another roast, hears of it once, with the last one.
+ * still missing here, or that comes out of another roast, hears of it once, with the last one. So does somebody whom we have asked about a bag.
  */
 export function whoHears(plan: Bags, done: readonly { readonly id: string }[]): readonly PackBag[] {
   const ids = new Set(done.map((c) => c.id));
   const waits = new Set(
     plan.bagsToPack
-      .filter((b) => b.waitsFor !== null || (!b.roasted && !ids.has(b.product)))
+      .filter((b) => b.waitsFor !== null || b.asked || (!b.roasted && !ids.has(b.product)))
       .map((b) => b.number),
   );
   return peopleFor(plan, done).filter((p) => !waits.has(p.number));

@@ -1,6 +1,7 @@
 import type { BatchAtWork, CoffeeAtWork, PackBag, RoastPlan, WorkLine } from "@eightblocks/contracts";
 import { NO_COLOR } from "@eightblocks/phone/look/colors";
 import type { KeptTap, Tap } from "./queue";
+import { UNDO_MS } from "./undo-time";
 
 // What the lists look like with the taps of this device in them, before the server knows them. Every page puts its answer through these, so a tick
 // is there at once, also in a basement.
@@ -101,20 +102,30 @@ const withGray = (plan: RoastPlan): RoastPlan =>
 export function planAfter(came: RoastPlan, taps: readonly KeptTap[]): RoastPlan {
   const plan = withGray(came);
   if (taps.length === 0) return plan;
-  let { roastedAt, status } = plan;
+  let { roastedAt, status, undoUntil } = plan;
   let whole: { readonly at: string; readonly products: readonly string[] | null } | null = null;
+  let isTakenBack = false;
   for (const t of some(taps, "roasted", "undo_roasted")) {
     if (t.tap.roast !== plan.id) continue;
+    isTakenBack = t.tap.what === "undo_roasted";
     whole = t.tap.what === "roasted" ? { at: at(t), products: t.tap.products } : null;
-    if (t.tap.what === "undo_roasted") [roastedAt, status] = [null, "closed"];
+    undoUntil = whole ? new Date(t.at + UNDO_MS).toISOString() : null;
+    if (isTakenBack) [roastedAt, status] = [null, "closed"];
   }
   const isRoasted = (id: string) =>
     whole !== null && (whole.products === null || whole.products.includes(id));
   const coffees = plan.coffees.map((c) => ({
     ...c,
     done: [...batchesAfter(c, plan.id, taps)],
-    roasted: c.roasted || isRoasted(c.id),
+    roasted: (c.roasted && !isTakenBack) || isRoasted(c.id),
   }));
   if (whole && coffees.every((c) => c.roasted || c.bags === 0)) [roastedAt, status] = [whole.at, "roasted"];
-  return { ...plan, coffees, roastedAt, status, bagsToPack: [...bagsAfter(plan.bagsToPack, taps)] };
+  return {
+    ...plan,
+    coffees,
+    roastedAt,
+    status,
+    undoUntil,
+    bagsToPack: [...bagsAfter(plan.bagsToPack, taps)],
+  };
 }

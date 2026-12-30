@@ -314,6 +314,10 @@ export const PackBag = z.object({
   roasted: z.boolean(),
   /** The day of another roast that this order waits for: an order is roasted when all its bags are, and only then this person hears of it. */
   waitsFor: Day.nullable(),
+  /** The day on another bag of this order, which is here already. Both go to the same person. */
+  alsoFrom: Day.nullable(),
+  /** Nobody can make another bag of this order, and its customer has not said yet what they want instead. Until then it is not complete. */
+  asked: z.boolean(),
   packed: z.object({ at: Moment, by: z.string().nullable() }).nullable(),
 });
 export type PackBag = z.infer<typeof PackBag>;
@@ -332,6 +336,7 @@ export const PackLine = z.object({
 export const RoastPlan = RoastBrief.extend({
   pickupFrom: Moment,
   roastedAt: Moment.nullable(),
+  /** Until then the last tap can be taken back, also one that said "Only some of it". */
   undoUntil: Moment.nullable(),
   movedFrom: Day.nullable(),
   /** In the order in which this shop roasts. */

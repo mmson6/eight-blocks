@@ -85,6 +85,8 @@ Six things can happen after paying that the customer decides. `CHOICES` in `pack
 
 **Saying nothing is a “yes” only once** (`whenSilent`). When the day moves again, the bag is late again or the door is closed again, no answer means that the money goes back. For a shop that needs longer than it said, this is the law for orders by internet ([16 CFR 435.2](https://www.law.cornell.edu/cfr/text/16/435.2), [FTC](https://www.ftc.gov/business-guidance/resources/business-guide-ftcs-mail-internet-or-telephone-order-merchandise-rule)): a first delay of up to 30 days may go on without an answer, a second one never. The customer has until the evening of the old day, and at least 24 hours. The database refuses a second question whose silence is a “yes” (`silence_is_yes_only_once`). “Move a whole roast” (8.19) tells the owner how many of the orders were moved before. Each question and its answer stay with the order, because we have to be able to show them.
 
+While somebody chooses what they want instead of a bag, that bag is in no roast, and the rest of the order goes on ([0044](decisions/0044-a-bag-that-nobody-can-make.md)). The page names the coffee that it is about.
+
 A similar coffee keeps the payment as it was. If it costs more, we pay the difference (`discount_cents`). If it costs less, the customer gets the difference back.
 
 **Why, in the words of both sides.** The shop taps a reason, and the customer reads a sentence. Never a reason that nobody gave. With “Something else” a field opens, and the customer reads exactly what stands in it (`order_choice.shop_says`, 280 letters).

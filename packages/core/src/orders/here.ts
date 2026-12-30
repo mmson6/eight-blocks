@@ -63,7 +63,7 @@ export function hereState(a: ArrivalNow | null, canBeHeard: boolean, now: Date):
 
 /** A bag that somebody can come for: it is on the shelf, or among the ready ones, or the shop still keeps it. */
 export function isAtTheCounter(order: OrderNow, now: Date): boolean {
-  if (order.fulfillment !== "pickup") return false;
+  if (order.fulfillment !== "pickup" || order.isMissing) return false;
   if (order.status === "ready") return true;
   // Bought from the ready bags a moment ago. It has no roast to wait for.
   if (order.status === "placed") return order.changeUntil === null && order.waitsForAddress !== true;

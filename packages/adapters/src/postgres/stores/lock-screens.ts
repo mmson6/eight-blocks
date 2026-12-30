@@ -7,6 +7,9 @@ import { asSystem } from "../roles";
 /** A phone that has our app, and on which a card can begin while the app is closed. */
 const CAN_BEGIN = (of: "d" | "g") =>
   sql`(${sql.ref(`${of}.platform`)} = 'android' or ${sql.ref(`${of}.live_token`)} is not null)`;
+/** Bought from the ready bags, and at least one of them is there. Of one that nobody can find, the lock screen says nothing. */
+const FROM_THE_SHELF = sql`(o.status = 'placed' and o.roast_id is null and o.change_until is null
+  and exists (select 1 from order_item i where i.order_id = o.id and i.roasted_on is not null and i.money_back_bags < i.quantity))`;
 /** The switch for the lock screen (App 8.17). It is on until somebody switches it off. */
 const WANTS = (user: RawBuilder<unknown>) =>
   sql<boolean>`not exists (select 1 from message_preference m where m.user_id = ${user} and m.channel = 'push'
@@ -294,7 +297,7 @@ export function lockScreenStore(trx: Scoped): LockScreens {
           select o.number from orders o join roastery r on r.id = o.roastery_id
           where ((o.user_id = ${userId} and ${WANTS(sql`o.user_id`)}) or o.checkout_id = any(${checkoutIds}::uuid[]))
             and o.fulfillment = 'pickup' and (not o.is_test or o.is_sample)
-            and (o.status = 'ready' or (o.status = 'placed' and o.roast_id is null and o.change_until is null)
+            and (o.status = 'ready' or ${FROM_THE_SHELF}
                  or exists (select 1 from live_order l where l.order_id = o.id and l.ended_at is null
                               and l.day = (${now}::timestamptz at time zone r.timezone)::date))
           order by o.placed_at, o.number limit 20`.execute(trx);
@@ -309,7 +312,7 @@ export function lockScreenStore(trx: Scoped): LockScreens {
           union
           select o.id from orders o join roastery r on r.id = o.roastery_id
           where o.fulfillment = 'pickup' and (not o.is_test or o.is_sample)
-            and (o.status = 'ready' or (o.status = 'placed' and o.roast_id is null and o.change_until is null))
+            and (o.status = 'ready' or ${FROM_THE_SHELF})
             and (${now}::timestamptz at time zone r.timezone)::time >= '07:00'
             and (o.hold_until = (${now}::timestamptz at time zone r.timezone)::date
                  or (coalesce(o.ready_at, o.placed_at) > ${now}::timestamptz - interval '5 days'

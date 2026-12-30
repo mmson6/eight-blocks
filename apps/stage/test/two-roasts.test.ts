@@ -4,6 +4,7 @@ import {
   atCounter,
   cancelRoast,
   getOrder,
+  getPulse,
   getRoast,
   getShopOrder,
   getToday,
@@ -71,6 +72,8 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
       null,
     ]);
     expect((await planOf(TUE)).bagsToPack.map((b) => b.waitsFor)).toContain(THU);
+    // Whoever packs on Thursday reads that another bag of it is here already.
+    expect((await planOf(THU)).bagsToPack.map((b) => [b.waitsFor, b.alsoFrom])).toEqual([[null, TUE]]);
     await stage.given.clock({ minutes: 11 });
     expect(await stage.mailsTo(elena.email)).not.toContain("just_roasted");
     expect(await hers()).toMatchObject({ status: "placed", roastOn: THU });
@@ -116,8 +119,13 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     const [guji, rwanda] = ["Guji", "Rwanda"].map(
       async (part) => (await planOf(TUE)).coffees.find((c) => c.name.includes(part))?.id ?? "",
     );
-    // Nobody waits for the Guji alone: Elena's order waits for Thursday, and Owen's for the Rwanda.
+    // Nobody waits for the Guji alone: Elena's order waits for Thursday, and Owen's for the Rwanda. The other devices see it all the same.
+    const stamp = async () => (await ana.call(getPulse, { params: { shop }, body: {} })).stamp;
+    const before = await stamp();
     expect(await roasted(TUE, [(await guji) ?? ""])).toEqual({ orders: 0 });
+    expect(await stamp()).not.toBe(before);
+    expect(await planOf(TUE)).toMatchObject({ status: "closed", roastedAt: null });
+    expect((await planOf(TUE)).undoUntil).toBe(`${TUE}T13:30:00.000Z`);
     await ana.call(undoRoasted, { params: await params(TUE) });
     expect((await planOf(TUE)).coffees.filter((c) => c.roasted)).toEqual([]);
 

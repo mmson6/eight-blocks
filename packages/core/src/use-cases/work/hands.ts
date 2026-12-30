@@ -5,7 +5,7 @@ import type { Who } from "../../shared/who";
 import type { MenuCoffee } from "../menu";
 import { changed } from "../orders/changed";
 import { type Member, type TapTime, tappedAt } from "../orders/shop";
-import { planNext, skipTurn } from "../regular/plan";
+import { leaveOut } from "../regular/leave-out";
 import type { Tx } from "../tx";
 import type { WorkDeps } from "./day";
 
@@ -140,14 +140,7 @@ export function makeHands({ unit, clock }: WorkDeps) {
         const [roast, after] = nextTwo(coffee);
         if (!roast || c.saleState !== "on_sale")
           throw new Refused("changed_meanwhile", { saleState: c.saleState });
-        await tx.hands.leaveOut(roast.id, productId, m.userId, now);
-        for (const id of await tx.hands.regularsIn(roast.id, productId)) {
-          const r = await tx.regulars.get(id);
-          const turn = r && (await tx.regulars.openTurn(id));
-          if (!r || turn?.roastId !== roast.id) continue;
-          await skipTurn(tx, r, turn, "sold_out", now);
-          await planNext(tx, r, now);
-        }
+        await leaveOut(tx, roast.id, productId, m.userId, now);
         await changed(tx, m, null, "sold_out_once", { coffee: c.name, page: `/coffees/${c.id}` });
         return { without: roast.roastOn, backFor: after?.roastOn ?? null };
       }),

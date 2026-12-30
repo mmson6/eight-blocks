@@ -189,7 +189,6 @@ interface ChoicePage {
 function pageFor(o: Order, c: Choice): ChoicePage | null {
   const zone = o.shop.timeZone;
   const shop = w.shortShop(o.shop.name);
-  const names = w.list(o.items.map((i) => i.name));
   const bags = o.items.reduce((n, i) => n + i.quantity, 0);
   const until = w.dayAndTime(c.answerBy, zone, o.today);
   const back = w.usd(c.refundCents);
@@ -201,6 +200,7 @@ function pageFor(o: Order, c: Choice): ChoicePage | null {
 
   switch (c.kind) {
     case "cannot_make": {
+      const missing = w.list(c.coffees);
       const next = c.roastOn
         ? `Roasts ${w.day(c.roastOn, o.today)}.${
             o.get === "pickup" && c.pickupFrom
@@ -213,11 +213,19 @@ function pageFor(o: Order, c: Choice): ChoicePage | null {
       const more = c.swap?.differenceCents ?? 0;
       return {
         title: o.roastOn
-          ? `Your ${names} missed ${w.weekdayName(o.roastOn)}’s roast`
-          : `Your ${names} is not there any more`,
-        text: `${c.shopSays ?? "The last places in this roast were taken in the same minute."} We are sorry. Pick what works for you. If we do not hear from you by ${until}, we refund you in full.`,
+          ? `Your ${missing} missed ${c.isPart ? "the" : `${w.weekdayName(o.roastOn)}’s`} roast`
+          : `Your ${missing} ${c.coffees.length > 1 ? "are" : "is"} not there any more`,
+        text: `${c.shopSays ? `${c.shopSays} ` : ""}We are sorry. Pick what works for you. If we do not hear from you by ${until}, ${
+          c.isPart
+            ? "you get the money for it back, and the rest of your order comes as planned."
+            : "we refund you in full."
+        }`,
         options: only([
-          { value: "next_roast", title: "Wait for the next roast", detail: next },
+          {
+            value: "next_roast",
+            title: "Wait for the next roast",
+            detail: c.isPart ? `${next} The rest of your order waits with it.` : next,
+          },
           {
             value: "swap",
             title: `Swap it for ${c.swap?.name ?? "another coffee"}`,

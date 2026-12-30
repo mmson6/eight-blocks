@@ -31,7 +31,7 @@ import { useRoastOfTab, useUnit } from "./day";
 import { OldPaper, usePaper } from "./paper";
 import { Days, PlanCard, Total } from "./parts";
 import { inPounds, isAllDone, leftOver, nextBatch, type Phase, phaseOf } from "./plan";
-import { RoastedOnPhone, RoastedOnTablet } from "./roasted";
+import { RoastedOnPhone, RoastedOnTablet, SomeIsRoasted } from "./roasted";
 import { NextUp } from "./weigh";
 
 /** The third tab: what to roast on which day, batch by batch (roasters 4). */
@@ -138,6 +138,7 @@ function Main({ plan, phase }: { readonly plan: RoastPlan; readonly phase: Phase
     case "now":
       return (
         <>
+          <SomeIsRoasted plan={plan} />
           <Total plan={plan} />
           <OldPaper plan={plan} what="plan" />
           <WhyOdd plan={plan} />
@@ -299,6 +300,7 @@ function OnTablet() {
       }
     >
       <Days plan={plan} today={work.today} />
+      {phase === "now" ? <SomeIsRoasted plan={plan} /> : null}
       {phase === "now" ? <Total plan={plan} /> : null}
       {phase === "now" ? <OldPaper plan={plan} what="plan" /> : null}
       <WhyOdd plan={plan} />

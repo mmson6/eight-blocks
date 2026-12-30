@@ -67,6 +67,7 @@ import {
 import {
   type Address,
   cents,
+  isAsked,
   isDevice,
   isOwnTest,
   type Member,
@@ -353,6 +354,8 @@ export function workRoutes(open: Open, app: App) {
         friend: b.line.friend,
         roasted: b.roastedOn !== null,
         waitsFor: b.waitsFor,
+        alsoFrom: b.alsoFrom,
+        asked: b.line.order.items.some(isAsked),
         packed: b.packed && { at: iso(b.packed.at), by: r.nameOf(b.packed.by) },
       })),
       minutes: r.minutes,

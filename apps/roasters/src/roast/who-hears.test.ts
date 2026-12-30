@@ -11,6 +11,8 @@ const bag = (number: string, product: string, more: Partial<PackBag> = {}) =>
     product,
     roasted: false,
     waitsFor: null,
+    alsoFrom: null,
+    asked: false,
     ...more,
   }) as PackBag;
 const [guji, rwanda] = [{ id: "guji" }, { id: "rwanda" }];
@@ -32,6 +34,10 @@ describe("who hears that it is roasted", () => {
   it("is nobody with a bag that is still missing", () => {
     expect(names([guji])).toEqual(["Dana"]);
     expect(names([rwanda])).toEqual([]);
+  });
+  it("is nobody whom we have asked what they want instead of another bag", () => {
+    const asked = { bagsToPack: [bag("Dana", "guji"), bag("Owen", "guji", { asked: true })] };
+    expect(whoHears(asked, [guji]).map((p) => p.name)).toEqual(["Dana"]);
   });
   it("and still each of them waits for a bag of it", () => {
     expect(peopleFor(plan, [guji]).map((p) => p.name)).toEqual(["Dana", "Owen", "Elena"]);

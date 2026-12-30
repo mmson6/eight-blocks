@@ -169,6 +169,19 @@ export function handRoutes(open: Open, app: App) {
     return (await app.handOverMany(m, t.numbers, how)).length > 0 ? "twice" : null;
   }
 
+  /** "All of them are here", and one was cancelled in the meantime. The others count all the same. It is a "no" only if none of them does. */
+  async function each(numbers: readonly string[], does: (number: string) => Promise<void>): Promise<void> {
+    const no: Refused[] = [];
+    for (const number of numbers)
+      try {
+        await does(number);
+      } catch (error) {
+        if (!(error instanceof Refused)) throw error;
+        no.push(error);
+      }
+    if (no[0] && no.length === numbers.length) throw no[0];
+  }
+
   /** What each of the others does. A refusal is an answer, too: somebody else was faster. */
   async function play(m: Member, t: Exclude<WaitingTap, { what: "hand_over" }>): Promise<void> {
     const at = { ago: t.ago };
@@ -176,11 +189,9 @@ export function handRoutes(open: Open, app: App) {
       case "undo_hand_over":
         return app.undoHandOver(m, t.number, at);
       case "ready":
-        for (const number of t.numbers) await app.markReady(m, number, at);
-        return;
+        return each(t.numbers, (number) => app.markReady(m, number, at));
       case "undo_ready":
-        for (const number of t.numbers) await app.undoReady(m, number);
-        return;
+        return each(t.numbers, (number) => app.undoReady(m, number));
       case "roasted":
         await app.roasted(m, t.roast, t.products, { on: plainDate(t.on), ...at });
         return;

@@ -572,8 +572,16 @@ export function choiceStar(o: Order): Star {
     case "cannot_make":
       return {
         over: `From ${o.shop.name}`,
-        title: o.roastOn ? `It missed ${w.weekdayName(o.roastOn)}’s roast.` : "It is not there any more.",
-        text: `${c.shopSays ?? "The last places in this roast were taken in the same minute."} Pick what works for you. If you do nothing by ${w.dayAndTime(c.answerBy, zoneOf(o), today)}, we refund you in full.`,
+        title: c.isPart
+          ? `Your ${w.list(c.coffees.map(w.shortCoffee))} ${o.roastOn ? "missed the roast" : c.coffees.length > 1 ? "are not there any more" : "is not there any more"}.`
+          : o.roastOn
+            ? `It missed ${w.weekdayName(o.roastOn)}’s roast.`
+            : "It is not there any more.",
+        text: `${c.shopSays ? `${c.shopSays} ` : ""}Pick what works for you. If you do nothing by ${w.dayAndTime(c.answerBy, zoneOf(o), today)}, ${
+          c.isPart
+            ? "you get the money for it back, and the rest of your order comes as planned."
+            : "we refund you in full."
+        }`,
       };
     case "returned": {
       const says = c.note ? `USPS says: ${c.note.replace(/[.]$/, "")}. ` : "";

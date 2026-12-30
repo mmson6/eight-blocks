@@ -6,6 +6,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import type { MenuShop } from "../menu";
 import { isOwnTest } from "../sample/shop";
 import type { OrderRecord, Tx } from "../tx";
+import { closeOther } from "./questions";
 import { type Member, orderAt, type ShopDeps } from "./shop";
 
 // What a shop says when nobody has pressed the button in time (roasters 2.4, 2.12), and a roast that is a day early (4.11).
@@ -51,7 +52,7 @@ export const makeSayNewTime =
           o.at.toISOString(),
         );
         // Whoever was asked "wait, or the money back?" is asked again only if this hour passes, too.
-        await tx.choices.close(order.id, "outdated", now);
+        await closeOther(tx, order.id, "outdated", now);
         await tx.outbox.add({
           kind: "email",
           email: "new_time",

@@ -17,7 +17,7 @@ import { applyChoice } from "./choose";
 import { giftWaits } from "./gifts";
 import { may } from "./may";
 import { isComingBack, longerHold } from "./moving";
-import { awaitedOn, madeIn } from "./one-trip";
+import { awaitedOn, isAsked, isAwaited, madeIn } from "./one-trip";
 
 // What happens to orders without anybody pressing a button (docs/JOBS_AND_MESSAGES.md, part 2). Every job asks "is
 // this still so?" in the transaction in which it changes something, so it can run late or twice.
@@ -82,6 +82,9 @@ export function promiseOf(
 export function planOf(order: OrderRecord, now: Date): OrderPlan | null {
   const promisedAt = promiseOf(order, order.shop, now);
   if (!promisedAt) return null;
+  // Nobody makes anything for it before the customer has said what they want instead.
+  const open = order.items.filter(isAwaited);
+  if (open.length > 0 && open.every(isAsked)) return null;
   // A bag that stood ready for pickup and goes in the mail after all waits like any other box.
   const waits = order.fulfillment === "shipping" && order.status === "ready";
   const on = awaitedOn(order);

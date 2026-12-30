@@ -6,11 +6,12 @@ import { paths } from "../paths";
 import { beat, serverNow } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import type { LineHere } from "../taps/after";
+import { UNDO_MS } from "../taps/undo-time";
 import { useWork } from "../today/work";
 import { Details } from "./details";
 import { Handed, HandOver, NotFound, SetAside, Stopped, useHereOf } from "./hand";
 import { TakeOff } from "./off-shelf";
-import { theirsOf, UNDO_MS, useHandedHere } from "./theirs";
+import { theirsOf, useHandedHere } from "./theirs";
 
 const IS_OVER = ["fulfilled", "shipped", "cancelled", "refunded"];
 const given = (o: ShopOrder | undefined) => {

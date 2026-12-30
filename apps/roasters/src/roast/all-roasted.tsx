@@ -209,7 +209,7 @@ function Asks({ plan }: { readonly plan: RoastPlan }) {
           </Rows>
         ) : null}
         <T k="small" tone="soft">
-          {`${hear === 0 ? "Nobody waits for the rest." : `${w.sentence(personCount(hear))} ${hear === 1 ? "hears" : "hear"} in ten minutes that theirs is roasted.`}${both[0] ? ` ${w.firstName(both[0].called)} waits for all bags.` : ""}`}
+          {`${hear === 0 ? "Nobody hears of it yet." : `${w.sentence(personCount(hear))} ${hear === 1 ? "hears" : "hear"} in ten minutes that theirs is roasted.`}${both[0] ? ` ${w.firstName(both[0].called)} waits for all bags.` : ""}`}
         </T>
       </Sheet>
     );
@@ -247,7 +247,9 @@ function Asks({ plan }: { readonly plan: RoastPlan }) {
       {open.length === 0 ? <T tone="soft">All of it is roasted already.</T> : null}
       <T k="small" tone="soft">
         {hear === 0
-          ? "Nobody waits for a bag of it."
+          ? peopleFor(plan, done).length > 0
+            ? "Nobody hears of it before the rest of their order is roasted."
+            : "Nobody waits for a bag of it."
           : `${w.sentence(personCount(hear))} ${hear === 1 ? "hears" : "hear"} about it in ten minutes. Until then you can take it back.`}
       </T>
       <Wrong>{wrong}</Wrong>

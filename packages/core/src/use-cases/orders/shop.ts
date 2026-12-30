@@ -9,13 +9,17 @@ import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import type { Who } from "../../shared/who";
 import { openDaysOf } from "../menu";
+import { leaveOut } from "../regular/leave-out";
 import type { By, OrderRecord, Tx } from "../tx";
 import { nobodyWaitsFor } from "./arrivals";
+import { askWhatInstead } from "./asking";
 import { changed } from "./changed";
+import { withoutTheMissing } from "./choose";
 import { coffeesIn } from "./in-a-set";
 import { may } from "./may";
-import { arrivesAt, eveningOf, moveBags, offersFor, timesOn } from "./moving";
+import { arrivesAt, eveningOf, moveBags, timesOn } from "./moving";
 import { isAwaited, madeIn } from "./one-trip";
+import { missingIn } from "./questions";
 
 // What a shop does with its orders, in the order of a day: roast, set aside, hand over. Each tap can come twice, late,
 // or after the customer was faster.
@@ -237,8 +241,8 @@ async function askAboutNewDay(
   const asked = await tx.choices.asked(order.id);
   // Only one question can be open. If another roast of this order was called off, that question comes again after this one.
   const open = await tx.choices.openOf(order.id);
-  const after =
-    open?.kind === "cannot_make" ? { askNext: open.offers.items ?? "", says: open.shopSays ?? "" } : {};
+  const missing = missingIn(open).join(",");
+  const after = missing ? { askNext: missing, says: open?.shopSays ?? "" } : {};
   await tx.choices.close(order.id, "outdated", o.now);
   const oldEvening = eveningOf(o.from, order.shop.timeZone);
   const dayFromNow = new Date(o.now.getTime() + 24 * 3_600_000);
@@ -275,39 +279,6 @@ export const makeCannotMake =
       await askWhatInstead(tx, order, o.itemIds, sentenceFor(o.reason, o.note), clock.now());
     });
 
-export async function askWhatInstead(
-  tx: Tx,
-  order: OrderRecord,
-  itemIds: readonly string[] | null,
-  shopSays: string,
-  now: Date,
-): Promise<void> {
-  may(order, "cannot_make", "roastery", now);
-  const items = itemIds ?? order.items.map((i) => i.id);
-  if (items.length === 0 || items.some((id) => !order.items.some((i) => i.id === id))) {
-    throw new Refused("invalid_request", { field: "itemIds" });
-  }
-  const first = order.items.find((i) => i.id === items[0]);
-  const { options, offers } = await offersFor(tx, order, items, now, first?.roastId ?? order.roastId);
-  const tomorrow = addDays(localTime(now, order.shop.timeZone).day, 1);
-  await tx.choices.close(order.id, "outdated", now);
-  await tx.choices.open(order, {
-    kind: "cannot_make",
-    options,
-    withoutAnswer: whenSilent("cannot_make"),
-    answerBy: eveningOf(tomorrow, order.shop.timeZone),
-    shopSays,
-    offers,
-    at: now,
-  });
-  await tx.orders.note(order.id, "shop_answered", now, { kind: "system" }, "cannot_make");
-  await tx.outbox.add({
-    kind: "email",
-    email: "cannot_make",
-    about: { orderId: order.id, at: now.toISOString() },
-  });
-}
-
 /** A roast is called off: nobody gets coffee from it. */
 export const makeCancelRoast =
   ({ unit, clock }: ShopDeps) =>
@@ -339,9 +310,9 @@ export const makeCancelRoast =
         );
         asked += 1;
       }
-      if (o.productIds === null) {
-        await tx.roasts.callOff(roast.id, "called_off");
-      }
+      if (o.productIds === null) await tx.roasts.callOff(roast.id, "called_off");
+      // Nobody can order it for this roast any more, also while orders are still open.
+      else for (const id of o.productIds) await leaveOut(tx, roast.id, id, m.userId, now);
       return { orders: asked };
     });
 
@@ -368,9 +339,10 @@ export const makeMarkReady =
     unit.run(whoIs(m), async (tx) => {
       const now = clock.now();
       const at = tappedAt(now, when);
-      const order = await orderAt(tx, m, number);
+      const whole = await orderAt(tx, m, number);
       // Somebody else was faster, or they have it already.
-      if (order.status === "ready" || (when.ago && order.status === "fulfilled")) return;
+      if (whole.status === "ready" || (when.ago && whole.status === "fulfilled")) return;
+      const order = await withoutTheMissing(tx, whole, now);
       const to = may(order, "mark_ready", "roastery", now);
       await mayLeaveTheShop(tx, order);
       const today = localTime(at, order.shop.timeZone).day;
@@ -459,26 +431,27 @@ const WAITED_SECONDS = 60;
 async function handOverOne(
   tx: Tx,
   m: Member,
-  order: OrderRecord,
+  whole: OrderRecord,
   o: HandOver,
   at: Date,
   now: Date,
 ): Promise<"done" | "twice"> {
   const hasWaited = now.getTime() - at.getTime() > WAITED_SECONDS * 1000;
-  if (order.status === "fulfilled") return hasWaited ? "twice" : "done";
+  if (whole.status === "fulfilled") return hasWaited ? "twice" : "done";
   // The bag is gone, and its coffee was stopped in the meantime. Then the customer hears once more what is wrong with it.
-  const isStopped = await tx.stops.whyHeldBack(order.id);
-  if (isStopped && !hasWaited) await mayLeaveTheShop(tx, order);
-  const isWrong = o.code !== null && !(await tx.orders.codeIs(order.id, o.code));
+  const isStopped = await tx.stops.whyHeldBack(whole.id);
+  if (isStopped && !hasWaited) await mayLeaveTheShop(tx, whole);
+  const isWrong = o.code !== null && !(await tx.orders.codeIs(whole.id, o.code));
   if (isWrong && !o.unchecked) throw new Refused("code_wrong");
   if (
     !o.unchecked &&
     o.code === null &&
     !o.idSeen &&
     o.proof !== "count" &&
-    (await tx.orders.needsCode(order.id))
+    (await tx.orders.needsCode(whole.id))
   )
     throw new Refused("code_wrong", { needs: "code" });
+  const order = await withoutTheMissing(tx, whole, now);
   const to = may(order, "hand_over", "roastery", now);
   await tx.orders.step(order, {
     to,

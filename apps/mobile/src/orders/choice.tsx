@@ -184,7 +184,11 @@ function linesFor(
         : "";
       return {
         lines: only([
-          { value: "next_roast", title: "Wait for the next roast", sub: next },
+          {
+            value: "next_roast",
+            title: "Wait for the next roast",
+            sub: c.isPart ? `${next}. The rest waits with it` : next,
+          },
           {
             value: "swap",
             title: `Swap for ${c.swap?.name ?? "another coffee"}`,

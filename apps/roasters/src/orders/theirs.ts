@@ -51,7 +51,6 @@ export function useHandedHere(number: string): { readonly at: number; readonly i
   return found;
 }
 
-export const UNDO_MS = 10 * 60_000;
 /** "9:52": how long somebody can still take a tap back. null: it is over. */
 export function useLeftToUndo(until: number | null): string | null {
   useNow(until === null ? null : 1000);

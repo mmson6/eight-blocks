@@ -17,6 +17,9 @@ export const stampOf = async (trx: Scoped, shopId: string, today: PlainDate): Pr
       (select string_agg(o.xmin::text, '' order by o.id) from orders o where o.roastery_id = ${shopId}
         and (o.status in ('placed', 'scheduled', 'roasted', 'ready', 'expired')
              or o.fulfilled_at > now() - interval '20 hours')),
+      -- "Only the Rwanda is roasted": then a bag changes, and its order still waits for another one.
+      (select count(i.said_roasted_at)::text || coalesce(max(i.said_roasted_at)::text, '') from order_item i join orders o on o.id = i.order_id
+        where o.roastery_id = ${shopId} and o.status in ('placed', 'scheduled')),
       (select string_agg(x.xmin::text, '' order by x.id) from roast x where x.roastery_id = ${shopId} and x.roast_on >= ${today}::date - 2),
       (select sum(('x' || substr(md5(p.xmin::text || p.id::text), 1, 8))::bit(32)::bigint)::text from product p where p.roastery_id = ${shopId}),
       (select sum(('x' || substr(md5(v.xmin::text || v.id::text), 1, 8))::bit(32)::bigint)::text

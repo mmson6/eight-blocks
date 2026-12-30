@@ -150,6 +150,10 @@ export const Choice = z.object({
   answerBy: Moment,
   /** Why, in the words of the shop. */
   shopSays: z.string().nullable(),
+  /** The coffees that it is about, by name. */
+  coffees: z.array(z.string()),
+  /** The rest of the order comes as planned. */
+  isPart: z.boolean(),
   /** For the options: the new day, the next roast, the other coffee. */
   roastOn: Day.nullable(),
   pickupFrom: Moment.nullable(),

@@ -29,7 +29,7 @@ import { whyNot } from "../taps/use-tap";
 import { useNowField } from "../today/big";
 import { names } from "../today/matters";
 import { useRoast } from "./day";
-import { groupsOf, type OwnLine, ownOf, type PackCard, type PackGroup } from "./packing";
+import { groupsOf, type OwnLine, ownOf, type PackCard, type PackGroup, restOf } from "./packing";
 import { OldPaper, usePaper } from "./paper";
 
 /** Ticks of bags that are not from here. They live as long as the app runs. */
@@ -110,8 +110,10 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
   );
   const day = w.sentence(plan.on === work.today ? "today’s roast" : `${w.weekdayName(plan.on)}’s roast`);
   const stickers = `Print ${w.count(of, "sticker")}`;
-  const pickups = plan.bagsToPack.some((b) => b.get === "pickup");
-  const boxes = plan.bagsToPack.some((b) => b.get === "shipping");
+  // A bag whose order is not complete stays here until then.
+  const goes = plan.bagsToPack.filter((b) => b.waitsFor === null && !b.asked);
+  const pickups = goes.some((b) => b.get === "pickup");
+  const boxes = goes.some((b) => b.get === "shipping");
   const { print } = usePaper(plan, "pack");
   const head = (
     <Box row gap={isPhone ? 12 : 18} at="center">
@@ -320,10 +322,7 @@ function BagCard({
       <PersonCard
         name={card.name}
         size={22}
-        lines={[
-          card.line,
-          ...(card.restOn ? [`The rest is roasted ${w.onWhen(card.restOn, work.today)}`] : []),
-        ]}
+        lines={[card.line, restOf(card, work.today) ?? []].flat()}
         colors={[color]}
         badge={card.gift ? { says: "Gift", icon: "gift" } : card.get === "shipping" ? { says: "Box" } : null}
         ticked={false}

@@ -42,6 +42,7 @@ export function CannotRoastSheet() {
     );
   const people = peopleFor(plan, [c]);
   const n = heads(people);
+  const cafes = plan.businesses.filter((b) => b.lines.some((l) => l.name === c.name)).map((b) => b.company);
   const send = () => {
     if (!reason) return;
     const params = { shop, id: plan.id };
@@ -81,6 +82,11 @@ export function CannotRoastSheet() {
           ? "Nobody here has ordered it for this roast."
           : `${w.sentence(personCount(n))} ${n === 1 ? "waits" : "wait"} for it: ${names(people)}.`}
       </T>
+      {cafes.length > 0 ? (
+        <Hint icon="cup" shade="amber">
+          {`${w.list(cafes)} ${cafes.length === 1 ? "gets" : "get"} some of it, too. Please call them: we ask only the people who ordered bags here.`}
+        </Hint>
+      ) : null}
       <Rows>
         {REASONS.map((r) => (
           <Row key={r.key} title={r.says} on={r.key === reason} onPress={() => setReason(r.key)} />

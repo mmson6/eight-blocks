@@ -40,6 +40,7 @@ import {
   whoAmI,
   whoIsOnShift,
 } from "@eightblocks/contracts";
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
 
@@ -338,6 +339,28 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     expect(await send(ana, old)).toEqual([["late", "too_late"]]);
     // A "no" stays a "no" when it is asked once more, or the page would say that it counts.
     expect(await send(ana, old)).toEqual([["late", "too_late"]]);
+  });
+
+  it("“All of them are here”, and one was cancelled in the meantime: the others stand on the shelf", async () => {
+    const jamie = await stage.team("jamie");
+    const numbers: string[] = [];
+    for (const name of ["Dana Kim", "Omar Diaz", "Lee Park"]) {
+      const email = `${name.split(" ")[0]?.toLowerCase()}@example.com`;
+      numbers.push((await stage.given.order({ email, name, lines: [{ coffee: GUJI }] })).number);
+    }
+    const [dana = "", omar = "", lee = ""] = numbers;
+    for (const number of numbers) await stage.given.until({ number, status: "roasted" });
+    await stage.rows(sql`update orders set status = 'refunded' where number = ${omar}`);
+    expect(await send(jamie, tap({ what: "ready", numbers }, 5))).toEqual([["done", null]]);
+    const statusOf = async (number: string) =>
+      (await jamie.call(getShopOrder, { params: { ...params, number } })).status;
+    expect([await statusOf(dana), await statusOf(omar), await statusOf(lee)]).toEqual([
+      "ready",
+      "refunded",
+      "ready",
+    ]);
+    // Nothing of it counts: then it is a "no", and the page says so.
+    expect(await send(jamie, tap({ what: "ready", numbers: [omar] }, 5))).toEqual([["no", "too_late"]]);
   });
 
   it("a phone in a pocket sends by itself what waited, and the hour of the tap counts", async () => {

@@ -13,11 +13,12 @@ import { serverNow } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import type { LineHere } from "../taps/after";
 import { useTaps } from "../taps/queue";
+import { UNDO_MS } from "../taps/undo-time";
 import { handOver, useTap } from "../taps/use-tap";
 import { useWork } from "../today/work";
 import { colorsIn } from "./cards";
 import { Handed, letterOf, Stopped, useHereOf, useSeen } from "./hand";
-import { theirsOf, UNDO_MS } from "./theirs";
+import { theirsOf } from "./theirs";
 
 const bagsIn = (items: readonly LineItem[]) => items.reduce((n, i) => n + i.quantity, 0);
 /** "Tuesday’s roast", or that it was bought from the ready bags. */

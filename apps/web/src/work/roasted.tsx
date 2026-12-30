@@ -81,7 +81,7 @@ export function AllRoasted({
         in {w.count(plan.orders, "order")}. The customers get their email ten minutes later. Until then you
         can undo it.
         {later > 0
-          ? ` ${w.sentence(w.count(later, "order"))} ${later === 1 ? "waits" : "wait"} for another roast, and ${later === 1 ? "hears" : "hear"} of it after that one.`
+          ? ` ${w.sentence(w.count(later, "order"))} ${later === 1 ? "is" : "are"} not complete yet, and ${later === 1 ? "hears" : "hear"} of it once the rest is there.`
           : ""}
       </P>
       {isLater ? (
@@ -228,8 +228,8 @@ export function PackList({ shop, plan }: { readonly shop: string; readonly plan:
       </div>
       {keep > 0 ? (
         <Muted as="p">
-          {w.sentence(w.count(keep, "bag"))} {keep === 1 ? "stays" : "stay"} with you until the rest of the
-          order is roasted.
+          {w.sentence(w.count(keep, "bag"))} {keep === 1 ? "stays" : "stay"} with you until the order is
+          complete.
         </Muted>
       ) : null}
       <Stack gap={10}>

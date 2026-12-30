@@ -19,6 +19,7 @@ import {
   findByName,
   type GetsThere,
   inPackingOrder,
+  isAsked,
   isAwaited,
   isOwnTest,
   KEEP_AFTER_HOLD_DAYS,
@@ -35,6 +36,7 @@ import {
   type OrderAction,
   type OrderRecord,
   type OrderStatus,
+  openBags,
   overdue,
   type PlainDate,
   type ProblemKind,
@@ -648,7 +650,10 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           roast: ofToday && (await briefOf(trx, now, at.shopId, ofToday)),
           toSetAside: real.filter(
             (l) =>
-              l.order.fulfillment === "pickup" && (l.order.status === "roasted" || shelf(l)) && !l.stopped,
+              l.order.fulfillment === "pickup" &&
+              (l.order.status === "roasted" || shelf(l)) &&
+              !l.stopped &&
+              !l.order.items.some(isAsked),
           ),
           pickups: real.filter(
             (l) =>
@@ -707,6 +712,13 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .flatMap((i) => i.roastOn ?? [])
             .sort()
             .at(-1) ?? null;
+        /** The day on a bag of this order that is here already, from another roast or from the shelf. */
+        const otherBag = (l: LineOnPage): PlainDate | null =>
+          l.order.items
+            .filter((i) => i.roastId !== r.id && openBags(i) > 0)
+            .flatMap((i) => i.roastedOn ?? [])
+            .sort()
+            .at(-1) ?? null;
         const movedBefore = await asSystem(trx, () =>
           trx
             .selectFrom("order_choice")
@@ -719,7 +731,11 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .where("kind", "=", "moved")
             .executeTakeFirstOrThrow(),
         );
-        const undoUntil = r.roasted_at ? new Date(r.roasted_at.getTime() + UNDO_MINUTES * 60_000) : null;
+        const said = inIt.flatMap((l) =>
+          l.order.items.flatMap((i) => (i.roastId === r.id ? (i.saidRoastedAt ?? []) : [])),
+        );
+        const saidAt = Math.max(0, r.roasted_at?.getTime() ?? 0, ...said.map((x) => x.getTime()));
+        const undoUntil = new Date(saidAt + UNDO_MINUTES * 60_000);
         const later = around.filter((x) => x.roast_on > r.roast_on);
         const shown = around.filter((x) => x.roast_on >= today || x.id === r.id).slice(0, 8);
         const bagsOn = await bagsIn(
@@ -796,6 +812,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                     coffeeName: b.coffee,
                     packed: packed.get(`${b.itemId}:${b.bag}`) ?? null,
                     waitsFor: otherRoast(line),
+                    alsoFrom: otherBag(line),
                   },
                 ]
               : [];
@@ -807,7 +824,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           today,
           pickupFrom: r.pickup_from,
           roastedAt: r.roasted_at,
-          undoUntil: undoUntil && undoUntil > now ? undoUntil : null,
+          undoUntil: undoUntil > now ? undoUntil : null,
           movedFrom: r.moved_from,
           pack: inIt.flatMap((l) =>
             l.order.items
@@ -1373,6 +1390,8 @@ export interface BagOnBench extends Omit<BagInOrder, "coffee"> {
   readonly packed: { readonly at: Date; readonly by: string } | null;
   /** Another bag of the same order comes out of another roast, on this day. */
   readonly waitsFor: PlainDate | null;
+  /** Or it is here already, with this day on it. */
+  readonly alsoFrom: PlainDate | null;
 }
 
 function handedOver(
@@ -1425,6 +1444,7 @@ const NOBODY = "00000000-0000-0000-0000-000000000000";
 const isToShip = (l: LineOnPage): boolean =>
   l.order.fulfillment === "shipping" &&
   !l.stopped &&
+  !l.order.items.some(isAsked) &&
   (l.order.status === "roasted" ||
     l.order.status === "ready" ||
     l.order.status === "expired" ||

@@ -3,6 +3,7 @@ import {
   awaitedOn,
   ChangedMeanwhile,
   cents,
+  isMissing,
   localTime,
   NotFound,
   type OrderItem,
@@ -191,6 +192,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
             : null,
         labelOn: o.label_on,
         waitsForAddress: o.waits_for_address,
+        isMissing: isMissing(lines),
         gift: gift ? giftFrom(gift) : null,
         items: lines,
       };
@@ -617,10 +619,14 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
     takeFromShelf: (order) =>
       asSystem(trx, async () => {
         const stops = stopStore(trx, now);
+        const gone: string[] = [];
         for (const item of order.items) {
           if (item.roastedOn === null) continue;
           // Stopped while they paid.
-          if (await stops.isStopped(item.productId, item.roastedOn)) return false;
+          if (await stops.isStopped(item.productId, item.roastedOn)) {
+            gone.push(item.id);
+            continue;
+          }
           const taken = await trx
             .updateTable("product_variant")
             .set((e) => ({ ready_quantity: e("ready_quantity", "-", item.quantity) }))
@@ -628,9 +634,9 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
             .where("ready_quantity", ">=", item.quantity)
             .where("ready_roasted_on", "=", item.roastedOn)
             .executeTakeFirst();
-          if (taken.numUpdatedRows !== 1n) return false;
+          if (taken.numUpdatedRows !== 1n) gone.push(item.id);
         }
-        return true;
+        return gone;
       }),
 
     putBackOnShelf: (order) =>
@@ -649,11 +655,10 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
         }
       }),
 
-    hasNoRoom: (order) =>
+    withoutRoom: (order) =>
       asSystem(trx, async () => {
-        const { rows } = await sql<{ full: boolean }>`
-          select exists (
-            select 1 from order_item mine
+        const { rows } = await sql<{ id: string }>`
+            select mine.id from order_item mine
             join roast r on r.id = mine.roast_id
             join product_variant mv on mv.id = mine.product_variant_id
             join product p on p.id = mv.product_id
@@ -666,9 +671,8 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
                                  join product_variant v on v.id = i.product_variant_id
                                  where i.roast_id = r.id and v.product_id = p.id
                                    and o.status in ('placed', 'scheduled') and not o.is_test
-                                   and o.replaces_order_id is null))
-          ) as full`.execute(trx);
-        return rows[0]?.full ?? false;
+                                   and o.replaces_order_id is null))`.execute(trx);
+        return rows.map((r) => r.id);
       }),
 
     owe: (order, amount) =>

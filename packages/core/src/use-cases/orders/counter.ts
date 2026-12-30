@@ -5,9 +5,10 @@ import { openDaysOf } from "../menu";
 import { settleStops } from "../problems/stops";
 import type { OrderRecord, Tx } from "../tx";
 import { nobodyWaitsFor } from "./arrivals";
+import { askWhatInstead } from "./asking";
 import { changed } from "./changed";
 import { may } from "./may";
-import { askWhatInstead, type Member, orderAt, type ShopDeps, type TapTime, tappedAt } from "./shop";
+import { type Member, orderAt, type ShopDeps, type TapTime, tappedAt } from "./shop";
 
 // What happened to a bag at the counter (roasters 3.20 to 3.25): another one given, none left, or it lay on the table when they were gone.
 
@@ -53,7 +54,9 @@ export const makeAtCounter =
           }
           const there = order.status === "fulfilled" ? await orderAt(tx, m, number) : order;
           if (there.status === "expired") await tx.orders.takeBackRelease(order.id);
-          await tx.orders.changeItem(item.id, { roastedOn: null });
+          // It was sold from the ready bags, and there is none: nobody else should buy one that is not there.
+          if (there.status === "placed") await tx.catalog.setReady(item.variantId, null);
+          await tx.orders.changeItem(item.id, { roastedOn: null, saidRoastedAt: null });
           await tx.orders.step(there, {
             to: may(there, "none_left", "roastery", now),
             event: "counter",

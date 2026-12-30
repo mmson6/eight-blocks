@@ -162,6 +162,8 @@ export function orderView(app: App, page: OrderOnPage): Order {
       withoutAnswer: choice.withoutAnswer,
       answerBy: iso(choice.answerBy),
       shopSays: choice.shopSays,
+      coffees: [...choice.coffees],
+      isPart: choice.isPart,
       roastOn: choice.roastOn,
       pickupFrom: isoOrNull(choice.pickupFrom),
       wasOn: (choice.offers.from as Order["roastOn"]) ?? null,

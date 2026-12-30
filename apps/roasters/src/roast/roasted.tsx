@@ -28,7 +28,6 @@ import { chooseDay, useRoast } from "./day";
 import { batchCount } from "./plan";
 import { whoHears } from "./who-hears";
 
-const UNDO_MS = 600_000;
 interface Step {
   readonly key: string;
   readonly icon: IconName;
@@ -45,8 +44,13 @@ function stepsOf(plan: RoastPlan, o: { readonly today: string; readonly zone: st
   const bags = plan.bagsToPack;
   const left = bags.filter((b) => !b.packed).length;
   const orders = new Set(bags.map((b) => b.number)).size;
-  const pickups = new Set(bags.filter((b) => b.get === "pickup").map((b) => b.number)).size;
-  const boxes = new Set(bags.filter((b) => b.get === "shipping").map((b) => b.number)).size;
+  // An order with a bag from another roast is complete only then ("one trip", Web 2.8).
+  const goes = bags.filter((b) => b.waitsFor === null && !b.asked);
+  const pickups = new Set(goes.filter((b) => b.get === "pickup").map((b) => b.number)).size;
+  const boxes = new Set(goes.filter((b) => b.get === "shipping").map((b) => b.number)).size;
+  const stays = bags.filter((b) => b.waitsFor !== null);
+  const days = [...new Set(stays.map((b) => b.waitsFor ?? ""))];
+  const until = days.length === 1 && days[0] ? w.weekdayName(days[0]) : "another roast";
   const shelfBy = w.deadline(plan.pickupFrom, o.zone, o.today);
   return [
     ...(bags.length > 0
@@ -79,7 +83,7 @@ function stepsOf(plan: RoastPlan, o: { readonly today: string; readonly zone: st
             icon: "orders" as const,
             n: pickups,
             name: pickups === 1 ? "pickup for the shelf" : "pickups for the shelf",
-            line: `Bags for ${personCount(heads(bags.filter((b) => b.get === "pickup")))} on the shelf`,
+            line: `Bags for ${personCount(heads(goes.filter((b) => b.get === "pickup")))} on the shelf`,
             sub: `By ${shelfBy}`,
             to: paths.shelfReady,
           },
@@ -98,6 +102,19 @@ function stepsOf(plan: RoastPlan, o: { readonly today: string; readonly zone: st
           },
         ]
       : []),
+    ...(stays.length > 0
+      ? [
+          {
+            key: "stays",
+            icon: "clock" as const,
+            n: stays.length,
+            name: `${stays.length === 1 ? "bag waits" : "bags wait"} for ${until}`,
+            line: `Keep ${w.count(stays.length, "bag")} for ${until}`,
+            sub: `Then the order of ${w.list([...new Set(stays.map((b) => b.name))])} is complete`,
+            to: paths.pack(plan.on),
+          },
+        ]
+      : []),
   ];
 }
 /** So many people wait for a bag of it, and when they hear that it is roasted. */
@@ -109,8 +126,7 @@ function useNews(plan: RoastPlan) {
       plan.coffees.filter((c) => c.roasted),
     ),
   );
-  const at = plan.roastedAt ? Date.parse(plan.roastedAt) : null;
-  const until = plan.undoUntil ? Date.parse(plan.undoUntil) : at === null ? null : at + UNDO_MS;
+  const until = plan.undoUntil ? Date.parse(plan.undoUntil) : null;
   const left = useLeftToUndo(until);
   const { busy, wrong, run } = useTap();
   const undo = async () => {
@@ -121,15 +137,41 @@ function useNews(plan: RoastPlan) {
     title: plan.roastedAt ? `Roasted at ${w.time(plan.roastedAt, work.timeZone)}.` : "It is roasted.",
     says:
       people === 0
-        ? "Nobody waits for a bag of it."
+        ? plan.bagsToPack.length > 0
+          ? "Nobody hears of it before the rest of their order is roasted."
+          : "Nobody waits for a bag of it."
         : left && until
           ? `${w.sentence(personCount(people))} ${people === 1 ? "hears" : "hear"} about it at ${w.time(new Date(until).toISOString(), work.timeZone)}.`
           : `${w.sentence(personCount(people))} ${people === 1 ? "knows" : "know"} it.`,
+    after: people === 0 ? "You can take it back." : "After that it cannot be taken back.",
     left,
     busy,
     wrong,
     undo: () => void undo(),
   };
+}
+
+/** "Only the Rwanda", and it was the wrong one: that can be taken back, too, while the rest is still roasted. */
+export function SomeIsRoasted({ plan }: { readonly plan: RoastPlan }) {
+  const { c } = useLook();
+  const news = useNews(plan);
+  const names = plan.coffees.filter((x) => x.roasted).map((x) => w.shortCoffee(x.name));
+  if (!news.left || names.length === 0) return null;
+  return (
+    <>
+      <Box row gap={14} px={18} py={14} round={byOs(26, 20)} bg={c.card}>
+        <Box flex gap={2}>
+          <T k="h3">{`${w.list(names)} ${names.length === 1 ? "is" : "are"} roasted.`}</T>
+          <T>{news.says}</T>
+          <T k="small" tone="soft">{`You can take it back for ${news.left}`}</T>
+        </Box>
+        <Button kind="soft" small narrow busy={news.busy} onPress={news.undo}>
+          Undo
+        </Button>
+      </Box>
+      <Wrong>{news.wrong}</Wrong>
+    </>
+  );
 }
 
 /** On a phone it takes the place of the plan. */
@@ -146,11 +188,7 @@ export function RoastedOnPhone({ plan }: { readonly plan: RoastPlan }) {
         <Box row gap={14} px={18} py={14} round={byOs(26, 20)} bg={now.field}>
           <Box flex gap={2}>
             <T w={600}>{news.says}</T>
-            {news.left ? (
-              <T k="small" tone="soft">
-                {`After that it cannot be taken back. ${news.left} left`}
-              </T>
-            ) : null}
+            {news.left ? <T k="small" tone="soft">{`${news.after} ${news.left} left`}</T> : null}
           </Box>
           {news.left ? (
             <Button kind="pale" small narrow busy={news.busy} onPress={news.undo}>
@@ -228,7 +266,7 @@ export function RoastedOnTablet({ plan }: { readonly plan: RoastPlan }) {
             {news.title}
           </T>
           <T k="h3" w={400} tone="soft">
-            {`${news.says}${news.left ? " After that it cannot be taken back." : ""}`}
+            {`${news.says}${news.left ? ` ${news.after}` : ""}`}
           </T>
           <View style={{ flexGrow: 1 }} />
           <Wrong>{news.wrong}</Wrong>

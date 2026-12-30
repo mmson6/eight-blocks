@@ -208,6 +208,8 @@ export function testOrderStore(trx: Scoped, who: Who, secrets: { code(length: nu
             unit_price_cents: size.price,
             quantity: 1,
             roast_id: roast?.id ?? null,
+            // Without a roast ahead it is like a bag from the shelf, and that one has a day on it.
+            roasted_on: roast ? null : localTime(at, shop.timeZone).day,
           })
           .execute();
         await trx

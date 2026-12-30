@@ -347,6 +347,26 @@ test("a ready bag was sold a moment ago", { tag: ["@s119"] }, async ({ phone, gi
   await expect(phone.text("Dana hears that it is ready.")).toBeVisible();
 });
 
+test("a ready bag was sold, and there is none", { tag: ["@s119"] }, async ({ phone, given, browser }) => {
+  await phone.clock({ to: "2027-04-15T15:09:00Z" });
+  const { number } = await given.order({ ...DANA, lines: [{ coffee: "blue-door/honduras-marcala" }] });
+  await workAs(phone, "jamie", `/order/${number}`);
+  await phone.press("There are none left");
+  await phone.press("Yes. Ask Dana");
+  await itLeaves(phone, /^We ask Dana in/);
+  // She is choosing now, so there is nothing to set aside.
+  await phone.open("/orders");
+  await expect(phone.text("Just sold. Set them aside")).toBeHidden();
+  const order = await byAnother<{ asks: { kind: string } | null }>(
+    phone,
+    browser,
+    given,
+    TEAM.mia,
+    `GET /roaster/blue-door/orders/${number}`,
+  );
+  expect(order.asks?.kind).toBe("cannot_make");
+});
+
 test("the sticker of a bag that was sold a moment ago comes out by itself", { tag: ["@s119"] }, async ({
   phone,
   given,

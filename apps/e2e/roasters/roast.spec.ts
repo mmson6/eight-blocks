@@ -248,6 +248,35 @@ test("everything is roasted, and then the bags", { tag: ["@s65", "@s128"] }, asy
   expect(printed.at(-1)?.html).toContain("Dana K.");
 });
 
+test("only some of it is roasted, and it was the wrong one", { tag: ["@s65"] }, async ({
+  phone,
+  given,
+  browser,
+}) => {
+  await sixOrders(given);
+  await phone.clock({ to: AT.roast });
+  await workAs(phone, "jamie", `/all-roasted?on=${ON}`);
+  await phone.press("Only some of it");
+  await phone.tick(/^Rwanda/);
+  await phone.press(/^Only Rwanda/);
+  await phone.press("Rwanda Nyamasheke is roasted");
+  // Owen has a bag of it, and one of the Guji. So nobody hears anything yet, and it can be taken back all the same.
+  await expect(phone.text("Rwanda Nyamasheke is roasted.")).toBeVisible();
+  await expect(phone.text("Nobody hears of it before the rest of their order is roasted.")).toBeVisible();
+  await phone.isSound();
+  await phone.press("Undo");
+  await expect(phone.text("It is not roasted yet. Nobody has heard of it.")).toBeVisible();
+  await expect(phone.text("Rwanda Nyamasheke is roasted.")).toBeHidden();
+  const plan = await byAnother<{ coffees: { roasted: boolean }[] }>(
+    phone,
+    browser,
+    given,
+    TEAM.mia,
+    `GET /roaster/blue-door/roasts/${ON}`,
+  );
+  expect(plan.coffees.some((c) => c.roasted)).toBe(false);
+});
+
 test("the next roast: earlier, on another day, or not at all", { tag: ["@s18", "@s64"] }, async ({
   phone,
   given,
@@ -260,6 +289,14 @@ test("the next roast: earlier, on another day, or not at all", { tag: ["@s18", "
   await phone.open("/roast-days");
   await expect(phone.text("Every Tuesday and Thursday")).toBeVisible();
   await phone.see("4.12");
+  // Elena waits for Thursday's roast anyway, so Wednesday is nothing new for her. Friday is.
+  await phone.open(`/move-roast?on=${ON}`);
+  await phone.pick("The roaster broke down");
+  await phone.tick("Move it to Wednesday, April 21");
+  await expect(phone.button("Move it, and tell 3 people")).toBeVisible();
+  await phone.tick("Move it to Friday, April 23");
+  await expect(phone.button("Move it, and tell 4 people")).toBeVisible();
+
   await phone.open(`/move-roast?on=${NEXT}`);
   await phone.tick("Move it to Friday, April 23");
   await phone.pick("The roaster broke down");

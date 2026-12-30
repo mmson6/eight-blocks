@@ -5,6 +5,7 @@ import type { Who } from "../../shared/who";
 import { newBagOrMoney, reportOfLateBox } from "../problems/solve";
 import type { By, OrderRecord, Tx } from "../tx";
 import { lookLater } from "./address-later";
+import { askWhatInstead } from "./asking";
 import { byCustomer, type OrderDeps, plainAddress, refuseUnclear } from "./customer";
 import { may } from "./may";
 import {
@@ -25,7 +26,7 @@ import {
   swapItems,
   waitAtTheShop,
 } from "./moving";
-import { askWhatInstead } from "./shop";
+import { missingIn } from "./questions";
 
 // A question was open, and somebody answers it: the customer, or the clock when nobody did.
 
@@ -95,6 +96,20 @@ async function newBagForLateBox(tx: Tx, order: OrderRecord, by: By, now: Date): 
     email: done.with === "new_bag" ? "problem_solved" : "refund",
     about: { orderId: order.id, reportId },
   });
+}
+
+/**
+ * They take what is there, or it goes in the mail. For a bag that nobody could make, and about which they have not decided yet, the money goes back,
+ * as it would without an answer. Returns the order as it is then.
+ */
+export async function withoutTheMissing(tx: Tx, order: OrderRecord, now: Date): Promise<OrderRecord> {
+  const open = await tx.choices.openOf(order.id);
+  const missing = missingIn(open);
+  if (!open || missing.length === 0) return order;
+  // All of it was missing, and here it is after all.
+  if (!order.items.some((i) => !missing.includes(i.id) && openBags(i) > 0)) return order;
+  await applyChoice(tx, order, open, "refund", { by: { kind: "system" }, now, address: null });
+  return tx.orders.get({ id: order.id });
 }
 
 /** Does what was chosen, by the customer or by the clock when nobody answered. */

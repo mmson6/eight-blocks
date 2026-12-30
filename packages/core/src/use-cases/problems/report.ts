@@ -13,6 +13,7 @@ import { SYSTEM, type Who } from "../../shared/who";
 import { bestDays } from "../menu";
 import { oneByOne } from "../one-by-one";
 import { ring } from "../orders/arrivals";
+import { withoutTheMissing } from "../orders/choose";
 import { byCustomer } from "../orders/customer";
 import { giveAmountBack } from "../orders/money-back";
 import { eveningOf } from "../orders/moving";
@@ -512,6 +513,7 @@ async function askWhatNow(
   now: Date,
 ): Promise<void> {
   const asked = await tx.choices.asked(order.id);
+  await withoutTheMissing(tx, order, now);
   await tx.choices.close(order.id, "outdated", now);
   const today = localTime(now, order.shop.timeZone).day;
   await tx.choices.open(order, {

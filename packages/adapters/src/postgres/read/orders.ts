@@ -122,6 +122,9 @@ export interface OrderOnPage {
   } | null;
   readonly choice:
     | (OpenChoice & {
+        /** What it is about, by name, and whether anything else is in the order. */
+        readonly coffees: readonly string[];
+        readonly isPart: boolean;
         readonly refundCents: number;
         readonly holdUntil: PlainDate | null;
         readonly roastOn: PlainDate | null;
@@ -703,6 +706,8 @@ async function choiceOnPage(tx: Tx, order: OrderRecord, c: OpenChoice, today: Pl
   const ships = c.options.includes("ship");
   return {
     ...c,
+    coffees: items.map((i) => i.name),
+    isPart: items.length < openLines(order.items).length,
     refundCents: back.amount,
     holdUntil:
       c.kind === "shop_closed"
