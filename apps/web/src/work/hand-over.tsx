@@ -249,6 +249,13 @@ export function CodeForAll({
   );
 }
 
+/**
+ * A finger on a box that is full sets the mark before or behind its character, whatever we had chosen a moment ago. Then the new one comes beside
+ * the old one, and only the new one counts.
+ */
+const newOf = (value: string, old: string): string =>
+  old !== "" && value.length === 2 ? (value.startsWith(old) ? value.slice(1) : value.slice(0, 1)) : value;
+
 /** One box for each character. A code that is pasted or typed in one go fills them all. */
 function CodeBoxes({ busy, onDone }: { readonly busy: boolean; readonly onDone: (code: string) => void }) {
   const [code, setCode] = useState<readonly string[]>(["", "", "", ""]);
@@ -283,7 +290,7 @@ function CodeBoxes({ busy, onDone }: { readonly busy: boolean; readonly onDone: 
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            onChange={(e) => put(i, e.target.value.slice(-1 * Math.max(1, e.target.value.length)))}
+            onChange={(e) => put(i, newOf(e.target.value.toUpperCase(), letter))}
             onFocus={(e) => e.target.select()}
             onKeyDown={(e) => {
               if (e.key === "Backspace" && letter === "" && i > 0) boxes.current[i - 1]?.focus();

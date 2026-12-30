@@ -147,11 +147,15 @@ export const makeUndoRoasted =
       if (roast.roasteryId !== m.shopId) throw new NotFound("roast");
       const since = pressed.getTime() - UNDO_MINUTES * 60_000;
       let back = 0;
+      let stopped = false;
       for (const order of await tx.orders.ofRoast(roastId, ["placed", "scheduled", "roasted"])) {
-        // "Only the Rwanda" of an hour ago stays, because its people know it. So does a bag from another roast.
+        // "Only the Rwanda" of an hour ago stays, because its people know it. So does a bag from another roast, and a coffee that was stopped
+        // in these ten minutes: its people have heard that they get a new bag or their money.
+        const held = await tx.stops.heldBack(order.id);
         const mine = order.items.filter(
-          (i) => i.roastId === roast.id && (i.saidRoastedAt?.getTime() ?? 0) >= since,
+          (i) => i.roastId === roast.id && (i.saidRoastedAt?.getTime() ?? 0) >= since && !held.includes(i.id),
         );
+        stopped ||= held.length > 0;
         if (mine.length === 0) continue;
         for (const item of mine)
           await tx.orders.changeItem(item.id, { roastedOn: null, saidRoastedAt: null });
@@ -160,7 +164,7 @@ export const makeUndoRoasted =
         const to = may(order, "undo_roast", "roastery", pressed);
         await tx.orders.step(order, { to, event: "undone", at: now, by: byMember(m) });
       }
-      if (back === 0 && (roast.roastedAt?.getTime() ?? 0) < since) throw new Refused("too_late");
+      if (back === 0 && (stopped || (roast.roastedAt?.getTime() ?? 0) < since)) throw new Refused("too_late");
       if (roast.status === "roasted")
         await tx.roasts.set(roast.id, {
           status: roast.orderBy > now ? "open" : "closed",

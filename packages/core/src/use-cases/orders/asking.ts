@@ -3,6 +3,7 @@ import { localTime } from "../../shared/local-time";
 import { addDays } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
 import type { OrderRecord, Tx } from "../tx";
+import { settleStops } from "./held";
 import { may } from "./may";
 import { eveningOf, offersFor } from "./moving";
 import { isAwaited } from "./one-trip";
@@ -34,6 +35,7 @@ export async function askWhatInstead(
   const { options, offers } = await offersFor(tx, order, items, now, from);
   for (const id of items)
     await tx.orders.changeItem(id, { roastId: null, roastedOn: null, saidRoastedAt: null });
+  await settleStops(tx, order.id, now);
   const tomorrow = addDays(localTime(now, order.shop.timeZone).day, 1);
   await tx.choices.close(order.id, "outdated", now);
   await tx.choices.open(order, {

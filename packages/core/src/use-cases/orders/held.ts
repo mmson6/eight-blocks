@@ -1,5 +1,7 @@
+import type { PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
-import type { OrderRecord, Tx } from "../tx";
+import type { OrderItem, OrderRecord, Tx } from "../tx";
+import { coffeesIn } from "./in-a-set";
 
 // A bag of a stopped roast stays in the shop: nobody hands it over, mails it, or tells somebody that it is ready.
 
@@ -12,4 +14,24 @@ export const staysInTheShop = async (tx: Tx, order: Pick<OrderRecord, "id" | "it
 
 export async function mayLeaveTheShop(tx: Tx, order: Pick<OrderRecord, "id" | "items">): Promise<void> {
   if (await staysInTheShop(tx, order)) throw new Refused("too_late", { why: "batch_stopped" });
+}
+
+/** The bags of this order that are from the stopped roast. */
+export const stoppedItems = (
+  order: Pick<OrderRecord, "items">,
+  stop: { readonly productId: string; readonly roastedOn: PlainDate },
+): OrderItem[] =>
+  order.items.filter((i) => coffeesIn(i).includes(stop.productId) && i.roastedOn === stop.roastedOn);
+
+/**
+ * A bag has left this order: nobody could find it, or its money went back. If it was from a stopped roast, there is nothing left to choose about
+ * it. Without this the clock would look for it every morning.
+ */
+export async function settleStops(tx: Tx, orderId: string, now: Date): Promise<void> {
+  const open = await tx.stops.openOf(orderId);
+  if (open.length === 0) return;
+  const order = await tx.orders.get({ id: orderId });
+  for (const stop of open)
+    if (stoppedItems(order, stop).length === 0)
+      await tx.stops.choose(stop.id, orderId, "settled", "time", now);
 }

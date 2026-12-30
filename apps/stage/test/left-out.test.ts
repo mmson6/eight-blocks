@@ -21,6 +21,7 @@ import {
   markReady,
   markRoasted,
   sayHere,
+  undoRoasted,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -249,6 +250,42 @@ describe.skipIf(!adminUrl)("an order that goes on without one of its bags", () =
       stage.world.db,
     );
     expect(rows[0]?.back).toBe(rows[0]?.total);
+  });
+
+  it("“All roasted” is taken back a moment after one coffee was stopped: that one stays stopped, and the other one waits again", async () => {
+    await stage.given.clock({ to: `${TUE}T13:20:00Z` });
+    const { id } = await plan();
+    const undo = () => ana.ask(undoRoasted, { params: { shop, id } });
+    await ana.call(markRoasted, { params: { shop, id }, body: { products: null } });
+    const dark = { shop, roastedOn: TUE, kind: "quality" as const, message: "It came out too dark. Sorry!" };
+    await stage.given.stopBatch({ ...dark, coffee: "rwanda-nyamasheke" });
+    expect((await undo()).status).toBe(200);
+    const page = await his();
+    expect(page).toMatchObject({ status: "scheduled", stops: [{ choice: null }] });
+    expect(page.items.map((i) => [i.name, i.roastedOn, i.stopped])).toEqual([
+      ["Ethiopia Guji Hambela", null, false],
+      ["Rwanda Nyamasheke", TUE, true],
+    ]);
+    // Everybody whose coffee it was has heard that they get a new bag or their money. So there is nothing left to take back.
+    await ana.call(markRoasted, { params: { shop, id }, body: { products: null } });
+    await stage.given.stopBatch({ ...dark, coffee: "ethiopia-guji-hambela" });
+    expect(await undo()).toMatchObject({ status: 409, code: "too_late" });
+    // Nobody chose: seven days later the money goes back by itself, for both.
+    await stage.given.clock({ days: 9 });
+    expect((await his()).status).toBe("refunded");
+  });
+
+  it("a stopped bag that nobody can find: one question is enough, and the clock does not look for it", async () => {
+    const { stopId } = await smoke();
+    const rwanda = (await his()).items.find((i) => i.stopped)?.id ?? "";
+    await ana.call(atCounter, {
+      params: { shop, number },
+      body: { what: "none_left", because: "not_found", item: rwanda },
+    });
+    expect((await his()).stops).toMatchObject([{ id: stopId, choice: "settled" }]);
+    await owen.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
+    expect((await his()).items.map((i) => i.name)).toEqual(["Ethiopia Guji Hambela"]);
+    await stage.given.clock({ days: 9 });
   });
 
   it("he wants a new bag instead: only the one that he gets stands on his shelf, and nobody asks about the other", async () => {

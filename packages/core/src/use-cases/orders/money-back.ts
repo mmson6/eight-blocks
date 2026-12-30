@@ -6,6 +6,7 @@ import { type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { pointsWithRefund } from "../points/book";
 import type { By, GivenSoFar, OrderItem, OrderRecord, Tx } from "../tx";
+import { settleStops } from "./held";
 import { noBoxGoes } from "./label-back";
 import { may } from "./may";
 
@@ -131,8 +132,10 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
   // A part of an order that the shop still has: it goes on without these bags, so nobody makes them, or looks for them. Only a bag of a stopped roast
   // stays in the lists until they come (`withoutTheStopped`). It stands on the shelf beside the good one, and somebody has to know that it must not leave.
   const goesOn = o.coffee !== undefined && o.undoesSale && IN_THE_SHOP.includes(o.order.status);
-  if (goesOn && o.reason !== "batch_stopped") await tx.orders.leaveOut(o.order.id, some);
-  else await tx.orders.settledWithMoney(some);
+  if (goesOn && o.reason !== "batch_stopped") {
+    await tx.orders.leaveOut(o.order.id, some);
+    await settleStops(tx, o.order.id, now);
+  } else await tx.orders.settledWithMoney(some);
   const ids: string[] = [];
   let amount = 0;
 

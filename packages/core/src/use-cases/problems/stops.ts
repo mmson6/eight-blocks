@@ -7,6 +7,7 @@ import { SYSTEM, type Who } from "../../shared/who";
 import type { MenuShop } from "../menu";
 import { oneByOne } from "../one-by-one";
 import { byCustomer } from "../orders/customer";
+import { stoppedItems } from "../orders/held";
 import { coffeesIn } from "../orders/in-a-set";
 import { may } from "../orders/may";
 import { endWithMoneyBack, giveMoneyBack, openBags, openLines, priceOfBags } from "../orders/money-back";
@@ -215,20 +216,6 @@ export const makeReopenBatch =
 
 /** "settled": they had their money, or a new bag, before. */
 export type AfterStop = "new_bag" | "refund" | "settled";
-
-/** The bags of this order that are from the stopped roast. */
-export const stoppedItems = (
-  order: Pick<OrderRecord, "items">,
-  stop: Pick<StopRecord, "productId" | "roastedOn">,
-): OrderItem[] =>
-  order.items.filter((i) => coffeesIn(i).includes(stop.productId) && i.roastedOn === stop.roastedOn);
-
-/** They gave a bag back at the counter, or it was never found. If it was from a stopped batch, there is nothing left to choose about it. */
-export async function settleStops(tx: Tx, order: OrderRecord, now: Date): Promise<void> {
-  for (const stop of await tx.stops.openOf(order.id))
-    if (stoppedItems(order, stop).length === 0)
-      await tx.stops.choose(stop.id, order.id, "settled", "time", now);
-}
 
 /** "Send me a new one instead", or the money (Web 3.34). */
 export const makeChooseAfterStop =

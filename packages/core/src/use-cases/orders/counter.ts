@@ -2,7 +2,6 @@ import { holdUntil } from "../../orders/hold";
 import { localTime } from "../../shared/local-time";
 import { Refused } from "../../shared/refused";
 import { openDaysOf } from "../menu";
-import { settleStops } from "../problems/stops";
 import type { OrderRecord, Tx } from "../tx";
 import { nobodyWaitsFor } from "./arrivals";
 import { askWhatInstead } from "./asking";
@@ -82,7 +81,6 @@ export const makeAtCounter =
           });
           await nobodyWaitsFor(tx, there, now, m.userId);
           const without = await orderAt(tx, m, number);
-          await settleStops(tx, without, now);
           await askWhatInstead(
             tx,
             without,
