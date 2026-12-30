@@ -62,7 +62,7 @@ export function useShelf() {
 export function Heading({ children, end }: { readonly children: string; readonly end?: string }) {
   return (
     <Box row wrap spread="between" gap={10} px={4} pt={6} style={{ rowGap: 0 }}>
-      <T k="small" tone="soft" accessibilityRole="header">
+      <T k="small" tone="soft" accessibilityRole="header" style={{ flexShrink: 1 }}>
         {children}
       </T>
       {end ? (

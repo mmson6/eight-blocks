@@ -139,7 +139,7 @@ function Now({ page: p, hasOwnPage }: { readonly page: Payouts; readonly hasOwnP
   return (
     <>
       <Box gap={8} p={isPhone ? 18 : 24} round={CARD_ROUND} bg={c.now}>
-        <Box row spread="between" gap={10}>
+        <Box row wrap spread="between" gap={10} style={{ rowGap: 0 }}>
           <T k="small" color={c.softNow}>
             {card.title}
           </T>

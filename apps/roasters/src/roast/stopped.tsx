@@ -123,7 +123,7 @@ function Stopped({ stop: s }: { readonly stop: Stop }) {
           <Num size={isPhone ? 60 : 120 * scale}>{String(s.read)}</Num>
           <T
             w={600}
-            style={{ fontSize: 20, lineHeight: 26, paddingBottom: 8 }}
+            style={{ fontSize: 20, lineHeight: 26, paddingBottom: 8, flexShrink: 1 }}
           >{`of ${s.people} ${s.people === 1 ? "has" : "have"} read it`}</T>
         </Box>
         <PartsBar

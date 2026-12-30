@@ -16,6 +16,9 @@ export interface PersonBadge {
   readonly icon?: "pin" | "gift" | "clock" | "warning";
 }
 
+/** A name is large already and stays in one line. The longer it is, the less it grows with the letters of the phone. */
+export const growthOf = (name: string): number => Math.max(1, Math.min(1.6, 17 / name.length));
+
 /**
  * Somebody and what is theirs, as it stands on the sticker of their bag: the name is the largest thing, and the edge has the color of the
  * coffee. So whoever looks from the screen to the shelf looks for the same picture.
@@ -76,6 +79,7 @@ export function PersonCard({
           <T
             w={700}
             tone={quiet ? "soft" : "ink"}
+            maxFontSizeMultiplier={growthOf(name)}
             style={{
               fontSize: size,
               lineHeight: Math.round(size * 1.18),

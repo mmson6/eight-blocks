@@ -176,6 +176,7 @@ function OnTheShelf({
   readonly shelf: readonly LineHere[];
   readonly title?: string;
 }) {
+  const { text } = useLook();
   const people = byPerson(shelf);
   if (people.length === 0) return null;
   const more = people.length - MOST_CARDS;
@@ -189,7 +190,7 @@ function OnTheShelf({
       </Box>
       <Box row wrap gap={9} at="stretch">
         {people.slice(0, more === 1 ? MOST_CARDS + 1 : MOST_CARDS).map((p) => (
-          <View key={p.key} style={{ width: 200, flexGrow: 1, maxWidth: "100%" }}>
+          <View key={p.key} style={{ width: 200 * Math.min(text, 1.6), flexGrow: 1, maxWidth: "100%" }}>
             <PersonCard
               name={p.name}
               size={21}

@@ -79,7 +79,7 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
   const { work } = useShop();
   const shape = useShape();
   const scale = useScale();
-  const { c } = useLook();
+  const { c, large } = useLook();
   const { turn, turnAll } = useTurn();
   const groups = useMemo(() => groupsOf(plan), [plan]);
   const mine = useMemo(() => ownOf(plan), [plan]);
@@ -116,7 +116,8 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
   const boxes = goes.some((b) => b.get === "shipping");
   const { print } = usePaper(plan, "pack");
   const head = (
-    <Box row gap={isPhone ? 12 : 18} at="center">
+    // In very large letters the buttons stand below the number.
+    <Box row wrap={large && !isPhone} gap={isPhone ? 12 : 18} at="center">
       <Num size={isPhone ? 62 : 92 * scale}>{String(done)}</Num>
       <Box style={{ minWidth: 96 }}>
         <T
@@ -132,7 +133,7 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
       {isPhone ? null : (
         <>
           <Bar done={done} of={of} />
-          <Box row gap={8}>
+          <Box row wrap gap={8} style={{ flexShrink: 1 }}>
             <Button kind="soft" icon="printer" small narrow to={paths.stickers({ on: plan.on })}>
               {shape === "wide" ? stickers : "Stickers"}
             </Button>
@@ -255,7 +256,7 @@ function Bar({ done, of }: { readonly done: number; readonly of: number }) {
       aria-valuemin={0}
       aria-valuemax={Math.max(1, of)}
       style={{
-        ...(isPhone ? {} : { flex: 1 }),
+        ...(isPhone ? {} : { flex: 1, minWidth: 60 }),
         height: 12,
         borderRadius: 6,
         backgroundColor: c.fill,
@@ -272,6 +273,8 @@ const allOf = (g: PackGroup): string =>
   `${w.shortCoffee(g.name)}, ${g.of === 1 ? "the bag is" : `all ${g.of} bags are`} packed`;
 
 function GroupHead({ group: g, onPress }: { readonly group: PackGroup; readonly onPress: () => void }) {
+  // A column is as wide as the name of its coffee in very large letters, and the number stands below it.
+  const { large } = useLook();
   const field = fieldOf(g.color);
   return (
     <On field={field}>
@@ -283,16 +286,15 @@ function GroupHead({ group: g, onPress }: { readonly group: PackGroup; readonly 
         round={byOs(22, 18)}
         onPress={onPress}
         style={{
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 8,
+          ...(large
+            ? { paddingVertical: 8 }
+            : { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8 }),
           minHeight: 54,
           paddingHorizontal: 18,
           backgroundColor: field.field,
         }}
       >
-        <T w={600} flex style={{ fontSize: 19, lineHeight: 24 }}>
+        <T w={600} flex={!large} style={{ fontSize: 19, lineHeight: 24 }}>
           {w.shortCoffee(g.name)}
         </T>
         {g.done === g.of ? (

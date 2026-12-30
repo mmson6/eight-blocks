@@ -145,7 +145,7 @@ function OnTablet({
   cover,
   children,
 }: PaneProps) {
-  const { c } = useLook();
+  const { c, large } = useLook();
   const spot = useSpot();
   const takeAll = spot?.takeAll;
   useLayoutEffect(() => {
@@ -183,9 +183,10 @@ function OnTablet({
   ) : null;
   const name =
     title || head || (goes && !cover) || (right && !inCorner) ? (
-      <Box row at="start" gap={14}>
+      // In very large letters what stands beside the name goes below it, if the name gets too narrow.
+      <Box row wrap={large} at="start" gap={14}>
         {cover ? null : leaves}
-        <Box flex gap={4} pt={head ? 0 : 2}>
+        <Box flex gap={4} pt={head ? 0 : 2} style={large ? { minWidth: 260 } : {}}>
           {head}
           {title ? (
             <T

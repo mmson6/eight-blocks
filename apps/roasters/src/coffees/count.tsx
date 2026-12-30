@@ -274,7 +274,9 @@ function Counting({ lots }: { readonly lots: readonly Lot[] }) {
           head={
             <Box row gap={12} pb={6}>
               <Round icon="close" label="Close" onPress={leave} ground="fill" />
-              <T k="h1">Count the shelf</T>
+              <T k="h1" maxFontSizeMultiplier={1.2} style={{ flexShrink: 1 }}>
+                Count the shelf
+              </T>
             </Box>
           }
         >

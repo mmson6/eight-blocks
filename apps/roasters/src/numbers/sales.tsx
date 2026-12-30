@@ -148,7 +148,7 @@ function ByCoffee({
   if (known.length === 0) return null;
   return (
     <Box gap={10}>
-      <Box row at="end" spread="between" gap={10}>
+      <Box row wrap at="end" spread="between" gap={10} style={{ rowGap: 0 }}>
         <T k="h2">By coffee</T>
         <T k="small" tone="soft">
           {weeks === 13 ? "In three months" : `In ${weeks} weeks`}

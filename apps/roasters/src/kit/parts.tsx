@@ -35,6 +35,7 @@ export function Num({
       style={{
         fontSize: size,
         lineHeight: Math.round(size * 1.02),
+        flexShrink: 0,
         // A point between two numbers needs its own room, and so does a comma.
         letterSpacing: -size * (/[.,]/.test(children) ? 0.018 : 0.045),
         paddingRight: size * 0.04,
@@ -275,11 +276,11 @@ export function Hint({
   return (
     <Box row at={end && !isBelow ? "center" : "start"} gap={12} px={16} py={14} bg={ground} round={20}>
       <Icon name={icon} size={21} color={ink} stroke={2} />
-      <Box flex gap={10} at="start">
+      <Box flex gap={10}>
         <T k="small" color={ink}>
           {children}
         </T>
-        {isBelow ? end : null}
+        {isBelow ? <Box at="start">{end}</Box> : null}
       </Box>
       {end && !isBelow ? <View>{end}</View> : null}
     </Box>

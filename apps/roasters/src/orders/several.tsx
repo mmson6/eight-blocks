@@ -127,7 +127,10 @@ export function BothPage({ numbers = "" }: { readonly numbers?: string }) {
       </Box>
       <Box row gap={8} px={4}>
         <Icon name="check" size={22} stroke={2.6} />
-        <T w={600}>{`${lines.length === 2 ? "Both" : "All"} are paid. Nothing to collect.`}</T>
+        <T
+          w={600}
+          style={{ flexShrink: 1 }}
+        >{`${lines.length === 2 ? "Both" : "All"} are paid. Nothing to collect.`}</T>
       </Box>
       <Wrong>{wrong}</Wrong>
     </Pane>

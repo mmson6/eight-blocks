@@ -104,6 +104,8 @@ function useCover(
           >
             <T
               k="h1"
+              // On a tablet it is as large as a headline already.
+              maxFontSizeMultiplier={isPhone ? 1.6 : 1.2}
               style={{ fontSize: size, lineHeight: size * 1.1, letterSpacing: -size * byOs(0.03, 0.02) }}
             >
               {name}

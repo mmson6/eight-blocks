@@ -140,6 +140,7 @@ export function Segments<K extends string>({
               center
               // Up to four of them share the width of a phone.
               maxFontSizeMultiplier={1.4}
+              style={{ flexShrink: 1 }}
               {...(on && !isIphone ? { color: c.onBlue } : {})}
             >
               {name}

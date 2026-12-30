@@ -24,7 +24,8 @@ const theirs = (p: Person) =>
 /** Two with the same first name: whoever stands there says the last one (3.6). */
 export function WhichOnePage({ first = "" }: { readonly first?: string }) {
   const { work } = useShop();
-  const isPhone = useShape() === "phone";
+  const { large } = useLook();
+  const shape = useShape();
   const { all, here } = useShelf();
   const people = byPerson(all.filter((l) => w.firstName(l.called).toLowerCase() === first.toLowerCase()));
   // Two people may even have the same last name.
@@ -39,7 +40,9 @@ export function WhichOnePage({ first = "" }: { readonly first?: string }) {
       ? `${isHere ? "Here since" : "On the shelf since"} ${w.deadline(at, work.timeZone, work.today).replace(" today", "")}`
       : "Not on the shelf yet";
   };
-  if (!isPhone && people.length === 2)
+  // Half the height of a tablet that stands is too low for this in very large letters. A list goes on below.
+  const hasRoom = shape === "wide" || (shape === "upright" && !large);
+  if (hasRoom && people.length === 2)
     return (
       <View style={{ flex: 1, flexDirection: "row" }}>
         {people.map((p, i) => (

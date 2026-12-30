@@ -87,7 +87,7 @@ For the app for roasteries it is `pnpm --filter @eightblocks/roasters browser`, 
 
 The second and the third need the database, like the tests of the website. On GitHub the first three run on every change that touches an app (`.github/workflows/app.yml`).
 
-The lists of the drawn screens are `apps/e2e/lists/screens.ts` and `roaster-screens.ts`, with the reason beside each that a browser cannot show. With `E2E_LISTS=1` the run fails if one of them was never seen, or if a call that only the app uses was never made. That is how CI runs it. `E2E_GAPS=1` only tells. `E2E_LOOK=dark` and `E2E_TEXT=1.6` run everything at night or in large letters, `E2E_SIZE=375x667` on another screen (`820x1180` with the project `ipad` is an iPad that stands), and `E2E_SHOTS=a-folder` keeps a picture of each screen. ([0036](decisions/0036-the-tests-of-the-app-run-in-a-browser.md))
+The lists of the drawn screens are `apps/e2e/lists/screens.ts` and `roaster-screens.ts`, with the reason beside each that a browser cannot show. With `E2E_LISTS=1` the run fails if one of them was never seen, or if a call that only the app uses was never made. That is how CI runs it. `E2E_GAPS=1` only tells. `E2E_LOOK=dark` runs everything at night, and `E2E_TEXT=1.95` in letters twice as large: the second of the five sizes that an iPhone has for people who see badly. `E2E_SIZE=375x667` is another screen (`820x1180` with the project `ipad` is an iPad that stands), `E2E_SHOTS=a-folder` keeps a picture of each screen, and with `E2E_PORTS=20` a second run does not meet the first one. ([0036](decisions/0036-the-tests-of-the-app-run-in-a-browser.md))
 
 ## 4. On a phone
 

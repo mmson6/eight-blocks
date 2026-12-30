@@ -100,6 +100,8 @@ export function T({
     green: c.green,
   };
   const all = [
+    // Beside something else, words get narrower in a browser by themselves, and on a phone they run out at the side. Then a test has to see it.
+    isBrowser ? ({ flexShrink: 0 } as const) : null,
     styleOf(k, w, scale),
     { color: color ?? tones[tone] },
     center ? ({ textAlign: "center" } as const) : right ? ({ textAlign: "right" } as const) : null,

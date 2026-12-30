@@ -50,13 +50,14 @@ export function QrPage() {
   );
   // It stays in one line, whatever the name of the shop is: people type it.
   const line = shortOf(url ?? "");
-  const letter = Math.min(isPhone ? 20 : 26, (isWide ? BESIDE : width - 48) / (line.length * 0.58));
+  const most = (isWide ? BESIDE : width - 48) / (line.length * 0.58);
+  const letter = Math.min(isPhone ? 20 : 26, most);
   const address = url ? (
     <T
       k="h3"
       color={INK}
       center={!isWide}
-      maxFontSizeMultiplier={1}
+      maxFontSizeMultiplier={Math.min(1.6, most / letter)}
       style={{ fontSize: letter, lineHeight: Math.round(letter * 1.3) }}
     >
       {line}

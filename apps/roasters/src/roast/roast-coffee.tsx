@@ -151,7 +151,7 @@ function OneCoffee({ plan, coffee: c }: { readonly plan: RoastPlan; readonly cof
       }
     >
       <Card gap={12}>
-        <Box row spread="between">
+        <Box row wrap spread="between" gap={10} style={{ rowGap: 0 }}>
           <T w={600}>Who gets it</T>
           <T w={500} style={{ fontSize: 21, lineHeight: 27 }}>{`${inPounds(c.grams)} roasted`}</T>
         </Box>

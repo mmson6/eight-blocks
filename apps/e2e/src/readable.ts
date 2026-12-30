@@ -79,10 +79,20 @@ const unreadable = (page: Page): Promise<string[]> =>
       const box = isShort ? e.getBoundingClientRect() : range.getBoundingClientRect();
       let mover: Element | null = null;
       let movesAcross = false;
+      // A card has round corners and a ground of its own. What lies over its edge on purpose stands there by itself.
+      let card: Element | null | undefined;
       for (let a: Element | null = isShort ? e.parentElement : e; a; a = a.parentElement) {
         const its = getComputedStyle(a);
         const edge = a === document.documentElement ? glass : a.getBoundingClientRect();
         const isGlass = a === document.documentElement;
+        if (card === undefined && its.position === "absolute") card = null;
+        if (card === undefined && its.borderRadius !== "0px" && /^rgb\(/.test(its.backgroundColor)) {
+          card = a;
+          if (box.right > edge.right + 3 || box.left < edge.left - 3) {
+            wrong.push(`runs out of its card: ${says(e)}`);
+            break;
+          }
+        }
         if (!mover && moves(a, its, "Y")) mover = a;
         if (!movesAcross && moves(a, its, "X")) movesAcross = true;
         const isCut =

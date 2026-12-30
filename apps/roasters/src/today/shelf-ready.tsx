@@ -18,7 +18,7 @@ import { useStaysOn } from "../counter/stays-on";
 import { closeAll, useSpot } from "../kit/beside";
 import { Pane } from "../kit/pane";
 import { Tick } from "../kit/parts";
-import { PersonCard } from "../kit/person-card";
+import { growthOf, PersonCard } from "../kit/person-card";
 import { useShape } from "../kit/shape";
 import { colorsIn } from "../orders/cards";
 import { heads, inOrder } from "../orders/people";
@@ -176,7 +176,8 @@ function Standing({
   readonly on: boolean;
   readonly onPress: () => void;
 }) {
-  const { c, dark } = useLook();
+  const { c, dark, text } = useLook();
+  const grows = Math.min(text, 1.5);
   const looks = l.items.slice(0, 3).map((i) => i.look);
   const height = looks.length > 1 ? 100 : 114;
   return (
@@ -184,7 +185,13 @@ function Standing({
       onPress={onPress}
       on={on || undefined}
       label={`${l.name}, ${w.bagsLine(l.items)}. ${on ? "On the shelf" : "Not on the shelf yet"}`}
-      style={{ width: "20%", minWidth: 168, maxWidth: 230, flexGrow: 1, alignItems: "center" }}
+      style={{
+        width: "20%",
+        minWidth: 168 * grows,
+        maxWidth: 230 * grows,
+        flexGrow: 1,
+        alignItems: "center",
+      }}
     >
       <Box row at="end" spread="center" h={122} style={{ alignSelf: "stretch" }}>
         {looks.map((look, i) => (
@@ -221,7 +228,7 @@ function Standing({
             <View key={color} style={{ flex: 1, backgroundColor: fieldOf(color).field }} />
           ))}
         </View>
-        <T w={700} center style={{ fontSize: 21, lineHeight: 26 }}>
+        <T w={700} center maxFontSizeMultiplier={growthOf(l.name)} style={{ fontSize: 21, lineHeight: 26 }}>
           {l.name}
         </T>
         <T k="note" tone="soft" center>
