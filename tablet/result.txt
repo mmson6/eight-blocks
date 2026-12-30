@@ -1,0 +1,9 @@
+At first: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+roast.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     roast.yaml (54 s)
+tablet.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     tablet.yaml (54 s)
+counter.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     counter.yaml (61 s)
+The pages: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+Lines in the log of the app: 1

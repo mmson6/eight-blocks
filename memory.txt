@@ -1,0 +1,66 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 955091 Realtime: 955091
+
+** MEMINFO in pid 7784 [market.eightblocks.roasters.test] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap   106737   106676       44       30   107616   136020   103392    29028
+  Dalvik Heap    31541    31044      448       82    32392    25836    19377     6459
+ Dalvik Other     3618     2528        0        0     5132                           
+        Stack     2356     2356        0        0     2364                           
+       Ashmem       47        0        0        0      452                           
+    Other dev       28       12        8        0      276                           
+     .so mmap    15330      336     9092       14    47092                           
+    .jar mmap     5879        0     1768        0    44980                           
+    .apk mmap    40536     1244    35284        0    50464                           
+    .ttf mmap     1045        0      660        0     1684                           
+    .dex mmap    16668        0    16592        0    17512                           
+    .oat mmap     1137        0      364        0    13132                           
+    .art mmap     2044     1092      448      150    20948                           
+   Other mmap     2630       24     1580        0     4608                           
+      Unknown    48480    48452       16        0    48920                           
+        TOTAL   278352   193764    66304      276   397572   161856   122769    35487
+ 
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    32584                          53340
+         Native Heap:   106676                         107616
+                Code:    65376                         177076
+               Stack:     2356                           2364
+            Graphics:        0                              0
+       Private Other:    53076
+              System:    18284
+             Unknown:                                   57176
+ 
+           TOTAL PSS:   278352            TOTAL RSS:   397572       TOTAL SWAP PSS:      276
+ 
+ Objects
+               Views:     2360         ViewRootImpl:        1
+         AppContexts:        9           Activities:        2
+              Assets:       26        AssetManagers:        0
+       Local Binders:       58        Proxy Binders:       77
+       Parcel memory:       57         Parcel count:      129
+    Death Recipients:        1             WebViews:        0
+ 
+ Native Allocations
+                         Count                       Total(kB)
+                        ------                         ------
+   Bitmap (malloced):      234                           2379
+    Other (malloced):    13654                           1305
+ Other (nonmalloced):      180                            118
+ 
+ SQL
+         MEMORY_USED:      407
+  PAGECACHE_OVERFLOW:      126          MALLOC_SIZE:       46
+ 
+ DATABASES
+      pgsz     dbsz   Lookaside(b) cache hits cache misses cache size  Dbname
+PER CONNECTION STATS
+         4      104             75   324   241    25  /data/user/0/market.eightblocks.roasters.test/no_backup/androidx.work.workdb
+         4        8                    0     0     0    (attached) temp
+         4      104             41    38    15     3  /data/user/0/market.eightblocks.roasters.test/no_backup/androidx.work.workdb (3)
+POOL STATS
+     cache hits  cache misses    cache size  Dbname
+            362           297           659  /data/user/0/market.eightblocks.roasters.test/no_backup/androidx.work.workdb
