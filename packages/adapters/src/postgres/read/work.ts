@@ -71,6 +71,7 @@ import { makeTx } from "../unit";
 import { type BatchOnBench, benchOf, packedBags } from "./bench";
 import { regularBagsIn, regularBehind, regularsBehind } from "./regular";
 
+const isSame = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 /** The same for an order that is loaded already (`STANDS`). */
 const stands = (o: Pick<OrderRecord, "isTest" | "isSample">): boolean => !isOwnTest(o);
 
@@ -581,6 +582,10 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         const counters = countedToday
           ? await asSystem(trx, () => firstNamesOf(trx, [counter.shelf_counted_by]))
           : null;
+        const comes = shop.mailComesAt;
+        const holidays = await makeTx(trx, at.who, clock, secrets).shopping.mailHolidays(today);
+        const isMailToday =
+          comes !== null && mailTakesIt(localTime(now, shop.timeZone), comes, holidays) === today;
         const shelf = (l: LineOnPage) => l.order.roastId === null && ["placed"].includes(l.order.status);
         const left = await trx
           .selectFrom("orders")
@@ -628,6 +633,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                       ? { at: countedAt, by: counters?.get(counter.shelf_counted_by ?? "") ?? null }
                       : null,
                 },
+          mailAt: isMailToday ? atLocal(today, comes, shop.timeZone) : null,
           testOrder: all.find((l) => !stands(l.order))?.order.number ?? (await lastTest(trx, at.shopId)),
           late,
           newTimes: late.some((l) => l.what === "ready") ? newTimes(shop, now) : [],
@@ -894,10 +900,30 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             ),
             (id) => placeOf.get(id),
           );
-          const names = orders.map((o) => nameForShop(o).toLowerCase());
+          // Whoever else has a bag on the shelf, or gets one from the same roast: then two people can have the same short name.
+          const day = wish.roast ?? orders[0]?.roastOn ?? null;
+          const beside = await trx
+            .selectFrom("orders as o")
+            .leftJoin("roast as r", "r.id", "o.roast_id")
+            .select(["o.id", "o.pickup_name", "o.name_for_counter", "o.hides_name", "o.number"])
+            .where("o.roastery_id", "=", at.shopId)
+            .where("o.fulfillment", "=", "pickup")
+            .where((e) =>
+              e.or([
+                e("o.status", "in", ["roasted", "ready"]),
+                ...(day ? [e("o.status", "in", ["placed", "scheduled"]).and("r.roast_on", "=", day)] : []),
+              ]),
+            )
+            .execute();
+          const names = [
+            ...orders.map((o) => nameForShop(o)),
+            ...beside.filter((o) => !byId.has(o.id)).map(counterNameOf),
+          ];
           return {
             shop,
-            on: wish.roast ?? orders[0]?.roastOn ?? null,
+            /** The whole names of everybody whose bag stands beside these. */
+            names,
+            on: day,
             withAddress: own?.sticker_with_address ?? null,
             address: own?.legal_name && own.legal_address ? `${own.legal_name}, ${own.legal_address}` : null,
             bags: bags.flatMap((bag) => {
@@ -914,7 +940,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                   coffee,
                   roastedOn: day,
                   best: coffee && day ? bestDays(coffee, day) : null,
-                  sameName: names.filter((n) => n === nameForShop(order).toLowerCase()).length > 1,
+                  sameName: names.filter((n) => isSame(n, nameForShop(order))).length > 1,
                 },
               ];
             }),

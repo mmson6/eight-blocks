@@ -8,6 +8,7 @@ export function TypedNum({
   label,
   size,
   width,
+  isLate = false,
   onChange,
 }: {
   /** As it is written while nobody types: "4.50". */
@@ -17,6 +18,8 @@ export function TypedNum({
   readonly size: number;
   /** As much room as it always has. Without it the number takes what it needs, and its unit stands right behind it. */
   readonly width?: number;
+  /** Each number is sent. Then "1" on the way to "12" must not be one of them: it says so when the keys are gone. */
+  readonly isLate?: boolean;
   readonly onChange: (n: number) => void;
 }) {
   const { c } = useLook();
@@ -25,17 +28,23 @@ export function TypedNum({
   const isWhole = !value.includes(".");
   const shown = text ?? value;
   const needs = [...shown].reduce((sum, sign) => sum + (/\d/.test(sign) ? 0.6 : 0.28), 0.12) * size;
+  const tell = (typed: string) => {
+    const n = Number(typed);
+    if (typed !== "" && Number.isFinite(n)) onChange(n);
+  };
   return (
     <TextInput
       accessibilityLabel={label}
       value={shown}
       onFocus={() => setText(value)}
-      onBlur={() => setText(null)}
+      onBlur={() => {
+        if (isLate && text !== null) tell(text);
+        setText(null);
+      }}
       onChangeText={(next) => {
         const plain = next.replace(",", ".").replace(isWhole ? /\D/g : /[^\d.]/g, "");
         setText(plain);
-        const n = Number(plain);
-        if (plain !== "" && Number.isFinite(n)) onChange(n);
+        if (!isLate) tell(plain);
       }}
       keyboardType={isWhole ? "number-pad" : "decimal-pad"}
       returnKeyType="done"

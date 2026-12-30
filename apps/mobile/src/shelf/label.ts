@@ -205,10 +205,15 @@ const NOT_A_NAME =
 /** Lines of the same size that stand below each other are one name: "Colombia", "Pink Bourbon". */
 const SAME_SIZE = 0.72;
 
+/** The number of an order stands only on a sticker of ours, and there the name of a person is the largest word (roasters 4.9). */
+const OUR_STICKER = /\bEB\s?[-–]\s?\d{4}/i;
+
 /** What the largest letters say. It is a guess, and somebody looks at it before it goes on the shelf. */
 export function nameOn(lines: readonly ReadLine[]): string | null {
-  const some = lines.filter(
-    (l) => /\p{L}{3}/u.test(l.text) && !NOT_A_NAME.test(l.text) && l.text.length <= 40,
+  const words = lines.filter((l) => /\p{L}{3}/u.test(l.text));
+  const person = lines.some((l) => OUR_STICKER.test(l.text)) ? Math.max(0, ...words.map((l) => l.size)) : 0;
+  const some = words.filter(
+    (l) => !NOT_A_NAME.test(l.text) && l.text.length <= 40 && (person === 0 || l.size < person * SAME_SIZE),
   );
   const largest = Math.max(0, ...some.map((l) => l.size));
   if (largest === 0) return null;

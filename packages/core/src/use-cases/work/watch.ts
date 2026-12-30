@@ -83,7 +83,8 @@ export const makeRemindLabels =
         const comes = shop.mailComesAt;
         const noMail = weekday(day) === 0 || (await tx.shopping.mailHolidays(day)).includes(day);
         if (comes === null || noMail) return 0;
-        const closes = Math.max(0, ...windowsOn(shop, day).map((w) => w.closes));
+        // A shop that only sends boxes has no door that closes.
+        const closes = shop.pickup ? Math.max(0, ...windowsOn(shop, day).map((w) => w.closes)) : comes;
         if (closes === 0) return 0;
         const by = Math.min(comes, closes);
         if (minutes < by - WATCH.beforeTheMail || minutes >= by) return 0;

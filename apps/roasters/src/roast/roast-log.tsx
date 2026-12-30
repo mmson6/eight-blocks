@@ -72,9 +72,7 @@ export function RoastLogPage() {
         <Box gap={isPhone ? 14 : 0}>
           {found.length === 0 ? (
             <Empty title={q ? "Nothing with these letters." : "Nothing is weighed yet."}>
-              {q
-                ? "Try the name of a coffee, or a day."
-                : "Weigh a batch before and after the roast, and it stands here."}
+              {q ? "Try the name of a coffee, or a day." : "Your first batch appears here when you weigh it."}
             </Empty>
           ) : isPhone ? (
             days.map((on) => (

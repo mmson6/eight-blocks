@@ -72,7 +72,9 @@ export function PayoutsPage() {
               </Rows>
             ) : (
               <T tone="soft">
-                Your first payout stands here on the Wednesday after somebody has their coffee.
+                {p.next.cents > 0
+                  ? `The first one comes on ${w.longDay(p.next.on).replace(/, \d{4}$/, "")}.`
+                  : "The first one comes after somebody has picked up their coffee."}
               </T>
             )}
             <More

@@ -103,6 +103,21 @@ test("somebody works for two shops: which one, and the other one behind its name
   await phone.press(/^Blue Door/);
   await expect(phone.page.getByRole("tab", { name: /^Today/ })).toBeVisible();
   await expect(phone.title(/until you open\.$/)).toHaveCount(0);
+  // Every page and every sheet says for which of the two it is, so that nobody pauses the wrong one.
+  if (!phone.isTablet) {
+    await phone.open("/shop/pause");
+    await expect(phone.title("Pause new orders")).toBeVisible();
+    await expect(phone.text("Blue Door")).toBeVisible();
+    await phone.isSound();
+  }
+  await phone.open("/other-hours");
+  await expect(phone.page.getByRole("dialog").getByText("Blue Door", { exact: true })).toBeVisible();
+  await phone.isSound();
+  // Three o'clock is no other hour on a day that ends at three.
+  await expect(phone.button("Close at 3:00 pm today")).toBeDisabled();
+  await phone.press("Earlier");
+  await expect(phone.button("Close at 2:30 pm today")).toBeEnabled();
+  await phone.open("/");
   await phone.press(/^Blue Door\. Takes orders/);
   await phone.press("Another shop");
   await phone.press(/^Halsted Street/);

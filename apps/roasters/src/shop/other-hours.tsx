@@ -57,6 +57,10 @@ export function OtherHoursSheet() {
   const opens = at.opens ?? Math.max(soonest, now?.opens ?? usual?.opens ?? 480);
   const closes = at.closes ?? now?.closes ?? usual?.closes ?? 900;
   const says = note ?? now?.note ?? "";
+  const hour = how === "opens" ? opens : closes;
+  const usually = usual && (how === "opens" ? usual.opens : usual.closes);
+  /** "Close at 3:00 pm" on a day that ends at three anyway is no other hour. */
+  const isAsAlways = (how === "opens" || how === "closes") && hour === usually && !now && !says.trim();
   const save = () => {
     const what = {
       params: { shop, day: plainDate(day) },
@@ -106,7 +110,12 @@ export function OtherHoursSheet() {
       footer={
         <>
           <Wrong>{wrong ?? leaves.wrong}</Wrong>
-          <Button large off={!look.data || (how === "note" && !says.trim())} busy={busy} onPress={save}>
+          <Button
+            large
+            off={!look.data || isAsAlways || (how === "note" && !says.trim())}
+            busy={busy}
+            onPress={save}
+          >
             {button}
           </Button>
           {now ? (
@@ -157,12 +166,14 @@ export function OtherHoursSheet() {
       {how === "closes" || how === "opens" ? (
         <Card>
           <ClockStep
-            at={how === "opens" ? opens : closes}
+            at={hour}
             says={`${w.sentence(word)} you ${how === "opens" ? "open" : "close"} at`}
             under={
-              usual
-                ? `Instead of ${w.clock((how === "opens" ? usual.opens : usual.closes) % LAST)}`
-                : undefined
+              usually == null
+                ? undefined
+                : hour === usually
+                  ? "As always"
+                  : `Instead of ${w.clock(usually % LAST)}`
             }
             onStep={(way) => step(way * HALF_HOUR)}
           />

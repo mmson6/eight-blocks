@@ -10,6 +10,7 @@ import { touched, untouchedFor, useTurnsDark } from "../counter/touch";
 import { closeEverything, useOpensBeside } from "../kit/beside";
 import { useNow } from "../kit/clock";
 import { sendReceipts } from "../numbers/receipts-later";
+import { usePrintsSold } from "../print/sold-by-itself";
 import { sendLeft } from "../taps/leaves";
 import { useSendsOnLeaving } from "../taps/on-its-own";
 import { sendWaiting } from "../taps/queue";
@@ -90,6 +91,7 @@ function StaysOn() {
   useRemembersWhere(shop, work.name);
   useSendsWhatWaited();
   useSendsOnLeaving();
+  usePrintsSold(shop);
   const tablet = useTablet();
   const how = useHowItIs();
   const page = usePageStaysOn();

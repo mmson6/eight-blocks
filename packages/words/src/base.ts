@@ -70,6 +70,11 @@ export function when(on: Day, today: Day): string {
   const ahead = (utc(on).getTime() - utc(today).getTime()) / 86_400_000;
   return ahead > 0 && ahead < 7 ? weekdayName(on) : day(on, today);
 }
+/** The same inside a sentence: "today", "tomorrow", "on Tuesday", "on Tue, May 4". */
+export function onWhen(on: Day, today: Day): string {
+  const word = when(on, today);
+  return word === "today" || word === "tomorrow" ? word : `on ${word}`;
+}
 
 /**
  * "Tuesday" within a week, otherwise "Tue, May 4", and "today". For what somebody may read a day later: a notice and the list of
@@ -434,16 +439,29 @@ const capital = (word: string): string =>
     )
     .join("-");
 
-/** "Dana K." for the shop's lists: enough to call out, no more than needed. */
-export function shortName(name: string): string {
+/** The words of a name, without "Dr." and "Jr.". A company, and a name in other letters, stays as it is. */
+function partsOf(name: string): readonly string[] {
   const typed = name.trim().replace(/\s+/g, " ");
-  if (OTHER_LETTERS.test(typed) || A_COMPANY.test(typed)) return typed;
+  if (OTHER_LETTERS.test(typed) || A_COMPANY.test(typed)) return [typed];
   const parts = typed.replace(/,.*$/, "").split(" ");
   while (parts.length > 1 && BEFORE_A_NAME.test(parts[0] ?? "")) parts.shift();
   while (parts.length > 1 && AFTER_A_NAME.test(parts.at(-1) ?? "")) parts.pop();
-  const [first = "", ...rest] = parts.map(capital);
+  return parts.map(capital);
+}
+/** "Dana K." for the shop's lists: enough to call out, no more than needed. */
+export function shortName(name: string): string {
+  const [first = "", ...rest] = partsOf(name);
   const last = rest.at(-1);
   return last ? `${first} ${last.charAt(0).toUpperCase()}.` : first;
+}
+/**
+ * The largest word on a bag (roasters 4.9). Everybody at the counter can read it, so it is the short name. It is the whole one as soon as two on
+ * the shelf share the short one. `others`: the whole names of everybody whose bag stands there, too.
+ */
+export function nameOnBag(name: string, others: readonly string[]): string {
+  const [short, whole] = [shortName(name), partsOf(name).join(" ")];
+  const isShared = others.some((o) => shortName(o) === short && partsOf(o).join(" ") !== whole);
+  return isShared ? whole : short;
 }
 /** "Guji Hambela, 12 oz, whole bean", "2 × Marcala, 12 oz, drip", and "Guji and Marcala" for several coffees. */
 export function bagsLine(

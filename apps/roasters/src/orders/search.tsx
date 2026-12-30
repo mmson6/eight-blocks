@@ -86,7 +86,8 @@ export function Found({ words }: { readonly words: string }) {
             ))}
             {orders.length + cafes.length === 0 ? (
               <Empty title={`Nobody here is called “${q}”.`}>
-                Try fewer letters, or the four numbers from their phone.
+                Ask for the code on their phone. Perhaps somebody else has ordered for them, or they ordered
+                on your own website.
               </Empty>
             ) : null}
           </>

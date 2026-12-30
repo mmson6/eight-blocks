@@ -187,7 +187,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     const jamie = await team("jamie");
     const stickers = await jamie.call(getStickers, { params, query: { roast: "2027-04-20" } });
     expect(stickers.stickers).toMatchObject([
-      { name: "Lee P.", coffee: "Rwanda Nyamasheke", grind: "whole_bean", roastedOn: "2027-04-20" },
+      { called: "Lee P.", coffee: "Rwanda Nyamasheke", grind: "whole_bean", roastedOn: "2027-04-20" },
     ]);
     expect((await jamie.call(getStickers, { params, query: { order: number } })).stickers).toHaveLength(1);
 

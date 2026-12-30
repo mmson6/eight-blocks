@@ -78,7 +78,7 @@ test("bags for a café go out, and can be taken back for ten minutes", { tag: ["
   await phone.press(/^It went out|^It is shipped|^They have it/);
   await phone.press(/^Take it back/);
   await expect(phone.button(/^It went out|^It is shipped|^They have it/)).toBeVisible();
-  const day = await byAnother<{ forBusinesses: { isOut: boolean }[] }>(
+  const day = await byAnother<{ forBusinesses: { number: string; company: string; isOut: boolean }[] }>(
     phone,
     browser,
     given,
@@ -86,6 +86,19 @@ test("bags for a café go out, and can be taken back for ten minutes", { tag: ["
     "GET /roaster/blue-door/today",
   );
   expect(day.forBusinesses.every((b) => !b.isOut)).toBe(true);
+
+  // One that picks up says its name at the counter like everybody else, so it stands below the people on the shelf.
+  const [one] = day.forBusinesses;
+  await given.ask("change", {
+    table: "wholesale_order",
+    where: { number: one?.number },
+    set: { gets_there: "pickup" },
+  });
+  await phone.open("/orders?show=shelf");
+  await expect(phone.text("Cafés that pick up")).toBeVisible();
+  await phone.press(new RegExp(`^${one?.company}`));
+  await phone.press("They have it");
+  await expect(phone.button(/^Take it back/)).toBeVisible();
 });
 
 test("a box for a café goes by mail, and the camera reads its number", { tag: ["@s106"] }, async ({
@@ -139,4 +152,24 @@ test("roasted, and not on the shelf yet: somebody comes early", { tag: ["@s113"]
   await expect(phone.text("Nobody has pressed “On the shelf”.")).toBeVisible();
   await phone.press("Hand over");
   await expect(phone.text("Dana has the coffee.")).toBeVisible();
+});
+
+test("a shop that only sends boxes has no shelf, no camera button and no closed door", {
+  tag: ["@s132"],
+}, async ({ phone, given }) => {
+  await given.ask("onlySends");
+  const lee = await given.order(LEE);
+  await given.until(lee.number, "roasted");
+  await workAs(phone, "ana", "/");
+  await expect(phone.text(/^You are closed today/)).toHaveCount(0);
+  await expect(phone.button("Scan a code")).toHaveCount(0);
+  await phone.isSound();
+  await phone.open("/orders");
+  await expect(phone.button(/^Lee P\./)).toBeVisible();
+  await expect(phone.page.getByRole("radio", { name: /^Ship/ })).toBeChecked();
+  await expect(phone.page.getByRole("radio", { name: /^Shelf/ })).toHaveCount(0);
+  await phone.isSound();
+  await phone.open("/shop");
+  await expect(phone.button(/^Pickup/)).toBeVisible();
+  await phone.isSound();
 });

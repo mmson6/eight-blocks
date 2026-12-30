@@ -108,6 +108,25 @@ describe("a label that we do not know", () => {
     expect(nameOn([])).toBeNull();
   });
 
+  // Two by four inches: the name in 30 points, the coffee in 13, and the rest smaller (apps/roasters/src/print/stickers.ts).
+  const sticker = (called: string) => [
+    line(called, 0.2, 0.1),
+    line("Ethiopia Guji Hambela", 0.09, 0.45),
+    line("12 oz (340 g), Whole bean", 0.076, 0.55),
+    line("Roasted April 20, 2027. Best Apr 27 to May 18", 0.066, 0.64),
+    line("Paid. Blue Door Roasters, 2451 N Milwaukee Ave", 0.066, 0.88),
+    line("EB-1042", 0.066, 0.88),
+  ];
+  it("our own sticker, on which a person is the largest word", () => {
+    expect(nameOn(sticker("Dana K."))).toBe("Ethiopia Guji Hambela");
+    expect(nameOn(sticker("Dana Kim"))).toBe("Ethiopia Guji Hambela");
+    expect(readLabel(sticker("Dana K."), KNOWN, TODAY)).toMatchObject({
+      coffee: { name: "Ethiopia Guji Hambela" },
+      roastedOn: "2027-04-20",
+      grams: 340,
+    });
+  });
+
   it("all of it at once", () => {
     const label = [
       line("Cedar & Sons", 0.02, 0.2),

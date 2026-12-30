@@ -22,6 +22,7 @@ import { KeepInSight, useKeepInSight } from "./in-sight";
 import { Press } from "./press";
 import { Round } from "./round";
 import { On, T } from "./text";
+import { useWhose } from "./whose";
 
 /** Left and right of everything. */
 export const GUTTER = byOs(20, 16);
@@ -107,6 +108,7 @@ export function Page({
   const { c, dark, large, width } = useLook();
   const insets = useSafeAreaInsets();
   const back = useBack(home);
+  const whose = useWhose();
   const [y, setY] = useState(0);
   const [busy, setBusy] = useState(false);
   const [below, setBelow] = useState(0);
@@ -306,10 +308,24 @@ export function Page({
                     {under}
                   </Box>
                 ) : (
-                  <Box flex style={{ opacity: isUnder && !large ? 1 : 0 }} aria-hidden>
-                    <T k="row" w={600} center={isIphone} lines={1}>
-                      {isUnder ? title.replace("\n", " ") : ""}
-                    </T>
+                  <Box flex>
+                    {isUnder ? (
+                      // The name of the page once more, which a screen reader knows already.
+                      <T
+                        k="row"
+                        w={600}
+                        center={isIphone}
+                        lines={1}
+                        aria-hidden
+                        style={{ opacity: large ? 0 : 1 }}
+                      >
+                        {title.replace("\n", " ")}
+                      </T>
+                    ) : whose && leave !== "none" ? (
+                      <T k="small" w={600} tone="soft" center={isIphone} lines={1}>
+                        {whose}
+                      </T>
+                    ) : null}
                   </Box>
                 )}
                 <Box row gap={isIphone ? 10 : 0} spread="end" style={{ minWidth: 44 }}>

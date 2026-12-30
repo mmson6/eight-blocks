@@ -15,6 +15,7 @@ import { useShown } from "../orders/shown";
 import { Notices } from "../out/notices";
 import { paths } from "../paths";
 import { useMarks } from "../shop/marks";
+import { useOffers } from "../shop/offers";
 import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
 import { placeWord, ThisTablet } from "../team/this-tablet";
@@ -210,19 +211,24 @@ export function Bars() {
 
 /** At the end of a page that has the button of the camera in its corner, so that nothing has to stay below it. */
 export function BelowTheScan() {
+  return useScans() ? <View style={{ height: 60 }} /> : null;
+}
+/** Somebody may stand here with a code on their phone. */
+function useScans(): boolean {
   const { worksThere } = useShop();
-  return worksThere ? <View style={{ height: 60 }} /> : null;
+  const { pickup } = useOffers();
+  return worksThere && pickup;
 }
 
 function PhoneBar() {
   const { c } = useLook();
   const insets = useSafeAreaInsets();
   const tabs = useTabs();
-  const { worksThere } = useShop();
+  const mayScan = useScans();
   const path = usePathname();
   // On the list of boxes there is a button at this place, and on the roast nobody looks for a code.
   const shown = useShown();
-  const scans = worksThere && (path === "/" || (path === "/orders" && shown !== "ship"));
+  const scans = mayScan && (path === "/" || (path === "/orders" && shown !== "ship"));
   const bar = (
     <Box row role="tablist" at="stretch" {...(isIphone ? { flex: true } : { px: 4, pt: 8 })}>
       {tabs.map((t) => (
@@ -339,7 +345,8 @@ function TabletBars() {
   const { c, width } = useLook();
   const insets = useSafeAreaInsets();
   const tabs = useTabs();
-  const { work, worksThere } = useShop();
+  const { work } = useShop();
+  const mayScan = useScans();
   const tablet = useTablet();
   const { news } = useMarks();
   const [open, setOpen] = useState<Opened>(null);
@@ -350,7 +357,7 @@ function TabletBars() {
   const isSmall = isNarrow || acts !== null;
   const top = insets.top + 8;
   const scan =
-    worksThere && !(isNarrow && acts) ? (
+    mayScan && !(isNarrow && acts) ? (
       <Press to={paths.scan} label="Scan a code" feel="card" round={24}>
         <Box
           row

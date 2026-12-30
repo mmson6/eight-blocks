@@ -24,6 +24,8 @@ import { useScale, useShape } from "../kit/shape";
 import { registerPhone } from "../out/this-phone";
 import { paths } from "../paths";
 import { ring } from "../platform/ring-sound";
+import { usePrinterByItself } from "../print/sold-by-itself";
+import { useOffers } from "../shop/offers";
 import { askPulse } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import { type OfShop, useTablet } from "../shop/tablet";
@@ -171,6 +173,8 @@ function WhatItDoes({ tablet: t }: { readonly tablet: OfShop }) {
   const { shop } = useShop();
   const { busy, wrong, run } = usePress();
   const [open, setOpen] = useState<"sold" | "keep" | null>(null);
+  const printer = usePrinterByItself();
+  const { pickup } = useOffers();
   const set = (body: {
     readonly whenHere?: WhenHere;
     readonly whenSold?: WhenSold;
@@ -186,19 +190,23 @@ function WhatItDoes({ tablet: t }: { readonly tablet: OfShop }) {
   const what = t.kind === "phone" ? "phone" : byOs("iPad", "tablet");
   return (
     <>
-      <T k="h2">When somebody is here</T>
-      <Rows>
-        {(Object.keys(WHEN_HERE) as WhenHere[]).map((whenHere) => (
-          <Row
-            key={whenHere}
-            title={WHEN_HERE[whenHere].name}
-            sub={WHEN_HERE[whenHere].sub}
-            on={t.whenHere === whenHere}
-            busy={busy}
-            onPress={() => set({ whenHere })}
-          />
-        ))}
-      </Rows>
+      {pickup ? (
+        <>
+          <T k="h2">When somebody is here</T>
+          <Rows>
+            {(Object.keys(WHEN_HERE) as WhenHere[]).map((whenHere) => (
+              <Row
+                key={whenHere}
+                title={WHEN_HERE[whenHere].name}
+                sub={WHEN_HERE[whenHere].sub}
+                on={t.whenHere === whenHere}
+                busy={busy}
+                onPress={() => set({ whenHere })}
+              />
+            ))}
+          </Rows>
+        </>
+      ) : null}
       <Wrong>{wrong}</Wrong>
       <Rows inset={62}>
         <Row
@@ -234,6 +242,21 @@ function WhatItDoes({ tablet: t }: { readonly tablet: OfShop }) {
               onPress={() => set({ whenSold: x.key })}
             />
           ))}
+          {isIphone ? (
+            <Row
+              title="Print its sticker by itself"
+              sub={printer ? `On ${printer.name}` : "First choose a printer for stickers, under “Printers”"}
+              picture={<Tile icon="tag" />}
+              control={
+                <Switch
+                  label="Print its sticker by itself"
+                  on={t.printsSold && printer !== null}
+                  off={busy || printer === null}
+                  onChange={(printsSold) => set({ printsSold })}
+                />
+              }
+            />
+          ) : null}
         </Unfold>
       </Rows>
       <Rows inset={62}>

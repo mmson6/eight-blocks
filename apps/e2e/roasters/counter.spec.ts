@@ -294,6 +294,27 @@ test("the count before closing", { tag: ["@s122"] }, async ({ phone, given }) =>
   await expect(phone.text("Thank you. Good night.")).toBeVisible();
 });
 
+test("a ready bag was sold at the register, and the count before closing says so", {
+  tag: ["@s122"],
+}, async ({ phone }) => {
+  await phone.clock({ to: "2027-04-15T19:50:00Z" });
+  await workAs(phone, "jamie", "/closing");
+  await expect(phone.text("Bags that anybody can buy on your page")).toBeVisible();
+  const bags = phone.page.getByRole("textbox", { name: "Bags of Honduras Marcala" });
+  const before = Number(await bags.inputValue());
+  expect(before).toBeGreaterThan(1);
+  await phone.press("One bag less of Honduras Marcala");
+  await expect(phone.text(`${before} before the count`)).toBeVisible();
+  // Forty taps are no way: a number can be typed, too, and it stays when none is left.
+  await bags.fill("0");
+  await bags.blur();
+  await expect(bags).toHaveValue("0");
+  await phone.isSound();
+  await phone.open("/closing");
+  await expect(phone.text("Bags that anybody can buy on your page")).toBeVisible();
+  await expect(bags).toHaveCount(0);
+});
+
 test("a bag that nobody came for, and it belongs to the shop now", { tag: ["@s121"] }, async ({
   phone,
   given,
@@ -321,6 +342,32 @@ test("a ready bag was sold a moment ago", { tag: ["@s119"] }, async ({ phone, gi
   await phone.see("3.23");
   await phone.press("It is under D now");
   await expect(phone.text("Dana hears that it is ready.")).toBeVisible();
+});
+
+test("the sticker of a bag that was sold a moment ago comes out by itself", { tag: ["@s119"] }, async ({
+  phone,
+  given,
+  browser,
+}) => {
+  test.skip(!phone.isTablet || phone.os !== "ios", "Only an iPad prints without a question.");
+  await phone.clock({ to: "2027-04-15T15:09:00Z" });
+  await shopTablet(phone, browser, given, { place: "counter", path: "/shop/printers" });
+  await phone.press(/^Printer for stickers/);
+  await expect(phone.text("Brother QL-1110NWB")).toBeVisible();
+  await phone.open("/start/ring");
+  await phone.press(/^A ready bag was sold/);
+  await phone.page.getByRole("switch", { name: "Print its sticker by itself" }).click();
+  await expect(phone.page.getByRole("switch", { name: "Print its sticker by itself" })).toBeChecked();
+  await phone.open("/orders");
+  await given.order({ ...DANA, lines: [{ coffee: "blue-door/honduras-marcala" }] });
+  const printed = () =>
+    phone.page.evaluate(() => (window as unknown as { printed?: { html: string }[] }).printed ?? []);
+  await phone.page.clock.runFor(11_000);
+  await expect.poll(async () => (await printed()).length).toBe(1);
+  expect((await printed())[0]?.html).toContain("Dana K.");
+  // The tablet asks again and again, and the sticker comes out once.
+  await phone.page.clock.runFor(31_000);
+  expect(await printed()).toHaveLength(1);
 });
 
 test("from thirty people on the shelf has letters at its edge", { tag: ["@s113"] }, async ({

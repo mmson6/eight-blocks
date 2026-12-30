@@ -100,7 +100,7 @@ test("the name is the largest word on a sticker, and a sign says where to stand"
   await expect(page.getByText("Do your bags have a label of their own?")).toBeVisible();
   await press(page, "No, they are plain");
   await expect(page.getByRole("checkbox", { name: "Your name and address on it, too" })).toBeChecked();
-  await expect(page.locator(".sticker-stage")).toContainText("Dana Kim");
+  await expect(page.locator(".sticker-stage")).toContainText("Dana K.");
   await expect(page.locator(".sticker-stage")).toContainText("12 oz (340 g), whole bean");
   await expect(page.locator(".sticker-stage")).toContainText("2451 N Milwaukee Ave");
   await see("7.21");

@@ -96,7 +96,8 @@ export function ShopOrderPage({
               ) : null}
               {o.typedName ? (
                 <Muted as="p" size={14}>
-                  They write it {o.typedName}. On the bag stands {o.called}, so that everybody can read it.
+                  They write it {o.typedName}. On the bag stands {w.shortName(o.called)}, so that everybody
+                  can read it.
                 </Muted>
               ) : null}
               <div>

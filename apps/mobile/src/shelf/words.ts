@@ -100,16 +100,10 @@ export function calmLine(n: Next, today: string): { readonly text: string; reado
   const when = `${w.when(by, today)}${by !== today && EVENING.test(w.time(n.roast.orderBy, n.timeZone)) ? " evening" : ""}`;
   const it = n.same ? "it" : w.shortCoffee(n.coffee.name);
   return {
-    text: `${lasts} ${w.shortShop(n.coffee.shop.name)} roasts ${it} ${onDay(n.roast.on, today)}, so order by ${when} and you will not run out.`,
+    text: `${lasts} ${w.shortShop(n.coffee.shop.name)} roasts ${it} ${w.onWhen(n.roast.on, today)}, so order by ${when} and you will not run out.`,
     canOrder: true,
   };
 }
-/** "on Tuesday", "tomorrow" */
-export const onDay = (on: string, today: string): string => {
-  const said = w.when(on, today);
-  return said === "today" || said === "tomorrow" ? said : `on ${said}`;
-};
-
 /** "About $1.22 a cup" */
 export const centsPerCup = (b: Pick<ShelfBag, "last" | "full">): number | null =>
   b.last && b.full > 0 ? Math.round((b.last.cents * b.last.quantity) / b.full) : null;

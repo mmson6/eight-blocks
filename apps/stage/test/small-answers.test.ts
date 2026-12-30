@@ -1,6 +1,7 @@
 import {
   getOrder,
   getShopCoffee,
+  getStickers,
   getToday,
   getWeekSoFar,
   handOver,
@@ -69,6 +70,24 @@ describe.skipIf(!adminUrl)("small answers for a shop", () => {
     // Two days later nobody has scanned it.
     await stage.given.clock({ to: "2027-04-22T12:00:00-05:00" });
     expect((await jamie.call(listBoxes, { params })).boxes[0]?.hint).toBe("not_scanned");
+  });
+
+  it("the short name stands on a bag, and the whole one as soon as somebody else on the shelf has the same short one", async () => {
+    const jamie = await stage.team("jamie");
+    const first = await buy();
+    const called = async (query: { roast?: string; order?: string }) =>
+      (await jamie.call(getStickers, { params, query })).stickers.map((s) => [s.called, s.sameName]);
+    expect(await called({ roast: "2027-04-20" })).toEqual([["Dana K.", false]]);
+    // The same person once more is nobody else.
+    await buy();
+    expect(await called({ order: first })).toEqual([["Dana K.", true]]);
+    await stage.given.order({ email: "kang@example.com", name: "dana kang", lines: [{ coffee: RWANDA }] });
+    expect(await called({ order: first })).toEqual([["Dana Kim", true]]);
+    expect((await called({ roast: "2027-04-20" })).map(([name]) => name).sort()).toEqual([
+      "Dana Kang",
+      "Dana Kim",
+      "Dana Kim",
+    ]);
   });
 
   it("two people with the same name are two people on the shelf, and nobody can tell who they are", async () => {

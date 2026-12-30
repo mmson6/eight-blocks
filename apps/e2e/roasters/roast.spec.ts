@@ -225,6 +225,14 @@ test("everything is roasted, and then the bags", { tag: ["@s65", "@s128"] }, asy
       return plan.bagsToPack.filter((b) => b.packed).map((b) => b.name);
     })
     .toEqual(["Elena R."]);
+  // A tap on the name of a coffee ticks all its bags, and a second one takes back only what the first one has ticked.
+  await phone.tick(/^Guji Hambela, all 4 bags are packed$/);
+  await phone.tick(/^Rwanda Nyamasheke, the bag is packed$/);
+  await expect(phone.text("Everything is packed.")).toBeVisible();
+  await phone.isSound();
+  await phone.tick(/^Guji Hambela, all 4 bags are packed$/);
+  await expect(phone.text("1 of 4")).toBeVisible();
+  await phone.tick(/^Rwanda Nyamasheke, the bag is packed$/);
 
   await phone.open(`/stickers?on=${ON}`);
   await expect(phone.title(/stickers/)).toBeVisible();
@@ -234,7 +242,7 @@ test("everything is roasted, and then the bags", { tag: ["@s65", "@s128"] }, asy
   const printed = await phone.page.evaluate(
     () => (window as unknown as { printed?: { html: string }[] }).printed ?? [],
   );
-  expect(printed.at(-1)?.html).toContain("Dana Kim");
+  expect(printed.at(-1)?.html).toContain("Dana K.");
 });
 
 test("the next roast: earlier, on another day, or not at all", { tag: ["@s18", "@s64"] }, async ({

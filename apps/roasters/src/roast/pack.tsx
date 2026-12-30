@@ -53,11 +53,25 @@ const BESIDE = 4;
 
 function useTurn() {
   const { shop } = useShop();
-  return (card: PackCard, packed: boolean) => {
+  /** What the last tap on the name of a coffee has ticked, so that a second one takes back only that. */
+  const [byName, setByName] = useState<Readonly<Record<string, readonly string[]>>>({});
+  const turnSome = (cards: readonly PackCard[], packed: boolean) => {
     feel.tick();
-    void tap(shop, { what: "pack", bags: [...card.bags], packed }).then((answer) => {
+    void tap(shop, { what: "pack", bags: cards.flatMap((x) => [...x.bags]), packed }).then((answer) => {
       if (answer.is === "no") say(whyNot(answer.code));
     });
+  };
+  return {
+    turn: (card: PackCard, packed: boolean) => turnSome([card], packed),
+    /** A tap on the name of a coffee: all its bags are packed (rule 24). */
+    turnAll: (g: PackGroup) => {
+      const cards = g.grinds.flatMap((x) => x.cards);
+      const left = cards.filter((x) => !x.isPacked);
+      const back = cards.filter((x) => byName[g.product]?.includes(x.key));
+      if (left.length + back.length === 0) return;
+      setByName({ ...byName, [g.product]: left.map((x) => x.key) });
+      turnSome(left.length > 0 ? left : back, left.length > 0);
+    },
   };
 }
 
@@ -66,7 +80,7 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
   const shape = useShape();
   const scale = useScale();
   const { c } = useLook();
-  const turn = useTurn();
+  const { turn, turnAll } = useTurn();
   const groups = useMemo(() => groupsOf(plan), [plan]);
   const mine = useMemo(() => ownOf(plan), [plan]);
   const isPhone = shape === "phone";
@@ -171,13 +185,18 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
       {isAll ? (
         <Box row gap={12}>
           <Tick on size={34} />
-          <T k="h3">Everything is packed.</T>
+          <Box flex gap={2}>
+            <T k="h3">Everything is packed.</T>
+            {plan.next && !boxes ? (
+              <T k="small" tone="soft">{`The next roast is ${w.onWhen(plan.next, work.today)}.`}</T>
+            ) : null}
+          </Box>
         </Box>
       ) : null}
       {isPhone ? (
         <>
           {groups.map((g) => (
-            <GroupOnPhone key={g.product} group={g} turn={turn} />
+            <GroupOnPhone key={g.product} group={g} turn={turn} onName={() => turnAll(g)} />
           ))}
           {mine.length > 0 ? <OwnOnPhone lines={mine} /> : null}
           <Button kind="soft" onPress={print}>
@@ -188,7 +207,7 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
         <Box row wrap at="start" gap={16}>
           {shown.map((g) => (
             <Column key={g.product} width={shape === "wide" ? 232 : 280}>
-              <GroupHead group={g} />
+              <GroupHead group={g} onPress={() => turnAll(g)} />
               {g.grinds.map((x) => (
                 <Box key={x.grind} gap={8}>
                   <T k="small" tone="soft" style={{ paddingLeft: 4, paddingTop: 4 }}>
@@ -246,18 +265,30 @@ function Bar({ done, of }: { readonly done: number; readonly of: number }) {
   );
 }
 
-function GroupHead({ group: g }: { readonly group: PackGroup }) {
+/** For whoever has the screen read aloud, because nobody sees there what a tap on the name does. */
+const allOf = (g: PackGroup): string =>
+  `${w.shortCoffee(g.name)}, ${g.of === 1 ? "the bag is" : `all ${g.of} bags are`} packed`;
+
+function GroupHead({ group: g, onPress }: { readonly group: PackGroup; readonly onPress: () => void }) {
   const field = fieldOf(g.color);
   return (
     <On field={field}>
-      <Box
-        row
-        spread="between"
-        gap={8}
-        px={18}
+      <Press
+        role="checkbox"
+        on={g.done === g.of}
+        label={allOf(g)}
+        feel="card"
         round={byOs(22, 18)}
-        bg={field.field}
-        style={{ minHeight: 54 }}
+        onPress={onPress}
+        style={{
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 8,
+          minHeight: 54,
+          paddingHorizontal: 18,
+          backgroundColor: field.field,
+        }}
       >
         <T w={600} flex style={{ fontSize: 19, lineHeight: 24 }}>
           {w.shortCoffee(g.name)}
@@ -267,7 +298,7 @@ function GroupHead({ group: g }: { readonly group: PackGroup }) {
         ) : (
           <T w={500}>{`${g.done} of ${g.of}`}</T>
         )}
-      </Box>
+      </Press>
     </On>
   );
 }
@@ -325,21 +356,30 @@ function BagCard({
 function GroupOnPhone({
   group: g,
   turn,
+  onName,
 }: {
   readonly group: PackGroup;
   readonly turn: (card: PackCard, packed: boolean) => void;
+  readonly onName: () => void;
 }) {
   const { c } = useLook();
   const [open, setOpen] = useState<readonly string[]>([]);
   return (
     <Box gap={8}>
-      <Box row gap={10} pt={6}>
+      <Press
+        role="checkbox"
+        on={g.done === g.of}
+        label={allOf(g)}
+        round={12}
+        onPress={onName}
+        style={{ flexDirection: "row", alignItems: "center", gap: 10, minHeight: 44 }}
+      >
         <Swatch color={g.color} h={22} />
         <T k="h3" flex>
           {w.shortCoffee(g.name)}
         </T>
         <T tone="soft">{g.done === g.of ? "Done" : `${g.done} of ${g.of}`}</T>
-      </Box>
+      </Press>
       {g.grinds.map((x) => {
         const [packed, left] = [x.cards.filter((y) => y.isPacked), x.cards.filter((y) => !y.isPacked)];
         const isOpen = open.includes(x.grind);

@@ -1,4 +1,4 @@
-import { listBoxes, listShopOrders, type Waiting, type WorkLine } from "@eightblocks/contracts";
+import { getRoast, listBoxes, listShopOrders, type Waiting, type WorkLine } from "@eightblocks/contracts";
 import { useAsk, useAskAll } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Loaded, StaleLine } from "@eightblocks/phone/kit/loaded";
@@ -25,7 +25,8 @@ import { letterFor } from "./first-letters";
 import { standsFor } from "./letter-cards";
 import { MailRow } from "./mail";
 import { byPerson, inOrder, sharedNames } from "./people";
-import { type Shown, show, useChosen, useShown } from "./shown";
+import { type Shown, show, useChosen, useLists, useShown } from "./shown";
+import { nextOnShelf, nextToRoast } from "./when-empty";
 
 /** What stands on the shelf, what should stand there, and who is here (roasters 3.1, 3.29). */
 export function useShelf() {
@@ -76,6 +77,7 @@ const people = (n: number) => w.count(n, "person", "people");
 export function Lists() {
   const { day } = useWork();
   const shown = useShown();
+  const lists = useLists();
   const { all, here } = useShelf();
   const boxes = day.data?.toShip.length ?? 0;
   const cafes = (day.data?.forBusinesses ?? []).filter((b) => !b.isOut).length;
@@ -90,11 +92,11 @@ export function Lists() {
         value={shown}
         onChange={show}
         options={[
-          { key: "shelf", name: day.data ? `Shelf ${onShelf.size}` : "Shelf" },
-          { key: "ship", name: day.data ? `Ship ${boxes + cafes}` : "Ship" },
-          { key: "roast", name: "To roast" },
-          { key: "done", name: "Done" },
-        ]}
+          { key: "shelf" as const, name: day.data ? `Shelf ${onShelf.size}` : "Shelf" },
+          { key: "ship" as const, name: day.data ? `Ship ${boxes + cafes}` : "Ship" },
+          { key: "roast" as const, name: "To roast" },
+          { key: "done" as const, name: "Done" },
+        ].filter((o) => lists.includes(o.key))}
       />
       <NoSignalCard />
       {shown === "shelf" ? (
@@ -114,6 +116,8 @@ function Shelf() {
   const { work } = useShop();
   const { day, here, unsent, sold, over, shelf, roasted, off, all } = useShelf();
   const isOn = useChosen();
+  /** They say their name at the counter like everybody else. */
+  const cafes = (day.data?.forBusinesses ?? []).filter((b) => b.getsThere === "pickup" && !b.isOut);
   const isAny = (h: Waiting) => h.orders.some((o) => isOn(o.number));
   const shared = sharedNames(byPerson(all));
   const cards = (lines: readonly LineHere[], asksName = false) =>
@@ -137,7 +141,7 @@ function Shelf() {
         })}
       </Cards>
     );
-  const groups = [here, unsent, sold, over, shelf, roasted, off];
+  const groups = [here, unsent, sold, over, shelf, roasted, cafes, off];
   const count = groups.reduce((n, some) => n + some.length, 0);
   useHoldsStill(
     day.data ? groups.flatMap((some) => some.map((l) => ("id" in l ? l.id : l.number))).join() : null,
@@ -182,6 +186,10 @@ function Shelf() {
             <Heading end={people(byPerson(roasted).length)}>Roasted, not on the shelf yet</Heading>
           ) : null}
           {cards(roasted)}
+          {cafes.length > 0 ? <Heading>Cafés that pick up</Heading> : null}
+          {cafes.map((b) => (
+            <CafeCard key={b.number} bags={b} on={isOn(b.number)} />
+          ))}
           {off.length > 0 ? <Heading>Take these off the shelf</Heading> : null}
           {off.map((o) => (
             <PersonCard
@@ -194,15 +202,17 @@ function Shelf() {
               on={isOn(o.number)}
             />
           ))}
-          {count === 0 ? (
-            <Empty title="The shelf is empty.">
-              Everybody who orders for pickup stands here as soon as their bags are ready.
-            </Empty>
-          ) : null}
+          {count === 0 ? <NobodyOnShelf now={day.data?.now ?? ""} /> : null}
         </>
       )}
     </Loaded>
   );
+}
+
+function NobodyOnShelf({ now }: { readonly now: string }) {
+  const { shop, work } = useShop();
+  const next = useAsk(getRoast, { params: { shop, on: "next" } }, { keep: true, fresh: 60 });
+  return <Empty title="Nobody has a bag here.">{nextOnShelf(next.data ?? null, { ...work, now })}</Empty>;
 }
 
 export function Empty({ title, children }: { readonly title: string; readonly children: string }) {
@@ -278,7 +288,7 @@ function Ship() {
               <CafeCard key={b.number} bags={b} on={isOn(b.number)} />
             ))}
             {isEmpty ? (
-              <Empty title="Nothing to send.">Boxes stand here as soon as their coffee is roasted.</Empty>
+              <Empty title="No box waits.">Boxes stand here as soon as their coffee is roasted.</Empty>
             ) : null}
           </>
         );
@@ -311,6 +321,8 @@ function usePages(what: "open" | "done") {
 function ToRoast() {
   const { work } = useShop();
   const isOn = useChosen();
+  const { day } = useWork();
+  const none = nextToRoast(day.data?.next ?? null, { ...work, now: day.data?.now ?? "" });
   const { first, lines, more } = usePages("open");
   const waits = lines.filter((l) => ["placed", "scheduled"].includes(l.status) && l.roastOn !== null);
   const days = [...new Set(waits.map((l) => l.roastOn ?? ""))].sort();
@@ -340,9 +352,7 @@ function ToRoast() {
               </Box>
             );
           })}
-          {days.length === 0 ? (
-            <Empty title="Nobody waits for a roast.">New orders stand here until they are roasted.</Empty>
-          ) : null}
+          {days.length === 0 ? <Empty title={none.title}>{none.text}</Empty> : null}
           <More onPress={more} />
         </>
       )}
@@ -355,7 +365,8 @@ const PROOF = { name: "by name", code: "with the code", qr: "with the code", cou
 export function doneSays(l: WorkLine, timeZone: string): string {
   if (l.status === "cancelled") return "Cancelled";
   if (l.status === "refunded") return "The money went back";
-  if (l.status === "shipped") return `On its way${l.town ? ` to ${l.town}` : ""}`;
+  if (l.status === "shipped")
+    return `On its way${l.town ? ` to ${l.town}` : ""}${l.arrives ? `. It arrives ${w.days(l.arrives.from, l.arrives.until)}` : ""}`;
   if (l.status === "expired") return "Nobody came";
   if (!l.handed) return l.get === "shipping" ? "Delivered" : "Picked up";
   if (l.handed.how === "customer") return `${w.time(l.handed.at, timeZone)}, they said so`;
@@ -404,7 +415,7 @@ function Done() {
           {over.length > 0 ? <Heading>Without a pickup</Heading> : null}
           {over.length > 0 ? <Cards>{over.map(card)}</Cards> : null}
           {lines.length === 0 ? (
-            <Empty title="Nothing is done yet.">What was picked up or sent stands here.</Empty>
+            <Empty title="Nobody has picked up today.">What was picked up or sent stands here.</Empty>
           ) : null}
           <More onPress={more} />
         </>

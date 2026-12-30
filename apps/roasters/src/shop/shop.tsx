@@ -1,7 +1,9 @@
 import { getWork, type Me, type Role, type Work } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
+import { WhoseIs } from "@eightblocks/phone/kit/whose";
 import { useMe } from "@eightblocks/phone/me/me";
 import { useKept } from "@eightblocks/phone/platform/kept-value";
+import * as w from "@eightblocks/words";
 import { createContext, type ReactNode, use, useMemo } from "react";
 
 // Which shop this phone or tablet works for, and what somebody may see there. A person can be on the team of several. A tablet of the shop has
@@ -67,7 +69,14 @@ export function ShopIsHere({
         : null,
     [shop, work],
   );
-  return at ? <Here value={at}>{children}</Here> : waits;
+  return at ? (
+    <Here value={at}>
+      {/* A tablet of a shop belongs to one of them. Whoever is on two teams reads on each page which one it is. */}
+      <WhoseIs value={at.work.others ? w.shortShop(at.work.name) : null}>{children}</WhoseIs>
+    </Here>
+  ) : (
+    waits
+  );
 }
 
 export function useShop(): AtShop {

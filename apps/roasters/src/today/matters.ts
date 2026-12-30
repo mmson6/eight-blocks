@@ -126,10 +126,12 @@ export function dayOf(o: {
   readonly plan: RoastPlan | null;
   readonly toSetAside: readonly LineHere[];
   readonly pickups: readonly LineHere[];
+  /** false: nobody picks up here, so the shop has no hours, and is not closed either. */
+  readonly hasDoor?: boolean;
   /** Something else has the large place, so the stage is a line like the others. */
   readonly isStageSmall?: boolean;
 }): DayShown {
-  const { work, today: t, here, plan, isStageSmall = false } = o;
+  const { work, today: t, here, plan, hasDoor = true, isStageSmall = false } = o;
   const zone = work.timeZone;
   const dayOfMoment = (at: string) => w.dayAt(at, zone);
   const isOnShelf = (l: LineHere) => l.here?.what === "ready";
@@ -186,7 +188,7 @@ export function dayOf(o: {
     if (counts && closesSoon && t.closing)
       return { is: "count", bags: bagsIn(shelf), people: shelf.length, closes: t.closing.at };
     if (roast && !isRoasted && roast.grams > 0) return roastStage(roast, plan);
-    return { is: "calm", isClosedToday: t.closing === null };
+    return { is: "calm", isClosedToday: hasDoor && t.closing === null };
   })();
 
   const isLarge = (...some: readonly Stage["is"][]) => !isStageSmall && some.includes(stage.is);
@@ -258,8 +260,9 @@ export function dayOf(o: {
   add(t.toShip.length > 0, {
     key: "boxes",
     icon: "truck",
+    ...(isMailTooLate(t) ? { shade: "amber" } : {}),
     title: `${w.count(t.toShip.length, "box", "boxes")} to send`,
-    sub: labelsOf(t.toShip),
+    sub: mailSays(t, zone),
     to: paths.ship,
   });
   for (const b of t.forBusinesses.filter((x) => !x.isOut))
@@ -362,6 +365,18 @@ function labelsOf(boxes: readonly WorkLine[]): string {
   return `${printed} of ${boxes.length} labels are printed`;
 }
 
+/** On this day the shop closes before the mail comes, so somebody has to do something about the boxes (rule 42). */
+const isMailTooLate = (t: Pick<Today, "mailAt" | "closing">): boolean =>
+  t.mailAt !== null && t.closing !== null && Date.parse(t.mailAt) > Date.parse(t.closing.at);
+/** "No labels yet. The mail comes at 1:30 pm" */
+function mailSays(t: Pick<Today, "mailAt" | "closing" | "toShip">, zone: string): string {
+  const labels = labelsOf(t.toShip);
+  if (!t.mailAt) return labels;
+  if (isMailTooLate(t) && t.closing)
+    return `The mail comes at ${w.time(t.mailAt, zone)}, and you close at ${w.time(t.closing.at, zone)}`;
+  return `${labels}. The mail comes at ${w.time(t.mailAt, zone)}`;
+}
+
 /** "Take Café Luz its 5 lb", "Fullerton Studio picks up 10 lb" */
 export function forBusiness(b: BusinessBags): { readonly title: string; readonly sub: string } {
   const pounds = b.lines.reduce((n, l) => n + l.bags, 0) * 5;
@@ -424,9 +439,11 @@ function hoursOf(o: {
   if (t.toShip.length > 0)
     hours.push({
       key: "boxes",
-      at: "Today",
-      title: `${w.count(t.toShip.length, "box goes", "boxes go")} with the mail`,
-      sub: labelsOf(t.toShip),
+      at: t.mailAt && !isMailTooLate(t) ? time(t.mailAt) : "Today",
+      title: isMailTooLate(t)
+        ? `${w.count(t.toShip.length, "box", "boxes")} to send`
+        : `${w.count(t.toShip.length, "box goes", "boxes go")} with the mail`,
+      sub: isMailTooLate(t) ? mailSays(t, zone) : labelsOf(t.toShip),
       to: paths.ship,
     });
   if (t.closing && Date.parse(t.closing.at) > Date.parse(t.now)) {

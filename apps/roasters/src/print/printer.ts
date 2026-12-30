@@ -9,6 +9,8 @@ export interface Paper {
   readonly height: number;
   /** Stickers and labels often have a printer of their own. Everything else goes on ordinary paper. */
   readonly on?: PrintsOn;
+  /** Nobody has pressed a button, so nobody stands there who could answer a question. */
+  readonly isByItself?: boolean;
 }
 const POINTS = 72;
 /** Somebody has stopped it while it was printing. */
@@ -39,6 +41,7 @@ const jobOf = ({ html, width, height }: Paper): Print.PrintOptions => ({
  */
 export async function print(paper: Paper): Promise<boolean> {
   const job = jobOf(paper);
+  if (paper.isByItself && !(isIphone && paper.on && knownPrinter(paper.on))) return false;
   if (isIphone && paper.on) {
     if (!knownPrinter(paper.on) && !(await choosePrinter(paper.on))) return false;
     const printer = knownPrinter(paper.on);
@@ -46,7 +49,7 @@ export async function print(paper: Paper): Promise<boolean> {
       await Print.printAsync({ ...job, ...(printer ? { printerUrl: printer.url } : {}) });
       return true;
     } catch (error) {
-      if ((error as { code?: unknown }).code === STOPPED) return false;
+      if (paper.isByItself || (error as { code?: unknown }).code === STOPPED) return false;
       // It is off, or it stands in another network. They choose another one for this time.
     }
   }

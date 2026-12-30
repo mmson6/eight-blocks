@@ -157,6 +157,7 @@ const lineOf =
     fromReady: l.order.roastId === null,
     wasBoxed: l.wasBoxed,
     leavesOn: l.order.leavesOn,
+    arrives: l.order.arrives,
     placedAt: isoOrNull(l.order.placedAt),
     handed: l.handed && { ...l.handed, at: iso(l.handed.at) },
   });
@@ -282,6 +283,7 @@ export function workRoutes(open: Open, app: App) {
         at: iso(t.closing.at),
         counted: t.closing.counted && { at: iso(t.closing.counted.at), by: t.closing.counted.by },
       },
+      mailAt: isoOrNull(t.mailAt),
       late: t.late.map((l) => ({ ...lineView(l), what: l.what, since: iso(l.since) })),
       questions: t.questions.map((q) => ({
         ...q,
@@ -437,7 +439,7 @@ export function workRoutes(open: Open, app: App) {
           name: nameOn(b.order),
           item: b.bag.itemId,
           bag: b.bag.bag,
-          called: b.bag.name,
+          called: w.nameOnBag(b.bag.name, s.names),
           typedName: typedName(b.order),
           decaf: b.coffee?.decaf ?? false,
           n: b.bag.n,

@@ -16,6 +16,7 @@ import { Linking } from "react-native";
 import { Tile } from "../kit/parts";
 import { registerPhone } from "../out/this-phone";
 import { paths } from "../paths";
+import { useOffers } from "../shop/offers";
 import { askPulse, serverNow } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
@@ -66,6 +67,7 @@ export function ThisTablet({ onOpen }: { readonly onOpen?: () => void }) {
   const tablet = useTablet();
   const go = useGo();
   const { busy, wrong, run } = usePress();
+  const { pickup } = useOffers();
   if (!tablet) return null;
   const isQuiet = tablet.quietUntil !== null && Date.parse(tablet.quietUntil) > serverNow();
   const open = (to: Href) => () => {
@@ -103,8 +105,8 @@ export function ThisTablet({ onOpen }: { readonly onOpen?: () => void }) {
             />
             <Row
               picture={<Tile icon="people" />}
-              title="When somebody is here"
-              end={WHEN_HERE[tablet.whenHere].short}
+              title={pickup ? "When somebody is here" : "Its sound, and its screen"}
+              end={pickup ? WHEN_HERE[tablet.whenHere].short : undefined}
               onPress={open(paths.ring)}
             />
             <Row
@@ -135,9 +137,11 @@ export function ThisTablet({ onOpen }: { readonly onOpen?: () => void }) {
       </Rows>
       {wrong ? <Wrong>{wrong}</Wrong> : null}
       <Box row gap={10}>
-        <Button kind="soft" small flex icon="clock" onPress={open(paths.otherHours(undefined, "closes"))}>
-          Close early today
-        </Button>
+        {pickup ? (
+          <Button kind="soft" small flex icon="clock" onPress={open(paths.otherHours(undefined, "closes"))}>
+            Close early today
+          </Button>
+        ) : null}
         <Button kind="soft" small flex icon="qr" onPress={open(paths.shopAt("qr"))}>
           QR code
         </Button>

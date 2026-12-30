@@ -4,6 +4,7 @@ import { isIphone } from "../look/os";
 import { Box } from "./box";
 import { Round } from "./round";
 import { T } from "./text";
+import { useWhose } from "./whose";
 
 export interface SheetProps {
   readonly title?: string | undefined;
@@ -28,7 +29,20 @@ export function SheetTop({
   readonly handle: boolean;
 }) {
   const { c } = useLook();
+  const whose = useWhose();
   const close = <Round icon="close" label="Close" onPress={onClose} ground="fill" />;
+  const name = (
+    <Box flex>
+      <T k="sheet" center={isIphone} accessibilityRole="header">
+        {title ?? ""}
+      </T>
+      {whose ? (
+        <T k="note" tone="soft" center={isIphone} lines={1}>
+          {whose}
+        </T>
+      ) : null}
+    </Box>
+  );
   return (
     <>
       {handle ? (
@@ -39,16 +53,12 @@ export function SheetTop({
       {isIphone ? (
         <Box row gap={10} px={16} pt={6} pb={10} spread="between">
           {close}
-          <T k="sheet" center flex accessibilityRole="header">
-            {title ?? ""}
-          </T>
+          {name}
           <Box w={44} />
         </Box>
       ) : (
         <Box row gap={10} pt={2} pb={10} style={{ paddingLeft: 24, paddingRight: 12 }}>
-          <T k="sheet" flex accessibilityRole="header">
-            {title ?? ""}
-          </T>
+          {name}
           {close}
         </Box>
       )}

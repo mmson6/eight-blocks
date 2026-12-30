@@ -18,7 +18,7 @@ import { useState } from "react";
 import { paths } from "../paths";
 import { finishedBag } from "./finished-kept";
 import { changeBagAtHome, renewShelf, useShelf } from "./use-shelf";
-import { centsPerCup, onDay } from "./words";
+import { centsPerCup } from "./words";
 
 /** "That was 18 cups" (App 6.15), what they think of it, and when it can be had again. */
 export function FinishedSheet() {
@@ -115,7 +115,10 @@ function NextOne({
   const [title, sub] = c.ready
     ? ["A fresh bag is ready", `Roasted ${w.day(c.ready, today)}`]
     : c.roast
-      ? [`It roasts ${onDay(c.roast.on, today)}`, `Order by ${w.deadline(c.roast.orderBy, timeZone, today)}`]
+      ? [
+          `It roasts ${w.onWhen(c.roast.on, today)}`,
+          `Order by ${w.deadline(c.roast.orderBy, timeZone, today)}`,
+        ]
       : [null, null];
   if (!title) return null;
   return (

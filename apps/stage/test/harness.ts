@@ -1,3 +1,4 @@
+import { appendFileSync } from "node:fs";
 import { buildServer, type Server } from "@eightblocks/api/server";
 import { type App, makeWorker, type Wired, wire } from "@eightblocks/backend";
 import { type FakeOutside, fakeOutside, type PersonInWorld, World } from "@eightblocks/backend/testing";
@@ -62,6 +63,14 @@ export async function startBackend() {
 }
 export type Backend = Awaited<ReturnType<typeof startBackend>>;
 
+/** STAGE_NOTES=/tmp/notes.jsonl: a file for every line that "What happened" got in these tests, to see which ones no test has made yet. */
+const NOTES = process.env.STAGE_NOTES;
+async function keepNotes(db: World["db"], file: string): Promise<void> {
+  const { rows } = await sql<{ message: string; kind: string; title: string; body: string }>`
+    select distinct message, kind, title, body from shop_note`.execute(db);
+  for (const row of rows) appendFileSync(file, `${JSON.stringify(row)}\n`);
+}
+
 /** Pages that only the app has: a bag on the shelf, and "Buy again". `apps/mobile/src/links.test.ts` opens them. */
 const IN_THE_APP = /^\/shelf\/(again\/[\w-]+\/[\w-]+|[\w:-]+)$/;
 
@@ -86,6 +95,7 @@ export async function startStage(
     browser,
     /** Every email that these tests have sent leads to pages that exist, and so does every notice on a phone. */
     async close(): Promise<void> {
+      if (NOTES) await keepNotes(stage.world.db, NOTES);
       await stage.close();
       const lost = stage.outside.notices.shown.filter((n) => !isPage(n.opens) && !IN_THE_APP.test(n.opens));
       if (lost.length > 0)

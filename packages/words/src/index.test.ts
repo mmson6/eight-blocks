@@ -116,6 +116,11 @@ describe("amounts and lists", () => {
     expect(w.list(["a", "b", "c"])).toBe("a, b and c");
     expect(w.shortName("Dana Kim")).toBe("Dana K.");
     expect(w.shortName("Prince")).toBe("Prince");
+    // On the bag, too, until there is another Dana K. on the shelf. One person with two orders is no such case.
+    expect(w.nameOnBag("dana kim", ["Lee Park", "Dana Kim"])).toBe("Dana K.");
+    expect(w.nameOnBag("dana kim", ["Dana Kang"])).toBe("Dana Kim");
+    expect(w.nameOnBag("Dr. Dana Kim", ["Dana Kim Jr."])).toBe("Dana K.");
+    expect(w.nameOnBag("Fullerton Studio", ["Dana Kim"])).toBe("Fullerton Studio");
     expect(w.hiddenEmail("hello@halstedstreetcoffee.example")).toBe("h•••@halstedstreetcoffee.example");
     expect(w.hiddenPhone("+1 773-555-0187")).toBe("(773) •••-0187");
     expect(w.phoneNumber("773.555.0187")).toBe("(773) 555-0187");

@@ -187,6 +187,8 @@ export const WorkLine = z.object({
   wasBoxed: z.boolean(),
   /** A box has to be with the mail on this day. */
   leavesOn: Day.nullable(),
+  /** When a box should be there. */
+  arrives: z.object({ from: Day, until: Day }).nullable(),
   placedAt: Moment.nullable(),
   /** Who has given it away, and how. "customer": they said it themselves. */
   handed: z
@@ -409,6 +411,8 @@ export const Today = z.object({
       counted: z.object({ at: Moment, by: z.string().nullable() }).nullable(),
     })
     .nullable(),
+  /** The mail comes later today at this hour. null: not today any more, or nobody has said when it comes. */
+  mailAt: Moment.nullable(),
   /** What would stop new orders, or cost more, with its day. Only for whoever leads the shop. */
   soon: z.array(
     z.object({
@@ -580,7 +584,7 @@ export const Sticker = z.object({
   allergens: z.string().nullable(),
   item: z.string(),
   bag: z.number(),
-  /** The largest word on it. */
+  /** The largest word on it: "Dana K.", and "Dana Kim" as soon as there is another Dana K. on the shelf. */
   called: z.string(),
   /** In other letters, as they wrote it. */
   typedName: z.string().nullable(),

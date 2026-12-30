@@ -87,8 +87,11 @@ function onPaper(o: { readonly paper: StickerPaper; readonly used: number }, all
     }),
   };
 }
-export const printStickers = (o: Parameters<typeof stickersPaper>[0]): Promise<boolean> =>
-  print(stickersPaper(o));
+export const printStickers = ({
+  isByItself = false,
+  ...o
+}: Parameters<typeof stickersPaper>[0] & { readonly isByItself?: boolean }): Promise<boolean> =>
+  print({ ...stickersPaper(o), isByItself });
 
 const TRY = `<div class="s" style="--c:#2F6FB5"><div class="r"><b class="n" style="font-size:30pt">Dana K.</b></div>
 <div><div class="k">Only to try it</div><div class="g">If all four edges are on the label, it fits.</div></div>

@@ -112,7 +112,7 @@ function OnPhone() {
 function NoRoast() {
   return (
     <Box gap={16}>
-      <Empty title="No roast is planned.">Orders come in as soon as there is a day on which you roast.</Empty>
+      <Empty title="Say on which days you roast.">Then people can order for them.</Empty>
       <Rows inset={62}>
         <Row title="Roast days" picture={<Tile icon="calendar" />} to={paths.roastDays} />
         <Row title="Roast log" picture={<Tile icon="scale" />} to={paths.roastLog} />
@@ -202,8 +202,15 @@ function WhyOdd({ plan }: { readonly plan: RoastPlan }) {
 }
 
 function Coffees({ plan, on }: { readonly plan: RoastPlan; readonly on: string | null }) {
+  const { work, leads } = useShop();
   if (plan.coffees.length === 0)
-    return <Empty title="Nothing to roast yet.">What people order stands here, coffee by coffee.</Empty>;
+    return (
+      <Empty title={`Nobody has ordered for ${w.when(plan.on, work.today)}.`}>
+        {leads
+          ? "Roast for your own shelf, or call it off."
+          : "What people order stands here, coffee by coffee."}
+      </Empty>
+    );
   return (
     <Cards gap={10}>
       {plan.coffees.map((c) => (

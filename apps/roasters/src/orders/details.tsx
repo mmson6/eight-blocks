@@ -664,7 +664,7 @@ function Customer({ order: o }: { readonly order: ShopOrder }) {
         {o.typedName ? (
           <Row
             title={`They write it ${o.typedName}`}
-            sub={`On the bag stands ${o.called}, so that everybody can read it`}
+            sub={`On the bag stands ${w.shortName(o.called)}, so that everybody can read it`}
             picture={<Tile icon="tag" />}
           />
         ) : null}

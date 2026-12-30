@@ -42,7 +42,7 @@ export function ReadyBagsSheet() {
   return <Count coffee={of.data} />;
 }
 
-const MOST = 500;
+export const MOST_READY = 500;
 /** "today", "yesterday", "Tuesday": a ready bag is never older than a few days. */
 const lateOn = (day: string, today: string): string =>
   day === today ? "today" : day === w.plusDays(today, -1) ? "yesterday" : w.weekdayName(day);
@@ -98,7 +98,7 @@ function Count({ coffee: c }: { readonly coffee: CoffeeSheet }) {
     );
   const step = (by: number) => {
     feel.tick();
-    setTyped({ of: sizeId, n: Math.max(0, Math.min(MOST, n + by)) });
+    setTyped({ of: sizeId, n: Math.max(0, Math.min(MOST_READY, n + by)) });
   };
   return (
     <Sheet
@@ -139,7 +139,7 @@ function Count({ coffee: c }: { readonly coffee: CoffeeSheet }) {
               label="Ready bags"
               size={38}
               width={74}
-              onChange={(to) => setTyped({ of: sizeId, n: Math.min(MOST, Math.round(to)) })}
+              onChange={(to) => setTyped({ of: sizeId, n: Math.min(MOST_READY, Math.round(to)) })}
             />
             <Step sign="plus" label="One bag more" size={48} onPress={() => step(1)} />
           </Box>

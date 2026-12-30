@@ -18,6 +18,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
+import { useOffers } from "../shop/offers";
 import { askPulse } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
@@ -52,9 +53,10 @@ export function PlacePage() {
   const back = useBack(paths.today);
   const { wrong, run } = usePress();
   const [chosen, setChosen] = useState<DevicePlace | null>(null);
+  const { pickup } = useOffers();
   const isPhone = shape === "phone";
   const isFirst = tablet !== null && tablet.place === null;
-  const on = chosen ?? tablet?.place ?? "counter";
+  const on = chosen ?? tablet?.place ?? (pickup ? "counter" : "packing");
   const choose = (place: DevicePlace) => {
     feel.tick();
     setChosen(place);
@@ -99,7 +101,7 @@ export function PlacePage() {
             gap: isPhone ? 10 : 16,
           }}
         >
-          {ALL.map((x) => {
+          {ALL.filter((x) => pickup || x.place !== "counter").map((x) => {
             const is = on === x.place;
             const [ground, ink, soft] = is ? [c.now, c.onNow, c.softNow] : [c.card, c.ink, c.soft];
             return (

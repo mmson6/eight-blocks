@@ -22,6 +22,7 @@ import { Dot, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { SharedWeekPage } from "../numbers/shared-week";
 import { type PageOfShop, paths } from "../paths";
+import { useOffers } from "../shop/offers";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
@@ -96,6 +97,7 @@ function useLines(): readonly (readonly Line[])[] {
   const menu = useAsk(getShopMenu, { params: { shop } }, { keep: true, fresh: 60 }).data;
   const days = useAsk(getRoastDays, { params: { shop } }, { keep: true, fresh: 60, when: leads }).data;
   const devices = useAsk(listShopDevices, { params: { shop } }, { keep: true, fresh: 60, when: leads }).data;
+  const { pickup } = useOffers();
   const closes = day.data?.closing?.at;
   const off = days?.daysOff.find((d) => d.until >= work.today);
   const only = (when: boolean, line: Line): readonly Line[] => (when ? [line] : []);
@@ -117,7 +119,7 @@ function useLines(): readonly (readonly Line[])[] {
         key: "pickup",
         icon: "clock",
         title: "Pickup",
-        end: closes ? `Until ${w.time(closes, work.timeZone)}` : undefined,
+        end: !pickup ? "Off" : closes ? `Until ${w.time(closes, work.timeZone)}` : undefined,
       }),
       ...only(worksThere, {
         key: "roast-days",
@@ -198,6 +200,7 @@ function OnPhone() {
   const { c } = useLook();
   const { day } = useWork();
   const lines = useLines();
+  const { pickup } = useOffers();
   const closes = day.data?.closing?.at;
   return (
     <Pane
@@ -214,7 +217,11 @@ function OnPhone() {
           <Box flex gap={1}>
             <T k="h2">{work.name}</T>
             <T k="small" tone="soft">
-              {closes ? `Open until ${w.time(closes, work.timeZone)}` : "Closed today"}
+              {!pickup
+                ? "It sends boxes"
+                : closes
+                  ? `Open until ${w.time(closes, work.timeZone)}`
+                  : "Closed today"}
             </T>
           </Box>
         </Box>

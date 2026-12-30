@@ -15,6 +15,8 @@ declare module "@eightblocks/phone/platform/kept-value" {
     /** Pictures of receipts that wait for a signal. */
     readonly receipts: true;
     readonly seen_note: true;
+    /** Stickers of sold bags that came out by themselves: the numbers of their orders. */
+    readonly printed_sold: true;
     readonly sheet_used: true;
     readonly shop: true;
     readonly sticker_paper: true;

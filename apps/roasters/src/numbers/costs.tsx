@@ -108,7 +108,7 @@ function Kinds({ page: p }: { readonly page: Costs }) {
   const [first, others] = [all.slice(0, MOST_KINDS), all.slice(MOST_KINDS)];
   const rest = others.reduce((n, k) => n + k.cents, 0);
   const colors = colorsOf(first.map((k) => k.category));
-  if (all.length === 0) return <T tone="soft">Nothing was paid in this month yet.</T>;
+  if (all.length === 0) return <T tone="soft">{`Nothing paid in ${w.monthName(`${p.month}-01`)} yet.`}</T>;
   return (
     <>
       {isPhone ? null : (

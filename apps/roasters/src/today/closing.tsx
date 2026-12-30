@@ -14,12 +14,14 @@ import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { View } from "react-native";
+import { MOST_READY } from "../coffees/ready-bags";
 import { useStaysOn } from "../counter/stays-on";
 import { closeAll, useSpot } from "../kit/beside";
 import { Pane } from "../kit/pane";
-import { Num, Step } from "../kit/parts";
+import { Step } from "../kit/parts";
 import { PersonCard } from "../kit/person-card";
 import { useShape } from "../kit/shape";
+import { TypedNum } from "../kit/typed-num";
 import { colorsIn } from "../orders/cards";
 import { byPerson, inOrder, type Person } from "../orders/people";
 import { paths } from "../paths";
@@ -160,9 +162,18 @@ function ReadyBags() {
   const coffees = useAsk(listShopCoffees, { params: { shop } }, { keep: true, fresh: 15 });
   const { wrong, run } = useTap();
   const [counted, setCounted] = useState<Readonly<Record<string, number>>>({});
-  const all = (coffees.data?.coffees ?? []).flatMap((c) =>
-    c.sizes.flatMap((s) => (s.ready && s.ready.bags > 0 ? [{ c, s, ready: s.ready }] : [])),
+  const now = new Map(
+    (coffees.data?.coffees ?? []).flatMap((c) =>
+      c.sizes.flatMap((s) =>
+        s.ready && s.ready.bags > 0 ? [[s.id, { c, s, ready: s.ready }] as const] : [],
+      ),
+    ),
   );
+  // A line stays while somebody counts, also when they have counted it down to none: the last tap may have been one too many.
+  const [first, setFirst] = useState(now);
+  const isMore = [...now.keys()].some((id) => !first.has(id));
+  if (isMore) setFirst(new Map([...first, ...[...now].filter(([id]) => !first.has(id))]));
+  const all = [...first.values()];
   if (all.length === 0) return null;
   return (
     <Box gap={9}>
@@ -170,33 +181,44 @@ function ReadyBags() {
         Bags that anybody can buy on your page
       </T>
       {all.map(({ c, s, ready }) => {
-        const now = counted[s.id] ?? ready.bags;
+        const n = counted[s.id] ?? now.get(s.id)?.ready.bags ?? 0;
         const set = (bags: number) => {
+          if (bags === n) return;
           setCounted({ ...counted, [s.id]: bags });
-          void run({ what: "ready_bags", size: s.id, saw: now, bags, roastedOn: ready.roastedOn });
+          void run({ what: "ready_bags", size: s.id, saw: n, bags, roastedOn: ready.roastedOn });
         };
         return (
           <Card key={s.id} p={12}>
-            <Box row gap={12}>
+            <Box row wrap gap={12} style={{ rowGap: 6 }}>
               <Thumb look={c.look} />
-              <Box flex>
+              <Box flex style={{ minWidth: 170 }}>
                 <T k="row" w={600}>{`${w.shortCoffee(c.name)}, ${s.label}`}</T>
                 <T k="note" tone="soft">
-                  {now === ready.bags
-                    ? "Did you sell one at the register?"
-                    : `${ready.bags} before the count`}
+                  {n === ready.bags ? "Did you sell one at the register?" : `${ready.bags} before the count`}
                 </T>
               </Box>
-              <Step
-                sign="minus"
-                label={`One bag less of ${c.name}`}
-                size={48}
-                onPress={() => set(Math.max(0, now - 1))}
-              />
-              <Box w={34} at="center">
-                <Num size={34}>{String(now)}</Num>
+              <Box row gap={10} style={{ marginLeft: "auto" }}>
+                <Step
+                  sign="minus"
+                  label={`One bag less of ${c.name}`}
+                  size={48}
+                  onPress={() => set(Math.max(0, n - 1))}
+                />
+                <TypedNum
+                  value={String(n)}
+                  label={`Bags of ${c.name}`}
+                  size={34}
+                  width={52}
+                  isLate
+                  onChange={(to) => set(Math.min(MOST_READY, Math.round(to)))}
+                />
+                <Step
+                  sign="plus"
+                  label={`One bag more of ${c.name}`}
+                  size={48}
+                  onPress={() => set(Math.min(MOST_READY, n + 1))}
+                />
               </Box>
-              <Step sign="plus" label={`One bag more of ${c.name}`} size={48} onPress={() => set(now + 1)} />
             </Box>
           </Card>
         );

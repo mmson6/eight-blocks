@@ -1,5 +1,6 @@
 import { getRoast } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
+import { useOffers } from "../shop/offers";
 import { beat } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import { planAfter } from "../taps/after";
@@ -10,6 +11,7 @@ import { useWork } from "./work";
 export function useDay(isStageSmall = false) {
   const { shop, work } = useShop();
   const { pulse } = beat.useNow();
+  const { pickup } = useOffers();
   const { day, taps, toSetAside, pickups } = useWork();
   const today = day.data;
   const isRoastDay = today?.roast?.on === work.today;
@@ -26,6 +28,7 @@ export function useDay(isStageSmall = false) {
         plan: isRoastDay && plan ? planAfter(plan, taps) : null,
         toSetAside,
         pickups,
+        hasDoor: pickup,
         isStageSmall,
       })
     : null;

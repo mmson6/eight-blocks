@@ -74,7 +74,7 @@ export function Notices({
         {({ today, notes: all }) =>
           all.length === 0 ? (
             <T k="body" tone="soft">
-              Nothing yet. Orders, questions and everything else of the shop stands here for two weeks.
+              Nothing new today. Orders, questions and everything else of the shop stands here for two weeks.
             </T>
           ) : (
             <Box gap={14}>
