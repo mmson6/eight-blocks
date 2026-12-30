@@ -397,7 +397,7 @@ export function noPaperInIt(d: { readonly shop: string; readonly url: string }):
   };
 }
 
-/** 5.83. A shop system, a register or a bank that handed in its numbers by itself, and does not any more. */
+/** 5.83. A shop system, a register or a bank that handed in its numbers by itself, and does not anymore. */
 export function sourceStopped(d: {
   readonly source: w.SourceKind;
   readonly why: w.SourceTrouble;

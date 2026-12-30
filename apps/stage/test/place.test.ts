@@ -455,7 +455,7 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
       protected: true,
       waits: [{ field: "name", now: "Blue Door Roasters", after: "Red Door Roasters" }],
     });
-    // Back to the old one: nothing waits any more, and nothing changed for customers.
+    // Back to the old one: nothing waits anymore, and nothing changed for customers.
     await ana.call(savePageOfShop, { params, body: { name: "Green Door Roasters" } });
     expect((await ana.call(getPageOfShop, { params })).waits).toMatchObject([
       { after: "Green Door Roasters" },

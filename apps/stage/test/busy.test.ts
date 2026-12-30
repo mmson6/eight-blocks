@@ -371,7 +371,7 @@ describe.skipIf(!adminUrl)("a busy month", () => {
 
     await crowd.lastWordOfTheBanks();
 
-    // At last everybody deletes their account. The amounts stay, except the points that nobody can use any more, and nothing says whose they were.
+    // At last everybody deletes their account. The amounts stay, except the points that nobody can use anymore, and nothing says whose they were.
     // The sales tax of a month goes to a shop two weeks after it, also when everybody has left. It is out of our books and out of the bank.
     const books = () =>
       rows(sql`select case when a.code in ('sales_tax_for_shops', 'stripe_clearing') then 'bank' else a.code end as code,

@@ -8,7 +8,7 @@ export interface StoreKeys {
   readonly refresh: string | null;
   readonly refreshUntil: Date | null;
 }
-/** The other side does not let us in any more: the owner took it back, or the keys are too old. */
+/** The other side does not let us in anymore: the owner took it back, or the keys are too old. */
 export class SignedOut extends Error {
   override readonly name = "SignedOut";
 }

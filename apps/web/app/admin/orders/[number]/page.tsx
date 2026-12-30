@@ -147,7 +147,7 @@ function Order({ order: o, today }: { readonly order: PaymentOrder; readonly tod
               .join("; "),
           ],
           o.without.length > 0 && [
-            "Not in it any more",
+            "Not in it anymore",
             o.without.map((i) => `${i.quantity} ${i.name}, ${i.size}`).join("; "),
           ],
           [

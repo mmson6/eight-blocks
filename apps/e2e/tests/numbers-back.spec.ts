@@ -92,7 +92,7 @@ test("a café with its certificate, an office with its bags, and one that is gon
   await expect(paper).toBeVisible();
   // Behind this link lies a private file, and it opens only with a signature that runs out.
   await expect(paper).toHaveAttribute("href", /signed/);
-  await press(page, "Does not buy any more");
+  await press(page, "Does not buy anymore");
   await expect(page.getByRole("link", { name: "Edit Paulina Market Cafe" })).toHaveCount(0);
 
   await page.goto(`${DOOR}/tax/buyer`);

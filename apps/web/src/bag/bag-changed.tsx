@@ -61,7 +61,7 @@ function says(l: BagLine, today: string): Says {
     case "grind":
       return {
         state: "New grind",
-        text: `They do not grind for ${w.grind(c.was)} any more. Now ${w.grind(l.grind)}`,
+        text: `They do not grind for ${w.grind(c.was)} anymore. Now ${w.grind(l.grind)}`,
       };
     case "fewer":
       return { state: "Fewer left", text: `There ${c.now === 1 ? "is" : "are"} only ${c.now} left` };

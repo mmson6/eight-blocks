@@ -190,7 +190,7 @@ export function BuyerForm({
                 })
               }
             >
-              Does not buy any more
+              Does not buy anymore
             </Button>
           ) : null}
         </Row>

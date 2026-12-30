@@ -23,6 +23,6 @@ export interface OutsidePhone {
   sendLater(calls: readonly LaterCall[]): void;
 }
 export interface LaterCall extends CallOnPaper {
-  /** After that nobody means it any more. In milliseconds. */
+  /** After that nobody means it anymore. In milliseconds. */
   readonly until: number;
 }

@@ -4,7 +4,7 @@ import { makeShared } from "@eightblocks/phone/api/shared";
 import { feel } from "@eightblocks/phone/platform/feel";
 import { keep, keptValue } from "@eightblocks/phone/platform/kept-value";
 import { randomUUID } from "expo-crypto";
-import { askPulse } from "../shop/pulse";
+import { askPulse, beat } from "../shop/pulse";
 import { renewWork } from "../shop/renew";
 
 // Everything that somebody taps with a bag or a scoop in their hand goes through here: hand over, on the shelf, roasted, packed, weighed. It counts
@@ -23,7 +23,7 @@ export interface KeptTap {
   /** The server has it. It stays until the lists on the screen know it, too. */
   readonly isDone: boolean;
 }
-/** Something waited for a signal, and did not fit any more when it arrived. Somebody has to look at it. */
+/** Something waited for a signal, and did not fit anymore when it arrived. Somebody has to look at it. */
 export type Missed = {
   readonly id: string;
   readonly shop: string;
@@ -43,7 +43,7 @@ export type TapSays =
   | { readonly is: "done" }
   /** There is no signal. It counts here, and goes out by itself. */
   | { readonly is: "waits" }
-  /** It does not fit any more, and `code` says why. */
+  /** It does not fit anymore, and `code` says why. */
   | { readonly is: "no"; readonly code: string | null };
 
 /**
@@ -83,10 +83,23 @@ export function sendWaiting(): Promise<void> {
   });
   return sending;
 }
+/**
+ * The counter and the lists are asked again. What they know by then this device need not say itself anymore. If the signal is gone in between it goes
+ * on saying it, or a bag that somebody has carried away would stand on the shelf again.
+ */
+async function letGo(shop: string): Promise<void> {
+  const areNew = beat.now().shop === shop && (await askPulse(shop));
+  if (!areNew) await renewWork();
+  if (beat.now().trouble === null)
+    change((q) => ({ taps: q.taps.filter((t) => !(t.isDone && t.shop === shop)) }));
+}
 async function send(): Promise<void> {
   for (;;) {
     const [first] = queue.now().taps.filter((t) => !t.isDone);
-    if (!first) return;
+    if (!first) {
+      const [left] = queue.now().taps;
+      return left && letGo(left.shop);
+    }
     const some = queue
       .now()
       .taps.filter((t) => !t.isDone && t.shop === first.shop)
@@ -127,9 +140,7 @@ async function send(): Promise<void> {
     }));
     for (const t of done) looking.get(t.id)?.({ is: "done" });
     for (const t of never) looking.get(t.id)?.({ is: "no", code: byId.get(t.id)?.code ?? null });
-    // The lists know them now, so the device does not have to say it itself any more.
-    await renewWork();
-    change((q) => ({ taps: q.taps.filter((t) => !isIn.has(t.id)) }));
+    await letGo(first.shop);
     if (done.length + never.length === 0) return;
   }
 }
@@ -179,6 +190,5 @@ export async function tap(shop: string, what: Tap): Promise<TapSays> {
   }
   if (says.is === "no") feel.no();
   else feel.done();
-  if (says.is === "done") void askPulse(shop);
   return says;
 }

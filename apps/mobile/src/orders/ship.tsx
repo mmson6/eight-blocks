@@ -85,7 +85,7 @@ function Form({
         return setWrong("Our roasters do not ship there yet. Nothing was charged.");
       if (error.code === "too_late")
         return setWrong(
-          "This is not possible any more. Go back to the order to see how it stands. Nothing was charged.",
+          "This is not possible anymore. Go back to the order to see how it stands. Nothing was charged.",
         );
       if (error.code === "update_needed") return go(paths.update);
     }
@@ -192,7 +192,7 @@ function Form({
         />
         <T k="note" tone="soft">
           {o.get === "pickup"
-            ? "This works once for each order. From then on it cannot be picked up any more."
+            ? "This works once for each order. From then on it cannot be picked up anymore."
             : "If the box comes back a second time, it waits for you at the shop."}
         </T>
       </Page>

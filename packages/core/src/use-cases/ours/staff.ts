@@ -16,7 +16,7 @@ export interface StaffMember {
 }
 
 export interface OurStaff {
-  /** Locks it. null: not one of us (any more). */
+  /** Locks it. null: not one of us (anymore). */
   get(email: string): Promise<StaffMember | null>;
   all(): Promise<StaffMember[]>;
   /** Somebody who was here before is one of us again. */

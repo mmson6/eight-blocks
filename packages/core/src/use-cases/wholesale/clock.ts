@@ -98,7 +98,7 @@ async function tellOfTheEnd(
   await tellCompany(tx, "business_certificate_ends", { companyId, at });
 }
 
-/** The roast of an order is on another day, or there is none any more. The order goes along, or into the next one that fits. */
+/** The roast of an order is on another day, or there is none anymore. The order goes along, or into the next one that fits. */
 async function followRoast(tx: Tx, order: WholesaleOrder, now: Date): Promise<void> {
   const company = await tx.wholesale.company({ id: order.companyId });
   if (!company) return;

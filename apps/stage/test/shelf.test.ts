@@ -253,12 +253,12 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     expect(await size("2 lb")).toMatchObject({ available: false, cents: 5400 });
     await ana.call(deleteSize, { params: { shop, id, size: (await size("5 lb"))?.id ?? "" } });
     expect(await size("5 lb")).toBeUndefined();
-    // Without a size that can be bought it is no offer any more.
+    // Without a size that can be bought it is no offer anymore.
     const last = await ana.call(deleteSize, { params: { shop, id, size: (await size("12 oz"))?.id ?? "" } });
     expect(last).toMatchObject({ status: "draft", missing: ["price"] });
   });
 
-  it("a bag that waited names a way on for whatever cannot be bought any more", async () => {
+  it("a bag that waited names a way on for whatever cannot be bought anymore", async () => {
     await stage.given.order({
       email: "dana@example.com",
       name: "Dana Kim",

@@ -10,7 +10,7 @@ import { leads, only, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Write to a regular" };
 
-/** One line to somebody who used to come and does not any more (Web 15.8). */
+/** One line to somebody who used to come and does not anymore (Web 15.8). */
 export default async function Page({
   params,
 }: {

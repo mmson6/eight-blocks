@@ -17,7 +17,7 @@ describe("one trip for bags from two roasts", () => {
     expect([null, TUE].map((on) => isAwaited(bag(on)))).toEqual([true, false]);
   });
 
-  it("has a day of its own only when nothing is awaited any more, and that is the later one", () => {
+  it("has a day of its own only when nothing is awaited anymore, and that is the later one", () => {
     expect(roastedOnOf([bag(TUE), bag(null)])).toBeNull();
     expect(roastedOnOf([bag(THU), bag(TUE)])).toBe(THU);
     expect(roastedOnOf([])).toBeNull();
@@ -53,7 +53,7 @@ describe("one trip for bags from two roasts", () => {
       { roast: tue, isAwaited: true },
     ];
     expect(dayOfTrip(both)).toEqual({ last: thu, changeUntil: tue.orderBy });
-    // The bag from Tuesday is there. Nobody cancels it any more.
+    // The bag from Tuesday is there. Nobody cancels it anymore.
     expect(
       dayOfTrip([
         { roast: thu, isAwaited: true },

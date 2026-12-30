@@ -53,7 +53,7 @@ export function changeSays(l: BagLine, today: string): Change | null {
     case "grind":
       return {
         title: `${name} comes ground another way`,
-        text: `They do not grind for ${w.grind(c.was)} any more. Now ${w.grind(l.grind)}`,
+        text: `They do not grind for ${w.grind(c.was)} anymore. Now ${w.grind(l.grind)}`,
       };
     case "fewer":
       return { title: `Fewer ${name} left`, text: `There ${c.now === 1 ? "is" : "are"} only ${c.now} left` };
@@ -66,7 +66,7 @@ export const isOdd = (l: BagLine): boolean => l.problem !== null || l.changed.le
 
 /**
  * What stands on the page now is what they have seen. `also`: this line goes on with the next roast or another size. Without it, what
- * cannot be bought any more leaves the bag.
+ * cannot be bought anymore leaves the bag.
  */
 export function accepted(bag: BagHere, checked: Bag, also?: BagLine): BagHere {
   return {

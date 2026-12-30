@@ -57,7 +57,7 @@ export function makePhones({ unit, clock }: { readonly unit: UnitOfWork<Tx>; rea
       readonly liveToken: string | null;
       readonly hasWidget: boolean;
     }): Promise<void> => unit.run(SYSTEM, (tx) => tx.phones.keep({ ...o, at: clock.now() })),
-    /** The phone does not let us show anything any more. */
+    /** The phone does not let us show anything anymore. */
     drop: (sessionId: string): Promise<void> => unit.run(SYSTEM, (tx) => tx.phones.drop(sessionId)),
     answer: (userId: string, topic: PhoneTopic, on: boolean): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {

@@ -134,7 +134,7 @@ function Confirm({ shop, name, handOver, today }: OpenProps & { readonly name: s
     <Stack gap={20} className="narrow-tool">
       <Text as="p" size={17}>
         You want to give {name} to <strong className="t--break">{handOver.to}</strong>. After they say yes,
-        you cannot open it any more.
+        you cannot open it anymore.
       </Text>
       <Wrong>{wrong}</Wrong>
       <Button

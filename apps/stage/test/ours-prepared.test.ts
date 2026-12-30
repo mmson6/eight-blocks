@@ -167,7 +167,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     });
     await stage.settle();
     const wrong = await buttonFor("kim@kedzie.example");
-    // That was a typo. The button of the first email opens nothing any more.
+    // That was a typo. The button of the first email opens nothing anymore.
     await mike.call(sendPreparedShop, {
       ...ours,
       body: { to: KIM, personName: "Kim", message: "Thank you for the espresso." },

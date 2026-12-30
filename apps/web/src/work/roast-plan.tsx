@@ -394,7 +394,7 @@ function RoastCard({
       />
       <Row between gap={16}>
         <Muted>
-          {c.without ? "Nobody can order it for this roast any more. " : ""}
+          {c.without ? "Nobody can order it for this roast anymore. " : ""}
           {c.done.length > 0 && c.batches
             ? `${c.done.filter((b) => b.state !== "in_work").length} of ${w.count(c.batches.count, "batch", "batches")} done. `
             : ""}

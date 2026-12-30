@@ -180,7 +180,7 @@ describe.skipIf(!adminUrl)("keeping the place in order", () => {
     await stage.given.clock({ to: "2029-04-20T10:00:00Z" });
     expect(await count("waitlist")).toBe(0);
 
-    // After seven years the amounts stay, and nobody knows any more whose they were.
+    // After seven years the amounts stay, and nobody knows anymore whose they were.
     const order = async () =>
       (
         await rows(sql<{ email: string | null; name: string | null; total: number }>`

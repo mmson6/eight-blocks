@@ -1,6 +1,6 @@
 import type { Waiting } from "@eightblocks/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { keyOf, type RingingDevice, ringFor, soundAt } from "./rules";
+import { isBeingAnswered, keyOf, type RingingDevice, ringFor, soundAt } from "./rules";
 
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
 const { nudge, onBlack, WHITE } = await import("./dark");
@@ -55,6 +55,14 @@ describe("somebody is at the counter", () => {
     const closed = [keyOf(first)];
     expect(ring({ here: [first], closed }).shows).toBe("none");
     expect(ring({ here: [waits("1", { kind: "not_found" })], closed }).shows).toBe("page");
+  });
+
+  it("says nothing about somebody at the door while somebody types when the shop opens", () => {
+    const door = waits("1", { kind: "door" });
+    expect(isBeingAnswered(door, "/other-hours", NOW)).toBe(true);
+    expect(isBeingAnswered(door, "/orders", NOW)).toBe(false);
+    expect(isBeingAnswered(waits("1"), "/other-hours", NOW)).toBe(false);
+    expect(isBeingAnswered(door, "/other-hours", Date.parse(door.since) - 1)).toBe(false);
   });
 
   it("makes four sounds, one every 15 seconds", () => {

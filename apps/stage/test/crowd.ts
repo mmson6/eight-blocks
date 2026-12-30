@@ -626,7 +626,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
   // ---- The mail, the banks, and we ---------------------------------------------------------------------------------------
 
   /**
-   * `all`: nobody waits any more, every box gets somewhere. Before that the mail is as untidy as the real one: it says things twice, some news
+   * `all`: nobody waits anymore, every box gets somewhere. Before that the mail is as untidy as the real one: it says things twice, some news
    * never reach us, a box goes with a label that was called off, and it weighs and measures.
    */
   async function mail(all: boolean): Promise<void> {
@@ -817,7 +817,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     }
   }
 
-  /** Every bank says what it thinks, and nobody goes to one any more. */
+  /** Every bank says what it thinks, and nobody goes to one anymore. */
   async function lastWordOfTheBanks(): Promise<void> {
     const open = await db
       .selectFrom("bank_dispute")
@@ -898,7 +898,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     },
     gone: fate.gone,
     formerly: around.formerly,
-    /** Nobody orders any more, also not by itself. */
+    /** Nobody orders anymore, also not by itself. */
     async leave(): Promise<void> {
       for (const p of people.filter((x) => !x.isGuest)) {
         const mine = await ask(p.browser, listRegularOrders, {});

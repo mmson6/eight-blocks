@@ -18,7 +18,7 @@ export const Waiting = z.object({
   /** "Dana K." The whole line can read the screen. */
   name: z.string(),
   since: Moment,
-  /** Somebody of the team has tapped, so nothing rings any more. */
+  /** Somebody of the team has tapped, so nothing rings anymore. */
   seen: z.boolean(),
   /** "We open in 5 minutes": then. */
   opensAt: Moment.nullable(),
@@ -427,7 +427,7 @@ export const dropTeamPhone = endpoint({
   path: "/v1/roaster-phone",
   door: "signed_in",
   evenOld: true,
-  what: "It does not let us show anything any more.",
+  what: "It does not let us show anything anymore.",
   answer: Done,
 });
 

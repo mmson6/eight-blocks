@@ -9,11 +9,11 @@ export function whyNot(code: string | null): string {
     case "code_wrong":
       return "That is not the code for this order. Please ask them to show it again.";
     case "too_late":
-      return "That does not fit any more. Look at how it stands now.";
+      return "That does not fit anymore. Look at how it stands now.";
     case "changed_meanwhile":
       return "Somebody was faster. Look at how it stands now.";
     case "not_found":
-      return "It is not here any more.";
+      return "It is not here anymore.";
     case "sign_in":
       return "Please sign in again.";
     case "its_me_needed":

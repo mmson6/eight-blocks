@@ -11,7 +11,7 @@ December 2026. Drawn as roasters 4.1 to 4.23, 5.4, 10.1 and 10.2.
 - an id that the device made. The same one twice counts once, also when our answer was lost.
 - how long ago it was, and never at which hour. The clock of a tablet can be wrong.
 
-Our server answers for each of them: it counts, we had it already, it is too old, it does not fit any more, or try again. After three days we do not take an hour from a device any more, and the page asks once.
+Our server answers for each of them: it counts, we had it already, it is too old, it does not fit anymore, or try again. After three days we do not take an hour from a device anymore, and the page asks once.
 
 **What waits is what has happened in the shop anyway:** handed over, on the shelf, roasted, weighed, packed, counted, another bag given, green coffee that arrived. What promises something to a customer or moves money needs a signal, and the page says so. "Sold out" waits, too, and says that people can still buy it until then.
 

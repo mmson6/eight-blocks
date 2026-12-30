@@ -238,7 +238,7 @@ export const makeCloseChoices =
         try {
           await applyChoice(tx, order, open, open.withoutAnswer, { by: system, now, address: null });
         } catch (error) {
-          // Picked up meanwhile, or the like: the question has no meaning any more.
+          // Picked up meanwhile, or the like: the question has no meaning anymore.
           if (!(error instanceof Refused)) throw error;
           await tx.choices.close(orderId, "outdated", now);
         }

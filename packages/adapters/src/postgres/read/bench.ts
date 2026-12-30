@@ -36,7 +36,7 @@ export interface Bench {
   readonly batches: ReadonlyMap<string, readonly BatchOnBench[]>;
   /** The order in which this shop roasts, as far as somebody has set one. */
   readonly places: ReadonlyMap<string, number>;
-  /** Nobody can order these for this roast any more. */
+  /** Nobody can order these for this roast anymore. */
   readonly without: ReadonlySet<string>;
   /** What each coffee usually loses, once six batches of it are weighed. */
   readonly ranges: ReadonlyMap<string, LossRange>;

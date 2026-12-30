@@ -13,6 +13,7 @@ import { Cards } from "../kit/in-tab";
 import { More, Tick, Tile } from "../kit/parts";
 import { PersonCard } from "../kit/person-card";
 import { paths } from "../paths";
+import { useHere } from "../shop/here";
 import { NoSignalCard } from "../shop/no-signal";
 import { beat, useTrouble } from "../shop/pulse";
 import { useShop } from "../shop/shop";
@@ -32,7 +33,7 @@ import { nextOnShelf, nextToRoast } from "./when-empty";
 export function useShelf() {
   const { day, toSetAside, toKeep, pickups } = useWork();
   const { pulse } = beat.useNow();
-  const here = (pulse?.here ?? []).filter((h) => h.kind !== "door");
+  const here = useHere().filter((h) => h.kind !== "door");
   const isHere = new Set(here.flatMap((h) => h.orders.map((o) => o.number)));
   const sold = new Set((pulse?.toSetAside ?? []).map((b) => b.number));
   const isOn = (l: LineHere) => l.here?.what === "ready";

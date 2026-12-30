@@ -43,7 +43,7 @@ Two very different kinds of business use it, and we treat them differently on pu
 3. It says what we take, and needs a yes. The yes is kept with its numbers and its day (`wholesale_shop.agreed_*`). When we change the numbers, a note asks for a new yes; until then the old ones count for new accounts, too.
 4. Then the price list. Until a coffee has a price, nobody can order. "One-page price list, PDF" is for the counter of a café.
 
-**The only way to somebody cannot be taken away.** A roaster that delivers less far, or does not ship any more, reads the names of the accounts that nothing would reach then, and leaves a way for them or closes them first. Otherwise a regular order would end without a word.
+**The only way to somebody cannot be taken away.** A roaster that delivers less far, or does not ship anymore, reads the names of the accounts that nothing would reach then, and leaves a way for them or closes them first. Otherwise a regular order would end without a word.
 
 **How a bag gets there** (`wayTo`): the first of the three that works for this address. Delivery is on the workday after the roast, a box leaves on the roast day, pickup is from the pickup day of the roast on. There is no postage in wholesale: a roaster that ships buys its own label, puts it into its price, and can type the tracking number.
 
@@ -82,7 +82,7 @@ Two very different kinds of business use it, and we treat them differently on pu
 - Every 1, 2 or 4 weeks, on a day on which all of its coffees are roasted.
 - The next turn is an order from the start, so it can be seen, changed and skipped. "Skip next" calls it off, and the one after it stands there.
 - **The day before orders close, at 8:00 am**, the business gets an email with what comes and what it costs. From then on the price stands. Without a word the coffee comes.
-- Paused until a day, or for good until somebody says "Go on". Stopped: nothing comes any more, and what is placed stays.
+- Paused until a day, or for good until somebody says "Go on". Stopped: nothing comes anymore, and what is placed stays.
 - Only at roasters that have said yes.
 - **The roaster takes a break**, or may not sell for a while: what was ordered before still goes out. A turn that falls into the break is left out, and the business hears it two days before (`business_skipped`). It goes on by itself.
 - **The roaster stops selling here**: the night after its last day every account closes, like with “Close this account” (13.16), and each business hears it. An account that only asked gets a no.

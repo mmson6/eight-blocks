@@ -1,7 +1,8 @@
 import { AT, byAnother, coffeeId, expect, shopTablet, sixOrders, TEAM, test, workAs } from "../src/roasters";
+import { GUJI } from "../src/shop";
 
-// What somebody types wrong, and what has ended or was not finished, with the app for roasteries (docs/FLOWS.md, situations 60, 66, 71, 72, 85, 121
-// and 132). It is the week of Tuesday, April 20, 2027.
+// What somebody types wrong, and what has ended or was not finished, with the app for roasteries (docs/FLOWS.md, situations 60, 66, 71, 72, 85,
+// 120, 121 and 132). It is the week of Tuesday, April 20, 2027.
 
 const ON = "2027-04-20";
 const DANA = { email: "dana@example.com", name: "Dana Kim" };
@@ -19,7 +20,8 @@ test("a weight that cannot be right is asked once more", { tag: ["@s85"] }, asyn
     path: `/weigh?on=${ON}&coffee=${guji}&batch=1`,
   });
   await phone.press("It is weighed");
-  await expect(phone.button("It is weighed")).toBeHidden();
+  // A tablet shows the next batch at once, with the same button.
+  await phone.page.waitForURL((url) => !url.pathname.startsWith("/weigh"));
   await phone.open(`/weigh?on=${ON}&coffee=${guji}&batch=1`);
   // A finger beside the 3: it would have lost only a hundredth.
   for (const key of ["4", "Point", "9", "5"]) await phone.press(key);
@@ -149,5 +151,21 @@ test("the money went back, and the bag is sold to somebody else, with a sticker 
   await expect(phone.button("Print 1 sticker")).toBeVisible();
   // What stands on the one for a customer: that it is paid, and the number of the order.
   await expect(phone.page.getByText("Paid", { exact: true }).filter({ visible: true })).toHaveCount(0);
+  await phone.isSound();
+});
+
+test("an insult in the place of a name: the number of the order stands there", { tag: ["@s120"] }, async ({
+  phone,
+  given,
+}) => {
+  const rude = { email: "max@example.com", name: "Your Mother" };
+  const { number } = await given.order({ ...rude, lines: [{ coffee: GUJI }] });
+  await workAs(phone, "jamie", `/order/${number}`);
+  await expect(phone.title("Your Mother")).toBeVisible();
+  await phone.press(/^Hide this name/);
+  await phone.press("Hide it");
+  await expect(phone.text(`${number} stands there now.`)).toBeVisible();
+  await expect(phone.title(number)).toBeVisible();
+  await expect(phone.page.getByText(/Your M/).filter({ visible: true })).toHaveCount(0);
   await phone.isSound();
 });

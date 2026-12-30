@@ -10,7 +10,7 @@ import {
 import { Refused } from "../../shared/refused";
 
 /**
- * The status after the action. If it is not possible any more, the answer carries what is possible now, so the page can
+ * The status after the action. If it is not possible anymore, the answer carries what is possible now, so the page can
  * change its buttons and say why (docs/API.md, `too_late`).
  */
 export function may(order: OrderNow, action: OrderAction, actor: Actor, now: Date): OrderStatus {

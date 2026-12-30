@@ -5,6 +5,7 @@ import type {
   PackBag,
   RoastPlan,
   Today,
+  Waiting,
   WorkLine,
 } from "@eightblocks/contracts";
 import { NO_COLOR } from "@eightblocks/phone/look/colors";
@@ -36,6 +37,14 @@ export function linesAfter(
 ): readonly LineHere[] {
   const lines = asked.size === 0 ? all : all.map((l) => (asked.has(l.number) ? { ...l, asks: true } : l));
   if (taps.length === 0) return lines;
+  const last = lastSaid(taps);
+  return lines.map((line) => {
+    const here = last.get(line.number);
+    return here ? { ...line, here } : line;
+  });
+}
+/** The last word of this device about the bag of an order. null: it was taken back. */
+function lastSaid(taps: readonly KeptTap[]): ReadonlyMap<string, LineHere["here"] | null> {
   const last = new Map<string, LineHere["here"] | null>();
   for (const t of some(taps, "hand_over", "undo_hand_over", "ready", "undo_ready")) {
     const numbers = "numbers" in t.tap ? t.tap.numbers : [t.tap.number];
@@ -47,9 +56,15 @@ export function linesAfter(
           : null;
     for (const number of numbers) last.set(number, says);
   }
-  return lines.map((line) => {
-    const here = last.get(line.number);
-    return here ? { ...line, here } : line;
+  return last;
+}
+/** Whoever has their coffee is gone from the counter at once. Without a signal our server would leave them standing there. */
+export function hereAfter(here: readonly Waiting[], taps: readonly KeptTap[]): readonly Waiting[] {
+  if (here.length === 0 || taps.length === 0) return here;
+  const last = lastSaid(taps);
+  return here.flatMap((h) => {
+    const orders = h.orders.filter((o) => last.get(o.number)?.what !== "handed");
+    return orders.length === h.orders.length ? [h] : orders.length > 0 ? [{ ...h, orders }] : [];
   });
 }
 

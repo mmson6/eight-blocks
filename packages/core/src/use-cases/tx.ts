@@ -508,7 +508,7 @@ export interface Orders {
   ofRoast(roastId: string, statuses: readonly OrderStatus[]): Promise<OrderRecord[]>;
   /**
    * Writes a step into the order and its history. `applyAction` has decided it. If somebody else was faster,
-   * the order is not in `from` any more, and nothing happens: `ChangedMeanwhile`.
+   * the order is not in `from` anymore, and nothing happens: `ChangedMeanwhile`.
    */
   step(
     order: OrderRecord,
@@ -602,7 +602,7 @@ export interface Orders {
   takeBackOwed(orderId: string, share?: { readonly part: Cents; readonly of: Cents }): Promise<Cents>;
   /** Money went back for these bags. */
   settledWithMoney(some: readonly { readonly item: OrderItem; readonly bags: number }[]): Promise<void>;
-  /** The order goes on without these bags (`OrderRecord.without`). No roast makes them any more. */
+  /** The order goes on without these bags (`OrderRecord.without`). No roast makes them anymore. */
   leaveOut(
     orderId: string,
     some: readonly { readonly item: OrderItem; readonly bags: number }[],

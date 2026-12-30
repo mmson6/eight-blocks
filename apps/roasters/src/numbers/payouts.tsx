@@ -198,7 +198,7 @@ export function PayoutPage({ id = "" }: { readonly id?: string }) {
       home={paths.payouts}
       gap={12}
       onRefresh={() => of.refetch()}
-      right={s ? <PrintIt statement={s} shop={work.name} /> : undefined}
+      right={s ? printIt(s, work.name) : undefined}
     >
       <Loaded of={of} needs="This payout">
         {(statement) => <Shown statement={statement} />}
@@ -206,7 +206,8 @@ export function PayoutPage({ id = "" }: { readonly id?: string }) {
     </Pane>
   );
 }
-const PrintIt = ({ statement, shop }: { readonly statement: Statement; readonly shop: string }) => (
+/** The button itself and no component: a page has to see what stands in its corner (kit/pane.tsx). */
+const printIt = (statement: Statement, shop: string) => (
   <Button kind="soft" small narrow icon="printer" onPress={() => void printStatement({ statement, shop })}>
     PDF
   </Button>
@@ -221,7 +222,7 @@ function OneStatement({ id }: { readonly id: string }) {
         <>
           <Box row spread="between" gap={12}>
             <T k="h1">{w.longDay(s.payout.arrivesOn).replace(/, \d{4}$/, "")}</T>
-            <PrintIt statement={s} shop={work.name} />
+            {printIt(s, work.name)}
           </Box>
           <Shown statement={s} />
         </>

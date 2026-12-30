@@ -537,7 +537,7 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
 
     async addBatch(shopId, b, by, at) {
       await mustWorkAt(trx, who, shopId);
-      // Weighed only afterwards, in one go. A file brings roasts of last year, and nobody changes those any more.
+      // Weighed only afterwards, in one go. A file brings roasts of last year, and nobody changes those anymore.
       if (b.roastId && !b.externalId)
         await itBegins(trx, shopId, { roastId: b.roastId, coffeeId: b.coffeeId }, at);
       const row = await trx

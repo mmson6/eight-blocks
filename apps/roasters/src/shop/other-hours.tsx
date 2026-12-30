@@ -59,7 +59,7 @@ export function OtherHoursSheet() {
   const word = isToday ? "today" : w.when(day, work.today);
   const usual = look.data?.usual[0] ?? null;
   const now = look.data?.now ?? null;
-  // At a quarter past eight nobody opens at eight any more.
+  // At a quarter past eight nobody opens at eight anymore.
   const soonest = isToday && how === "opens" ? nextHalfHour(work.timeZone) : 0;
   const opens = at.opens ?? Math.max(soonest, now?.opens ?? usual?.opens ?? 480);
   const closes = at.closes ?? now?.closes ?? usual?.closes ?? 900;

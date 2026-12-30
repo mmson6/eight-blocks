@@ -13,7 +13,7 @@ import { loadMenu } from "../menu";
 import { asSystem } from "../roles";
 import { loadOrders } from "../stores/orders";
 
-/** `asks`: nobody has said where it goes. `over`: it does not come any more. */
+/** `asks`: nobody has said where it goes. `over`: it does not come anymore. */
 export type GiftState = "asks" | "answered" | "on_the_way" | "there" | "over";
 
 /**

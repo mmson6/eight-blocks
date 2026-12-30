@@ -153,7 +153,8 @@ export function HideName({ shop, order: o }: { readonly shop: string; readonly o
     <Stack gap={8}>
       {sure ? (
         <Text as="p" size={15}>
-          Then {o.number} stands on the sticker and on every screen here, and we look at it.
+          It is for an insult. Then {o.number} stands on the sticker and on every screen here, and we look at
+          it.
         </Text>
       ) : null}
       <div>
@@ -169,7 +170,7 @@ export function HideName({ shop, order: o }: { readonly shop: string; readonly o
             });
           }}
         >
-          {sure ? "Hide this name" : "This name is an insult"}
+          {sure ? "Yes, hide it" : "Hide this name"}
         </Button>
       </div>
       <Wrong>{wrong}</Wrong>

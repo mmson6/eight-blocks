@@ -160,7 +160,7 @@ export const forgetCustomer = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/numbers/own-customers/forget",
   door: "manager",
-  what: "Name and address go at once. The sums stay, and nobody can say any more whose they were.",
+  what: "Name and address go at once. The sums stay, and nobody can say anymore whose they were.",
   params: shop,
   body: person,
   answer: Done,

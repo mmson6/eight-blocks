@@ -209,7 +209,7 @@ async function byWallet(toServer: Serve, cents: number): Promise<HowPaid> {
   return after.error ? "refused" : "served";
 }
 
-/** The card sheet does not show the cards of the last person any more. */
+/** The card sheet does not show the cards of the last person anymore. */
 export const forgetPaying = async (): Promise<void> => {
   if (started) await resetPaymentSheetCustomer();
 };

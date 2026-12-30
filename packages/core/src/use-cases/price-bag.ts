@@ -320,7 +320,7 @@ export const ASIDE_MINUTES = 60;
 
 /**
  * When somebody can get a bag that is ready. Now, if the door stays open long enough to put it aside. In the last hour before it closes,
- * for the day or for a break, it is the next time it opens: we would promise it for an hour in which nobody is there any more.
+ * for the day or for a break, it is the next time it opens: we would promise it for an hour in which nobody is there anymore.
  */
 export function opensNext(shop: MenuShop, now: Date): Date {
   const { day, minutes } = localTime(now, shop.timeZone);

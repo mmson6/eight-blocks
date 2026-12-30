@@ -253,7 +253,7 @@ test("a bag that waited says what is different", { tag: "@s11" }, async ({ page,
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your bag");
 });
 
-test("what cannot be bought any more has a way on", { tag: "@s11" }, async ({ page, given }) => {
+test("what cannot be bought anymore has a way on", { tag: "@s11" }, async ({ page, given }) => {
   await addToBag(page, GUJI, { size: "2 lb" });
   await given.ask("change", {
     table: "product_variant",

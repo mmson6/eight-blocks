@@ -73,7 +73,7 @@ export const JOBS: readonly JobSpec[] = [
   // The next turn of regular orders of businesses, roasts that moved, and questions that nobody answered.
   { name: "business_orders", next: everyMinutes(10), run: (app) => app.wholesaleClock.plan() },
   { name: "business_bills", next: everyMinutes(60), run: (app) => app.wholesaleBills.hourly() },
-  // Ten minutes after "Hand over", when nobody can undo it any more.
+  // Ten minutes after "Hand over", when nobody can undo it anymore.
   { name: "points_arrive", next: everyMinutes(1), run: (app) => app.pointsJobs.arrive() },
   { name: "points_end", next: dailyAt(16, 10), run: (app) => app.pointsJobs.end() },
   { name: "pauses", next: everyMinutes(10), run: (app) => app.pauses() },

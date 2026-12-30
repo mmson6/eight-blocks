@@ -45,7 +45,7 @@ export const goes = (): Promise<unknown> => {
   return Promise.allSettled([forgetSeen(), ...elsewhere()]);
 };
 
-/** They signed out here, or this tablet belongs to no shop any more: nothing stays, and no name of a customer either. */
+/** They signed out here, or this tablet belongs to no shop anymore: nothing stays, and no name of a customer either. */
 export async function forgetPerson(): Promise<void> {
   whose = null;
   forget([...SEEN, ...WAITS]);
@@ -54,7 +54,7 @@ export async function forgetPerson(): Promise<void> {
 
 /** First no more notices for this account, then the server ends it here. Without a signal nothing happens, and it says so. */
 export async function signOut(): Promise<void> {
-  // What was tapped and said here still goes out. Afterwards nobody could send it any more.
+  // What was tapped and said here still goes out. Afterwards nobody could send it anymore.
   await sendNow();
   await sendWaiting();
   await ask(dropTeamPhone, {}).catch(() => undefined);

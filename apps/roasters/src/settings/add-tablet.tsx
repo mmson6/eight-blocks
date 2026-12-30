@@ -121,7 +121,7 @@ function LetItIn({ code, onOther }: { readonly code: string; readonly onOther: (
   const what = d ? d.model.trim() || (d.kind === "tablet" ? "tablet" : "phone") : "";
   if (of.error)
     return (
-      <Page title="This code does not work any more." leave="close" home={paths.shopAt("tablets")}>
+      <Page title="This code does not work anymore." leave="close" home={paths.shopAt("tablets")}>
         <T k="body" tone="soft">
           It counts for a few minutes. The tablet shows a new one: please scan or type that.
         </T>
@@ -145,7 +145,7 @@ function LetItIn({ code, onOther }: { readonly code: string; readonly onOther: (
       },
       (error) =>
         error.code === "too_late" || error.code === "not_found"
-          ? "This code does not work any more. The tablet shows a new one."
+          ? "This code does not work anymore. The tablet shows a new one."
           : null,
     );
   return (

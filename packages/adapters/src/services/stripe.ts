@@ -388,7 +388,7 @@ const cardOf = (
 });
 
 /** The bank said no, and Stripe tells us which payment it was. Everything else is a mistake of ours. */
-/** It is paid, or over: what we asked for is not possible any more. */
+/** It is paid, or over: what we asked for is not possible anymore. */
 const isOtherState = (error: unknown): boolean =>
   error instanceof Stripe.errors.StripeInvalidRequestError &&
   error.code === "payment_intent_unexpected_state";

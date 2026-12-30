@@ -117,7 +117,7 @@ const SAYS: Readonly<Record<Trouble, readonly [title: string, text: string]>> = 
     "We are closed for a moment.",
     "We are fixing it. Orders you already placed are safe, and pickups work as usual.",
   ],
-  gone: ["This is not here any more.", "The link is old, or it belongs to another account."],
+  gone: ["This is not here anymore.", "The link is old, or it belongs to another account."],
   sign_in: ["Sign in to see this.", "Your orders and points are in your account."],
   ours: ["This did not load.", "That is our mistake, and we already know about it."],
 };

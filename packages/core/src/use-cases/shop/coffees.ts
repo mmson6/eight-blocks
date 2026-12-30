@@ -133,7 +133,7 @@ export interface Catalog {
   recipes(id: string): Promise<readonly RecipeRecord[]>;
   saveRecipe(id: string, recipe: RecipeRecord): Promise<void>;
   deleteRecipe(id: string, method: BrewMethod): Promise<void>;
-  /** Returns the keys of pictures that nobody shows any more. */
+  /** Returns the keys of pictures that nobody shows anymore. */
   setPhotos(id: string, photos: readonly PictureInOrder[], alt: string): Promise<readonly string[]>;
   /** Pictures of coffees that nobody has tried to cut out yet. */
   picturesToCut(most: number): Promise<readonly { readonly id: string; readonly key: string }[]>;
@@ -507,7 +507,7 @@ export async function picturesOf(
   return list;
 }
 
-/** The files of pictures that nobody shows any more go a moment later. */
+/** The files of pictures that nobody shows anymore go a moment later. */
 export async function throwAway(tx: Tx, keys: readonly string[]): Promise<void> {
   if (keys.length > 0) await tx.outbox.add({ kind: "remove_files", about: { keys: keys.join(" ") } });
 }

@@ -1,6 +1,6 @@
-import type { CoffeeAtWork, RoastPlan, Today } from "@eightblocks/contracts";
+import type { CoffeeAtWork, RoastPlan, Today, Waiting } from "@eightblocks/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { keepAfter, planAfter } from "./after";
+import { hereAfter, keepAfter, planAfter } from "./after";
 import type { KeptTap, Tap } from "./queue";
 
 vi.mock("./queue", () => ({}));
@@ -93,5 +93,24 @@ describe("ready bags that were sold, with what was tapped here", () => {
     expect(left(pack("two", [1]))).toEqual(["one", "two"]);
     expect(left(pack("two", [1, 2]))).toEqual(["one"]);
     expect(left(pack("one", [1]), pack("one", [1], false))).toEqual(["one", "two"]);
+  });
+});
+
+describe("who stands at the counter, with what was tapped here", () => {
+  const who = (id: string, ...numbers: string[]) =>
+    ({ id, orders: numbers.map((number) => ({ number })) }) as unknown as Waiting;
+  const here = [who("dana", "EB-1"), who("owen", "EB-2", "EB-3")];
+  const give = (...numbers: string[]) =>
+    ({ what: "hand_over", numbers, proof: "name", code: null, idSeen: false }) as Tap;
+  const left = (...taps: KeptTap[]) => hereAfter(here, taps).map((h) => h.orders.map((o) => o.number));
+
+  it("nobody who has their coffee", () => {
+    expect(left()).toEqual([["EB-1"], ["EB-2", "EB-3"]]);
+    expect(left(tap(give("EB-1")))).toEqual([["EB-2", "EB-3"]]);
+    expect(left(tap(give("EB-2", "EB-3")))).toEqual([["EB-1"]]);
+  });
+  it("still there with the bag that is missing, and after an undo", () => {
+    expect(left(tap(give("EB-2")))).toEqual([["EB-1"], ["EB-3"]]);
+    expect(left(tap(give("EB-1")), tap({ what: "undo_hand_over", number: "EB-1" }, 1))).toHaveLength(2);
   });
 });

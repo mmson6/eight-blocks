@@ -164,7 +164,7 @@ test("it stops, one email says so, and connecting again brings what is missing",
   });
   await given.clock({ minutes: 61 });
   const mail = await seeMail("5.83", ANA, "source_stopped");
-  expect(mail.subject).toBe("Shopify does not let us in any more");
+  expect(mail.subject).toBe("Shopify does not let us in anymore");
   await openLink(page, mail, "Connect it again");
   await expect(shown(page, "Stopped")).toBeVisible();
   // Not only in its own line: nothing on the page calls it live.

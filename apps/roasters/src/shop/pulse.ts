@@ -17,7 +17,7 @@ export interface Beat {
   readonly pulse: Pulse | null;
   /** Of this device, when the answer came. A clock of a tablet can be wrong. */
   readonly at: number;
-  /** no_signal: there is no internet. down: there is, and we do not answer. gone: this shop is not theirs any more. */
+  /** no_signal: there is no internet. down: there is, and we do not answer. gone: this shop is not theirs anymore. */
   readonly trouble: "no_signal" | "down" | "gone" | null;
   /** Nobody has answered since then. */
   readonly since: number | null;
@@ -74,13 +74,16 @@ const eyesOf = (pulse: Pulse | null): string | null => pulse?.device?.acts?.name
 /** Two questions can be on their way at once, and the older answer may come last. It must not take somebody off the counter who is there. */
 let asked = 0;
 let answered = 0;
-/** Asks once. Somebody presses a button, or a notice came: then nobody waits for the next turn. */
-export async function askPulse(shop: string): Promise<void> {
+/**
+ * Asks once. Somebody presses a button, or a notice came: then nobody waits for the next turn. true: something was new, and by now the lists on the
+ * screen know it, too.
+ */
+export async function askPulse(shop: string): Promise<boolean> {
   asked += 1;
   const mine = asked;
   try {
     const pulse = await ask(getPulse, { params: { shop }, body: says ? { tablet: says as never } : {} });
-    if (mine < answered) return;
+    if (mine < answered) return false;
     answered = mine;
     const last = beat.now();
     beat.set({ shop, pulse, at: Date.now(), trouble: null, since: null });
@@ -94,13 +97,16 @@ export async function askPulse(shop: string): Promise<void> {
     if (before !== null && now === null) await forgetSeen();
     else if (before !== now) await queries.invalidateQueries();
     else if (last.shop !== shop || last.pulse?.stamp !== pulse.stamp || last.trouble) await renewWork();
+    else return false;
+    return true;
   } catch (error) {
     const began = Date.now();
     const trouble = await troubleOf(error);
-    if (mine < answered) return;
+    if (mine < answered) return false;
     beat.set(({ since }) => ({ shop, trouble, since: since ?? began }));
     // They are off the team, or signed out from far away. What they still belong to says who they are now (whose.ts).
     if (trouble === "gone") await renew(whoAmI);
+    return false;
   }
 }
 

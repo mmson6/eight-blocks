@@ -14,7 +14,7 @@ import { afterTap, NOTICE_BUTTONS, NOTICE_TOPICS } from "./notice-buttons";
 import { registerPhone } from "./this-phone";
 import { useGoesWithThem } from "./whose";
 
-/** What a notice is about has changed, so nothing on the phone is new any more. */
+/** What a notice is about has changed, so nothing on the phone is new anymore. */
 const renewAll = () => void Promise.all([renewOrders(), renewShelf(), renew(listNotices)]);
 
 /** Stands once in the app: it tells our server where this phone is, and opens what somebody pressed. */

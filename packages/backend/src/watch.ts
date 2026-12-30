@@ -243,7 +243,7 @@ export function makeWatch({
       : [];
   }
 
-  /** Without a new certificate no card changes any more, and nobody can take one. Nothing else would tell us before (decision 0042). */
+  /** Without a new certificate no card changes anymore, and nobody can take one. Nothing else would tell us before (decision 0042). */
   function wallet(now: Date): Trouble[] {
     const until = walletCards.appleUntil;
     if (!until) return [];

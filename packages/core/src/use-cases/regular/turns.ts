@@ -290,7 +290,7 @@ export function makeRegularTurns(deps: RegularDeps) {
         () => oneByOne(due.tell, tell),
       );
     },
-    /** The bank lets money go that nobody wants any more. */
+    /** The bank lets money go that nobody wants anymore. */
     async letGo(paymentId: string): Promise<void> {
       const is = await payments.giveUp(paymentId);
       if (is === "was_paid") await settlePayment(paymentId);

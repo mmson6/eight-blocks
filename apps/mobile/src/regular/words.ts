@@ -77,7 +77,7 @@ export function howItStands(o: Pick<RegularOrderPage, "state" | "paused" | "notN
   if (o.paused?.because === "coffee_gone")
     return {
       title: "This coffee is over.",
-      text: `${shop} does not have it any more. Nothing is charged. Pick another one, and it goes on. We never swap it without asking.`,
+      text: `${shop} does not have it anymore. Nothing is charged. Pick another one, and it goes on. We never swap it without asking.`,
       does: "coffee",
     };
   if (o.notNow === "sold_out")

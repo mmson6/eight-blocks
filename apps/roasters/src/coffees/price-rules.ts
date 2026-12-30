@@ -16,7 +16,7 @@ export type Worth =
   | { readonly is: "dearer"; readonly people: number }
   /** Cheaper: for each `bags` that are sold now, one more has to be. */
   | { readonly is: "cheaper"; readonly bags: number }
-  /** A bag leaves nothing any more. */
+  /** A bag leaves nothing anymore. */
   | { readonly is: "nothing" };
 
 export function worthOf(before: number, after: number): Worth | null {

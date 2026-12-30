@@ -19,6 +19,13 @@ export interface Ring {
 /** Somebody who is still there and whose bag nobody finds rings once more, and so does whoever comes back. */
 export const keyOf = (h: Waiting): string => `${h.id} ${h.kind} ${h.since}`;
 
+/**
+ * Somebody stands at the door, and whoever saw it is just saying when the shop opens. A line about it would only lie over that sheet. Who comes
+ * later than it was opened is news.
+ */
+export const isBeingAnswered = (h: Waiting, path: string, openedAt: number): boolean =>
+  h.kind === "door" && path === "/other-hours" && Date.parse(h.since) <= openedAt;
+
 export function ringFor(o: {
   readonly here: readonly Waiting[];
   readonly device: RingingDevice | null;

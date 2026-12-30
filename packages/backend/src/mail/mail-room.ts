@@ -72,7 +72,7 @@ export interface MailContext {
   readonly amongNumbers: <T>(work: (trx: Scoped) => Promise<T>) => Promise<T>;
 }
 
-/** Reads what is true now and writes the emails that belong to it. Nothing comes back if it is not true any more. */
+/** Reads what is true now and writes the emails that belong to it. Nothing comes back if it is not true anymore. */
 export type WriteMail = (
   context: MailContext,
   about: Readonly<Record<string, string>>,
@@ -295,11 +295,11 @@ export function makeSendMail(deps: SendMailDeps): SendMail {
   };
 }
 
-/** So long we look whether a notice is still true. Then no phone shows it any more. */
+/** So long we look whether a notice is still true. Then no phone shows it anymore. */
 const STILL_TRUE_HOURS = 48;
 
 /**
- * A notice for the team is over when somebody has done what it asks for, or when it is not true any more: then its message has nothing to
+ * A notice for the team is over when somebody has done what it asks for, or when it is not true anymore: then its message has nothing to
  * say. `ofOne`: somebody has just tapped, and the others learn who it was. Every minute we look at all of them.
  */
 export function makeEndNotes(deps: SendMailDeps) {

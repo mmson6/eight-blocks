@@ -19,4 +19,4 @@ December 2026.
 - *The usual package for it.* It brings a whole library for signatures along, and we need one kind of them.
 - *One card for each shop, for all orders there.* The code at the counter belongs to one order.
 
-**What follows.** Apple's certificate for the cards ends after a year. Then no card changes any more, and nobody can take a new one. Our own watch says so 30 days before (`wallet_ends`). How to make the next one: [`MOBILE.md`](../MOBILE.md), part 6. Google wants to see a card before it lets everybody have one, and for that it wants to know the company.
+**What follows.** Apple's certificate for the cards ends after a year. Then no card changes anymore, and nobody can take a new one. Our own watch says so 30 days before (`wallet_ends`). How to make the next one: [`MOBILE.md`](../MOBILE.md), part 6. Google wants to see a card before it lets everybody have one, and for that it wants to know the company.

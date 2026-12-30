@@ -287,7 +287,7 @@ function Ways({
 }
 
 const WHY: Readonly<Record<NonNullable<CoffeePage["problem"]>, string>> = {
-  gone: "It is not on the menu any more.",
+  gone: "It is not on the menu anymore.",
   sold_out: "It is sold out right now.",
   season_over: "Its season is over.",
   shop_away: "They take a break right now.",

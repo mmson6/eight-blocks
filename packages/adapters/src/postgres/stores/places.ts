@@ -164,7 +164,7 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
     },
 
     async askGuarded(page, field, before, after, by) {
-      // What waited before is not wanted any more.
+      // What waited before is not wanted anymore.
       await asSystem(trx, () =>
         trx
           .deleteFrom("page_change")

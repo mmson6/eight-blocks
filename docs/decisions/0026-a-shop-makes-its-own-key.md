@@ -22,7 +22,7 @@ That is weeks of work, and then a wait for an answer that is probably no. An app
 
 - 0022 said that few owners would make an app and copy a secret. That is still so. So the page has five short steps in the words of Shopify's own buttons, tries the key before it keeps it, says in plain words what is missing there, and we offer to go through it together.
 - The button is there from the first day. No account of ours, no fee, no waiting.
-- Shopify does not pass on any more what customers of a store ask. They ask the shop, and the shop finds the answer on its own page (Web 15.7), for names from a file as well.
+- Shopify does not pass on anymore what customers of a store ask. They ask the shop, and the shop finds the answer on its own page (Web 15.7), for names from a file as well.
 - When a shop changes the secret or takes the app out, we hear it at the next hour and write once (5.83).
 - When hundreds of shops use it, the public app is worth another look.
 

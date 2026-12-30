@@ -46,7 +46,7 @@ export function RoastCoffeePage({
     return (
       <Pane title="One coffee" home={paths.roast}>
         <Loaded of={of} needs="The roast plan">
-          {() => <T tone="soft">This coffee is not in the roast any more.</T>}
+          {() => <T tone="soft">This coffee is not in the roast anymore.</T>}
         </Loaded>
       </Pane>
     );

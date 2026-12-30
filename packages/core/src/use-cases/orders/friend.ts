@@ -10,7 +10,7 @@ import { type HereNow, type HereSays, hereNow, isOpenNow, notYet, ring } from ".
 // when the bag is picked up, when the customer ends it, and when the order is over.
 
 const MINUTE = 60_000;
-/** A day after the pickup nobody needs to read any more that it worked. */
+/** A day after the pickup nobody needs to read anymore that it worked. */
 const SHOWN_AFTER = 24 * 60 * MINUTE;
 const WAITS: readonly string[] = ["placed", "scheduled", "roasted", "ready", "expired"];
 
@@ -21,7 +21,7 @@ export interface FriendRecord {
   readonly endedAt: Date | null;
 }
 export interface Friends {
-  /** A new link. The one before it leads nowhere any more. */
+  /** A new link. The one before it leads nowhere anymore. */
   open(o: {
     readonly orderId: string;
     readonly tokenHash: string;

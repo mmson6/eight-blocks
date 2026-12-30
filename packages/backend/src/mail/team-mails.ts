@@ -21,7 +21,7 @@ import { oneOrder, waitsForRoast } from "./order-mails";
 import type { ForTheTeam } from "./team-room";
 
 // Which message shows what on the phones of a team, and in "What happened" (docs/JOBS_AND_MESSAGES.md, part 3, "To the team of a shop").
-// Many of them are emails, too. Like those, each reads what is true at the moment: nothing comes back when it is not true any more, and then
+// Many of them are emails, too. Like those, each reads what is true at the moment: nothing comes back when it is not true anymore, and then
 // it also leaves the phones on which it stands (`over` in team-room.ts).
 
 type About = Readonly<Record<string, string>>;

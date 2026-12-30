@@ -88,7 +88,7 @@ test("once with a code, and from then on with a look", { tag: ["@s3", "@s4"] }, 
   await phone.open("/you");
   await phone.press("Sign in or join");
   await phone.press("Use a passkey");
-  await expect(phone.text(/^We do not know this passkey any more\./)).toBeVisible();
+  await expect(phone.text(/^We do not know this passkey anymore\./)).toBeVisible();
 });
 
 test("a passkey is offered once, and needs a new code after a while", { tag: ["@s42"] }, async ({

@@ -133,7 +133,7 @@ describe("before a season", () => {
     expect(kinds(season(0))).toEqual(["season"]);
     expect([...kinds(season(15)), ...kinds(season(-1))]).toEqual([]);
   });
-  it("a page stops saying a date of a coffee that nobody sells any more", () => {
+  it("a page stops saying a date of a coffee that nobody sells anymore", () => {
     const book = openBook(smallShop({ coffees: [HOUSE, { ...GUJI, onSale: false }] }));
     expect(kinds({ lots: [lot({})] }, book)).toEqual([]);
     expect(kinds({ lots: [lot({ runsOutOn: null })] })).toEqual([]);

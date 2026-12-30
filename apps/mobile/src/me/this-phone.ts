@@ -22,7 +22,7 @@ export async function registerPhone(how: "ask" | "quietly"): Promise<MayNotify> 
     await ask(keepPhone, {
       body: { ...address, liveToken: outside.liveToken(), hasWidget: await outside.hasWidget() },
     });
-  // Also a phone that let us once and does not any more. Otherwise a message would go there, and nobody would see it.
+  // Also a phone that let us once and does not anymore. Otherwise a message would go there, and nobody would see it.
   else if (may !== "yes") await ask(dropPhone, {});
   return may;
 }

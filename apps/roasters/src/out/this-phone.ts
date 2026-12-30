@@ -15,7 +15,7 @@ export async function registerPhone(how: "ask" | "quietly"): Promise<MayNotify> 
     await ask(keepTeamPhone, {
       body: { ...address, timeZone: zoneHere(), hasWidget: await outside.hasWidget() },
     });
-  // Also one that let us once and does not any more. Otherwise a message would go there, and nobody would see it.
+  // Also one that let us once and does not anymore. Otherwise a message would go there, and nobody would see it.
   else if (may !== "yes") await ask(dropTeamPhone, {});
   return may;
 }

@@ -182,7 +182,7 @@ export function Accounts({
       </Muted>
       {ended.length > 0 ? (
         <Stack gap={10} as="section">
-          <SmallTitle as="h2">Not any more</SmallTitle>
+          <SmallTitle as="h2">Not anymore</SmallTitle>
           {table(ended, "Closed accounts")}
         </Stack>
       ) : null}

@@ -34,7 +34,7 @@ export interface CounterWords {
   readonly mayRingAgain: boolean;
   /** "I have my coffee" */
   readonly mayTake: boolean;
-  /** "I am not there yet": nobody has to look for them any more. */
+  /** "I am not there yet": nobody has to look for them anymore. */
   readonly mayTakeBack: boolean;
 }
 

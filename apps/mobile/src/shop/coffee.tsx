@@ -264,7 +264,7 @@ function problemSays(c: CoffeePage): string {
         ? `${w.shortShop(c.shop.name)} is back ${w.when(c.shop.backOn, c.market.today)}`
         : `${w.shortShop(c.shop.name)} takes a break`;
     default:
-      return "Not made any more";
+      return "Not made anymore";
   }
 }
 

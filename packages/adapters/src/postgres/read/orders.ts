@@ -540,7 +540,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .executeTakeFirst();
   const isStopped = (i: OrderRecord["items"][number]) =>
     stops.some((s) => coffeesIn(i).includes(s.product_id) && s.roasted_on === i.roastedOn);
-  // Before the last roast is done. After that nothing of it changes any more.
+  // Before the last roast is done. After that nothing of it changes anymore.
   const setAside = order.status === "placed" ? await setAsideOf(trx, id) : [];
   const answered = await trx
     .selectFrom("taste_answer")

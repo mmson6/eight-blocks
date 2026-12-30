@@ -12,6 +12,7 @@ import type { Shade } from "../kit/parts";
 import { useShop } from "../shop/shop";
 import { coffeeAfter } from "../taps/after";
 import { useTaps } from "../taps/queue";
+import { backOn } from "./ways";
 
 /** Every coffee of the shop, in the order of its page. What was said about them on this device stands in it at once. */
 export function useCoffees() {
@@ -64,8 +65,9 @@ export function pillOf(c: CoffeeLine): { readonly says: string; readonly shade: 
 export function standsSo(c: CoffeeLine | CoffeeSheet, today: string): string {
   if (c.status !== "published" || c.saleState === "season_over") return `${w.standOfCoffee(c).words}.`;
   if (c.saleState === "sold_out") return "Sold out, until you say so.";
+  const back = backOn(c);
   if (c.without)
-    return `Sold out for ${w.onDay(c.without, today)}.${c.after ? ` Back for ${w.onDay(c.after, today)}.` : ""}`;
+    return `Sold out for ${w.onDay(c.without, today)}.${back ? ` Back for ${w.onDay(back, today)}.` : ""}`;
   return c.next ? `On sale. Next roast ${w.onDay(c.next.on, today)}.` : "On sale. No roast is planned.";
 }
 
@@ -73,6 +75,7 @@ export function standsSo(c: CoffeeLine | CoffeeSheet, today: string): string {
 export function nextOf(c: CoffeeLine, today: string): string {
   if (c.status !== "published" || c.saleState === "season_over") return w.standOfCoffee(c).words;
   if (c.saleState === "sold_out") return "Until somebody turns it on";
-  if (c.without) return c.after ? `Back for ${w.onDay(c.after, today)}` : "Not in the next roast";
+  const back = backOn(c);
+  if (c.without) return back ? `Back for ${w.onDay(back, today)}` : "Not in the next roast";
   return c.next ? `Next roast ${w.onDay(c.next.on, today)}` : "No roast is planned";
 }

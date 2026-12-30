@@ -69,7 +69,7 @@ function titleOf(g: GiftPage, them: string): string {
     case "there":
       return "Your coffee is there";
     case "over":
-      return "This one does not come any more";
+      return "This one does not come anymore";
   }
 }
 

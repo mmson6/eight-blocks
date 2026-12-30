@@ -35,7 +35,7 @@ describe("one by one", () => {
       if (id !== "b") throw new HelperSilent("stripe");
     });
     const error = await errorOf(oneByOne(["a", "b", "c", "d", "e", "f", "g"], work));
-    // It answered for b, so it was only slow for a. After c, d and e nobody asks any more.
+    // It answered for b, so it was only slow for a. After c, d and e nobody asks anymore.
     expect(work.mock.calls.map(([id]) => id)).toEqual(["a", "b", "c", "d", "e"]);
     expect((error as Error).message).toBe("4 of 7 failed, 2 have to wait: stripe does not answer");
   });

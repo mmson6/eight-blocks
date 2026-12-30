@@ -187,7 +187,7 @@ test("they do not want it, and it is gone the same minute", { tag: "@s48" }, asy
   await sheet.getByRole("button", { name: "Delete it" }).click();
   await expect(sheet.getByText("It is deleted")).toBeVisible();
   await page.goto(button);
-  await expect(title(page)).toHaveText("This button does not work any more");
+  await expect(title(page)).toHaveText("This button does not work anymore");
   await workAsUs(page, given, stand.url, `/listings/${KEDZIE}`);
   await expect(page.getByText(/They did not want the shop that we had typed in/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Prepare their shop" })).toBeVisible();

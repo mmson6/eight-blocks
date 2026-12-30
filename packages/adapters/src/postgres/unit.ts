@@ -76,7 +76,7 @@ export interface UnitDeps {
 const COLLIDED: readonly unknown[] = ["40P01", "40001", "23505", "23P01", "23503"];
 const collided = (error: unknown): boolean =>
   error instanceof Error && "code" in error && COLLIDED.includes(error.code);
-/** Whoever this is for has no account any more (migration 0054). */
+/** Whoever this is for has no account anymore (migration 0054). */
 const isGone = (error: unknown): boolean =>
   error instanceof Error &&
   "constraint" in error &&

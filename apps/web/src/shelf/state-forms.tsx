@@ -95,7 +95,7 @@ export function StateForm({
   return (
     <Stack gap={20}>
       {c.without ? (
-        <Note live={false} title={`Nobody can order it for ${w.onDay(c.without, today)} any more`}>
+        <Note live={false} title={`Nobody can order it for ${w.onDay(c.without, today)} anymore`}>
           <span>For the roast after that it is there again by itself.</span>
           <div className="note__act">
             <Button look="second" small busy={busy} onClick={backAgain}>

@@ -446,7 +446,7 @@ export function accountStore(trx: Scoped): Accounts {
         .where("email", "=", email)
         .where("accepted_at", "is", null)
         .execute();
-      // Friends keep what they were promised. Whose link it was is not known any more.
+      // Friends keep what they were promised. Whose link it was is not known anymore.
       for (const table of ["roastery_alert", "roastery_member", "stripe_customer", "invite_code"] as const) {
         await trx.deleteFrom(table).where("user_id", "=", userId).execute();
       }

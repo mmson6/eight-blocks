@@ -23,9 +23,9 @@ test("a coffee is sold out for one roast, and comes back by itself", { tag: "@s1
   await expect(page.getByText(/Apr 22|Thursday/).first()).toBeVisible();
   await page.goto(`${DOOR}/coffees`);
   await open(page, /^Sold out\? Rwanda/);
-  await expect(page.getByText("Nobody can order it for Tuesday any more")).toBeVisible();
+  await expect(page.getByText("Nobody can order it for Tuesday anymore")).toBeVisible();
   await press(page, "There is some after all");
-  await expect(page.getByText("Nobody can order it for Tuesday any more")).toBeHidden();
+  await expect(page.getByText("Nobody can order it for Tuesday anymore")).toBeHidden();
 });
 
 test("Tuesday’s coffee is roasted on Monday, and everybody packs from one list", {
@@ -168,7 +168,7 @@ test("a tablet that belongs to the shop, and what comes to a phone", { tag: ["@s
   await expect(page.getByRole("heading", { name: "Counter" })).toBeHidden();
   // The code was for one time.
   await page.goto(`/tablet/${asks.code}`);
-  await expect(page.getByText("This code does not work any more")).toBeVisible();
+  await expect(page.getByText("This code does not work anymore")).toBeVisible();
 });
 
 test("whoever unloads green coffee says so, and the price comes later", { tag: "@s129" }, async ({

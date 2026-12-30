@@ -90,7 +90,7 @@ export interface OwnStores {
   toLookAt(): Promise<readonly StoreRecord[]>;
   looked(shopId: string, at: Date, error: string | null): Promise<void>;
   waiting(shopId: string): Promise<readonly StoreChangeRecord[]>;
-  /** What is new stands there, and what is not true any more goes away. Returns how many are new. */
+  /** What is new stands there, and what is not true anymore goes away. Returns how many are new. */
   put(shopId: string, found: readonly StoreDifference[], at: Date): Promise<number>;
   decide(
     shopId: string,

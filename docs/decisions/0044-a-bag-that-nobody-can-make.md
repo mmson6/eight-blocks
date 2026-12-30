@@ -7,7 +7,7 @@ December 2026.
 **What.** From the moment of the question until the answer the bag is in no roast and has no day (`isAsked` in `one-trip.ts`). `askWhatInstead` is the only place that asks.
 
 - **The roast goes on without it.** The other bags of the order are roasted and packed. Their card says “We have asked them about the rest”. The shop is not asked “Did you roast?” because of it, and the order is not late.
-- **Nobody can order this coffee for this roast any more**, also while orders are still open. Regular orders skip the turn. It is the same as “Sold out for this roast” (roasters 5.3).
+- **Nobody can order this coffee for this roast anymore**, also while orders are still open. Regular orders skip the turn. It is the same as “Sold out for this roast” (roasters 5.3).
 - **The question stays open until it is answered.** If the customer comes for the rest before that, or the rest goes in the mail, the money for the missing bag goes back at once (`withoutTheMissing`), as it would without an answer.
 - **Two coffees that do not work out, one after the other:** one question for both.
 - **After “the money”** the order goes on with what is left, and stands on the list for the shelf if all of that is roasted.

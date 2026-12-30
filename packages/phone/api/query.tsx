@@ -121,7 +121,7 @@ export function useAsk<const E extends EndpointSpec>(
   } as Parameters<typeof useQuery<AnswerOf<E>, Error>>[0]);
 }
 
-/** The same question about several things, like each order of one person. What is not there yet, or not any more, is left out. */
+/** The same question about several things, like each order of one person. What is not there yet, or not anymore, is left out. */
 export function useAskAll<const E extends EndpointSpec>(
   spec: E,
   inputs: readonly InputOf<E>[],

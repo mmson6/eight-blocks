@@ -114,7 +114,7 @@ export function IfItGoesWrong({ page: p, mayAll }: { readonly page: OurShopPage;
       {doing === "notice_back" ? (
         <AskWhy
           title="Take our notice back"
-          text="They stay, and orders have no last day any more. The owner gets an email."
+          text="They stay, and orders have no last day anymore. The owner gets an email."
           button="They stay"
           onClose={close}
           send={(because) => done(askApi(doForShop, { params, body: { what: "notice_back", because } }))}
@@ -124,7 +124,7 @@ export function IfItGoesWrong({ page: p, mayAll }: { readonly page: OurShopPage;
       {doing === "free_page" ? (
         <AskWhy
           title="Take the page back"
-          text="For a page that somebody should not have. Nobody is on its team any more, and it shows public facts again, so the right owner can claim it. It cannot be undone."
+          text="For a page that somebody should not have. Nobody is on its team anymore, and it shows public facts again, so the right owner can claim it. It cannot be undone."
           label="What they read"
           help="Everybody on the team gets it by email."
           long

@@ -103,7 +103,7 @@ export function AllRoasted({
   );
 }
 
-/** The day of the plan, and those after it until today. More than three nobody can tell apart any more. */
+/** The day of the plan, and those after it until today. More than three nobody can tell apart anymore. */
 const daysFrom = (from: string, today: string): string[] => {
   const days = [from];
   while (days.length < 4 && (days.at(-1) ?? today) < today) days.push(w.plusDays(days.at(-1) ?? today, 1));

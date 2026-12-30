@@ -7,7 +7,7 @@ export const CERTIFICATE_MONTHS = 36;
 /** So long before its end the café and the roaster hear about it. */
 export const CERTIFICATE_WARNING_DAYS = 30;
 
-/** The first day on which it does not count any more. */
+/** The first day on which it does not count anymore. */
 export const certificateUntil = (from: PlainDate): PlainDate => addMonths(from, CERTIFICATE_MONTHS);
 
 /** How it stands at one roaster. `waits`: there is none yet, or the roaster has not looked at it. */

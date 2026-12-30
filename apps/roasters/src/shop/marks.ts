@@ -1,7 +1,7 @@
 import { getToday, listShopNotes } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { useKept } from "@eightblocks/phone/platform/kept-value";
-import { beat } from "./pulse";
+import { useHere } from "./here";
 import { useShop } from "./shop";
 
 export interface Marks {
@@ -18,13 +18,13 @@ export interface Marks {
 
 export function useMarks(): Marks {
   const { shop, worksThere } = useShop();
-  const { pulse } = beat.useNow();
+  const here = useHere();
   const { data: today } = useAsk(getToday, { params: { shop } }, { keep: true, when: worksThere });
   const { data } = useAsk(listShopNotes, { params: { shop } }, { keep: true });
   const [seen] = useKept<string | null>("seen_note", null);
   const newest = data?.notes[0];
   return {
-    orders: pulse?.here.length ?? 0,
+    orders: here.length,
     roast: today?.late.some((o) => o.what === "roast") ? 1 : 0,
     news: newest !== undefined && newest.id !== seen,
   };

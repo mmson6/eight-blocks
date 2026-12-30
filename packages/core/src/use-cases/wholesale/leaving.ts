@@ -11,7 +11,7 @@ export async function onlyTheirs(tx: Tx, userId: string): Promise<Company[]> {
 }
 
 /**
- * Somebody deletes their account. A company with other people goes on without them. One that nobody orders for any more gets no
+ * Somebody deletes their account. A company with other people goes on without them. One that nobody orders for anymore gets no
  * more coffee: its regular orders end, and what can still be taken back is taken back. The company itself and its bills stay,
  * because they belong to a business and its roasters, and what is owed is still owed. The next email about it brings a link with
  * which somebody of the company gets in again.

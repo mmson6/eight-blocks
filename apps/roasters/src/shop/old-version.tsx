@@ -22,7 +22,7 @@ const openTheStore = () => void Linking.openURL(STORE_PAGE).catch(() => undefine
 const CAN = "You can still hand over, roast, pack and stop a coffee.";
 
 /**
- * Our server does not take everything from this version any more (10.4). What somebody needs at the counter still works, so nobody has to do it
+ * Our server does not take everything from this version anymore (10.4). What somebody needs at the counter still works, so nobody has to do it
  * now. null: it is new enough, or they have said "Later".
  */
 export function useOldVersion(): ReactNode {

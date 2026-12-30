@@ -72,7 +72,7 @@ export async function endOrder(
   });
 }
 
-/** The roaster says no to a business that asked, or cannot answer any more. */
+/** The roaster says no to a business that asked, or cannot answer anymore. */
 export async function declineAccount(
   tx: Tx,
   account: WholesaleAccount,
@@ -85,7 +85,7 @@ export async function declineAccount(
   await tellCompany(tx, "business_account", { accountId: account.id, ...(said ? { words: said } : {}) });
 }
 
-/** No new orders, and nothing regular any more. What is placed still goes out, and what is owed is still owed. */
+/** No new orders, and nothing regular anymore. What is placed still goes out, and what is owed is still owed. */
 export async function closeAccount(tx: Tx, account: WholesaleAccount, now: Date): Promise<void> {
   await tx.wholesale.saveAccount(account.id, { status: "closed", endedAt: now });
   for (const r of await tx.wholesale.regulars({ companyId: account.companyId })) {

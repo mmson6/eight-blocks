@@ -39,7 +39,7 @@ export const CALLS = {
   writeToCustomer,
 } as const;
 type Name = keyof typeof CALLS;
-/** On a tablet that everybody touches somebody says first who it is. Our server asks for it as well, but only when nobody stands there any more. */
+/** On a tablet that everybody touches somebody says first who it is. Our server asks for it as well, but only when nobody stands there anymore. */
 const ONLY_A_PERSON: readonly Name[] = ["cancelRoast", "moveRoast", "writeToCustomer"];
 
 export interface OneCall {
@@ -77,7 +77,7 @@ interface State {
 const TEN_SECONDS = 10_000;
 /** Whoever hears the screen instead of seeing it needs longer to find the button, and so does whoever moves slowly. */
 const HALF_A_MINUTE = 30_000;
-/** After that nobody means it any more: a message about this morning is wrong tomorrow. */
+/** After that nobody means it anymore: a message about this morning is wrong tomorrow. */
 const A_DAY = 24 * 3_600_000;
 
 const before = keptValue<State>("leaving");
@@ -137,7 +137,7 @@ export function sendNow(): Promise<void> {
 function begin(one: Omit<Leaving, "id" | "goesAt">, next: Then): void {
   void sendNow();
   const id = newKey();
-  // "It is me" ends at a certain minute. After that this device may not do it any more.
+  // "It is me" ends at a certain minute. After that this device may not do it anymore.
   const until = beat.now().pulse?.device?.acts?.until;
   const most = until ? Math.max(0, Date.parse(until) - serverNow() - 2000) : Number.POSITIVE_INFINITY;
   const wait = Math.min(hearsTheScreen || needsTime ? HALF_A_MINUTE : TEN_SECONDS, most);

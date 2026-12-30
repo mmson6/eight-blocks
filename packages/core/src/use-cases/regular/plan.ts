@@ -55,7 +55,7 @@ export async function skipTurn(
 }
 
 /**
- * Finds the roast for the next turn, and makes the turn if there is none. A day for which no roast fits any more is skipped,
+ * Finds the roast for the next turn, and makes the turn if there is none. A day for which no roast fits anymore is skipped,
  * and we say so. Days that lie in the past, or that somebody skipped, are passed in silence.
  */
 export async function planNext(tx: Tx, r: RegularOrder, now: Date): Promise<void> {

@@ -317,7 +317,7 @@ export const makeCancelRoast =
         asked += 1;
       }
       if (o.productIds === null) await tx.roasts.callOff(roast.id, "called_off");
-      // Nobody can order it for this roast any more, also while orders are still open.
+      // Nobody can order it for this roast anymore, also while orders are still open.
       else for (const id of o.productIds) await leaveOut(tx, roast.id, id, m.userId, now);
       return { orders: asked };
     });

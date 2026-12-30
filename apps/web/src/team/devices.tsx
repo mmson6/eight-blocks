@@ -256,7 +256,7 @@ export function LetItIn({
   }, [shop, code]);
   if (device === "gone")
     return (
-      <Note kind="look" title="This code does not work any more">
+      <Note kind="look" title="This code does not work anymore">
         <span>It counts for a few minutes. The tablet shows a new one: please scan or type that.</span>
       </Note>
     );
@@ -291,7 +291,7 @@ export function LetItIn({
               },
               (error) =>
                 error.code === "too_late" || error.code === "not_found"
-                  ? "This code does not work any more. The tablet shows a new one."
+                  ? "This code does not work anymore. The tablet shows a new one."
                   : null,
             )
           }

@@ -445,7 +445,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
       disagreeBy: "2027-05-01",
     });
     await theo.call(fromShelf, { params: { ...at, number: one.newBag?.number ?? "" } });
-    // It waits for no roast any more, only to be set aside.
+    // It waits for no roast anymore, only to be set aside.
     expect(
       await theo.call(getShopOrder, { params: { ...at, number: one.newBag?.number ?? "" } }),
     ).toMatchObject({

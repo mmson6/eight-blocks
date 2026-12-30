@@ -395,7 +395,7 @@ export async function gatherCafes(
     )();
   }
 
-  /** They have moved, or somebody does not work there any more. */
+  /** They have moved, or somebody does not work there anymore. */
   async function theirBusiness(b: Buyer, browser: Browser): Promise<void> {
     const params = { company: b.company };
     const page = await ask(browser, getCompany, { params });
@@ -431,9 +431,9 @@ export async function gatherCafes(
     async pay(): Promise<void> {
       for (const b of buyers) await payBills(b);
     },
-    /** Nobody orders any more. */
+    /** Nobody orders anymore. */
     async leave(): Promise<void> {
-      // Somebody of them may not work there any more.
+      // Somebody of them may not work there anymore.
       for (const { company, people } of buyers)
         for (const browser of people) {
           const page = await ask(browser, listBusinessRegulars, { params: { company } });

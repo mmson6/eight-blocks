@@ -42,7 +42,7 @@ export function NextRoast({ next }: { readonly next: RoastBrief }) {
   const closes =
     next.status === "open"
       ? `Orders close ${isSoon ? `today at ${w.time(next.orderBy, work.timeZone)}` : w.deadline(next.orderBy, work.timeZone, work.today)}`
-      : "Nobody can order for it any more";
+      : "Nobody can order for it anymore";
   const soFar = next.bags === 1 ? "bag so far" : "bags so far";
   return (
     <Press

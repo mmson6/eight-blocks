@@ -67,7 +67,7 @@ describe("the words on a card in a wallet", () => {
     expect(w.near).toBe("Your coffee is ready at Blue Door");
   });
 
-  it("say that nobody has to come any more, and why", () => {
+  it("say that nobody has to come anymore, and why", () => {
     const over = (how: "picked_up" | "cancelled" | "by_mail" | "stopped" | "given_up") =>
       walletWords({ ...about, face: { is: "over", how }, open: null });
     expect(over("picked_up").when).toMatchObject({ label: "Picked up" });

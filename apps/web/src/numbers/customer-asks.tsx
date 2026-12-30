@@ -71,7 +71,7 @@ export function CustomerAsks({ shop }: { readonly shop: string }) {
       </form>
       {forgotten ? (
         <Text as="p" role="status">
-          Forgotten. Your sums stay, and nobody can say any more whose they were.
+          Forgotten. Your sums stay, and nobody can say anymore whose they were.
         </Text>
       ) : null}
       {found && !p ? (

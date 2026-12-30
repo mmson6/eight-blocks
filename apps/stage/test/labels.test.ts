@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
 
 // A label costs money before a box goes anywhere (Web 7.12). When the box does not go after all, whoever paid gets it back, and nothing goes
-// to an address that does not count any more. Today is Thursday, April 15, 2027, 9:12 am. Blue Door roasts on Tuesday.
+// to an address that does not count anymore. Today is Thursday, April 15, 2027, 9:12 am. Blue Door roasts on Tuesday.
 
 const shop = "blue-door";
 const params = { shop };

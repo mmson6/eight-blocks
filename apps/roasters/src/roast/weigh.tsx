@@ -66,7 +66,7 @@ export function WeighPage({
     return (
       <Pane title="One batch" home={paths.roast}>
         <Loaded of={of} needs="The scale">
-          {() => <T tone="soft">This coffee is not in the roast any more.</T>}
+          {() => <T tone="soft">This coffee is not in the roast anymore.</T>}
         </Loaded>
       </Pane>
     );

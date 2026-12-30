@@ -188,7 +188,7 @@ test("without an answer it waits, is asked once more, and after two weeks the mo
     .toEqual(["Your coffee from Dana still waits", "Dana sent you coffee"]);
   // Only the newest link works.
   await openLink(page, first, "Choose");
-  await expect(title(page)).toHaveText("This link does not work any more");
+  await expect(title(page)).toHaveText("This link does not work anymore");
   await see("12.12");
 
   await given.clock({ to: CLOSE_AFTER });
@@ -199,7 +199,7 @@ test("without an answer it waits, is asked once more, and after two weeks the mo
   const over = await given.mail(DANA, "gift_over");
   expect(over.subject).toBe("Min did not answer, so your money is back");
   await asMin(page, given);
-  await expect(title(page)).toHaveText("This one does not come any more");
+  await expect(title(page)).toHaveText("This one does not come anymore");
 });
 
 test("the email to the friend comes back: another one, or the address by hand", { tag: "@s38" }, async ({

@@ -368,8 +368,8 @@ export function CloseAccount({
         <Sheet title={`Close the account of ${name}?`} onClose={() => setAsks(false)} width={460}>
           <Stack gap={16}>
             <Text as="p">
-              They cannot order any more, and their regular orders end. What is placed still goes out, and
-              what is owed is still owed. They get an email.
+              They cannot order anymore, and their regular orders end. What is placed still goes out, and what
+              is owed is still owed. They get an email.
             </Text>
             <Wrong>{wrong}</Wrong>
             <Row gap={10} wrap>

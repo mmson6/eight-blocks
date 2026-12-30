@@ -62,7 +62,7 @@ export const AroundCoffee = z.object({
   next: z.object({ on: Day, bags: z.number() }).nullable(),
   /** The one after that. */
   after: Day.nullable(),
-  /** Nobody can order it for this roast any more. */
+  /** Nobody can order it for this roast anymore. */
   without: Day.nullable(),
   /** So many people want to hear when it is back. */
   asked: z.number(),

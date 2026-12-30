@@ -21,7 +21,7 @@ function ourHeaders(): Readonly<Record<string, string>> | null {
     ...(isBrowser ? {} : { "user-agent": USER_AGENT, ...(line ? { cookie: line } : {}) }),
   };
 }
-/** One call, with our cookies and our name on it. After so long nobody waits any more: a button must not spin on for ever. */
+/** One call, with our cookies and our name on it. After so long nobody waits anymore: a button must not spin on for ever. */
 const fetchWithin =
   (patience: number): typeof fetch =>
   async (address, init = {}) => {

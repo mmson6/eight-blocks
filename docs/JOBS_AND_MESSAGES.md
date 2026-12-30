@@ -28,13 +28,13 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Open choices of customers | Every 10 minutes, for `order_choice.answer_by` | No answer means what `whenSilent` (core) says: a moved roast is fine; a coffee that cannot be made is refunded; a box that came back waits at the shop; two more days after a closed door. A late box or bag is asked about once more after 4 days **(proposed)**. The second time the money goes back. For a roast that moves twice that is the law ([16 CFR 435.2](https://www.law.cornell.edu/cfr/text/16/435.2)) | The email of the step that follows | Writes `chosen` only where it is empty |
 | Open questions to a shop | Every 10 minutes, for `shop_question.answer_by` | No answer in 24 hours means the customer is right (`no_answer`) | The customer: 5.22. The shop: 5.15 | Writes `answer` only where it is empty |
 | Somebody asks for a page that has an owner | Every hour, for claims that wait | The owner did not answer in 3 days. “I work there” ends with a no. “I am the owner” goes to one of us, with the license (`nextClaimStep`) | Who asked, and we on 10.10 | Only claims that still wait |
-| An email that came back | When the mail company tells us (`mailCameBack`) | The note “Their email does not work” stands at the order (7.8, 10.3), so somebody can say it at the counter. A full mailbox is not one of these. Whoever calls an email spam gets nothing any more that they could switch off themselves. News about an order still go out | Nobody | `message_sent.bounced_at` is written once |
+| An email that came back | When the mail company tells us (`mailCameBack`) | The note “Their email does not work” stands at the order (7.8, 10.3), so somebody can say it at the counter. A full mailbox is not one of these. Whoever calls an email spam gets nothing anymore that they could switch off themselves. News about an order still go out | Nobody | `message_sent.bounced_at` is written once |
 | A dispute at a bank | When Stripe tells us (`disputeNews`). We ask how it stands, so the order of the news does not matter | The bank takes the money back at once, with a fee. Both are booked from Stripe’s own list | The shop: 5.32. We, as something to look at. Again when the bank has decided | One row for each dispute, and only the difference is booked |
 | Are we well? | Every 5 minutes | Looks at the queue, the jobs, how often a company we lean on was silent (`trouble`), and what our own programs could not do (`mistake`, 10.30). See part 4 | We | One key for each thing and hour |
 | Where the boxes are | When the carrier tells us, and once an hour for boxes without news | First scan, late, delivered, on its way back. A box that is three days late opens a choice. A label without a scan on the next morning is a case for “Did the shop press?” One that nobody has used for 21 days goes back when its order is over, because USPS gives money back for 30 days **(proposed)** | 5.7, 5.46, 5.47, 5.48 | `applyAction` refuses a step that already happened |
 | Pauses | At 8:00 am | `roastery.paused_until` is today: orders are on again, and everybody who pressed “Tell me when they are back” hears it. A pause without a last day: we remind the owners after 3 days (`paused_at`) | Customers who asked: 5.9. The shop: 5.29 once more, and a line in “What happened” | Only shops that are still paused change |
 | People at the counter (`people_at_counters`) | Every minute | Somebody pressed “I am here”, and nobody has tapped for a minute: it rings on the phones, too. After three minutes the customer reads “Say your name”. After 45 minutes it is over ([0038](decisions/0038-i-am-here.md)) | The team, on phones and tablets | Each ring is written down, and rings once |
-| Notices that are over (`notices_that_are_over`) | Every minute | What is not true any more leaves the phones of the team: in the evening what says “today”, a tablet that is back, a roast that was done | Nobody hears it. It goes away | It is gone already |
+| Notices that are over (`notices_that_are_over`) | Every minute | What is not true anymore leaves the phones of the team: in the evening what says “today”, a tablet that is back, a roast that was done | Nobody hears it. It goes away | It is gone already |
 | Orders on lock screens (`lock_screens`) | Every minute | An order comes to a lock screen on the first day on which the shop is open for half an hour more, changes at an hour (“closes at 3:00 pm”), and leaves when the shop closes ([0038](decisions/0038-i-am-here.md)) | The phone of the customer, without a sound | Each card holds what it shows, and the same again is not sent |
 | Cards in wallets (`cards_in_wallets`) | Every 10 minutes | The hours on a card are over, so the next open day stands there. Every other change reaches the card at once: the bag is ready, a new time, other hours, handed over, cancelled, stopped ([0042](decisions/0042-a-pickup-in-the-wallet.md)) | The phone of the customer, without a sound | Each card holds a print of its words, and the same again is told to nobody |
 | Widgets of the teams (`widgets_of_the_teams`) | Every minute | Something in a shop has changed, and a phone of its team has one of our widgets: we wake the app without a sound, and it writes the widget anew. At most once in 20 minutes for each phone, because an iPhone allows no more. So each widget says from when it is | The phone, without a sound | Each phone holds what it was told (`device.shop_stamp`) |
@@ -104,8 +104,8 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Regular orders: which roast is next (1.1, `regular_orders_plan`) | Every 10 minutes | Finds the roast for the next turn, again when a roast was moved or called off. From 8:00 am two days before the day of the rhythm a turn without a roast is skipped. A pause that has an end is over 4 days before its first roast | “It did not come this time”, “It goes on” | `subscription_turn`: one for each regular order and day of its rhythm, and only one that waits (`subscription_turn_open_idx`) |
 | Regular orders: the day before (1.1, `regular_orders`) | Every minute, for 8:00 am the day before the order-by time | Works out the exact amount like a checkout, asks the bank to set it aside, and says it. A card that does not work keeps the place until the order-by time | 5.50, 5.51 | The checkout of the turn is the key at Stripe, with the round: another card or another coffee is another round |
 | Regular orders: the charge (1.1, in `close_roasts`) | At the order-by time, before the list of the shop is closed | Charges what was set aside, and it becomes an order. If Stripe is silent it tries for two hours, and only the list of this roast stays open so long. After that the list closes without it, the turn is skipped, and the money goes back to its owner untouched | 5.2, like every order | A turn is charged once: the order hangs on it (`subscription_turn_order_idx`) |
-| Money that nobody wants any more (1.1, message `let_go`) | At once | A turn was skipped, changed or stopped after the bank had set the money aside: it is free again | Nobody | Stripe answers the same again |
-| Connected registers, stores and banks (1.2, `connected_sources`) | Every 10 minutes, each source once an hour. Right after “Connect” at once (message `pull`) | Brings the orders and payments since the last time (`NUMBERS.md`, part 3). No answer: again an hour later, and 18.6 says so. A shop that has left us: the keys go back | The shop, on 18.6, 17.1 and 18.8. The owners by 5.83 when we are not let in any more | `connection.pulled_at` lets one ask at a time. `imported_order` and `bank_line`: the same number cannot come in twice |
+| Money that nobody wants anymore (1.1, message `let_go`) | At once | A turn was skipped, changed or stopped after the bank had set the money aside: it is free again | Nobody | Stripe answers the same again |
+| Connected registers, stores and banks (1.2, `connected_sources`) | Every 10 minutes, each source once an hour. Right after “Connect” at once (message `pull`) | Brings the orders and payments since the last time (`NUMBERS.md`, part 3). No answer: again an hour later, and 18.6 says so. A shop that has left us: the keys go back | The shop, on 18.6, 17.1 and 18.8. The owners by 5.83 when we are not let in anymore | `connection.pulled_at` lets one ask at a time. `imported_order` and `bank_line`: the same number cannot come in twice |
 | Points arrive (1.1) | Every minute | Orders that somebody has had for ten minutes: the points of the bags that were not refunded. And for a friend with the first coffee: those of both (1.2). A friend without an account gets them the minute after the first sign-in, up to a year later | Nobody, it stands on 12.1 | `orders.points_arrived_at`, `invite_use.sender_got_at` and `friend_got_at` |
 | Points end (1.1) | Daily | 12 months after the last order. We write 30 days before | 5.52 | One key for each date |
 | Points in the books (1.1) | Every night | What all points out there are worth, as a debt | Nobody | Only the difference is booked |
@@ -275,7 +275,7 @@ They go to the email of the company, also when nobody of it has an account. All 
 | Blue Door says yes, or no (`business_account`) | The roaster answers a new business, closes its account, opens it again, or has stopped selling here |
 | Yes, yes with other bags, no, or no answer (`business_answer`) | An event, a sample, or a first order that nobody answered for 7 days |
 | Another day (`business_moved`) | The roast was moved, or the order went into the next one |
-| It does not come (`business_called_off`) | The roaster calls it off, or nothing of it can be roasted any more |
+| It does not come (`business_called_off`) | The roaster calls it off, or nothing of it can be roasted anymore |
 | It is on its way (`business_out`) | Ten minutes after “It went out”, so a tap can be undone |
 | Your regular order is next (`business_soon`) | 8:00 am the day before orders close, with the price |
 | It did not come this time (`business_skipped`) | No roast fits a turn of the regular order, none of its coffees is on sale, or the roaster takes a break |
@@ -290,7 +290,7 @@ To the roaster, for owners and managers:
 | Message | When | Can it be switched off? |
 | --- | --- | --- |
 | Somebody wants to buy from you (`wholesale_asked`) | A new business orders, asks for an event, or for a sample. Once more when orders close without an answer | No, somebody waits |
-| They do not need it any more (`wholesale_not_any_more`) | An event or a sample was called off | No |
+| They do not need it anymore (`wholesale_not_any_more`) | An event or a sample was called off | No |
 | A resale certificate to look at (`wholesale_certificate`) | A café has sent one | No |
 | A resale certificate runs out (`wholesale_certificate_ends`) **(proposed)** | 30 days before, once. It says whether a new one is there already | No, sales tax is on their invoices from that day on |
 | They say it is paid (`wholesale_money`) | A business pressed “I sent it” | No |
@@ -351,7 +351,7 @@ To the roaster, for owners and managers:
 | 5.63 | A batch lost too much | A batch lost much more than usual, in the same hour (1.1) | Yes: Batch loss | – |
 | 5.81 | There was no invoice in your email | Somebody of the team wrote to the shop’s address for invoices, and no PDF or photo was in it. A stranger hears nothing | No, it answers them. Once a day | – |
 | 5.64 | The bank gets low | A day in the next 6 weeks falls under the owner’s limit (1.1) | Yes: Bank gets low | – |
-| 5.83 | A source has stopped | Shopify, Square or the bank does not let us in any more, or whoever connected it left the team (1.2). Once, not every hour | Yes: Monday review | – |
+| 5.83 | A source has stopped | Shopify, Square or the bank does not let us in anymore, or whoever connected it left the team (1.2). Once, not every hour | Yes: Monday review | – |
 
 ### To the team of a shop
 
@@ -393,7 +393,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | `orders_go_on` | We let them go on | Orders are on again | None | Owner, manager | Nobody can |
 | `labels_ready` | Labels work again | Your labels are there now | Once | The phones that were used today | Nobody can |
 | `license_is_fine` ★, `shop_is_open`, `not_open_yet`, `both_sides_read`, `our_answer` | Our answers | You are open. Your new license is fine. We answered your question | None | Whoever asked, and the owner | Nobody can |
-| `open_the_app_once` ★ | A week before we would forget a phone | Open the app once, or this phone hears nothing any more | None | This phone | Nobody can |
+| `open_the_app_once` ★ | A week before we would forget a phone | Open the app once, or this phone hears nothing anymore | None | This phone | Nobody can |
 
 ### To a roastery that has not joined
 
@@ -440,7 +440,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | You gave notice, and goodbye | 5.40 | The owner stops selling here (9.6), and again when the last payout is on its way, then with the way to their files if they asked for them | No |
 | New orders again | 5.20 | We let them go on (10.8) | No |
 | We stop working together, and we do not after all | 5.40 | We gave notice (10.8), with our reason and every date. And once more if we take it back | No |
-| Your page is not yours any more | 5.40 | Somebody had a page who should not, and it never sold anything (10.8). Goes to everybody of the team | No |
+| Your page is not yours anymore | 5.40 | Somebody had a page who should not, and it never sold anything (10.8). Goes to everybody of the team | No |
 | To somebody who told us about a roastery | 5.18 | Its page is public, or why it is not (6.13, 10.9) | Sent once |
 | The roastery has a new owner | 5.74 | The hand-over is done. Goes to both | No |
 | Look at this | 5.59 | An owner sends one page of the numbers to somebody of the team | No |
@@ -585,7 +585,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | `notice_from_us` | We stop working together, with our reason |
 | `notice_taken_back` | We do not, after all |
 | `orders_go_on` | New orders again |
-| `page_taken_back` | The page is not yours any more |
+| `page_taken_back` | The page is not yours anymore |
 | `roaster_near_you` | A new roaster near you |
 | `orders_of_the_day` | Every order of the day in one email |
 | `pickups_wait` | To the roastery: bags that nobody has picked up on the third day |
@@ -691,7 +691,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | News and messages of a shop (`announcement`, `regular_message`, 1.1) | 24 months. The limits of 30 and 90 days count them | Deleted |
 | The address and the email of a friend who got a gift (1.2) | 90 days after the box arrived, or after the gift was over (`gift_addresses`) | Taken out of the order, except the state and the ZIP. The name and the note stay as long as the order has a name |
 | A café or an office that never got a bag (1.2) | 24 months after it was opened or typed in (`quiet_businesses`) | Deleted, with its certificate |
-| Cafés and offices, their orders and invoices (1.2) | 7 years after the last one, once nobody orders for them any more (`old_businesses`) | Deleted. The amounts stay in our books, without a name |
+| Cafés and offices, their orders and invoices (1.2) | 7 years after the last one, once nobody orders for them anymore (`old_businesses`) | Deleted. The amounts stay in our books, without a name |
 | What we wrote to a bank in a dispute (`bank_dispute.evidence`) | As long as the order has a name | Taken out. That there was one, the amount and how it ended stay |
 | Safety copies of the whole database (the history at Neon, `DEPLOY.md`, part 8) | 7 days. Set by hand at Neon, and the policy says the same number | Each change falls out of it by itself |
 | Who came through whose link (`invite_use`, 1.2) | With the payment. It holds no name | Deleted with it. When the sender deletes the account, the link is gone at once, and the friend keeps what was promised |

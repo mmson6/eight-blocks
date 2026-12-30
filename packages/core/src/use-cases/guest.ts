@@ -88,7 +88,7 @@ export interface Guests {
   changeEmail(checkoutId: string, email: string, at: Date): Promise<void>;
   openLink(tokenHash: string, at: Date): Promise<OpenedReceipt | null>;
   forgetEmail(checkoutId: string, at: Date): Promise<void>;
-  /** Also follows the shops they bought from. Somebody who had left and is back is not leaving any more. */
+  /** Also follows the shops they bought from. Somebody who had left and is back is not leaving anymore. */
   bringInto(userId: string, email: string, at: Date): Promise<void>;
   /** Has anybody bought something with this address? */
   hasOrders(email: string): Promise<boolean>;

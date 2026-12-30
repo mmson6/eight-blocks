@@ -8,7 +8,7 @@ type Regulars = AnswerOf<typeof listRegularOrders>;
 const comes = (r: RegularOrderLine, today: string): string => {
   if (r.paused) {
     if (r.paused.because === "card") return "Paused. No card worked, pick another one.";
-    if (r.paused.because === "coffee_gone") return "Paused. The roaster does not have it any more.";
+    if (r.paused.because === "coffee_gone") return "Paused. The roaster does not have it anymore.";
     return r.paused.until ? `Paused until ${w.day(r.paused.until, today)}.` : "Paused until you turn it on.";
   }
   if (!r.next) return "We look for the next roast.";

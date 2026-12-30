@@ -9,7 +9,7 @@ appId: market.eightblocks.roasters.test
 - assertVisible: "Did they say this name\\?"
 - tapOn: "Hand over"
 - assertVisible: "Dana has the coffee\\."
-# The next time she is here at once, and Dana is not on the shelf any more.
+# The next time she is here at once, and Dana is not on the shelf anymore.
 - launchApp
 - tapOn:
     id: "tab-orders"

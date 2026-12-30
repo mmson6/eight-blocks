@@ -19,11 +19,11 @@ export interface ForTheApp {
   readonly urgent?: true;
   /** Whoever sees it on the phone does not get the email, too. Only for what we send because it may interest them. */
   readonly insteadOfEmail?: true;
-  /** After this moment it helps nobody any more. */
+  /** After this moment it helps nobody anymore. */
   readonly until?: Date | null;
 }
 
-/** A phone that was off for longer does not show it any more. The list still has it. */
+/** A phone that was off for longer does not show it anymore. The list still has it. */
 const GOOD_FOR_HOURS = 24;
 /** Four lines on a lock screen. The database takes no more, either (`notice`). */
 const LONGEST = { title: 120, body: 300 } as const;

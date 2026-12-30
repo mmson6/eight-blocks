@@ -24,7 +24,7 @@ export const secondsAt = (b: Pick<Brewing, "since" | "ran">, now: Date): number 
 export const started = (b: Brewing, now: Date): Brewing => ({ ...b, since: now.getTime() });
 export const paused = (b: Brewing, now: Date): Brewing => ({ ...b, ran: secondsAt(b, now), since: null });
 
-/** Nobody brews for an hour. What is left from yesterday is not a cup any more. */
+/** Nobody brews for an hour. What is left from yesterday is not a cup anymore. */
 const OLD_SECONDS = 3600;
 export const isOld = (b: Brewing, now: Date): boolean =>
   b.until === null

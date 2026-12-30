@@ -532,7 +532,7 @@ export function makeAround(
     )();
   }
 
-  /** The same person with two emails. Afterwards one of them is not in the crowd any more. */
+  /** The same person with two emails. Afterwards one of them is not in the crowd anymore. */
   async function twoBecomeOne(): Promise<void> {
     const [one, two] = dice.some(
       people.filter((x) => !x.isGuest),

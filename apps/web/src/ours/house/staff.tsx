@@ -166,7 +166,7 @@ function PersonSheet({
         <Stack gap={18}>
           <Text>
             {removes
-              ? `${first} cannot open these pages any more, from this minute on. What they did stays in the log.`
+              ? `${first} cannot open these pages anymore, from this minute on. What they did stays in the log.`
               : `For a phone or computer that is gone. Every passkey of ${first} goes, and every session ends. They sign in with a code by email and set up a new one.`}
           </Text>
           <Wrong>{wrong}</Wrong>

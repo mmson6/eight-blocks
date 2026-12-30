@@ -153,7 +153,7 @@ function leavesInPeace(page: Page): void {
   const onItsWay = new Set<Request>();
   let last = 0;
   page.on("request", (r) => {
-    // Another page: what the one before has asked for does not matter any more.
+    // Another page: what the one before has asked for does not matter anymore.
     if (r.isNavigationRequest() && r.frame() === page.mainFrame()) onItsWay.clear();
     onItsWay.add(r);
   });

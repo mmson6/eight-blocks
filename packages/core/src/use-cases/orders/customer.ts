@@ -80,7 +80,7 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
         if (setAside.includes(item.id)) throw new Refused("too_late", { why: "set_aside", field: "grinds" });
         const [coffee] = await tx.shopping.menu([item.variantId]);
         const size = coffee?.sizes.find((s) => s.variantId === item.variantId);
-        // The page offered it, and the shop does not grind it so any more.
+        // The page offered it, and the shop does not grind it so anymore.
         if (!size?.grinds.includes(grind)) throw new Refused("changed_meanwhile", { field: "grinds" });
         await tx.orders.changeItem(item.id, { grind });
         what.push("grind");

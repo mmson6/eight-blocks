@@ -16,7 +16,7 @@ import { useShop } from "../shop/shop";
 import { letterOf, useToTheShelf } from "./hand";
 import { bagsOf, type Theirs } from "./theirs";
 
-/** The money went back, or nobody came: the bag still stands there, and belongs to nobody any more (3.16). */
+/** The money went back, or nobody came: the bag still stands there, and belongs to nobody anymore (3.16). */
 export function TakeOff({
   theirs: t,
   off,

@@ -24,7 +24,7 @@ export function whenOurServerWakes(handle: () => Promise<void>): void {
     // Android gives the button under a notice to the same place.
     if ("actionIdentifier" in came) return hearAnswer(came);
     const { wake, takeAway } = saidIn(came.data);
-    // Somebody else was faster, and the notice is about nothing any more. On Android our own part does it (modules/lock-screen).
+    // Somebody else was faster, and the notice is about nothing anymore. On Android our own part does it (modules/lock-screen).
     if (typeof takeAway === "string" && Platform.OS === "ios")
       await Notifications.dismissNotificationAsync(takeAway);
     if (wake) await handle();

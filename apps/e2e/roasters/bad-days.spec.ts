@@ -72,6 +72,42 @@ test("no signal: the list stays, a tap waits, and it goes out by itself", { tag:
   await expect.poll(async () => JSON.stringify(await order())).toContain("handed_over");
 });
 
+test("no signal: whoever has the coffee does not stand at the counter anymore", {
+  tag: ["@s113", "@s133"],
+}, async ({ phone, given, browser }) => {
+  const { dana, sam } = await twoOnTheShelf(given);
+  await phone.clock({ to: AT.counter });
+  const path = `/order/${sam}`;
+  if (phone.isTablet) await shopTablet(phone, browser, given, { place: "counter", path });
+  else await workAs(phone, "jamie", path);
+  await expect(phone.title("Sam Ortiz")).toBeVisible();
+  const DANA = { email: "dana@example.com", name: "Dana Kim" };
+  await byAnother(phone, browser, given, DANA, `POST /shop/orders/${dana}/here`, { what: "counter" });
+  await wait(phone, 25);
+  const line = phone.page.getByRole("alert").filter({ hasText: "Dana K. is at the counter" });
+  await expect(line).toBeVisible();
+  await signal(phone, false);
+  await wait(phone, 25);
+  await phone.press(/^Dana K\. is at the counter/);
+  await expect(phone.title("Dana Kim")).toBeVisible();
+  await expect(line).toBeHidden();
+  await phone.press("Hand over");
+  await wait(phone, 10);
+  await expect(phone.text("Dana has the coffee.")).toBeVisible();
+  await phone.press("Done");
+  // Nobody has told our server yet, and still the counter is empty: no ring, no line, and nobody under “Here now”.
+  await expect(phone.text(/Not sent yet/)).toBeVisible();
+  await wait(phone, 25);
+  await expect(phone.page.getByRole("alertdialog")).toBeHidden();
+  await expect(line).toBeHidden();
+  await expect(phone.text("Here now")).toBeHidden();
+  await signal(phone, true);
+  await wait(phone, 25);
+  await expect(phone.text(/Not sent yet/)).toBeHidden();
+  await expect(phone.text("Dana K.")).toBeHidden();
+  await expect(phone.text("Sam O.")).toBeVisible();
+});
+
 test("a receipt is photographed without a signal, and the paper can go", { tag: ["@s133"] }, async ({
   phone,
   given,

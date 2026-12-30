@@ -117,7 +117,7 @@ export function sortPayments(
   const names = new Set(here.map((p) => p.id));
   const toldNames = new Set(told.map((p) => p.id));
   const looks = (p: BankPayment) => `${p.on} ${p.amount} ${p.description}`;
-  // Only those that the bank does not call by their old name any more.
+  // Only those that the bank does not call by their old name anymore.
   const lost = new Map<string, PaymentHere[]>();
   for (const p of here) if (!toldNames.has(p.id)) lost.set(looks(p), [...(lost.get(looks(p)) ?? []), p]);
   const fresh: BankPayment[] = [];

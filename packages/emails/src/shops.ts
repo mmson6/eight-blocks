@@ -327,7 +327,7 @@ export function howManyLooked(d: {
   readonly website: number;
   readonly asked: number;
   readonly pageUrl: string;
-  /** Claimed: nobody has to claim it any more. */
+  /** Claimed: nobody has to claim it anymore. */
   readonly next: { readonly label: "Claim it" | "Take orders here"; readonly url: string };
   readonly removeUrl: string;
 }): Mail {

@@ -130,14 +130,14 @@ It led to more than forty mistakes that all other tests had missed. Four of the 
 | --- | --- |
 | A link, and a page at its other end | `scripts/check-addresses.mjs` |
 | What a file hands out, and somebody in the product who uses it | `scripts/check-unused.mjs` |
-| A number in a sentence, and the number in the rule: 45 rules, 138 sentences | `scripts/check-sentences.mjs` |
+| A number in a sentence of the website, of our two apps, of an email or a notice, and the number in the rule: 54 rules, 188 sentences | `scripts/check-sentences.mjs` |
 | The name of a style, and one meaning for it on every page | `scripts/check-styles.mjs` |
 | A page that is made on the server, and only components from what runs in a browser | `scripts/check-client-functions.mjs` |
 | A column of the database, and a program that reads it | `packages/adapters/test/columns.test.ts` |
 | A switch for a message, the message behind it, and who may hear it | `packages/backend/src/words-and-rules.test.ts` |
 | Every message, timed job and alarm, and its line in `JOBS_AND_MESSAGES.md` | The same file |
 
-A run of the crowd is repeated with its number, though not to the letter, because the database decides who comes first: `BUSY_SEED=31 BUSY_ROUNDS=60 BUSY_PEOPLE=20 BUSY_TELL=1 pnpm vitest run test/busy.test.ts` in `apps/stage`. Every change plays the same month, and each week three others are played (`weekly.yml`).
+A run of the crowd is repeated with its number, though not to the letter, because the database decides who comes first: `BUSY_SEED=31 BUSY_ROUNDS=60 BUSY_PEOPLE=20 BUSY_TELL=1 pnpm vitest run test/busy.test.ts` in `apps/stage`. Every change plays the same month, and on the first day of a month three others are played (`weekly.yml`).
 
 ## 4. In a real browser: Playwright
 
@@ -159,7 +159,7 @@ We also measure how many lines of our code the browser tests reach by themselves
 | Computer (`Desktop Chrome`) | Chromium, also the engine of Edge | Every change, all situations |
 | Android phone (`Pixel 7`) | Chromium | Every change, all situations |
 | iPhone (`iPhone 15`) | WebKit, the engine of Safari | Every change, all situations |
-| Firefox, and Safari's engine on a computer | Firefox, WebKit | Every Monday, all situations |
+| Firefox, and Safari's engine on a computer | Firefox, WebKit | On the first day of a month, all situations |
 | Safari's engine on a real Mac | WebKit on macOS, [the closest to Safari](https://playwright.dev/docs/browsers) | Before each release. A Mac minute costs [ten times](https://docs.github.com/en/billing/reference/actions-runner-pricing) a Linux minute |
 
 **The rules**

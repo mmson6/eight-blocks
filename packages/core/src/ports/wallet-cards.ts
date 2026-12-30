@@ -53,6 +53,6 @@ export interface WalletCards {
   keepAtGoogle(card: WalletCard): Promise<void>;
   /** The address that puts a card into somebody's wallet, once Google has it. */
   googleLink(serial: string, now: Date): string;
-  /** Apple believes our signature until then. After that no card changes any more, and no new one is taken. */
+  /** Apple believes our signature until then. After that no card changes anymore, and no new one is taken. */
   readonly appleUntil: Date | null;
 }

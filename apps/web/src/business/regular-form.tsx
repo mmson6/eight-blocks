@@ -108,7 +108,7 @@ export function RegularForm({
           : error.code === "too_often"
             ? "Ten regular orders are the most. Change one of them instead."
             : error.code === "sold_out"
-              ? "One of these coffees is not on the list any more. Load the page again."
+              ? "One of these coffees is not on the list anymore. Load the page again."
               : null,
     );
   };
@@ -221,8 +221,8 @@ export function RegularForm({
           <Stack gap={16}>
             <Text as="p">
               {r.next && !r.mayChangeNext && r.next.roastOn
-                ? `The bags of ${w.day(r.next.roastOn, today)} still come, because orders for that roast have closed. After them nothing comes any more.`
-                : "Nothing comes any more. You can start a new one any day."}
+                ? `The bags of ${w.day(r.next.roastOn, today)} still come, because orders for that roast have closed. After them nothing comes anymore.`
+                : "Nothing comes anymore. You can start a new one any day."}
             </Text>
             <Wrong>{wrong}</Wrong>
             <Row gap={10} wrap>

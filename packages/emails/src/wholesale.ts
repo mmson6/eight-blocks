@@ -553,7 +553,7 @@ export function wholesaleAsked(d: {
 
 export function wholesaleNotAnyMore(o: BusinessOrderInMail): Mail {
   return {
-    subject: `${o.company} does not need it any more`,
+    subject: `${o.company} does not need it anymore`,
     blocks: [
       { title: "Taken back." },
       ...texts(

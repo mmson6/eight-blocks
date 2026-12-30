@@ -21,7 +21,7 @@ export const photoOf = (app: App, coffee: Pick<MenuCoffee, "photos"> | null): Ph
   return first ? { url: `${app.config.filesUrl}/${first.key}`, alt: first.alt } : null;
 };
 
-/** A coffee that is not sold any more has no menu. It stands on a plain field then, with a drawn bag. */
+/** A coffee that is not sold anymore has no menu. It stands on a plain field then, with a drawn bag. */
 export const lookOf = (app: App, coffee: Pick<MenuCoffee, "photos" | "color"> | null): CoffeeLook => {
   const cut = coffee?.photos[0]?.cut;
   return { color: coffee?.color ?? "straw", bag: cut ? `${app.config.filesUrl}/${cut}` : null };

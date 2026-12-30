@@ -9,7 +9,7 @@ import type { OursPageDeps } from "./ours-day";
 
 const LINES = 40;
 
-/** What a line of the log is about, by the name it has today. Whoever is deleted has none any more. */
+/** What a line of the log is about, by the name it has today. Whoever is deleted has none anymore. */
 const NAMES: Partial<Record<LogKind, (ids: readonly string[]) => ReturnType<typeof sql<Named>>>> = {
   roastery: (ids) => sql`select slug as id, name from roastery where slug = any(${[...ids]})`,
   listing: (ids) => sql`select slug as id, name from listing where slug = any(${[...ids]})`,

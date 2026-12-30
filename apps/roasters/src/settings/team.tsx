@@ -188,7 +188,7 @@ function Invited({ team: t, today }: { readonly team: Team; readonly today: stri
       await ask(invitePersonAgain, { params: { shop, id } });
       await renewTeam();
       setOpen(null);
-      say("A new link is on its way. The old one does not work any more.");
+      say("A new link is on its way. The old one does not work anymore.");
     });
   const back = (id: string) =>
     run(async () => {

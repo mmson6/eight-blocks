@@ -37,7 +37,8 @@ In `apps/mobile`:
 | `src/<place>/` | The screens, by place: `today`, `shop`, `roaster`, `bag`, `checkout`, `orders`, `problems`, `shelf`, `brew`, `regular`, `gift`, `you`, `help`, `signin`, `start` |
 | `src/me/` | Who somebody is, their area, the live order, notices, the lock |
 | `src/platform/` | What only this app needs of a phone: the card sheet, the calendar, the brew timer |
-| `modules/label-reader/` | Our own small part in Swift and Kotlin: it reads a label on the phone |
+| `src/out/` | What the app leaves on the phone when it is closed: the widgets, the menu of the icon, the search, what Siri says |
+| `modules/` | Our own small parts in Swift and Kotlin. `label-reader` reads a label on the phone, `lock-screen` shows the order there and answers a tap while the app is closed, `wallet` is Apple's sheet and button |
 
 In `apps/roasters` the first three are the same, and besides them:
 
@@ -59,8 +60,6 @@ What both apps have in common lies beside them, in `packages/phone`:
 | `look/` | Colors, letters, and which of the two phones it is |
 | `api/` | `useAsk` reads, `usePress` changes. Nothing else talks to the server |
 | `platform/` | One file for each thing that only a phone has. No screen asks a native package directly |
-
-**Words of a page that somebody opens every day.** If such a page looks different after an update, it says once, in one line, what is new. There is nothing to say yet, because nobody has seen an older one. The first time it is `say()` with a name in `kept-names.ts`.
 
 **What is different here from the website**
 
@@ -141,7 +140,7 @@ pnpm --filter @eightblocks/mobile send production "The bag shows the right day a
 
 It reaches everybody whose app was built with the same native parts, from their second start on. Expo works that out by itself (`runtimeVersion: fingerprint`): a new native package always needs a new build. Do not use `eas update` by hand. It does not read the addresses in `eas.json`, and a test version would then talk to the real shop. Apple allows this as long as the app keeps the purpose that it was sent in with ([agreement, 3.3.1 B](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/#b331)).
 
-**A page that looks different.** In a shop people press a button without reading it. If a page that they use every day changes, it says once in one line what is new, above everything else, and is quiet as soon as they have pressed something there. Nothing had to say it so far, because nobody knows an older one.
+**A page that looks different.** In a shop people press a button without reading it. If a page that they use every day changes, it says once in one line what is new, above everything else, and is quiet as soon as they have pressed something there. Nothing had to say it so far, because nobody knows an older one. The first time it is one line above the page, and a name in `kept-names.ts` that remembers that somebody has read it.
 
 **An app that is too old.** `/admin/switches`, “Oldest app version that may order”. Below it the app says so and opens the store.
 
@@ -216,7 +215,7 @@ The browser cannot show these, and nobody has seen them yet. For each: do it, an
 | | Scan a card with the camera inside the sheet | The number is there |
 | ★ | Sign in with a code from an email, with Apple, with Google | The code is offered above the keyboard. Close the app and open it again: still signed in |
 | ★ | “Tell me” before the first notice, then let a roast be ready | The phone asks: an iPhone once, and Android once more after a no. The notice opens the order, its buttons work, also when the app was closed |
-| | Take a phone off the list of devices on the website | It is signed out at the next touch, gets no notice any more, and nothing of its orders is left on it |
+| | Take a phone off the list of devices on the website | It is signed out at the next touch, gets no notice anymore, and nothing of its orders is left on it |
 | ★ | The code at the counter, without a signal | Bright, and the screen stays on. The brightness is as before when it closes |
 | | Scan our own bag, a bag from elsewhere, and something without letters | Our coffee; a card with what it read; “Type it in” |
 | | Brew with the timer, lock the phone, open it again. Once with music, once with the phone on silent | The clock stands where it should. The two sounds come beside the music, and not at all on silent. While the phone is locked a notice says each step; on Android it may be late, because only alarm clocks may be exact there |
@@ -254,7 +253,8 @@ The browser cannot show these, and nobody has seen them yet. For each: do it, an
 | ★ | The same with the volume at nothing, with a speaker connected, with “Do not disturb”, and with the app of the cash register in front | The app says that nobody hears it here, and the phones of the team ring |
 | ★ | Leave it alone on its charger, for an hour and for a night | It goes dark after two minutes, stays on while the shop is open, and the first touch does nothing but wake it |
 | ★ | Flight mode. Hand over three bags, take one of them back, roast a batch, close the app by force, open it. Flight mode off | Everything arrives once, with the time at which it was tapped |
-| ★ | Print stickers on the paper that you bought, stick them on bags, scan them from an arm's length in the light of the shop | Each opens within a second. The name can be read from two steps away |
+| ★ | Print stickers on the paper that you bought, and stick them on bags | Every word stands inside of its label, and the name can be read from two steps away |
+| ★ | Scan the code on the phone of a customer from an arm's length, in the light of the shop | The order opens within a second |
 | ★ | Print the test label of a box, on the label printer and on plain paper | 4 × 6 inches in full size, and sharp bars |
 | | A scanner on a cable, and one without | A code opens the order, and no field has to be open for that |
 | | “I am here” while somebody weighs, turns the tablet, or has a sheet open | One line above the page. Nothing that was typed is lost |
@@ -385,7 +385,7 @@ All of it is on purpose. If the drawing should win somewhere, say which line, an
 | 8.1 | “Tablets” and “Printers” have rows of their own | They are looked for when something does not work |
 | 8.1 on a tablet | The chosen row is pale blue, not black | Black is what has to be done now |
 | 8.13 | “Write to us” is a sheet of the app, and our answer stands at the same place. On a tablet of the shop everybody may read it | Nobody at a counter opens a mail program |
-| 10.3 | “Somebody signed this iPad out”, without a name | A device that is out hears nothing about the team any more |
+| 10.3 | “Somebody signed this iPad out”, without a name | A device that is out hears nothing about the team anymore |
 | 12.4 | No row for “Every other new order” | A sound for each order is a sound that nobody hears after a week. Each person can turn it on for their own phone (8.7) |
 
 **Words.** Where a drawing has none, they are new: in the brew guides, on most notices, on the account pages. They keep to `WORDS.md`, and nobody but their writer has read them.

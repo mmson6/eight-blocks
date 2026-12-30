@@ -20,7 +20,7 @@ import { onceADay, type TellingDeps } from "./once-a-day";
 // one question about a coffee that was new to them. On a phone also what the shelf says: it runs out, or a bag is at its best.
 // Everybody hears one thing a day at most (`oneADay`).
 
-/** From eight on, and not any more when half of the day is over. */
+/** From eight on, and not anymore when half of the day is over. */
 const HOURS = { from: 8, until: 12 };
 /** News without a date may wait so long for a morning of its own. After that they are old. */
 const FRESH_DAYS = 7;
@@ -146,7 +146,7 @@ export function makeTellPeopleInTheMorning(deps: MorningDeps) {
       );
       for (const n of words) {
         const people = chosen.filter((c) => c.kind === "shop_words" && c.mail.about.newsId === n.id).length;
-        // Also when nobody hears it: it was said, and cannot be taken back any more.
+        // Also when nobody hears it: it was said, and cannot be taken back anymore.
         await tx.shopWords.wentOut(n.id, people, now);
       }
       return chosen.length;

@@ -43,7 +43,7 @@ describe("a pickup in a wallet", () => {
     });
   });
 
-  it("promises nothing any more once the hour has passed without a word from the shop", () => {
+  it("promises nothing anymore once the hour has passed without a word from the shop", () => {
     expect(walletShows(order({}), shop, false, at("2027-04-21T10:00:00"))).toMatchObject({
       face: { is: "coming", from: null },
       open: null,
@@ -81,7 +81,7 @@ describe("a pickup in a wallet", () => {
     });
   });
 
-  it("is over when nobody has to come any more", () => {
+  it("is over when nobody has to come anymore", () => {
     const now = at("2027-04-22T09:00:00");
     const how = (o: Partial<WalletOrder>, isStopped = false) =>
       walletShows({ ...ready, ...o }, shop, isStopped, now).face;

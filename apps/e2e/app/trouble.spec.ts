@@ -75,9 +75,9 @@ test("this version is too old", async ({ phone }) => {
 
 test("an address that is nowhere", async ({ phone }) => {
   await phone.open("/something/else");
-  await expect(phone.text("This is not here any more.")).toBeVisible();
+  await expect(phone.text("This is not here anymore.")).toBeVisible();
   await phone.open("/order/EB-9999");
-  await expect(phone.text(/Sign in to see this|This is not here any more/)).toBeVisible();
+  await expect(phone.text(/Sign in to see this|This is not here anymore/)).toBeVisible();
 });
 
 test("a sentence for everybody, and no new orders for a moment", async ({ phone, given }) => {

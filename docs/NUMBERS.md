@@ -109,7 +109,7 @@ If a number is twice or half of the usual, the page asks once before it saves (1
 
 ### What a file means
 
-- A file covers whole weeks, from the Monday of its first order on. A day that a file covers cannot be typed any more. A typed number that reaches over the end of a month is divided by days.
+- A file covers whole weeks, from the Monday of its first order on. A day that a file covers cannot be typed anymore. A typed number that reaches over the end of a month is divided by days.
 - Lines wait in `business_file` until the owner has said what each strange name is. Then they come in, and the lines are gone. A file that nobody finishes is deleted after 30 days.
 - Names are matched by their words, so “Guji Hambela, 12 oz” finds “Ethiopia Guji Hambela”. A name that says nothing is asked once and remembered (`import_memory`).
 - Cancelled and unpaid orders are skipped, gift cards are left out: they are money for later. A refund takes money off and no bag, because the beans are gone.
@@ -134,7 +134,7 @@ An owner or manager connects Shopify, Square or a bank on 18.6. For Shopify the 
 - **Not a cost** is the bill of a credit card and money that moves to another account. What was bought with the card is the cost, so the card can be connected, too.
 - **How much is in the bank** is the sum of all connected accounts. A card holds nothing. As long as one of them does not say it, we write nothing.
 - **It is read in the name of the person who pressed “Connect”.** If they leave the team, it stops and the owners get an email. Our own code can see that a source exists and whether it answers, and no number of it (`connection`, migration 0038). The keys to the other company lie in a table of their own, closed with a key that is not in the database.
-- **Trouble.** No answer: we ask again every hour, and the page says so. A key ended before its time: we ask for a fresh one and try once more. They do not let us in any more: one email (5.83), and “Connect again” brings everything since then.
+- **Trouble.** No answer: we ask again every hour, and the page says so. A key ended before its time: we ask for a fresh one and try once more. They do not let us in anymore: one email (5.83), and “Connect again” brings everything since then.
 - **“Disconnect”** gives the key back. What came in stays.
 
 ## 4. The rhythm

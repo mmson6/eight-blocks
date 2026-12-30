@@ -125,7 +125,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
     expect(lines(back)).toEqual({ stripe_clearing: -2483, promo_expense: -300, refund_expense: 2783 });
   });
 
-  // 184 points are $3.68. They were a debt of ours since the day they arrived, so using them costs nothing any more.
+  // 184 points are $3.68. They were a debt of ours since the day they arrived, so using them costs nothing anymore.
   const withPoints = { ...dana, ours: c(668), pointsWorth: c(368) };
   it("points pay a part: the debt gets smaller, and only the $3.00 are a cost of today", () => {
     expect(lines(pointsCounted(c(368)))).toEqual({ promo_expense: 368, points_liability: -368 });

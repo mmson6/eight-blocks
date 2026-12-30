@@ -277,7 +277,7 @@ test("a regular order of a business swaps nothing when its coffee is gone", asyn
   expect(mail.text).toContain("What is in your regular order is sold out at Blue Door.");
 });
 
-test("a business does not need the coffee for its event any more", async ({ page, given, stand }) => {
+test("a business does not need the coffee for its event anymore", async ({ page, given, stand }) => {
   await given.ask("wholesale");
   await given.signedIn(page.context(), stand.url, { email: SAM });
   await page.goto("/business/fullerton-studio/event");

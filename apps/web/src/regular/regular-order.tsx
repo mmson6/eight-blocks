@@ -309,7 +309,7 @@ function HowItStands({
             ]
           : o.paused?.because === "coffee_gone"
             ? [
-                `${shop} does not have this coffee any more`,
+                `${shop} does not have this coffee anymore`,
                 "Nothing is charged. Pick another one, and it goes on.",
               ]
             : o.notNow === "sold_out"

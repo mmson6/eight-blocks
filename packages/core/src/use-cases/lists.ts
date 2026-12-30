@@ -74,7 +74,7 @@ export interface DoorToday {
   /** It opens for them only after a break. "Today until 6:00 pm" alone would send them there at noon. */
   readonly afterBreak: boolean;
 }
-/** null: not today any more, or the door stays closed. */
+/** null: not today anymore, or the door stays closed. */
 export function openToday(shop: MenuShop, now: Date): DoorToday | null {
   const { day, minutes } = localTime(now, shop.timeZone);
   const windows = windowsOn(shop, day);

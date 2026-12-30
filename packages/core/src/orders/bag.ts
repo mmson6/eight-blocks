@@ -27,7 +27,7 @@ export interface OpenRoast {
   readonly room: number | null;
 }
 
-/** What the shop sells now. `null` instead of this: the size does not exist any more. */
+/** What the shop sells now. `null` instead of this: the size does not exist anymore. */
 export interface OnSale {
   readonly price: Cents;
   readonly grinds: readonly string[];

@@ -174,7 +174,7 @@ export interface RoastRecord {
   readonly roastedAt: Date | null;
 }
 
-/** The day of an order with these bags. null: it is what it was, or no roast makes any of them any more. */
+/** The day of an order with these bags. null: it is what it was, or no roast makes any of them anymore. */
 async function newDayOf(
   tx: Tx,
   order: OrderRecord,
@@ -239,7 +239,7 @@ export async function moveBags(
 
 /**
  * The money for these bags went back, and the rest still comes. Its day is that of what is left. If all of that is roasted, the order goes on the list
- * of what can stand on the shelf, because no roast makes anything for it any more.
+ * of what can stand on the shelf, because no roast makes anything for it anymore.
  */
 export async function goOnWithout(
   tx: Tx,

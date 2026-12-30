@@ -119,7 +119,7 @@ export function PersonPage({ shop, person }: { readonly shop: string; readonly p
         <Sheet title={`Remove ${name}?`} onClose={() => setAsking(false)}>
           <Stack gap={18}>
             <Text as="p" size={16}>
-              They cannot open {`your shop`} any more, from this moment on. You can invite them again at any
+              They cannot open {`your shop`} anymore, from this moment on. You can invite them again at any
               time.
             </Text>
             <Wrong>{wrong}</Wrong>

@@ -164,7 +164,7 @@ const fieldsOf = (r: Selectable<DB["product"]>): CoffeeFields => ({
 const sizeOf = (s: Selectable<DB["product_variant"]>): SizeRecord => ({
   id: s.id,
   label: s.size_label,
-  // A size without a weight cannot be made here any more. An old one counts as a usual bag.
+  // A size without a weight cannot be made here anymore. An old one counts as a usual bag.
   grams: s.grams ?? 340,
   price: cents(s.price_cents),
   grinds: s.grinds as Grind[],

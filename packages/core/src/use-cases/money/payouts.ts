@@ -56,7 +56,7 @@ export interface PayoutRecord {
 }
 
 export interface Payouts {
-  /** Every shop with a bank, also one that does not sell any more. */
+  /** Every shop with a bank, also one that does not sell anymore. */
   shopsToPay(only?: string): Promise<ShopToPay[]>;
   has(shopId: string, kind: PayoutKind, from: PlainDate): Promise<boolean>;
   /** Since when it waits to be sent. "gone": it has left. Null: nobody has planned one for this period. */

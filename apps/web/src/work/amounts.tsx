@@ -60,7 +60,7 @@ export function ChangeAmounts({
         router.refresh();
       },
       (error) =>
-        error.code === "changed_meanwhile" ? "This roast is done. Nothing can be added any more." : null,
+        error.code === "changed_meanwhile" ? "This roast is done. Nothing can be added anymore." : null,
     );
 
   return (

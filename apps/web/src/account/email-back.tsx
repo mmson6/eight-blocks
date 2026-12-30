@@ -43,7 +43,7 @@ export function EmailBack({
         <Stack gap={10}>
           <ToolTitle>Seven days are over</ToolTitle>
           <P size={17}>
-            This account uses {to} now, and this link cannot change it any more. If that was not you, write to
+            This account uses {to} now, and this link cannot change it anymore. If that was not you, write to
             us from {from}. A person looks at it.
           </P>
         </Stack>

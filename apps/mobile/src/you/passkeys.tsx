@@ -63,7 +63,7 @@ export function PasskeysScreen() {
   const remove = (key: Passkey) =>
     askUser({
       title: "Remove this passkey?",
-      text: "Nobody can sign in with it any more. The phone itself may still show it. You can delete it there, too.",
+      text: "Nobody can sign in with it anymore. The phone itself may still show it. You can delete it there, too.",
       buttons: [
         { name: "Keep it", kind: "cancel" },
         {

@@ -204,7 +204,7 @@ export function ownStoreStore(trx: Scoped, who: Who): OwnStores {
           r.import_ref === refOf(d) &&
           r.kind === d.kind &&
           sayTheSame(d, r.there as unknown as StoreDifference);
-        // What is not true any more goes away, and a "not now" is asked again only when it says something else.
+        // What is not true anymore goes away, and a "not now" is asked again only when it says something else.
         const over = before.filter((r) => r.status === "waiting" && !found.some((d) => same(d, r)));
         if (over.length > 0) {
           await trx

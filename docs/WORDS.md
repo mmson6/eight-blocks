@@ -45,10 +45,10 @@ Each thing has one line, and one button that leads on. “Keep the rest” goes 
 | Fewer bags are left | “Fewer left. There are only 2 left” | |
 | The coffee left the menu | “Gone. Blue Door took it off the menu” | See what comes closest (`closeInTaste`, on the page of the coffee) |
 | The size is gone | “Size gone. The 2 lb bag is gone. There is 12 oz for $22.00” (`otherSize`: the closest in weight that can be bought) | Take 12 oz |
-| The grind is gone | “New grind. They do not grind for French press any more. Now whole bean” | |
+| The grind is gone | “New grind. They do not grind for French press anymore. Now whole bean” | |
 | The shop takes a break | “On a break. Blue Door takes orders again on Thu, Jun 3” | Tell me when |
 
-A shop that does not ship any more has no “Ship it” on the page of the bag, and the coffee waits there for pickup.
+A shop that does not ship anymore has no “Ship it” on the page of the bag, and the coffee waits there for pickup.
 
 ## 4. The payment did not go through (2.4, App 4.18, 12.7, App 7.9)
 
@@ -161,7 +161,7 @@ The page always says why nothing comes, and what brings it back. Only one of the
 | They paused it, with an end | “Paused until Fri, May 14. Nothing is charged before that. We write to you when it goes on.” | Turn it on now |
 | They paused it, without an end | “Paused until you turn it on. Nothing is charged before that.” | Turn it on now |
 | Three turns without a card that works | “It waits for a card that works. No card worked three times in a row, so we do not try again until you pick one.” | Use another card |
-| The coffee is over | “Blue Door does not have this coffee any more. Nothing is charged. Pick another one, and it goes on.” | Pick another coffee |
+| The coffee is over | “Blue Door does not have this coffee anymore. Nothing is charged. Pick another one, and it goes on.” | Pick another coffee |
 | Sold out | “Sold out right now. When Blue Door roasts it again, it goes on by itself.” | None |
 | The shop takes a break | “Blue Door takes a break. When they are back, it goes on by itself.” | None |
 | Stopped | “It has stopped. Nothing more is charged. You can start it again on the page of the coffee.” | See the coffee |
@@ -203,9 +203,9 @@ A share is rounded, but never over its goal: 94.96% stays 94.96%, because “95%
 | Three letters today, or eight in all | “It went out several times already. Do you know the address? Then tell us yourself.” |
 | The friend has answered | Friend: “Thanks, Min. We know where it goes. It roasts Tue, Apr 20 and arrives Apr 23 to 24.” Giver, by email: “Min said where your gift goes.” The order says the city |
 | The giver typed the address after all | On the page of the friend: “It is all settled. Dana has told us where it goes. There is nothing to do.” |
-| An older link, or a wrong one | “This link does not work any more. There may be a newer email from us, and only the link in the newest one works.” |
+| An older link, or a wrong one | “This link does not work anymore. There may be a newer email from us, and only the link in the newest one works.” |
 | The friend lives where the shop does not ship | “Blue Door Roasters ships within Illinois only. Is there a door there that works for you? If not, tell Dana, and they get their money back.” |
-| Nobody answered for 14 days, or no roast is left | Giver: “Min did not answer, so your money is back.” Friend: “This one does not come any more. Nothing was sent, and there is nothing to do. If you wonder why, ask Dana.” |
+| Nobody answered for 14 days, or no roast is left | Giver: “Min did not answer, so your money is back.” Friend: “This one does not come anymore. Nothing was sent, and there is nothing to do. If you wonder why, ask Dana.” |
 | The shop, before the answer | “A gift that waits for an address. Please do not roast for it yet.” On the roast plan: “A gift waits for an address: 1 Ethiopia Guji Hambela. Their place is kept, and they are not in these amounts yet.” |
 | The shop, after it | “A gift from Dana Kim for Min Park. Put the card in the box, and nothing with a price.” |
 | No note was typed | The card says “Coffee for you, Min.” and the name of the giver |
@@ -216,9 +216,9 @@ A share is rounded, but never over its goal: 94.96% stays 94.96%, because “95%
 | --- | --- | --- |
 | We have no account at Square yet, or Stripe has not switched the banks on | Only the name and what it brings | Tell me when |
 | The other company does not answer | “Shopify does not answer. Since Thu, Apr 15, 9:00 am. We ask again every hour, and nothing is lost.” | |
-| It does not let us in any more | “Shopify does not let us in any more. Somebody took the app out of your store, or it has a new secret. Connect it again, and what is missing comes in.” Square: “Somebody took us out there, or the sign-in has run out.” | Connect again |
+| It does not let us in anymore | “Shopify does not let us in anymore. Somebody took the app out of your store, or it has a new secret. Connect it again, and what is missing comes in.” Square: “Somebody took us out there, or the sign-in has run out.” | Connect again |
 | The bank wants a new sign-in | “Your bank wants you to sign in again. Banks ask for this from time to time. Then what is missing comes in.” | Connect again |
-| Whoever connected it has left the team | “Whoever connected Shopify is not on the team any more. So we do not read there now. Connect it yourself, and what is missing comes in.” | Connect again |
+| Whoever connected it has left the team | “Whoever connected Shopify is not on the team anymore. So we do not read there now. Connect it yourself, and what is missing comes in.” | Connect again |
 | Another source hands in the same place already | “Your website is connected already.” | |
 | The key does not open the store (18.13) | “It does not open yet”, and one of the sentences of `KEY_PROBLEMS`: another account, not installed, a wrong key, it may not read orders, one more yes for customer data, no names | Connect my store |
 | The address is no store | “We find no store at this address. It ends in myshopify.com.” | |
@@ -229,7 +229,7 @@ A share is rounded, but never over its goal: 94.96% stays 94.96%, because “95%
 
 | When | The page says |
 | --- | --- |
-| A coffee of the last order is gone | “Something is not on the list any more. One coffee of your last order is gone. The rest stands below.” |
+| A coffee of the last order is gone | “Something is not on the list anymore. One coffee of your last order is gone. The rest stands below.” |
 | Nobody brings 5 lb bags there | “No roaster brings 5 lb bags to your address yet.” |
 | An event is too close for this roaster | “Too late for Cedar & Sons. They would have to know by Thu, Apr 22, a week before the roast. Try another roaster.” |
 | An event is more than four weeks away | “That is a while away. Roast days are known four weeks ahead. Ask Cedar & Sons from Fri, May 7 on.” |

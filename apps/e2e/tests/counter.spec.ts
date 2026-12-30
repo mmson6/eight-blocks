@@ -308,7 +308,7 @@ test("bags are late: the shop says when, and the customer reads it", { tag: "@s1
   await see("3.47");
 });
 
-test("a bag that belongs to nobody any more", { tag: "@s121" }, async ({ page, given, stand, see }) => {
+test("a bag that belongs to nobody anymore", { tag: "@s121" }, async ({ page, given, stand, see }) => {
   const { number } = await given.order(dana);
   await given.until(number, "expired");
   await workAs(page, given, stand.url, "jamie");
@@ -339,4 +339,19 @@ test("a name in other letters gets one that the counter can read", { tag: "@s120
   await expect(page.getByText("박지훈")).toBeVisible();
   await workAs(page, given, stand.url, "jamie", `/orders/${number}`);
   await expect(page.getByText("They write it 박지훈. On the bag stands Jihoon P.")).toBeVisible();
+});
+
+test("an insult in the place of a name: the number of the order stands there", { tag: "@s120" }, async ({
+  page,
+  given,
+  stand,
+}) => {
+  const rude = { email: "max@example.com", name: "Your Mother" };
+  const { number } = await given.order({ ...rude, lines: [{ coffee: GUJI }] });
+  await workAs(page, given, stand.url, "jamie", `/orders/${number}`);
+  await expect(page.getByText("Your Mother").first()).toBeVisible();
+  await press(page, "Hide this name");
+  await press(page, "Yes, hide it");
+  await expect(page.getByRole("button", { name: "Hide this name" })).toBeHidden();
+  await expect(page.getByText(/Your M/)).toHaveCount(0);
 });

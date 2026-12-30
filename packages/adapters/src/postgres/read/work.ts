@@ -158,7 +158,7 @@ const OPEN: readonly OrderStatus[] = ["placed", "scheduled", "roasted", "ready"]
 const PAGE = 20;
 /** So far back somebody is found by the sound of a name. */
 const HEARD_DAYS = 60;
-/** A bag that belongs to nobody any more is looked for so far back. */
+/** A bag that belongs to nobody anymore is looked for so far back. */
 const LEFT_DAYS = 60;
 /** So long somebody waits beside the printer. After that the page says that labels do not work right now. */
 const LATE_LABEL_MS = 60_000;

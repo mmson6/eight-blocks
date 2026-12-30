@@ -59,7 +59,7 @@ test("the shelf: another order, a size less, a recipe less, and a coffee that no
   await expect(page.getByRole("button", { name: "Edit Drip cone" })).toHaveCount(0);
 });
 
-test("we do not look at their own store any more", { tag: "@s57" }, async ({ page, given, stand }) => {
+test("we do not look at their own store anymore", { tag: "@s57" }, async ({ page, given, stand }) => {
   await given.ask("store", { products: [{ name: "Peru La Coipa" }] });
   await workAs(page, given, stand.url, "ana", "/coffees/import");
   await page.getByLabel("Store address").fill("bluedoorroasters.example");

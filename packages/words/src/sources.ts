@@ -36,7 +36,7 @@ export function sourceTrouble(
     };
   if (why === "left")
     return {
-      title: `Whoever connected ${source === "bank" ? "your bank" : name} is not on the team any more`,
+      title: `Whoever connected ${source === "bank" ? "your bank" : name} is not on the team anymore`,
       text: "So we do not read there now. Connect it yourself, and what is missing comes in.",
     };
   if (source === "bank")
@@ -45,7 +45,7 @@ export function sourceTrouble(
       text: "Banks ask for this from time to time. Then what is missing comes in.",
     };
   return {
-    title: `${name} does not let us in any more`,
+    title: `${name} does not let us in anymore`,
     text: `${
       source === "shopify"
         ? "Somebody took the app out of your store, or it has a new secret."

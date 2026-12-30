@@ -427,7 +427,7 @@ test("a ready bag was sold in an order that still waits for a roast: somebody ke
   await itLeaves(phone, /^We ask Dana in/);
   await byAnother(phone, browser, given, DANA, `POST /shop/orders/${number}/choice`, { option: "refund" });
   await phone.open(`/order/${number}`);
-  await expect(phone.text("Ethiopia Guji Hambela is not in it any more. The money went back.")).toBeVisible();
+  await expect(phone.text("Ethiopia Guji Hambela is not in it anymore. The money went back.")).toBeVisible();
 });
 
 test("the sticker of a bag that was sold a moment ago comes out by itself", { tag: ["@s119"] }, async ({

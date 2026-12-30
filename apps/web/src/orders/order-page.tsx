@@ -387,7 +387,7 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
         )),
     ...o.without.map(
       (x): Fact => [
-        "Not in it any more",
+        "Not in it anymore",
         `${x.quantity > 1 ? `${x.quantity} ` : ""}${x.name}, ${x.size}. The money went back`,
       ],
     ),

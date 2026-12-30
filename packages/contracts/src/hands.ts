@@ -125,7 +125,7 @@ export const soldOutOnce = endpoint({
   method: "PUT",
   path: "/v1/roaster/:shop/coffees/:id/without",
   door: "staff",
-  what: "Nobody can order it for its next roast any more. For the one after that it is there again by itself.",
+  what: "Nobody can order it for its next roast anymore. For the one after that it is there again by itself.",
   params: byId,
   answer: z.object({ without: Day, backFor: Day.nullable() }),
 });
@@ -390,7 +390,7 @@ export const sendTaps = endpoint({
       z.object({
         id: z.string(),
         /**
-         * done: it counts. known: it had arrived before. late: too old for its hour, so the page asks once. no: it does not fit any more, for
+         * done: it counts. known: it had arrived before. late: too old for its hour, so the page asks once. no: it does not fit anymore, for
          * example because somebody else was faster. again: something was in the way, so the device keeps it and sends it once more.
          */
         state: z.enum(["done", "known", "late", "no", "again"]),

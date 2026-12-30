@@ -99,7 +99,7 @@ describe("the bag, looked at again", () => {
     expect(lineNow(shelf, marcala, now, new Map([["shelf", 3]])).problem).toBe("sold_out");
   });
 
-  it("another price, and a grind that is not offered any more", () => {
+  it("another price, and a grind that is not offered anymore", () => {
     const line = lineNow({ ...wish, grind: "espresso" }, { ...guji, price: cents(2300) }, now);
     expect(line.grind).toBe("whole_bean");
     expect(line.changed).toEqual([

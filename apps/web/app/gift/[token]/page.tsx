@@ -21,7 +21,7 @@ export default async function Page({ params }: { readonly params: Promise<{ toke
         <GiftForThem gift={gift} token={token} />
       ) : (
         <Stack gap={14}>
-          <ToolTitle>This link does not work any more</ToolTitle>
+          <ToolTitle>This link does not work anymore</ToolTitle>
           <P>
             There may be a newer email from us, and only the link in the newest one works. If you cannot find
             it, ask whoever sends you the coffee: they can send it again.

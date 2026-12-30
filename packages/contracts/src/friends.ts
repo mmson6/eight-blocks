@@ -136,7 +136,7 @@ export const lookAtGift = endpoint({
   what: "The page of whoever gets a gift: who sends it, the coffee, and where it goes. No price.",
   params: byToken,
   answer: z.object({
-    /** `asks`: nobody has said where it goes. `over`: it does not come any more. */
+    /** `asks`: nobody has said where it goes. `over`: it does not come anymore. */
     state: z.enum(["asks", "answered", "on_the_way", "there", "over"]),
     /** A first name. */
     from: z.string(),

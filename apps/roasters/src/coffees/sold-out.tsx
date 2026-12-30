@@ -146,7 +146,7 @@ function Ask({ coffee: c }: { readonly coffee: CoffeeSheet }) {
             </Button>
           }
         >
-          {`Nobody can order it for ${w.onDay(c.without, work.today)} any more. For the roast after that it is there again by itself.`}
+          {`Nobody can order it for ${w.onDay(c.without, work.today)} anymore. For the roast after that it is there again by itself.`}
         </Hint>
       ) : null}
       <Rows inset={56}>

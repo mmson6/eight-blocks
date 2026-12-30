@@ -96,7 +96,7 @@ export function batchCount(plan: RoastPlan): { readonly done: number; readonly o
     of: all.reduce((n, c) => n + c.of, 0),
   };
 }
-/** Every batch has its tick, and nothing is in the roaster any more. */
+/** Every batch has its tick, and nothing is in the roaster anymore. */
 export const isAllDone = (plan: RoastPlan): boolean => {
   const { done, of } = batchCount(plan);
   return of > 0 && done >= of && inRoasterNow(plan).length === 0;

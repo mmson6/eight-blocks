@@ -43,3 +43,10 @@ export function waysOf(
   if (o.leads) ways.push({ next: "draft", title: "Take it off my page", sub: "Past orders keep it" });
   return ways;
 }
+
+/**
+ * For which roast it is there again. Our server no longer counts the one that it is left out of among its next roasts, and as long as the tap still
+ * waits on this device that one is the next.
+ */
+export const backOn = (c: Pick<CoffeeSheet, "next" | "after" | "without">): string | null =>
+  [c.next?.on, c.after].find((on) => on && c.without && on > c.without) ?? null;

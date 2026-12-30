@@ -80,7 +80,7 @@ describe.skipIf(!adminUrl)("two accounts of one person", () => {
     });
     expect(await stage.mailsTo(dana.email)).toContain("regular_waits");
     expect(await stage.mailsTo(old.email)).not.toContain("regular_waits");
-    // Its cards lay with the number that nobody has any more.
+    // Its cards lay with the number that nobody has anymore.
     expect(stage.outside.savedCards.count).toBe(1);
     expect((await dana.browser.call(listCards, {})).cards.map((c) => c.last4)).toEqual(["6411"]);
   });

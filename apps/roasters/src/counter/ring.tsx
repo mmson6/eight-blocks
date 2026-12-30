@@ -1,6 +1,5 @@
 import { answerHere, type Waiting } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
-import { makeShared } from "@eightblocks/phone/api/shared";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { BagPicture } from "@eightblocks/phone/kit/coffee";
@@ -16,7 +15,8 @@ import { type Field, fieldOf } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
-import { type ReactNode, useEffect, useRef } from "react";
+import { usePathname } from "expo-router";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useNow } from "../kit/clock";
@@ -25,6 +25,7 @@ import { useScale, useShape } from "../kit/shape";
 import { letterOf } from "../orders/hand";
 import { paths } from "../paths";
 import { ring } from "../platform/ring-sound";
+import { useHere } from "../shop/here";
 import { askPulse, beat, serverNow } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
@@ -32,12 +33,9 @@ import { handOver, useTap } from "../taps/use-tap";
 import { useAmber } from "../today/big";
 import { lookOf, theirPage, whatOf } from "../today/stage";
 import { useAtRest } from "./at-rest";
-import { keyOf, type Ring, ringFor, soundAt } from "./rules";
+import { close, useClosed } from "./closed";
+import { isBeingAnswered, keyOf, type Ring, ringFor, soundAt } from "./rules";
 import { wake } from "./touch";
-
-/** What somebody has closed on this device. The others still show it. */
-const closed = makeShared<{ keys: readonly string[] }>({ keys: [] });
-const close = (h: Waiting): void => closed.set(({ keys }) => ({ keys: [...keys.slice(-40), keyOf(h)] }));
 
 const SIDE_BY_SIDE = 3;
 
@@ -48,10 +46,14 @@ const NOBODY = { page: null, isLine: false };
  */
 export function useRing(): { readonly page: ReactNode; readonly isLine: boolean } {
   const { pulse } = beat.useNow();
+  const all = useHere();
   const device = useTablet();
   const atRest = useAtRest();
-  const { keys } = closed.useNow();
-  const now = ringFor({ here: pulse?.here ?? [], device, atRest, now: serverNow(), closed: keys });
+  const path = usePathname();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the moment in which this page was opened
+  const openedAt = useMemo(() => serverNow(), [path]);
+  const here = all.filter((h) => !isBeingAnswered(h, path, openedAt));
+  const now = ringFor({ here, device, atRest, now: serverNow(), closed: useClosed() });
   useSounds(now);
   // It lies down over whatever somebody was about to press.
   useHoldsStill([now.shows, ...now.who.map(keyOf)].join());

@@ -667,14 +667,14 @@ function Customer({ order: o }: { readonly order: ShopOrder }) {
         ) : null}
         {o.gift || o.called === o.number ? null : (
           <Row
-            title="This name is an insult"
-            sub={`Then ${o.number} stands on the sticker and here`}
-            picture={<Tile icon="warning" />}
+            title="Hide this name"
+            sub={`If it is an insult. Then ${o.number} stands on the sticker and here`}
+            picture={<Tile icon="tag" />}
             busy={busy}
             onPress={() =>
               askUser({
                 title: "Hide this name?",
-                text: `${o.number} stands on the sticker and on every screen here then, and we look at it.`,
+                text: `It is for an insult. ${o.number} stands on the sticker and on every screen here then, and we look at it.`,
                 buttons: [
                   { name: "Not now", kind: "cancel" },
                   { name: "Hide it", run: () => void hide() },

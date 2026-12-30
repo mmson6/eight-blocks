@@ -4,7 +4,7 @@ import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 import type { GiftTable } from "../schema";
 
-/** What is known about a gift. After its account is gone, or its time is over, nobody is named any more. */
+/** What is known about a gift. After its account is gone, or its time is over, nobody is named anymore. */
 export const giftFrom = (g: Selectable<GiftTable>): GiftOfOrder => ({
   from: g.from_name,
   to: g.to_name,

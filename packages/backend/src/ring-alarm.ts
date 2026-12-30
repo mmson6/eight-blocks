@@ -239,7 +239,7 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
       title: "Something of ours broke",
       text: m
         ? `${m.place}. ${m.said}${m.times > 1 ? `. ${w.count(m.times, "time")} so far` : ""}`
-        : "It is not there any more.",
+        : "It is not there anymore.",
       path: "/mistakes",
       how: "quiet",
     };
@@ -283,7 +283,7 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
   }),
   wallet_ends: (_trx, about) => ({
     title: `Cards for Apple Wallet end on ${w.monthDay(about.day ?? "")}`,
-    text: "Apple's certificate for them is good for a year. After that no card changes any more, and nobody can take a new one. Make the next one now: docs/MOBILE.md, part 6.",
+    text: "Apple's certificate for them is good for a year. After that no card changes anymore, and nobody can take a new one. Make the next one now: docs/MOBILE.md, part 6.",
     path: "",
     how: about.soon === "yes" ? "daytime" : "quiet",
   }),

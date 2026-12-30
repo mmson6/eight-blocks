@@ -1,7 +1,7 @@
 import { getRoast } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
+import { useHere } from "../shop/here";
 import { useOffers } from "../shop/offers";
-import { beat } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import { closingAfter, planAfter } from "../taps/after";
 import { dayOf } from "./matters";
@@ -10,7 +10,7 @@ import { useWork } from "./work";
 /** The day of the shop, put into an order: what is to be done now, and what comes after it. `isStageSmall`: something else is larger. */
 export function useDay(isStageSmall = false) {
   const { shop, work } = useShop();
-  const { pulse } = beat.useNow();
+  const here = useHere();
   const { pickup } = useOffers();
   const { day, taps, toSetAside, toKeep, pickups } = useWork();
   const today = day.data;
@@ -24,7 +24,7 @@ export function useDay(isStageSmall = false) {
     ? dayOf({
         work,
         today: { ...today, closing: closingAfter(today.closing, taps) },
-        here: pulse?.here ?? [],
+        here,
         plan: isRoastDay && plan ? planAfter(plan, taps) : null,
         toSetAside,
         toKeep,

@@ -23,11 +23,14 @@ import { fieldOf } from "@eightblocks/phone/look/colors";
 import * as w from "@eightblocks/words";
 import { type ReactNode, use, useEffect } from "react";
 import { View } from "react-native";
+import { closeKey } from "../counter/closed";
+import { keyOf } from "../counter/rules";
 import { closeAll, ShownByItself, useSpot } from "../kit/beside";
 import { Pane, useSmaller } from "../kit/pane";
 import { Tile } from "../kit/parts";
 import { paths } from "../paths";
-import { askPulse, beat } from "../shop/pulse";
+import { useHere } from "../shop/here";
+import { askPulse } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import type { LineHere } from "../taps/after";
 import { tap } from "../taps/queue";
@@ -39,8 +42,8 @@ import { isSamePerson } from "./people";
 import { bagsOf, type Theirs, theirsOf, useLeftToUndo } from "./theirs";
 
 export const useHereOf = (numbers: readonly string[]): Waiting | null =>
-  beat.useNow().pulse?.here.find((h) => h.orders.some((o) => numbers.includes(o.number))) ?? null;
-/** Back to the list: on a tablet nothing stands beside it any more. */
+  useHere().find((h) => h.orders.some((o) => numbers.includes(o.number))) ?? null;
+/** Back to the list: on a tablet nothing stands beside it anymore. */
 export function useToTheShelf() {
   const go = useGo();
   const spot = useSpot();
@@ -49,17 +52,19 @@ export function useToTheShelf() {
 /** The letter of the shelf: bags stand by the first letter of the name. */
 export const letterOf = (name: string): string => (name.trim()[0] ?? "").toUpperCase();
 
-/** Whoever works here has seen that somebody waits, so nothing rings any more. */
+/** Whoever works here has seen that somebody waits, so nothing rings anymore. */
 export function useSeen(here: Waiting | null): void {
   const { shop } = useShop();
   const isByItself = use(ShownByItself);
-  const id = here && !here.seen && !isByItself ? here.id : null;
+  const who = here && !here.seen && !isByItself ? here : null;
+  const [id, key] = [who?.id, who && keyOf(who)];
   useEffect(() => {
-    if (id)
-      ask(answerHere, { params: { shop, id }, body: { answer: "one_minute" } })
-        .then(() => askPulse(shop))
-        .catch(() => undefined);
-  }, [id, shop]);
+    if (!id || !key) return;
+    closeKey(key);
+    ask(answerHere, { params: { shop, id }, body: { answer: "one_minute" } })
+      .then(() => askPulse(shop))
+      .catch(() => undefined);
+  }, [id, key, shop]);
 }
 
 interface Told {
@@ -257,11 +262,9 @@ export function Handed({
   const { busy, wrong, run } = useTap();
   const toTheShelf = useToTheShelf();
   const [t] = theirs;
-  const next = beat
-    .useNow()
-    .pulse?.here.find(
-      (h) => h.kind !== "door" && !h.orders.some((o) => theirs.some((x) => x.number === o.number)),
-    );
+  const next = useHere().find(
+    (h) => h.kind !== "door" && !h.orders.some((o) => theirs.some((x) => x.number === o.number)),
+  );
   if (!t) return null;
   const undo = async () => {
     for (const { number } of theirs) if (!(await run({ what: "undo_hand_over", number }))) return;

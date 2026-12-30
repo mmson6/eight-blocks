@@ -41,7 +41,7 @@ export async function noBoxGoes(tx: Tx, order: OrderRecord, by: By, now: Date): 
 
 /**
  * USPS gives money back for a label until 30 days after it was printed (https://docs.easypost.com/docs/shipments/shipping-refund). After
- * three weeks without a scan no box lies in a mailbox any more.
+ * three weeks without a scan no box lies in a mailbox anymore.
  */
 const NEVER_USED_DAYS = 21;
 

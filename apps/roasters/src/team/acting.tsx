@@ -26,11 +26,12 @@ export function useLeft(until: string | null): string | null {
 }
 
 /** The tablet works as staff again. What this person has just sent to a customer goes out before that. */
-export const endTheirTime = (shop: string): Promise<void> =>
-  sendNow()
+export async function endTheirTime(shop: string): Promise<void> {
+  await sendNow()
     .then(() => ask(endItsMe, { params: { shop } }))
-    .catch(() => undefined)
-    .then(() => askPulse(shop));
+    .catch(() => undefined);
+  await askPulse(shop);
+}
 
 /**
  * Stands once in the app. "It is me" also ends when the tablet turns dark, when somebody opens another app on it, and after ten minutes. Nobody

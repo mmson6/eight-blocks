@@ -48,7 +48,7 @@ export class World {
     return this.db.destroy();
   }
 
-  /** Nobody can change this row any more, until somebody mends it. */
+  /** Nobody can change this row anymore, until somebody mends it. */
   async breakRow(table: string, id: string): Promise<() => Promise<void>> {
     const name = sql.id(`broken_${++this.count}`);
     await sql`create function ${name}() returns trigger language plpgsql as

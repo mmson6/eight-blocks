@@ -64,7 +64,7 @@ export const KEEP_DAYS = {
   gift_addresses: 90 * DAY,
   /** Cafés and offices that opened an account, or were typed in, and never got a bag. */
   quiet_businesses: 24 * MONTH,
-  /** Those that did, after their last order and invoice, once nobody orders for them any more. */
+  /** Those that did, after their last order and invoice, once nobody orders for them anymore. */
   old_businesses: 7 * YEAR,
 } as const;
 export type Tidied = keyof typeof KEEP_DAYS;

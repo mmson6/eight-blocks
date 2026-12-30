@@ -21,7 +21,7 @@ class OurMessages : ExpoFirebaseMessagingService() {
       LiveOrders.over(this, over)
       return
     }
-    // Somebody else was faster, and the notice is about nothing any more. The other package gives each one this number.
+    // Somebody else was faster, and the notice is about nothing anymore. The other package gives each one this number.
     data["takeAway"]?.let { NotificationManagerCompat.from(this).cancel(it, 0) }
     super.onMessageReceived(remoteMessage)
   }

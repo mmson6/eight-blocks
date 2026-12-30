@@ -744,14 +744,14 @@ export const noticeTakenBack = (d: { readonly shop: string; readonly url: string
   subject: `${d.shop} stays on Eight Blocks`,
   blocks: [
     { title: "You stay." },
-    { text: "We take our notice back. Orders go on as before, and there is no last day any more." },
+    { text: "We take our notice back. Orders go on as before, and there is no last day anymore." },
     { button: "See today", to: d.url },
   ],
 });
 
 /** Somebody had a page who should not have it (Web 10.8). It goes to everybody who was on its team. */
 export const pageTakenBack = (d: { readonly shop: string; readonly because: string }): Mail => ({
-  subject: `The page of ${d.shop} is not yours any more`,
+  subject: `The page of ${d.shop} is not yours anymore`,
   blocks: [
     { title: "We took the page back." },
     { text: d.because },

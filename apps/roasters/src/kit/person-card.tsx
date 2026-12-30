@@ -50,7 +50,7 @@ export function PersonCard({
   readonly on?: boolean;
   /** A tick at the end, and the whole card turns it. */
   readonly ticked?: boolean | undefined;
-  /** It is done, or not theirs any more. */
+  /** It is done, or not theirs anymore. */
   readonly quiet?: boolean;
   readonly size?: number;
   readonly label?: string;

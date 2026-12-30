@@ -99,7 +99,7 @@ const passkeyAddedMail: WriteMail = async (context, about) => {
   ];
 };
 
-/** The clock of our first city. Whoever left has no other one any more. */
+/** The clock of our first city. Whoever left has no other one anymore. */
 async function ourTimeZone({ trx }: MailContext): Promise<string> {
   const m = await trx
     .selectFrom("market")

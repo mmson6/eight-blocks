@@ -288,7 +288,7 @@ export const CoffeeAtWork = PlanCoffee.extend({
   done: z.array(BatchAtWork),
   /** What it usually loses. null: fewer than six batches of it are weighed. */
   range: z.object({ usualBps: z.number(), lowBps: z.number(), highBps: z.number() }).nullable(),
-  /** Nobody can order it for this roast any more. */
+  /** Nobody can order it for this roast anymore. */
   without: z.boolean(),
 });
 export type CoffeeAtWork = z.infer<typeof CoffeeAtWork>;
@@ -351,7 +351,7 @@ export const RoastPlan = RoastBrief.extend({
   usualMore: z.number().nullable(),
   /** "Later tonight": we ask then. */
   askAgainAt: Moment.nullable(),
-  /** Nobody can order for it any more, and in a minute the regular orders are in it, too. */
+  /** Nobody can order for it anymore, and in a minute the regular orders are in it, too. */
   isClosing: z.boolean(),
   /** Coffees on their page that nobody has put into this roast. */
   addable: z.array(z.object({ id: z.string(), name: z.string(), stepGrams: z.number() })),
@@ -421,7 +421,7 @@ export const Today = z.object({
   next: RoastBrief.nullable(),
   /** "Not yet? Tell them when.": the hours that `sayNewTime` takes for bags that are late. Empty: none of them is. */
   newTimes: z.array(Moment),
-  /** Bags on the shelf that belong to nobody any more, until somebody has taken them off. Only those that stand there are in the lines. */
+  /** Bags on the shelf that belong to nobody anymore, until somebody has taken them off. Only those that stand there are in the lines. */
   offShelf: z.array(
     WorkLine.extend({
       because: z.enum(["money_back", "nobody_came"]),
@@ -436,7 +436,7 @@ export const Today = z.object({
       counted: z.object({ at: Moment, by: z.string().nullable() }).nullable(),
     })
     .nullable(),
-  /** The mail comes later today at this hour. null: not today any more, or nobody has said when it comes. */
+  /** The mail comes later today at this hour. null: not today anymore, or nobody has said when it comes. */
   mailAt: Moment.nullable(),
   /** What would stop new orders, or cost more, with its day. Only for whoever leads the shop. */
   soon: z.array(
@@ -801,7 +801,7 @@ export const ShopOrder = z.object({
       cardFeeCents: Cents,
       /** The label of a new bag, or free shipping by the shop. */
       labelCents: Cents,
-      /** What went back to the customer is not the shop's any more, less our commission and the card fee, which come back, too. */
+      /** What went back to the customer is not the shop's anymore, less our commission and the card fee, which come back, too. */
       backCents: Cents,
       receiveCents: Cents,
       /** The customer paid this much less, and that is on us. */
@@ -1101,7 +1101,7 @@ export const takeOffShelf = endpoint({
   path: "/v1/roaster/:shop/orders/:number/off-shelf",
   door: "staff",
   evenOld: true,
-  what: "This bag belongs to nobody any more, and is off the shelf. A fresh one can be sold again.",
+  what: "This bag belongs to nobody anymore, and is off the shelf. A fresh one can be sold again.",
   params: byNumber,
   body: z.object({ sellAgain: z.boolean() }),
   answer: z.object({ bags: z.number() }),

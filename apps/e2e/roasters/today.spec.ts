@@ -233,6 +233,8 @@ test("somebody stands at a closed door, and the others hear the new hours", {
   await phone.see("2.14");
   await phone.press("We open later");
   await expect(phone.title("Other hours")).toBeVisible();
+  // They are just answering it, so no line about Dana lies over the sheet.
+  await expect(phone.page.getByRole("alert")).toBeHidden();
   await phone.see("8.16");
   await phone.press("Open at 8:30 am today");
   await itLeaves(phone, /^\w+ (person|people) hears? it in/);

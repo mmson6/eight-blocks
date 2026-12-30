@@ -729,9 +729,7 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     await stage.given.clock({ to: "2027-05-16T15:00:00Z" });
     const last = async (to: string, template: string) =>
       (await stage.given.mails({ to })).find((m) => m.template === template);
-    expect((await last("dana@example.com", "regular_stopped"))?.text).toContain(
-      "does not sell here any more",
-    );
+    expect((await last("dana@example.com", "regular_stopped"))?.text).toContain("does not sell here anymore");
     expect((await last(SAM, "business_account"))?.subject).toBe("Your account at Blue Door is closed");
     const { rows: left } = await sql<{ what: string }>`
       select 'regular' as what from subscription where status <> 'stopped'

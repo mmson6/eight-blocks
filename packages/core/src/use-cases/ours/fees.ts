@@ -37,7 +37,7 @@ export interface ShopWithFees {
   readonly sells: boolean;
   /** Not open yet: the plan that it has signed. */
   readonly signed: string | null;
-  /** It leaves, so what we change does not reach it any more. */
+  /** It leaves, so what we change does not reach it anymore. */
   readonly leaves: boolean;
 }
 export interface AgreementVersion {

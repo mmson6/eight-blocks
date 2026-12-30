@@ -574,10 +574,10 @@ export function choiceStar(o: Order): Star {
       return {
         over: `From ${o.shop.name}`,
         title: c.isPart
-          ? `Your ${w.list(c.coffees.map(w.shortCoffee))} ${o.roastOn ? "missed the roast" : c.coffees.length > 1 ? "are not there any more" : "is not there any more"}.`
+          ? `Your ${w.list(c.coffees.map(w.shortCoffee))} ${o.roastOn ? "missed the roast" : c.coffees.length > 1 ? "are not there anymore" : "is not there anymore"}.`
           : o.roastOn
             ? `It missed ${w.weekdayName(o.roastOn)}’s roast.`
-            : "It is not there any more.",
+            : "It is not there anymore.",
         text: `${c.shopSays ? `${c.shopSays} ` : ""}Pick what works for you. If you do nothing by ${w.dayAndTime(c.answerBy, zoneOf(o), today)}, ${
           c.isPart
             ? "you get the money for it back, and the rest of your order comes as planned."

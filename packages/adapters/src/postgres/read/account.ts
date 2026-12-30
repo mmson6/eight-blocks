@@ -29,7 +29,7 @@ export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email
         .leftJoin("shop_device as d", "d.user_id", "m.user_id")
         .select(["r.slug", "r.name", "m.role"])
         .where("m.user_id", "=", who.userId)
-        // A tablet that somebody has signed out still hands in for three days what was tapped on it before. It does not work there any more.
+        // A tablet that somebody has signed out still hands in for three days what was tapped on it before. It does not work there anymore.
         .where("d.signed_out_at", "is", null)
         .orderBy("r.name")
         .execute()

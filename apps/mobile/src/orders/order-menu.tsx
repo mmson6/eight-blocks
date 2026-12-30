@@ -7,7 +7,7 @@ import { noteDate, pickUpDate } from "./pick-up-date";
 const coffeesIn = (o: OrderBrief | Order) => ("items" in o ? o.items : o.coffees);
 const WAITS = ["placed", "scheduled", "roasted", "ready"];
 
-/** Holding an order (App 5.3), and the three dots on its page. What cannot be done any more says so when it opens. */
+/** Holding an order (App 5.3), and the three dots on its page. What cannot be done anymore says so when it opens. */
 export function useOrderMenu() {
   const go = useGo();
   return (o: OrderBrief | Order): readonly MenuItem[] => {

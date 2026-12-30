@@ -44,7 +44,7 @@ export async function forgetCheckouts(trx: Scoped, ids: readonly string[], at: D
     .set({ pickup_name: null, shipping_address_hash: null, ship_to: place("ship_to") })
     .where("id", "in", orders)
     .execute();
-  // The bank has decided (`isNotOver` waits for it). What we wrote to it is not needed any more, and names them.
+  // The bank has decided (`isNotOver` waits for it). What we wrote to it is not needed anymore, and names them.
   await trx
     .updateTable("bank_dispute")
     .set({ evidence: "{}" })

@@ -150,7 +150,7 @@ export function KeepThese({ work, lines }: { readonly work: Work; readonly lines
   );
 }
 
-/** The money went back, or nobody came: the bag still stands there, and belongs to nobody any more (roasters 3.16). */
+/** The money went back, or nobody came: the bag still stands there, and belongs to nobody anymore (roasters 3.16). */
 export function OffTheShelf({ work, today: t }: { readonly work: Work; readonly today: Today }) {
   if (t.offShelf.length === 0) return null;
   return (

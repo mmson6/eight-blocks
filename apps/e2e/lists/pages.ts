@@ -235,7 +235,7 @@ export const PAGES = [
   { id: "7.24", name: "Somebody is at the counter" },
   { id: "7.25", name: "Somebody stands at a closed door" },
   { id: "7.26", name: "Before you close: is the shelf right?" },
-  { id: "7.27", name: "Bags that belong to nobody any more" },
+  { id: "7.27", name: "Bags that belong to nobody anymore" },
   { id: "7.28", name: "Bags are late: tell them when" },
   { id: "7.29", name: "Something is wrong with the bag" },
   { id: "7.30", name: "Roast it a day early" },

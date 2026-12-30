@@ -137,7 +137,7 @@ describe.skipIf(!adminUrl)("whose an order is", () => {
     expect((await min.call(getAccount, {})).ordersOnTheWay).toBe(2);
   });
 
-  it("a stranger says that it was not them: they are nowhere any more, and their own first order still comes", async () => {
+  it("a stranger says that it was not them: they are nowhere anymore, and their own first order still comes", async () => {
     const email = "stranger@example.com";
     const guest = stage.browser();
     const { number } = await buy(guest, { email });

@@ -162,7 +162,7 @@ export const makeSayHere =
 
 /** not_yet: they pressed it on their way there. */
 export type HereSays = "counter" | "not_found" | "not_yet";
-/** Nobody has to look for them any more. It counts as a ring all the same, and at a closed door there is nothing to take back. */
+/** Nobody has to look for them anymore. It counts as a ring all the same, and at a closed door there is nothing to take back. */
 export async function notYet(tx: Tx, order: OrderRecord, now: Date): Promise<void> {
   const open = await tx.arrivals.openWith(order.id);
   if (open && open.kind !== "door") await tx.arrivals.end(open.id, "over", now);
@@ -277,7 +277,7 @@ async function answered(tx: Tx, a: ArrivalRecord, now: Date, by: string): Promis
   await tx.arrivals.count(a.shopId, localTime(now, zone).day, { seconds });
 }
 
-/** Their bag was handed over. When it was the last one of them, nobody waits there any more. */
+/** Their bag was handed over. When it was the last one of them, nobody waits there anymore. */
 export async function nobodyWaitsFor(tx: Tx, order: OrderRecord, now: Date, by: string): Promise<void> {
   const a = await tx.arrivals.openWith(order.id);
   if (!a) return;

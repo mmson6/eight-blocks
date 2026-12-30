@@ -55,7 +55,7 @@ export const sayHere = endpoint({
   method: "POST",
   path: "/v1/shop/orders/:number/here",
   door: "customer",
-  what: "I am here: it rings in the shop, once for all bags of this person. Nobody finds it: it rings again. I am not there yet: nobody has to look any more.",
+  what: "I am here: it rings in the shop, once for all bags of this person. Nobody finds it: it rings again. I am not there yet: nobody has to look anymore.",
   params: byNumber,
   body: z.object({ what: z.enum(["counter", "not_found", "not_yet"]) }),
   answer: Here,
@@ -114,7 +114,7 @@ export const endFriendLink = endpoint({
   method: "DELETE",
   path: "/v1/shop/orders/:number/friend",
   door: "customer",
-  what: "I pick it up myself after all. The link shows nothing any more.",
+  what: "I pick it up myself after all. The link shows nothing anymore.",
   params: byNumber,
   answer: Done,
 });

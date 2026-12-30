@@ -10,7 +10,7 @@ import { type OpenDay, THE_BOOKS } from "../ours/books";
 import type { Tx } from "../tx";
 
 // Our books against the list of the payment company, every night (docs/JOBS_AND_MESSAGES.md, part 2). A difference stops
-// the payouts by itself, and one of us finds out why before any more money leaves.
+// the payouts by itself, and one of us finds out why before anymore money leaves.
 
 export interface Closing {
   /** The first day that was not compared yet. Null: there was no money so far. */

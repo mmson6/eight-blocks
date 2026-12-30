@@ -55,7 +55,7 @@ export function useReport(o: Order) {
         if (error.code !== "too_late") return null;
         return error.details.why === "report_days"
           ? `It is more than ${w.count(Number(error.details.days), "day")} ago, so we cannot do it by itself. Write to us, and a person looks at it.`
-          : "This does not fit the order any more. Open it again to see how it stands.";
+          : "This does not fit the order anymore. Open it again to see how it stands.";
       },
     );
   return { ...press, send };

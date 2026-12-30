@@ -495,11 +495,11 @@ export function staysAside(
   const what = list(bags.map((b) => `${shortCoffee(b.name)}, ${grind(b.grind)},`));
   return `Your ${what} ${isOne ? "is" : "are"} set aside already${name ? `, with the name ${name} on ${isOne ? "it" : "them"}` : ""}. So that stays as it is.`;
 }
-/** What the order goes on without: "Rwanda Nyamasheke is not in it any more. The money went back." */
+/** What the order goes on without: "Rwanda Nyamasheke is not in it anymore. The money went back." */
 export function notInIt(without: readonly { readonly name: string; readonly quantity: number }[]): string {
   const names = without.map((x) => (x.quantity > 1 ? `${x.quantity} ${x.name}` : x.name));
   const bags = without.reduce((n, x) => n + x.quantity, 0);
-  return `${list(names)} ${bags === 1 ? "is" : "are"} not in it any more. The money went back.`;
+  return `${list(names)} ${bags === 1 ? "is" : "are"} not in it anymore. The money went back.`;
 }
 export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? "";
 

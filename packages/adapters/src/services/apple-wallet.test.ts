@@ -103,7 +103,7 @@ describe("a card for Apple Wallet", () => {
     expect(facts).toContain("A house that vouches");
   });
 
-  it("is not believed any more once a file has changed", async () => {
+  it("is not believed anymore once a file has changed", async () => {
     const { inside, read } = await unpacked(card);
     writeFileSync(path.join(inside, "manifest.json"), `${read("manifest.json").toString("utf8")} `);
     expect(() =>
@@ -139,7 +139,7 @@ describe("a card for Apple Wallet", () => {
     expect(pass).not.toHaveProperty("voided");
   });
 
-  it("has no code any more when it is over", async () => {
+  it("has no code anymore when it is over", async () => {
     const { pass } = await unpacked({ ...card, isOver: true });
     expect(pass).toMatchObject({ voided: true });
     expect(pass).not.toHaveProperty("barcodes");

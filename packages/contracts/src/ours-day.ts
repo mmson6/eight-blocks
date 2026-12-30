@@ -603,7 +603,7 @@ export const deleteAnswer = endpoint({
   method: "DELETE",
   path: "/v1/admin/answers/:id",
   door: "us",
-  what: "Nobody needs it any more.",
+  what: "Nobody needs it anymore.",
   params: z.object({ id: z.uuid() }),
   answer: Done,
 });

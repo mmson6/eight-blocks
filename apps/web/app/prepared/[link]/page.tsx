@@ -71,7 +71,7 @@ export default async function Page({
       ) : (
         <Stack gap={24}>
           <Stack gap={10}>
-            <ToolTitle>This button does not work any more</ToolTitle>
+            <ToolTitle>This button does not work anymore</ToolTitle>
             <P size={17}>
               It works for two weeks. After that we delete what we typed, or right away when you tell us.
               There may also be a newer email from us in your inbox. Your page in our directory is still

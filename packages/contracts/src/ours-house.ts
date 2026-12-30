@@ -59,7 +59,7 @@ export const removeStaff = endpoint({
   method: "DELETE",
   path: "/v1/admin/staff/:email",
   door: "us_everything",
-  what: "Not one of us any more, from this minute on.",
+  what: "Not one of us anymore, from this minute on.",
   params: Person,
   answer: Done,
 });

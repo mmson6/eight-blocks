@@ -208,7 +208,7 @@ export function makeLockScreens({ unit, clock, secrets }: Deps) {
     const [, id, day] = KEY.exec(secrets.readSigned(key) ?? "") ?? [];
     if (!id) throw new NotFound("order");
     const order = await tx.orders.get({ id });
-    // Yesterday's card says nothing any more.
+    // Yesterday's card says nothing anymore.
     if (localTime(now, order.shop.timeZone).day !== day)
       throw new Refused("too_late", { status: order.status });
     return order;

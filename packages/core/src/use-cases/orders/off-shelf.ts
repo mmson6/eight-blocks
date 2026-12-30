@@ -9,9 +9,9 @@ import type { OrderItem, OrderRecord, Tx } from "../tx";
 import { changed } from "./changed";
 import { type Member, orderAt } from "./shop";
 
-// A bag on the shelf that belongs to nobody any more: the customer took the money, or fourteen days are over (roasters, rule 61). It is listed until
+// A bag on the shelf that belongs to nobody anymore: the customer took the money, or fourteen days are over (roasters, rule 61). It is listed until
 // somebody taps it. A fresh one can be sold again, without the old name on it. The same for a ready bag that was set aside for an order which its
-// customer cancels before the rest of it is roasted: it does not stand with the ready bags any more, so nobody can buy it until somebody has put it back.
+// customer cancels before the rest of it is roasted: it does not stand with the ready bags anymore, so nobody can buy it until somebody has put it back.
 
 /** Which bags of an order are nobody's, and why. null: somebody may still come for them, or none of them ever stood there. */
 export function nobodysBags(

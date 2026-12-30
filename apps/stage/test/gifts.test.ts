@@ -335,7 +335,7 @@ describe.skipIf(!adminUrl)("a gift", () => {
       expect(await mine(dana.browser, number)).toMatchObject({
         gift: { asked: { email: MIN, bounced: false } },
       });
-      // The letter to the wrong address opens nothing any more.
+      // The letter to the wrong address opens nothing anymore.
       const wrong = await stage.browser().ask(lookAtGift, { params: { token: tokenIn(letter.text) } });
       expect(wrong.status).toBe(404);
       expect(await look(await token())).toMatchObject({ state: "asks" });
@@ -368,7 +368,7 @@ describe.skipIf(!adminUrl)("a gift", () => {
         shipTo: { street: "1417 Oak St" },
         gift: { waits: false, answeredBy: "giver" },
       });
-      // Min hears that it is settled, and cannot say it any more. The street stands nowhere on the page.
+      // Min hears that it is settled, and cannot say it anymore. The street stands nowhere on the page.
       const page = await look(t);
       expect(page).toMatchObject({ byGiver: true, address: null, mayChange: false });
       const late = await answer(t);

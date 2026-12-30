@@ -89,7 +89,7 @@ async function shopAt(tx: Tx, id: string): Promise<MenuShop> {
 
 /**
  * Empty roasts get the times of now. Extra ones have times of their own, and those that have moved, too. A roast whose orders have closed is
- * being weighed out, and nothing about it changes any more.
+ * being weighed out, and nothing about it changes anymore.
  */
 async function again(tx: Tx, shop: MenuShop, now: Date): Promise<void> {
   const today = localTime(now, shop.timeZone).day;

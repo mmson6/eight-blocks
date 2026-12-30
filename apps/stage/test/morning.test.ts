@@ -76,7 +76,7 @@ describe.skipIf(!adminUrl)("a word in the morning", () => {
     expect((await mails("lee@example.com")).map((m) => m.template)).toContain("roast_day");
   });
 
-  it("says which coffee nobody can order any more after this roast", async () => {
+  it("says which coffee nobody can order anymore after this roast", async () => {
     await stage.browser().call(followByEmail, { params: { shop }, body: { email: "sam@example.com" } });
     const rwanda = { table: "product", where: { slug: "rwanda-nyamasheke" } } as const;
     await stage.given.change({ ...rwanda, set: { on_sale_until: "2027-04-29" } });

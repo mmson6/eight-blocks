@@ -32,7 +32,7 @@ test("a coffee is sold out, for one roast and for longer", { tag: ["@s10", "@s69
   expect(await sheet()).toMatchObject({ saleState: "on_sale", without: "2027-04-27" });
 
   await phone.open(`/coffee/${rwanda}`);
-  await expect(phone.text(/^Sold out for/)).toBeVisible();
+  await expect(phone.text("Sold out for Tue, Apr 27. Back for Tue, May 4.")).toBeVisible();
   await phone.see("5.2");
   await phone.press(/^Sell it again/);
   await phone.press("There is some");

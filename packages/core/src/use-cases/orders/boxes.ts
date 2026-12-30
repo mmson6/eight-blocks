@@ -177,7 +177,7 @@ export const makeBuyLabel =
     await unit.run(SYSTEM, async (tx) => {
       const now = clock.now();
       if (!(await tx.boxes.bought(box.id, label, now))) {
-        // Nobody wants it any more. It was called off while the service was asked.
+        // Nobody wants it anymore. It was called off while the service was asked.
         const is = await tx.boxes.get(box.id);
         if (is.status === "cancelled") await tx.outbox.add({ kind: "label_back", about: { ref: label.ref } });
         return;

@@ -15,8 +15,10 @@ const WORDS = "packages/words/src";
 const WEB = "apps/web/src";
 const APP = "apps/web/app";
 const SHOP = `${APP}/roaster/[slug]`;
+const PHONE = "apps/mobile/src";
+const TABLET = "apps/roasters/src";
 
-/** The file of the rule, its name, what it is now, and the files with the sentences about it. */
+/** The file of the rule, its name ("HERE.opensIn" is a line of an object), what it is now, and the files with the sentences about it. */
 const RULES = [
   [
     "packages/adapters/src/auth/sign-in.ts",
@@ -59,6 +61,9 @@ const RULES = [
       [`${WEB}/team/team-page.tsx`]: ["It works for a week."],
       [`${WEB}/team/join.tsx`]: ["An invite works for a week."],
       [`${MAIL}/joining.ts`]: ["The button works for 7 days.", "The invite works for 7 days."],
+      [`${TABLET}/settings/invite.tsx`]: ["for seven days."],
+      [`${TABLET}/start/invited.tsx`]: ["It worked for a week."],
+      [`${WORDS}/team-notices.ts`]: ["Nobody opened it in its week."],
     },
   ],
   [
@@ -75,6 +80,7 @@ const RULES = [
       [`${WEB}/account/details.tsx`]: ["The link works for 7 days."],
       [`${WEB}/ours/customer-steps.tsx`]: ["It works for 7 days, and only for them."],
       [`${WORDS}/policies.ts`]: ["and the link works for 7 days."],
+      [`${PHONE}/you/data-copy.tsx`]: ["The link in the email works for 7 days."],
     },
   ],
   [
@@ -111,13 +117,19 @@ const RULES = [
     `${USE}/orders/clock.ts`,
     "ANSWER_HOURS",
     "48",
-    { [`${WEB}/orders/choice-form.tsx`]: ["No answer until two days after it is back?"] },
+    {
+      [`${WEB}/orders/choice-form.tsx`]: ["No answer until two days after it is back?"],
+      [`${PHONE}/orders/choice.tsx`]: ["No answer until two days after it is back?"],
+    },
   ],
   [
     `${USE}/orders/clock.ts`,
     "TELL_SHOP_ON_DAY",
     "3",
-    { [`${WEB}/team/team-page.tsx`]: ["Pickup waiting 3 days"] },
+    {
+      [`${WEB}/team/team-page.tsx`]: ["Pickup waiting 3 days"],
+      [`${WORDS}/team-notices.ts`]: ["waited for three days"],
+    },
   ],
   [
     `${USE}/orders/money-back.ts`,
@@ -130,6 +142,10 @@ const RULES = [
       [`${WEB}/orders/stop-page.tsx`]: ["in 5 to 10 days"],
       [`${MAIL}/orders.ts`]: ["in 5 to 10 days"],
       [`${MAIL}/gifts.ts`]: ["in 5 to 10 days"],
+      [`${PHONE}/orders/choice.tsx`]: ["arrives in 5 to 10 days", "in 5 to 10 days", "5 to 10 days"],
+      [`${PHONE}/orders/stopped.tsx`]: ["In 5 to 10 days"],
+      [`${PHONE}/problems/report.tsx`]: ["in 5 to 10 days."],
+      [`${PHONE}/problems/wants.tsx`]: ["5 to 10 days"],
     },
   ],
   [
@@ -140,6 +156,13 @@ const RULES = [
       [`${WEB}/work/roast-plan.tsx`]: ["here ten minutes later"],
       [`${WEB}/work/roasted.tsx`]: ["The customers get their email ten minutes later."],
       [`${WEB}/ours/rules/cities.tsx`]: ["10 minutes to undo"],
+      [`${TABLET}/taps/undo-time.ts`]: ["UNDO_MS = 10 * 60_000"],
+      [`${TABLET}/roast/all-roasted.tsx`]: [
+        "in ten minutes that theirs is roasted.",
+        "about it in ten minutes. Until then you can take it back.",
+      ],
+      [`${TABLET}/roast/weigh.tsx`]: ["everybody hears it ten minutes later."],
+      [`${TABLET}/settings/help.tsx`]: ["For ten minutes you can take it back at the roast"],
     },
   ],
   [
@@ -149,13 +172,17 @@ const RULES = [
     {
       [`${WEB}/ours/rules/cities.tsx`]: ["the 7 days a bag still waits after its hold"],
       [`${WEB}/orders/order-words.ts`]: ["kept it for one more week"],
+      [`${WORDS}/team-notices.ts`]: ["You keep it for seven more days."],
     },
   ],
   [
     `${USE}/problems/report.ts`,
     "REPORT_WAITS_DAYS",
     "7",
-    { [`${WEB}/orders/report-page.tsx`]: ["Without one we close it after a week"] },
+    {
+      [`${WEB}/orders/report-page.tsx`]: ["Without one we close it after a week"],
+      [`${PHONE}/problems/report.tsx`]: ["Without one we close it after a week"],
+    },
   ],
   [
     `${CORE}/problems/answer-by.ts`,
@@ -166,6 +193,8 @@ const RULES = [
       [`${APP}/orders/[number]/report/[id]/again/page.tsx`]: ["and answers within 2 working days"],
       [`${SHOP}/problems/[id]/disagree/page.tsx`]: ["A person reads both sides again within 2 working days."],
       [`${MAIL}/problems.ts`]: ["answers within 2 working days"],
+      [`${TABLET}/problems/disagree.tsx`]: ["A person reads both sides again within two working days."],
+      [`${TABLET}/problems/one.tsx`]: ["A person reads both sides again within two working days"],
     },
   ],
   [
@@ -175,6 +204,7 @@ const RULES = [
     {
       [`${WEB}/work/disagree-form.tsx`]: ["The 14 days for this are over."],
       [`${MAIL}/problems.ts`]: ["You have 14 days to disagree."],
+      [`${TABLET}/problems/disagree.tsx`]: ["More than two weeks have passed, so this one is closed."],
     },
   ],
   [
@@ -318,6 +348,7 @@ const RULES = [
     {
       [`${WEB}/account/email-topics.tsx`]: ["At most two a week from one roaster"],
       [`${APP}/account/following/page.tsx`]: ["at most twice a week for one roaster"],
+      [`${PHONE}/me/notice-settings.tsx`]: ["At most two a week from one roaster"],
     },
   ],
   [
@@ -330,13 +361,17 @@ const RULES = [
       [`${WEB}/orders/order-words.ts`]: ["In a week we ask you one question."],
       [`${SHOP}/review/coffees/[id]/page.tsx`]: ["the question we ask a week after an order here"],
       [`${MAIL}/orders.ts`]: ["We ask once for each coffee, a week after you first have it."],
+      [`${TABLET}/problems/pattern.tsx`]: ["We ask a week after somebody’s first bag of a coffee"],
     },
   ],
   [
     `${USE}/work/day.ts`,
     "REMIND_PAUSED_AFTER_DAYS",
     "3",
-    { [`${WEB}/work/pause-form.tsx`]: ["We remind you after 3 days"] },
+    {
+      [`${WEB}/work/pause-form.tsx`]: ["We remind you after 3 days"],
+      [`${TABLET}/settings/pause.tsx`]: ["We remind you after three days"],
+    },
   ],
   [
     `${CORE}/directory/license.ts`,
@@ -387,6 +422,7 @@ const RULES = [
       [`${SHOP}/costs/receipts/[id]/page.tsx`]: ["We keep the picture for seven years, for the tax office."],
       [`${SHOP}/review/sources/everything/route.ts`]: ["under Costs, for seven years"],
       [`${WORDS}/policies.ts`]: ["7 years, or until you delete them"],
+      [`${TABLET}/numbers/receipt.tsx`]: ["We keep the picture for seven years, for the tax office."],
     },
   ],
   [
@@ -411,6 +447,7 @@ const RULES = [
     {
       [`${SHOP}/ahead/cash/page.tsx`]: ["The next ten weeks"],
       [`${SHOP}/ahead/page.tsx`]: ["each of the next 70 days"],
+      [`${TABLET}/numbers/tab.tsx`]: ["we look ten weeks ahead"],
     },
   ],
   [
@@ -455,6 +492,97 @@ const RULES = [
       [`${WORDS}/ours.ts`]: ["Several reports from this customer in 90 days"],
     },
   ],
+  [
+    `${USE}/wholesale/bills.ts`,
+    "UNDO_OUT_MINUTES",
+    "10",
+    {
+      [`${TABLET}/orders/business.tsx`]: [
+        "hears it in ten minutes.",
+        "You can take it back for ten minutes.",
+      ],
+    },
+  ],
+  [
+    `${CORE}/points/points.ts`,
+    "POINTS_WARN_DAYS",
+    "30",
+    {
+      [`${PHONE}/you/points.tsx`]: ["We tell you a month before any would go."],
+    },
+  ],
+  [
+    `${CORE}/shelf/at-home.ts`,
+    "SAY_IT_DAYS_BEFORE",
+    "3",
+    {
+      [`${PHONE}/me/notice-settings.tsx`]: ["About 3 days before"],
+      [`${PHONE}/shelf/shelf.tsx`]: ["About three days before, and only if a roast is still in time."],
+    },
+  ],
+  [
+    `${CORE}/orders/here.ts`,
+    "HERE.opensIn",
+    "5 * MINUTE",
+    {
+      [`${WEB}/work/at-counter.tsx`]: ["We open in 5 minutes"],
+      [`${TABLET}/counter/ring.tsx`]: ["We open in 5 minutes", "In 5 min"],
+      [`${TABLET}/out/notice-buttons.ts`]: ["We open in 5 minutes"],
+      [`${TABLET}/today/stage.tsx`]: ["We open in 5 minutes"],
+      [`${WORDS}/notices.ts`]: ["opens in 5 minutes"],
+    },
+  ],
+  [
+    `${CORE}/orders/here.ts`,
+    "HERE.tabletAlone",
+    "MINUTE",
+    {
+      [`${WORDS}/team.ts`]: ["If nobody taps the tablet for a minute"],
+    },
+  ],
+  [
+    `${USE}/shop/devices.ts`,
+    "DEVICE.itsMeMinutes",
+    "10",
+    {
+      [`${TABLET}/team/is-it-you.tsx`]: [
+        "will show what you can see, for ten minutes.",
+        "That was more than ten minutes ago.",
+      ],
+      [`${TABLET}/team/its-me.tsx`]: [
+        "shows what you can see, for ten minutes.",
+        "will show numbers for ten minutes.",
+        "they work for ten minutes.",
+      ],
+      [`${TABLET}/team/this-tablet.tsx`]: ["For numbers and prices, ten minutes"],
+      [`${WORDS}/team-notices.ts`]: ["will show numbers for ten minutes."],
+      [`${MAIL}/account.ts`]: ["Then it shows what you can see, for ten minutes."],
+    },
+  ],
+  [
+    `${USE}/shop/devices.ts`,
+    "DEVICE.itsMeAsks",
+    "3",
+    {
+      [`${TABLET}/team/its-me.tsx`]: ["Three times is enough for now. Ask again in ten minutes."],
+    },
+  ],
+  [
+    `${USE}/orders/shop.ts`,
+    "OLDEST_TAP_HOURS",
+    "72",
+    {
+      [`${TABLET}/taps/missed.tsx`]: ["It was tapped more than three days ago"],
+    },
+  ],
+  [
+    `${TABLET}/counter/touch.ts`,
+    "DARK_AFTER_MS",
+    "120_000",
+    {
+      [`${TABLET}/start/ring.tsx`]: ["After two minutes it turns dark and quiet"],
+    },
+  ],
 ];
 
 const read = new Map();
@@ -472,7 +600,9 @@ const textOf = (file) => {
 const wrong = [];
 let sentences = 0;
 for (const [file, name, value, places] of RULES) {
-  const found = new RegExp(`\\bconst ${name}(?:: [^=]+)? = ([^;]+);`).exec(textOf(file))?.[1];
+  const [whole, line] = name.split(".");
+  const all = new RegExp(`\\bconst ${whole}(?:: [^=]+)? = ([^;]+);`).exec(textOf(file))?.[1];
+  const found = line ? new RegExp(`\\b${line}: ([^,]+),`).exec(all ?? "")?.[1] : all;
   const said = Object.entries(places).flatMap(([where, all]) => all.map((s) => `  ${where}: “${s}”`));
   if (found !== value) {
     wrong.push(
@@ -484,7 +614,7 @@ for (const [file, name, value, places] of RULES) {
       sentences++;
       if (!textOf(where).includes(sentence))
         wrong.push(
-          `${where} does not say “${sentence}” any more. Does the new sentence still fit ${name} (${value}) of ${file}? Then write it into scripts/check-sentences.mjs`,
+          `${where} does not say “${sentence}” anymore. Does the new sentence still fit ${name} (${value}) of ${file}? Then write it into scripts/check-sentences.mjs`,
         );
     }
 }

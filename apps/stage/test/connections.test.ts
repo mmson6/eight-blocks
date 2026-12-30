@@ -409,7 +409,7 @@ describe.skipIf(!adminUrl)("numbers that come in by themselves", () => {
     });
   });
 
-  describe("when they do not let us in any more", () => {
+  describe("when they do not let us in anymore", () => {
     beforeEach(async () => {
       await stage.given.theirOrders({ orders: [order("#1", "2027-04-06", [HOUSE, 2, 3600])] });
       await connect("shopify");
@@ -429,7 +429,7 @@ describe.skipIf(!adminUrl)("numbers that come in by themselves", () => {
       await at("2027-04-16T15:12:00Z");
       expect(await mailed()).toBe(1);
       const [mail] = (await stage.given.mails({ to: ANA })).filter((m) => m.template === "source_stopped");
-      expect(mail?.subject).toBe("Shopify does not let us in any more");
+      expect(mail?.subject).toBe("Shopify does not let us in anymore");
       expect(mail?.text).toContain("the sales of your website are missing in your Monday review");
       expect(mail?.text).toContain("/roaster/blue-door/review/sources");
 
@@ -477,7 +477,7 @@ describe.skipIf(!adminUrl)("numbers that come in by themselves", () => {
       await at("2027-04-15T15:22:00Z");
       expect((await only()).trouble).toMatchObject({ why: "left" });
       const [mail] = (await stage.given.mails({ to: ANA })).filter((m) => m.template === "source_stopped");
-      expect(mail?.subject).toBe("Whoever connected Shopify is not on the team any more");
+      expect(mail?.subject).toBe("Whoever connected Shopify is not on the team anymore");
       // Another manager takes it over, with a yes of their own.
       await connect("shopify");
       await at("2027-04-15T16:22:00Z");

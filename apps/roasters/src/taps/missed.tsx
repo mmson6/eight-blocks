@@ -25,7 +25,7 @@ import { orderOf, tapSays } from "./words";
 
 /**
  * Something has waited for a signal, and when it arrived somebody had to look at it (10.2): two people have handed over the same bag, or it did not
- * fit any more, or it was more than three days old. It lies over Today and the lists, when nobody is in the middle of something. null: all is
+ * fit anymore, or it was more than three days old. It lies over Today and the lists, when nobody is in the middle of something. null: all is
  * well.
  */
 export function useMissedTap(): ReactNode {
@@ -71,7 +71,7 @@ function Look({ at: m }: { readonly at: Missed }) {
       ? "Did this happen?"
       : m.is === "words"
         ? "This did not go out."
-        : "One tap does not fit any more.";
+        : "One tap does not fit anymore.";
   const buttons = isTwice ? (
     <>
       <Button large onPress={close}>
@@ -83,7 +83,7 @@ function Look({ at: m }: { readonly at: Missed }) {
         onPress={() => {
           close();
           go(paths.closing);
-          say("Look whose bag is not on the shelf any more.");
+          say("Look whose bag is not on the shelf anymore.");
         }}
       >
         {`I gave ${first ?? "them"} another bag`}
@@ -123,7 +123,7 @@ function Look({ at: m }: { readonly at: Missed }) {
         {isLate
           ? "It was tapped more than three days ago, and it has arrived only now. So we ask once."
           : m.is === "words"
-            ? "It waited on this device, and by then it did not fit any more:"
+            ? "It waited on this device, and by then it did not fit anymore:"
             : "You are online again. Everything is sent, and one thing needs a look:"}
       </T>
       <Box row gap={14} p={16} bg={c.card} round={CARD_ROUND}>

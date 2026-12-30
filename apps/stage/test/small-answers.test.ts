@@ -328,7 +328,7 @@ describe.skipIf(!adminUrl)("small answers for a shop", () => {
     expect((await newer.ask(setShopHabits, { params, body: { mailComesAt: 800 } })).status).toBe(200);
   });
 
-  it("lists a bag that belongs to nobody any more until somebody takes it off, and sells a fresh one again", async () => {
+  it("lists a bag that belongs to nobody anymore until somebody takes it off, and sells a fresh one again", async () => {
     const jamie = await stage.team("jamie");
     const left = async () => (await jamie.call(getToday, { params })).offShelf;
     const sam = await buy({ email: "sam@example.com", name: "Sam Ortiz" });
@@ -354,7 +354,7 @@ describe.skipIf(!adminUrl)("small answers for a shop", () => {
     // The second person who taps changes nothing.
     expect((await off(sam, true)).body).toEqual({ bags: 0 });
     expect((await guji())?.bags).toBe(before + 1);
-    // Beside bags that nobody can buy any more, a fresh one is not as old as they are.
+    // Beside bags that nobody can buy anymore, a fresh one is not as old as they are.
     const lee = await buy({ email: "lee@example.com", name: "Lee Park" });
     await stage.given.until({ number: lee, status: "ready" });
     await stage.given.change({ table: "orders", where: { number: lee }, set: { status: "refunded" } });

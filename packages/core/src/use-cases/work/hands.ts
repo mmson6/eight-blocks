@@ -127,7 +127,7 @@ export function makeHands({ unit, clock }: WorkDeps) {
       change(m, (tx, now) => tx.hands.printed(m.shopId, what, now)),
 
     /**
-     * "Only for this roast" (roasters 5.3). Nobody can order it for the next roast any more. For the one after that it is there again by
+     * "Only for this roast" (roasters 5.3). Nobody can order it for the next roast anymore. For the one after that it is there again by
      * itself. Bags that are ordered stay in it. Regular orders skip this turn, and we say why.
      */
     soldOutOnce: (

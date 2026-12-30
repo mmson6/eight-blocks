@@ -1,10 +1,12 @@
-# NOT YET RUN on GitHub. What takes too long for every change.
+# What takes too long for every change. Each Monday it only asks whether somebody has found a hole in a package that we ship, and that takes a
+# minute. The rest comes on the first day of a month: it takes about three hours of machine time, and the 2,000 free minutes of a month also
+# have to be enough for the builds on a Mac (native.yml), where a minute counts ten times. Before a release: Actions › Every week › Run workflow.
 name: Every week
 
 on:
   schedule:
-    # Monday, before anybody works. Each run takes about two and a half hours of machine time, and a month has 2,000 free minutes.
     - cron: "17 8 * * 1"
+    - cron: "17 9 1 * *"
   workflow_dispatch:
 
 permissions:
@@ -25,6 +27,7 @@ jobs:
 
   # Faults planted in the code for money. At least nine of ten have to be noticed by a test.
   faults:
+    if: github.event.schedule != '17 8 * * 1'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -34,6 +37,7 @@ jobs:
 
   # A busy month, with other dice each week. The one of every change always throws the same.
   crowd:
+    if: github.event.schedule != '17 8 * * 1'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -67,6 +71,7 @@ jobs:
 
   # All situations once more, in Firefox and in Safari's engine on a computer.
   other-browsers:
+    if: github.event.schedule != '17 8 * * 1'
     runs-on: ubuntu-24.04
     timeout-minutes: 110
     strategy:
@@ -105,6 +110,7 @@ jobs:
 
   # The app for roasteries on an Android phone and on a tablet that stands. An iPhone and an iPad run with every change (roasters.yml).
   roasteries-on-android:
+    if: github.event.schedule != '17 8 * * 1'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     services:

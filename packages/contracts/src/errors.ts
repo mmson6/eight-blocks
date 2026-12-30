@@ -15,7 +15,7 @@ export const ERROR_STATUS = {
   /** A tablet of the shop: somebody has to say "It is me" on their own phone first (roasters 12.8). */
   its_me_needed: 403,
   not_found: 404,
-  /** The step is not possible (any more). The answer carries `allowedActions` as they are now. */
+  /** The step is not possible (anymore). The answer carries `allowedActions` as they are now. */
   too_late: 409,
   /** Somebody else was faster. Load it again. */
   changed_meanwhile: 409,

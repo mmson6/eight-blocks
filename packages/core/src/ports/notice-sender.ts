@@ -13,7 +13,7 @@ export interface PhoneNotice {
   readonly pile: string;
   /** It may break a silence: "Please do not drink this one". */
   readonly urgent: boolean;
-  /** A phone that was off until then does not show it any more. */
+  /** A phone that was off until then does not show it anymore. */
   readonly until: Date;
   /** "rings": half a minute long, because somebody waits. Without a word it sounds once. */
   readonly sound?: "rings" | "once" | "none";
@@ -48,7 +48,7 @@ export interface NoticeSender {
   /** Without it our notices are only emails. */
   readonly ready: Readonly<Record<Platform, boolean>>;
   /**
-   * The same `key` twice takes the place of the first one on the screen. `gone`: this phone does not take our notices any more,
+   * The same `key` twice takes the place of the first one on the screen. `gone`: this phone does not take our notices anymore,
    * because the app was removed.
    */
   send(
@@ -68,7 +68,7 @@ export interface NoticeSender {
   /** Nobody sees or hears it. Our widgets look at what is new. */
   wake(phone: OnePhoneToTell): Promise<{ readonly id: string | null } | "gone">;
   /**
-   * Somebody has answered it on another device, or it is not true any more. Android takes it away. An iPhone does so when it lets our app run,
+   * Somebody has answered it on another device, or it is not true anymore. Android takes it away. An iPhone does so when it lets our app run,
    * and until then these words stand in its place, without a sound.
    */
   takeBack(

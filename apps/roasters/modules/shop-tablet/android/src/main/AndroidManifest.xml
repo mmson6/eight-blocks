@@ -6,7 +6,7 @@
       android:name=".SendsLater"
       android:permission="android.permission.BIND_JOB_SERVICE"
       android:exported="false" />
-    <!-- After a restart and after a new version nothing waits any more, so the widgets say anew when they want to be drawn. -->
+    <!-- After a restart and after a new version nothing waits anymore, so the widgets say anew when they want to be drawn. -->
     <receiver
       android:name=".WidgetMoment"
       android:exported="false">

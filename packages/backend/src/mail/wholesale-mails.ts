@@ -89,7 +89,7 @@ const orderIn = (
       : `${config.webUrl}/business/${company.slug}/orders/${o.number}`,
 });
 
-/** One email to the company about one of its orders. Null: it is not true any more. */
+/** One email to the company about one of its orders. Null: it is not true anymore. */
 const aboutOrder =
   (
     key: (o: WholesaleOrder, about: Readonly<Record<string, string>>) => string,

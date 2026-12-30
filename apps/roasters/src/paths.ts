@@ -44,7 +44,7 @@ export const paths = {
   tellMe: at("/start/tell-me"),
   /** The same on a phone of the shop: what it says to whoever is on the shift. */
   tellTheShift: at("/start/tell-me?of=shop"),
-  /** This shop is not theirs any more, or somebody has signed this device out. */
+  /** This shop is not theirs anymore, or somebody has signed this device out. */
   gone: at("/start/gone"),
   pair: at("/start/pair"),
   place: at("/start/place"),

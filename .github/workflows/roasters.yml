@@ -1,5 +1,5 @@
 # The app for roasteries (docs/MOBILE.md, part 3): packed for both phones, and walked through in a browser as an iPhone and as an iPad. The
-# Android phone and the tablet that stands come once a week (weekly.yml), because each run takes about 35 minutes of machine time.
+# Android phone and the tablet that stands come once a month (weekly.yml), because each run takes about 35 minutes of machine time.
 name: App for roasteries
 
 on:

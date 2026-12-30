@@ -28,7 +28,7 @@ internal object Later {
   /** Not in the backup of the phone: it holds the key of whoever is signed in. */
   private fun file(context: Context) = File(context.noBackupFilesDir, "later.json")
 
-  /** These take the place of the ones before. None: there is nothing to send any more. */
+  /** These take the place of the ones before. None: there is nothing to send anymore. */
   fun keep(context: Context, calls: String) {
     val jobs = context.getSystemService(JobScheduler::class.java) ?: return
     if (list(calls).length() == 0) {

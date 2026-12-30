@@ -16,7 +16,7 @@ import { useWasAt } from "../shop/was-at";
 import { useGoOn } from "./go-in";
 
 /**
- * This device worked for a shop a moment ago, and does not any more (10.3): somebody is off the team, somebody has signed the tablet out from far
+ * This device worked for a shop a moment ago, and does not anymore (10.3): somebody is off the team, somebody has signed the tablet out from far
  * away, or the sign-in has ended. What it knew of the shop is gone already.
  */
 export function GonePage() {

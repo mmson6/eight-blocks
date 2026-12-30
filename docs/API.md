@@ -15,7 +15,7 @@ Every other answer has the shape `{ error: { code, message } }`. The codes stand
 | `card_declined` | The bank said no. The answer carries only a reason we may show | Its own page | 2.4 | 4.18 |
 | `bank_check` | The bank wants to ask the customer first | Its own page | 2.11 | 4.28 |
 | `not_yours`, `not_found` | It is not there, or it belongs to somebody else. Both look the same, so nobody learns what exists | Its own page | 11.4 | 10.9 |
-| `too_late` | The step is not possible any more. The answer carries `allowedActions` as they are now | The buttons change, with one sentence why |  | 5.21 |
+| `too_late` | The step is not possible anymore. The answer carries `allowedActions` as they are now | The buttons change, with one sentence why |  | 5.21 |
 | `changed_meanwhile` | Somebody else was faster, for example a colleague at the same counter | The page loads again and says what changed |  |  |
 | `roast_closed`, `roast_full` | The time or the room is over. The answer carries the next roast | Its own page | 2.6, 1.23 | 4.20, 3.33 |
 | `sold_out` | Nothing left, and no roast planned | Its own page | 11.5 | 3.22 |
@@ -206,7 +206,7 @@ It uses the calls above, and these. The numbers are those of its own design (`ap
 | `POST /pulse` | Asked every ten to twenty seconds while the app is open: is something new, who is at the counter, is this device still welcome. Everything else is only asked again when the answer says so | All |
 | `POST /here/{id}` | “I am coming”: ends the ring on every device | 12.5, 9.3, 2.14 |
 | `POST /taps` | What was tapped without a signal, the oldest first, each with its own time and number | 10.1, 10.2 |
-| `POST /shown-code`, `/bags/hand-over`, `/ready/undo`<br>`/orders/{number}/hide-name, /off-shelf` | A code or four numbers, several bags at once, a wrong tap, an insult in the place of a name, a bag that is nobody’s any more | 3.3 to 3.7, 3.18, 3.19 |
+| `POST /shown-code`, `/bags/hand-over`, `/ready/undo`<br>`/orders/{number}/hide-name, /off-shelf` | A code or four numbers, several bags at once, a wrong tap, an insult in the place of a name, a bag that is nobody’s anymore | 3.3 to 3.7, 3.18, 3.19 |
 | `POST /new-time`, `/ask-later`, `/roasts/{id}/early`<br>`GET, PUT, DELETE /other-days/{day}`, `PUT /off-today` | Ready later than promised, “ask me tonight”, a day early, other hours on one day, quiet until tomorrow | 2.4, 2.9, 2.12, 8.7, 8.16 |
 | `PUT /packed, /roast-order, /shelf-count, /printer`<br>`PATCH /habits` | What every device of the shop has to know: which bag is packed, in which order they roast, what lies on the shelf, what is in the printer, when the mail comes | 2.9, 4.1, 4.8, 4.9, 3.10, 5.11 |
 | `PUT, DELETE /roasts/{id}/batches`<br>`GET, PUT /numbers/batches/{id}` | A batch is weighed, before and after | 4.2, 4.4, 4.5, 4.14, 4.17, 4.20 |

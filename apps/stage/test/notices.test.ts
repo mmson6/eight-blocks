@@ -138,7 +138,7 @@ describe.skipIf(!adminUrl)("notices", () => {
         opens: "/shelf/again/blue-door/ethiopia-guji-hambela",
       },
     ]);
-    // Only a phone shows them, and what a phone shows is no email any more, if it is only of interest.
+    // Only a phone shows them, and what a phone shows is no email anymore, if it is only of interest.
     expect(await stage.mailsTo(dana.email)).toEqual([
       "receipt",
       "just_roasted",

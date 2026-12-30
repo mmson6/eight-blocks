@@ -146,7 +146,7 @@ export function LeaveForm({
             gone
               ? {
                   name: "Your page goes away",
-                  detail: "Nobody finds it any more",
+                  detail: "Nobody finds it anymore",
                   state: leaving.isDone ? "done" : "later",
                 }
               : {

@@ -38,7 +38,7 @@ test("every page that a simulated phone photographs has something on it", async 
   for (const [name, page] of Object.entries(walk.pages(facts))) {
     await phone.open(page);
     await expect(
-      phone.page.getByText(/not here any more|not in the roast any more|no page here/),
+      phone.page.getByText(/not here anymore|not in the roast anymore|no page here/),
       name,
     ).toHaveCount(0);
   }

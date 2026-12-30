@@ -39,7 +39,7 @@ export const pages = makePages({
         "It is us, not you.",
         "We are down for a moment, and nothing is lost. Hand over as always: this device keeps it.",
       ],
-      gone: ["This is not here any more.", "Somebody has changed it, or it belongs to another shop."],
+      gone: ["This is not here anymore.", "Somebody has changed it, or it belongs to another shop."],
       sign_in: ["Sign in to see this.", "Then your shop is there again."],
     },
     goes: { name: "Go to Today", to: paths.today },

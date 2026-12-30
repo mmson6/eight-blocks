@@ -208,7 +208,7 @@ export const dropPhone = endpoint({
   method: "DELETE",
   path: "/v1/shop/me/device",
   door: "signed_in",
-  what: "This phone does not let us show anything any more. Until it does, everything comes by email.",
+  what: "This phone does not let us show anything anymore. Until it does, everything comes by email.",
   answer: Done,
 });
 

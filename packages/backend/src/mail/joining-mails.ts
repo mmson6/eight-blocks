@@ -803,7 +803,7 @@ const ordersGoOn: WriteMail = async (context, about) => {
   );
 };
 
-/** They are not on the team any more, so the message brings the address. */
+/** They are not on the team anymore, so the message brings the address. */
 const pageTakenBack: WriteMail = async (_context, about) =>
   about.to
     ? [

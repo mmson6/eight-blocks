@@ -237,7 +237,7 @@ describe.skipIf(!adminUrl)("a ready bag was sold", () => {
     expect(await today()).toMatchObject({ toKeep: [], toShip: [{ number }] });
   });
 
-  it("there is none: she is asked about this bag only, and nobody can buy one any more", async () => {
+  it("there is none: she is asked about this bag only, and nobody can buy one anymore", async () => {
     const number = await mixed();
     const at = { shop, number };
     const { items } = await ana.call(getShopOrder, { params: at });

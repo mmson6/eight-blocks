@@ -348,7 +348,7 @@ export function makeNumbersGreen(deps: NumbersDeps) {
           }
           return { id: other.id, lossBps, tooMuch: false };
         }
-        // Both weights are there, so it is not in the roaster any more.
+        // Both weights are there, so it is not in the roaster anymore.
         if (b.roastId)
           await tx.hands.takeOut(m.shopId, { roastId: b.roastId, productId: b.coffeeId, number: b.number });
         const tooMuch = range !== null && isUnusual(b, range) && lossBps > range.highBps;

@@ -26,7 +26,7 @@ interface Payment {
   keptCard?: string;
   /** From a bank account: it takes some days. */
   isBank?: boolean;
-  /** Given up. Nobody can pay it any more. */
+  /** Given up. Nobody can pay it anymore. */
   isOver?: boolean;
   readonly customer?: string;
   readonly keepForLater?: boolean;

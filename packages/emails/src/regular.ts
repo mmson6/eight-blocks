@@ -181,7 +181,7 @@ export function regularWaits(r: RegularInMail, d: { readonly because: "card" | "
         blocks: [
           { title: "Pick another coffee, or leave it." },
           {
-            text: `${r.shop} does not sell ${r.coffee} any more. We never swap a coffee without asking, so your regular order waits. Nothing is charged while it does.`,
+            text: `${r.shop} does not sell ${r.coffee} anymore. We never swap a coffee without asking, so your regular order waits. Nothing is charged while it does.`,
           },
           { button: "Pick another coffee", to: `${r.url}/change` },
         ],
@@ -225,8 +225,8 @@ export function regularStopped(
   const text = {
     customer: "You can start again any time.",
     us: "We stopped it. If that surprises you, answer this email.",
-    shop_left: `${r.shop} does not sell here any more. Sorry about that.`,
-    coffee_gone: `${r.shop} does not sell this coffee any more.`,
+    shop_left: `${r.shop} does not sell here anymore. Sorry about that.`,
+    coffee_gone: `${r.shop} does not sell this coffee anymore.`,
   }[d.because];
   return {
     subject: `Stopped: ${r.coffee}, ${w.everyWeeks(r.everyWeeks)}`,

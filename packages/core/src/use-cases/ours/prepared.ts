@@ -68,7 +68,7 @@ export interface PreparedShops {
   /** From now on this person owns it. */
   take(shopId: string, userId: string, at: Date): Promise<void>;
   mark(shopId: string, line: PreparedLine): Promise<void>;
-  /** What stands on the copy goes to the public page, and the copy is gone. The keys of pictures that nobody shows any more. */
+  /** What stands on the copy goes to the public page, and the copy is gone. The keys of pictures that nobody shows anymore. */
   publish(shopId: string, o: { readonly sells: boolean; readonly at: Date }): Promise<readonly string[]>;
   /** Everything we typed is deleted. The public page stays as it is. The keys of its files. */
   forget(shopId: string): Promise<readonly string[]>;

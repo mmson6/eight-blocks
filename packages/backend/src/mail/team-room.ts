@@ -51,7 +51,7 @@ export interface ForTheTeam {
   readonly inTheList?: false;
 }
 
-/** A phone that was off for longer does not show it any more. */
+/** A phone that was off for longer does not show it anymore. */
 const GOOD_FOR_HOURS = 16;
 const LONGEST = { title: 120, body: 240 } as const;
 const system = { kind: "system" } as const;
@@ -61,7 +61,7 @@ export interface TeamRoom {
     one: ForTheTeam,
     from: { readonly name: string; readonly about: Readonly<Record<string, string>>; readonly now: Date },
   ): Promise<void>;
-  /** Somebody has answered it, or it is not true any more: it leaves every phone. */
+  /** Somebody has answered it, or it is not true anymore: it leaves every phone. */
   over(o: {
     readonly shopId: string;
     readonly key: string;

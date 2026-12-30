@@ -257,7 +257,7 @@ export function makeConnections(deps: ConnectionDeps) {
       return isFirst ? tx.connections.get(id) : null;
     });
     if (!c) {
-      // They are not on the team any more, so the database shows them nothing.
+      // They are not on the team anymore, so the database shows them nothing.
       const isTheirs = await unit.look(JOB, (tx) => tx.connections.get(id));
       const may = await unit.look(who, (tx) => tx.connections.get(id));
       if (isTheirs && !may) await trouble(isTheirs, "left");

@@ -50,7 +50,7 @@ test("saves a passkey, needs no code after that, and takes it away again", { tag
   await press(page, "Use a passkey");
   await expect(page).toHaveURL(/\/account$/);
 
-  // It was not she who has saved it. The button in the email signs everybody out, and the passkey opens nothing any more.
+  // It was not she who has saved it. The button in the email signs everybody out, and the passkey opens nothing anymore.
   await page.goto(linkIn(mail.html, "sign-everyone-out"));
   await press(page, "Sign everyone out");
   await expect(title(page)).toHaveText("Everybody is out.");

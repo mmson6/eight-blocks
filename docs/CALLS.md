@@ -65,7 +65,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `PATCH /v1/shop/me/shelf/:id` | `changeOnShelf` | Signed in | How many cups are left, that a bag is finished, frozen, given away or taken off, and a note. |  |
 | `POST /v1/shop/me/brews` | `saveBrew` | Signed in | The timer is done. The cups come off this bag, and how it was says how to grind next time. **Once.** |  |
 | `PUT /v1/shop/me/device` | `keepPhone` | Signed in | This phone shows our notices. The app says so each time it opens. It ends with the sign-in, or after 60 days without the app. |  |
-| `DELETE /v1/shop/me/device` | `dropPhone` | Signed in | This phone does not let us show anything any more. Until it does, everything comes by email. |  |
+| `DELETE /v1/shop/me/device` | `dropPhone` | Signed in | This phone does not let us show anything anymore. Until it does, everything comes by email. |  |
 | `GET /v1/shop/me/notices/topics` | `getPhoneTopics` | Signed in | Which notices somebody wants on their phone. |  |
 | `PUT /v1/shop/me/notices/topics/:topic` | `setPhoneTopic` | Signed in | One kind of notice on or off, on all phones of somebody. |  |
 | `GET /v1/shop/me/notices` | `listNotices` | Signed in | What we told somebody in the last 90 days, the newest first. Also what was never shown on a phone. |  |
@@ -124,12 +124,12 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/shop/talk` | `writeToUs` | Everybody | A question to us. One of us answers within four working hours. | 20 a day |
 | `POST /v1/shop/orders/:number/talk/right` | `wasItAllRight` | The customer, or a guest who paid | Was everything all right in the end? If not, one of us reads it. With `report`: a week after it was solved. |  |
 | `GET /v1/shop/orders/:number/here` | `lookAtHere` | The customer, or a guest who paid | What the shop knows of somebody at its counter. The page asks every few seconds while it is open. |  |
-| `POST /v1/shop/orders/:number/here` | `sayHere` | The customer, or a guest who paid | I am here: it rings in the shop, once for all bags of this person. Nobody finds it: it rings again. I am not there yet: nobody has to look any more. |  |
+| `POST /v1/shop/orders/:number/here` | `sayHere` | The customer, or a guest who paid | I am here: it rings in the shop, once for all bags of this person. Nobody finds it: it rings again. I am not there yet: nobody has to look anymore. |  |
 | `POST /v1/shop/orders/:number/have-it` | `sayGotIt` | The customer, or a guest who paid | I have my coffee. It counts like “Hand over” in the shop, and can be taken back for ten minutes. |  |
 | `DELETE /v1/shop/orders/:number/have-it` | `undoGotIt` | The customer, or a guest who paid | It was a slip of the finger: the bag is still there. |  |
 | `PUT /v1/shop/orders/:number/counter-name` | `nameForCounter` | The customer, or a guest who paid | The same name in letters that the counter can read. It is on the sticker, and it stays for the next orders (App C.13). |  |
 | `POST /v1/shop/orders/:number/friend` | `makeFriendLink` | The customer, or a guest who paid | A link for somebody else who picks it up. An older one ends. With an address we send it, too. | 30 a day |
-| `DELETE /v1/shop/orders/:number/friend` | `endFriendLink` | The customer, or a guest who paid | I pick it up myself after all. The link shows nothing any more. |  |
+| `DELETE /v1/shop/orders/:number/friend` | `endFriendLink` | The customer, or a guest who paid | I pick it up myself after all. The link shows nothing anymore. |  |
 | `GET /v1/shop/pickup/:token` | `getFriendPickup` | Everybody | What a friend needs who picks up a bag: the name, the code and the way. Nothing about the money. |  |
 | `POST /v1/shop/pickup/:token/here` | `friendSays` | Everybody | The friend is at the counter or not there yet, nobody finds the bag, or the door is closed. A closed door tells the customer, too. |  |
 | `PUT /v1/shop/checkouts/:id/phone` | `keepGuestPhone` | The customer, or a guest who paid | This phone paid without an account. It hears about this payment, and about nothing else. |  |
@@ -214,7 +214,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `PUT /v1/roaster/:shop/shelf-count` | `shelfIsRight` | Staff, managers, owners | Somebody has counted the shelf before closing, and it is right now. |  |
 | `GET /v1/roaster/:shop/numbers/batches/:id` | `getBatch` | The whole team | One batch of the roast log, and who has got it. |  |
 | `PUT /v1/roaster/:shop/numbers/batches/:id` | `changeBatch` | Staff, managers, owners | Weighed again, or why it lost so much. What stood there before stays readable. |  |
-| `PUT /v1/roaster/:shop/coffees/:id/without` | `soldOutOnce` | Staff, managers, owners | Nobody can order it for its next roast any more. For the one after that it is there again by itself. |  |
+| `PUT /v1/roaster/:shop/coffees/:id/without` | `soldOutOnce` | Staff, managers, owners | Nobody can order it for its next roast anymore. For the one after that it is there again by itself. |  |
 | `DELETE /v1/roaster/:shop/coffees/:id/without` | `backForRoast` | Staff, managers, owners | There is some for that roast after all. |  |
 | `GET /v1/roaster/:shop/green/here` | `getGreenHere` | Staff, managers, owners | Which green coffee is on its way, for whoever unloads it. No price. |  |
 | `POST /v1/roaster/:shop/green/here` | `greenIsHere` | Staff, managers, owners | It is here. Whoever leads the shop hears that the price is still missing. |  |
@@ -253,7 +253,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/roaster/:shop/orders/:number/undo` | `undoHandOver` | Staff, managers, owners | Wrong person, within ten minutes. |  |
 | `POST /v1/roaster/:shop/orders/:number/cannot-make` | `cannotMake` | Staff, managers, owners | We ask the customer what they want instead. |  |
 | `POST /v1/roaster/:shop/orders/:number/message` | `writeToCustomer` | Staff, managers, owners | We send it for them and pass on the reply. |  |
-| `PUT /v1/roaster/:shop/orders/:number/off-shelf` | `takeOffShelf` | Staff, managers, owners | This bag belongs to nobody any more, and is off the shelf. A fresh one can be sold again. |  |
+| `PUT /v1/roaster/:shop/orders/:number/off-shelf` | `takeOffShelf` | Staff, managers, owners | This bag belongs to nobody anymore, and is off the shelf. A fresh one can be sold again. |  |
 | `POST /v1/roaster/:shop/orders/:number/box-damaged` | `boxDamaged` | Staff, managers, owners | The box came back, and the bags in it are damaged. We pay for new ones. |  |
 | `POST /v1/roaster/:shop/orders/:number/from-shelf` | `fromShelf` | Staff, managers, owners | A good bag of it stands on the shelf, so the new one goes out today. |  |
 | `GET /v1/roaster/:shop/labels` | `listBoxes` | Staff, managers, owners | Boxes that go out: with a label, and without one. |  |
@@ -296,7 +296,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/roaster/:shop/device/its-me/:id/code` | `typeItsMe` | Staff, managers, owners | The six numbers from the email. |  |
 | `DELETE /v1/roaster/:shop/device/its-me` | `endItsMe` | Staff, managers, owners | The ten minutes are over: a tap on “End”, a dark screen, or another app. |  |
 | `PUT /v1/roaster-phone` | `keepTeamPhone` | Signed in | This phone shows our notices about the shops of this person. The app says so each time it opens. |  |
-| `DELETE /v1/roaster-phone` | `dropTeamPhone` | Signed in | It does not let us show anything any more. |  |
+| `DELETE /v1/roaster-phone` | `dropTeamPhone` | Signed in | It does not let us show anything anymore. |  |
 | `GET /v1/roaster/:shop/phone-alerts` | `getPhoneAlerts` | The whole team | What comes to this person’s phone from this shop, and until when they are on vacation. |  |
 | `PATCH /v1/roaster/:shop/phone-alerts` | `setPhoneAlerts` | The whole team | One or more of them on or off. |  |
 | `PUT /v1/roaster-vacation` | `setVacation` | Signed in | Quiet until the chosen day, for all shops of this person. Only a coffee that nobody should drink comes all the same. |  |
@@ -451,7 +451,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/roaster/:shop/numbers/tax` | `getSalesTax` | Owners, managers, accountant | The lines for the state’s form. |  |
 | `POST /v1/roaster/:shop/numbers/tax/filed` | `taxFiled` | Managers, owners | “I filed it.” The lines stay as they were that day. |  |
 | `POST /v1/roaster/:shop/numbers/buyers` | `saveBuyer` | Managers, owners | Who buys wholesale: sells it on with a certificate, or drinks it. With an id it is changed. |  |
-| `DELETE /v1/roaster/:shop/numbers/buyers/:id` | `deleteBuyer` | Managers, owners | Somebody who does not buy any more. |  |
+| `DELETE /v1/roaster/:shop/numbers/buyers/:id` | `deleteBuyer` | Managers, owners | Somebody who does not buy anymore. |  |
 | `GET /v1/roaster/:shop/numbers/buyers/:id/paper` | `getBuyerPaper` | Owners, managers, accountant | The certificate, for an hour. |  |
 | `PUT /v1/roaster/:shop/numbers/buyers/:id/bought` | `setBought` | Managers, owners | What went to an office in one tax period. They drink it, so it is taxed. |  |
 | `GET /v1/roaster/:shop/numbers/income-tax` | `getIncomeTax` | Owners, managers, accountant | What to put aside this week, and the four payments of a year. |  |
@@ -486,7 +486,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/roaster/:shop/numbers/connections/square` | `askSquare` | Managers, owners | The page at Square on which the owner lets us read their orders. Nothing is connected before they say yes there. |  |
 | `DELETE /v1/roaster/:shop/numbers/connections/:id` | `disconnect` | Managers, owners | We give the key back and stop reading. What came in stays. |  |
 | `POST /v1/roaster/:shop/numbers/own-customers/known` | `whatIsKnown` | Managers, owners | A customer of the shop's own store asks what is known about them. The address stands in the body, so it is in no list of addresses. |  |
-| `POST /v1/roaster/:shop/numbers/own-customers/forget` | `forgetCustomer` | Managers, owners | Name and address go at once. The sums stay, and nobody can say any more whose they were. |  |
+| `POST /v1/roaster/:shop/numbers/own-customers/forget` | `forgetCustomer` | Managers, owners | Name and address go at once. The sums stay, and nobody can say anymore whose they were. |  |
 | `POST /v1/roaster/:shop/numbers/bank/window` | `askBank` | Managers, owners | What the page needs to open the window of their bank. We never see the name or the password for it. |  |
 | `POST /v1/roaster/:shop/numbers/bank` | `finishBank` | Managers, owners | The accounts that they have picked in it. None: they have closed it. |  |
 | `GET /v1/roaster/:shop/numbers/bank` | `getBankPage` | Owners, managers, accountant | Payments that left the bank, and nobody has said what they were for. |  |
@@ -536,7 +536,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/admin/letters/:kind/:id/done` | `finishLetter` | Us | A report about a page or a concern is settled. `answer` goes to whoever left an email. |  |
 | `GET /v1/admin/answers` | `listAnswers` | Us | Answers that are ready to send, the most used one first. |  |
 | `PUT /v1/admin/answers` | `saveAnswer` | Us | A new one, or another text for one that exists. |  |
-| `DELETE /v1/admin/answers/:id` | `deleteAnswer` | Us | Nobody needs it any more. |  |
+| `DELETE /v1/admin/answers/:id` | `deleteAnswer` | Us | Nobody needs it anymore. |  |
 | `GET /v1/admin/problems` | `listOurProblems` | Us | Problems that are open, the ones that wait for us first, or the closed ones, the newest first. |  |
 | `GET /v1/admin/problems/:id` | `getOurProblem` | Us | One problem: what was said, what could happen and what it would cost, and what this customer had before. |  |
 | `POST /v1/admin/problems/:id/decide` | `decideReport` | Us | One of us decides. The customer reads the answer in the same email as the new bag or the refund. **Once.** |  |
@@ -603,7 +603,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/admin/staff` | `getOurStaff` | Us | Everybody who may open our own pages, and since when each has a passkey. |  |
 | `POST /v1/admin/staff` | `addStaff` | Us, with every right | Somebody new. They sign in with a code by email and set up their passkey. |  |
 | `PUT /v1/admin/staff/:email` | `changeStaff` | Us, with every right | Another name, or other rights. Somebody with all of them always stays. |  |
-| `DELETE /v1/admin/staff/:email` | `removeStaff` | Us, with every right | Not one of us any more, from this minute on. |  |
+| `DELETE /v1/admin/staff/:email` | `removeStaff` | Us, with every right | Not one of us anymore, from this minute on. |  |
 | `POST /v1/admin/staff/:email/forget-passkey` | `forgetStaffKey` | Us, with every right | Their device is lost. Every key of theirs goes and every session ends. Nobody does this for themselves. |  |
 | `GET /v1/admin/log` | `getOurLog` | Us | Who of us changed what, the newest first. Nobody can edit or delete it. |  |
 | `GET /v1/admin/switches` | `getSwitches` | Us | What is on, and for what is off: who, when and why. |  |
@@ -615,13 +615,13 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/admin/businesses` | `listOurBusinesses` | Us | Cafés and offices that buy here, and the invoices of ours that they have not paid. |  |
 | `GET /v1/admin/how-it-goes` | `getHowItGoes` | Us | The numbers that say whether Eight Blocks works: orders and new people week by week, and five shares with their marks. |  |
 | `GET /v1/admin/money` | `getOurMoney` | Us | What we hold, what goes out, what is ours, the entries, and whether the payment company says the same. |  |
-| `POST /v1/admin/money/days/:day/settle` | `settleBooks` | Us, with every right | One of us found out why a day differs. When no day is open any more, the payouts go on. |  |
+| `POST /v1/admin/money/days/:day/settle` | `settleBooks` | Us, with every right | One of us found out why a day differs. When no day is open anymore, the payouts go on. |  |
 | `GET /v1/admin/ledger` | `getLedger` | Us | Every entry of one month, for the accountant. |  |
 | `GET /v1/admin/cities` | `getCities` | Us | Every city with its numbers and what it still lacks, the sales tax of the towns, and the days without mail. |  |
 | `POST /v1/admin/cities` | `addCity` | Us, with every right | Planned at first: nobody sees it, and we can type listings into it. |  |
 | `PUT /v1/admin/cities/:slug` | `changeCity` | Us, with every right | Its name, its middle, where its shops ship, and who sends the sales tax to the state. |  |
 | `PUT /v1/admin/cities/:slug/rules/:rule` | `setCityRule` | Us, with every right | One number. It counts for everything that begins from now on. Orders keep the rules of their day. |  |
-| `PUT /v1/admin/cities/:slug/soon` | `announceCity` | Us, with every right | “Opening soon” on the page where people choose their city, or not any more. |  |
+| `PUT /v1/admin/cities/:slug/soon` | `announceCity` | Us, with every right | “Opening soon” on the page where people choose their city, or not anymore. |  |
 | `POST /v1/admin/cities/:slug/open` | `openCity` | Us, with every right | Everybody can see it from now on. Whoever waited for it gets one email. |  |
 | `POST /v1/admin/tax-towns` | `lookedUpTown` | Us | Somebody has looked a town up at its state: the same rates, or others from a first day on. |  |
 | `POST /v1/admin/mail-holidays` | `addMailHolidays` | Us | Days on which no mail comes. No page promises a box for one of them. |  |

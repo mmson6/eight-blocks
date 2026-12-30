@@ -223,7 +223,7 @@ function Solved({ problem: p }: { readonly problem: Problem }) {
         await ask(fromShelf, { params: { shop, number: p.newBag.number } });
         await renewWork();
         feel.done();
-        say(`Good. ${p.newBag.number} waits for no roast any more.`);
+        say(`Good. ${p.newBag.number} waits for no roast anymore.`);
       },
       (error) => (error.code === "too_late" ? "It is in a roast already, or on its way." : null),
     );

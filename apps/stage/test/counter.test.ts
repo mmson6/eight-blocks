@@ -181,7 +181,7 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
       "phone-of-jamie",
       "Ana has it",
     ]);
-    // It is no news any more, and it stands in the list of what happened.
+    // It is no news anymore, and it stands in the list of what happened.
     const { notes } = await jamie.call(listShopNotes, { params });
     expect(notes).toMatchObject([{ title: "Dana K. is at the counter", isOver: true, on: "2027-04-21" }]);
   });

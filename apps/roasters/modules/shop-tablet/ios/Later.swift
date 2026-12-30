@@ -25,7 +25,7 @@ enum Later {
     .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     .appendingPathComponent("later", isDirectory: true)
 
-  /// These take the place of the ones before. None: there is nothing to send any more.
+  /// These take the place of the ones before. None: there is nothing to send anymore.
   static func send(_ json: String) {
     let calls = (try? JSONDecoder().decode([Call].self, from: Data(json.utf8))) ?? []
     line.getAllTasks { before in

@@ -303,7 +303,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
   // ---- The first page ---------------------------------------------------------------------------
 
   return {
-    /** Coffees by their ids, also those that nobody can buy any more: for the photo and the color of a bag. */
+    /** Coffees by their ids, also those that nobody can buy anymore: for the photo and the color of a bag. */
     coffeesById: (ids: readonly string[]): Promise<ReadonlyMap<string, MenuCoffee>> =>
       open({ kind: "system" }, async (trx) => {
         const all = await loadMenu(trx, now(), { productIds: [...new Set(ids)], everything: true });

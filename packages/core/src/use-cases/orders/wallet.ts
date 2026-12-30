@@ -43,7 +43,7 @@ export interface WalletBook {
     readonly at: Date;
   }): Promise<boolean>;
   dropPhone(id: string, device: string): Promise<void>;
-  /** Apple says that nobody is there any more. */
+  /** Apple says that nobody is there anymore. */
   dropAddress(address: string): Promise<void>;
   /** The cards on this phone that say something else since then. null: we do not know this phone. */
   changedOn(device: string, since: Date | null): Promise<readonly WalletCardRecord[] | null>;

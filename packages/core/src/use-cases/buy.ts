@@ -685,7 +685,7 @@ export function makeFollowPayments({
 }
 
 /**
- * Closes a checkout that nobody pays any more. Stripe is asked first, in case it was paid after all: then it is an order. `working`: their
+ * Closes a checkout that nobody pays anymore. Stripe is asked first, in case it was paid after all: then it is an order. `working`: their
  * bank takes its time and cannot be stopped, so it stays open.
  */
 export type LetPaymentGo = (checkout: {

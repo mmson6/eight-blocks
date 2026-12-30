@@ -61,7 +61,7 @@ interface RoastOfTrip {
 }
 /**
  * The last roast that still has to make a bag decides the day, and changes end with the first one that closes (`tripsOf`). null: nothing of it is
- * roasted any more.
+ * roasted anymore.
  */
 export function dayOfTrip<R extends RoastOfTrip>(
   bags: readonly { readonly roast: R; readonly isAwaited: boolean }[],

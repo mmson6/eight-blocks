@@ -130,7 +130,7 @@ export const announceCity = endpoint({
   method: "PUT",
   path: "/v1/admin/cities/:slug/soon",
   door: "us_everything",
-  what: "“Opening soon” on the page where people choose their city, or not any more.",
+  what: "“Opening soon” on the page where people choose their city, or not anymore.",
   params: Slug,
   body: z.object({ on: z.boolean() }),
   answer: Done,

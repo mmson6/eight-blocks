@@ -17,7 +17,7 @@ import { closeAccount, declineAccount, openAccount, tellCompany, words } from ".
 // What a roaster decides about its businesses (Web 13.4, 13.5): how it supplies them, who gets an account, how each of them pays,
 // and what five pounds cost.
 
-/** Open accounts whose bags got there until now and would not any more. Their regular orders would end without a word. */
+/** Open accounts whose bags got there until now and would not anymore. Their regular orders would end without a word. */
 async function whoCannotGetIt(tx: Tx, shop: MenuShop, before: Ways, after: Ways): Promise<string[]> {
   const who: string[] = [];
   for (const account of await tx.wholesale.accounts({ shopId: shop.id })) {
@@ -228,7 +228,7 @@ export function makeWholesaleAccounts({ unit, clock }: AccountDeps) {
         });
       }),
 
-    /** No new orders, and nothing regular any more. What is placed still goes out, and what is owed is still owed. */
+    /** No new orders, and nothing regular anymore. What is placed still goes out, and what is owed is still owed. */
     close: (m: Member, id: string): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {
         const account = await mine(tx, m, id);

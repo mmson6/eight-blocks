@@ -815,7 +815,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
     });
   });
 
-  describe("a roast that is not there any more", () => {
+  describe("a roast that is not there anymore", () => {
     it("takes its orders along when it moves, and into the next roast when it is called off", async () => {
       const sam = await office();
       const number = (await order(sam, { [HOUSE]: 1 })).orders[0]?.number ?? "";

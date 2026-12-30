@@ -55,7 +55,7 @@ export const dropKey = (id: string): Promise<unknown> => auth("/passkey/delete-p
 
 const TROUBLE: Readonly<Record<string, string>> = {
   PASSKEY_NOT_FOUND:
-    "We do not know this passkey any more. Use another way in, and make a new one after that.",
+    "We do not know this passkey anymore. Use another way in, and make a new one after that.",
   no_key_here: "This phone has no passkey for us. Use another way in, and save one after that.",
   key_not_kept: "Your phone did not keep it. A code by email always works.",
 };

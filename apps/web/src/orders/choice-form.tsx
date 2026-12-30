@@ -214,7 +214,7 @@ function pageFor(o: Order, c: Choice): ChoicePage | null {
       return {
         title: o.roastOn
           ? `Your ${missing} missed ${c.isPart ? "the" : `${w.weekdayName(o.roastOn)}’s`} roast`
-          : `Your ${missing} ${c.coffees.length > 1 ? "are" : "is"} not there any more`,
+          : `Your ${missing} ${c.coffees.length > 1 ? "are" : "is"} not there anymore`,
         text: `${c.shopSays ? `${c.shopSays} ` : ""}We are sorry. Pick what works for you. If we do not hear from you by ${until}, ${
           c.isPart
             ? "you get the money for it back, and the rest of your order comes as planned."

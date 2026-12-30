@@ -43,7 +43,7 @@ export interface OurShops {
   ): Promise<{ readonly byUs: boolean; readonly lastOrderOn: PlainDate; readonly isOver: boolean } | null>;
   takeNoticeBack(shopId: string, at: Date): Promise<void>;
   people(shopId: string): Promise<readonly string[]>;
-  /** Nobody has the page any more. The keys of the pictures that go with it. */
+  /** Nobody has the page anymore. The keys of the pictures that go with it. */
   freePage(shopId: string, because: string, at: Date): Promise<readonly string[]>;
   /** From "left" to a page without orders. false: somebody else has the page now. */
   comeBack(shopId: string, at: Date): Promise<boolean>;

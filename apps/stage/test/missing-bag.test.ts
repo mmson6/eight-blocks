@@ -64,7 +64,7 @@ describe.skipIf(!adminUrl)("a bag that nobody can make", () => {
       from product p where p.id = v.product_id and p.slug = any (${slugs}) and v.size_label = '12 oz'`);
   const backSoFar = async () => (await his()).refunds.reduce((n, r) => n + r.amountCents, 0);
 
-  it("leaves the roast at once, and nobody can order it for that day any more", async () => {
+  it("leaves the roast at once, and nobody can order it for that day anymore", async () => {
     const page = () =>
       stage.browser().call(getCoffee, { params: { shop, coffee: "rwanda-nyamasheke" }, query: {} });
     expect((await page()).roast).toMatchObject({ on: TUE });

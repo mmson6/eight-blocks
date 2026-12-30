@@ -7,11 +7,11 @@ export interface Look {
   readonly color: CoffeeColor;
   readonly cut: string | null;
 }
-/** For a coffee that is not there any more. */
+/** For a coffee that is not there anymore. */
 export const PLAIN: Look = { color: "straw", cut: null };
 
 /**
- * How coffees look that somebody has bought, also those that nobody sells any more. The menu knows it of all others (`loadMenu`).
+ * How coffees look that somebody has bought, also those that nobody sells anymore. The menu knows it of all others (`loadMenu`).
  */
 export async function looksOf(
   trx: Scoped,

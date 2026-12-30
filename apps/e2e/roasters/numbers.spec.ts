@@ -68,7 +68,7 @@ test("one number is missing, and it is typed on the way", { tag: ["@s130"] }, as
   await expect(phone.text(/^Thank you\.|Then press once more/)).toBeVisible();
 });
 
-test("the store of the shop does not let us in any more: since when, and where to connect it again", {
+test("the store of the shop does not let us in anymore: since when, and where to connect it again", {
   tag: ["@s112"],
 }, async ({ phone, given, browser }) => {
   const by = <T>(what: Parameters<typeof byAnother>[4], data?: object) =>
@@ -90,7 +90,7 @@ test("the store of the shop does not let us in any more: since when, and where t
   await given.ask("theirOrders", { now: "out" });
   await phone.clock({ days: 1 });
   await workAs(phone, "ana", "/numbers");
-  await expect(phone.text("Shopify does not let us in any more.")).toBeVisible();
+  await expect(phone.text("Shopify does not let us in anymore.")).toBeVisible();
   await expect(phone.text(/^Counter and website as of Thu,\sApr\s15,\s/)).toBeVisible();
   // Its sales are missing, so nobody reads that this week is worse than the last one.
   await expect(phone.text(/than last \w+ at this time$/)).toHaveCount(0);

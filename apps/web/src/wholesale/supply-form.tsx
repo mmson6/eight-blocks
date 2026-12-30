@@ -76,7 +76,7 @@ export function SupplyForm({
         error.code === "changed_meanwhile"
           ? "What we take has changed since you opened this page. Load it again and look once more."
           : error.details.why === "somebody"
-            ? `Then nothing would reach ${error.details.who} any more. Leave a way for them, or close that account first.`
+            ? `Then nothing would reach ${error.details.who} anymore. Leave a way for them, or close that account first.`
             : null,
     );
   };

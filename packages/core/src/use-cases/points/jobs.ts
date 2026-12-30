@@ -17,7 +17,7 @@ const DAY = 86_400_000;
 export function makePointsJobs({ unit, clock }: { readonly unit: UnitOfWork<Tx>; readonly clock: Clock }) {
   return {
     /**
-     * Ten minutes after "Hand over", when nobody can undo it any more, and after "Delivered": the points of the order, and those
+     * Ten minutes after "Hand over", when nobody can undo it anymore, and after "Delivered": the points of the order, and those
      * for a friend who has the first coffee.
      */
     async arrive(): Promise<number> {

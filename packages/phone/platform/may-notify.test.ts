@@ -9,7 +9,7 @@ describe("whether a phone lets us show notices", () => {
     // Android 13 and later: off for every new app, and "denied" from the start.
     expect(mayOf({ status: "denied", granted: false, canAskAgain: true })).toBe("not_asked");
   });
-  it("is no once it does not ask any more", () => {
+  it("is no once it does not ask anymore", () => {
     expect(mayOf({ status: "denied", granted: false, canAskAgain: false, ios: { status: 1 } })).toBe("no");
     expect(mayOf({ status: "denied", granted: false, canAskAgain: false })).toBe("no");
   });

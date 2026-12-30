@@ -36,7 +36,7 @@ export interface AroundCoffee {
   /** Its next roast, with the bags that are ordered from it, and the one after that. */
   readonly next: { readonly on: PlainDate; readonly bags: number } | null;
   readonly after: PlainDate | null;
-  /** Nobody can order it for this roast any more. */
+  /** Nobody can order it for this roast anymore. */
   readonly without: PlainDate | null;
   /** So many people want to hear when it is back. */
   readonly asked: number;

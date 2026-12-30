@@ -1,7 +1,7 @@
 import type { Tx } from "../tx";
 import { planNext, skipTurn } from "./plan";
 
-/** Nobody can order this coffee for this roast any more. Bags that are ordered stay in it. Regular orders skip this turn, and we say why. */
+/** Nobody can order this coffee for this roast anymore. Bags that are ordered stay in it. Regular orders skip this turn, and we say why. */
 export async function leaveOut(
   tx: Tx,
   roastId: string,

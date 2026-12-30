@@ -178,7 +178,7 @@ export function AheadRows({ plan }: { readonly plan: RoastPlan }) {
             onPress={() =>
               askUser({
                 title: `Roast the coffee of ${w.longDay(plan.on)} today?`,
-                text: `Nobody can order for ${w.longDay(plan.on)} any more. People still pick up on the day that we told them, and you can put the bags on the shelf earlier.`,
+                text: `Nobody can order for ${w.longDay(plan.on)} anymore. People still pick up on the day that we told them, and you can put the bags on the shelf earlier.`,
                 buttons: [
                   { name: "Not now", kind: "cancel" },
                   { name: "Close orders and roast", run: () => void early() },

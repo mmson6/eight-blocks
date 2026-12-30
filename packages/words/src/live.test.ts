@@ -28,7 +28,7 @@ describe("the order on the lock screen", () => {
     expect(liveWords({ says: "ready", until: three }, { ...about, note: null }).line).toBeNull();
   });
 
-  it("shows the name as soon as somebody stands there, and no button any more", () => {
+  it("shows the name as soon as somebody stands there, and no button anymore", () => {
     for (const says of ["told", "seen", "say_name"] as const)
       expect(liveWords({ says }, about)).toMatchObject({ name: "Dana Kim", here: null, no: null });
     expect(liveWords({ says: "told" }, about).title).toBe("We told Blue Door");

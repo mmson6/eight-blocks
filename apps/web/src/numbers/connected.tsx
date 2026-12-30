@@ -278,7 +278,7 @@ function AskBank({ shop, onClose }: { readonly shop: string; readonly onClose: (
   const { busy, wrong, setWrong, run } = useCall();
   // A dialog of ours would lie over the window of the bank.
   const [isOpen, setOpen] = useState(false);
-  // Whoever closes this while the window is still on its way does not want it any more.
+  // Whoever closes this while the window is still on its way does not want it anymore.
   const isHere = useRef(true);
   useEffect(() => {
     isHere.current = true;

@@ -81,7 +81,7 @@ export function TodayPage({
   const calm = nothing && t.late.length === 0 && t.questions.length === 0;
   // A bag that was ready when somebody bought it belongs to no roast here.
   const packAt = t.toSetAside.find((o) => o.roastOn && !o.fromReady)?.roastOn;
-  // Its roast days may go on for its own bags, but here nobody orders for them any more.
+  // Its roast days may go on for its own bags, but here nobody orders for them anymore.
   const hasClosed = work.leaving?.isOver === true;
   const next = hasClosed && t.next?.orders === 0 ? null : t.next;
   return (

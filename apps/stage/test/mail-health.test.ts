@@ -87,7 +87,7 @@ describe.skipIf(!adminUrl)("our emails", () => {
     const alarm = (await stage.given.alarms()).find((a) => a.title === "Too many emails come back");
     expect(alarm).toMatchObject({ loud: true, text: expect.stringMatching(/^3 of \d+ in a week/) });
 
-    // A week later it is better, and those three addresses get nothing any more.
+    // A week later it is better, and those three addresses get nothing anymore.
     await stage.given.clock({ to: EIGHT_IN_THE_MORNING("2027-05-09") });
     await stage.given.clock({ to: EIGHT_IN_THE_MORNING("2027-05-10") });
     await stage.given.clock({ to: EIGHT_IN_THE_MORNING("2027-05-11") });

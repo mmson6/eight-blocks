@@ -196,7 +196,7 @@ export function Sheet({
         </Row>
       )}
       {isGone ? (
-        <Note kind="look" title="Something is not on the list any more">
+        <Note kind="look" title="Something is not on the list anymore">
           <span>One coffee of your last order is gone. The rest stands below.</span>
         </Note>
       ) : null}

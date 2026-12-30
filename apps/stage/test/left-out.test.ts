@@ -102,7 +102,7 @@ describe.skipIf(!adminUrl)("an order that goes on without one of its bags", () =
     expect(done.orders.find((o) => o.number === number)).toMatchObject(two);
   });
 
-  it("its page says what is not in it any more, and the shop reads what it really receives", async () => {
+  it("its page says what is not in it anymore, and the shop reads what it really receives", async () => {
     const at = { shop, number };
     const before = await ana.call(getShopOrder, { params: at });
     expect(before).toMatchObject({ without: [], money: { coffeeCents: 6700, backCents: 0 } });

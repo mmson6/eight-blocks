@@ -40,7 +40,7 @@ export default async function Page({ params }: ShopParams) {
                 anything in your store.
               </Muted>
               <Muted as="p">
-                It is yours. “Disconnect” here, or delete the app in Shopify, and nobody reads any more.
+                It is yours. “Disconnect” here, or delete the app in Shopify, and nobody reads anymore.
               </Muted>
               <Muted as="p">
                 You would rather not? <Inline to={paths.shop(slug, "review/files/new")}>Upload a file</Inline>
