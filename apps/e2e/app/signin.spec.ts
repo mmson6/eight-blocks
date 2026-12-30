@@ -5,9 +5,13 @@ import { DANA } from "../src/test";
 // Coming in with a code (App 1.14 to 1.24). Apple, Google and Face ID ask on a real phone only.
 
 test("a new account with a code, and the name for the counter", async ({ phone, given }) => {
-  await phone.open("/you");
+  await phone.hasAppleAndGoogle();
+  await phone.open("/you?ways=yes");
   await phone.press("Sign in or join");
   await expect(phone.title("Sign in or join")).toBeVisible();
+  // For somebody with an Android phone Apple has no window.
+  await expect(phone.button("Continue with Apple")).toHaveCount(phone.by(1, 0));
+  await expect(phone.button("Continue with Google")).toBeVisible();
   await phone.see("1.14");
   await phone.press("Continue with email");
   await phone.type("Email", "not an email");

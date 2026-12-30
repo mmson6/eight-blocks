@@ -1,6 +1,7 @@
 import { ApiError } from "@eightblocks/phone/api/ask";
 import { auth } from "@eightblocks/phone/api/auth";
 import { usePress } from "@eightblocks/phone/api/use-press";
+import { AppleButton } from "@eightblocks/phone/kit/apple-button";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
@@ -9,6 +10,7 @@ import { Page } from "@eightblocks/phone/kit/page";
 import { Press } from "@eightblocks/phone/kit/press";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
 import { byOs, isIphone } from "@eightblocks/phone/look/os";
 import { useMe, useStatus } from "@eightblocks/phone/me/me";
 import { keptValue } from "@eightblocks/phone/platform/kept-value";
@@ -27,6 +29,7 @@ const NAME = { apple: "Apple", google: "Google" } as const;
 /** "Sign in or join" (App 1.14), and "Sign in again" (1.24) for somebody who was signed out from somewhere else. */
 export function SignInScreen() {
   const said = useLocalSearchParams<{ next?: string; email?: string }>();
+  const { dark } = useLook();
   const go = useGo();
   const goIn = useGoIn();
   const me = useMe();
@@ -117,16 +120,26 @@ export function SignInScreen() {
         </T>
       </Box>
       <Box gap={12}>
-        {order.map((way) => (
-          <Button
-            key={way}
-            kind={way === (isIphone ? "apple" : "google") ? "dark" : "soft"}
-            onPress={() => void goWith(way)}
-            busy={press.busy}
-          >
-            {`Continue with ${NAME[way]}`}
-          </Button>
-        ))}
+        {order.map((way) =>
+          way === "apple" ? (
+            <AppleButton
+              key={way}
+              white={dark}
+              height={50}
+              onPress={() => void goWith(way)}
+              busy={press.busy}
+            />
+          ) : (
+            <Button
+              key={way}
+              kind={isIphone ? "soft" : "dark"}
+              onPress={() => void goWith(way)}
+              busy={press.busy}
+            >
+              {`Continue with ${NAME[way]}`}
+            </Button>
+          ),
+        )}
         <Button kind={order.length > 0 ? "soft" : "main"} to={paths.signinEmail}>
           Continue with email
         </Button>

@@ -39,18 +39,19 @@ const WHEN_SOLD: readonly { readonly key: WhenSold; readonly name: string }[] = 
   { key: "nothing", name: "Not on this one" },
 ];
 
-/** So that nobody leaves the app by mistake, and nothing private comes up at the counter. All of it is in the settings of the tablet. */
-const KEEP: readonly string[] = isIphone
-  ? [
-      "Accessibility › Guided Access: turn it on. Come back here, and press the button at the top or the side three times. Then the iPad stays in this app.",
-      "General › Software Update: turn off automatic updates. After one, an iPad waits for its passcode, and in the morning nobody hears it. Install them now and then after you close.",
-      "Is it signed in with your own Apple account? Then turn off Messages and FaceTime, or your private messages come up at the counter. An account of the shop is better.",
-    ]
-  : [
-      "Security › App pinning: turn it on. Then open the list of your last apps, press our sign above this one, and choose “Pin”.",
-      "System › Software update: let it ask before it starts again. After an update a tablet waits for its code, and in the morning nobody hears it.",
-      "Is it signed in with your own Google account? Then turn off the notices of your mail and your messages, or they come up at the counter. An account of the shop is better.",
-    ];
+/** So that nobody leaves the app by mistake, and nothing private comes up at the counter. All of it is in the settings of the device. */
+const stepsToKeep = (what: string): readonly string[] =>
+  isIphone
+    ? [
+        `Accessibility › Guided Access: turn it on. Come back here, and press the button at the top or the side three times. Then the ${what} stays in this app.`,
+        "General › Software Update: turn off automatic updates. After one it waits for its passcode, and in the morning nobody hears it. Install them now and then after you close.",
+        "Is it signed in with your own Apple account? Then turn off Messages and FaceTime, or your private messages come up at the counter. An account of the shop is better.",
+      ]
+    : [
+        "Security › App pinning: turn it on. Then open the list of your last apps, press our sign above this one, and choose “Pin”.",
+        "System › Software update: let it ask before it starts again. After an update it waits for its code, and in the morning nobody hears it.",
+        "Is it signed in with your own Google account? Then turn off the notices of your mail and your messages, or they come up at the counter. An account of the shop is better.",
+      ];
 
 /** Whether somebody hears it where they work, and what it does when somebody is here (12.4). */
 export function RingPage() {
@@ -269,7 +270,7 @@ function WhatItDoes({ tablet: t }: { readonly tablet: OfShop }) {
           onPress={() => setOpen(open === "keep" ? null : "keep")}
         >
           <Box gap={10}>
-            {KEEP.map((step, i) => (
+            {stepsToKeep(what).map((step, i) => (
               <Box key={step} row gap={10}>
                 <T k="small" w={600}>
                   {`${i + 1}.`}

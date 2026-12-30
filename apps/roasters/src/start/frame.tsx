@@ -4,11 +4,13 @@ import { KeepInSight, useKeepInSight } from "@eightblocks/phone/kit/in-sight";
 import { Logo } from "@eightblocks/phone/kit/logo";
 import { Page } from "@eightblocks/phone/kit/page";
 import { Photo } from "@eightblocks/phone/kit/photo";
+import { Press } from "@eightblocks/phone/kit/press";
 import { Round } from "@eightblocks/phone/kit/round";
 import { Signs } from "@eightblocks/phone/kit/signs";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { isIphone } from "@eightblocks/phone/look/os";
+import { openOnTheWebsite } from "@eightblocks/phone/platform/web-page";
 import type { Href } from "expo-router";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
@@ -21,6 +23,21 @@ export const WHITE = "#FFFFFF";
 const TRAY = require("../../assets/photos/tray.jpg") as number;
 const DARK =
   "linear-gradient(to bottom, rgba(12,10,8,0.42) 0%, rgba(12,10,8,0.18) 34%, rgba(12,10,8,0.82) 100%)";
+
+/** The first sign-in makes an account, so this stands on every page with a button that does it. */
+export function Agrees({ color }: { readonly color?: string }) {
+  const { c } = useLook();
+  return (
+    <Press
+      onPress={() => openOnTheWebsite("/terms")}
+      style={{ minHeight: 44, justifyContent: "center", alignSelf: "center" }}
+    >
+      <T k="tiny" color={color ?? c.soft} center>
+        By continuing you agree to our terms and our privacy policy.
+      </T>
+    </Press>
+  );
+}
 
 /** Coffee in the tray of a roaster, with our name on it. */
 export function Beans({ children }: { readonly children?: ReactNode }) {

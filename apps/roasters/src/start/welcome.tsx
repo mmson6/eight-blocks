@@ -1,3 +1,4 @@
+import { AppleButton } from "@eightblocks/phone/kit/apple-button";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
@@ -18,7 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
-import { Beans, StartFrame, WHITE } from "./frame";
+import { Agrees, Beans, StartFrame, WHITE } from "./frame";
 import { useWays, WAY_NAMES } from "./ways";
 
 /** The first page (1.1, 12.1). A tablet asks first whose it is: most of them belong to the shop. */
@@ -57,11 +58,20 @@ function OnPhone() {
           <T k="body" tone="soft" style={{ paddingBottom: 8 }}>
             What to roast today, who is waiting, and what you kept.
           </T>
-          {ways.map((way, i) => (
-            <Button key={way} kind={i === 0 ? "white" : "onPicture"} busy={busy} onPress={() => goWith(way)}>
-              {`Continue with ${WAY_NAMES[way]}`}
-            </Button>
-          ))}
+          {ways.map((way, i) =>
+            way === "apple" ? (
+              <AppleButton key={way} white height={50} busy={busy} onPress={() => goWith(way)} />
+            ) : (
+              <Button
+                key={way}
+                kind={i === 0 ? "white" : "onPicture"}
+                busy={busy}
+                onPress={() => goWith(way)}
+              >
+                {`Continue with ${WAY_NAMES[way]}`}
+              </Button>
+            ),
+          )}
           <Button kind={ways.length === 0 ? "white" : "onPicture"} to={paths.startEmail(was?.email ?? "")}>
             Continue with email
           </Button>
@@ -71,6 +81,7 @@ function OnPhone() {
               <Quiet name="Use a passkey" onPress={withKey} />
             </Box>
           ) : null}
+          <Agrees color={WHITE} />
           <Box row wrap spread="between" gap={12} style={{ rowGap: 0 }}>
             <Quiet name="This is the shop’s phone" to={paths.pair} />
             <Quiet name="Not with us yet?" onPress={notYet} />
@@ -99,7 +110,7 @@ const Quiet = ({
 );
 
 function OnTablet() {
-  const { c } = useLook();
+  const { c, dark } = useLook();
   const { ways, goWith, withKey, busy, wrong } = useWays();
   const was = keptValue<{ email: string }>("was_in");
   const what = byOs("iPad", "tablet");
@@ -130,29 +141,31 @@ function OnTablet() {
             </T>
           </Box>
         </Box>
-        <Box row wrap gap={8}>
-          {ways.map((way, i) => (
+        <Box gap={8}>
+          {ways.includes("apple") ? (
+            <AppleButton white={dark} height={48} busy={busy} onPress={() => goWith("apple")} />
+          ) : null}
+          <Box row wrap gap={8}>
+            {ways.includes("google") ? (
+              <Button
+                kind={ways[0] === "google" ? "dark" : "soft"}
+                small
+                flex
+                busy={busy}
+                onPress={() => goWith("google")}
+              >
+                Continue with Google
+              </Button>
+            ) : null}
             <Button
-              key={way}
-              kind={i === 0 ? "dark" : "soft"}
+              kind={ways.length === 0 ? "dark" : "soft"}
               small
               flex
-              busy={busy}
-              label={`Continue with ${WAY_NAMES[way]}`}
-              onPress={() => goWith(way)}
+              to={paths.startEmail(was?.email ?? "")}
             >
-              {WAY_NAMES[way]}
+              Continue with email
             </Button>
-          ))}
-          <Button
-            kind={ways.length === 0 ? "dark" : "soft"}
-            small
-            flex
-            label="Continue with email"
-            to={paths.startEmail(was?.email ?? "")}
-          >
-            Email
-          </Button>
+          </Box>
         </Box>
         {withKey ? (
           <Press onPress={withKey} style={{ minHeight: 44, justifyContent: "center", alignSelf: "center" }}>
@@ -162,6 +175,7 @@ function OnTablet() {
           </Press>
         ) : null}
         {wrong ? <Wrong>{wrong}</Wrong> : null}
+        <Agrees />
       </Box>
       <Press onPress={notYet} style={{ minHeight: 48, justifyContent: "center", alignSelf: "center" }}>
         <T k="small" color={c.link}>

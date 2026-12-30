@@ -117,6 +117,16 @@ export class Phone<Id extends string = ScreenId> {
     await words.filter({ visible: true }).first().waitFor();
     await this.isSound();
   }
+  /** Our server has the keys of Apple and Google. Their windows are not in a browser, so this shows only the buttons (`?ways=yes`). */
+  async hasAppleAndGoogle(): Promise<void> {
+    await this.page.route(/\/v1\/shop\/status/, async (r) => {
+      const said = await r.fetch();
+      await r.fulfill({
+        response: said,
+        json: { ...((await said.json()) as object), signInWith: ["apple", "google"] },
+      });
+    });
+  }
   /** Signs in with a code, from the page "Sign in or join". */
   async signInWithCode(email: string, name?: string): Promise<void> {
     await this.press("Continue with email");

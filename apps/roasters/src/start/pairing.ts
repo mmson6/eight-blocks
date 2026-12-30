@@ -34,7 +34,6 @@ export async function signInAsDevice(o: { readonly id: string; readonly secret: 
 export type KindOfDevice = Awaited<ReturnType<typeof whatThisIs>>["kind"];
 
 const EVERY_MS = 3000;
-const SOON_OVER_MS = 5000;
 /** Shows a code, a new one when it has ended, and calls `onIn` when somebody has said yes. */
 export function usePairing(onIn: (kind: KindOfDevice) => void): {
   readonly asked: Asked | null;
@@ -75,7 +74,7 @@ export function usePairing(onIn: (kind: KindOfDevice) => void): {
           isOver = true;
           await signInAsDevice({ id: asked.id, secret: secret.current });
           onIn(kind.current);
-        } else if (state === "ended" || Date.parse(asked.until) - Date.now() < SOON_OVER_MS) {
+        } else if (state === "ended") {
           isOver = true;
           void begin();
         }

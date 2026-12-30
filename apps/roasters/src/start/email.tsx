@@ -1,7 +1,6 @@
 import { Button } from "@eightblocks/phone/kit/button";
 import { EmailField, Fields, Wrong } from "@eightblocks/phone/kit/field";
 import { useGo } from "@eightblocks/phone/kit/go";
-import { T } from "@eightblocks/phone/kit/text";
 import { type CodeFrame, CodePage } from "@eightblocks/phone/signin/code-page";
 import { goingIn } from "@eightblocks/phone/signin/going-in";
 import { checkCode, useEmailCode } from "@eightblocks/phone/signin/use-email-code";
@@ -48,10 +47,6 @@ export function EmailPage() {
         />
       </Fields>
       <Wrong>{code.wrong}</Wrong>
-      <T k="small" tone="soft">
-        The first time you sign in, you agree to our terms and our privacy policy. They stand on
-        eightblocks.market.
-      </T>
     </StartFrame>
   );
 }

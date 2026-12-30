@@ -28,11 +28,15 @@ const typeCode = (phone: PhoneAtWork, code: string) =>
   phone.page.getByLabel("Code from the email, 6 numbers").pressSequentially(code);
 
 test("somebody of the team signs in with a code", { tag: ["@s3"] }, async ({ phone, given }) => {
-  await newHere(phone);
+  await phone.hasAppleAndGoogle();
+  await newHere(phone, "/?ways=yes");
   if (phone.isTablet) {
     await expect(phone.title(/^Whose .* is this\?$/)).toBeVisible();
     await expect(phone.text("Not with us yet?")).toHaveCount(0);
   } else await expect(phone.title(/^Your roastery,\s+in your pocket\.$/)).toBeVisible();
+  // For somebody with an Android phone Apple has no window.
+  await expect(phone.button("Continue with Apple")).toHaveCount(phone.by(1, 0));
+  await expect(phone.button("Continue with Google")).toBeVisible();
   await phone.see(phone.isTablet ? "12.1" : "1.1");
   await phone.press("Continue with email");
   await phone.type("Email", "ana@");

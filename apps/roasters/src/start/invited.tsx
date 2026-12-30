@@ -8,7 +8,7 @@ import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
 import { useGo } from "@eightblocks/phone/kit/go";
 import type { IconName } from "@eightblocks/phone/kit/icon";
-import { StillComing } from "@eightblocks/phone/kit/loaded";
+import { StillComing, troubleOf } from "@eightblocks/phone/kit/loaded";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
@@ -22,7 +22,7 @@ import { Hint, Tile } from "../kit/parts";
 import { paths } from "../paths";
 import { initials } from "../settings/initials";
 import { signOut } from "../shop/whose";
-import { StartFrame } from "./frame";
+import { Agrees, StartFrame } from "./frame";
 import { invited, useGoIn, useGoOn } from "./go-in";
 
 const CAN: Readonly<Record<Role, readonly (readonly [IconName, string])[]>> = {
@@ -66,10 +66,12 @@ export function InvitedPage() {
   const of = useAsk(lookAtInvite, { params: { link } }, { fresh: 60 });
   const i = of.data;
   const words = "Welcome to the team.";
+  // Without a signal nobody knows whether the link is right, and then the page says that.
+  const isWrong = of.error !== null && troubleOf(of.error) === "gone";
   if (!i)
     return (
-      <StartFrame words={words} {...(of.error ? { title: "This link does not work." } : {})}>
-        {of.error ? (
+      <StartFrame words={words} {...(isWrong ? { title: "This link does not work." } : {})}>
+        {isWrong ? (
           <>
             <T k="body" tone="soft">
               Open it once more from the email. If it still does not work, whoever has invited you can send a
@@ -184,6 +186,7 @@ export function InvitedPage() {
           ? `You are signed in as ${i.email}, and that is the address it went to.`
           : `The invite went to ${i.email}, so you join with this address. We send a code to it.`}
       </Hint>
+      {isThem ? null : <Agrees />}
     </StartFrame>
   );
 }
