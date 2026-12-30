@@ -1,7 +1,9 @@
 import {
   answerChoice,
+  buyItAgain,
   cancelRoast,
   chooseAfterStop,
+  getMyStop,
   getOrder,
   getPulse,
   getRoast,
@@ -145,17 +147,24 @@ describe.skipIf(!adminUrl)("an order that goes on without one of its bags", () =
     expect(await sold()).toEqual([{ name: "Ethiopia Guji Hambela", quantity: 2, subtotal: 4400, fee: 880 }]);
   });
 
-  it("a coffee that was stopped stays in the shop, and he goes home with the other one", async () => {
+  /** Both stand on the shelf for him, and the Rwanda tastes of smoke. */
+  const smoke = async () => {
     await stage.given.clock({ to: `${TUE}T13:20:00Z` });
     await ana.call(markRoasted, { params: { shop, id: (await plan()).id }, body: { products: null } });
     await ana.call(markReady, { params: { shop }, body: { numbers: [number] } });
-    const { stopId } = await stage.given.stopBatch({
+    return stage.given.stopBatch({
       shop,
       coffee: "rwanda-nyamasheke",
       roastedOn: TUE,
       kind: "quality",
       message: "It tastes of smoke. We are sorry.",
     });
+  };
+  const atHome = async () =>
+    (await owen.browser.call(getShelf, {})).bags.map((b) => [b.coffee?.name, b.roastedOn]);
+
+  it("a coffee that was stopped stays in the shop, and he goes home with the other one", async () => {
+    const { stopId } = await smoke();
     await owen.browser.call(chooseAfterStop, { params: { number, id: stopId }, body: { option: "refund" } });
     // Until he comes, somebody has to know that the bag beside his Guji must not leave.
     const at = { shop, number };
@@ -167,8 +176,34 @@ describe.skipIf(!adminUrl)("an order that goes on without one of its bags", () =
     const page = await his();
     expect(page).toMatchObject({ status: "fulfilled", without });
     expect(page.items.map((i) => [i.name, i.quantity])).toEqual([["Ethiopia Guji Hambela", 2]]);
-    const { bags } = await owen.browser.call(getShelf, {});
-    expect(bags.map((b) => b.coffee?.name)).toEqual(["Ethiopia Guji Hambela"]);
+    expect(await atHome()).toEqual([["Ethiopia Guji Hambela", TUE]]);
     expect(await sold()).toEqual([{ name: "Ethiopia Guji Hambela", quantity: 2, subtotal: 4400, fee: 880 }]);
+
+    // It is worse than smoke. Somebody at the counter may have given him both bags, so he hears it, too.
+    const stop = { shop, coffee: "rwanda-nyamasheke", roastedOn: TUE, kind: "safety" as const };
+    const { stopId: worse } = await stage.given.stopBatch({ ...stop, message: "Please do not drink it." });
+    await stage.settle();
+    expect(await stage.mailsTo(owen.email)).toContain("do_not_drink");
+    const seen = await owen.browser.call(getMyStop, { params: { number, id: worse } });
+    expect(seen).toMatchObject({ kind: "safety", choice: "had_money" });
+  });
+
+  it("he wants a new bag instead: only the one that he gets stands on his shelf, and nobody asks about the other", async () => {
+    const { stopId } = await smoke();
+    await owen.browser.call(chooseAfterStop, { params: { number, id: stopId }, body: { option: "new_bag" } });
+    await stage.given.clock({ to: `${WED}T15:30:00Z` });
+    await ana.call(handOver, { params: { shop, number }, body: { proof: "name" } });
+    expect(await atHome()).toEqual([["Ethiopia Guji Hambela", TUE]]);
+    const { newBags } = await his();
+    await stage.given.until({ number: newBags[0]?.number ?? "", status: "handed_over" });
+    const [rwanda, ...others] = (await atHome()).filter(([name]) => name === "Rwanda Nyamasheke");
+    expect(others).toEqual([]);
+    expect(rwanda?.[1]).not.toBe(TUE);
+    // A week after the first bags we ask about the Guji. Then there is nothing left to ask in this order.
+    await stage.given.clock({ days: 8 });
+    const guji = (await his()).items.find((i) => i.name === "Ethiopia Guji Hambela")?.id ?? "";
+    expect((await his()).askAbout).toBe(guji);
+    await owen.browser.call(buyItAgain, { params: { number }, body: { item: guji, again: true } });
+    expect((await his()).askAbout).toBeNull();
   });
 });

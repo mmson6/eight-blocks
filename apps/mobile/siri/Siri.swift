@@ -1,6 +1,6 @@
 import AppIntents
 import Foundation
-import LockScreen
+internal import LockScreen
 
 // "Is my coffee ready in Eight Blocks?" and "Start brewing with Eight Blocks" (App 9.11). Apple reads these out of the app itself, so they
 // stand here and not in modules/. The app writes in advance what is true from which moment on (src/out/sayings.ts), and nothing is asked over

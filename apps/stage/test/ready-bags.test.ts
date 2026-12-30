@@ -9,6 +9,7 @@ import {
   getShopOrder,
   getToday,
   type InputOf,
+  keepTeamPhone,
   listShopNotes,
   markReady,
   markRoasted,
@@ -24,7 +25,7 @@ import { adminUrl, type Browser, type StageForTest, startStage } from "./harness
 
 const shop = "blue-door";
 const [HOUSE, GUJI] = [`${shop}/house-espresso`, `${shop}/ethiopia-guji-hambela`];
-const TUE = "2027-04-20";
+const [THU, TUE] = ["2027-04-15", "2027-04-20"];
 
 describe.skipIf(!adminUrl)("a ready bag was sold", () => {
   let stage: StageForTest;
@@ -95,6 +96,29 @@ describe.skipIf(!adminUrl)("a ready bag was sold", () => {
     });
   });
 
+  it("somebody buys it late in the evening: no phone makes a sound, and it stands on the first page in the morning", async () => {
+    const body = { platform: "android", token: "phone-of-ana", timeZone: "America/Chicago" } as const;
+    await ana.call(keepTeamPhone, { body });
+    const heard = () =>
+      stage.outside.notices
+        .on("phone-of-ana")
+        .filter((n) => n.title.startsWith("Set aside"))
+        .map((n) => ({ urgent: n.urgent, sound: n.sound }));
+    await mixed();
+    await stage.settle();
+    // The shop is open, and somebody could sell this bag in the next minute.
+    expect(heard()).toEqual([{ urgent: true, sound: "once" }]);
+    await stage.given.clock({ to: `${THU}T23:10:00-05:00` });
+    const number = await mixed();
+    await stage.settle();
+    expect(heard()).toEqual([
+      { urgent: true, sound: "once" },
+      { urgent: false, sound: "none" },
+    ]);
+    await stage.given.clock({ to: "2027-04-16T08:05:00-05:00" });
+    expect((await today()).toKeep.map((l) => l.number)).toContain(number);
+  });
+
   it("once it is set aside, its grind and the name on it stay, and the other bag can still change", async () => {
     const number = await mixed();
     const page = () => elena.browser.call(getOrder, { params: { number } });
@@ -146,6 +170,18 @@ describe.skipIf(!adminUrl)("a ready bag was sold", () => {
     ]);
     const params = { shop, number: second };
     expect(await ana.call(takeOffShelf, { params, body: { sellAgain: true } })).toEqual({ bags: 1 });
+    expect(await left()).toBe(2);
+    expect((await today()).offShelf).toEqual([]);
+
+    // The tablet had no signal, and she was faster than the tap.
+    const third = await mixed();
+    const { bags } = (await today()).toKeep[0]?.keep ?? { bags: [] };
+    await cancel(third);
+    expect(await left()).toBe(2);
+    await tick(bags);
+    expect(await left()).toBe(1);
+    expect((await today()).offShelf).toEqual([expect.objectContaining({ number: third, sellable: 1 })]);
+    await tick(bags, false);
     expect(await left()).toBe(2);
     expect((await today()).offShelf).toEqual([]);
   });

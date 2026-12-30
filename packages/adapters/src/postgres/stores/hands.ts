@@ -1,9 +1,30 @@
-import type { Hands, Who } from "@eightblocks/core";
+import type { Hands, PackedBag, Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { itBegins } from "../roast-plan";
 import { asSystem } from "../roles";
 import { mustWorkAt } from "./shops";
+
+/**
+ * The ready bags of a cancelled order can be bought again, except those that stand apart already (`putBackOnShelf`). A tap that waited for a signal
+ * comes later than the cancel, and then such a bag changes its place once more. For all other bags this finds nothing.
+ */
+const readyBagsOfCancelled = (trx: Scoped, shopId: string, bags: readonly PackedBag[]) =>
+  asSystem(trx, async () => {
+    const { rows } = await sql<{
+      id: string;
+      product_variant_id: string;
+      roasted_on: string;
+      quantity: number;
+      is_apart: boolean;
+    }>`
+      select i.id, i.product_variant_id, i.roasted_on, i.quantity,
+        exists (select 1 from packed_bag b where b.order_item_id = i.id) as is_apart
+      from order_item i join orders o on o.id = i.order_id
+      where i.id = any(${bags.map((b) => b.itemId)}::uuid[]) and o.roastery_id = ${shopId} and o.status = 'cancelled'
+        and i.roast_id is null and i.roasted_on is not null`.execute(trx);
+    return rows;
+  });
 
 /** What several people of a shop do at the same time (`use-cases/work/hands.ts`). Written as the person, so the database asks once more. */
 export function handStore(trx: Scoped, who: Who): Hands {
@@ -37,6 +58,7 @@ export function handStore(trx: Scoped, who: Who): Hands {
     async tick(shopId, bags, { packed, by, at }) {
       await mustWorkAt(trx, who, shopId, "staff");
       if (bags.length === 0) return;
+      const before = await readyBagsOfCancelled(trx, shopId, bags);
       const list = JSON.stringify(bags.map((b) => ({ item: b.itemId, bag: b.bag })));
       const these = sql`jsonb_to_recordset(${list}::jsonb) as t(item uuid, bag smallint)`;
       if (packed)
@@ -52,6 +74,16 @@ export function handStore(trx: Scoped, who: Who): Hands {
         await sql`
           delete from packed_bag p using ${these}
           where p.order_item_id = t.item and p.bag = t.bag and p.roastery_id = ${shopId}`.execute(trx);
+      if (before.length === 0) return;
+      const after = await readyBagsOfCancelled(trx, shopId, bags);
+      for (const b of before) {
+        const isApart = after.some((x) => x.id === b.id && x.is_apart);
+        if (isApart === b.is_apart) continue;
+        await asSystem(trx, () =>
+          sql`update product_variant set ready_quantity = greatest(ready_quantity + ${isApart ? -b.quantity : b.quantity}::int, 0)
+              where id = ${b.product_variant_id} and ready_roasted_on = ${b.roasted_on}`.execute(trx),
+        );
+      }
     },
 
     async sortRoast(shopId, productIds) {

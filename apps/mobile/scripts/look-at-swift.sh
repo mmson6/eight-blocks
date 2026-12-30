@@ -18,9 +18,11 @@ for module in "$here"/../../../packages/phone/ios "$app"/modules/*/ios; do
   echo "== $name"
   xcrun swiftc -emit-module -module-name "$name" -o "$out/$name.swiftmodule" "${flags[@]}" "$module"/*.swift || status=1
   xcrun swiftc -typecheck -module-name "$name" "${flags[@]}" "$module"/*.swift || status=1
+  # In the app itself Expo imports each of them like this. A file of ours that says only "import" does not fit beside it.
+  echo "internal import $name" >> "$out/ExpoImports.swift"
 done
 if ls "$app"/siri/*.swift > /dev/null 2>&1; then
   echo "== siri"
-  xcrun swiftc -typecheck -module-name App "${flags[@]}" "$app"/siri/*.swift || status=1
+  xcrun swiftc -typecheck -module-name App "${flags[@]}" "$out/ExpoImports.swift" "$app"/siri/*.swift || status=1
 fi
 exit $status

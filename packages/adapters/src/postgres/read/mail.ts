@@ -30,7 +30,7 @@ import { isPerson } from "../team-role";
 export interface OrderForMail {
   /** The name as the counter reads it. */
   readonly counterName: string;
-  /** Bought from the ready bags: it is set aside by then. */
+  /** With a bag that was ready: by then somebody has taken it away, at night within the first hour of the next open day. */
   readonly shelfPromise: Date | null;
   readonly id: string;
   readonly checkoutId: string;
@@ -180,10 +180,12 @@ export async function ordersForMail(
     if (!shop) return [];
     const lines = items.filter((i) => i.order_id === o.id);
     const bags = lines.filter((i) => i.quantity > 0);
+    const stoodReady = (b: (typeof lines)[number]) =>
+      isFromShelf({ roastId: b.roast_id, roastedOn: b.roasted_on });
     const forMail = (b: (typeof lines)[number], quantity: number): BagForMail => ({
       id: b.id,
       productId: b.product_id,
-      fromShelf: isFromShelf({ roastId: b.roast_id, roastedOn: b.roasted_on }),
+      fromShelf: stoodReady(b),
       roastedOn: b.roasted_on,
       best: bestOf(b.roasted_on ?? o.roast_date, b.best_from_day, b.best_until_day),
       name: b.name_snapshot,
@@ -203,7 +205,7 @@ export async function ordersForMail(
         email: o.user_email ?? o.guest_email,
         name: o.pickup_name ?? "",
         counterName: counterNameOf(o),
-        shelfPromise: o.roast_id === null && o.placed_at ? shelfPromise(shop, o.placed_at) : null,
+        shelfPromise: o.placed_at && bags.some(stoodReady) ? shelfPromise(shop, o.placed_at) : null,
         code: o.pickup_code ?? "",
         shopId: shop.id,
         shop: shop.name,

@@ -538,6 +538,8 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .orderBy("created_at", "desc")
     .limit(1)
     .executeTakeFirst();
+  const isStopped = (i: OrderRecord["items"][number]) =>
+    stops.some((s) => coffeesIn(i).includes(s.product_id) && s.roasted_on === i.roastedOn);
   // Before the last roast is done. After that nothing of it changes any more.
   const setAside = order.status === "placed" ? await setAsideOf(trx, id) : [];
   const answered = await trx
@@ -604,7 +606,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
         coffee,
         grinds: coffee?.sizes.find((s) => s.variantId === i.variantId)?.grinds ?? [i.grind],
         best: coffee && from ? bestDays(coffee, from) : null,
-        stopped: stops.some((s) => coffeesIn(i).includes(s.product_id) && s.roasted_on === i.roastedOn),
+        stopped: isStopped(i),
         isSetAside: setAside.includes(i.id),
       };
     }),
@@ -662,8 +664,10 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
         ? null
         : { says: order.counterName === order.pickupName ? null : order.counterName },
     again: onceMore(order, menu),
+    // Nobody asks how a coffee was whose roast was stopped.
     askAbout: asked
-      ? (order.items.find((i) => !answered.some((a) => a.order_item_id === i.id))?.id ?? null)
+      ? (order.items.find((i) => !isStopped(i) && !answered.some((a) => a.order_item_id === i.id))?.id ??
+        null)
       : null,
   };
 }

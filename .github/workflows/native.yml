@@ -233,7 +233,12 @@ jobs:
           name="$(basename *.xcworkspace .xcworkspace)"
           xcodebuild -workspace "$name.xcworkspace" -scheme "$name" -configuration Release -sdk iphonesimulator \
             -destination "generic/platform=iOS Simulator" -derivedDataPath build \
-            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO AD_HOC_CODE_SIGNING_ALLOWED=YES ARCHS=arm64 build > /tmp/xcodebuild.log 2>&1 || { grep -E "error:|FAILED|fatal" /tmp/xcodebuild.log | sort -u | head -60; tail -n 60 /tmp/xcodebuild.log; exit 1; }
+            -IDEBuildingContinueBuildingAfterErrors=YES \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO AD_HOC_CODE_SIGNING_ALLOWED=YES ARCHS=arm64 build > /tmp/xcodebuild.log 2>&1 || {
+              echo "Errors:"; grep -E "error:|FAILED|fatal" /tmp/xcodebuild.log | sort -u | head -60
+              # How far it came. The last ones are the widgets and the app itself.
+              echo "Compiled:"; grep -oE "in target '[^']+'" /tmp/xcodebuild.log | uniq | tail -n 40
+              grep -vE "^note: Run script|^$" /tmp/xcodebuild.log | tail -n 60; exit 1; }
           mkdir -p ../kept
           ditto build/Build/Products/Release-iphonesimulator/*.app ../kept/Eight.app
       # Kept at once: a flow that fails later must not cost another hour of a Mac.

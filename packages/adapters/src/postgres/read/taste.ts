@@ -13,6 +13,7 @@ import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { looksOf, PLAIN } from "../looks";
+import { STAYED_IN_THE_SHOP } from "../open-matters";
 import { asSystem } from "../roles";
 
 // What somebody likes, and what they still have at home (Web 12.3 to 12.5): from three answers and their last bags.
@@ -51,7 +52,7 @@ async function bagsSince(trx: Scoped, userId: string, since: Date) {
     left join lateral (select sum(b.bags) as bags from problem_report b
                        where b.order_item_id = i.id and b.status = 'approved' and b.reason <> 'not_my_taste') bad on true
     where o.user_id = ${userId} and o.status = 'fulfilled' and not o.is_test and not o.is_gift and o.fulfilled_at >= ${since}
-      and i.quantity > coalesce(bad.bags, 0)
+      and i.quantity > coalesce(bad.bags, 0) and not ${STAYED_IN_THE_SHOP}
     order by o.fulfilled_at desc, i.id
     limit 60`.execute(trx);
   return rows;
@@ -128,7 +129,7 @@ export const readNotes = (
                              where b.order_item_id = i.id and b.status = 'approved' and b.reason <> 'not_my_taste') bad on true
           where o.user_id = ${userId} and o.status in ('fulfilled', 'refunded') and o.fulfilled_at is not null and not o.is_test
             and not o.is_gift
-            and i.quantity > coalesce(bad.bags, 0)
+            and i.quantity > coalesce(bad.bags, 0) and not ${STAYED_IN_THE_SHOP}
         )
         select h.product_id, h.number, h.item, h.name, r.id as shop_id, r.name as shop, r.slug as shop_slug, r.timezone,
                m.slug as market, m.id as market_id, p.slug,

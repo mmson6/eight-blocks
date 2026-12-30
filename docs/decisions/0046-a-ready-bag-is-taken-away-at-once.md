@@ -8,7 +8,7 @@ December 2026.
 
 - **A pickup with nothing else in it** is as before: it goes to its letter on the shelf, and its customer hears that it is ready.
 - **The rest is still roasted, or it goes in a box:** “Keep it. The rest is roasted on Tuesday”, “It goes in a box”. One tap says that it stands with its name on it. The customer hears nothing, because nothing has changed for them.
-- **The tap is a tick at the packing table** (`packed_bag`), so it needs no new state of an order, it works without a signal, and it can be taken back. `toKeep` in `one-trip.ts` says which bags it is about.
+- **The tap is a tick at the packing table** (`packed_bag`), so it needs no new state of an order, it works without a signal, and it can be taken back. In the evening no phone makes a sound for it: nobody can sell the bag before the shop opens. `toKeep` in `one-trip.ts` says which bags it is about.
 - **There is none:** the question is about this bag only, and the rest of the order goes on ([0044](0044-a-bag-that-nobody-can-make.md)).
 - **After that tap its grind stays, and so does the name of the order** (`isSetAside`): the bag is ground, and it stands under that letter. The page for changes says so, and still offers the grind of the other bag.
 - **They can still cancel** until the order-by time, because that is what the page of the coffee has promised. A bag that nobody has touched can be bought again in the same second. One that is set aside does not stand with the ready bags any more, so it waits in “Take it off the shelf”, and somebody puts it back or sells it again with one tap (`nobodysBags`).

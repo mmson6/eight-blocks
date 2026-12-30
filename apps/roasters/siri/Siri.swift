@@ -1,6 +1,6 @@
 import AppIntents
 import Foundation
-import ShopTablet
+internal import ShopTablet
 
 // "What do I roast today in Eight Blocks?", with hands full of beans (roasters 9.7). Apple reads these out of the app itself, so they stand here
 // and not in modules/. The app writes in advance what is true from which moment on (src/out/sayings.ts), and nothing is asked over the line. The
