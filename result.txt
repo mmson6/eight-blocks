@@ -1,0 +1,129 @@
+At first: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+pocket.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+FAILED pocket.yaml (191 s)
+ > Flow pocket
+Run parts/on-the-shelf.yaml...
+  Run two-orders.yaml...
+    Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+    Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+    Run ${output.dana = output.number}... COMPLETED
+    Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+    Run ${output.owen = output.number}... COMPLETED
+  Run two-orders.yaml... COMPLETED
+  Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+  Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+Run parts/on-the-shelf.yaml... COMPLETED
+Run parts/ana.yaml...
+  Launch app "market.eightblocks.roasters.test" with clear state and clear keychain... COMPLETED
+  Tap on "Continue with email"... COMPLETED
+  Input text ana@bluedoorroasters.example... COMPLETED
+  Tap on "Email me a code"... COMPLETED
+  Assert that "Enter the code" is visible... COMPLETED
+  Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+  Input text ${output.code}... COMPLETED
+  Tap on "Only by email"... COMPLETED
+  Assert that "Blue Door.*" is visible... COMPLETED
+Run parts/ana.yaml... COMPLETED
+Tap on "Orders.*"... COMPLETED
+Tap on "Dana K\..*"... FAILED
+
+Element not found: Text matching regex: Dana K\..*
+
+Element with Text matching regex: Dana K\..* not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state.
+- This could be a real regression that needs to be addressed.
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/_temp/pictures/maestro/pocket/.maestro/tests/2026-12-30_053124
+
+
+roast.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     roast.yaml (134 s)
+tablet.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+FAILED tablet.yaml (70 s)
+Running on phone
+ > Flow tablet
+Run parts/on-the-shelf.yaml...
+  Run two-orders.yaml...
+    Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+    Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+    Run ${output.dana = output.number}... COMPLETED
+    Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+    Run ${output.owen = output.number}... COMPLETED
+  Run two-orders.yaml... COMPLETED
+  Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+  Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+Run parts/on-the-shelf.yaml... COMPLETED
+Launch app "market.eightblocks.roasters.test" with clear state and clear keychain... COMPLETED
+Tap on "(This is the shop’s phone|The shop’s.*)"... COMPLETED
+Assert that ".*phone here\? Open .* and type .*" is visible... COMPLETED
+Copy text from element with ".*phone here\? Open .* and type .*"... COMPLETED
+Run ${output.screen = maestro.copiedText}... COMPLETED
+Run ../../mobile/flows/parts/pretend.js... COMPLETED
+Assert that "Where will it be\?" is visible... COMPLETED
+Tap on "At the counter.*"... COMPLETED
+Assert that "Let it ring once\." is visible... FAILED
+
+Assertion is false: "Let it ring once\." is visible
+
+Assertion '"Let it ring once\." is visible' failed. Check the UI hierarchy in debug artifacts to verify the element state and properties.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state
+- This could be a real regression that needs to be addressed
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/_temp/pictures/maestro/tablet/.maestro/tests/2026-12-30_053652
+
+
+counter.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+FAILED counter.yaml (85 s)
+ > Flow counter
+Run parts/on-the-shelf.yaml...
+  Run two-orders.yaml...
+    Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+    Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+    Run ${output.dana = output.number}... COMPLETED
+    Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+    Run ${output.owen = output.number}... COMPLETED
+  Run two-orders.yaml... COMPLETED
+  Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+  Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+Run parts/on-the-shelf.yaml... COMPLETED
+Run parts/ana.yaml...
+  Launch app "market.eightblocks.roasters.test" with clear state and clear keychain... COMPLETED
+  Tap on "Continue with email"... COMPLETED
+  Input text ana@bluedoorroasters.example... COMPLETED
+  Tap on "Email me a code"... COMPLETED
+  Assert that "Enter the code" is visible... COMPLETED
+  Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+  Input text ${output.code}... COMPLETED
+  Tap on "Only by email"... COMPLETED
+  Assert that "Blue Door.*" is visible... COMPLETED
+Run parts/ana.yaml... COMPLETED
+Tap on "Orders.*"... COMPLETED
+Tap on "Dana K\..*"... FAILED
+
+Element not found: Text matching regex: Dana K\..*
+
+Element with Text matching regex: Dana K\..* not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state.
+- This could be a real regression that needs to be addressed.
+
+==== Debug output (logs & screenshots) ====
+
+/home/runner/work/_temp/pictures/maestro/counter/.maestro/tests/2026-12-30_053803
+
+
+The pages: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+The widgets have: __expo_widgets_RoastPlan_initial_props, __expo_widgets_OnTheShelf_props, __expo_widgets_RoastPlan_props, __expo_widgets_RoastToday_props, __expo_widgets_OnTheShelf_initial_props, __expo_widgets_ThisWeek_props, __expo_widgets_NextRoasts_initial_props, __expo_widgets_NextRoasts_props, __expo_widgets_ThisWeek_initial_props, __expo_widgets_RoastToday_initial_props
+Lines in the log of the app: 1
