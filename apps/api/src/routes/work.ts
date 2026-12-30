@@ -392,7 +392,7 @@ export function workRoutes(open: Open, app: App) {
   );
   open(cancelRoast, async (call) =>
     app.cancelRoast(atWork(call).member, call.params.id, {
-      productIds: null,
+      productIds: call.body.products ?? null,
       reason: call.body.reason,
       note: call.body.note ?? null,
     }),

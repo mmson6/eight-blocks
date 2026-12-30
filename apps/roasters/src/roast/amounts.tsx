@@ -1,0 +1,190 @@
+import { getRoast, type RoastPlan, setExtra } from "@eightblocks/contracts";
+import { batchesFor } from "@eightblocks/core/live";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { StillComing } from "@eightblocks/phone/kit/loaded";
+import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { T } from "@eightblocks/phone/kit/text";
+import * as w from "@eightblocks/words";
+import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { Num, Swatch } from "../kit/parts";
+import { Step } from "../orders/ship";
+import { paths } from "../paths";
+import { useShop } from "../shop/shop";
+import { useRoast } from "./day";
+import { inPounds, lbOf } from "./plan";
+
+type Coffee = RoastPlan["coffees"][number];
+type Extra = Coffee["extra"];
+const LINES = [
+  ["website", "Your website"],
+  ["wholesale", "Your other cafés"],
+  ["shelf", "For your shelf"],
+] as const satisfies readonly (readonly [keyof Extra, string])[];
+
+/** More or less of a coffee, for bags of their own (4.3). What people ordered here is fixed. Without a coffee: another one. */
+export function AmountsSheet() {
+  const { on = "next", coffee } = useLocalSearchParams<{ on: string; coffee?: string }>();
+  const { of, plan } = useRoast(on);
+  const [added, setAdded] = useState<string | null>(null);
+  if (!plan)
+    return (
+      <Sheet title="Roast more or less" tall>
+        <StillComing of={[of]} />
+      </Sheet>
+    );
+  const id = coffee ?? added;
+  const found = plan.coffees.find((c) => c.id === id);
+  const other = plan.addable.find((c) => c.id === id);
+  if (found)
+    return <Amounts plan={plan} id={found.id} name={found.name} coffee={found} step={found.stepGrams} />;
+  if (other)
+    return <Amounts plan={plan} id={other.id} name={other.name} coffee={null} step={other.stepGrams} />;
+  return (
+    <Sheet title="Another coffee" tall>
+      <T tone="soft">For bags of your own. Nobody has ordered it here for this roast.</T>
+      <Rows>
+        {plan.addable.map((c) => (
+          <Row key={c.id} title={c.name} onPress={() => setAdded(c.id)} />
+        ))}
+      </Rows>
+      {plan.addable.length === 0 ? <T tone="soft">Every coffee of yours is in it already.</T> : null}
+    </Sheet>
+  );
+}
+
+function Amounts({
+  plan,
+  id,
+  name,
+  coffee,
+  step,
+}: {
+  readonly plan: RoastPlan;
+  readonly id: string;
+  readonly name: string;
+  readonly coffee: Coffee | null;
+  /** The smallest bag that they sell. */
+  readonly step: number;
+}) {
+  const { shop, work } = useShop();
+  const back = useBack(paths.roast);
+  const { busy, wrong, run } = usePress();
+  const [extra, setExtraTo] = useState<Extra>(coffee?.extra ?? { website: 0, wholesale: 0, shelf: 0 });
+  const fixed = coffee ? coffee.hereGrams + coffee.businessGrams : 0;
+  const grams = fixed + extra.website + extra.wholesale + extra.shelf;
+  const green = coffee && coffee.lossBps < 10_000 ? grams / (1 - coffee.lossBps / 10_000) : null;
+  const machine = plan.machine;
+  const batches = green && machine ? batchesFor(lbOf(green), machine.largestLb, machine.smallestLb) : null;
+  const save = () =>
+    run(async () => {
+      await ask(setExtra, {
+        params: { shop, id: plan.id },
+        body: {
+          product: id,
+          website: Math.round(extra.website),
+          wholesale: Math.round(extra.wholesale),
+          shelf: Math.round(extra.shelf),
+        },
+      });
+      await renew(getRoast);
+      back();
+    });
+  return (
+    <Sheet
+      title={name}
+      tall
+      footer={
+        <>
+          <Wrong>{wrong}</Wrong>
+          <Box row gap={16}>
+            <Box flex>
+              <T w={600} style={{ fontSize: 20, lineHeight: 26 }}>{`${inPounds(grams)} roasted`}</T>
+              {batches && batches.count > 0 ? (
+                <T k="small" tone="soft">
+                  {`${w.count(batches.count, "batch", "batches")} of ${batches.eachLb.toFixed(1)} lb green`}
+                </T>
+              ) : green ? (
+                <T k="small" tone="soft">{`${lbOf(green).toFixed(1)} lb green`}</T>
+              ) : null}
+            </Box>
+            <Box style={{ minWidth: 150 }}>
+              <Button large busy={busy} onPress={save}>
+                Save
+              </Button>
+            </Box>
+          </Box>
+        </>
+      }
+    >
+      <Box row gap={12}>
+        {coffee ? <Swatch color={coffee.look.color} w={10} h={30} /> : null}
+        <T tone="soft" flex>
+          {`The roast on ${w.longDay(plan.on)}${plan.on === work.today ? ", today" : ""}`}
+        </T>
+      </Box>
+      {coffee ? (
+        <Card>
+          <Box row gap={12}>
+            <Box flex>
+              <T w={600}>Ordered here</T>
+              <T k="small" tone="soft">
+                {`${w.count(coffee.bags, "bag")}${coffee.businessGrams > 0 ? `, and ${inPounds(coffee.businessGrams)} for cafés` : ""}. ${coffee.bags === 1 && coffee.businessGrams === 0 ? "That is fixed" : "They are fixed"}`}
+              </T>
+            </Box>
+            <Num size={30}>{(fixed / 453.592_37).toFixed(2)}</Num>
+            <T tone="soft">lb</T>
+          </Box>
+        </Card>
+      ) : null}
+      <Card gap={4}>
+        {LINES.map(([key, says]) => {
+          const last = coffee?.lastTime?.[key] ?? null;
+          const now = extra[key];
+          const set = (to: number) => setExtraTo({ ...extra, [key]: Math.max(0, to) });
+          return (
+            <Box key={key} row wrap gap={12} style={{ minHeight: 74, rowGap: 6 }}>
+              <Box flex style={{ minWidth: 120 }}>
+                <T w={600}>{says}</T>
+                <T k="small" tone="soft">
+                  {last === null
+                    ? "In bags of yours"
+                    : last > 0
+                      ? `Last time ${inPounds(last)}`
+                      : "Last time none"}
+                </T>
+              </Box>
+              <Box row gap={10}>
+                <Step
+                  sign="minus"
+                  label={`Less for ${says.toLowerCase()}`}
+                  size={50}
+                  onPress={() => set(now - step)}
+                />
+                <Box at="center" style={{ minWidth: 74 }}>
+                  <Num size={28}>{now === 0 ? "0" : lbOf(now).toFixed(2)}</Num>
+                </Box>
+                <Step
+                  sign="plus"
+                  label={`More for ${says.toLowerCase()}`}
+                  size={50}
+                  onPress={() => set(now + step)}
+                />
+              </Box>
+            </Box>
+          );
+        })}
+      </Card>
+      <T k="note" tone="soft">
+        {`One step is one bag of ${inPounds(step)}. The green coffee is worked out from what this coffee usually loses.`}
+      </T>
+    </Sheet>
+  );
+}

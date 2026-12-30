@@ -16,6 +16,8 @@ import { useRoom, useScale, useShape } from "./shape";
 export interface PaneProps {
   readonly title?: string | undefined;
   readonly sub?: string | undefined;
+  /** On a tablet something else in the place of the name: a number, a bag beside it. */
+  readonly head?: ReactNode;
   /** It stands on the color of a coffee. */
   readonly field?: Field | undefined;
   readonly ground?: string | undefined;
@@ -55,6 +57,7 @@ export function Pane(props: PaneProps) {
 function OnPhone({
   title,
   sub,
+  head,
   field,
   ground,
   footer,
@@ -91,6 +94,7 @@ function OnPhone({
       }
     >
       {behind}
+      {head}
       {children}
       {aside}
     </Page>
@@ -100,6 +104,7 @@ function OnPhone({
 function OnTablet({
   title,
   sub,
+  head,
   field,
   ground,
   footer,
@@ -143,9 +148,9 @@ function OnTablet({
   /** Nothing goes on below the buttons, so what stands behind the page may be seen there. */
   const isAll = Boolean(behind) && high.words <= high.page + 1;
   /** Without a name and without a way back they stand in the corner, and what is below them begins at the top. */
-  const inCorner = !title && !goes && right;
+  const inCorner = !title && !head && !goes && right;
   const name =
-    title || goes || (right && !inCorner) ? (
+    title || head || goes || (right && !inCorner) ? (
       <Box row at="start" gap={14}>
         {goes ? (
           <Round
@@ -155,7 +160,8 @@ function OnTablet({
             ground="fill"
           />
         ) : null}
-        <Box flex gap={4} pt={2}>
+        <Box flex gap={4} pt={head ? 0 : 2}>
+          {head}
           {title ? (
             <T
               k="h1"

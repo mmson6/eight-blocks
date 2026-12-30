@@ -7,6 +7,7 @@ export const sheets: readonly SheetInfo[] = [
   { name: "wrong-bag" },
   { name: "cannot-make", tall: true },
   { name: "all-roasted" },
+  { name: "cannot-roast", tall: true },
   { name: "lost", tall: true },
   { name: "amounts", tall: true },
   { name: "stickers", tall: true },

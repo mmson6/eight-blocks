@@ -20,7 +20,7 @@ export const PLACES = {
   "/both/[numbers]": beside("orders"),
   "/not-here": beside("orders"),
   "/which-one/[first]": beside("orders"),
-  "/batch/[id]": beside("roast"),
+  "/batch/[id]": full("roast"),
   "/weigh": beside("roast"),
   "/roast-coffee/[on]/[coffee]": beside("roast"),
   "/short/[on]/[coffee]": beside("roast"),

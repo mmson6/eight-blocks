@@ -40,7 +40,12 @@ export type TapSays =
   /** It does not fit any more, and `code` says why. */
   | { readonly is: "no"; readonly code: string | null };
 
-const queue = makeShared<Queue>(keptValue<Queue>("taps") ?? { taps: [], missed: [] });
+/**
+ * What waited when the app was closed. A tap that our server had taken goes once more: our server knows it, and only then the lists are made
+ * new and the tap goes away. Otherwise it would lie over every list for ever.
+ */
+const before = keptValue<Queue>("taps") ?? { taps: [], missed: [] };
+const queue = makeShared<Queue>({ ...before, taps: before.taps.map((t) => ({ ...t, isDone: false })) });
 const change = (to: (now: Queue) => Partial<Queue>): void => {
   queue.set(to);
   keep("taps", queue.now());

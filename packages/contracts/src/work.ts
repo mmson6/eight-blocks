@@ -536,9 +536,14 @@ export const cancelRoast = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/roasts/:id/cancel",
   door: "manager",
-  what: "Nobody gets coffee from it. Each customer picks: the next roast, another coffee, or the money.",
+  what: "Nobody gets coffee from it, or not of these coffees. Each customer picks: the next roast, another coffee, or the money.",
   params: byId,
-  body: z.object({ reason: ShopReason, note: z.string().trim().max(280).nullish() }),
+  body: z.object({
+    reason: ShopReason,
+    note: z.string().trim().max(280).nullish(),
+    /** Only these coffees, and the rest is roasted as planned. Without it nothing of this roast takes place. */
+    products: z.array(z.uuid()).min(1).max(100).nullish(),
+  }),
   answer: z.object({ orders: z.number() }),
 });
 

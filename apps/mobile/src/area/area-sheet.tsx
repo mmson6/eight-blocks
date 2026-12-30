@@ -1,5 +1,5 @@
 import { Box } from "@eightblocks/phone/kit/box";
-import { useGo } from "@eightblocks/phone/kit/go";
+import { useBack, useGo } from "@eightblocks/phone/kit/go";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { SearchBox } from "@eightblocks/phone/kit/search-box";
@@ -8,7 +8,6 @@ import { T } from "@eightblocks/phone/kit/text";
 import { useStatus } from "@eightblocks/phone/me/me";
 import { feel } from "@eightblocks/phone/platform/feel";
 import { useSlow } from "@eightblocks/phone/platform/slow";
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useArea, useHere } from "../me/visitor";
 import { paths } from "../paths";
@@ -21,7 +20,7 @@ const CLOSE_BY = 6;
 
 /** "Your area" (App 3.7): it sorts what is near, and it is the only thing we know about where somebody is. */
 export function AreaSheet() {
-  const router = useRouter();
+  const back = useBack(paths.shop);
   const go = useGo();
   const here = useHere();
   const status = useStatus().data;
@@ -31,7 +30,7 @@ export function AreaSheet() {
   const page = useAreas(here?.market, words);
   const all = useAreas(here?.market, "").data;
 
-  const me = useFindMe({ near: () => router.back() });
+  const me = useFindMe({ near: () => back() });
   return (
     <Sheet title="Your area" tall>
       <SearchBox value={typed} onChange={setTyped} says="Neighborhood or ZIP" most={60} />
@@ -63,7 +62,7 @@ export function AreaSheet() {
                     onPress={() => {
                       feel.tick();
                       setArea(areaOf(market.slug, a));
-                      router.back();
+                      back();
                     }}
                   />
                 ))}

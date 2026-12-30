@@ -1,4 +1,4 @@
-import { type Href, useNavigationContainerRef, useRouter } from "expo-router";
+import { type Href, useNavigation, useNavigationContainerRef, useRouter } from "expo-router";
 import { createContext, use, useCallback, useEffect } from "react";
 import { usePages } from "./pages";
 
@@ -50,10 +50,18 @@ export function useLeaveSignIn() {
   );
 }
 
-/** Back, or to where this page belongs, if somebody came straight to it from an email. */
+/**
+ * Back, or to where this page belongs, if somebody came straight to it from an email. With a weak signal an answer takes so long that somebody
+ * has closed this page meanwhile. Then it leaves the page below it alone.
+ */
 export function useBack(home: Href = "/") {
   const router = useRouter();
-  return useCallback(() => (router.canGoBack() ? router.back() : router.replace(home)), [router, home]);
+  const page = useNavigation();
+  return useCallback(() => {
+    if (!page.isFocused()) return;
+    if (router.canGoBack()) router.back();
+    else router.replace(home);
+  }, [router, page, home]);
 }
 
 let close: (() => void) | null = null;

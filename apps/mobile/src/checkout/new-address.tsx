@@ -4,13 +4,12 @@ import { renew } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
-import { useGo } from "@eightblocks/phone/kit/go";
+import { useBack, useGo } from "@eightblocks/phone/kit/go";
 import { Page } from "@eightblocks/phone/kit/page";
 import { useWrongs } from "@eightblocks/phone/kit/wrongs";
 import { useMe } from "@eightblocks/phone/me/me";
 import { askUser } from "@eightblocks/phone/platform/dialog";
 import * as w from "@eightblocks/words";
-import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useCheckedBag } from "../bag/checked";
 import { paths } from "../paths";
@@ -20,7 +19,7 @@ import { asInput, checkout, missingInAddress, noAddress, type TypedAddress } fro
 
 /** Where the box goes (App 4.14, 4.15, 4.27). With an account the address is kept, without one it is only for this order. */
 export function NewAddressScreen() {
-  const router = useRouter();
+  const back = useBack(paths.checkout);
   const go = useGo();
   const me = useMe();
   const state = checkout.useNow();
@@ -39,7 +38,7 @@ export function NewAddressScreen() {
         });
         await renew(listAddresses);
         checkout.set({ addressId: id, address: null });
-        router.back();
+        back();
       },
       (error) => {
         if (error instanceof ApiError && error.code === "address_unclear") {
@@ -79,7 +78,7 @@ export function NewAddressScreen() {
           {
             name: "Pick up",
             run: () => {
-              router.back();
+              back();
               const shop = bag?.shops.find((s) => s.get === "shipping");
               if (shop) go(paths.bagHow(shop.shop.id));
             },
@@ -88,7 +87,7 @@ export function NewAddressScreen() {
       });
     if (me) return void keep(value, false);
     checkout.set({ address: value, overruled: false });
-    router.back();
+    back();
   };
   return (
     <Page

@@ -27,7 +27,7 @@ import * as w from "@eightblocks/words";
 import { useEffect, useRef, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { closeLast, useSpot } from "../kit/beside";
+import { useSpot } from "../kit/beside";
 import { Pane } from "../kit/pane";
 import { Amount, Hint, Tick, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
@@ -155,7 +155,7 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
               },
             });
             await renew(listBoxes);
-            if (spot) closeLast("orders");
+            spot?.close();
             go(paths.labels([number]));
           }, why);
         const takeOff = () =>

@@ -1,4 +1,5 @@
 import { makeShared } from "@eightblocks/phone/api/shared";
+import { useBack } from "@eightblocks/phone/kit/go";
 import { type Href, useRouter } from "expo-router";
 import { createContext, use, useMemo } from "react";
 import { pageAt } from "../where";
@@ -10,6 +11,10 @@ const open = makeShared<Readonly<Partial<Record<TabInfo["name"], readonly string
 export const useOpenIn = (tab: TabInfo["name"]): readonly string[] => open.useNow()[tab] ?? [];
 export const closeLast = (tab: TabInfo["name"]): void =>
   open.set((now) => ({ [tab]: (now[tab] ?? []).slice(0, -1) }));
+/** Closes this page, if it is still the one on top. */
+export const closeThis = (tab: TabInfo["name"], address: string): void => {
+  if (open.now()[tab]?.at(-1) === address) closeLast(tab);
+};
 export const closeAll = (tab: TabInfo["name"]): void => open.set({ [tab]: [] });
 /** Another shop, or somebody else: nothing of the last one stays on the screen. */
 export const closeEverything = (): void =>
@@ -20,11 +25,19 @@ export interface Spot {
   readonly how: "beside" | "full";
   /** null: it is the first one beside its list, so there is nothing to go back to. */
   readonly leave: (() => void) | null;
+  /** Closes it all the same, for a page that is done. */
+  readonly close: () => void;
   /** On a tablet that stands: this page is too long for half of it, so its list goes away as long as it is there. */
   readonly takeAll?: ((all: boolean) => void) | undefined;
 }
 export const SpotIs = createContext<Spot | null>(null);
 export const useSpot = (): Spot | null => use(SpotIs);
+/** What a page does when it is done, on every device. Whoever has gone on meanwhile stays there. */
+export function useLeave(home: Href): () => void {
+  const spot = useSpot();
+  const back = useBack(home);
+  return spot ? spot.close : back;
+}
 
 /** Puts a page into its tab without going there yet. Returns the address of the tab. */
 export function putInTab(to: string, isOnTop = false): string | null {

@@ -1,0 +1,197 @@
+import { AT, byAnother, coffeeId, expect, shopTablet, sixOrders, TEAM, test, workAs } from "../src/roasters";
+
+// Beside the roaster and at the packing table with the app for roasteries (docs/FLOWS.md, situations 124, 128 and 130). It is Tuesday, April 20,
+// 2027, and Blue Door roasts Guji and Rwanda for four people.
+
+const ON = "2027-04-20";
+const NEXT = "2027-04-22";
+
+test("batch after batch: green in, roasted out, and one that lost too much", { tag: ["@s130"] }, async ({
+  phone,
+  given,
+  browser,
+}) => {
+  await sixOrders(given);
+  await phone.clock({ to: AT.roast });
+  const guji = await coffeeId(phone, browser, given, "Guji");
+  const rwanda = await coffeeId(phone, browser, given, "Rwanda");
+  await shopTablet(phone, browser, given, { place: "roaster", path: "/roast" });
+  await expect(phone.text("batches done")).toBeVisible();
+  await phone.see("4.1");
+  if (phone.isUpright) await phone.see("12.12");
+  await phone.press(/^Ethiopia Guji Hambela/);
+  await expect(phone.text("Who gets it")).toBeVisible();
+  await phone.see("4.2");
+  await phone.press("Weigh the green coffee");
+  await expect(phone.text("Weigh green")).toBeVisible();
+  await phone.press("It is weighed");
+  await expect(phone.text(/is in the roaster/)).toBeVisible();
+  await phone.open(`/weigh?on=${ON}&coffee=${guji}&batch=1`);
+  for (const key of ["4", "Point", "3", "8"]) await phone.press(key);
+  await expect(phone.text("Lost 12.4%.")).toBeVisible();
+  await phone.see("4.4");
+  await phone.press("Save it");
+  await phone.open(`/roast-coffee/${ON}/${guji}`);
+  await expect(phone.text("5.00 lb in, 4.38 lb out")).toBeVisible();
+
+  // The other one: what is usual is known only after six batches, so the sheet comes for whoever opens it.
+  await phone.open(`/lost?on=${ON}&coffee=${rwanda}&batch=1&green=5&out=3.9`);
+  await expect(phone.title("Rwanda Nyamasheke lost 22.0%.")).toBeVisible();
+  await phone.see("4.5");
+  await phone.press(/^It got away from us/);
+  await expect(phone.text(/is 12 oz short\./)).toBeVisible();
+  await phone.see("4.18");
+  await phone.press("Roast one more batch");
+  await expect(phone.text("Weigh green")).toBeVisible();
+
+  await workAs(phone, "mia", "/roast-log");
+  await expect(phone.text(/Guji Hambela/)).toBeVisible();
+  await phone.see("4.14");
+  const { batches } = await byAnother<{ batches: { id: string; coffee: string }[] }>(
+    phone,
+    browser,
+    given,
+    TEAM.ana,
+    "GET /roaster/blue-door/numbers/batches",
+  );
+  await phone.open(`/batch/${batches[0]?.id}`);
+  await expect(phone.text("lost.")).toBeVisible();
+  await phone.see("4.20");
+});
+
+test("more for their own shelf, and a blend", { tag: ["@s128"] }, async ({ phone, given, browser }) => {
+  await sixOrders(given);
+  await phone.clock({ to: AT.roast });
+  const guji = await coffeeId(phone, browser, given, "Guji");
+  const espresso = await coffeeId(phone, browser, given, "House Espresso");
+  await workAs(phone, "ana", `/amounts?on=${ON}&coffee=${guji}`);
+  await expect(phone.text("Ordered here")).toBeVisible();
+  await phone.press("More for for your shelf");
+  await phone.press("More for for your shelf");
+  await expect(phone.text("4.5 lb roasted")).toBeVisible();
+  await phone.see("4.3");
+  await phone.press("Save");
+  await phone.open(`/roast-coffee/${ON}/${guji}`);
+  await expect(phone.text("Your shelf")).toBeVisible();
+
+  await byAnother(
+    phone,
+    browser,
+    given,
+    TEAM.ana,
+    `PUT /roaster/blue-door/numbers/coffees/${espresso}/made-of`,
+    {
+      parts: [
+        { lotId: null, name: "Brazil Cerrado", percent: 60 },
+        { lotId: null, name: "Ethiopia Guji", percent: 40 },
+      ],
+    },
+  );
+  await phone.open(`/amounts?on=${ON}`);
+  await phone.press("House Espresso");
+  await phone.press("More for your website");
+  await phone.press("Save");
+  await phone.open(`/weigh?on=${ON}&coffee=${espresso}&batch=1`);
+  await expect(phone.text(/Mixed before the roast/)).toBeVisible();
+  await phone.see("4.17");
+});
+
+test("everything is roasted, and then the bags", { tag: ["@s124"] }, async ({ phone, given, browser }) => {
+  await sixOrders(given);
+  await phone.clock({ to: AT.roast });
+  await workAs(phone, "jamie", `/all-roasted?on=${ON}`);
+  await expect(phone.title("What came out of the roaster?")).toBeVisible();
+  await phone.see("4.6");
+  await phone.press("Only some of it");
+  await phone.tick(/^Rwanda/);
+  await phone.press(/^Only Rwanda/);
+  await expect(phone.text("And Guji Hambela?")).toBeVisible();
+  await phone.see("4.19");
+
+  await phone.open(`/all-roasted?on=${ON}`);
+  await phone.press("Yes, all of it");
+  await phone.open(`/roast?on=${ON}`);
+  await expect(phone.title(/^Roasted at/)).toBeVisible();
+  await phone.see("4.7");
+  await phone.open(`/pack/${ON}`);
+  await phone.tick(/^Elena R\./);
+  await expect(phone.text("of 5 bags")).toBeVisible();
+  await phone.see("4.8");
+  if (phone.isUpright) await phone.see("12.13");
+  // Mia stands beside, with another device.
+  const plan = await byAnother<{ bagsToPack: { name: string; packed: object | null }[] }>(
+    phone,
+    browser,
+    given,
+    TEAM.mia,
+    `GET /roaster/blue-door/roasts/${ON}`,
+  );
+  expect(plan.bagsToPack.filter((b) => b.packed).map((b) => b.name)).toEqual(["Elena R."]);
+
+  await phone.open(`/stickers?on=${ON}`);
+  await expect(phone.title(/stickers/)).toBeVisible();
+  await phone.see("4.9");
+  await phone.tick(/^A sheet of labels/);
+  await phone.press("Print 5 stickers");
+  const printed = await phone.page.evaluate(
+    () => (window as unknown as { printed?: { html: string }[] }).printed ?? [],
+  );
+  expect(printed.at(-1)?.html).toContain("Dana Kim");
+});
+
+test("the next roast: earlier, on another day, or not at all", { tag: ["@s128"] }, async ({
+  phone,
+  given,
+}) => {
+  await sixOrders(given);
+  await phone.clock({ to: AT.roast });
+  await workAs(phone, "ana", `/roast?on=${NEXT}`);
+  await expect(phone.text("bags so far")).toBeVisible();
+  await phone.see("4.11");
+  await phone.open("/roast-days");
+  await expect(phone.text("Every Tuesday and Thursday")).toBeVisible();
+  await phone.see("4.12");
+  await phone.open(`/move-roast?on=${NEXT}`);
+  await phone.tick("Move it to Friday, April 23");
+  await phone.pick("The roaster broke down");
+  await expect(phone.text(/^Ready Sat/)).toBeVisible();
+  await phone.see("4.13");
+  await phone.press("Move it, and tell 3 people");
+  await expect(phone.text("We write to 3 people.")).toBeVisible();
+});
+
+test("one coffee does not work out, and the others do", { tag: ["@s128"] }, async ({
+  phone,
+  given,
+  browser,
+}) => {
+  await sixOrders(given);
+  await phone.clock({ to: AT.roast });
+  const rwanda = await coffeeId(phone, browser, given, "Rwanda");
+  await workAs(phone, "ana", `/roast-coffee/${ON}/${rwanda}`);
+  await phone.press("We cannot roast it");
+  await phone.pick("The green coffee is late");
+  await phone.press("Ask 1 person");
+  await expect(phone.text("We ask 1 person what they want instead.")).toBeVisible();
+  const plan = await byAnother<{ coffees: { name: string; bags: number }[] }>(
+    phone,
+    browser,
+    given,
+    TEAM.ana,
+    `GET /roaster/blue-door/roasts/${ON}`,
+  );
+  expect(plan.coffees.find((c) => c.name.includes("Guji"))?.bags).toBeGreaterThan(0);
+});
+
+test("a roast is taken off sale", { tag: ["@s123"] }, async ({ phone, given, browser }) => {
+  const n = await sixOrders(given);
+  await given.until(n.Dana ?? "", "ready");
+  const guji = await coffeeId(phone, browser, given, "Guji");
+  await workAs(phone, "ana", `/stop-batch?coffee=${guji}&on=${ON}`);
+  await expect(phone.title(/^Take the April 20 Guji Hambela off sale/)).toBeVisible();
+  await phone.see("4.15");
+  await phone.press("Stop it, and tell 4 people");
+  await expect(phone.title("Guji Hambela from Apr 20")).toBeVisible();
+  await phone.press(/^Take the bags off the shelf/).catch(() => phone.tick(/^Take the bags off the shelf/));
+  await phone.see("4.16");
+});

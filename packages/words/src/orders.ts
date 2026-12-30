@@ -122,6 +122,12 @@ export const stopDraft = (reason: StopReason, shop: string): string =>
       "Somebody felt ill after a coffee from this roast. We do not know yet whether it was the coffee. Please do not drink it.",
   })[reason];
 
+/** What people read about a batch that the shop has stopped itself. The shop can change it before it goes out. */
+export const stopText = (kind: "quality" | "safety", coffee: string, on: string): string =>
+  kind === "quality"
+    ? `A batch of ${coffee} from ${on} came out wrong, and yours may be from it. You get a new bag or your money back. Keep the old one or throw it away.`
+    : `Please do not drink ${coffee} roasted on ${on}. Throw it away, also if the bag is open. You get a new bag or your money back.`;
+
 export const tracking = (number: string): string =>
   `https://tools.usps.com/go/TrackConfirmAction?tLabels=${encodeURIComponent(number)}`;
 

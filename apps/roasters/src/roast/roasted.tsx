@@ -1,0 +1,312 @@
+import type { RoastPlan } from "@eightblocks/contracts";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { Icon, type IconName } from "@eightblocks/phone/kit/icon";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Press } from "@eightblocks/phone/kit/press";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { say } from "@eightblocks/phone/kit/say";
+import { On, T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
+import * as w from "@eightblocks/words";
+import type { Href } from "expo-router";
+import { ScrollView, View } from "react-native";
+import { Pane } from "../kit/pane";
+import { Num, Tile } from "../kit/parts";
+import { useRoom, useScale, useShape } from "../kit/shape";
+import { useLeftToUndo } from "../orders/theirs";
+import { paths } from "../paths";
+import { useShop } from "../shop/shop";
+import { useTap } from "../taps/use-tap";
+import { useNowField } from "../today/big";
+import { personCount } from "../today/matters";
+import { chooseDay, useRoast } from "./day";
+import { batchCount } from "./plan";
+
+const UNDO_MS = 600_000;
+interface Step {
+  readonly key: string;
+  readonly icon: IconName;
+  readonly n: number;
+  /** "14 stickers to print", and as a line "Print 14 stickers". */
+  readonly name: string;
+  readonly line: string;
+  readonly sub: string;
+  readonly to: Href;
+  readonly isDone?: boolean;
+}
+/** What comes after a roast, in the order in which it is done (4.7). */
+function stepsOf(plan: RoastPlan, o: { readonly today: string; readonly zone: string }): readonly Step[] {
+  const bags = plan.bagsToPack;
+  const left = bags.filter((b) => !b.packed).length;
+  const orders = new Set(bags.map((b) => b.number)).size;
+  const pickups = new Set(bags.filter((b) => b.get === "pickup").map((b) => b.number)).size;
+  const boxes = new Set(bags.filter((b) => b.get === "shipping").map((b) => b.number)).size;
+  const shelfBy = w.deadline(plan.pickupFrom, o.zone, o.today);
+  return [
+    ...(bags.length > 0
+      ? [
+          {
+            key: "stickers",
+            icon: "tag" as const,
+            n: bags.length,
+            name: bags.length === 1 ? "sticker to print" : "stickers to print",
+            line: `Print ${w.count(bags.length, "sticker")}`,
+            sub: "In the order in which you pack",
+            to: paths.stickers({ on: plan.on }),
+          },
+          {
+            key: "pack",
+            icon: "box" as const,
+            n: left,
+            name: left === 1 ? "bag to pack" : "bags to pack",
+            line: left === 0 ? "Everything is packed" : `Pack ${w.count(left, "bag")}`,
+            sub: `For ${w.count(orders, "order")}`,
+            to: paths.pack(plan.on),
+            isDone: left === 0,
+          },
+        ]
+      : []),
+    ...(pickups > 0
+      ? [
+          {
+            key: "shelf",
+            icon: "orders" as const,
+            n: pickups,
+            name: pickups === 1 ? "pickup for the shelf" : "pickups for the shelf",
+            line: `Bags for ${personCount(pickups)} on the shelf`,
+            sub: `By ${shelfBy}`,
+            to: paths.shelfReady,
+          },
+        ]
+      : []),
+    ...(boxes > 0
+      ? [
+          {
+            key: "boxes",
+            icon: "truck" as const,
+            n: boxes,
+            name: boxes === 1 ? "box to send" : "boxes to send",
+            line: `Send ${w.count(boxes, "box", "boxes")}`,
+            sub: "With your next mail",
+            to: paths.ship,
+          },
+        ]
+      : []),
+  ];
+}
+/** So many people wait for a bag of it, and when they hear that it is roasted. */
+function useNews(plan: RoastPlan) {
+  const { work } = useShop();
+  const people = new Set(plan.bagsToPack.filter((b) => b.roasted).map((b) => b.number)).size;
+  const at = plan.roastedAt ? Date.parse(plan.roastedAt) : null;
+  const until = plan.undoUntil ? Date.parse(plan.undoUntil) : at === null ? null : at + UNDO_MS;
+  const left = useLeftToUndo(until);
+  const { busy, wrong, run } = useTap();
+  const undo = async () => {
+    if (await run({ what: "undo_roasted", roast: plan.id }))
+      say("It is not roasted yet. Nobody has heard of it.");
+  };
+  return {
+    title: plan.roastedAt ? `Roasted at ${w.time(plan.roastedAt, work.timeZone)}.` : "It is roasted.",
+    says:
+      people === 0
+        ? "Nobody waits for a bag of it."
+        : left && until
+          ? `${w.sentence(personCount(people))} ${people === 1 ? "hears" : "hear"} about it at ${w.time(new Date(until).toISOString(), work.timeZone)}.`
+          : `${w.sentence(personCount(people))} ${people === 1 ? "knows" : "know"} it.`,
+    left,
+    busy,
+    wrong,
+    undo: () => void undo(),
+  };
+}
+
+/** On a phone it takes the place of the plan. */
+export function RoastedOnPhone({ plan }: { readonly plan: RoastPlan }) {
+  const { work } = useShop();
+  const now = useNowField();
+  const news = useNews(plan);
+  const steps = stepsOf(plan, { today: work.today, zone: work.timeZone });
+  const { of } = batchCount(plan);
+  const next = plan.days.find((d) => d.on > plan.on && d.status === "open");
+  return (
+    <>
+      <On field={now}>
+        <Box row gap={14} px={18} py={14} round={byOs(26, 20)} bg={now.field}>
+          <Box flex gap={2}>
+            <T w={600}>{news.says}</T>
+            {news.left ? (
+              <T k="small" tone="soft">
+                {`After that it cannot be taken back. ${news.left} left`}
+              </T>
+            ) : null}
+          </Box>
+          {news.left ? (
+            <Button kind="pale" small narrow busy={news.busy} onPress={news.undo}>
+              Undo
+            </Button>
+          ) : null}
+        </Box>
+      </On>
+      <Wrong>{news.wrong}</Wrong>
+      <Rows title="Now" inset={62}>
+        {steps.map((s) => (
+          <Row
+            key={s.key}
+            strong
+            title={s.line}
+            sub={s.sub}
+            picture={<Tile icon={s.isDone ? "check" : s.icon} shade={s.isDone ? "green" : "gray"} />}
+            to={s.to}
+          />
+        ))}
+        {steps.length === 0 ? (
+          <Row title="No bag of it was ordered here" picture={<Tile icon="check" />} />
+        ) : null}
+      </Rows>
+      <Rows title="Next" inset={62}>
+        {next ? (
+          <Row
+            title={w.longDay(next.on)}
+            sub={`${w.count(next.bags, "bag")} so far`}
+            picture={<Tile icon="flame" />}
+            to={paths.roastDay(next.on)}
+          />
+        ) : null}
+        <Row
+          title="Roast log"
+          sub={
+            of > 0
+              ? `${w.sentence(w.count(of, "batch", "batches"))} of this roast`
+              : "What went in, and what came out"
+          }
+          picture={<Tile icon="scale" />}
+          to={paths.roastLog}
+        />
+      </Rows>
+    </>
+  );
+}
+
+/** On a tablet one half says it, and the other half what comes now. */
+export function RoastedOnTablet({ plan }: { readonly plan: RoastPlan }) {
+  const { work } = useShop();
+  const { c, height } = useLook();
+  const room = useRoom();
+  const scale = useScale();
+  const isWide = useShape() === "wide";
+  const now = useNowField();
+  const news = useNews(plan);
+  const steps = stepsOf(plan, { today: work.today, zone: work.timeZone });
+  const next = plan.days.find((d) => d.on > plan.on && d.status === "open");
+  return (
+    <View style={{ flex: 1, flexDirection: isWide ? "row" : "column", backgroundColor: c.page }}>
+      <On field={now}>
+        <View
+          style={{
+            backgroundColor: now.field,
+            ...(isWide ? { width: "40%" } : { minHeight: height * 0.34 }),
+            paddingTop: room.top + 24 * scale,
+            paddingBottom: isWide ? room.bottom + 24 : 26,
+            paddingLeft: room.left + 44 * scale,
+            paddingRight: 36 * scale,
+            gap: 14,
+          }}
+        >
+          <T k="first" style={{ fontSize: 58 * scale, lineHeight: 62 * scale }}>
+            {news.title}
+          </T>
+          <T k="h3" w={400} tone="soft">
+            {`${news.says}${news.left ? " After that it cannot be taken back." : ""}`}
+          </T>
+          <View style={{ flexGrow: 1 }} />
+          <Wrong>{news.wrong}</Wrong>
+          {news.left ? (
+            <Button kind="pale" icon="undo" narrow large busy={news.busy} onPress={news.undo}>
+              {`Undo, ${news.left} left`}
+            </Button>
+          ) : null}
+        </View>
+      </On>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentInsetAdjustmentBehavior="never"
+        contentContainerStyle={{
+          flexGrow: 1,
+          gap: 16,
+          paddingTop: isWide ? room.top + 14 : 24,
+          paddingBottom: room.bottom + 14,
+          paddingLeft: 30 + (isWide ? 0 : room.left),
+          paddingRight: 34,
+        }}
+      >
+        <Box row spread="between" gap={10}>
+          <T k="h2">Now</T>
+          <Box row gap={8}>
+            {next ? (
+              <Button kind="soft" icon="calendar" small narrow onPress={() => chooseDay(next.on)}>
+                {w.day(next.on)}
+              </Button>
+            ) : null}
+            <Button kind="soft" icon="scale" small narrow to={paths.roastLog}>
+              Roast log
+            </Button>
+          </Box>
+        </Box>
+        <Box row wrap at="stretch" gap={16} style={{ flexGrow: 1 }}>
+          {steps.map((s) => (
+            <Press
+              key={s.key}
+              feel="card"
+              round={28}
+              to={s.to}
+              style={{
+                backgroundColor: c.card,
+                flexBasis: 230,
+                flexGrow: 1,
+                minHeight: 210 * scale,
+                maxWidth: "49.4%",
+                paddingHorizontal: 22,
+                paddingVertical: 18,
+              }}
+            >
+              <Box row spread="between">
+                <Icon
+                  name={s.isDone ? "check" : s.icon}
+                  size={28}
+                  color={s.isDone ? c.green : c.blue}
+                  stroke={2}
+                />
+                <Icon name="next" size={20} color={c.faint} stroke={2.4} />
+              </Box>
+              <View style={{ flexGrow: 1, minHeight: 10 }} />
+              <Num size={96 * scale}>{String(s.n)}</Num>
+              <T w={600} style={{ fontSize: 20, lineHeight: 26 }}>
+                {s.name}
+              </T>
+              <T tone="soft">{s.sub}</T>
+            </Press>
+          ))}
+          {steps.length === 0 ? <T tone="soft">No bag of it was ordered here.</T> : null}
+        </Box>
+      </ScrollView>
+    </View>
+  );
+}
+
+/** The same by its address, from a notice: "/roasted/2027-04-20". */
+export function RoastedPage({ on = "next" }: { readonly on?: string }) {
+  const { of, plan } = useRoast(on);
+  const isPhone = useShape() === "phone";
+  if (plan && !isPhone) return <RoastedOnTablet plan={plan} />;
+  return (
+    <Pane title={plan?.roastedAt ? "Roasted" : "The roast"} home={paths.roast}>
+      <Loaded of={of} needs="This roast">
+        {() => (plan ? <RoastedOnPhone plan={plan} /> : null)}
+      </Loaded>
+    </Pane>
+  );
+}

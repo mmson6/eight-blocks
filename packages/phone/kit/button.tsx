@@ -37,6 +37,8 @@ export interface ButtonProps {
   readonly small?: boolean;
   /** Somebody presses it standing, in a hurry, or with wet hands. */
   readonly large?: boolean;
+  /** Fills the hand, on a screen that somebody reads from the other end of a shop. */
+  readonly huge?: boolean;
   /** As wide as its words, beside others. */
   readonly narrow?: boolean;
   /** Shares a row with others in equal parts. */
@@ -55,6 +57,7 @@ export function Button({
   busy = false,
   small = false,
   large = false,
+  huge = false,
   narrow = false,
   flex = false,
   label,
@@ -79,12 +82,12 @@ export function Button({
   };
   const [ground, ink] = grounds[kind];
   const isPlain = kind === "plain" || kind === "danger";
-  const height = isPlain ? 44 : large ? 62 : small ? byOs(44, 48) : byOs(50, 56);
+  const height = isPlain ? 44 : huge ? 88 : large ? 62 : small ? byOs(44, 48) : byOs(50, 56);
   const style: ViewStyle = {
     minHeight: height,
     backgroundColor: ground,
     // Two of them without a ground stand beside each other, and nothing holds their words apart.
-    paddingHorizontal: isPlain && flex ? 6 : small || flex ? 16 : 22,
+    paddingHorizontal: huge ? 40 : isPlain && flex ? 6 : small || flex ? 16 : 22,
     paddingVertical: 8,
     flexDirection: "row",
     alignItems: "center",
@@ -124,7 +127,11 @@ export function Button({
         style={{
           opacity: busy ? 0 : 1,
           flexShrink: 1,
-          ...(large && !isPlain ? { fontSize: 19, lineHeight: 24 } : {}),
+          ...(huge
+            ? { fontSize: 26, lineHeight: 32 }
+            : large && !isPlain
+              ? { fontSize: 19, lineHeight: 24 }
+              : {}),
         }}
       >
         {children}

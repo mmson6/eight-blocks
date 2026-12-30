@@ -5,7 +5,7 @@ import { isIphone } from "@eightblocks/phone/look/os";
 import { Children, type ReactNode, useState } from "react";
 import { ScrollView, View } from "react-native";
 
-import { closeLast, type Spot, SpotIs, useOpenIn, useOpensBeside } from "./beside";
+import { closeLast, closeThis, type Spot, SpotIs, useOpenIn, useOpensBeside } from "./beside";
 import { paneOf } from "./registry";
 import { useRoom, useShape } from "./shape";
 import type { TabInfo } from "./tabs";
@@ -130,19 +130,20 @@ export function InTab({
   if (!found)
     return list ? (
       <Split list={list}>
-        <Inside how="beside" leave={null}>
+        <Inside how="beside" leave={null} close={nothing}>
           {first}
         </Inside>
       </Split>
     ) : (
-      <Inside how="full" leave={null}>
+      <Inside how="full" leave={null} close={nothing}>
         {first}
       </Inside>
     );
   const { Of, params, place } = found;
+  const close = () => closeThis(tab, top ?? "");
   if (place.how === "full" || !list)
     return (
-      <Inside how="full" leave={() => closeLast(tab)}>
+      <Inside how="full" leave={() => closeLast(tab)} close={close}>
         <Of key={top ?? ""} {...params} />
       </Inside>
     );
@@ -151,6 +152,7 @@ export function InTab({
       <Inside
         how={isWhole ? "full" : "beside"}
         leave={isWhole || open.length > 1 ? () => closeLast(tab) : null}
+        close={close}
         takeAll={setAll}
       >
         <Of key={top ?? ""} {...params} />
@@ -159,11 +161,14 @@ export function InTab({
   );
 }
 
+/** The first page of a tab does not close. */
+const nothing = () => undefined;
+
 /** Whoever opens a page from here opens it on top of this one. */
-function Inside({ children, how, leave, takeAll }: Spot & { readonly children?: ReactNode }) {
+function Inside({ children, how, leave, close, takeAll }: Spot & { readonly children?: ReactNode }) {
   const beside = useOpensBeside(true);
   return (
-    <SpotIs value={{ how, leave, takeAll }}>
+    <SpotIs value={{ how, leave, close, takeAll }}>
       <OpensItself value={beside}>{children}</OpensItself>
     </SpotIs>
   );

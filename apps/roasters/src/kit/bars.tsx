@@ -119,7 +119,16 @@ function Bar({ children, style }: { readonly children: React.ReactNode; readonly
 export function MyPicture({ name, size = 46 }: { readonly name: string; readonly size?: number }) {
   const { c } = useLook();
   return (
-    <Box w={size} h={size} round={size / 2} bg={c.ink} at="center" spread="center">
+    <Box
+      w={size}
+      h={size}
+      round={size / 2}
+      bg={c.ink}
+      at="center"
+      spread="center"
+      // A tablet may have a dark card behind it.
+      style={{ boxShadow: `0px 0px 0px 2px ${c.page}` }}
+    >
       <T
         w={600}
         color={c.page}

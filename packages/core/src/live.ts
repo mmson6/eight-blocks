@@ -2,6 +2,7 @@
 // so everything in here takes plain numbers and needs no server. The same functions run behind every page.
 
 export { perDay, priceChange, type RegularCost, shopCostsFor } from "./business/kept";
+export { batchesFor, isUnusual, type LossRange, lossOf } from "./business/roast-loss";
 export { type WhatIfBase, type WhatIfChange, type WhatIfResult, whatIf } from "./business/what-if";
 export { OUR_PATHS } from "./directory/link-name";
 export { firstNewsAt } from "./orders/first-news";

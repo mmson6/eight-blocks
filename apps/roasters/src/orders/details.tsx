@@ -55,6 +55,22 @@ export function Details({
       home={paths.orders}
       gap={16}
       long
+      head={
+        <Box row gap={16} pt={shape === "phone" ? 8 : 0}>
+          {t.items[0] ? <BagPicture look={t.items[0].look} height={shape === "phone" ? 84 : 112} /> : null}
+          <Box flex gap={3}>
+            <T
+              k="h1"
+              style={{ fontSize: size, lineHeight: Math.round(size * 1.12), letterSpacing: -size * 0.03 }}
+            >
+              {t.called}
+            </T>
+            <T tone="soft">
+              {`${t.number}${placed ? `. Ordered ${w.dayAndTime(placed, work.timeZone, work.today)}` : ""}${o?.isTest ? ". A test" : ""}`}
+            </T>
+          </Box>
+        </Box>
+      }
       onRefresh={renewWork}
       footer={o ? <Next order={o} theirs={t} /> : undefined}
       aside={
@@ -70,20 +86,6 @@ export function Details({
         ) : undefined
       }
     >
-      <Box row gap={16} pt={shape === "phone" ? 8 : 0}>
-        {t.items[0] ? <BagPicture look={t.items[0].look} height={shape === "phone" ? 84 : 112} /> : null}
-        <Box flex gap={3}>
-          <T
-            k="h1"
-            style={{ fontSize: size, lineHeight: Math.round(size * 1.12), letterSpacing: -size * 0.03 }}
-          >
-            {t.called}
-          </T>
-          <T tone="soft">
-            {`${t.number}${placed ? `. Ordered ${w.dayAndTime(placed, work.timeZone, work.today)}` : ""}${o?.isTest ? ". A test" : ""}`}
-          </T>
-        </Box>
-      </Box>
       <Loaded of={of} needs="The rest of this page">
         {(order) => <About order={order} theirs={t} />}
       </Loaded>

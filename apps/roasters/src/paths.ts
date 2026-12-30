@@ -68,10 +68,19 @@ export const paths = {
   roastDay: (on: string) => q("/roast", { on }),
   roastCoffee: (on: string, coffee: string) => at(`/roast-coffee/${on}/${coffee}`),
   weigh: (on: string, coffee: string, batch: number) => q("/weigh", { on, coffee, batch }),
-  amounts: (on: string, coffee: string) => q("/amounts", { on, coffee }),
-  lost: (id: string) => q("/lost", { id }),
+  /** Without a coffee: another one, for bags of their own. */
+  amounts: (on: string, coffee?: string) => q("/amounts", { on, coffee }),
+  /** It lost too much: before it is saved, somebody says why. */
+  lost: (o: {
+    readonly on: string;
+    readonly coffee: string;
+    readonly batch: number;
+    readonly green: number;
+    readonly out: number;
+  }) => q("/lost", o),
   short: (on: string, coffee: string) => at(`/short/${on}/${coffee}`),
   allRoasted: (on: string) => q("/all-roasted", { on }),
+  cannotRoast: (on: string, coffee: string) => q("/cannot-roast", { on, coffee }),
   roasted: (on: string) => at(`/roasted/${on}`),
   pack: (on: string) => at(`/pack/${on}`),
   stickers: (o: { readonly on?: string; readonly order?: string }) => q("/stickers", o),

@@ -3,10 +3,10 @@ import { usePathname } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { AccessibilityInfo, Animated, Platform, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { FullWindowOverlay } from "react-native-screens";
 import { useLook } from "../look/look";
 import { isIphone } from "../look/os";
 import { Glass } from "../platform/glass";
+import { AboveAll } from "./above";
 import { Box } from "./box";
 import { Thumb } from "./coffee";
 import { usePages } from "./pages";
@@ -135,7 +135,6 @@ export function SayHost() {
       </Animated.View>
     </View>
   );
-  if (Platform.OS !== "ios") return host;
-  // A sheet of an iPhone lies above the whole app, so this has to lie above it, too. A screen reader is not held in it: it has said it.
-  return <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>{host}</FullWindowOverlay>;
+  // A screen reader is not held in it: it has said it.
+  return <AboveAll>{host}</AboveAll>;
 }

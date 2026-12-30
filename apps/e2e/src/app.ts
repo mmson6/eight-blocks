@@ -24,6 +24,8 @@ const MAPS: readonly ScreenId[] = ["1.5", "1.21", "3.8", "3.9"];
 /** One phone or tablet, and somebody who holds it. `Id`: the screens of its design. */
 export class Phone<Id extends string = ScreenId> {
   private last = { name: "", at: 0 };
+  /** What was opened last, for the name of a picture. */
+  private address = "/";
   private heardOf = 0;
   private ahead = 0;
   constructor(
@@ -62,6 +64,7 @@ export class Phone<Id extends string = ScreenId> {
    * not ask again. So half a minute goes by.
    */
   async open(address: string): Promise<void> {
+    this.address = address;
     if (this.given.changes !== this.heardOf) {
       this.heardOf = this.given.changes;
       this.ahead += 31_000;
@@ -177,7 +180,7 @@ export class Phone<Id extends string = ScreenId> {
     if (process.env.E2E_SHOTS)
       await picture(
         this.page,
-        `${process.env.E2E_SHOTS}/${ids[0] ?? new URL(this.page.url()).pathname.replaceAll("/", "_")}-${this.os}`,
+        `${process.env.E2E_SHOTS}/${ids[0] ?? this.address.replace(/[^\w-]+/g, "_").slice(0, 60)}-${this.os}`,
       );
     const isMap =
       ids.some((id) => (MAPS as readonly string[]).includes(id)) ||

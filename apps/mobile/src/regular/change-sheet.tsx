@@ -17,7 +17,7 @@ import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Thumb } from "@eightblocks/phone/kit/coffee";
 import { Wrong } from "@eightblocks/phone/kit/field";
-import { useGo, useGoInstead } from "@eightblocks/phone/kit/go";
+import { useBack, useGo, useGoInstead } from "@eightblocks/phone/kit/go";
 import { StillComing } from "@eightblocks/phone/kit/loaded";
 import { Choices, Segments, Stepper } from "@eightblocks/phone/kit/pick";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
@@ -29,7 +29,7 @@ import { useWrongs } from "@eightblocks/phone/kit/wrongs";
 import { useMe } from "@eightblocks/phone/me/me";
 import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { MOST_OF_ONE } from "../bag/bag";
 import { AddressForm } from "../checkout/address-form";
@@ -80,7 +80,7 @@ function Change({
   readonly saved: readonly SavedAddress[];
   readonly coffee?: string;
 }) {
-  const router = useRouter();
+  const back = useBack(paths.regular(o.id));
   const goInstead = useGoInstead();
   const { busy, wrong, run, say: setWrong } = usePress();
   const [wish, setWish] = useState(() => firstWish(o, choices, saved[0]?.id ?? null, picked));
@@ -102,7 +102,7 @@ function Change({
         <T k="body" tone="soft">
           {`${w.shortShop(o.coffee.shop.name)} has no coffee for this right now. Nothing is charged while there is none.`}
         </T>
-        <Button kind="soft" onPress={() => router.back()}>
+        <Button kind="soft" onPress={() => back()}>
           OK
         </Button>
       </Sheet>
@@ -136,7 +136,7 @@ function Change({
     if (!isDone) return;
     if (bank === "card_failed") return goInstead(paths.regularCard(o.id));
     feel.done();
-    router.back();
+    back();
     say(next ? `Saved, from the roast on ${w.day(next.on, o.today)}` : "Saved");
   };
 

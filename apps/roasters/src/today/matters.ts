@@ -4,6 +4,7 @@ import * as w from "@eightblocks/words";
 import type { Href } from "expo-router";
 import type { Shade } from "../kit/parts";
 import { paths } from "../paths";
+import { greenIn } from "../roast/plan";
 import { isHanded, type LineHere } from "../taps/after";
 
 // What the first page says (roasters 2.1 to 2.14). One thing is to be done now, and it is as large as the screen. Everything else is one line below
@@ -305,7 +306,9 @@ export function dayOf(o: {
 function roastStage(roast: NonNullable<Today["roast"]>, plan: RoastPlan | null): Stage {
   const batches = roast.batches === null ? null : w.count(roast.batches, "batch", "batches");
   const minutes = plan?.minutes ?? null;
-  const green = plan ? plan.coffees.reduce((n, c) => n + c.greenGrams, 0) : null;
+  const green = plan
+    ? greenIn(plan)
+    : roast.coffees.reduce((n, c) => n + (c.batches && c.eachGrams ? c.batches * c.eachGrams : c.grams), 0);
   const coffees: CoffeeCount[] = plan
     ? plan.coffees
         .filter((c) => c.grams > 0)
@@ -325,7 +328,7 @@ function roastStage(roast: NonNullable<Today["roast"]>, plan: RoastPlan | null):
   return {
     is: "roast",
     on: roast.on,
-    pounds: tenths(green ?? roast.grams),
+    pounds: tenths(green || roast.grams),
     sub: [batches, minutes ? roughly(minutes) : null].filter(Boolean).join(", "),
     coffees,
     isBegun: plan?.coffees.some((c) => c.done.length > 0) ?? false,

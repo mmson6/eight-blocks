@@ -28,11 +28,6 @@ import { paths } from "../paths";
 type Look = AnswerOf<typeof lookAtBatch>;
 type Kind = "quality" | "safety";
 
-const textFor = (kind: Kind, coffee: string, on: string): string =>
-  kind === "quality"
-    ? `A batch of ${coffee} from ${on} came out wrong, and yours may be from it. You get a new bag or your money back. Keep the old one or throw it away.`
-    : `Please do not drink ${coffee} roasted on ${on}. Throw it away, also if the bag is open. You get a new bag or your money back.`;
-
 /** One roast leaves the shelf, and everybody who bought it here hears of it (Web 14.3). */
 export function StopBatch({
   shop,
@@ -50,7 +45,7 @@ export function StopBatch({
   const { busy, wrong, setWrong, run } = useCall();
   if (!c) return null;
   const day = w.longDay(c.roastedOn).replace(/^\w+, /, "");
-  const message = typed ?? textFor(kind, c.coffee, day);
+  const message = typed ?? w.stopText(kind, c.coffee, day);
   const coffees = [...new Map(look.roasts.map((r) => [r.product, r.coffee]))];
   const days = look.roasts.filter((r) => r.product === c.product);
   const open = (product: string, roasted: string) => {

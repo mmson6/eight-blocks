@@ -117,13 +117,12 @@ function Ask({ order: o, item, onNot }: About & { readonly onNot: () => void }) 
 }
 
 function WhatWasOff({ order: o, item, back }: About & { readonly back: () => void }) {
-  const router = useRouter();
+  const leave = useBack(paths.order(o.number));
   const [off, setOff] = useState<Off | null>(null);
   const { busy, wrong, save } = useTasteAnswer({ order: o, item });
   const send = async () => {
     if (!(await save({ again: false, because: off }))) return;
-    if (router.canGoBack()) router.back();
-    else router.replace(paths.order(o.number));
+    leave();
     say("Thank you. We keep it in mind");
   };
   return (

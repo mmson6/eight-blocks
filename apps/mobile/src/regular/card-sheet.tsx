@@ -3,6 +3,7 @@ import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
+import { useBack } from "@eightblocks/phone/kit/go";
 import { Loaded, Waiting } from "@eightblocks/phone/kit/loaded";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
@@ -10,8 +11,9 @@ import { Sheet } from "@eightblocks/phone/kit/sheet";
 import { T } from "@eightblocks/phone/kit/text";
 import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { cardName, useCards, useNewCard } from "../me/cards";
+import { paths } from "../paths";
 import { PayHost } from "../platform/pay";
 import { lateSays, renewRegulars, useRegular } from "./use-regular";
 import { nextTurn } from "./words";
@@ -33,7 +35,7 @@ export function RegularCardSheet() {
 }
 
 function Cards({ order: o }: { readonly order: RegularOrderPage }) {
-  const router = useRouter();
+  const back = useBack(paths.regular(o.id));
   const cards = useCards();
   const fresh = useNewCard();
   const { busy, wrong, run } = usePress();
@@ -51,7 +53,7 @@ function Cards({ order: o }: { readonly order: RegularOrderPage }) {
       return say("Your bank said no to this card, too. Try another one");
     }
     feel.done();
-    router.back();
+    back();
     say("This card pays from now on");
   };
   const add = async () => {
@@ -72,7 +74,7 @@ function Cards({ order: o }: { readonly order: RegularOrderPage }) {
               sub={isNow && hasFailed ? "Try it once more" : undefined}
               on={isNow && !hasFailed}
               off={busy}
-              onPress={() => (isNow && !hasFailed ? router.back() : void use(c.id))}
+              onPress={() => (isNow && !hasFailed ? back() : void use(c.id))}
             />
           );
         })}

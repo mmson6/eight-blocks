@@ -4,6 +4,7 @@ import {
   askForShop,
   askItsMe,
   backForRoast,
+  cancelRoast,
   changeBatch,
   didTheyLetMeIn,
   endItsMe,
@@ -11,6 +12,7 @@ import {
   getCoffee,
   getGreen,
   getGreenHere,
+  getOrder,
   getRoast,
   getRoastLog,
   getShopCode,
@@ -76,7 +78,10 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
       ["dana@example.com", "Dana Kim", GUJI],
       ["omar@example.com", "Omar Diaz", RWANDA],
     ] as const;
-    for (const [email, name, coffee] of who) await stage.given.order({ email, name, lines: [{ coffee }] });
+    const made: { readonly email: string; readonly number: string }[] = [];
+    for (const [email, name, coffee] of who)
+      made.push({ email, number: (await stage.given.order({ email, name, lines: [{ coffee }] })).number });
+    return made;
   };
 
   /** An iPad that Ana has let in. */
@@ -190,6 +195,26 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     expect((await roast(jamie)).coffees.find((x) => x.id === product)?.without ?? true).toBe(true);
     await jamie.call(backForRoast, at);
     expect((await page()).roast).toMatchObject({ on: "2027-04-20", insteadOf: null });
+  });
+
+  it("asks only the people of one coffee, and roasts the others as planned", async () => {
+    const made = await orders();
+    const ana = await stage.team("ana");
+    const { id } = await roast(ana);
+    const [guji, rwanda] = [await idOf(ana, /Guji/), await idOf(ana, /Rwanda/)];
+    const body = { reason: "green_late" as const, products: [rwanda] };
+    expect(await ana.call(cancelRoast, { params: { ...params, id }, body })).toEqual({ orders: 1 });
+    const choices = await Promise.all(
+      made.map(async ({ email, number }) => {
+        const mine = await stage.browser().signIn((await stage.given.signedIn({ email })).person);
+        return (await mine.call(getOrder, { params: { number } })).choice;
+      }),
+    );
+    expect(choices).toEqual([null, expect.objectContaining({ kind: "cannot_make" })]);
+    // The roast goes on, and Dana's bag with it.
+    const after = await roast(ana);
+    expect(after.status).not.toBe("cancelled");
+    expect(after.coffees.find((c) => c.id === guji)).toMatchObject({ bags: 1 });
   });
 
   it("takes green coffee in without a price, and asks whoever leads the shop for it", async () => {

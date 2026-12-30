@@ -230,7 +230,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/roaster/:shop/roasts/:id/done` | `markRoasted` | Staff, managers, owners | All roasted, or only some coffees. Customers hear it ten minutes later. |  |
 | `POST /v1/roaster/:shop/roasts/:id/undo` | `undoRoasted` | Staff, managers, owners | Within ten minutes. Nobody has heard of it yet. |  |
 | `POST /v1/roaster/:shop/roasts/:id/move` | `moveRoast` | Managers, owners | The whole roast on another day. Everybody in it hears it, and may take the money instead. |  |
-| `POST /v1/roaster/:shop/roasts/:id/cancel` | `cancelRoast` | Managers, owners | Nobody gets coffee from it. Each customer picks: the next roast, another coffee, or the money. |  |
+| `POST /v1/roaster/:shop/roasts/:id/cancel` | `cancelRoast` | Managers, owners | Nobody gets coffee from it, or not of these coffees. Each customer picks: the next roast, another coffee, or the money. |  |
 | `PUT /v1/roaster/:shop/roasts/:id/extra` | `setExtra` | Staff, managers, owners | Their own bags in the same roast: website, wholesale, shelf. |  |
 | `GET /v1/roaster/:shop/stickers` | `getStickers` | Staff, managers, owners | One sticker for each bag of a roast, or of one order. |  |
 | `GET /v1/roaster/:shop/cards` | `getGiftCards` | Staff, managers, owners | The cards that go into the boxes of gifts: of one order, or of all that have not left yet. No price. |  |

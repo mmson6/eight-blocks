@@ -1,0 +1,259 @@
+import type { RoastPlan } from "@eightblocks/contracts";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { Page } from "@eightblocks/phone/kit/page";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import * as w from "@eightblocks/words";
+import { View } from "react-native";
+import { PhoneSigns, ShopPill } from "../kit/bars";
+import { useOpenIn } from "../kit/beside";
+import { Cards, InTab, ListColumn } from "../kit/in-tab";
+import { Pane } from "../kit/pane";
+import { Hint, Tile } from "../kit/parts";
+import { useShape } from "../kit/shape";
+import { Empty } from "../orders/lists";
+import { paths } from "../paths";
+import { printRoastList } from "../print/roast-list";
+import { renewWork } from "../shop/renew";
+import { useShop } from "../shop/shop";
+import { pageAt } from "../where";
+import { AheadCard, AheadPane, AheadRows } from "./ahead";
+import { useRoastOfTab, useUnit } from "./day";
+import { Days, PlanCard, Total } from "./parts";
+import { nextBatch, type Phase, phaseOf } from "./plan";
+import { RoastedOnPhone, RoastedOnTablet } from "./roasted";
+import { NextUp } from "./weigh";
+
+/** The third tab: what to roast on which day, batch by batch (roasters 4). */
+export function RoastTab() {
+  return useShape() === "phone" ? <OnPhone /> : <OnTablet />;
+}
+
+function OnPhone() {
+  const { of, plan } = useRoastOfTab();
+  const { work } = useShop();
+  const phase = plan ? phaseOf(plan) : null;
+  return (
+    <Page
+      isTab
+      leave="none"
+      left={<ShopPill />}
+      right={<PhoneSigns />}
+      title={
+        phase === "roasted" && plan?.roastedAt
+          ? `Roasted at ${w.time(plan.roastedAt, work.timeZone)}.`
+          : "Roast"
+      }
+      gap={12}
+      onRefresh={renewWork}
+    >
+      <Loaded of={of} needs="The roast plan" gone={<NoRoast />}>
+        {() =>
+          plan ? (
+            <>
+              <Days plan={plan} today={work.today} />
+              <Main plan={plan} phase={phaseOf(plan)} />
+            </>
+          ) : null
+        }
+      </Loaded>
+    </Page>
+  );
+}
+
+/** A shop without roast days, or without one ahead. */
+function NoRoast() {
+  return (
+    <Box gap={16}>
+      <Empty title="No roast is planned.">Orders come in as soon as there is a day on which you roast.</Empty>
+      <Rows inset={62}>
+        <Row title="Roast days" picture={<Tile icon="calendar" />} to={paths.roastDays} />
+        <Row title="Roast log" picture={<Tile icon="scale" />} to={paths.roastLog} />
+      </Rows>
+    </Box>
+  );
+}
+
+function Main({ plan, phase }: { readonly plan: RoastPlan; readonly phase: Phase }) {
+  switch (phase) {
+    case "roasted":
+      return <RoastedOnPhone plan={plan} />;
+    case "off":
+      return <CalledOff plan={plan} />;
+    case "ahead":
+      return (
+        <>
+          <AheadCard plan={plan} />
+          <Coffees plan={plan} on={null} />
+          <AheadRows plan={plan} />
+        </>
+      );
+    case "now":
+      return (
+        <>
+          <Total plan={plan} />
+          <WhyOdd plan={plan} />
+          <Coffees plan={plan} on={null} />
+          <NowRows plan={plan} />
+          {plan.coffees.length > 0 ? (
+            <Button large to={paths.allRoasted(plan.on)}>
+              Everything is roasted
+            </Button>
+          ) : null}
+        </>
+      );
+  }
+}
+
+function CalledOff({ plan }: { readonly plan: RoastPlan }) {
+  return (
+    <>
+      <Empty title="This roast does not take place.">
+        {`Everybody who had ordered for ${w.longDay(plan.on)} was asked what they want instead.`}
+      </Empty>
+      <Rows inset={62}>
+        <Row title="All roast days" picture={<Tile icon="calendar" />} to={paths.roastDays} />
+      </Rows>
+    </>
+  );
+}
+
+/** It was moved, it is late, or the regular orders are on their way into it. */
+function WhyOdd({ plan }: { readonly plan: RoastPlan }) {
+  const { work } = useShop();
+  if (plan.isClosing)
+    return <Hint icon="clock">Orders have just closed. In a minute the regular orders are in it, too.</Hint>;
+  if (plan.on < work.today)
+    return (
+      <Hint icon="clock" shade="amber">
+        {`It was planned for ${w.longDay(plan.on)}, and nobody has said that it is roasted.`}
+      </Hint>
+    );
+  if (plan.movedFrom) return <Hint icon="undo">{`It was moved from ${w.longDay(plan.movedFrom)}.`}</Hint>;
+  return null;
+}
+
+function Coffees({ plan, on }: { readonly plan: RoastPlan; readonly on: string | null }) {
+  if (plan.coffees.length === 0)
+    return <Empty title="Nothing to roast yet.">What people order stands here, coffee by coffee.</Empty>;
+  return (
+    <Cards gap={10}>
+      {plan.coffees.map((c) => (
+        <PlanCard key={c.id} plan={plan} coffee={c} on={c.id === on} />
+      ))}
+    </Cards>
+  );
+}
+
+function NowRows({ plan }: { readonly plan: RoastPlan }) {
+  return (
+    <Rows inset={62}>
+      {plan.addable.length > 0 ? (
+        <Row
+          title="Another coffee"
+          sub="For your own bags"
+          picture={<Tile icon="plus" />}
+          to={paths.amounts(plan.on)}
+        />
+      ) : null}
+      <Row
+        title="Roast log"
+        sub="What went in, and what came out"
+        picture={<Tile icon="scale" />}
+        to={paths.roastLog}
+      />
+      <Row
+        title="Print the plan"
+        picture={<Tile icon="printer" />}
+        onPress={() => void printRoastList(plan)}
+      />
+      <Row title="All roast days" picture={<Tile icon="calendar" />} to={paths.roastDays} />
+    </Rows>
+  );
+}
+
+function OnTablet() {
+  const { of, plan } = useRoastOfTab();
+  const { work } = useShop();
+  const [unit] = useUnit();
+  const open = useOpenIn("roast").at(-1);
+  const phase = plan ? phaseOf(plan) : null;
+  const shown = open ? (pageAt(open)?.params.coffee ?? null) : null;
+  const on = shown ?? (plan && phase === "now" ? (nextBatch(plan, unit)?.now.coffee.id ?? null) : null);
+  if (!plan)
+    return (
+      <InTab
+        tab="roast"
+        first={
+          <Pane title="Roast" gap={16}>
+            <Loaded of={of} needs="The roast plan" gone={<NoRoast />}>
+              {() => null}
+            </Loaded>
+          </Pane>
+        }
+      />
+    );
+  if (phase === "roasted") return <InTab tab="roast" first={<RoastedOnTablet key={plan.id} plan={plan} />} />;
+  const list = (
+    <ListColumn
+      gap={10}
+      foot={
+        phase === "now" && plan.coffees.length > 0 ? (
+          <Box row gap={10}>
+            <View style={{ flex: 1 }}>
+              <Button kind="soft" large to={paths.allRoasted(plan.on)}>
+                Everything is roasted
+              </Button>
+            </View>
+            <Button
+              kind="soft"
+              large
+              narrow
+              icon="printer"
+              label="Print the plan"
+              onPress={() => void printRoastList(plan)}
+            >
+              Print
+            </Button>
+          </Box>
+        ) : undefined
+      }
+    >
+      <Days plan={plan} today={work.today} />
+      {phase === "now" ? <Total plan={plan} /> : null}
+      <WhyOdd plan={plan} />
+      {phase === "off" ? <CalledOff plan={plan} /> : <Coffees plan={plan} on={on} />}
+      {phase === "ahead" ? <AheadRows plan={plan} /> : null}
+      {phase === "now" ? (
+        <Rows inset={62}>
+          {plan.addable.length > 0 ? (
+            <Row title="Another coffee" picture={<Tile icon="plus" />} to={paths.amounts(plan.on)} />
+          ) : null}
+          <Row title="Roast log" picture={<Tile icon="scale" />} to={paths.roastLog} />
+          <Row title="All roast days" picture={<Tile icon="calendar" />} to={paths.roastDays} />
+        </Rows>
+      ) : null}
+    </ListColumn>
+  );
+  return (
+    <InTab
+      tab="roast"
+      list={list}
+      first={
+        phase === "now" ? (
+          <NextUp plan={plan} />
+        ) : phase === "off" ? (
+          <Pane tall>
+            <View style={{ flexGrow: 1 }} />
+            <T k="first">It is called off.</T>
+            <View style={{ flexGrow: 2 }} />
+          </Pane>
+        ) : (
+          <AheadPane plan={plan} />
+        )
+      }
+    />
+  );
+}

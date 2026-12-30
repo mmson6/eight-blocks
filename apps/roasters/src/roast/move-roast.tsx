@@ -1,0 +1,141 @@
+import { cancelRoast, lookAtMove, moveRoast } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { useBack } from "@eightblocks/phone/kit/go";
+import { Loaded, StillComing } from "@eightblocks/phone/kit/loaded";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { say } from "@eightblocks/phone/kit/say";
+import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { T } from "@eightblocks/phone/kit/text";
+import * as w from "@eightblocks/words";
+import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
+import { closeAll } from "../kit/beside";
+import { Choice, Hint } from "../kit/parts";
+import { paths } from "../paths";
+import { usePersonPress } from "../shop/person-press";
+import { renewWork } from "../shop/renew";
+import { useShop } from "../shop/shop";
+import { personCount } from "../today/matters";
+import { chooseDay, useRoast } from "./day";
+import { REASONS, type Reason } from "./reasons";
+
+const OFF = "off";
+/** A whole roast on another day, or called off. Everybody in it hears it (4.13). */
+export function MoveRoastSheet() {
+  const { on = "next" } = useLocalSearchParams<{ on: string }>();
+  const { shop, work, leads } = useShop();
+  const { of, plan } = useRoast(on);
+  const [to, setTo] = useState<string | null>(null);
+  const [reason, setReason] = useState<Reason | null>(null);
+  const back = useBack(paths.roast);
+  const { busy, wrong, run } = usePersonPress();
+  const id = plan?.id ?? "";
+  const day = to === OFF ? null : to;
+  const look = useAsk(
+    lookAtMove,
+    { params: { shop, id }, query: day ? { on: day } : {} },
+    { when: id !== "" && leads, fresh: 10, keep: true },
+  );
+  if (!plan)
+    return (
+      <Sheet title="Another day?" tall>
+        <StillComing of={[of]} />
+      </Sheet>
+    );
+  const title = `Not on ${w.weekdayName(plan.on)}?`;
+  if (!leads)
+    return (
+      <Sheet title={title}>
+        <T k="h2">Only an owner or a manager moves a roast.</T>
+        <T tone="soft">
+          Everybody in it reads the new day, and may take the money back instead. Call them, or press “It is
+          me” on this tablet.
+        </T>
+        <Button large to={paths.itsMe}>
+          It is me
+        </Button>
+      </Sheet>
+    );
+  const orders = look.data?.orders ?? plan.orders;
+  const days = (look.data?.days ?? []).filter((d) => d !== plan.on).slice(0, 5);
+  const target = look.data?.to && look.data.to.on === day ? look.data.to : null;
+  const save = () =>
+    run(
+      async () => {
+        if (!reason || !to) return;
+        const params = { shop, id: plan.id };
+        const { orders: told } = day
+          ? await ask(moveRoast, { params, body: { on: day, reason } })
+          : await ask(cancelRoast, { params, body: { reason } });
+        await renewWork();
+        closeAll("roast");
+        chooseDay(day);
+        say(told === 0 ? "Nobody had ordered for it." : `We write to ${personCount(told)}.`);
+        back();
+      },
+      (error) => (error.code === "too_late" ? "It is roasted already." : null),
+    );
+  return (
+    <Sheet
+      title={title}
+      tall
+      footer={
+        <>
+          <Wrong>{wrong}</Wrong>
+          <Button large off={!to || !reason} busy={busy} onPress={save}>
+            {`${to === OFF ? "Call it off" : "Move it"}${orders > 0 ? `, and tell ${personCount(orders)}` : ""}`}
+          </Button>
+        </>
+      }
+    >
+      <Loaded of={look} needs="The other days">
+        {() => (
+          <Rows inset={54}>
+            {days.map((d) => (
+              <Row
+                key={d}
+                strong
+                title={
+                  target?.joins && d === day
+                    ? `Add it to the roast on ${w.weekdayName(d)}`
+                    : `Move it to ${w.longDay(d)}`
+                }
+                sub={
+                  target && d === day
+                    ? `Ready ${w.dayAndTime(target.pickupFrom, work.timeZone, work.today)}${target.boxesLater > 0 ? `. Boxes come ${w.count(target.boxesLater, "day")} later` : ""}`
+                    : undefined
+                }
+                picture={<Choice on={to === d} />}
+                ticked={to === d}
+                onPress={() => setTo(d)}
+              />
+            ))}
+            <Row
+              strong
+              title="Call it off"
+              sub="Each customer chooses what happens"
+              picture={<Choice on={to === OFF} />}
+              ticked={to === OFF}
+              onPress={() => setTo(OFF)}
+            />
+          </Rows>
+        )}
+      </Loaded>
+      <Rows title="Why? Customers will read this">
+        {REASONS.map((r) => (
+          <Row key={r.key} title={r.says} on={r.key === reason} onPress={() => setReason(r.key)} />
+        ))}
+      </Rows>
+      {orders > 0 ? (
+        <Hint>
+          {to === OFF
+            ? `${w.sentence(personCount(orders))} ${orders === 1 ? "chooses" : "choose"}: your next roast, another coffee, or the money.`
+            : `${w.sentence(personCount(orders))} ${orders === 1 ? "hears" : "hear"} the new day and can take the money instead.${plan.movedBefore > 0 ? ` ${w.sentence(w.numberWord(plan.movedBefore))} of them ${plan.movedBefore === 1 ? "was" : "were"} moved before: without a yes the money goes back by itself.` : ""}`}
+        </Hint>
+      ) : null}
+    </Sheet>
+  );
+}

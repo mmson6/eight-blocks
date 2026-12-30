@@ -6,6 +6,15 @@ import { OrderPage } from "./orders/order";
 import { BothPage, WhichOnePage } from "./orders/several";
 import { BoxPage, LabelsPage } from "./orders/ship";
 import { WritePage } from "./orders/write";
+import { BatchPage } from "./roast/batch";
+import { PackPage } from "./roast/pack";
+import { RoastCoffeePage } from "./roast/roast-coffee";
+import { RoastDaysPage } from "./roast/roast-days";
+import { RoastLogPage } from "./roast/roast-log";
+import { RoastedPage } from "./roast/roasted";
+import { ShortPage } from "./roast/short";
+import { StoppedPage } from "./roast/stopped";
+import { WeighPage } from "./roast/weigh";
 import { ClosingPage } from "./today/closing";
 import { ShelfReadyPage } from "./today/shelf-ready";
 
@@ -20,6 +29,15 @@ setPanes({
   "/both/[numbers]": BothPage,
   "/not-here": NotHerePage,
   "/which-one/[first]": WhichOnePage,
+  "/weigh": WeighPage,
+  "/roast-coffee/[on]/[coffee]": RoastCoffeePage,
+  "/short/[on]/[coffee]": ShortPage,
+  "/roasted/[on]": RoastedPage,
+  "/pack/[on]": PackPage,
+  "/roast-days": RoastDaysPage,
+  "/roast-log": RoastLogPage,
+  "/batch/[id]": BatchPage,
+  "/stopped/[id]": StoppedPage,
   "/shelf-ready": ShelfReadyPage,
   "/closing": ClosingPage,
 });

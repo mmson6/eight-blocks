@@ -34,9 +34,9 @@ export function Num({
       style={{
         fontSize: size,
         lineHeight: Math.round(size * 1.02),
-        letterSpacing: -size * 0.05,
-        paddingRight: size * 0.06,
-        marginRight: -size * 0.04,
+        // A point between two numbers needs its own room.
+        letterSpacing: -size * (children.includes(".") ? 0.018 : 0.045),
+        paddingRight: size * 0.04,
       }}
     >
       {children}
