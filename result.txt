@@ -1,0 +1,14 @@
+At first: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+brew.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     brew.yaml (163 s)
+buy.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     buy.yaml (134 s)
+first.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     first.yaml (68 s)
+pictures.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     pictures.yaml (135 s)
+pick-up.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     pick-up.yaml (97 s)
+The pages: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+Not seen: the menu behind the icon. Error: Nothing says /^Eight Blocks/
+Lines in the log of the app: 1
