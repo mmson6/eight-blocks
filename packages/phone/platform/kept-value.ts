@@ -8,6 +8,8 @@ export interface KeptNames {
   readonly lock_app: true;
   readonly look: true;
   readonly notices_asked: true;
+  /** What closed the app the last time (api/mistakes.ts). */
+  readonly stopped: true;
   readonly tell_mistakes: true;
   /** What somebody has typed and not sent (typed.ts). */
   readonly typed: true;

@@ -114,8 +114,9 @@ const somebodyIsHere: WriteTeam = async (context, a) => {
   // Somebody has tapped, or this person has pressed once more and that message rings.
   if (!first || first.seen_at || first.ended_at) return [];
   if (a.rang && first.rang_at.toISOString() !== a.rang) return [];
+  // They have cancelled it on their phone while they stood there, or it goes in the mail now. Then nobody waits for that bag.
   const orders = (await Promise.all(here.map((h) => oneOrder(context, h.order_id)))).flatMap((o) =>
-    o ? [o] : [],
+    o && o.get === "pickup" && !["cancelled", "refunded", "fulfilled"].includes(o.status) ? [o] : [],
   );
   const [order] = orders;
   if (!order) return [];

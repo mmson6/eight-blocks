@@ -13,6 +13,7 @@ import { listingHours } from "../menu";
 import { asSystem } from "../roles";
 import { slugOf } from "../slug";
 import { clockTime } from "./days";
+import { tellScreensOfShop } from "./lock-screens";
 
 // The desk behind the directory (Web 10.9 to 10.12). Only for us: a draft, what was taken down, an address that no page
 // shows, and what we noted for ourselves.
@@ -383,6 +384,7 @@ export function ourListingStore(trx: Scoped): OurListings {
           })
           .where("id", "=", c.listingId)
           .execute();
+        if (c.roasteryId) await tellScreensOfShop(trx, c.roasteryId, now);
       }),
 
     suggestion: (id) =>

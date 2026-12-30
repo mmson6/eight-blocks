@@ -58,6 +58,17 @@ export async function wakeWidgets(trx: Scoped, orders: RawBuilder<unknown>, at: 
                           and w.payload -> 'about' ->> 'userId' = d.user_id)`.execute(trx);
   });
 }
+/**
+ * The door of a shop: its hours, its days off, its address, or its note for whoever picks up. "Open until 3:00 pm" on a lock screen or in a
+ * wallet is wrong now. A bag for which nobody came waits seven days longer, so its card is still there, too.
+ */
+export async function tellScreensOfShop(trx: Scoped, shopId: string, at: Date): Promise<void> {
+  const orders = sql`select x.id from orders x where x.roastery_id = ${shopId} and x.fulfillment = 'pickup'
+                       and (x.status in ('placed', 'scheduled', 'roasted', 'ready')
+                            or (x.status = 'expired' and x.hold_until >= ${at}::date - 9))`;
+  await tellLockScreens(trx, orders, at);
+  await wakeWidgets(trx, orders, at);
+}
 export const theseOrders = (ids: readonly string[]): RawBuilder<unknown> =>
   sql`select unnest(${ids}::uuid[])`;
 

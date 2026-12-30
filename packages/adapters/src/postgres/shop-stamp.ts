@@ -33,7 +33,13 @@ export const stampOf = async (trx: Scoped, shopId: string, today: PlainDate): Pr
         where x.roastery_id = ${shopId} and x.roast_on >= ${today}::date),
       (select string_agg(a.xmin::text, '' order by a.id) from arrival a where a.roastery_id = ${shopId} and a.ended_at is null),
       (select concat_ws('-', count(*), max(n.created_at), count(n.ended_at), max(n.ended_at)) from shop_note n where n.roastery_id = ${shopId}),
+      -- The hours of a day: another one, the week, and days off.
       (select string_agg(d.xmin::text, '' order by d.day) from other_day d where d.roastery_id = ${shopId} and d.day >= ${today}::date),
+      (select string_agg(h.xmin::text, '' order by h.id) from pickup_window h where h.roastery_id = ${shopId}),
+      (select string_agg(f.id::text, '' order by f.id) from closure f where f.roastery_id = ${shopId} and f.ends_on >= ${today}::date),
+      -- A roast that is stopped, or goes on: nobody may hand a bag of it over for one more minute.
+      (select string_agg(b.xmin::text, '' order by b.id) from batch_stop b where b.roastery_id = ${shopId}
+        and b.stopped_at > now() - interval '30 days'),
       (select string_agg(s.xmin::text, '' order by s.id) from shipment s join orders o on o.id = s.order_id
         where o.roastery_id = ${shopId} and s.created_at > now() - interval '14 days'),
       (select string_agg(r.xmin::text, '' order by r.id) from problem_report r join orders o on o.id = r.order_id

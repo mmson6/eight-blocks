@@ -57,7 +57,9 @@ test("the bag: more of one, another size, away with it, and back again", async (
   await expect(phone.button(/^2 lb, .*Change Ethiopia Guji Hambela$/)).toBeVisible();
 
   // Pushed to the left, and there is the red one.
-  const line = await phone.button("Colombia Pink Bourbon").boundingBox();
+  const pink = phone.button("Colombia Pink Bourbon");
+  await pink.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  const line = await pink.boundingBox();
   if (!line) throw new Error("There is no Pink Bourbon in the bag");
   await phone.page.mouse.move(300, line.y + 10);
   await phone.page.mouse.down();

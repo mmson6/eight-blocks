@@ -4,6 +4,7 @@ import {
   answerHere,
   askForShop,
   atCounter,
+  cancelOrder,
   didTheyLetMeIn,
   endFriendLink,
   friendSays,
@@ -65,6 +66,11 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
     soundGoesTo: null,
     isBehind: false,
   };
+
+  /** Two bags of House Espresso that anybody can buy and take along. */
+  const twoOnTheShelf = () =>
+    stage.rows(sql`update product_variant v set ready_quantity = 2, ready_roasted_on = '2027-04-20'
+      from product p where p.id = v.product_id and p.slug = 'house-espresso' and v.size_label = '12 oz'`);
 
   /** An iPad that nobody knows, let in by Ana. */
   const tablet = async (): Promise<Browser> => {
@@ -244,8 +250,7 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
 
   it("one person with two orders rings once, and one tap hands over both", async () => {
     const dana = await ready();
-    await stage.rows(sql`update product_variant v set ready_quantity = 2, ready_roasted_on = '2027-04-20'
-      from product p where p.id = v.product_id and p.slug = 'house-espresso' and v.size_label = '12 oz'`);
+    await twoOnTheShelf();
     const { number: second } = await stage.given.order({
       email: dana.email,
       name: "Dana Kim",
@@ -344,6 +349,28 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
       expect(await dana.browser.call(lookAtHere, { params: dana.params })).toMatchObject({ state: "quiet" });
     },
   );
+
+  it("whoever cancels a ready bag while they stand there is not looked for anymore", async () => {
+    await stage.given.clock({ to: TEN });
+    await twoOnTheShelf();
+    const dana = await stage.customer();
+    const { number } = await stage.given.order({
+      email: dana.email,
+      name: "Dana Kim",
+      lines: [{ coffee: ESPRESSO, from: "shelf" }],
+    });
+    const jamie = await stage.team("jamie");
+    await phoneOf(jamie, "phone-of-jamie");
+    await jamie.call(getPulse, { params, body: {} });
+    await dana.browser.call(sayHere, { params: { number }, body: { what: "counter" } });
+    await stage.settle();
+    expect(on("phone-of-jamie")).toContain("Dana K. is at the counter");
+    expect((await pulse(jamie)).here).toHaveLength(1);
+    await dana.browser.call(cancelOrder, { params: { number } });
+    expect((await pulse(jamie)).here).toEqual([]);
+    await stage.given.clock({ minutes: 1 });
+    expect(on("phone-of-jamie")).not.toContain("Dana K. is at the counter");
+  });
 
   it("a friend picks it up with a link, and it leads nowhere afterwards", async () => {
     const dana = await ready();

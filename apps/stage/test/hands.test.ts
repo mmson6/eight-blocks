@@ -1,4 +1,5 @@
 import {
+  addDaysOff,
   addShopDevice,
   answerItsMe,
   askForShop,
@@ -6,6 +7,7 @@ import {
   backForRoast,
   cancelRoast,
   changeBatch,
+  deleteDaysOff,
   didTheyLetMeIn,
   endItsMe,
   getBatch,
@@ -13,6 +15,7 @@ import {
   getGreen,
   getGreenHere,
   getOrder,
+  getPlace,
   getPulse,
   getRoast,
   getRoastLog,
@@ -26,6 +29,7 @@ import {
   listShopNotes,
   makeWebLink,
   notePrinted,
+  savePlace,
   sendTaps,
   sendToMe,
   setExtra,
@@ -498,6 +502,38 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
       "Guji Hambela, batch 1: 3.9 lb out. Before that it said 4 lb out.",
     ]);
     expect(await stamp()).not.toBe(after);
+  });
+
+  it("another device renews its lists for a stopped roast, new hours and days off, before any notice is written", async () => {
+    for (const { number } of await orders()) await stage.given.until({ number, status: "ready" });
+    const ana = await stage.team("ana");
+    let last = (await ana.call(getPulse, { params, body: {} })).stamp;
+    const isNew = async () => {
+      const { stamp } = await ana.call(getPulse, { params, body: {} });
+      const other = stamp !== last;
+      last = stamp;
+      return other;
+    };
+    expect(await isNew()).toBe(false);
+    await stage.given.stopBatch({
+      shop,
+      coffee: "ethiopia-guji-hambela",
+      roastedOn: "2027-04-20",
+      kind: "safety",
+      message: "There may be metal in it.",
+    });
+    expect(await isNew()).toBe(true);
+    const { hours } = await ana.call(getPlace, { params });
+    await ana.call(savePlace, {
+      params,
+      body: { hours: hours.map((h) => ({ ...h, closes: h.closes - 30 })) },
+    });
+    expect(await isNew()).toBe(true);
+    const { id } = await ana.call(addDaysOff, { params, body: { from: "2027-05-01", until: "2027-05-01" } });
+    expect(await isNew()).toBe(true);
+    await ana.call(deleteDaysOff, { params: { ...params, id } });
+    expect(await isNew()).toBe(true);
+    expect(await isNew()).toBe(false);
   });
 
   it("forgets nothing that a tablet has tapped before it was signed out, and takes nothing after that", async () => {

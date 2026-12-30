@@ -4,7 +4,7 @@ import { type HostInstance, View } from "react-native";
 import { SIGNS, type Sign } from "../look/colors";
 import { OnCard, useLook } from "../look/look";
 import { byOs, isIphone } from "../look/os";
-import { STRONG } from "../look/type";
+import { hasLongWord, STRONG } from "../look/type";
 import { Box } from "./box";
 import { Icon, type IconName } from "./icon";
 import { MENU_WIDTH, type MenuItem, openMenu } from "./menu";
@@ -170,18 +170,10 @@ export function Row({
   const isBelow = large && hasWords;
   /** At the end there is room for half a line. An email that does not fit would break in the middle of a word. */
   const isEndBelow = end !== undefined && (large || end.length > 40 || /\S{21}/.test(end));
-  const inside = (
-    <Box
-      row
-      gap={isIphone ? 12 : 16}
-      px={16}
-      style={{
-        minHeight: isIphone ? 52 : 60,
-        paddingVertical: isIphone ? 11 : 12,
-        opacity: off ? 0.45 : 1,
-        ...(shown ? { backgroundColor: c.paleBlue } : {}),
-      }}
-    >
+  /** The picture stands above the words then, and what is at the end beside it. */
+  const isStacked = large && Boolean(icon || picture) && hasLongWord(title);
+  const signs = (
+    <>
       {icon ? (
         isIphone ? (
           <Box at="center" spread="center" w={30} h={30} round={9} bg={SIGNS[sign]}>
@@ -192,22 +184,10 @@ export function Row({
         )
       ) : null}
       {picture}
-      <Box flex gap={isIphone ? 1 : 2}>
-        <T k="row" tone={tone} {...(strong ? { w: STRONG } : {})}>
-          {title}
-        </T>
-        {sub ? (
-          <T k="rowSub" tone={subTone}>
-            {sub}
-          </T>
-        ) : null}
-        {end && isEndBelow ? (
-          <T k="rowSub" tone="soft">
-            {end}
-          </T>
-        ) : null}
-        {isBelow && !beside ? <Box pt={8}>{control}</Box> : null}
-      </Box>
+    </>
+  );
+  const atEnd = (
+    <>
       {end && !isEndBelow ? (
         <T k={isIphone ? "row" : "small"} tone="soft" right sums style={{ maxWidth: "50%" }}>
           {end}
@@ -223,6 +203,51 @@ export function Row({
       ) : leaves ? (
         <Icon name="out" size={20} color={c.soft} />
       ) : null}
+    </>
+  );
+  const inside = (
+    <Box
+      // Another way to stand is another box: see `share`.
+      key={isStacked ? "stacked" : "row"}
+      row={!isStacked}
+      gap={isStacked ? 10 : isIphone ? 12 : 16}
+      px={16}
+      style={{
+        minHeight: isIphone ? 52 : 60,
+        paddingVertical: isIphone ? 11 : 12,
+        opacity: off ? 0.45 : 1,
+        ...(shown ? { backgroundColor: c.paleBlue } : {}),
+      }}
+    >
+      {isStacked ? (
+        <Box row spread="between" gap={12}>
+          <Box row gap={12}>
+            {signs}
+          </Box>
+          <Box row gap={12}>
+            {atEnd}
+          </Box>
+        </Box>
+      ) : (
+        signs
+      )}
+      <Box flex={!isStacked} gap={isIphone ? 1 : 2}>
+        <T k="row" tone={tone} {...(strong ? { w: STRONG } : {})}>
+          {title}
+        </T>
+        {sub ? (
+          <T k="rowSub" tone={subTone}>
+            {sub}
+          </T>
+        ) : null}
+        {end && isEndBelow ? (
+          <T k="rowSub" tone="soft">
+            {end}
+          </T>
+        ) : null}
+        {isBelow && !beside ? <Box pt={8}>{control}</Box> : null}
+      </Box>
+      {isStacked ? null : atEnd}
     </Box>
   );
   if (!opens) return inside;
@@ -260,7 +285,9 @@ export function Row({
       <Box flex={!isBelow}>{button}</Box>
       <Box
         {...(isBelow ? { at: "start" as const } : {})}
-        style={isBelow ? { paddingLeft: picture ? 74 : 16, paddingBottom: 14 } : { paddingRight: 16 }}
+        style={
+          isBelow ? { paddingLeft: picture && !isStacked ? 74 : 16, paddingBottom: 14 } : { paddingRight: 16 }
+        }
       >
         {beside}
       </Box>
@@ -279,11 +306,24 @@ export function Sums({
     readonly strong?: boolean;
   }[];
 }) {
+  const { large } = useLook();
   return (
     <View>
       {lines.map(({ name, amount, tone, strong }) => (
-        <Box key={name} row gap={16} py={5} spread="between" at="baseline">
-          <T k={strong ? "row" : "text"} tone={tone ?? (strong ? "ink" : "soft")} w={strong ? 600 : 400} flex>
+        <Box
+          key={name}
+          py={5}
+          // A long name in very large letters has its line, and the amount stands below it.
+          {...(large && hasLongWord(name)
+            ? { at: "stretch" }
+            : { row: true, gap: 16, spread: "between", at: "baseline" })}
+        >
+          <T
+            k={strong ? "row" : "text"}
+            tone={tone ?? (strong ? "ink" : "soft")}
+            w={strong ? 600 : 400}
+            flex={!(large && hasLongWord(name))}
+          >
             {name}
           </T>
           <T k={strong ? "row" : "text"} tone={tone ?? "ink"} w={strong ? 600 : 400} right sums>

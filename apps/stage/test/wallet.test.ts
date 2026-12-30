@@ -1,9 +1,14 @@
 import {
+  addDaysOff,
+  deleteDaysOff,
   getApplePass,
   getOrder,
+  getPlace,
   handOver,
   makeGooglePass,
   markReady,
+  savePlace,
+  sayNewTime,
   setOtherDay,
   undoHandOver,
 } from "@eightblocks/contracts";
@@ -202,6 +207,42 @@ describe.skipIf(!adminUrl)("a pickup in a wallet", () => {
     await stage.settle();
     expect(wallets().told).toHaveLength(told + 1);
     expect(await says()).toMatchObject({ says: "8:00 am to 12:00 pm" });
+  });
+
+  it("hears of new hours, days off and a later hour, although nobody has touched the order", async () => {
+    const d = await dana();
+    const phone = phoneWith(await takes(d.browser, d.number));
+    await phone.begins();
+    const ana = await stage.team("ana");
+    const open = async () => {
+      await stage.settle();
+      return opened((await phone.newest()).bytes).card.rows.find((r) => r.key === "open");
+    };
+    const { hours } = await ana.call(getPlace, { params });
+    await ana.call(savePlace, {
+      params,
+      body: { hours: hours.map((h) => (h.weekday === 3 ? { ...h, closes: 13 * 60 } : h)) },
+    });
+    expect(await open()).toMatchObject({ label: "Wed, Apr 21", says: "10:00 am to 1:00 pm" });
+    // The hour has passed, and the card promises nothing. Then the shop names a new one.
+    await stage.given.until({ number: d.number, status: "roasted" });
+    await at("10:20");
+    await ana.call(sayNewTime, {
+      params,
+      body: { roastOn: null, numbers: [d.number], at: "2027-04-21T17:00:00Z" },
+    });
+    expect(await open()).toMatchObject({ label: "Wed, Apr 21", says: "12:00 pm to 1:00 pm" });
+    // On the shelf, and the next day the shop stays closed.
+    await ready(d.number);
+    await at("14:00");
+    expect(await open()).toMatchObject({ label: "Thu, Apr 22" });
+    const { id } = await ana.call(addDaysOff, {
+      params,
+      body: { from: "2027-04-22", until: "2027-04-22", reason: null },
+    });
+    expect(await open()).toMatchObject({ label: "Fri, Apr 23" });
+    await ana.call(deleteDaysOff, { params: { ...params, id } });
+    expect(await open()).toMatchObject({ label: "Thu, Apr 22" });
   });
 
   it("answers only a phone that has the card", async () => {

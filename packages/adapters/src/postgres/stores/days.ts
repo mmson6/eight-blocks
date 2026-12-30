@@ -11,6 +11,7 @@ import type { Scoped } from "../actor";
 import { loadShops, minutesOf } from "../menu";
 import { openRoastsAhead } from "../roasts-ahead";
 import { asSystem } from "../roles";
+import { tellScreensOfShop } from "./lock-screens";
 import { mustWorkAt } from "./shops";
 
 /** Minutes after midnight, as the database writes a time. */
@@ -242,6 +243,7 @@ export function dayStore(trx: Scoped, who: Who, now: () => Date): Days {
         .values({ roastery_id: shopId, starts_on: off.from, ends_on: off.until, reason: off.reason })
         .returning("id")
         .executeTakeFirstOrThrow();
+      await tellScreensOfShop(trx, shopId, now());
       return row.id;
     },
 
@@ -251,6 +253,7 @@ export function dayStore(trx: Scoped, who: Who, now: () => Date): Days {
         .where("id", "=", id)
         .where("roastery_id", "=", shopId)
         .executeTakeFirst();
+      await tellScreensOfShop(trx, shopId, now());
       return done.numDeletedRows > 0n;
     },
 

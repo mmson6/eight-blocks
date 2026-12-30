@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { roomForLetters, styleOf } from "./type";
+import { hasLongWord, roomForLetters, styleOf } from "./type";
+
+describe("a word that is too long for half a line", () => {
+  it("is the name of a roaster in Chicago, and no ordinary name", () => {
+    expect(["Intelligentsia Coffee", "The Northwestern Avenue Company"].map(hasLongWord)).toEqual([
+      true,
+      true,
+    ]);
+    expect(["Cedar & Sons", "Halsted Street Roasters", "First-order-price"].map(hasLongWord)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+});
 
 describe("letters that are higher than their line", () => {
   it("a day of the month has room above, and nothing around it moves", () => {

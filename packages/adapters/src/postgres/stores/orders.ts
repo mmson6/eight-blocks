@@ -665,10 +665,13 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
     promise: (orderId, at) =>
       asSystem(trx, async () => {
         await trx.updateTable("orders").set({ ready_by: at }).where("id", "=", orderId).execute();
+        await tellLockScreens(trx, theseOrders([orderId]), now());
+        await wakeWidgets(trx, theseOrders([orderId]), now());
       }),
     keepUntil: (orderId, day) =>
       asSystem(trx, async () => {
         await trx.updateTable("orders").set({ hold_until: day }).where("id", "=", orderId).execute();
+        await tellLockScreens(trx, theseOrders([orderId]), now());
       }),
     takeReadyBag: (variantId, bags) =>
       asSystem(trx, async () => {

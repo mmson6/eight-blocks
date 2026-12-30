@@ -1,6 +1,9 @@
 import type { TextStyle } from "react-native";
 import { byOs, isBrowser, isIphone } from "./os";
 
+/** "Intelligentsia" in very large letters wants a whole line for itself, or it breaks in the middle. */
+export const hasLongWord = (text: string): boolean => /[^\s-]{10}/.test(text);
+
 /**
  * Every size of writing. The phone makes them larger for whoever set it so, lines and all. A screen names what the words are and never a
  * size.

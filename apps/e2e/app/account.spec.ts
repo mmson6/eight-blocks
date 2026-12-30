@@ -167,7 +167,8 @@ test("settings: the look, brewing, ways to sign in, privacy and a copy", async (
   await expect(phone.page.getByRole("switch", { name: "Suggestions from my orders" })).not.toBeChecked();
   await phone.press("Get a copy of my data");
   await phone.press("Send it");
-  await expect(phone.text(/^On its way to dana@example\.com\./)).toBeVisible();
+  // In very large letters a long email may go on below, after its "@".
+  await expect(phone.text(/^On its way to dana@\u200B?example\.com\./)).toBeVisible();
   await phone.see("8.23");
   await given.mail(DANA, "copy_of_data");
 });

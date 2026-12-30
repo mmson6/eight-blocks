@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 import { clockTime } from "./days";
+import { tellScreensOfShop } from "./lock-screens";
 import { mustWorkAt } from "./shops";
 
 /** Where people pick up, what stands on the page, and the short address. */
@@ -81,6 +82,7 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
             .execute();
         }
       }
+      if (s.hours || s.note !== undefined) await tellScreensOfShop(trx, shopId, now());
     },
 
     async savePage(shopId, s) {
@@ -161,6 +163,7 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
           .where("id", "=", page.listingId)
           .execute();
       });
+      await tellScreensOfShop(trx, shopId, now());
     },
 
     async askGuarded(page, field, before, after, by) {
