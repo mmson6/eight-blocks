@@ -19,7 +19,7 @@ test("a weight that cannot be right is asked once more", { tag: ["@s85"] }, asyn
     path: `/weigh?on=${ON}&coffee=${guji}&batch=1`,
   });
   await phone.press("It is weighed");
-  await expect(phone.text(/is in the roaster/)).toBeVisible();
+  await expect(phone.button("It is weighed")).toBeHidden();
   await phone.open(`/weigh?on=${ON}&coffee=${guji}&batch=1`);
   // A finger beside the 3: it would have lost only a hundredth.
   for (const key of ["4", "Point", "9", "5"]) await phone.press(key);
@@ -50,11 +50,14 @@ test("a price without its point is asked once more", { tag: ["@s60"] }, async ({
   await workAs(phone, "ana", `/price/${guji}`);
   await phone.type("Price in dollars", "2.30");
   await phone.press("Save $2.30");
-  await expect(phone.text(/Is that right\?$/)).toBeVisible();
+  await expect(phone.text("That is $19.70 less than now. Is it right?")).toBeVisible();
   await phone.isSound();
   expect(await cents()).toBe(2200);
   await phone.type("Price in dollars", "30");
   await phone.press("Save $30.00");
+  await expect(phone.text("That is $8.00 more than now. Is it right?")).toBeVisible();
+  // It is the same button. Whoever taps twice in the same moment has not read the question.
+  await phone.page.waitForTimeout(500);
   await phone.press("Yes, it costs $30.00");
   await expect(phone.text("Guji Hambela costs $30.00 now.")).toBeVisible();
   expect(await cents()).toBe(3000);
@@ -116,7 +119,8 @@ test("called away from a sheet: the words stay, and the first page leads back to
   // It is written down a moment later, so that nobody types against the memory of the phone.
   await phone.page.clock.runFor(1000);
   await phone.open("/");
-  await phone.press(new RegExp(`^Nobody has been asked about ${n.Dana} yet`));
+  await expect(phone.text(`Nobody has been asked about ${n.Dana} yet`)).toBeVisible();
+  await phone.press(/^Go on where you were/);
   await expect(phone.page.getByLabel("A few words of yours").last()).toHaveValue("The ship is late.");
 });
 
@@ -143,6 +147,7 @@ test("the money went back, and the bag is sold to somebody else, with a sticker 
   await phone.isSound();
   await phone.press(/^Print a sticker without a name/);
   await expect(phone.button("Print 1 sticker")).toBeVisible();
-  await expect(phone.text("Dana K.")).toBeHidden();
+  // What stands on the one for a customer: that it is paid, and the number of the order.
+  await expect(phone.page.getByText("Paid", { exact: true }).filter({ visible: true })).toHaveCount(0);
   await phone.isSound();
 });
