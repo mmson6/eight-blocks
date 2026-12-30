@@ -4,6 +4,7 @@ import {
   buyItAgain,
   cancelOrder,
   changeOrder,
+  chooseAfterStop,
   getGiftCards,
   getOrder,
   getPoints,
@@ -17,6 +18,7 @@ import {
   listOrders,
   listShopOrders,
   lookAtGift,
+  reopenOurStop,
   startCheckout,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
@@ -507,6 +509,91 @@ describe.skipIf(!adminUrl)("a gift", () => {
       to_name: "Min Park",
     });
     expect(await mine(dana.browser, number)).toMatchObject({ gift: { to: "Min Park" } });
+  });
+
+  describe("nobody should drink it, and it is with the friend", () => {
+    const stop = (roastedOn: string) =>
+      stage.given.stopBatch({
+        shop: "blue-door",
+        coffee: "ethiopia-guji-hambela",
+        roastedOn,
+        kind: "safety",
+        message: "A piece of metal was in one of these bags.",
+      });
+    const letter = async (to: string, template: string) => {
+      const { subject, text } = await mail(to, template);
+      return `${subject}\n${text}`;
+    };
+
+    it("we write to the friend, too, and the giver hears that a call is faster", async () => {
+      const dana = await stage.customer();
+      const { number } = await give(dana.email, { ask: MIN });
+      const t = await token();
+      await answer(t);
+      await stage.given.until({ number, status: "delivered" });
+      const { roastedOn } = await mine(dana.browser, number);
+      const { stopId } = await stop(roastedOn ?? "");
+      await stage.settle();
+      const hers = await letter(dana.email, "do_not_drink");
+      expect(hers).toContain("Please tell Min not to drink it");
+      expect(hers).toContain("We wrote to them, too, but a call from you is faster.");
+      const theirs = await letter(MIN, "do_not_drink");
+      expect(theirs).toContain("Please do not drink the coffee from Dana");
+      expect(theirs).toContain("A piece of metal was in one of these bags.");
+      expect(theirs).toContain(`/stopped/${stopId}`);
+      expect(theirs).not.toMatch(/\$/);
+      expect(await look(t)).toMatchObject({ state: "there", doNotDrink: stopId, isNewBag: false });
+
+      // A new bag goes to Min. Until it is there, the page warns about the first one.
+      await stage.given.clock({ minutes: 20 });
+      await dana.browser.call(chooseAfterStop, {
+        params: { number, id: stopId },
+        body: { option: "new_bag" },
+      });
+      const [again] = (await mine(dana.browser, number)).newBags;
+      expect(await look(t)).toMatchObject({ state: "answered", doNotDrink: stopId, isNewBag: true });
+      await stage.given.until({ number: again?.number ?? "", status: "delivered" });
+      expect(await look(t)).toMatchObject({
+        state: "there",
+        doNotDrink: null,
+        isNewBag: true,
+        mayChange: false,
+      });
+      expect((await stage.mailsTo(MIN)).filter((m) => m === "do_not_drink")).toHaveLength(1);
+
+      // Nothing was wrong with it. Both hear it.
+      const mike = await stage.us("mike");
+      await mike.call(reopenOurStop, { params: { id: stopId }, body: { because: "It was in another bag" } });
+      await stage.settle();
+      expect(await letter(MIN, "false_alarm")).toContain("If you still have the bag, you can drink it.");
+      expect(await letter(dana.email, "false_alarm")).toContain("We asked you to warn Min");
+    });
+
+    it("we do not know how to reach the friend, so the giver has to call", async () => {
+      const dana = await stage.customer();
+      const { number } = await give(dana.email);
+      await stage.given.until({ number, status: "delivered" });
+      await stop((await mine(dana.browser, number)).roastedOn ?? "");
+      await stage.settle();
+      expect(await letter(dana.email, "do_not_drink")).toContain("We cannot write to them, so please call.");
+      expect(await stage.mailsTo(MIN)).toEqual([]);
+      // On the next morning the money goes back. The bag is with Min all the same.
+      await stage.given.clock({ days: 2 });
+      expect(await mine(dana.browser, number)).toMatchObject({ status: "refunded" });
+    });
+
+    it("it has not left the shop yet: nobody is frightened", async () => {
+      const dana = await stage.customer();
+      const { number } = await give(dana.email, { ask: MIN });
+      const t = await token();
+      await answer(t);
+      await stage.given.until({ number, status: "roasted" });
+      await stop((await mine(dana.browser, number)).roastedOn ?? "");
+      await stage.settle();
+      expect(await letter(dana.email, "do_not_drink")).toContain("It stays in the shop");
+      expect(await stage.mailsTo(MIN)).toEqual(["gift_ask"]);
+      expect(await look(t)).toMatchObject({ state: "answered", doNotDrink: null });
+    });
   });
 
   it("stays a gift when a new bag goes out, and when two accounts become one", async () => {

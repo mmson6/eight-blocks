@@ -14,6 +14,26 @@ export function GiftForThem({ gift: g, token }: { readonly gift: GiftPage; reado
   const them = w.firstName(g.to);
   const from = g.from || "A friend";
   const asks = g.state === "asks" || again;
+  if (g.doNotDrink)
+    return (
+      <Stack gap={[24, 36]}>
+        <Stack gap={[12, 16]}>
+          <Muted as="p" size={[16, 17]}>
+            From {from}
+          </Muted>
+          <ToolTitle>Please do not drink it</ToolTitle>
+          <P size={[17, 18]}>
+            Something went wrong when {g.shop.name} roasted this coffee. Close the bag and throw it away.{" "}
+            {g.isNewBag ? "Another one comes for it." : `${from} knows it, too.`}
+          </P>
+        </Stack>
+        <Row gap={12} wrap>
+          <ButtonLink to={paths.stopped(g.doNotDrink)} full="phone">
+            Read more
+          </ButtonLink>
+        </Row>
+      </Stack>
+    );
   return (
     <Stack gap={[24, 36]}>
       <CoffeePhoto photo={g.coffee.photo} name={g.coffee.name} className="gift-photo" first />
@@ -63,7 +83,11 @@ function titleOf(g: GiftPage, them: string): string {
     case "asks":
       return `Coffee is on its way to you${them ? `, ${them}` : ""}`;
     case "answered":
-      return g.byGiver ? "It is all settled" : `Thanks${them ? `, ${them}` : ""}. We know where it goes`;
+      return g.isNewBag
+        ? "A new bag comes for it"
+        : g.byGiver
+          ? "It is all settled"
+          : `Thanks${them ? `, ${them}` : ""}. We know where it goes`;
     case "on_the_way":
       return g.arrives ? `Arrives ${w.days(g.arrives.from, g.arrives.until)}` : "It is on its way";
     case "there":
@@ -76,6 +100,8 @@ function titleOf(g: GiftPage, them: string): string {
 function textOf(g: GiftPage, from: string): string {
   switch (g.state) {
     case "answered":
+      if (g.isNewBag)
+        return `Something was not right with the first one, so another bag comes. ${w.giftComes(g)}`;
       return `${g.byGiver ? `${from} has told us where it goes. There is nothing to do. ` : ""}${w.giftComes(g)}`;
     case "on_the_way":
       return `${g.shop.name} gave it to USPS.`;

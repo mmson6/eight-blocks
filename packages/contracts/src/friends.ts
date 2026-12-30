@@ -138,6 +138,10 @@ export const lookAtGift = endpoint({
   answer: z.object({
     /** `asks`: nobody has said where it goes. `over`: it does not come anymore. */
     state: z.enum(["asks", "answered", "on_the_way", "there", "over"]),
+    /** The bag is with them or on its way, and nobody should drink it: the stopped roast (`getStop`). */
+    doNotDrink: z.string().nullable(),
+    /** Something was wrong with the first bag, and this is another one for it. */
+    isNewBag: z.boolean(),
     /** A first name. */
     from: z.string(),
     to: z.string(),

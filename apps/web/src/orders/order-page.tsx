@@ -298,20 +298,12 @@ const Stops = ({ order: o, stops }: { readonly order: Order; readonly stops: Ord
     {stops.map((s) => {
       const danger = s.kind === "safety" && !s.fineAgain;
       return (
-        <Note
-          key={s.id}
-          kind={danger ? "bad" : "look"}
-          title={
-            danger
-              ? `Please do not drink your ${s.coffee}`
-              : s.kind === "safety"
-                ? `Your ${s.coffee} is fine after all`
-                : `Your ${s.coffee} did not turn out right`
-          }
-          live={false}
-        >
+        <Note key={s.id} kind={danger ? "bad" : "look"} title={w.stopTitle(s, w.whereItIs(o))} live={false}>
           <span>
-            It is about the bags roasted {w.day(s.roastedOn, o.today)}.{" "}
+            {/* They still come for the rest of the order. */}
+            {w.neverLeft(o) && !w.staysInTheShop(o)
+              ? "That one stays in the shop. "
+              : `It is about the bags roasted ${w.day(s.roastedOn, o.today)}. `}
             <Inline to={paths.order(o.number, `stopped/${s.id}`)}>
               {danger ? "Read what to do" : "Choose a new bag or your money back"}
             </Inline>

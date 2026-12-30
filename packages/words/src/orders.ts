@@ -1,3 +1,5 @@
+import { firstName, sentence } from "./base";
+
 // Words about an order that a page and an email both say. docs/WORDS.md holds the rules behind them.
 
 /** What went wrong, as a title: "The wrong grind". */
@@ -130,8 +132,8 @@ export const isInTheShop = (status: string): boolean => IN_THE_SHOP.includes(sta
 /** The same, also after the money went back. */
 export const neverLeft = (o: {
   readonly status: string;
-  readonly gotItAt: string | null;
-  readonly shippedAt: string | null;
+  readonly gotItAt: string | Date | null;
+  readonly shippedAt: string | Date | null;
 }): boolean => isInTheShop(o.status) || (o.gotItAt === null && o.shippedAt === null);
 /**
  * Every bag of it is from a stopped roast. So nobody hands one over or mails it, and no page says "Come by" (docs/PROBLEMS.md, part 4). If only
@@ -151,6 +153,55 @@ export const stays = (o: MayBeStopped): { readonly title: string; readonly text:
     ? "You choose: a new bag, or your money back."
     : "We look at this roast first. Please wait for our email.",
 });
+
+/** Where a bag of a stopped roast is. `friend`: it was a gift, and is with them. */
+export interface WhereItIs {
+  readonly isInShop: boolean;
+  readonly friend: string | null;
+  /** They have told us where the gift goes, so our letter reaches them, too. */
+  readonly friendKnows: boolean;
+}
+export function whereItIs(
+  o: Parameters<typeof neverLeft>[0] & {
+    readonly gift: {
+      readonly to: string;
+      readonly answeredBy: string | null;
+      /** null: ninety days are over, and we do not know their email anymore. */
+      readonly asked: object | null;
+    } | null;
+  },
+): WhereItIs {
+  const isInShop = neverLeft(o);
+  const friend = o.gift && !isInShop ? firstName(o.gift.to) || "your friend" : null;
+  return { isInShop, friend, friendKnows: o.gift?.answeredBy === "friend" && o.gift.asked !== null };
+}
+interface StopOfOrder {
+  readonly kind: "quality" | "safety";
+  readonly coffee: string;
+  readonly fineAgain: boolean;
+}
+export function stopTitle(s: StopOfOrder, { isInShop, friend }: WhereItIs): string {
+  if (s.kind === "quality") return `Your ${s.coffee} did not turn out right`;
+  if (s.fineAgain) return `Your ${s.coffee} is fine after all`;
+  if (isInShop) return `Your ${s.coffee} stays in the shop`;
+  return friend ? `Please tell ${friend} not to drink it` : `Please do not drink your ${s.coffee}`;
+}
+/** What to do with the bag itself. */
+export function stoppedBag(s: StopOfOrder, { isInShop, friend, friendKnows }: WhereItIs): string {
+  if (isInShop) return "It stays in the shop";
+  if (s.kind === "quality")
+    return friend
+      ? `${sentence(friend)} can keep it. Nothing to send back`
+      : "Keep it, or give it away. Nothing to send back";
+  if (s.fineAgain)
+    return friend ? `${sentence(friend)} can drink it` : "You can drink it, if you still have it";
+  if (!friend) return "Close it and throw it away. You do not have to bring it back";
+  return `It has to be closed and thrown away. ${
+    friendKnows
+      ? `We wrote to ${friend}, too, but a call from you is faster`
+      : `We cannot write to ${friend}, so please call`
+  }`;
+}
 
 /** Why a report stopped a whole roast by itself. */
 export type StopReason = "something_in_it" | "felt_ill" | "mold";

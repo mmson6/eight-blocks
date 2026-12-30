@@ -13,7 +13,7 @@ import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { toCard } from "./order-words";
+import { friendOf, toCard } from "./order-words";
 import { nameOf, Top } from "./top";
 
 type MyStop = AnswerOf<typeof getMyStop>;
@@ -74,28 +74,27 @@ export function MyStopPage({
     : s.chooseBy
       ? `${back} goes back ${card} on ${w.day(s.chooseBy, o.today)}, postage and all, if you choose nothing else`
       : `${back} goes back ${card}`;
-  const inShop = w.neverLeft(o);
-  const stays: Fact = ["The bag", "It stays in the shop"];
-  const rows: Fact[] = falseAlarm
-    ? [inShop ? stays : ["The bag", "You can drink it, if you still have it"], ["Your money", money]]
-    : safety && inShop
-      ? [stays, ["Your money", money]]
-      : safety
-        ? [
-            ["Your money", money],
-            ["The bag", "Close it and throw it away. You do not have to bring it back"],
-            ["Already drank some?", <span key="d">{DOCTOR}. Then tell us</span>],
-          ]
-        : [
-            ["Is it safe?", "Yes. It only does not taste the way it should"],
-            inShop ? stays : ["The bag", "Keep it, or give it away. Nothing to send back"],
-            ["Your money", money],
-          ];
+  const where = w.whereItIs(o);
+  const isOut = safety && !falseAlarm && !where.isInShop;
+  const rows: Fact[] = [
+    safety ? null : ["Is it safe?", "Yes. It only does not taste the way it should"],
+    ["The bag", w.stoppedBag(s, where)],
+    isOut
+      ? [
+          where.friend ? "Not feeling well?" : "Already drank some?",
+          <span key="d">{DOCTOR}. Then tell us</span>,
+        ]
+      : null,
+    ["Your money", money],
+  ];
   const open = s.choice === null;
   const first = want === "refund" ? "refund" : "new_bag";
   const buttons = [
     s.newBag
-      ? { option: "new_bag" as const, label: safety ? "Send me a new one instead" : "A new bag" }
+      ? {
+          option: "new_bag" as const,
+          label: safety ? `Send ${o.gift ? friendOf(o.gift) : "me"} a new one instead` : "A new bag",
+        }
       : null,
     { option: "refund" as const, label: `${back} back` },
   ]
@@ -103,16 +102,7 @@ export function MyStopPage({
     .sort((a) => (a.option === first ? -1 : 1));
   return (
     <Stack gap={[24, 36]}>
-      <Top
-        small={`From ${s.shop.name}, your order ${o.number}`}
-        title={
-          falseAlarm
-            ? `Your ${s.coffee} is fine after all`
-            : safety
-              ? `Please do not drink your ${s.coffee}`
-              : `Your ${s.coffee} did not turn out right`
-        }
-      >
+      <Top small={`From ${s.shop.name}, your order ${o.number}`} title={w.stopTitle(s, where)}>
         {falseAlarm
           ? `We looked into the bags roasted on ${w.day(s.roastedOn, o.today)}, and nothing is wrong with them. Sorry for the scare!`
           : safety

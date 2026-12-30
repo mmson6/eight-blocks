@@ -207,13 +207,22 @@ export const notices = {
     title: "An answer from us",
     body: `This roast of ${shortCoffee(name)} from ${shop(o)} was not right. ${choose}`,
   }),
-  do_not_drink: (o: OrderInNotice, name: string): NoticeWords => ({
-    title: "Please do not drink this one",
-    body: `Your ${shortCoffee(name)} from ${shop(o)}. Open this to see what to do.`,
-  }),
-  false_alarm: (o: OrderInNotice, name: string): NoticeWords => ({
+  /** `isInShop`: they do not have it yet. A gift is with somebody else, who has to hear it. */
+  do_not_drink: (o: OrderInNotice, name: string, isInShop = false): NoticeWords => {
+    const what = `Your ${o.gift ? coffee(o) : shortCoffee(name)} from ${shop(o)}`;
+    if (isInShop) return { title: "This one stays in the shop", body: `${what} was stopped. ${choose}` };
+    return {
+      title: o.gift
+        ? `Please tell ${firstName(o.gift.to) || "your friend"} not to drink it`
+        : "Please do not drink this one",
+      body: `${what}. Open this to see what to do.`,
+    };
+  },
+  false_alarm: (o: OrderInNotice, name: string, isInShop = false): NoticeWords => ({
     title: "It was a false alarm",
-    body: `Your ${shortCoffee(name)} from ${shop(o)} is fine. You can drink it.`,
+    body: `Your ${o.gift ? coffee(o) : shortCoffee(name)} from ${shop(o)} is fine.${
+      isInShop ? "" : o.gift ? " It can be drunk." : " You can drink it."
+    }`,
   }),
 
   // ---- A regular order --------------------------------------------------------------------------

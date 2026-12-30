@@ -292,6 +292,13 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     .where("order_id", "=", order.id)
     .executeTakeFirst();
   if (!s?.choose_by || !mine) return null;
+  const shipped = await trx
+    .selectFrom("order_event")
+    .select("occurred_at")
+    .where("order_id", "=", order.id)
+    .where("kind", "=", "shipped")
+    .limit(1)
+    .executeTakeFirst();
   const tx = makeTx(trx, SYSTEM, clock, secrets);
   const record = await tx.orders.get({ id: order.id });
   const stopped = stoppedItems(record, { productId: s.product_id, roastedOn: s.roasted_on });
@@ -299,6 +306,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
   const money = await moneyForCoffee(tx, record, priceOfBags(bad));
   const plan = bad.length > 0 ? await newBagsFor(tx, record, bad, now) : null;
   return {
+    stopId: s.id,
     coffee: s.coffee,
     productId: s.product_id,
     roastedOn: s.roasted_on,
@@ -314,7 +322,11 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     isFineAgain: s.reopened_at !== null,
     choice: mine.choice,
     canHaveNewBag: plan !== null,
-    isInShop: w.isInTheShop(record.status),
+    isInShop: w.neverLeft({
+      status: record.status,
+      gotItAt: order.gotItAt,
+      shippedAt: shipped?.occurred_at ?? null,
+    }),
     /** They have got something for every bag of it before. */
     had:
       bad.length > 0 ? null : stopped.some((i) => i.replaced > 0) ? ("new_bag" as const) : ("money" as const),
@@ -324,15 +336,52 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
 
 const stopPage = (o: OrderForMail, { stopId }: About): string => `/orders/${o.number}/stopped/${stopId}`;
 
-const doNotDrink = toCustomer(
+/**
+ * A gift stands in the kitchen of a friend. If they have told us themselves where it goes, we know how to reach them, and in the end it is they who
+ * drink it. Everybody else hears it from the giver.
+ */
+const friendWithGift = (o: OrderForMail) =>
+  o.gift?.answeredBy === "friend" && o.gift.asked
+    ? { email: o.gift.asked.email, from: w.firstName(o.gift.from) || "a friend" }
+    : null;
+type Stopped = NonNullable<Awaited<ReturnType<typeof stoppedFor>>>;
+
+/** Writes to that friend, once their box has left the shop. */
+const toFriend =
+  (
+    kind: string,
+    write: (
+      o: mails.OrderInMail,
+      s: Stopped & { readonly from: string },
+      context: MailContext,
+    ) => mails.Mail | null,
+  ): WriteMail =>
+  async (context, about) => {
+    const order = await oneOrder(context, about.orderId);
+    const friend = order && friendWithGift(order);
+    const s = friend && (await stoppedFor(context, about, order));
+    if (!s || s.isInShop) return [];
+    const mail = write(inMail(order, context), { ...s, from: friend.from }, context);
+    const key = `${kind}:${about.stopId}:${order.id}:friend`;
+    return mail
+      ? [{ to: friend.email, key, orderId: order.id, timeZone: order.timeZone, atOnce: true, mail }]
+      : [];
+  };
+/** Two letters about the same thing, to two people. */
+const both =
+  (...letters: readonly WriteMail[]): WriteMail =>
+  async (context, about) =>
+    (await Promise.all(letters.map((letter) => letter(context, about)))).flat();
+
+const doNotDrinkForGiver = toCustomer(
   (about, o) => `do_not_drink:${about.stopId}:${o.id}:${about.again ?? "first"}`,
   (context, about) => async (o, raw) => {
     const s = await stoppedFor(context, about, raw);
     if (!s || s.isOver) return null;
     return {
-      mail: mails.doNotDrink(o, { ...s, moneyOn: s.chooseBy }),
+      mail: mails.doNotDrink(o, { ...s, moneyOn: s.chooseBy, friendKnows: friendWithGift(raw) !== null }),
       app: {
-        words: w.notices.do_not_drink(o, s.coffee),
+        words: w.notices.do_not_drink(o, s.coffee, s.isInShop),
         opens: stopPage(raw, about),
         productId: s.productId,
         urgent: true,
@@ -342,8 +391,15 @@ const doNotDrink = toCustomer(
   { atOnce: true },
 );
 
+const doNotDrink = both(
+  doNotDrinkForGiver,
+  toFriend("do_not_drink", (o, s, { config }) =>
+    s.isOver ? null : mails.doNotDrinkGift(o, { ...s, url: `${config.webUrl}/stopped/${s.stopId}` }),
+  ),
+);
+
 /** At once, too: they may be worried. */
-const falseAlarm = toCustomer(
+const falseAlarmForGiver = toCustomer(
   (about, o) => `false_alarm:${about.stopId}:${o.id}`,
   (context, about) => async (o, raw) => {
     const s = await stoppedFor(context, about, raw);
@@ -354,10 +410,19 @@ const falseAlarm = toCustomer(
         choice: s.choice ?? (s.had ? "settled" : null),
         moneyOn: s.chooseBy,
       }),
-      app: { words: w.notices.false_alarm(o, s.coffee), opens: stopPage(raw, about), productId: s.productId },
+      app: {
+        words: w.notices.false_alarm(o, s.coffee, s.isInShop),
+        opens: stopPage(raw, about),
+        productId: s.productId,
+      },
     };
   },
   { atOnce: true },
+);
+
+const falseAlarm = both(
+  falseAlarmForGiver,
+  toFriend("false_alarm", (_, s) => (s.isFineAgain ? mails.falseAlarmGift(s) : null)),
 );
 
 const batchNotRight = toCustomer(

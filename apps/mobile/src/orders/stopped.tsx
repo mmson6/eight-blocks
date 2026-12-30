@@ -18,7 +18,7 @@ import { Linking } from "react-native";
 import { paths } from "../paths";
 import { CallForHelp } from "../problems/safety";
 import { renewOrders, useOrder } from "./use-order";
-import { toCard, zoneOf } from "./words";
+import { friendOf, toCard, zoneOf } from "./words";
 
 type MyStop = AnswerOf<typeof getMyStop>;
 
@@ -90,16 +90,10 @@ function MyStopPage({
         ]
       : [`${back} goes back`, `${w.sentence(card)}. You do not have to do anything`];
   const isOpen = s.choice === null;
-  const isInShop = w.neverLeft(o);
+  const where = w.whereItIs(o);
   return (
     <Page
-      title={
-        isFalseAlarm
-          ? `Your ${s.coffee} is fine after all`
-          : isSafety
-            ? `Please do not drink your ${s.coffee}`
-            : `Your ${s.coffee} did not turn out right`
-      }
+      title={w.stopTitle(s, where)}
       sub={`Roasted ${w.day(s.roastedOn, o.today)} by ${shop}`}
       home={paths.order(o.number)}
       onRefresh={again}
@@ -125,30 +119,22 @@ function MyStopPage({
         </Box>
       </Card>
       <Rows>
-        {isInShop ? (
-          <Row title="The bag" sub="It stays in the shop" />
-        ) : isFalseAlarm ? (
-          <Row title="The bag" sub="You can drink it, if you still have it" />
-        ) : isSafety ? (
-          <Row title="The bag" sub="Close it and throw it away. You do not have to bring it back" />
-        ) : (
-          <Row title="The bag" sub="Keep it, or give it away. Nothing to send back" />
-        )}
+        <Row title="The bag" sub={w.stoppedBag(s, where)} />
         {isSafety ? (
-          isFalseAlarm || isInShop ? null : (
-            <Row title="Already drank some?" sub={DRANK} />
+          isFalseAlarm || where.isInShop ? null : (
+            <Row title={where.friend ? "Not feeling well?" : "Already drank some?"} sub={DRANK} />
           )
         ) : (
           <Row title="Is it safe?" sub="Yes. It only does not taste the way it should" />
         )}
       </Rows>
-      {isSafety && !isFalseAlarm && !isInShop ? <CallForHelp /> : null}
+      {isSafety && !isFalseAlarm && !where.isInShop ? <CallForHelp /> : null}
       <Box gap={10}>
         <Wrong>{wrong}</Wrong>
         {isOpen && s.newBag ? (
           <>
             <Button onPress={() => choose("new_bag")} busy={busy}>
-              {isSafety ? "Send me a new one instead" : "A new bag"}
+              {isSafety ? `Send ${o.gift ? friendOf(o.gift) : "me"} a new one instead` : "A new bag"}
             </Button>
             {bag ? (
               <T k="note" tone="soft" center>

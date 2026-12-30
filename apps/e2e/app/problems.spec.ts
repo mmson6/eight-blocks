@@ -136,6 +136,28 @@ test("a roast is stopped: please do not drink it", async ({ phone, given }) => {
   await expect(phone.text("You asked for a new bag")).toBeVisible();
 });
 
+test("nobody should drink it, and they have given it away", async ({ phone, given }) => {
+  await phone.signIn();
+  const { number } = await given.order({
+    lines: [{ coffee: GUJI }],
+    gift: { to: "Joon Lee", note: "For the long nights." },
+    address: { street: "1417 Oak St", city: "Evanston", postalCode: "60201" },
+  });
+  await given.until(number, "delivered");
+  await given.ask("stopBatch", {
+    shop: "blue-door",
+    coffee: "ethiopia-guji-hambela",
+    roastedOn: "2027-04-20",
+    kind: "safety",
+    message: "A piece of metal was in one of these bags.",
+  });
+  await phone.open(`/order/${number}`);
+  await expect(phone.text("Please tell Joon not to drink it.")).toBeVisible();
+  await phone.press(/^Please tell Joon not to drink it/);
+  await expect(phone.title("Please tell Joon not to drink it")).toBeVisible();
+  await expect(phone.text(/We cannot write to Joon, so please call/)).toBeVisible();
+});
+
 test("a ready bag did not turn out right: nobody goes there for it", async ({ phone, given }) => {
   await phone.signIn();
   const { number } = await given.order(pickup);

@@ -1,4 +1,5 @@
 import * as w from "@eightblocks/words";
+import { whyYou } from "./gifts";
 import type { OrderInMail } from "./orders";
 import type { Mail } from "./render";
 
@@ -160,20 +161,28 @@ export function wasItRight(
   };
 }
 
-/** 5.58. Day or night. */
+/** What is said about the bag of a stopped roast. */
+interface StoppedBag {
+  readonly coffee: string;
+  readonly roastedOn: string;
+  /** They have not picked it up yet, or its box has not left. */
+  readonly isInShop?: boolean;
+}
+const batchOf = (o: OrderInMail, d: StoppedBag): string =>
+  `Something went wrong in the ${d.coffee} that ${o.shop} roasted on ${w.day(d.roastedOn, o.today)}.`;
+
+/** 5.58. Day or night. Whoever has given it away hears whom to tell. */
 export function doNotDrink(
   o: OrderInMail,
-  d: {
-    readonly coffee: string;
-    readonly roastedOn: string;
+  d: StoppedBag & {
     readonly message: string;
     readonly refundCents: number;
     readonly moneyOn: string;
     readonly canHaveNewBag: boolean;
     /** They got it for this bag before, so nothing more comes and there is nothing to choose. */
     readonly had?: "money" | "new_bag" | null;
-    /** They have not picked it up yet. */
-    readonly isInShop?: boolean;
+    /** The friend who has the gift hears it from us, too. */
+    readonly friendKnows?: boolean;
     readonly url: string;
   },
 ): Mail {
@@ -182,19 +191,37 @@ export function doNotDrink(
     new_bag: "You got a new bag for it already",
     none: `${w.usd(d.refundCents)} goes back ${w.when(d.moneyOn, o.today)}`,
   };
+  const friend = o.gift && !d.isInShop ? o.gift.to : null;
+  const bag = d.isInShop
+    ? `Your ${o.gift ? `gift for ${o.gift.to}` : "bag"} is one of them. It stays in the shop, so you have nothing to do.`
+    : friend
+      ? `Your gift for ${friend} is one of them. The bag has to be closed and thrown away. ${
+          d.friendKnows
+            ? "We wrote to them, too, but a call from you is faster."
+            : "We cannot write to them, so please call."
+        }`
+      : "Your bag is one of them. Close it and throw it away.";
   return {
-    subject: `Please do not drink your ${d.coffee}`,
+    subject: friend
+      ? `Please tell ${friend} not to drink it`
+      : d.isInShop
+        ? `About your ${o.gift ? `gift for ${o.gift.to}` : d.coffee} from ${o.shop}`
+        : `Please do not drink your ${d.coffee}`,
     blocks: [
-      { title: "Please do not drink it." },
       {
-        text: `Something went wrong in the ${d.coffee} that ${o.shop} roasted on ${w.day(d.roastedOn, o.today)}. Your bag is one of them. ${d.isInShop ? "It stays in the shop, so you have nothing to do." : "Close it and throw it away."}`,
+        title: friend
+          ? `Please tell ${friend} not to drink it.`
+          : d.isInShop
+            ? "It stays in the shop."
+            : "Please do not drink it.",
       },
+      { text: `${batchOf(o, d)} ${bag}` },
       { text: d.message },
       {
         facts: [
           ["Your money", money[d.had ?? "none"]],
           ...(d.canHaveNewBag ? ([["Want a new bag instead?", `[Say yes here](${d.url})`]] as const) : []),
-          ["Not feeling well?", "Call a doctor, then tell us"],
+          ...(d.isInShop ? [] : ([["Not feeling well?", "Call a doctor, then tell us"]] as const)),
         ],
       },
       { button: "Read more", to: d.url },
@@ -202,12 +229,35 @@ export function doNotDrink(
   };
 }
 
+/** The same to a friend who has a gift, if they have told us where it goes. */
+export function doNotDrinkGift(
+  o: OrderInMail,
+  d: StoppedBag & { readonly from: string; readonly message: string; readonly url: string },
+): Mail {
+  return {
+    subject: `Please do not drink the coffee from ${d.from}`,
+    blocks: [
+      { title: "Please do not drink it." },
+      {
+        text: `${batchOf(o, d)} The bag that ${d.from} sent you is one of them. Close it and throw it away.`,
+      },
+      { text: d.message },
+      {
+        facts: [
+          ["Not feeling well?", "Call a doctor, then tell us"],
+          [d.from, "Knows it, too, and hears from us what happens now"],
+        ],
+      },
+      { button: "Read more", to: d.url },
+    ],
+    foot: whyYou(d.from),
+  };
+}
+
 /** After “Please do not drink it”, when nothing was wrong. What we promised in that email stays. */
 export function falseAlarm(
   o: OrderInMail,
-  d: {
-    readonly coffee: string;
-    readonly roastedOn: string;
+  d: StoppedBag & {
     /** What they chose. `null`: nothing yet, and then the money goes back by itself. */
     readonly choice: "new_bag" | "refund" | "settled" | null;
     readonly refundCents: number;
@@ -221,17 +271,37 @@ export function falseAlarm(
     settled: "You had your money or a new bag for it before, and that stays so.",
     none: `What we promised stays: ${w.usd(d.refundCents)} goes back on ${w.day(d.moneyOn, o.today)}. Until then you can [choose a new bag](${d.url}) instead.`,
   };
+  const [asked, bag] = d.isInShop
+    ? ["We stopped", ""]
+    : o.gift
+      ? [`We asked you to warn ${o.gift.to} about`, ` Whoever still has the bag can drink it.`]
+      : ["We asked you not to drink", " If you still have the bag, you can drink it."];
   return {
-    subject: `Good news about your ${d.coffee}`,
+    subject: o.gift ? `Good news about your gift for ${o.gift.to}` : `Good news about your ${d.coffee}`,
     blocks: [
       { title: "It was a false alarm." },
       {
-        text: `We asked you not to drink the ${d.coffee} that ${o.shop} roasted on ${w.day(d.roastedOn, o.today)}. We looked into it, and nothing is wrong with it. If you still have the bag, you can drink it.`,
+        text: `${asked} the ${d.coffee} that ${o.shop} roasted on ${w.day(d.roastedOn, o.today)}. We looked into it, and nothing is wrong with it.${bag}`,
       },
       { text: stays[d.choice ?? "none"] },
       { text: "Sorry for the scare!" },
       { button: "See your order", to: o.url, quiet: true },
     ],
+  };
+}
+
+/** The same to a friend whom we had asked not to drink a gift. */
+export function falseAlarmGift(d: { readonly coffee: string; readonly from: string }): Mail {
+  return {
+    subject: `The coffee from ${d.from} is fine`,
+    blocks: [
+      { title: "It was a false alarm." },
+      {
+        text: `We asked you not to drink the ${d.coffee} that ${d.from} sent you. We looked into it, and nothing is wrong with it. If you still have the bag, you can drink it.`,
+      },
+      { text: "Sorry for the scare!" },
+    ],
+    foot: whyYou(d.from),
   };
 }
 

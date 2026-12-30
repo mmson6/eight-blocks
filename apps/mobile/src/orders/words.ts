@@ -83,7 +83,7 @@ export function starOf(o: Order, isComing = false): Star {
   if (isUnsafe(o) && o.gotItAt)
     return {
       over: `${o.get === "pickup" ? "Picked up" : "Delivered"} ${w.day(on(o, o.gotItAt), today)}`,
-      title: "Please do not drink this one.",
+      title: o.gift ? `Please tell ${friendOf(o.gift)} not to drink it.` : "Please do not drink this one.",
     };
   if (w.staysInTheShop(o)) {
     const { title, text } = w.stays(o);
