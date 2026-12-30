@@ -16,6 +16,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Choice, Hint } from "../kit/parts";
 import { paths } from "../paths";
+import { useTrouble } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import { useTap, whyNot } from "../taps/use-tap";
 import { oddDelivery, pounds } from "./arrived-rules";
@@ -24,7 +25,11 @@ import { lb } from "./tab";
 /** Green coffee stands in the shop (5.12). Whoever leads it says what it cost, too, and everybody else only what it is. */
 export function ArrivedSheet() {
   const { leads } = useShop();
-  return leads ? <WithPrice /> : <WithoutPrice />;
+  // Without a signal it is written down all the same, and the page Green coffee asks for the price later. What is on the screen stays as it was
+  // when somebody opened it.
+  const hasNoSignal = useTrouble() !== null;
+  const [withPrice] = useState(leads && !hasNoSignal);
+  return withPrice ? <WithPrice /> : <WithoutPrice />;
 }
 
 /** Nothing in the list: they write its name. */
@@ -69,7 +74,7 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
   const aPound = n && cents !== null && freight !== null ? Math.round((cents + freight) / n) : null;
   const change = aPound !== null && lot?.centsPerLb != null ? aPound - lot.centsPerLb : null;
   const aBag = change !== null && lot?.bag ? Math.round(change * lot.bag.greenLb) : 0;
-  const { data: here } = useAsk(getGreenHere, { params: { shop } }, { fresh: 30 });
+  const { data: here } = useAsk(getGreenHere, { params: { shop } }, { keep: true, fresh: 30 });
   const odd = oddDelivery({
     aPound,
     before: lot?.centsPerLb ?? null,
@@ -239,7 +244,7 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
 
 function WithoutPrice() {
   const { shop, work } = useShop();
-  const of = useAsk(getGreenHere, { params: { shop } }, { fresh: 15 });
+  const of = useAsk(getGreenHere, { params: { shop } }, { keep: true, fresh: 15 });
   const back = useBack(paths.coffees);
   const { busy, wrong, run } = useTap();
   const [isSure, setIsSure] = useState<string | null>(null);
@@ -277,7 +282,6 @@ function WithoutPrice() {
       (code) => (code === "too_late" ? "Somebody has said it already." : whyNot(code)),
     );
     if (!isDone) return;
-    void renew(getGreenHere, getGreen);
     say(`Thank you. ${lb(n)} of ${wait?.name ?? lot?.name ?? name.trim()} ${n === 1 ? "is" : "are"} here.`);
     back();
   };

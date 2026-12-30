@@ -1,7 +1,5 @@
-import { listShopCoffees, shelfIsRight } from "@eightblocks/contracts";
-import { ask } from "@eightblocks/phone/api/ask";
+import { listShopCoffees } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
-import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Thumb } from "@eightblocks/phone/kit/coffee";
@@ -25,10 +23,11 @@ import { TypedNum } from "../kit/typed-num";
 import { colorsIn } from "../orders/cards";
 import { byPerson, inOrder, type Person } from "../orders/people";
 import { paths } from "../paths";
-import { renewWork } from "../shop/renew";
+
 import { useShop } from "../shop/shop";
 import { isHanded } from "../taps/after";
-import { useTap } from "../taps/use-tap";
+import { type Tap, tap } from "../taps/queue";
+import { useTap, whyNot } from "../taps/use-tap";
 import { useWork } from "./work";
 
 const people = (n: number) => w.count(n, "person", "people");
@@ -51,8 +50,7 @@ function Count() {
   const spot = useSpot();
   const back = useBack(paths.today);
   const { pickups, toSetAside } = useWork();
-  const { wrong, run } = useTap();
-  const press = usePress();
+  const { busy, wrong, run, say: setWrong } = useTap();
   const onShelf = [...pickups, ...toSetAside.filter((l) => l.here?.what === "ready")];
   // Who was on the shelf when the count began stays on the page, also after a tap.
   const [all] = useState<readonly Person[]>(() =>
@@ -68,24 +66,29 @@ function Count() {
     big: String(bags),
     says: [{ title: w.count(here.length, "name"), sub: "to look for" }],
   });
+  // One name comes right after the other here, so nobody waits for an answer in between.
+  const send = async (what: Tap): Promise<boolean> => {
+    const says = await tap(shop, what);
+    if (says.is === "no") setWrong(whyNot(says.code));
+    return says.is !== "no";
+  };
   const turn = async (p: Person) => {
     const numbers = p.lines.map((l) => l.number);
-    if (!gone.includes(p.key)) {
-      setGone([...gone, p.key]);
-      if (!(await run({ what: "hand_over", numbers, proof: "count", code: null, idSeen: false })))
-        setGone(gone);
+    const without = (keys: readonly string[]) => keys.filter((k) => k !== p.key);
+    if (gone.includes(p.key)) {
+      setGone(without);
+      for (const number of numbers) void send({ what: "undo_hand_over", number });
       return;
     }
-    setGone(gone.filter((k) => k !== p.key));
-    for (const number of numbers) await run({ what: "undo_hand_over", number });
+    setGone((keys) => [...keys, p.key]);
+    if (!(await send({ what: "hand_over", numbers, proof: "count", code: null, idSeen: false })))
+      setGone(without);
   };
-  const right = () =>
-    press.run(async () => {
-      await ask(shelfIsRight, { params: { shop } });
-      await renewWork();
-      say("Thank you. Good night.");
-      leave();
-    });
+  const right = async () => {
+    if (!(await run({ what: "shelf_right" }))) return;
+    say("Thank you. Good night.");
+    leave();
+  };
   const first = all.filter((p) => gone.includes(p.key)).map((p) => w.firstName(p.called));
   const card = (p: Person) => {
     const isGone = gone.includes(p.key);
@@ -123,7 +126,7 @@ function Count() {
       wide
       footer={
         <>
-          <Button large busy={press.busy} onPress={right}>
+          <Button large busy={busy} onPress={() => void right()}>
             That is right
           </Button>
           <Button kind={shape === "phone" ? "plain" : "soft"} large={shape !== "phone"} to={paths.find}>
@@ -139,7 +142,7 @@ function Count() {
         ) : undefined
       }
     >
-      <Wrong>{wrong ?? press.wrong}</Wrong>
+      <Wrong>{wrong}</Wrong>
       {shape === "phone" ? (
         <Box gap={9}>{all.map(card)}</Box>
       ) : (
@@ -167,7 +170,7 @@ interface Counted {
 function ReadyBags() {
   const { shop } = useShop();
   const coffees = useAsk(listShopCoffees, { params: { shop } }, { keep: true, fresh: 15 });
-  const { wrong, run } = useTap();
+  const [wrong, setWrong] = useState<string | null>(null);
   const [counted, setCounted] = useState<Readonly<Record<string, Counted>>>({});
   // A line stays while somebody counts, also when they have counted it down to none: the last tap may have been one too many.
   const all = (coffees.data?.coffees ?? []).flatMap((c) =>
@@ -189,8 +192,11 @@ function ReadyBags() {
       {all.map(({ c, s, n, was, roastedOn }) => {
         const set = (bags: number) => {
           if (bags === n) return;
-          setCounted({ ...counted, [s.id]: { bags, was, roastedOn } });
-          void run({ what: "ready_bags", size: s.id, saw: n, bags, roastedOn });
+          setCounted((all) => ({ ...all, [s.id]: { bags, was, roastedOn } }));
+          // Three times "one less" are three taps in one second, and each of them counts.
+          void tap(shop, { what: "ready_bags", size: s.id, saw: n, bags, roastedOn }).then((says) =>
+            setWrong(says.is === "no" ? whyNot(says.code) : null),
+          );
         };
         return (
           <Card key={s.id} p={12}>

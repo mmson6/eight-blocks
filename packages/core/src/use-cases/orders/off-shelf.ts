@@ -4,6 +4,7 @@ import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
+import { freshBags } from "../shop/ready-bags";
 import type { OrderItem, OrderRecord, Tx } from "../tx";
 import { changed } from "./changed";
 import { type Member, orderAt } from "./shop";
@@ -61,13 +62,14 @@ export const makeTakeOffShelf =
       if (!(await tx.orders.offShelf(order.id, m.userId, now)) || !sellAgain) return { bags: 0 };
       const { day: today } = localTime(now, order.shop.timeZone);
       const coffees = await tx.catalog.of(m.shopId);
+      const days = order.shop.market.readySaleDays;
       let bags = 0;
       for (const item of canSellAgain(there.items, order.shop, today)) {
         const coffee = coffees.find((c) => c.sizes.some((s) => s.id === item.variantId));
         const size = coffee?.sizes.find((s) => s.id === item.variantId);
         const roastedOn = item.roastedOn as PlainDate;
         if (!coffee || !size?.available || (await tx.stops.isStopped(coffee.id, roastedOn))) continue;
-        const ready = size.ready && size.ready.bags > 0 ? size.ready : null;
+        const ready = freshBags(size.ready, days, today);
         const oldest = ready && ready.roastedOn < roastedOn ? ready.roastedOn : roastedOn;
         const all = (ready?.bags ?? 0) + item.quantity;
         await tx.catalog.setReady(size.id, { bags: all, roastedOn: oldest });

@@ -35,6 +35,8 @@ export function tapSays(t: Tap, name: string | null): string {
       return `${w.sentence(theirs)} bag is still here`;
     case "ready_bags":
       return `${w.sentence(w.count(t.bags, "ready bag"))} to buy`;
+    case "shelf_right":
+      return "Counted the shelf before closing";
     case "count_green":
       return "Counted the green coffee";
     case "green_here":
@@ -42,7 +44,7 @@ export function tapSays(t: Tap, name: string | null): string {
     case "went_out":
       return "An order of a café went out";
     case "sold_out":
-      return t.once ? "Sold out for one roast" : "Marked a coffee sold out";
+      return t.on ? "Sold out for one roast" : "Marked a coffee sold out";
   }
 }
 

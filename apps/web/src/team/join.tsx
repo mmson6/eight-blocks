@@ -1,6 +1,6 @@
 "use client";
 
-import { type AnswerOf, acceptInvite, type lookAtInvite } from "@eightblocks/contracts";
+import { type AnswerOf, acceptInvite, askForInvite, type lookAtInvite } from "@eightblocks/contracts";
 import { Button, ButtonLink, Field, Muted, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
@@ -22,6 +22,7 @@ export function Join({
   readonly me: { readonly name: string; readonly email: string } | null;
 }) {
   const [name, setName] = useState(me?.name ?? "");
+  const [isAsked, setIsAsked] = useState(false);
   const { busy, wrong, setWrong, run } = useCall();
   const here = `/join/${encodeURIComponent(link)}`;
   const { shop, email } = invite;
@@ -43,9 +44,32 @@ export function Join({
   }
   if (invite.state === "ended") {
     return (
-      <Stack gap={10}>
-        <ToolTitle>This invite has ended</ToolTitle>
-        <P size={17}>An invite works for a week. Ask {invite.by} for a new one.</P>
+      <Stack gap={24}>
+        <Stack gap={10}>
+          <ToolTitle>This invite has ended</ToolTitle>
+          <P size={17}>
+            {isAsked
+              ? `${shop.name} knows it now. A new invite comes to ${email}.`
+              : `An invite works for a week. ${invite.mayAsk ? "" : `Ask ${invite.by} for a new one.`}`}
+          </P>
+        </Stack>
+        {invite.mayAsk && !isAsked ? (
+          <>
+            <Wrong>{wrong}</Wrong>
+            <Button
+              full
+              busy={busy}
+              onClick={() =>
+                void run(async () => {
+                  await askApi(askForInvite, { params: { link }, body: {} });
+                  setIsAsked(true);
+                })
+              }
+            >
+              Ask for a new one
+            </Button>
+          </>
+        ) : null}
       </Stack>
     );
   }

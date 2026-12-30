@@ -120,7 +120,8 @@ export function makeHands({ unit, clock }: WorkDeps) {
 
     habits: (m: Member, h: Habits): Promise<void> => change(m, (tx) => tx.hands.habits(m.shopId, h)),
     /** "That is right": the shelf before closing (roasters 2.9). What was missing has been handed over by the count before. */
-    counted: (m: Member): Promise<void> => change(m, (tx, now) => tx.hands.counted(m.shopId, m.userId, now)),
+    counted: (m: Member, when: TapTime = {}): Promise<void> =>
+      change(m, (tx, now) => tx.hands.counted(m.shopId, m.userId, tappedAt(now, when))),
 
     printed: (m: Member, what: "stickers" | "labels"): Promise<void> =>
       change(m, (tx, now) => tx.hands.printed(m.shopId, what, now)),
@@ -132,13 +133,15 @@ export function makeHands({ unit, clock }: WorkDeps) {
     soldOutOnce: (
       m: Member,
       productId: string,
+      /** The roast that the page has named. A tap that has waited is not about the one after it. */
+      on?: PlainDate,
     ): Promise<{ readonly without: PlainDate; readonly backFor: PlainDate | null }> =>
       change(m, async (tx, now) => {
         const c = await tx.catalog.get(m.shopId, productId);
         const [size] = c.sizes;
         const [coffee] = size ? await tx.shopping.menu([size.id]) : [];
         const [roast, after] = nextTwo(coffee);
-        if (!roast || c.saleState !== "on_sale")
+        if (!roast || c.saleState !== "on_sale" || (on && on !== roast.roastOn))
           throw new Refused("changed_meanwhile", { saleState: c.saleState });
         await leaveOut(tx, roast.id, productId, m.userId, now);
         await changed(tx, m, null, "sold_out_once", { coffee: c.name, page: `/coffees/${c.id}` });

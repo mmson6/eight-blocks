@@ -4,12 +4,14 @@ import {
   cancelRoast,
   getCheckout,
   getCoffee,
+  getFriendPickup,
   getOrder,
   getPulse,
   getRoast,
   getShopOrder,
   getToday,
   handOver,
+  makeFriendLink,
   markReady,
   markRoasted,
   pay,
@@ -168,6 +170,10 @@ describe.skipIf(!adminUrl)("a bag that nobody can make", () => {
       kind: "cannot_make",
       options: expect.arrayContaining(["next_roast"]),
     });
+    // Whoever picks it up for him does not go there for nothing.
+    const { url } = await owen.browser.call(makeFriendLink, { params: { number: sold }, body: {} });
+    const token = url.split("/").at(-1) ?? "";
+    expect((await stage.browser().call(getFriendPickup, { params: { token } })).state).not.toBe("ready");
     await owen.browser.call(answerChoice, { params: { number: sold }, body: { option: "next_roast" } });
     const after = await mine();
     expect(after).toMatchObject({ status: "placed", choice: null, roastedOn: null });

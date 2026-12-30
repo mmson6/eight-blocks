@@ -18,6 +18,8 @@ export const DEVICE = {
   itsMeMinutes: 10,
   itsMeAsks: 3,
   codeTries: 5,
+  /** So many codes by email for one "It is me". */
+  codeMails: 3,
   quietMinutes: 60,
   /** So long after somebody has signed it out, what was tapped before is still taken. */
   lateDays: 3,
@@ -377,6 +379,11 @@ export function makeShopDevices({ unit, clock, secrets }: Deps) {
         const ask = await tx.shopDevices.asked(id);
         if (ask?.deviceId !== d.id || ask.answer !== null || ask.until <= clock.now())
           throw new Refused("code_ended", { why: "its_me" });
+        // Each new code can be guessed five times, and each one is an email.
+        let isAllowed = false;
+        for (let n = 1; n <= DEVICE.codeMails && !isAllowed; n++)
+          isAllowed = await tx.once(`its_me_mail:${id}:${n}`);
+        if (!isAllowed) throw new Refused("too_often", { why: "its_me_mail" });
         const code = secrets.code(6);
         await tx.shopDevices.askCode(id, secrets.fingerprint(`${id}:${code}`));
         await tx.outbox.add({ kind: "email", email: "is_it_you_code", about: { askId: id, code } });

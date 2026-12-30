@@ -1,7 +1,5 @@
-import { type AnswerOf, countGreen, getGreen, getGreenCount, getGreenHere } from "@eightblocks/contracts";
-import { ask } from "@eightblocks/phone/api/ask";
-import { renew, useAsk } from "@eightblocks/phone/api/query";
-import { usePress } from "@eightblocks/phone/api/use-press";
+import { type AnswerOf, getGreenCount, getGreenHere } from "@eightblocks/contracts";
+import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
@@ -26,6 +24,9 @@ import { Hint, Keys, Num, Swatch, Tick } from "../kit/parts";
 import { useScale, useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
+import { lotsAfter } from "../taps/after";
+import { useTaps } from "../taps/queue";
+import { useTap } from "../taps/use-tap";
 import { useCoffees } from "./coffees";
 import { typeKey } from "./keys";
 
@@ -33,7 +34,8 @@ type Lot = AnswerOf<typeof getGreenCount>["lots"][number];
 
 /** What is really on the shelf, one coffee after the other (5.11). */
 export function CountPage() {
-  const { shop } = useShop();
+  const { shop, work } = useShop();
+  const taps = useTaps();
   const of = useAsk(getGreenCount, { params: { shop } }, { keep: true, fresh: 60 });
   if (!of.data || of.data.lots.length === 0)
     return (
@@ -43,7 +45,7 @@ export function CountPage() {
         </Loaded>
       </Pane>
     );
-  return <Counting lots={of.data.lots} />;
+  return <Counting lots={lotsAfter(of.data.lots, taps, work.today)} />;
 }
 
 /** What somebody has counted so far. Whoever is called to the counter goes on with it later on the same day. */
@@ -60,7 +62,7 @@ function Counting({ lots }: { readonly lots: readonly Lot[] }) {
   const scale = useScale();
   const { c: colors, height } = useLook();
   const leave = useLeave(paths.coffees);
-  const { busy, wrong, run } = usePress();
+  const { busy, wrong, run } = useTap();
   const { data: coffees } = useCoffees();
   const { data: here } = useAsk(getGreenHere, { params: { shop } }, { keep: true });
   const [draft, setDraft] = useKept<CountDraft | null>("green_count", null);
@@ -90,16 +92,13 @@ function Counting({ lots }: { readonly lots: readonly Lot[] }) {
   const after = lots.slice(at + 1).find((l) => !typed[l.id]) ?? lots[at + 1] ?? null;
   const counts = lots
     .filter((l) => typed[l.id])
-    .map((l) => ({ lotId: l.id, pounds: Number(typed[l.id]) || 0 }));
-  const save = () =>
-    run(async () => {
-      await ask(countGreen, { params: { shop }, body: { counts } });
-      setDraft(null);
-      await renew(getGreen, getGreenCount);
-      feel.done();
-      say("Thank you. Every plan is right again.");
-      leave();
-    });
+    .map((l) => ({ lot: l.id, pounds: Number(typed[l.id]) || 0 }));
+  const save = async () => {
+    if (!(await run({ what: "count_green", counts }))) return;
+    setDraft(null);
+    say("Thank you. Every plan is right again.");
+    leave();
+  };
   const next = () => {
     feel.tick();
     if (after) setAt(lots.indexOf(after));

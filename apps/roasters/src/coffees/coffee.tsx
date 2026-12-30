@@ -222,7 +222,7 @@ function About({ coffee: c }: { readonly coffee: CoffeeSheet }) {
 
 const OnlyTheOwner = () => (
   <Hint icon="lock">
-    Only the owner and the manager change prices, photos and words. They do it on their own phone or iPad.
+    {`Only the owner and the manager change prices, photos and words. They do it on their own phone or ${byOs("iPad", "tablet")}.`}
   </Hint>
 );
 

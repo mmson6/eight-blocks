@@ -18,6 +18,8 @@ import type { Who } from "../../shared/who";
 import { changed } from "../orders/changed";
 import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
+import { freshBags } from "./ready-bags";
+import type { OldBags } from "./what-ends";
 
 // The shelf of a shop, as its owner changes it (docs/OWNERS.md, part 4). Everything is written as the person themselves,
 // so the database asks once more who may: an owner or a manager, and staff only for "sold out" and ready bags.
@@ -122,6 +124,8 @@ export interface Catalog {
     sizeId: string,
     ready: { readonly bags: number; readonly roastedOn: PlainDate } | null,
   ): Promise<void>;
+  /** Coffees of all shops with ready bags that are older than their city allows. */
+  tooOld(now: Date): Promise<readonly OldBags[]>;
   /** Why it cannot go for good: somebody bought or roasted it, or it is part of a set. */
   neededBy(id: string): Promise<"history" | "a_set" | null>;
   delete(id: string): Promise<void>;
@@ -417,13 +421,14 @@ export const makeSetReadyBags =
       const [shop] = await tx.shopping.shops([m.shopId]);
       if (!shop) throw new NotFound("roastery");
       const today = localTime(now, shop.timeZone).day;
-      const there = c.sizes.find((s) => s.id === o.sizeId)?.ready ?? null;
+      const days = shop.market.readySaleDays;
+      const there = freshBags(c.sizes.find((s) => s.id === o.sizeId)?.ready ?? null, days, today);
       const bags = o.saw === undefined ? o.bags : Math.max(0, (there?.bags ?? 0) + o.bags - o.saw);
       // Bags of two roasts stand on the shelf at the same time, and the page keeps one date for each size. It takes the older one, so nobody
       // gets an older bag than the page has promised.
-      const isAdded = o.saw !== undefined && there !== null && there.bags > 0 && o.bags > o.saw;
+      const isAdded = o.saw !== undefined && there !== null && o.bags > o.saw;
       const roastedOn = isAdded && there.roastedOn < o.roastedOn ? there.roastedOn : o.roastedOn;
-      const until = addDays(roastedOn, shop.market.readySaleDays);
+      const until = addDays(roastedOn, days);
       if (bags > 0 && (o.roastedOn > today || until < today)) {
         throw new Refused("invalid_request", {
           field: "roastedOn",

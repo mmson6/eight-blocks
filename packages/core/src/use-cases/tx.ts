@@ -572,7 +572,6 @@ export interface Orders {
   withoutRoom(order: OrderRecord): Promise<readonly string[]>;
   /** What the shop will get, waiting until the coffee is with the customer. */
   owe(order: OrderRecord, amount: Cents): Promise<void>;
-  /** The money of an order is released once. */
   /** The name in letters that the counter can read. */
   nameForCounter(orderId: string, name: string): Promise<void>;
   /** The bag is off the shelf. False: somebody has said so already. */
@@ -585,6 +584,7 @@ export interface Orders {
   keepUntil(orderId: string, day: PlainDate): Promise<void>;
   /** The shop has given somebody another bag from the ready ones. */
   takeReadyBag(variantId: string, bags: number): Promise<void>;
+  /** The money of an order is released once. */
   release(orderId: string, at: Date): Promise<boolean>;
   takeBackRelease(orderId: string): Promise<void>;
   tasteAnswer(o: {

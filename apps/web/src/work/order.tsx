@@ -86,7 +86,8 @@ export function ShopOrderPage({
                 </Text>
               ) : (
                 <Muted as="p" size={14}>
-                  We keep the contact details of customers we bring. Ask us and we pass on a message.
+                  We keep the contact details of customers we bring.
+                  {work.mayWrite ? " Ask us and we pass on a message." : ""}
                 </Muted>
               )}
               {o.emailFails ? (
@@ -100,11 +101,13 @@ export function ShopOrderPage({
                   can read it.
                 </Muted>
               ) : null}
-              <div>
-                <ButtonLink look="second" small to={to(`orders/${o.number}/message`)}>
-                  Send a message
-                </ButtonLink>
-              </div>
+              {work.mayWrite ? (
+                <div>
+                  <ButtonLink look="second" small to={to(`orders/${o.number}/message`)}>
+                    Send a message
+                  </ButtonLink>
+                </div>
+              ) : null}
               {o.isTest || o.gift ? null : <HideName shop={work.slug} order={o} />}
             </Stack>
           </Lined>
@@ -124,10 +127,7 @@ export function ShopOrderPage({
               title={w.PROBLEMS_AT_SHOP[p.kind] ?? w.problem(p.kind)}
             >
               <span>
-                {p.status === "waits_for_shop"
-                  ? "This waits for your answer. "
-                  : "The customer has an answer already. "}
-                <Inline to={to(`problems/${p.id}`)}>Look at it</Inline>
+                {w.problemAtShop(p.status)}. <Inline to={to(`problems/${p.id}`)}>Look at it</Inline>
               </span>
             </Note>
           ))}

@@ -32,7 +32,7 @@ export const stampOf = async (trx: Scoped, shopId: string, today: PlainDate): Pr
       (select string_agg(w.xmin::text, '' order by w.roast_id, w.product_id) from roast_without w join roast x on x.id = w.roast_id
         where x.roastery_id = ${shopId} and x.roast_on >= ${today}::date),
       (select string_agg(a.xmin::text, '' order by a.id) from arrival a where a.roastery_id = ${shopId} and a.ended_at is null),
-      (select count(*)::text || max(n.created_at)::text || max(n.ended_at)::text from shop_note n where n.roastery_id = ${shopId}),
+      (select concat_ws('-', count(*), max(n.created_at), count(n.ended_at), max(n.ended_at)) from shop_note n where n.roastery_id = ${shopId}),
       (select string_agg(d.xmin::text, '' order by d.day) from other_day d where d.roastery_id = ${shopId} and d.day >= ${today}::date),
       (select string_agg(s.xmin::text, '' order by s.id) from shipment s join orders o on o.id = s.order_id
         where o.roastery_id = ${shopId} and s.created_at > now() - interval '14 days'),
@@ -48,11 +48,11 @@ export const stampOf = async (trx: Scoped, shopId: string, today: PlainDate): Pr
 export const stampOfTeam = async (trx: Scoped, shopId: string): Promise<string> => {
   const { rows } = await sql<{ stamp: string }>`
     select md5(concat_ws('|',
-      (select count(*)::text || max(b.packed_at)::text from packed_bag b where b.roastery_id = ${shopId}),
+      (select concat_ws('-', count(*), max(b.packed_at)) from packed_bag b where b.roastery_id = ${shopId}),
       (select string_agg(w.xmin::text, '' order by w.roast_id, w.product_id, w.number) from batch_in_work w where w.roastery_id = ${shopId}),
       (select string_agg(b.xmin::text, '' order by b.roast_id, b.coffee_id, b.number) from cafe_batch b where b.roastery_id = ${shopId}),
       (select string_agg(o.xmin::text, '' order by o.place) from roast_order o where o.roastery_id = ${shopId}),
-      (select count(*)::text || max(b.created_at)::text || max(b.corrected_at)::text from roast_batch b
+      (select concat_ws('-', count(*), max(b.created_at), max(b.corrected_at)) from roast_batch b
         where b.roastery_id = ${shopId} and b.roasted_at > now() - interval '3 days')
     )) as stamp`.execute(trx);
   return rows[0]?.stamp ?? "";

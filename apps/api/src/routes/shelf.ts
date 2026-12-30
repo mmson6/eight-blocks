@@ -202,6 +202,7 @@ export function shelfRoutes(open: Open, app: App) {
         url: `${app.config.filesUrl}/${p.key}`,
         alt: p.alt,
         turnedAway: p.turnedAway,
+        bagFound: p.bagFound,
       })),
       recipes: o.recipes.map(recipeView),
       madeOf:

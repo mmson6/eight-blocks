@@ -212,7 +212,19 @@ export const lookAtInvite = endpoint({
     role: Role,
     by: z.string(),
     state: z.enum(["open", "used", "ended"]),
+    /** Its week is over, and the shop has not taken it back: they may ask for a new one. */
+    mayAsk: z.boolean(),
   }),
+});
+export const askForInvite = endpoint({
+  id: "askForInvite",
+  method: "POST",
+  path: "/v1/roaster/invites/:link/again",
+  door: "everybody",
+  what: "The link of an invite has ended, and somebody still wants to come in. The owners hear it, once a day at most.",
+  params: byLink,
+  body: z.object({}),
+  answer: Done,
 });
 export const acceptInvite = endpoint({
   id: "acceptInvite",

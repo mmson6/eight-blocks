@@ -194,6 +194,41 @@ const teamInvite: WriteMail = async (context, about) => {
   ];
 };
 
+/** Their link had ended, and they have pressed "Ask for a new one". */
+const inviteWanted: WriteMail = async (context, about) => {
+  const i = await context.trx
+    .selectFrom("staff_invite as i")
+    .innerJoin("roastery as r", "r.id", "i.roastery_id")
+    .select([
+      "i.id",
+      "i.email",
+      "i.role",
+      "i.expires_at",
+      "r.id as shop_id",
+      "r.name",
+      "r.slug",
+      "r.timezone",
+    ])
+    .where("i.id", "=", about.inviteId ?? "")
+    .where("i.accepted_at", "is", null)
+    .where("i.taken_back_at", "is", null)
+    .executeTakeFirst();
+  if (!i) return [];
+  return toTeam(
+    context,
+    { id: i.shop_id, timeZone: i.timezone },
+    OWNERS,
+    `invite_wanted:${i.id}:${about.day}`,
+    mails.inviteWanted({
+      email: i.email,
+      role: i.role,
+      shop: i.name,
+      endedOn: w.monthDay(localTime(i.expires_at, i.timezone).day),
+      url: page(context, i.slug, "/team"),
+    }),
+  );
+};
+
 const joinedTheTeam: WriteMail = async (context, about) => {
   const m = await context.trx
     .selectFrom("roastery_member as m")
@@ -929,6 +964,7 @@ export const joiningMails = {
   claim_refused: claimRefused,
   claim_needs_license: claimNeedsLicense,
   team_invite: teamInvite,
+  invite_wanted: inviteWanted,
   joined_the_team: joinedTheTeam,
   hand_over_asked: handOverAsked,
   new_owner_invite: newOwnerInvite,

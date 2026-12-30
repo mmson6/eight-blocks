@@ -1,5 +1,5 @@
 import { acceptInvite, whoAmI } from "@eightblocks/contracts";
-import { ask } from "@eightblocks/phone/api/ask";
+import { ApiError, ask } from "@eightblocks/phone/api/ask";
 import { queries } from "@eightblocks/phone/api/query";
 import { makeShared } from "@eightblocks/phone/api/shared";
 import { feel } from "@eightblocks/phone/platform/feel";
@@ -33,7 +33,15 @@ export function useGoIn() {
     const { link } = invited.now();
     let joined: string | null = null;
     if (link) {
-      joined = (await ask(acceptInvite, { params: { link }, body: {} })).slug;
+      try {
+        joined = (await ask(acceptInvite, { params: { link }, body: {} })).slug;
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status === 0 || error.status >= 500) throw error;
+        // It ended while they signed in, or somebody has taken it back. Its own page says so, and asks for a new one.
+        invited.reset();
+        await queries.invalidateQueries();
+        return goOn(paths.invited(link));
+      }
       invited.reset();
     }
     await queries.invalidateQueries();

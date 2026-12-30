@@ -129,7 +129,8 @@ export function makeCounterCrowd(
         { what: "batch_in", ...batch, greenLb: dice.chance(0.5) ? 4.7 : null },
         { what: "batch_out", ...batch },
         { what: "weigh", ...batch, greenLb: 4.7, roastedLb: 4 - dice.upTo(2) / 2, because: null, note: null },
-        { what: "sold_out", coffee: product, once: true },
+        { what: "sold_out", coffee: product, on: dice.chance(0.5) ? p.on : null },
+        { what: "shelf_right" },
       );
     }
     if (bag)

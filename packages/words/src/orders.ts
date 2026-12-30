@@ -55,6 +55,13 @@ export const PROBLEMS_AT_SHOP: Readonly<Record<string, string>> = {
   foreign_object: "Something in the bag",
   felt_ill: "Somebody felt ill",
 };
+/** Where a problem stands, on the page of its order. */
+export const problemAtShop = (status: string): string =>
+  status === "waits_for_shop"
+    ? "This waits for your answer"
+    : status === "approved"
+      ? "The customer has an answer already"
+      : "We look at it, and you have nothing to do now";
 
 /** What a tip says (Web 3.30, App 5.40). `best` is its first good day, already written out. */
 export const tip = (

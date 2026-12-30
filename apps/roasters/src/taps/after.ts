@@ -1,4 +1,12 @@
-import type { BatchAtWork, CoffeeAtWork, PackBag, RoastPlan, Today, WorkLine } from "@eightblocks/contracts";
+import type {
+  BatchAtWork,
+  CoffeeAtWork,
+  CoffeeLine,
+  PackBag,
+  RoastPlan,
+  Today,
+  WorkLine,
+} from "@eightblocks/contracts";
 import { NO_COLOR } from "@eightblocks/phone/look/colors";
 import type { KeptTap, Tap } from "./queue";
 import { UNDO_MS } from "./undo-time";
@@ -60,6 +68,54 @@ type KeepLine = Today["toKeep"][number];
 export function keepAfter(lines: readonly KeepLine[], taps: readonly KeptTap[]): readonly KeepLine[] {
   const ticks = ticksIn(taps);
   return lines.filter((l) => l.keep.bags.some((b) => !ticks.get(`${b.item} ${b.bag}`)));
+}
+
+/** A tap of last night that still waits is not the count of this evening. */
+const HALF_A_DAY = 12 * 3_600_000;
+/** The shelf was counted on this device before closing, so nobody is asked to do it once more. */
+export function closingAfter(closing: Today["closing"], taps: readonly KeptTap[]): Today["closing"] {
+  if (!closing) return null;
+  const tap = some(taps, "shelf_right")
+    .filter((t) => Date.parse(closing.at) - t.at < HALF_A_DAY)
+    .at(-1);
+  return tap ? { ...closing, counted: { at: at(tap), by: null } } : closing;
+}
+
+/** A coffee on the shelf: somebody has said "sold out" here, or how many ready bags there are. */
+export function coffeeAfter<C extends Pick<CoffeeLine, "id" | "saleState" | "without" | "sizes">>(
+  coffee: C,
+  taps: readonly KeptTap[],
+): C {
+  let c = coffee;
+  for (const { tap } of some(taps, "sold_out", "ready_bags"))
+    if (tap.what === "ready_bags") {
+      if (c.sizes.some((s) => s.id === tap.size))
+        c = {
+          ...c,
+          sizes: c.sizes.map((s) =>
+            s.id === tap.size
+              ? {
+                  ...s,
+                  ready: tap.bags > 0 ? { ...s.ready, bags: tap.bags, roastedOn: tap.roastedOn } : null,
+                }
+              : s,
+          ),
+        };
+    } else if (tap.coffee === c.id) c = tap.on ? { ...c, without: tap.on } : { ...c, saleState: "sold_out" };
+  return c;
+}
+
+/** The shelf of green coffee, with a count that is not sent yet. */
+export function lotsAfter<
+  L extends { readonly id: string; readonly booksLb: number | null; readonly countedOn: string | null },
+>(lots: readonly L[], taps: readonly KeptTap[], today: string): readonly L[] {
+  const counts = new Map(
+    some(taps, "count_green").flatMap((t) => t.tap.counts.map((c) => [c.lot, c.pounds] as const)),
+  );
+  return lots.map((l) => {
+    const pounds = counts.get(l.id);
+    return pounds === undefined ? l : { ...l, booksLb: l.booksLb === null ? null : pounds, countedOn: today };
+  });
 }
 
 export function bagsAfter(bags: readonly PackBag[], taps: readonly KeptTap[]): readonly PackBag[] {

@@ -78,6 +78,32 @@ export const someoneAsks = (d: {
   ],
 });
 
+const AS: Readonly<Record<Role, string>> = {
+  owner: "as an owner",
+  manager: "as a manager",
+  staff: "as staff",
+  accountant: "as your accountant",
+};
+/** To the owner, with the look of 5.54: the link of an invite has ended, and they still want to come in. */
+export const inviteWanted = (d: {
+  readonly email: string;
+  readonly role: Role;
+  readonly shop: string;
+  /** "Apr 22" */
+  readonly endedOn: string;
+  readonly url: string;
+}): Mail => ({
+  subject: `${d.email} asks for a new invite`,
+  blocks: [
+    { title: "Send it once more?" },
+    {
+      text: `You had invited ${d.email} to ${d.shop} ${AS[d.role]}. The link ended on ${d.endedOn}, and they would still like to come in. Under “Invited” one press sends a new one.`,
+    },
+    { button: "Open your team", to: d.url },
+    { small: "If you do nothing, nobody gets in." },
+  ],
+});
+
 /** With the look of 5.42. Without a reason, except our own about a paper. */
 export const claimRefused = (d: {
   readonly shop: string;

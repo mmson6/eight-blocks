@@ -191,7 +191,7 @@ export function handRoutes(open: Open, app: App) {
       case "ready":
         return each(t.numbers, (number) => app.markReady(m, number, at));
       case "undo_ready":
-        return each(t.numbers, (number) => app.undoReady(m, number));
+        return each(t.numbers, (number) => app.undoReady(m, number, at));
       case "roasted":
         await app.roasted(m, t.roast, t.products, { on: plainDate(t.on), ...at });
         return;
@@ -224,8 +224,10 @@ export function handRoutes(open: Open, app: App) {
       case "another_bag":
       case "still_here": {
         const { number, id: _, ...said } = t;
-        return app.atCounter(m, number, "item" in said ? { ...said, itemId: said.item } : said);
+        return app.atCounter(m, number, "item" in said ? { ...said, itemId: said.item } : said, at);
       }
+      case "shelf_right":
+        return hands.counted(m, at);
       case "ready_bags":
         await app.setReadyBags(m, {
           sizeId: t.size,
@@ -246,7 +248,7 @@ export function handRoutes(open: Open, app: App) {
       case "went_out":
         return app.wholesaleBills.wentOut(m, t.numbers, t.tracking || null);
       case "sold_out":
-        if (t.once) await hands.soldOutOnce(m, t.coffee);
+        if (t.on) await hands.soldOutOnce(m, t.coffee, plainDate(t.on));
         else await app.setCoffeeState(m, t.coffee, "sold_out");
         return;
     }

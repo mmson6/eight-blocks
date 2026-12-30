@@ -3,7 +3,6 @@ import {
   allowedActions,
   type Clock,
   DISAGREE_DAYS,
-  HANDLING,
   localTime,
   type MenuCoffee,
   NotFound,
@@ -22,9 +21,9 @@ import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
 import { asSystem } from "../roles";
-import { loadOrders, partsFrom } from "../stores/orders";
+import { counterNameOf, loadOrders, nameAtShop, partsFrom } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
-import { type At, costOnShop, costsOnShop, firstNamesOf } from "./work";
+import { type At, costOnShop, costsOnShop, firstNamesOf, NOT_TOLD_YET, SHOP_SEES } from "./work";
 
 // Problems as the shop sees them (Web group 14, 7.13, 7.15). Taste reaches it as a total, never as a name.
 
@@ -34,10 +33,6 @@ export interface ProblemPageDeps {
   readonly secrets: Secrets;
 }
 
-/** Kinds that a shop sees one by one. */
-const SEEN = (Object.keys(HANDLING) as ProblemKind[]).filter((k) => HANDLING[k].roasterySees === "all");
-/** The customer is not done telling it: a tip to try first, a photo that is missing. */
-const NOT_YET = ["tip_given", "waits_for_photo"] as const;
 const MONTHS = 6;
 const NOBODY = "00000000-0000-0000-0000-000000000000";
 
@@ -80,6 +75,8 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
         "o.id as order_id",
         "o.number",
         "o.pickup_name",
+        "o.name_for_counter",
+        "o.hides_name",
         "o.ship_to",
         "i.name_snapshot",
         "v.product_id",
@@ -88,12 +85,11 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
         "n.new_bag_on",
       ])
       .where("o.roastery_id", "=", shopId)
-      .where("r.reason", "in", SEEN)
+      .where("r.reason", "in", SHOP_SEES)
       .where("r.created_at", ">=", since)
-      .where("r.status", "not in", [...NOT_YET])
+      .where("r.status", "not in", [...NOT_TOLD_YET])
       .orderBy("r.created_at", "desc");
 
-  /** What one report cost the shop: the refund it carries, and the label of the new bag. */
   /** What each of these problems cost the shop: the money that went back, and the label of a new bag. */
   const costsOf = async (
     trx: Scoped,
@@ -166,7 +162,8 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .selectFrom("shop_question as q")
             .innerJoin("problem_report as r", "r.id", "q.problem_report_id")
             .innerJoin("orders as o", "o.id", "r.order_id")
-            .select(["r.id", "r.reason", "q.answer_by", "o.pickup_name", "o.fulfilled_at"])
+            .select(["r.id", "r.reason", "q.answer_by", "o.fulfilled_at"])
+            .select(["o.number", "o.pickup_name", "o.name_for_counter", "o.hides_name", "o.ship_to"])
             .where("q.roastery_id", "=", at.shopId)
             .where("q.answer", "is", null)
             .orderBy("q.answer_by")
@@ -190,7 +187,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             place: "eightblocks" as const,
             on: localTime(r.created_at, shop.timeZone).day,
             kind: r.reason as string,
-            name: r.pickup_name ?? (r.ship_to as { recipient?: string } | null)?.recipient ?? null,
+            name: nameAtShop(r),
             coffee: r.name_snapshot,
             color: colorOf(r.product_id),
             roastedOn: r.roasted_on,
@@ -244,7 +241,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             orders: Number(orders.n),
             questions: questions.map((q) => ({
               id: q.id,
-              name: q.pickup_name ?? "",
+              name: nameAtShop(q),
               kind: q.reason as ProblemKind,
               handedOverAt: q.fulfilled_at,
               answerBy: q.answer_by,
@@ -267,7 +264,10 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .selectAll("r")
             .select([
               "o.roastery_id",
+              "o.number",
               "o.pickup_name",
+              "o.name_for_counter",
+              "o.hides_name",
               "o.ship_to",
               "o.fulfilled_at",
               "q.answer_by as shop_answer_by",
@@ -275,8 +275,8 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             ])
             .where("r.id", "=", id)
             .where("o.roastery_id", "=", at.shopId)
-            .where("r.reason", "in", SEEN)
-            .where("r.status", "not in", [...NOT_YET])
+            .where("r.reason", "in", SHOP_SEES)
+            .where("r.status", "not in", [...NOT_TOLD_YET])
             .executeTakeFirst();
           if (!r) throw new NotFound("problem");
           const [order] = await loadOrders(trx, now, [r.order_id]);
@@ -324,7 +324,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
           const others = day
             ? await trx
                 .selectFrom("orders")
-                .select(["pickup_name", "fulfilled_at"])
+                .select(["number", "pickup_name", "name_for_counter", "hides_name", "fulfilled_at"])
                 .where("roastery_id", "=", at.shopId)
                 .where("id", "!=", order.id)
                 .where("fulfilled_at", "is not", null)
@@ -333,7 +333,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
                 .execute()
             : [];
           const first = (name: string | null) => (name ?? "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-          const theirs = first(r.pickup_name);
+          const theirs = first(counterNameOf(r));
           /** Nora for Noor: whoever hands out a bag hears the name, and does not see it. */
           const isLike = (name: string) => nameFits(theirs, name) !== null || nameFits(name, theirs) !== null;
           const next = coffee ? nextRoastOf(coffee) : null;
@@ -343,7 +343,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             id: r.id,
             kind: r.reason as ProblemKind,
             status: r.status as ReportStatus,
-            name: r.pickup_name ?? (r.ship_to as { recipient?: string } | null)?.recipient ?? "",
+            name: nameAtShop(r),
             at: r.created_at,
             note: r.note,
             photos: [...r.photo_keys, ...r.second_photo_keys],
@@ -395,12 +395,9 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
                       }
                     : null,
                   sameName: others
-                    .filter((x) => x.fulfilled_at && isLike(first(x.pickup_name)))
-                    .map((x) => ({
-                      name: x.pickup_name ?? "",
-                      at: x.fulfilled_at as Date,
-                      isSame: first(x.pickup_name) === theirs,
-                    })),
+                    .map((x) => ({ name: counterNameOf(x), at: x.fulfilled_at }))
+                    .filter((x): x is { name: string; at: Date } => x.at !== null && isLike(first(x.name)))
+                    .map((x) => ({ ...x, isSame: first(x.name) === theirs })),
                   nextRoast: next?.roastOn ?? null,
                 }
               : null,

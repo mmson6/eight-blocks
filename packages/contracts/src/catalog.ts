@@ -137,6 +137,8 @@ export const CoffeePhoto = z.object({
   alt: z.string(),
   /** We turned it away, and why. */
   turnedAway: z.enum(["text_in_picture", "not_yours", "too_small", "not_coffee"]).nullable(),
+  /** In the app the bag stands alone on its color. false: we could not cut it out of this photo. null: that takes a minute. */
+  bagFound: z.boolean().nullable(),
 });
 
 export const CoffeeSheet = AroundCoffee.extend({

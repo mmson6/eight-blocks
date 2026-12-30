@@ -373,6 +373,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/roaster/:shop/hand-over/confirm` | `confirmHandOver` | Owners | The yes of the present owner. Now the new one is invited. |  |
 | `DELETE /v1/roaster/:shop/hand-over` | `cancelHandOver` | Owners | Everything stays as it was. |  |
 | `GET /v1/roaster/invites/:link` | `lookAtInvite` | Everybody | What stands behind the button of an invite. |  |
+| `POST /v1/roaster/invites/:link/again` | `askForInvite` | Everybody | The link of an invite has ended, and somebody still wants to come in. The owners hear it, once a day at most. |  |
 | `POST /v1/roaster/invites/:link/accept` | `acceptInvite` | Signed in | Comes in. Only somebody signed in with the address the invite went to. |  |
 | `GET /v1/roaster/:shop/leaving` | `getLeaving` | Owners | What happens when a shop stops selling here, with the days. |  |
 | `POST /v1/roaster/:shop/leaving` | `giveNotice` | Owners | 30 days’ notice, no fee. |  |

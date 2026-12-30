@@ -13,6 +13,7 @@ import {
   getGreen,
   getGreenHere,
   getOrder,
+  getPulse,
   getRoast,
   getRoastLog,
   getShopCode,
@@ -327,6 +328,11 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     const notes = async () => (await ana.call(listShopNotes, { params })).notes.map((x) => x.title);
     await stage.settle();
     expect(await notes()).toContain("The code for Dana’s bag was wrong");
+    // The bag was torn, and that was five minutes ago, too.
+    const torn = { what: "another_bag", number: dana.number, item: null, because: "torn" } as const;
+    expect(await send(jamie, tap({ ...torn, fromReady: false }, 300))).toEqual([["done", null]]);
+    const { history } = await ana.call(getShopOrder, { params: { ...params, number: dana.number } });
+    expect(history.at(-1)).toMatchObject({ at: "2027-04-21T15:07:00.000Z" });
     // Two of them handed over the same bag. That is what both wanted.
     await jamie.call(handOver, { params: { ...params, number: omar.number }, body: { proof: "name" } });
     const same = (ago: number) =>
@@ -396,6 +402,7 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     const lot = lots[0]?.id ?? "";
     const size = (await ana.call(getShopCoffee, { params: { ...params, id: product } })).sizes[0]?.id ?? "";
     await stage.given.clock({ to: "2027-04-20T17:00:00-05:00" });
+    const next = (await ana.call(getShopCoffee, { params: { ...params, id: product } })).next?.on ?? "";
     const said = await send(
       jamie,
       tap(
@@ -419,7 +426,8 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
       tap({ what: "ready_bags", size, saw: 0, bags: 6, roastedOn: "2027-04-20" }, 1_500),
       tap({ what: "count_green", counts: [{ lot, pounds: 50 }] }, 1_200),
       tap({ what: "green_here", purchase: null, lot: null, name: "Kenya Nyeri", pounds: 66 }, 900),
-      tap({ what: "sold_out", coffee: product, once: true }, 600),
+      tap({ what: "sold_out", coffee: product, on: next }, 600),
+      tap({ what: "shelf_right" }, 300),
     );
     expect(said.map(([state, code]) => (state === "done" ? "done" : `${state} ${code}`))).toEqual(
       said.map(() => "done"),
@@ -431,6 +439,67 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     });
     expect(now.bagsToPack.find((x) => x.item === item)?.packed?.by).toBe("Jamie");
     expect(Date.parse(now.roastedAt ?? "") || null).not.toBe(0);
+    expect((await ana.call(getShopCoffee, { params: { ...params, id: product } })).without).toBe(next);
+    // It was about the roast that the page had named, and by now that is another one.
+    expect(
+      await send(jamie, tap({ what: "sold_out", coffee: await idOf(ana, /Rwanda/), on: "2027-04-20" }, 1)),
+    ).toEqual([["no", "changed_meanwhile"]]);
+  });
+
+  it("the wrong bag on the shelf and back, both without a signal: nobody hears that it is ready", async () => {
+    const jamie = await stage.team("jamie");
+    const { number } = await stage.given.order({
+      email: "dana@example.com",
+      name: "Dana Kim",
+      lines: [{ coffee: GUJI }],
+    });
+    await stage.given.until({ number, status: "roasted" });
+    await stage.given.clock({ to: "2027-04-21T14:00:00-05:00" });
+    for (const waited of [600, 2 * 3600]) {
+      expect(
+        await send(
+          jamie,
+          tap({ what: "ready", numbers: [number] }, waited),
+          tap({ what: "undo_ready", numbers: [number] }, waited - 40),
+        ),
+      ).toEqual([
+        ["done", null],
+        ["done", null],
+      ]);
+      await stage.given.clock({ minutes: 5 });
+      expect(await stage.mailsTo("dana@example.com")).not.toContain("ready");
+      expect(await jamie.call(getShopOrder, { params: { ...params, number } })).toMatchObject({
+        status: "roasted",
+      });
+    }
+    // And without the undo she does.
+    await send(jamie, tap({ what: "ready", numbers: [number] }, 600));
+    await stage.given.clock({ minutes: 1 });
+    expect(await stage.mailsTo("dana@example.com")).toContain("ready");
+  });
+
+  it("another device sees at once what is weighed, also when nothing was ever corrected", async () => {
+    await orders();
+    const [ana, jamie] = [await stage.team("ana"), await stage.team("jamie")];
+    const plan = await roast(ana);
+    const product = await idOf(ana, /Guji/);
+    const stamp = async () => (await ana.call(getPulse, { params, body: {} })).stamp;
+    const before = await stamp();
+    const weighed = { what: "weigh", roast: null, product, number: 1, because: null, note: null } as const;
+    await send(jamie, tap({ ...weighed, greenLb: 4.7, roastedLb: 4 }, 1));
+    const after = await stamp();
+    expect(after).not.toBe(before);
+    expect(plan.status).toBe("open");
+    // Two scales, two weights: the later one counts, and the list names both.
+    await send(jamie, tap({ ...weighed, roast: plan.id, greenLb: 4.7, roastedLb: 4 }, 20));
+    await send(ana, tap({ ...weighed, roast: plan.id, greenLb: 4.7, roastedLb: 3.9 }, 10));
+    await stage.settle();
+    const { notes } = await ana.call(listShopNotes, { params });
+    expect(notes.map((n) => [n.title, n.body])).toContainEqual([
+      "Ana corrected a weight",
+      "Guji Hambela, batch 1: 3.9 lb out. Before that it said 4 lb out.",
+    ]);
+    expect(await stamp()).not.toBe(after);
   });
 
   it("forgets nothing that a tablet has tapped before it was signed out, and takes nothing after that", async () => {

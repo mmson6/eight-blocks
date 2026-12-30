@@ -83,7 +83,7 @@ export const JOBS: readonly JobSpec[] = [
   {
     name: "tidy_up",
     next: dailyAt(9, 50),
-    run: (app) => allOf(app.tidyUploads, app.tidyUp),
+    run: (app) => allOf(app.whatEnded, app.tidyUploads, app.tidyUp),
   },
   // After midnight everywhere here, so yesterday is over.
   { name: "how_shops_stand", next: dailyAt(9, 5), run: (app) => app.standings.nightly() },

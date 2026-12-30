@@ -60,6 +60,13 @@ export interface GreenHere {
   readonly pounds: number;
 }
 
+type Weights = Pick<BatchTyped, "greenLb" | "roastedLb">;
+/** There are two weights for one batch, and only the shop knows which one is right. So its list names both (roasters, rule 34). */
+const bothOf = (was: Weights, is: Weights): Readonly<Record<string, string>> => ({
+  ...(was.greenLb === is.greenLb ? {} : { inWas: String(was.greenLb), inIs: String(is.greenLb) }),
+  ...(was.roastedLb === is.roastedLb ? {} : { outWas: String(was.roastedLb), outIs: String(is.roastedLb) }),
+});
+
 /** Six batches of their own say more than a table. What somebody typed stays. */
 export async function learnLosses({ tx, book, desk, now, shop }: OpenNumbers): Promise<void> {
   for (const c of book.facts.coffees) {
@@ -336,6 +343,7 @@ export function makeNumbersGreen(deps: NumbersDeps) {
               coffee: coffee.name,
               n: String(b.number),
               page: "/roasts/log",
+              ...bothOf(other, b),
             });
           }
           return { id: other.id, lossBps, tooMuch: false };
@@ -392,7 +400,7 @@ export function makeNumbersGreen(deps: NumbersDeps) {
           page: "/roasts/log",
         };
         if (to.because === "got_away") await changed(tx, m, null, "got_away", about);
-        else if (isWeight) await changed(tx, m, null, "weight", about);
+        else if (isWeight) await changed(tx, m, null, "weight", { ...about, ...bothOf(b, next) });
         const range = at.usualLossOf(b.coffeeId);
         const lossBps = lossOf(next);
         return { lossBps, tooMuch: range !== null && isUnusual(next, range) && lossBps > range.highBps };

@@ -1,4 +1,7 @@
 import {
+  getGreen,
+  getGreenCount,
+  getGreenHere,
   getRoast,
   getShopCoffee,
   getShopOrder,
@@ -26,6 +29,9 @@ export const renewWork = (): Promise<unknown> =>
     getWork,
     listShopCoffees,
     getShopCoffee,
+    getGreen,
+    getGreenCount,
+    getGreenHere,
     listShopNotes,
     listShopProblems,
     getShopProblem,

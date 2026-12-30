@@ -3,7 +3,7 @@ import { useAsk } from "@eightblocks/phone/api/query";
 import { useOffers } from "../shop/offers";
 import { beat } from "../shop/pulse";
 import { useShop } from "../shop/shop";
-import { planAfter } from "../taps/after";
+import { closingAfter, planAfter } from "../taps/after";
 import { dayOf } from "./matters";
 import { useWork } from "./work";
 
@@ -23,7 +23,7 @@ export function useDay(isStageSmall = false) {
   const shown = today
     ? dayOf({
         work,
-        today,
+        today: { ...today, closing: closingAfter(today.closing, taps) },
         here: pulse?.here ?? [],
         plan: isRoastDay && plan ? planAfter(plan, taps) : null,
         toSetAside,

@@ -760,6 +760,9 @@ async function peopleOf({ trx }: MailContext, a: About): Promise<number> {
     .executeTakeFirst();
   return Number(row?.n ?? 0);
 }
+/** "23.4 lb in, 19.7 lb out", and only what is different now. */
+const weights = (green: string | undefined, roasted: string | undefined): string | null =>
+  [green && `${green} lb in`, roasted && `${roasted} lb out`].filter(Boolean).join(", ") || null;
 const somethingChanged = about(async (_shop, a, context) => {
   const o = a.orderId ? await oneOrder(context, a.orderId) : null;
   // Taken back within the ten minutes: then nobody has heard anything.
@@ -772,12 +775,15 @@ const somethingChanged = about(async (_shop, a, context) => {
       who: await whoDid(context, a.by),
       what: a.what ?? "",
       coffee: a.coffee ?? null,
-      name: o?.counterName ?? null,
+      name: o?.counterName ?? a.name ?? null,
       n: heard ?? Number(a.n ?? 0),
       because: a.because ?? null,
+      was: weights(a.inWas, a.outWas),
+      is: weights(a.inIs, a.outIs),
     }),
     page: o ? `/orders/${o.number}` : (a.page ?? ""),
-    audience: "leads",
+    // A manager does not see the list of the team (rule 64).
+    audience: a.what === "invite_over" ? "owner" : "leads",
     topic: "happened",
     notFor: a.notFor ?? null,
   };
@@ -863,6 +869,28 @@ const someoneAsks: WriteTeam = async (context, a) => {
           topic: null,
           phones: { sound: "none" },
           data: { request: r.id },
+        }),
+      ]
+    : [];
+};
+
+const wantsAnInvite: WriteTeam = async (context, a) => {
+  const i = await context.trx
+    .selectFrom("staff_invite")
+    .select(["id", "roastery_id", "email", "accepted_at", "taken_back_at"])
+    .where("id", "=", a.inviteId ?? "")
+    .executeTakeFirst();
+  const shop = i && !i.accepted_at && !i.taken_back_at ? await shopRow(context, i.roastery_id) : null;
+  return i && shop
+    ? [
+        at(shop, {
+          key: `invite_wanted:${i.id}:${a.day}`,
+          kind: "team",
+          words: w.teamNotices.wants_an_invite({ email: i.email }),
+          page: "/team",
+          audience: "owner",
+          topic: null,
+          phones: { sound: "none" },
         }),
       ]
     : [];
@@ -1136,6 +1164,7 @@ export const TEAM_MAILS: Readonly<Record<string, WriteTeam>> = {
   payout_sent: payout(w.teamNotices.payout_leaves, (status) => status !== "failed"),
   payout_failed: payout(w.teamNotices.payout_came_back, (status) => status === "failed"),
   someone_asks: someoneAsks,
+  invite_wanted: wantsAnInvite,
   joined_the_team: house(
     (a) => `joined:${a.userId}`,
     async (a, _, context) => {

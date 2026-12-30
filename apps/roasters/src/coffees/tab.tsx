@@ -142,7 +142,8 @@ function saysOthers(all: readonly CoffeeLine[]): string {
 function GreenRows() {
   const { shop, seesMoney } = useShop();
   const { data: green } = useAsk(getGreen, { params: { shop } }, { keep: true, fresh: 300, when: seesMoney });
-  const { data: here } = useAsk(getGreenHere, { params: { shop } }, { keep: true, when: !seesMoney });
+  // Also for whoever sees amounts: the page for a delivery opens with it when there is no signal.
+  const { data: here } = useAsk(getGreenHere, { params: { shop } }, { keep: true, fresh: 300 });
   if (seesMoney) {
     const first = green?.lots.find((l) => l.id === green.firstToRunOut) ?? green?.lots[0];
     return (

@@ -7,18 +7,30 @@ import {
 } from "@eightblocks/contracts";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import * as w from "@eightblocks/words";
+import { useMemo } from "react";
 import type { Shade } from "../kit/parts";
 import { useShop } from "../shop/shop";
+import { coffeeAfter } from "../taps/after";
+import { useTaps } from "../taps/queue";
 
-/** Every coffee of the shop, in the order of its page. */
+/** Every coffee of the shop, in the order of its page. What was said about them on this device stands in it at once. */
 export function useCoffees() {
   const { shop } = useShop();
-  return useAsk(listShopCoffees, { params: { shop } }, { keep: true, fresh: 30 });
+  const taps = useTaps();
+  const of = useAsk(listShopCoffees, { params: { shop } }, { keep: true, fresh: 30 });
+  const data = useMemo(
+    () => of.data && { ...of.data, coffees: of.data.coffees.map((c) => coffeeAfter(c, taps)) },
+    [of.data, taps],
+  );
+  return { ...of, data } as typeof of;
 }
 /** One of them, with everything that can be changed. */
 export function useCoffee(id: string) {
   const { shop } = useShop();
-  return useAsk(getShopCoffee, { params: { shop, id } }, { keep: true, fresh: 30, when: id !== "" });
+  const taps = useTaps();
+  const of = useAsk(getShopCoffee, { params: { shop, id } }, { keep: true, fresh: 30, when: id !== "" });
+  const data = useMemo(() => of.data && coffeeAfter(of.data, taps), [of.data, taps]);
+  return { ...of, data } as typeof of;
 }
 export const renewCoffees = (): Promise<unknown> => renew(listShopCoffees, getShopCoffee);
 

@@ -299,11 +299,7 @@ function About({ order: o, theirs: t }: { readonly order: ShopOrder; readonly th
             <Row
               strong
               title={w.PROBLEMS_AT_SHOP[p.kind] ?? w.problem(p.kind)}
-              sub={
-                p.status === "waits_for_shop"
-                  ? "This waits for your answer"
-                  : "The customer has an answer already"
-              }
+              sub={w.problemAtShop(p.status)}
               picture={<Tile icon="warning" shade={p.status === "waits_for_shop" ? "amber" : "gray"} />}
               to={paths.problem(p.id)}
             />
@@ -336,7 +332,7 @@ function About({ order: o, theirs: t }: { readonly order: ShopOrder; readonly th
         </Rows>
       ) : null}
       <Rows inset={62}>
-        {o.isTest ? null : (
+        {o.isTest || !work.mayWrite ? null : (
           <Row
             title={`Write to ${first}`}
             sub={

@@ -1,4 +1,5 @@
-import { lookAtInvite, type Role } from "@eightblocks/contracts";
+import { askForInvite, lookAtInvite, type Role } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
 import { auth } from "@eightblocks/phone/api/auth";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -11,10 +12,12 @@ import { StillComing } from "@eightblocks/phone/kit/loaded";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
 import { useMe } from "@eightblocks/phone/me/me";
 import { goingIn } from "@eightblocks/phone/signin/going-in";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
+import { useState } from "react";
 import { Hint, Tile } from "../kit/parts";
 import { paths } from "../paths";
 import { initials } from "../settings/initials";
@@ -59,6 +62,7 @@ export function InvitedPage() {
   const goOn = useGoOn();
   const goIn = useGoIn();
   const { busy, wrong, run } = usePress();
+  const [isAsked, setIsAsked] = useState(false);
   const of = useAsk(lookAtInvite, { params: { link } }, { fresh: 60 });
   const i = of.data;
   const words = "Welcome to the team.";
@@ -79,23 +83,52 @@ export function InvitedPage() {
       </StartFrame>
     );
   const shop = w.shortShop(i.shop.name);
-  if (i.state !== "open")
+  if (i.state !== "open") {
+    const again = () =>
+      run(async () => {
+        await ask(askForInvite, { params: { link }, body: {} });
+        setIsAsked(true);
+      });
+    const onward = () => goOn(me ? paths.today : paths.start);
     return (
       <StartFrame
         words={words}
-        title={i.state === "used" ? `You are on the team of ${shop} already.` : "This invite has ended."}
+        title={
+          i.state === "used"
+            ? `You are on the team of ${shop} already.`
+            : isAsked
+              ? "They know it now."
+              : "This invite has ended."
+        }
         sub={
           i.state === "used"
             ? "Sign in with the email it went to."
-            : `It worked for a week. ${w.firstName(i.by)} can send you a new one.`
+            : isAsked
+              ? `A new invite comes to ${i.email}. Open it on this ${byOs("iPhone or iPad", "device")}.`
+              : i.mayAsk
+                ? "It worked for a week. One tap asks for a new one."
+                : `It worked for a week. ${w.firstName(i.by)} can send you a new one.`
         }
         footer={
-          <Button large onPress={() => goOn(me ? paths.today : paths.start)}>
-            {me ? "Go on" : "Sign in"}
-          </Button>
+          i.mayAsk && !isAsked ? (
+            <>
+              <Wrong>{wrong}</Wrong>
+              <Button large busy={busy} onPress={() => void again()}>
+                Ask for a new one
+              </Button>
+              <Button kind="plain" onPress={onward}>
+                {me ? "Go on" : "Sign in"}
+              </Button>
+            </>
+          ) : (
+            <Button large onPress={onward}>
+              {me ? "Go on" : "Sign in"}
+            </Button>
+          )
         }
       />
     );
+  }
   const isThem = me?.email.toLowerCase() === i.email.toLowerCase();
   const join = () =>
     run(
@@ -109,7 +142,7 @@ export function InvitedPage() {
         goingIn.set({ email: i.email });
         go(paths.startCode);
       },
-      (error) => (error.code === "too_late" ? "This invite has ended in the meantime." : null),
+      (error) => (error.code === "code_ended" ? "This invite has ended in the meantime." : null),
     );
   return (
     <StartFrame

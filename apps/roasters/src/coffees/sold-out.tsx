@@ -1,4 +1,4 @@
-import { backForRoast, type CoffeeSheet, setCoffeeState, soldOutOnce } from "@eightblocks/contracts";
+import { backForRoast, type CoffeeSheet, setCoffeeState } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -16,7 +16,9 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Choice, Hint } from "../kit/parts";
 import { paths } from "../paths";
+import { useTrouble } from "../shop/pulse";
 import { useShop } from "../shop/shop";
+import { useTap } from "../taps/use-tap";
 import { isForSale, renewCoffees, useCoffee, useCoffees } from "./coffees";
 import { type Next, waysOf } from "./ways";
 
@@ -69,22 +71,35 @@ function OfOne({ id }: { readonly id: string }) {
 function Ask({ coffee: c }: { readonly coffee: CoffeeSheet }) {
   const { shop, work, leads } = useShop();
   const back = useBack(paths.coffees);
-  const { busy, wrong, run } = usePress();
+  const press = usePress();
+  const { run } = press;
+  const out = useTap();
+  const hasNoSignal = useTrouble() !== null;
   const ways = waysOf(c, { leads, today: work.today });
   const [next, setNext] = useState<Next>(ways[0]?.next ?? "sold_out");
   const params = { shop, id: c.id };
   const name = w.shortCoffee(c.name);
   const isBack = next === "on_sale";
-  const save = () =>
-    run(async () => {
-      if (next === "once") await ask(soldOutOnce, { params });
-      else await ask(setCoffeeState, { params, body: { state: next } });
+  const [busy, wrong] = [press.busy || out.busy, press.wrong ?? out.wrong];
+  /** There is no more of it, whether there is a signal or not. So this one is kept, and goes out by itself (rule 22). */
+  const isOut = next === "once" || next === "sold_out";
+  const save = async () => {
+    if (isOut) {
+      const on = next === "once" ? (c.next?.on ?? null) : null;
+      if (!(await out.run({ what: "sold_out", coffee: c.id, on }))) return;
+      say(
+        hasNoSignal
+          ? `${name} is sold out as soon as there is a signal.`
+          : `${name} is sold out${on ? " for this roast" : ""}.`,
+      );
+      return back();
+    }
+    await run(async () => {
+      await ask(setCoffeeState, { params, body: { state: next } });
       await renewCoffees();
       feel.done();
       say(
         {
-          once: `${name} is sold out for this roast.`,
-          sold_out: `${name} is sold out.`,
           season_over: `${name} is over for the season.`,
           draft: `${name} is off your page.`,
           on_sale: `${name} is on sale again.`,
@@ -92,6 +107,7 @@ function Ask({ coffee: c }: { readonly coffee: CoffeeSheet }) {
       );
       back();
     });
+  };
   const thereIsSome = () =>
     run(async () => {
       await ask(backForRoast, { params });
@@ -149,6 +165,11 @@ function Ask({ coffee: c }: { readonly coffee: CoffeeSheet }) {
           />
         ))}
       </Rows>
+      {hasNoSignal && isOut ? (
+        <Hint icon="warning" shade="amber">
+          There is no signal. It goes out by itself later, and until then people can still buy it.
+        </Hint>
+      ) : null}
       {c.ordered > 0 && !isBack ? (
         <T k="small" tone="soft">
           {`${w.sentence(w.count(c.ordered, "bag"))} that ${c.ordered === 1 ? "is" : "are"} already ordered ${c.ordered === 1 ? "stays" : "stay"} in the roast. Regular orders skip a turn, and we tell them why.`}

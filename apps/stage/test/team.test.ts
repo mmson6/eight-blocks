@@ -92,6 +92,7 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
       role: "staff",
       by: "Ana Reyes",
       state: "open",
+      mayAsk: false,
     });
     // Nobody can write such a link, and one that was passed on opens nothing.
     expect((await stage.browser().ask(lookAtInvite, { params: { link: `${link}x` } })).status).toBe(404);

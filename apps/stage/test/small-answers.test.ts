@@ -1,6 +1,8 @@
 import {
+  changeOrder,
   getOrder,
   getShopCoffee,
+  getShopOrder,
   getStickers,
   getToday,
   getWeekSoFar,
@@ -11,11 +13,13 @@ import {
   listShopCoffees,
   listShopNotes,
   listShopOrders,
+  listShopProblems,
   lookAtCode,
   makeFriendLink,
   markRoasted,
   nameForCounter,
   printLabels,
+  reportProblem,
   savePlace,
   sayNewTime,
   setOldestApp,
@@ -27,6 +31,7 @@ import {
   writeAboutOrder,
   writeToCustomer,
 } from "@eightblocks/contracts";
+import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
 
@@ -199,6 +204,44 @@ describe.skipIf(!adminUrl)("small answers for a shop", () => {
     });
   });
 
+  it("a shop finds and reads somebody by the name for the counter, and a new name takes its place", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, name: "정우 김", lines: [{ coffee: GUJI }] });
+    await browser.call(nameForCounter, { params: { number }, body: { name: "Mike Kim" } });
+    const jamie = await stage.team("jamie");
+    const names = async (q: string) =>
+      (await jamie.call(listShopOrders, { params, query: { q } })).orders.map((o) => o.called);
+    expect(await names("mike")).toEqual(["Mike Kim"]);
+    // As it is heard, and as it is written.
+    expect(await names("Michael")).toEqual(["Mike Kim"]);
+    expect(await names("정우")).toEqual(["Mike Kim"]);
+    // They cannot come themselves.
+    const change = (name: string) => browser.call(changeOrder, { params: { number }, body: { name } });
+    await change("Hannah Lee");
+    expect(await names("hannah")).toEqual(["Hannah Lee"]);
+    expect(await names("mike")).toEqual([]);
+    await change("김정은");
+    expect((await browser.call(getOrder, { params: { number } })).counterName).toEqual({ says: "Mike Kim" });
+
+    // A question about a bag names whoever the counter knows.
+    await stage.given.until({ number, status: "handed_over" });
+    await browser.call(reportProblem, { params: { number }, body: { kind: "given_to_someone_else" } });
+    await stage.settle();
+    expect((await jamie.call(getToday, { params })).questions).toMatchObject([{ name: "Mike K." }]);
+    const { problems, questions } = await (await stage.team("ana")).call(listShopProblems, { params });
+    expect([problems[0]?.name, questions[0]?.name]).toEqual(["Mike K.", "Mike K."]);
+  });
+
+  it("a problem that the customer is still telling is no matter of the shop", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, name: "Dana Kim", lines: [{ coffee: GUJI }] });
+    await stage.given.until({ number, status: "handed_over" });
+    const first = await browser.call(reportProblem, { params: { number }, body: { kind: "wrong_grind" } });
+    expect(first.next).toBe("photo");
+    const ana = await stage.team("ana");
+    expect((await ana.call(getShopOrder, { params: { ...params, number } })).problems).toEqual([]);
+  });
+
   it("a coffee knows its next roast, who asked for it, and what people say", async () => {
     const jamie = await stage.team("jamie");
     await buy({ lines: [{ coffee: GUJI, quantity: 3 }] });
@@ -311,6 +354,14 @@ describe.skipIf(!adminUrl)("small answers for a shop", () => {
     // The second person who taps changes nothing.
     expect((await off(sam, true)).body).toEqual({ bags: 0 });
     expect((await guji())?.bags).toBe(before + 1);
+    // Beside bags that nobody can buy any more, a fresh one is not as old as they are.
+    const lee = await buy({ email: "lee@example.com", name: "Lee Park" });
+    await stage.given.until({ number: lee, status: "ready" });
+    await stage.given.change({ table: "orders", where: { number: lee }, set: { status: "refunded" } });
+    await stage.rows(sql`update product_variant v set ready_quantity = 5, ready_roasted_on = '2027-04-02'
+      from product p where p.id = v.product_id and p.slug = 'ethiopia-guji-hambela' and v.size_label = '12 oz'`);
+    expect((await off(lee, true)).body).toEqual({ bags: 1 });
+    expect(await guji()).toEqual({ bags: 1, roastedOn: "2027-04-20" });
 
     // Seven days on the shelf, and seven more in which it is kept.
     await stage.given.clock({ days: 10 });

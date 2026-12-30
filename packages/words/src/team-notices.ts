@@ -2,6 +2,7 @@ import {
   count,
   dateName,
   dayAt,
+  daysLong,
   firstName,
   numberWord,
   onDay,
@@ -237,6 +238,9 @@ export const teamNotices = {
     readonly name: string | null;
     readonly n: number;
     readonly because: string | null;
+    /** Of a batch with two weights: "23.4 lb in, 19.7 lb out". */
+    readonly was?: string | null;
+    readonly is?: string | null;
   }): NoticeWords => {
     const c = o.coffee ? shortCoffee(o.coffee) : "a coffee";
     const person = o.name ? firstName(o.name) : "a customer";
@@ -264,11 +268,14 @@ export const teamNotices = {
             : `${o.who} put ${count(o.n, "bag")} of ${c} on your page`,
         );
       case "ready_bags_over":
-        return say(`The ready bags of ${c} came off your page`, "They are seven days old.");
+        return say(`The ready bags of ${c} came off your page`, `They are older than ${daysLong(o.n)}.`);
       case "got_away":
         return say(`${c}, batch ${o.n}, got away`, `${o.who} said so. None of it is packed.`);
       case "weight":
-        return say(`${o.who} corrected a weight`, `${c}, batch ${o.n}.`);
+        return say(
+          `${o.who} corrected a weight`,
+          `${c}, batch ${o.n}${o.was && o.is ? `: ${o.is}. Before that it said ${o.was}.` : "."}`,
+        );
       case "green_arrived":
         return say(`${o.who} says that ${c} has arrived`, "The price is still missing.");
       case "code_was_wrong":
@@ -278,6 +285,8 @@ export const teamNotices = {
         );
       case "orders_on_again":
         return say("Orders are on again", "The pause is over.");
+      case "invite_over":
+        return say(`The invite for ${o.name ?? "somebody"} has ended`, "Nobody opened it in its week.");
       default:
         return say(`${o.who} changed something`);
     }
@@ -322,6 +331,10 @@ export const teamNotices = {
     title: `${o.name} asks to join`,
     body: "",
   }),
+  wants_an_invite: (o: { readonly email: string }): NoticeWords => ({
+    title: `${o.email} asks for a new invite`,
+    body: "The old one has ended.",
+  }),
   joined: (o: { readonly name: string }): NoticeWords => ({
     title: `${firstName(o.name)} joined the team`,
     body: "",
@@ -339,7 +352,7 @@ export const teamNotices = {
     body: "",
   }),
   still_paused: (o: { readonly days: number }): NoticeWords => ({
-    title: `Orders have been paused for ${numberWord(o.days)} days`,
+    title: `Orders have been paused for ${daysLong(o.days)}`,
     body: "",
   }),
   orders_are_off: (o: { readonly because: string }): NoticeWords => ({

@@ -305,7 +305,13 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
             .where("roastery_id", "=", at.shopId)
             .where("user_id", "=", userId)
             .execute();
-          const away = await trx.selectFrom("on_vacation").select(["user_id", "until"]).execute();
+          const away = await trx
+            .selectFrom("on_vacation")
+            .select(["user_id", "until"])
+            .where("user_id", "in", (q) =>
+              q.selectFrom("roastery_member").select("user_id").where("roastery_id", "=", at.shopId),
+            )
+            .execute();
           const shop = (await loadShops(trx, now, [at.shopId])).get(at.shopId);
           const today = localTime(now, shop?.timeZone ?? "UTC").day;
           const leads = await trx

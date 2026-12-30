@@ -18,6 +18,7 @@ import {
   type EveryWeeks,
   findByName,
   type GetsThere,
+  HANDLING,
   inPackingOrder,
   isAsked,
   isAwaited,
@@ -68,7 +69,7 @@ import {
   smallestBag,
 } from "../roast-plan";
 import { asSystem } from "../roles";
-import { counterNameOf, loadOrders, setAsideOf } from "../stores/orders";
+import { COUNTER_NAME, counterNameOf, loadOrders, nameAtShop, setAsideOf } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
 import { roleFor } from "../team-role";
 import { makeTx } from "../unit";
@@ -94,6 +95,13 @@ export interface At {
   readonly shopId: string;
   readonly role: Role;
 }
+
+/** Kinds of a problem that a shop sees one by one. */
+export const SHOP_SEES = (Object.keys(HANDLING) as ProblemKind[]).filter(
+  (k) => HANDLING[k].roasterySees === "all",
+);
+/** The customer is not done telling it: a tip to try first, a photo that is missing. */
+export const NOT_TOLD_YET = ["tip_given", "waits_for_photo"] as const;
 
 export interface LineOnPage {
   readonly order: OrderRecord;
@@ -380,15 +388,15 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         // A tablet of the shop can do what staff can, and for ten minutes what somebody can who has said "It is me".
         const member =
           at.isUs || userId === null
-            ? { role: at.role, sees_review: at.role === "accountant" }
+            ? { role: null, sees_review: at.role === "accountant", answers_customers: false }
             : await trx
                 .selectFrom("roastery_member")
-                .select("sees_review")
+                .select(["role", "sees_review", "answers_customers"])
                 .where("roastery_id", "=", at.shopId)
                 .where("user_id", "=", userId)
-                .executeTakeFirst()
-                .then((m) => m && { role: at.role, sees_review: m.sees_review });
+                .executeTakeFirst();
         if (!member) throw new NotFound("roastery");
+        const mayWrite = ["owner", "manager", "device"].includes(member.role ?? "");
         return asSystem(trx, async () => {
           const shop = await shopOf(trx, now, at.shopId);
           const r = await trx
@@ -450,8 +458,9 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                   isOver: !r.accepts_orders || shop.status === "offboarded",
                 }
               : null,
-            role: member.role,
+            role: at.role,
             seesReview: member.sees_review,
+            mayWrite: mayWrite || member.answers_customers,
             today: localTime(now, shop.timeZone).day,
             now,
             waiting: Number(open.n),
@@ -537,7 +546,8 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .selectFrom("shop_question as q")
             .innerJoin("problem_report as r", "r.id", "q.problem_report_id")
             .innerJoin("orders as o", "o.id", "r.order_id")
-            .select(["r.id", "r.reason", "q.answer_by", "o.pickup_name"])
+            .select(["r.id", "r.reason", "q.answer_by"])
+            .select(["o.number", "o.pickup_name", "o.name_for_counter", "o.hides_name", "o.ship_to"])
             .where("q.roastery_id", "=", at.shopId)
             .where("q.answer", "is", null)
             .orderBy("q.answer_by")
@@ -661,7 +671,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           newTimes: late.some((l) => l.what === "ready") ? newTimes(shop, now) : [],
           questions: questions.map((q) => ({
             id: q.id,
-            name: q.pickup_name ?? "",
+            name: nameAtShop(q),
             kind: q.reason as ProblemKind,
             answerBy: q.answer_by,
           })),
@@ -720,10 +730,10 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                     .where("i.roast_id", "=", r.id),
                 ),
               )
-              .orderBy("o.pickup_name")
               .execute()
           ).map((x) => x.id),
         );
+        inIt.sort((a, b) => a.order.counterName.localeCompare(b.order.counterName));
         /** The day of another bag of this order that is still to come ("one trip", Web 2.8). */
         const otherRoast = (l: LineOnPage): PlainDate | null =>
           l.order.items
@@ -1026,7 +1036,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                 ),
               ]),
             )
-            .orderBy("o.pickup_name")
+            .orderBy(COUNTER_NAME)
             .execute();
           return rows.map((o) => counterNameOf(o));
         }),
@@ -1195,6 +1205,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                 e.or([
                   e("number", "ilike", words),
                   e("pickup_name", "ilike", words),
+                  e("name_for_counter", "ilike", words),
                   e(sql<string>`ship_to ->> 'recipient'`, "ilike", words),
                   ...(forThem.length > 0
                     ? [
@@ -1217,7 +1228,11 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                   await trx
                     .selectFrom("orders")
                     .select(["id", "number"])
-                    .select(sql<string>`coalesce(pickup_name, ship_to ->> 'recipient', '')`.as("name"))
+                    .select(
+                      sql<string>`coalesce(name_for_counter, pickup_name, ship_to ->> 'recipient', '')`.as(
+                        "name",
+                      ),
+                    )
                     .where("roastery_id", "=", at.shopId)
                     .where("status", "!=", "draft")
                     .where((e) =>
@@ -1604,7 +1619,7 @@ async function neighborOf(
   today: PlainDate,
 ): Promise<{ readonly name: string; readonly at: Date } | null> {
   const { rows } = await sql<{ name: string; at: Date | null }>`
-    select coalesce(o.name_for_counter, o.pickup_name, o.number) as name, o.fulfilled_at as at from orders o
+    select ${COUNTER_NAME} as name, o.fulfilled_at as at from orders o
     where o.roastery_id = ${order.shop.id} and o.fulfillment = 'pickup' and o.id <> ${order.id} and ${STANDS}
       and (o.status in ('ready', 'expired')
            or (o.status = 'fulfilled' and (o.fulfilled_at at time zone ${order.shop.timeZone})::date = ${today}::date))`.execute(
@@ -1674,7 +1689,8 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     .selectFrom("problem_report")
     .select(["id", "reason", "status"])
     .where("order_id", "=", order.id)
-    .where("reason", "not in", ["not_my_taste", "charged_twice", "refund_missing", "discount_missing"])
+    .where("reason", "in", SHOP_SEES)
+    .where("status", "not in", [...NOT_TOLD_YET])
     .orderBy("created_at")
     .execute();
   const newBags = await trx
@@ -1702,9 +1718,10 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     order.status === "ready"
       ? await trx
           .selectFrom("orders")
-          .select(["number", "pickup_name"])
+          .select(["number", "pickup_name", "name_for_counter", "hides_name"])
           .where("roastery_id", "=", shop.id)
           .where("status", "=", "ready")
+          .where("hides_name", "=", false)
           .where("id", "!=", order.id)
           .execute()
       : [];
@@ -1857,9 +1874,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     regular: (await regularBehind(trx, { orderId: order.id }))?.everyWeeks ?? null,
     replaces: row.first_number,
     newBags: newBags.map((n) => n.number),
-    sameName: shelf
-      .filter((s) => firstOf(s.pickup_name) === firstOf(order.pickupName) && firstOf(s.pickup_name) !== "")
-      .map((s) => s.pickup_name ?? ""),
+    sameName: shelf.map(counterNameOf).filter((name) => firstOf(name) === firstOf(order.counterName)),
     postage: postageShown(order),
   };
 }

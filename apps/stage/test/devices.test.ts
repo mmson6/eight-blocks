@@ -224,7 +224,12 @@ describe.skipIf(!adminUrl)("the devices of a shop", () => {
     expect((await ipad.call(getWork, { params })).role).toBe("owner");
     await ipad.call(endItsMe, { params });
     expect((await ipad.call(getWork, { params })).role).toBe("staff");
-    expect((await ask()).status).toBe(200);
+    const second = await ask();
+    expect(second.status).toBe(200);
+    // Each email makes the tries new, so there are three of them for one question.
+    const mailIt = () => ipad.ask(askItsMeByEmail, { params: { shop, id: second.body.id } });
+    for (let n = 0; n < 3; n++) expect((await mailIt()).status).toBe(200);
+    expect((await mailIt()).code).toBe("too_often");
     expect((await ask()).status).toBe(200);
     expect((await ask()).code).toBe("too_often");
   });

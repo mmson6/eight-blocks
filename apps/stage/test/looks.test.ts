@@ -65,8 +65,23 @@ describe.skipIf(!adminUrl)("how a coffee looks", () => {
       bytes: new TextEncoder().encode("a street"),
       type: "image/jpeg",
     });
+    // The shop reads whether the bag was found. Before anybody has tried, there is nothing to say.
+    const found = async (who: "ana" | "theo", at: string) => {
+      const person = await stage.team(who);
+      const { coffees } = await person.call(listShopCoffees, { params: { shop: at } });
+      const all = await Promise.all(
+        coffees.map(({ id }) => person.call(getShopCoffee, { params: { shop: at, id } })),
+      );
+      return all
+        .flatMap((c) => c.photos)
+        .filter((p) => /new|street/.test(p.url))
+        .map((p) => p.bagFound);
+    };
+    const both = async () => [await found("ana", shop), await found("theo", "cedar-and-sons")];
+    expect(await both()).toEqual([[null], [null]]);
     await stage.settle();
     expect(asked.sort()).toEqual(["a bag", "a street"]);
+    expect(await both()).toEqual([[true], [false]]);
     const bag = async (params: { shop: string; coffee: string }) =>
       (await stage.browser().call(getCoffee, { params, query: {} })).look.bag;
     expect(await bag(guji)).toBe("http://localhost:3000/files/coffees/new-bag.webp");

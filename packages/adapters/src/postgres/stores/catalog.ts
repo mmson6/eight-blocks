@@ -6,6 +6,7 @@ import {
   cents,
   type Grind,
   NotFound,
+  type OldBags,
   type RecipeRecord,
   type SizeRecord,
 } from "@eightblocks/core";
@@ -308,6 +309,21 @@ export function catalogStore(trx: Scoped): Catalog {
         .where("id", "=", sizeId)
         .executeTakeFirst();
       if (done.numUpdatedRows === 0n) throw new NotFound("size");
+    },
+
+    async tooOld(now) {
+      const { rows } = await sql<OldBags>`
+        select p.roastery_id as "shopId", p.id as "coffeeId", p.name as coffee, m.ready_sale_days as days,
+               array_agg(v.id::text) as sizes
+        from product_variant v
+        join product p on p.id = v.product_id
+        join roastery r on r.id = p.roastery_id
+        join market m on m.id = r.market_id
+        where v.ready_quantity > 0
+          and v.ready_roasted_on + m.ready_sale_days < (${now}::timestamptz at time zone r.timezone)::date
+        group by p.id, m.id
+        order by p.roastery_id, p.name`.execute(trx);
+      return rows;
     },
 
     neededBy: (id) =>

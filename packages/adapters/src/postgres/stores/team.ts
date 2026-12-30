@@ -127,6 +127,21 @@ export function teamStore(trx: Scoped, who: Who): Team {
           .execute(),
       ),
 
+    async endedInvites(now) {
+      const rows = await trx
+        .selectFrom("staff_invite as i")
+        .innerJoin("roastery as r", "r.id", "i.roastery_id")
+        .select(["i.id", "i.roastery_id", "i.email"])
+        .where("i.accepted_at", "is", null)
+        .where("i.taken_back_at", "is", null)
+        .where("i.expires_at", "<=", now)
+        // The job comes every night. What ended long before it was there is no news.
+        .where("i.expires_at", ">", new Date(now.getTime() - 3 * 86_400_000))
+        .orderBy("i.expires_at")
+        .execute();
+      return rows.map((i) => ({ id: i.id, shopId: i.roastery_id, email: i.email }));
+    },
+
     takeInviteBack: (shopId, id, at) =>
       asOwner(shopId, async () => {
         await takeBack(shopId, at)

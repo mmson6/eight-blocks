@@ -61,8 +61,9 @@ export function makeFriendPickup({ unit, clock, secrets }: Deps) {
       return isFresh ? { state: "picked_up", order, here: null } : NOTHING;
     }
     if (f.endedAt !== null || !WAITS.includes(order.status) || order.fulfillment !== "pickup") return NOTHING;
-    // A bag from the shelf waits there from the first minute.
-    const isThere = order.status === "ready" || order.status === "expired" || order.roastId === null;
+    // A bag from the shelf waits there from the first minute, unless the shop cannot find it.
+    const isThere =
+      !order.isMissing && (order.status === "ready" || order.status === "expired" || order.roastId === null);
     return { state: isThere ? "ready" : "waits", order, here: await hereNow(tx, order, now) };
   }
 

@@ -2,6 +2,7 @@ import {
   type Address,
   awaitedOn,
   ChangedMeanwhile,
+  canReadAtCounter,
   cents,
   isMissing,
   localTime,
@@ -44,6 +45,13 @@ export const counterNameOf = (o: {
   readonly name_for_counter: string | null;
   readonly hides_name: boolean;
 }): string => (o.hides_name ? o.number : (o.name_for_counter ?? o.pickup_name ?? o.number));
+/** The same in the database, for a list in the order of the shelf. */
+export const COUNTER_NAME = sql<string>`case when o.hides_name then o.number else coalesce(o.name_for_counter, o.pickup_name, o.number) end`;
+/** How the lists of a shop call somebody whose coffee may have gone in a box. */
+export const nameAtShop = (o: Parameters<typeof counterNameOf>[0] & { readonly ship_to: unknown }): string =>
+  o.pickup_name === null
+    ? ((o.ship_to as { recipient?: string } | null)?.recipient ?? o.number)
+    : counterNameOf(o);
 
 /** The person decides which orders they may see. What stands in them is then read by our own code. */
 export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[]): Promise<OrderRecord[]> {
@@ -293,7 +301,21 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
               ...(change?.labelOn === undefined ? {} : { label_on: change.labelOn }),
               ...(change?.leavesOn === undefined ? {} : { leaves_on: change.leavesOn }),
               ...(change?.waitsForAddress === undefined ? {} : { waits_for_address: change.waitsForAddress }),
-              ...(change?.pickupName === undefined ? {} : { pickup_name: change.pickupName }),
+              // What the counter read in place of the old name goes with it.
+              ...(change?.pickupName === undefined
+                ? {}
+                : {
+                    pickup_name: change.pickupName,
+                    hides_name: false,
+                    name_for_counter:
+                      change.pickupName === null || canReadAtCounter(change.pickupName)
+                        ? null
+                        : (q) =>
+                            q
+                              .selectFrom("customer_profile as c")
+                              .select("c.name_for_counter")
+                              .whereRef("c.user_id", "=", "orders.user_id"),
+                  }),
               ...(change?.shipTo === undefined
                 ? {}
                 : { ship_to: change.shipTo === null ? null : JSON.stringify(change.shipTo) }),

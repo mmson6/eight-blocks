@@ -78,6 +78,8 @@ export const Work = z.object({
   role: Role,
   /** Staff sees the Monday review only if an owner lets them. */
   seesReview: z.boolean(),
+  /** Of the staff only whoever an owner lets writes to a customer. A tablet of the shop asks who it is, and then it counts for that person. */
+  mayWrite: z.boolean(),
   /** Problems that need an answer from the shop. */
   waiting: z.number(),
   me: z.object({ name: z.string(), email: z.string() }),

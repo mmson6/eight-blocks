@@ -58,6 +58,7 @@ export interface CoffeeOnPage extends CoffeeOnShelf {
     readonly key: string;
     readonly alt: string;
     readonly turnedAway: "text_in_picture" | "not_yours" | "too_small" | "not_coffee" | null;
+    readonly bagFound: boolean | null;
   }[];
   readonly recipes: readonly RecipeRecord[];
   readonly sold: { readonly bags: number; readonly people: number };
@@ -294,7 +295,7 @@ async function photosOf(trx: Scoped, ids: readonly string[]) {
   if (ids.length === 0) return [];
   const rows = await trx
     .selectFrom("product_photo")
-    .select(["id", "product_id", "file_key", "alt", "turned_away_reason"])
+    .select(["id", "product_id", "file_key", "alt", "turned_away_reason", "cut_key", "cut_tried"])
     .where("product_id", "in", [...ids])
     .orderBy("sort_order")
     .execute();
@@ -304,5 +305,6 @@ async function photosOf(trx: Scoped, ids: readonly string[]) {
     key: r.file_key,
     alt: r.alt,
     turnedAway: r.turned_away_reason,
+    bagFound: r.cut_tried ? r.cut_key !== null : null,
   }));
 }

@@ -54,6 +54,12 @@ const undoneAt = (now: Date, when: TapTime): Date => ((when.ago ?? 0) > 3600 ? n
 
 const later = (a: Date, b: Date): Date => (a > b ? a : b);
 const minutesLater = (at: Date, minutes: number): Date => new Date(at.getTime() + minutes * 60_000);
+/**
+ * When the others hear of a tap that can be taken back. One that has waited for a signal comes together with its undo, and that one is played
+ * right behind it. So even then there is half a minute.
+ */
+const heardAt = (now: Date, at: Date, minutes: number): Date =>
+  later(minutesLater(now, 0.5), minutesLater(at, minutes));
 
 /** Why the shop needs longer, or cannot make it. The customer reads a sentence for each (docs/FLOWS.md). */
 export type ShopReason = "repair" | "illness" | "green_late" | "bad_batch" | "other";
@@ -116,7 +122,7 @@ export const makeRoasted =
         await tx.orders.step(order, { to, event: "roasted", at, by: byMember(m) });
         await tx.outbox.add(
           { kind: "email", email: "just_roasted", about: { orderId: order.id, at: at.toISOString() } },
-          later(now, minutesLater(at, UNDO_MINUTES)),
+          heardAt(now, at, UNDO_MINUTES),
         );
         done += 1;
       }
@@ -124,7 +130,7 @@ export const makeRoasted =
         await tx.roasts.set(roast.id, { status: "roasted", roastedAt: at, roastedBy: m.userId });
       if (done > 0) {
         const about = { roastId: roast.id, at: at.toISOString() };
-        await changed(tx, m, null, "roasted", about, later(now, minutesLater(at, UNDO_MINUTES)));
+        await changed(tx, m, null, "roasted", about, heardAt(now, at, UNDO_MINUTES));
       }
       return { orders: done };
     });
@@ -363,20 +369,20 @@ export const makeMarkReady =
       const morning = firstNewsAt(now, order.shop.timeZone) ?? now;
       await tx.outbox.add(
         { kind: "email", email: "ready", about: { orderId: order.id, at: at.toISOString() } },
-        order.isTest ? now : later(morning, minutesLater(at, UNDO_READY_MINUTES)),
+        order.isTest ? now : later(morning, heardAt(now, at, UNDO_READY_MINUTES)),
       );
     });
 
 /** The wrong name, within two minutes. Nobody has heard of it. */
 export const makeUndoReady =
   ({ unit, clock }: ShopDeps) =>
-  (m: Member, number: string): Promise<void> =>
+  (m: Member, number: string, when: TapTime = {}): Promise<void> =>
     unit.run(whoIs(m), async (tx) => {
       const now = clock.now();
       const order = await orderAt(tx, m, number);
       if (order.status === "roasted" || order.status === "placed") return;
       await tx.orders.step(order, {
-        to: may(order, "undo_ready", "roastery", now),
+        to: may(order, "undo_ready", "roastery", tappedAt(now, when)),
         event: "undone",
         at: now,
         by: byMember(m),

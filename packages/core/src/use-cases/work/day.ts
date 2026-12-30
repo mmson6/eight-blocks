@@ -8,6 +8,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { addressOf } from "../menu";
 import { oneByOne } from "../one-by-one";
+import { happened } from "../orders/changed";
 import { may } from "../orders/may";
 import { type Member, orderAt } from "../orders/shop";
 import type { Tx } from "../tx";
@@ -98,7 +99,7 @@ export const makePauses =
         const shop = await tx.shops.get(p.id);
         if (shop.status !== "paused") return 0;
         if (over) {
-          await resume(tx, p.id, now);
+          if ((await resume(tx, p.id, now)) === "now") await happened(tx, p.id, "orders_on_again");
           return 1;
         }
         await tx.shops.reminded(p.id, now);

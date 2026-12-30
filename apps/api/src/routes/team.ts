@@ -3,6 +3,7 @@ import {
   acceptInvite,
   answerAccessRequest,
   answerDetails,
+  askForInvite,
   cancelHandOver,
   changePerson,
   confirmHandOver,
@@ -93,6 +94,10 @@ export function teamRoutes(open: Open, app: App) {
   open(lookAtInvite, async ({ params }) => {
     const seen = await app.lookAtWelcome(params.link);
     return { ...seen, shop: { slug: seen.shop.slug, name: seen.shop.name } };
+  });
+  open(askForInvite, async ({ params }) => {
+    await app.askForInvite(params.link);
+    return done;
   });
   open(acceptInvite, async ({ me, params, body }) => {
     if (!me) throw new Refused("sign_in");

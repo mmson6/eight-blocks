@@ -26,3 +26,16 @@ export async function changed(
   } as const;
   await (at ? tx.outbox.add(message, at) : tx.outbox.add(message));
 }
+
+/** What we did by ourselves stands in the same list (rule 62). */
+export const happened = (
+  tx: Tx,
+  shopId: string,
+  what: string,
+  about: Readonly<Record<string, string>> = {},
+): Promise<void> =>
+  tx.outbox.add({
+    kind: "email",
+    email: "something_changed",
+    about: { ...about, shopId, what, id: crypto.randomUUID() },
+  });

@@ -325,6 +325,7 @@ export * from "./use-cases/shop/place";
 export * from "./use-cases/shop/team";
 export * from "./use-cases/shop/team-phones";
 export * from "./use-cases/shop/web-links";
+export * from "./use-cases/shop/what-ends";
 export * from "./use-cases/talk";
 export * from "./use-cases/telling/came-back";
 export * from "./use-cases/telling/morning";

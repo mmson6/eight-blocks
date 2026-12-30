@@ -25,6 +25,12 @@ export function WritePage({ number = "" }: { readonly number?: string }) {
   const unsent = useWordsFor(number);
   const hasNoSignal = useTrouble() !== null;
   const o = order.data;
+  if (!work.mayWrite)
+    return (
+      <Pane title="Write to them" home={paths.order(number)} leave="close">
+        <Hint icon="lock">An owner decides who of the team writes to customers.</Hint>
+      </Pane>
+    );
   const first = o ? w.firstName(o.gift ? o.customer.name : o.called) : "";
   const send = () => {
     const words = text.trim();

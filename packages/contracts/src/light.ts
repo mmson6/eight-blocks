@@ -134,6 +134,7 @@ export const answerWholesaleOrder = at("answerWholesaleOrder", "POST", "/v1/roas
 export const askBank = at("askBank", "POST", "/v1/roaster/:shop/numbers/bank/window");
 export const askForCopy = at("askForCopy", "POST", "/v1/shop/me/copy");
 export const askForEvent = at("askForEvent", "POST", "/v1/wholesale/:company/event");
+export const askForInvite = at("askForInvite", "POST", "/v1/roaster/invites/:link/again");
 export const askForSample = at("askForSample", "POST", "/v1/wholesale/:company/samples");
 export const askForShop = at("askForShop", "POST", "/v1/roaster-devices");
 export const askFriendAgain = at("askFriendAgain", "POST", "/v1/shop/orders/:number/gift");

@@ -1,6 +1,7 @@
 import type { Href } from "expo-router";
 import { type ComponentType, type ReactNode, useRef, useState } from "react";
 import { Pressable, TextInput, type TextInputInstance, View } from "react-native";
+import { wentWrong } from "../api/ask";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
 import { Wrong } from "../kit/field";
@@ -50,6 +51,8 @@ export function CodePage({
   const [ended, setEnded] = useState(false);
   const [wrong, setWrong] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** The code was right, and what comes after it did not work. A code counts once, so nobody has to type it again. */
+  const [isIn, setIsIn] = useState(false);
   const box = useRef<TextInputInstance>(null);
 
   const again = async () => {
@@ -61,15 +64,27 @@ export function CodePage({
     say("A new code is on its way");
     box.current?.focus();
   };
+  const goOn = async () => {
+    setBusy(true);
+    setWrong(null);
+    try {
+      await onIn();
+    } catch (error) {
+      feel.no();
+      setWrong(wentWrong(error));
+      setIsIn(true);
+      setBusy(false);
+    }
+  };
   const type = async (text: string) => {
-    if (busy) return;
+    if (busy || isIn) return;
     const digits = text.replace(/\D/g, "").slice(0, LENGTH);
     setCode(digits);
     if (wrong) setWrong(null);
     if (digits.length < LENGTH) return;
     setBusy(true);
     const is = await check(digits);
-    if (is === "in") return onIn();
+    if (is === "in") return goOn();
     setBusy(false);
     feel.no();
     const left = tries - 1;
@@ -114,15 +129,21 @@ export function CodePage({
         />
         <Wrong>{wrong}</Wrong>
       </Box>
-      <Press
-        onPress={() => void again()}
-        busy={sender.busy}
-        style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }}
-      >
-        <T k="row" tone="link">
-          Send it again
-        </T>
-      </Press>
+      {isIn ? (
+        <Button busy={busy} onPress={() => void goOn()}>
+          Go on
+        </Button>
+      ) : (
+        <Press
+          onPress={() => void again()}
+          busy={sender.busy}
+          style={{ alignSelf: "flex-start", minHeight: 44, justifyContent: "center" }}
+        >
+          <T k="row" tone="link">
+            Send it again
+          </T>
+        </Press>
+      )}
       <Wrong>{sender.wrong}</Wrong>
     </Frame>
   );

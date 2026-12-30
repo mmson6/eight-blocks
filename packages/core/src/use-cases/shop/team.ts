@@ -8,6 +8,7 @@ import { payUntilNow } from "../money/payouts";
 import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
 import { asPerson } from "./coffees";
+import type { EndedInvite } from "./what-ends";
 
 export type { TeamRole };
 
@@ -117,6 +118,8 @@ export interface Team {
   invites(
     shopId: string,
   ): Promise<{ readonly id: string; readonly email: string; readonly role: TeamRole }[]>;
+  /** Invites of all shops that nobody opened in their week, and that ended a few days ago at most. */
+  endedInvites(now: Date): Promise<readonly EndedInvite[]>;
   /** Everything that was sent to the address of this one. "Send again" a second ago made a newer one. */
   takeInviteBack(shopId: string, id: string, at: Date): Promise<void>;
   welcome(kind: Welcome["kind"], id: string): Promise<Welcome | null>;
@@ -216,6 +219,8 @@ export interface WelcomeSeen {
   readonly role: TeamRole;
   readonly by: string;
   readonly state: "open" | "used" | "ended";
+  /** Its week is over, and nobody has taken it back: then one press asks for a new one. */
+  readonly mayAsk: boolean;
 }
 
 /** What the page behind the link says before somebody presses (Web 6.15). */
@@ -232,7 +237,24 @@ export const makeLookAtWelcome =
         role: w.role,
         by: w.by.name,
         state: w.state === "used" ? "used" : over ? "ended" : "open",
+        mayAsk: ranOut(w, clock.now()),
       };
+    });
+/** Nobody has used it in its week. One that the shop has taken back is another matter. */
+const ranOut = (w: Welcome, now: Date): boolean =>
+  w.kind === "invite" && w.state === "open" && w.expiresAt <= now;
+
+/** "Ask for a new one" (roasters, rule 67). Whoever has the link may press it, so the owners hear it once a day at most. */
+export const makeAskForInvite =
+  ({ unit, clock, secrets }: WithSecrets) =>
+  (link: string): Promise<void> =>
+    unit.run(SYSTEM, async (tx) => {
+      const now = clock.now();
+      const w = await readWelcome(tx, secrets, link);
+      if (!ranOut(w, now)) throw new Refused("too_late", { why: w.state });
+      const day = now.toISOString().slice(0, 10);
+      if (await tx.once(`invite_wanted:${w.id}:${day}`))
+        await tx.outbox.add({ kind: "email", email: "invite_wanted", about: { inviteId: w.id, day } });
     });
 
 /** Whoever comes in is signed in with the address the invite went to, so a link that was passed on opens nothing. */

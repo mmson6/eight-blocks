@@ -57,10 +57,6 @@ export interface NoticeSender {
     key: string,
   ): Promise<{ readonly id: string | null } | "gone">;
   /**
-   * Somebody has answered it on another device, or it is not true any more. Android takes it away. An iPhone does so when it lets our app run,
-   * and until then these words stand in its place, without a sound.
-   */
-  /**
    * `begin`: an iPhone gives an address for that (`token` is that one), and tells us that of the card once it stands there. Neither makes a
    * sound: our notice about the same thing has made one.
    */
@@ -71,6 +67,10 @@ export interface NoticeSender {
   ): Promise<{ readonly id: string | null } | "gone">;
   /** Nobody sees or hears it. Our widgets look at what is new. */
   wake(phone: OnePhoneToTell): Promise<{ readonly id: string | null } | "gone">;
+  /**
+   * Somebody has answered it on another device, or it is not true any more. Android takes it away. An iPhone does so when it lets our app run,
+   * and until then these words stand in its place, without a sound.
+   */
   takeBack(
     phone: OnePhoneToTell,
     instead: { readonly title: string; readonly body: string; readonly kind: string; readonly opens: string },

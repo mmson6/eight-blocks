@@ -3,6 +3,7 @@ import { getApplePass, makeGooglePass } from "@eightblocks/contracts";
 import { NotFound } from "@eightblocks/core";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { addressOf } from "../address";
 import type { Open } from "../open";
 
 /** The pickup as a card in the wallet of a phone (App 5.10). */
@@ -91,6 +92,9 @@ export function walletRoutes(open: Open, server: FastifyInstance, app: App) {
   });
   /** A phone could not use what we sent. Nobody else would ever tell us. */
   server.post(`${HERE}/log`, quiet, async (request, reply) => {
+    // It needs no word, so anybody can write here. It counts like every other call from this address.
+    if (app.config.callLimits && !app.limits.aMinute(addressOf(app.config, request), true))
+      return reply.code(429).send();
     const said = z.object({ logs: z.array(z.string()).max(20) }).safeParse(request.body);
     for (const line of said.data?.logs ?? []) log.warn({ line: line.slice(0, 500) }, "A phone and its card");
     return reply.send();

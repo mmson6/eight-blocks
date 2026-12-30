@@ -373,6 +373,8 @@ export const WaitingTap = z.discriminatedUnion("what", [
     bags: z.number().int().min(0).max(5_000),
     roastedOn: Day,
   }),
+  /** The count before closing: every bag of the list stands on the shelf. */
+  Tap.extend({ what: z.literal("shelf_right") }),
   Tap.extend({
     what: z.literal("count_green"),
     counts: z
@@ -396,8 +398,8 @@ export const WaitingTap = z.discriminatedUnion("what", [
   Tap.extend({
     what: z.literal("sold_out"),
     coffee: AnyId,
-    /** For the next roast only. */
-    once: z.boolean(),
+    /** Only for this roast. null: until somebody turns it on again. */
+    on: Day.nullable(),
   }),
 ]);
 export type WaitingTap = z.infer<typeof WaitingTap>;

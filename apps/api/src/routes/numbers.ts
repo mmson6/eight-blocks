@@ -74,8 +74,10 @@ export function numbersRoutes(open: Open, app: App) {
     const { at } = atWork(call);
     return app.lookAtNumbers({ who: at.who, shopId: at.shopId }, page, far);
   };
-  /** Who said that a delivery is here: people by their first name, tablets by their place. */
-  /** Who typed it, by first name. We look at the numbers when an owner asks us to, and never at who does what in a shop. */
+  /**
+   * Who typed it, or said that a delivery is here: people by their first name, tablets by their place. We look at the numbers when an owner asks
+   * us to, and never at who does what in a shop.
+   */
   const namesFor = async (
     call: Parameters<typeof look>[0],
     rows: readonly { readonly saidBy?: string | null | undefined }[],

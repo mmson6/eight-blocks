@@ -230,6 +230,7 @@ export function workRoutes(open: Open, app: App) {
       now: iso(f.now),
       role: f.role,
       seesReview: f.seesReview,
+      mayWrite: f.mayWrite,
       waiting: f.role === "accountant" ? 0 : f.waiting,
       me: { name: call.me?.name ?? "", email: call.me?.email ?? "" },
       others: f.others,
@@ -539,6 +540,8 @@ export function workRoutes(open: Open, app: App) {
     const o = await work.order(at, call.params.number);
     const { order } = o;
     const own = order.acquisition === "roastery";
+    // Whoever paid. An insult is not repeated here either.
+    const payer = order.pickupName ? order.counterName : o.name;
     return {
       number: order.number,
       status: order.status,
@@ -586,7 +589,7 @@ export function workRoutes(open: Open, app: App) {
       },
       customer: {
         // Whoever paid is the customer, also when somebody else drinks it.
-        name: own ? (order.pickupName ?? o.name) : w.shortName(order.pickupName ?? o.name),
+        name: own ? payer : w.shortName(payer),
         isNew: order.orderSeq === "first",
         broughtBy: order.acquisition,
         // Never on the tablet that everybody touches, and not for staff.
