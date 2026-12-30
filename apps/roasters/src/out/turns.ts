@@ -149,7 +149,7 @@ function weekAt(f: Facts, head: Omit<Head, "title" | "opens">, opens: string): C
     isMoney,
   });
   if (f.week === null) return says("–", "Numbers are for whoever leads the shop");
-  if (f.week === "locked") return says("–", "You lock them with your face, so none stands here");
+  if (f.week === "locked") return says("–", "You lock them with your face");
   const last = f.week.lastWeek?.kept;
   return says(
     w.dollars(f.week.cents / 100),

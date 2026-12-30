@@ -20,7 +20,7 @@ import type { OfShops, Widgets } from "./widgets.types";
 // On the home screen and the lock screen of an iPhone and an iPad (roasters 9.4, 9.5). Each function goes to a part of the phone that knows
 // nothing of our app, as a text. So everything stands inside of it.
 
-/** Which shop this widget shows. Whoever works for one never sees the question. */
+/** Which shop this widget shows. Whoever works for one never sees the question. For all others the name of the shop stands on it. */
 type At = WidgetEnvironment<{ readonly shop?: string }>;
 
 const roast = (p: OfShops<RoastSays>, at: At) => {
@@ -34,8 +34,10 @@ const roast = (p: OfShops<RoastSays>, at: At) => {
         Open the app and sign in
       </Text>
     );
+  const isOneOfSeveral = Object.keys(p.shops).length > 1;
   const [few, what] = s.few;
-  if (at.widgetFamily === "accessoryInline") return <Text>{`${s.title}, ${s.big} ${s.unit}`}</Text>;
+  if (at.widgetFamily === "accessoryInline")
+    return <Text>{`${s.title}, ${s.big} ${s.unit}${isOneOfSeveral ? `, ${s.shop}` : ""}`}</Text>;
   if (at.widgetFamily === "accessoryCircular")
     return (
       <ZStack modifiers={[widgetURL(s.opens)]}>
@@ -52,7 +54,7 @@ const roast = (p: OfShops<RoastSays>, at: At) => {
     return (
       <VStack alignment="leading" spacing={1} modifiers={[widgetURL(s.opens)]}>
         <Text modifiers={[font({ size: 15, weight: "semibold" }), lineLimit(1), minimumScaleFactor(0.8)]}>
-          {s.title}
+          {`${s.title}${isOneOfSeveral ? `, ${s.shop}` : ""}`}
         </Text>
         <Text modifiers={[font({ size: 14 }), lineLimit(1), minimumScaleFactor(0.8)]}>
           {`${s.big} ${s.unit}`.trim()}
@@ -146,6 +148,9 @@ const roast = (p: OfShops<RoastSays>, at: At) => {
         </HStack>
       ) : null}
       <Text modifiers={[font({ size: 12 }), foregroundStyle(soft), lineLimit(2)]}>{s.line}</Text>
+      {isOneOfSeveral ? (
+        <Text modifiers={[font({ size: 11 }), foregroundStyle(soft), lineLimit(1)]}>{s.shop}</Text>
+      ) : null}
     </VStack>
   );
 };
@@ -162,6 +167,7 @@ const count = (p: OfShops<CountSays>, at: At) => {
     return (
       <Text modifiers={[font({ size: 14 }), foregroundStyle(ink), ground]}>Open the app and sign in</Text>
     );
+  const isOneOfSeveral = Object.keys(p.shops).length > 1;
   return (
     <VStack
       alignment="leading"
@@ -196,12 +202,15 @@ const count = (p: OfShops<CountSays>, at: At) => {
         modifiers={[
           font({ size: 12 }),
           foregroundStyle(soft),
-          lineLimit(3),
+          lineLimit(isOneOfSeveral ? 2 : 3),
           ...(s.isMoney ? [privacySensitive()] : []),
         ]}
       >
         {s.line}
       </Text>
+      {isOneOfSeveral ? (
+        <Text modifiers={[font({ size: 11 }), foregroundStyle(soft), lineLimit(1)]}>{s.shop}</Text>
+      ) : null}
     </VStack>
   );
 };
@@ -218,6 +227,7 @@ const next = (p: OfShops<NextSays>, at: At) => {
     return (
       <Text modifiers={[font({ size: 14 }), foregroundStyle(ink), ground]}>Open the app and sign in</Text>
     );
+  const isOneOfSeveral = Object.keys(p.shops).length > 1;
   return (
     <VStack
       alignment="leading"
@@ -236,7 +246,7 @@ const next = (p: OfShops<NextSays>, at: At) => {
         <Text modifiers={[font({ size: 11 }), monospacedDigit(), foregroundStyle(soft)]}>{s.asOf}</Text>
       </HStack>
       <Spacer />
-      {s.roasts.map((r) => (
+      {s.roasts.slice(0, isOneOfSeveral ? 2 : 3).map((r) => (
         <HStack key={`${r.day} ${r.date}`} spacing={7}>
           <Text
             modifiers={[
@@ -267,6 +277,9 @@ const next = (p: OfShops<NextSays>, at: At) => {
         </HStack>
       ))}
       {s.line ? <Text modifiers={[font({ size: 13 }), foregroundStyle(soft)]}>{s.line}</Text> : null}
+      {isOneOfSeveral ? (
+        <Text modifiers={[font({ size: 11 }), foregroundStyle(soft), lineLimit(1)]}>{s.shop}</Text>
+      ) : null}
     </VStack>
   );
 };
