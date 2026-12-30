@@ -13,6 +13,7 @@ import {
   Text,
   Title,
 } from "@eightblocks/ui";
+import { numberWord } from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";
@@ -209,13 +210,53 @@ export function HandOver({
 }
 
 const LETTERS = 4;
+/** Somebody at the counter has several orders, and the shop asks for the code every time: the code of one of them is enough. */
+export function CodeForAll({
+  orders,
+  first,
+  busy,
+  wrong,
+  give,
+  onClose,
+}: {
+  readonly orders: number;
+  readonly first: string;
+  readonly busy: boolean;
+  readonly wrong: string;
+  /** null: somebody has seen a photo ID. */
+  readonly give: (code: string | null) => void;
+  readonly onClose: () => void;
+}) {
+  return (
+    <Sheet title="Enter the pickup code" onClose={onClose} hideTitle>
+      <Stack gap={2}>
+        <Muted size={16}>Your shop asks for the code every time</Muted>
+        <Title>Enter the pickup code</Title>
+      </Stack>
+      <Muted>
+        {first} has {numberWord(orders)} orders. The code of one of them is enough.
+      </Muted>
+      <CodeBoxes busy={busy} onDone={give} />
+      <Wrong>{wrong}</Wrong>
+      <Muted size={14}>
+        No code? Check a photo ID for the name, then hand over{" "}
+        <button type="button" className="btn-bare inline" onClick={() => give(null)}>
+          by name
+        </button>
+        .
+      </Muted>
+    </Sheet>
+  );
+}
+
 /** One box for each character. A code that is pasted or typed in one go fills them all. */
 function CodeBoxes({ busy, onDone }: { readonly busy: boolean; readonly onDone: (code: string) => void }) {
   const [code, setCode] = useState<readonly string[]>(["", "", "", ""]);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const put = (at: number, text: string) => {
     const letters = text.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const next = [...code];
+    // It was wrong, and they type it once more. Then the old one goes, or each box would send another wrong code.
+    const next = at === 0 && letters.length === 1 && code.every(Boolean) ? ["", "", "", ""] : [...code];
     if (letters === "") next[at] = "";
     for (const [i, letter] of [...letters].entries()) if (at + i < LETTERS) next[at + i] = letter;
     setCode(next);

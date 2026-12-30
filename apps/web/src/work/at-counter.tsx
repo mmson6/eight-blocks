@@ -32,6 +32,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
+import { CodeForAll } from "./hand-over";
 import { SetAsideNow } from "./shelf-buttons";
 import { canSound, playBell, useSound } from "./sound";
 
@@ -188,15 +189,23 @@ function Here({
       await askApi(answerHere, { params: { shop, id: h.id }, body: { answer } });
       await done();
     });
-  const give = () =>
+  const [asksForCode, setAsksForCode] = useState(false);
+  const give = (code: string | null = null) =>
     run(
       async () => {
         const numbers = good.map((o) => o.number);
-        await askApi(handOverMany, { params: { shop }, body: { numbers, proof: "name", idSeen: false } });
+        await askApi(handOverMany, {
+          params: { shop },
+          body: { numbers, proof: code ? "code" : "name", code, idSeen: needsCode && !code },
+        });
         onHanded(numbers);
       },
       (error) =>
-        error.code === "too_late" ? "This order cannot be handed over now. Open it to see why." : null,
+        error.code === "too_late"
+          ? "This order cannot be handed over now. Open it to see why."
+          : error.code === "code_wrong"
+            ? "That is not the code for any of these orders. Please ask them to show it again."
+            : null,
     );
   const door = h.kind === "door";
   return (
@@ -237,7 +246,17 @@ function Here({
             </span>
           </Note>
         ) : null}
-        <Wrong>{wrong}</Wrong>
+        <Wrong>{asksForCode ? "" : wrong}</Wrong>
+        {asksForCode ? (
+          <CodeForAll
+            orders={good.length}
+            first={first}
+            busy={busy}
+            wrong={wrong}
+            give={(code) => void give(code)}
+            onClose={() => setAsksForCode(false)}
+          />
+        ) : null}
         {door ? (
           <Row gap={10} wrap>
             <Button busy={busy} onClick={() => say("opens_soon")}>
@@ -254,10 +273,10 @@ function Here({
           </Row>
         ) : (
           <Row gap={10} wrap>
-            {good.length === 0 ? null : needsCode ? (
+            {good.length === 0 ? null : needsCode && good.length === 1 ? (
               <ButtonLink to={order(good[0]?.number ?? "")}>Hand over</ButtonLink>
             ) : (
-              <Button busy={busy} onClick={give}>
+              <Button busy={busy} onClick={() => (needsCode ? setAsksForCode(true) : void give())}>
                 Hand over{good.length > 1 ? ` all ${w.numberWord(good.length)}` : ""}
               </Button>
             )}

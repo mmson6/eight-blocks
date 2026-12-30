@@ -46,6 +46,39 @@ test("“I am here” rings in the shop, somebody has seen it, and hands it over
   await shop.close();
 });
 
+test("two orders in a shop that asks for the code every time: the code of one of them is enough", {
+  tag: ["@s113", "@s115"],
+}, async ({ page, given, stand }) => {
+  const [one, two] = [await given.order(dana), await given.order(dana)];
+  for (const { number } of [one, two]) await given.until(number, "ready");
+  await given.ask("change", {
+    table: "roastery",
+    where: { slug: "blue-door" },
+    set: { pickup_proof: "code" },
+  });
+  await given.ask("change", {
+    table: "orders",
+    where: { number: two.number },
+    set: { pickup_code: "4071" },
+  });
+  await given.clock({ to: WEDNESDAY });
+  const her = await page.context().browser()?.newPage({ baseURL: stand.url });
+  if (!her) throw new Error("No second browser");
+  await given.signedIn(her.context(), stand.url, { email: DANA, name: "Dana Kim" });
+  await her.goto(`/orders/${one.number}`);
+  await press(her, "I am here");
+  await workAs(page, given, stand.url, "jamie");
+  await counter(page).getByRole("button", { name: "Hand over all two" }).click();
+  await expect(page.getByText("Dana has two orders. The code of one of them is enough.")).toBeVisible();
+  await isSound(page);
+  await page.getByLabel("Character 1").pressSequentially("0000");
+  await expect(page.getByText("That is not the code for any of these orders.")).toBeVisible();
+  await page.getByLabel("Character 1").pressSequentially("4071");
+  await expect(counter(page).getByText("Handed over to Dana K.")).toBeVisible();
+  await expect(title(her)).toHaveText("Enjoy it, Dana.", { timeout: 15_000 });
+  await her.close();
+});
+
 test("no page can ring: say your name, and “I have my coffee”", { tag: "@s114" }, async ({
   page,
   given,
