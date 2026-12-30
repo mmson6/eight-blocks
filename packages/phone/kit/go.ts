@@ -1,7 +1,7 @@
 import { type Href, useNavigation, useNavigationContainerRef, useRouter } from "expo-router";
 import { createContext, use, useCallback, useEffect } from "react";
 import { Keyboard } from "react-native";
-import { usePages } from "./pages";
+import { type Pages, usePages } from "./pages";
 
 /**
  * On a tablet some pages do not lie over this one: they stand beside their list. The app opens them itself then, and says true. null: every
@@ -68,10 +68,22 @@ export function useBack(home: Href = "/") {
 }
 
 let close: (() => void) | null = null;
-/** A link from outside opens its page on top of whatever is open. A page never lies over a sheet, so before that the sheets go. */
-export const closeSheets = (): void => close?.();
+/** The sheet of a link that has started the app. */
+let waits: Href | null = null;
+/**
+ * A link from outside opens `address` on top of whatever is open. A page never lies over a sheet, so before that the sheets go. `isFirst`: the
+ * link has started the app. A sheet needs a page below it, or an iPhone would make it the whole screen, up to the clock. So the first tab
+ * comes, and the sheet over it.
+ */
+export function comesIn(address: string, isFirst: boolean, { isSheet }: Pages): string {
+  close?.();
+  if (!isFirst || !isSheet(address)) return address;
+  waits = address as Href;
+  return "/";
+}
 /** Stands once in the frame of an app (kit/frame.tsx). */
-export function useCloseSheets(): void {
+export function useLinks(): void {
+  const router = useRouter();
   const container = useNavigationContainerRef();
   const { sheetsOnTop } = usePages();
   useEffect(() => {
@@ -85,4 +97,8 @@ export function useCloseSheets(): void {
       close = null;
     };
   }, [container, sheetsOnTop]);
+  useEffect(() => {
+    if (waits) router.push(waits);
+    waits = null;
+  }, [router]);
 }

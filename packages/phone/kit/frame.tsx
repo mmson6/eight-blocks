@@ -13,7 +13,7 @@ import { Insets } from "../platform/insets";
 import { useLetters } from "../platform/letters";
 import { Broken } from "../screens/broken";
 import { LockHost, UnderLock } from "../screens/locked";
-import { useCloseSheets } from "./go";
+import { useLinks } from "./go";
 import { MenuHost } from "./menu";
 import { type Pages, PagesProvider, usePages } from "./pages";
 import { SayHost } from "./say";
@@ -69,7 +69,7 @@ export function PageStack() {
   const signs = useSignStyle();
   const place = usePathname();
   useEffect(() => nowAt(place), [place]);
-  useCloseSheets();
+  useLinks();
   return (
     <Stack
       screenOptions={{

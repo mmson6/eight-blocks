@@ -147,8 +147,8 @@ export const answer = async (which: 0 | -1) => {
   await settle();
 };
 
-/** Somebody opens the app: signed in, with a neighborhood, on the day of the pretend world. */
-export async function start(world: World): Promise<void> {
+/** Somebody opens the app: signed in, with a neighborhood, on the day of the pretend world. `at`: a link has started it there. */
+export async function start(world: World, at = "/"): Promise<void> {
   jest.spyOn(console, "error").mockImplementation(complain);
   jest.spyOn(console, "warn").mockImplementation(complain);
   jest.spyOn(Alert, "alert").mockImplementation((title, _text, asks = []) => {
@@ -182,7 +182,7 @@ export async function start(world: World): Promise<void> {
     kept.set(key, JSON.stringify(value));
   process.env.EXPO_ROUTER_IMPORT_MODE = "sync";
   where = "/";
-  await render(<ExpoRoot context={routes} location="/" />);
+  await render(<ExpoRoot context={routes} location={at} />);
   await settle();
 }
 export async function stop(): Promise<void> {

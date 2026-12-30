@@ -242,7 +242,15 @@ test("a shop wants the code each time: one is enough for two bags, and two peopl
   for (const digit of "5520") await phone.press(digit);
   await expect(phone.title("Whose bag is it?")).toBeVisible();
   await phone.isSound();
-  await phone.press(/^Sam O/);
+  // On a tablet the same names stand in the list beside it.
+  const asks = phone.page
+    .locator("div")
+    .filter({
+      has: phone.page.getByRole("heading", { name: "Whose bag is it?" }),
+      hasNotText: "On the shelf, A to Z",
+    })
+    .first();
+  await phone.press(/^Sam O/, asks);
   await expect(phone.text("Their code is right for")).toBeVisible();
   await phone.press("Hand over");
   await expect(phone.text("Sam has the coffee.")).toBeVisible();
