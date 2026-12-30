@@ -222,6 +222,12 @@ function Here({
               </Text>
             ))
           )}
+          {!door && h.orders.some((o) => o.fromShelf) ? (
+            <P>
+              {h.orders.every((o) => o.fromShelf) ? "It stands" : "One of them stands"} with the bags that
+              anybody can buy.
+            </P>
+          ) : null}
           {h.kind === "not_found" ? <P>Nobody has found the bag so far.</P> : null}
         </Stack>
         {stopped.length > 0 ? (

@@ -19,6 +19,7 @@ import { paths } from "../paths";
 import { usePersonPress } from "../shop/person-press";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
+import { useTablet } from "../shop/tablet";
 import { calls, useLeaves } from "../taps/leaves";
 import { personCount } from "../today/matters";
 import { chooseDay, useRoast } from "./day";
@@ -30,6 +31,8 @@ const OFF = "off";
 export function MoveRoastSheet() {
   const { on = "next" } = useLocalSearchParams<{ on: string }>();
   const { shop, work, leads } = useShop();
+  /** On their own phone everybody is themselves already. */
+  const isShops = useTablet() !== null;
   const { of, plan } = useRoast(on);
   const [to, setTo] = useState<string | null>(null);
   const [reason, setReason] = useState<Reason | null>(null);
@@ -55,12 +58,13 @@ export function MoveRoastSheet() {
       <Sheet title={title}>
         <T k="h2">Only an owner or a manager moves a roast.</T>
         <T tone="soft">
-          Everybody in it reads the new day, and may take the money back instead. Call them, or press “It is
-          me” on this tablet.
+          {`Everybody in it reads the new day, and may take the money back instead. ${isShops ? "Call one of them, or press “It is me” here." : "Call one of them."}`}
         </T>
-        <Button large to={paths.itsMe}>
-          It is me
-        </Button>
+        {isShops ? (
+          <Button large to={paths.itsMe}>
+            It is me
+          </Button>
+        ) : null}
       </Sheet>
     );
   const orders = look.data?.orders ?? plan.orders;

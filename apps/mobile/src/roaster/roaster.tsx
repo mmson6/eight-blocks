@@ -139,12 +139,13 @@ function Head({
 function Open({ roaster: r }: { readonly roaster: RoasterPage }) {
   const go = useGo();
   const { today } = r.market;
+  const { large } = useLook();
   const follow = useFollow(r);
   return (
     <>
-      <Box row gap={10}>
+      <Box row={!large} gap={10}>
         <Button
-          flex
+          flex={!large}
           kind="soft"
           icon={r.following ? "check" : "bell"}
           onPress={follow.press}
@@ -153,7 +154,7 @@ function Open({ roaster: r }: { readonly roaster: RoasterPage }) {
           {r.following ? "Following" : "Follow"}
         </Button>
         {r.street ? (
-          <Button flex kind="soft" icon="pin" onPress={() => go(paths.directions(r.slug))}>
+          <Button flex={!large} kind="soft" icon="pin" onPress={() => go(paths.directions(r.slug))}>
             Directions
           </Button>
         ) : null}

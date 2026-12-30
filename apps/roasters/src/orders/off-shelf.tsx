@@ -9,6 +9,7 @@ import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { Pane } from "../kit/pane";
+import { Tile } from "../kit/parts";
 import { paths } from "../paths";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
@@ -74,9 +75,27 @@ export function TakeOff({
         ))}
       </Rows>
       {off.sellable > 0 ? (
-        <T tone="soft">
-          It is fresh enough. Take the sticker with the name off, and it stands on your page as a ready bag.
-        </T>
+        <>
+          <T tone="soft">
+            It is fresh enough. Take the sticker with the name off, and it stands on your page as a ready bag.
+          </T>
+          <Rows inset={62}>
+            <Row
+              title="Print a sticker without a name"
+              sub="The coffee, and the day of its roast"
+              picture={<Tile icon="printer" />}
+              to={paths.stickers({
+                order: t.number,
+                // Ground coffee is sold to nobody else.
+                items: there
+                  .filter((i) => i.grind === "whole_bean")
+                  .map((i) => i.item)
+                  .join(","),
+                plain: "1",
+              })}
+            />
+          </Rows>
+        </>
       ) : null}
       <Wrong>{wrong}</Wrong>
     </Pane>

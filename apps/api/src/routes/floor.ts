@@ -62,7 +62,7 @@ const waitingView = (app: App, p: PulseNow["here"][number]): Waiting => ({
       };
     }),
     stopped,
-    fromShelf: order.roastId === null,
+    fromShelf: order.status === "placed" && order.roastId === null,
     roastedOn: roastedOnOf(order.items),
   })),
 });

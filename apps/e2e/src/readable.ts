@@ -62,14 +62,22 @@ const unreadable = (page: Page): Promise<string[]> =>
           const range = document.createRange();
           range.setStart(node, word.index);
           range.setEnd(node, word.index + word[0].length);
-          const lines = new Set([...range.getClientRects()].map((r) => Math.round(r.top)));
+          const parts = [...range.getClientRects()];
+          const lines = new Set(parts.map((r) => Math.round(r.top)));
+          // "Konstantinopoulos" in the largest letters is wider than any phone.
+          if (parts.reduce((sum, r) => sum + r.width, 0) > innerWidth - 100) return [];
           return lines.size > 1 ? [`broken: ${word[0]}`] : [];
         }),
       );
     for (const e of top.querySelectorAll("*")) {
       const own = [...e.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE && n.textContent?.trim());
       // What stands in a box for writing moves in it. The button below a row that is pushed aside is there only then.
-      if (own.length === 0 || e.closest("svg, textarea, [aria-hidden=true], [data-testid=drawer]")) continue;
+      // A map goes on behind its edge, and the names on it do, too.
+      if (
+        own.length === 0 ||
+        e.closest("svg, textarea, [aria-hidden=true], [data-testid=drawer], [data-testid=map]")
+      )
+        continue;
       if (!e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       const range = document.createRange();
       range.setStartBefore(own[0] as Node);

@@ -41,10 +41,10 @@ async function factsOf(shop: Me["shops"][number], seconds: number): Promise<Fact
   const params = { shop: shop.slug };
   const [work, today] = await Promise.all([
     answerOf(getWork, { params }, seconds),
-    answerOf(getToday, { params }, seconds),
+    shop.role === "accountant" ? null : answerOf(getToday, { params }, seconds),
   ]);
   const taps = keptTaps(shop.slug);
-  const isRoastDay = today.roast?.on === work.today;
+  const isRoastDay = today?.roast?.on === work.today;
   const leads = shop.role === "owner" || shop.role === "manager";
   const [plan, week, days] = await Promise.all([
     isRoastDay
@@ -61,7 +61,7 @@ async function factsOf(shop: Me["shops"][number], seconds: number): Promise<Fact
     slug: shop.slug,
     work,
     day: work.today,
-    today: { ...today, pickups: linesAfter(today.pickups, taps).filter((l) => !isHanded(l)) },
+    today: today && { ...today, pickups: linesAfter(today.pickups, taps).filter((l) => !isHanded(l)) },
     plan: plan && planAfter(plan, taps),
     week,
     days,
@@ -123,7 +123,10 @@ export async function bringOutside(seconds = 60): Promise<void> {
     await write(shops.length === 0 ? nobody(at) : allTurns(said, last));
     const role = shops.find((s) => s.slug === last)?.role;
     await part("menu", () =>
-      iconMenu({ isIn: role !== undefined, seesMoney: role !== undefined && role !== "staff" }),
+      iconMenu({
+        isIn: role !== undefined && role !== "accountant",
+        leads: role === "owner" || role === "manager",
+      }),
     );
   } finally {
     since = 0;
@@ -138,7 +141,7 @@ export async function clearOutside(): Promise<void> {
   if (isBrowser) return;
   await part("shops", () => widgets.shops([]));
   await write(nobody(now()));
-  await part("menu", () => iconMenu({ isIn: false, seesMoney: false }));
+  await part("menu", () => iconMenu({ isIn: false, leads: false }));
 }
 
 /** Something that stands outside has a new answer. A few of them come together, and are written once. */

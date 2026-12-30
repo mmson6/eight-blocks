@@ -18,7 +18,8 @@ export interface DayRow {
   readonly shade?: Shade;
   readonly title: string;
   readonly sub?: string;
-  readonly to: Href;
+  /** Not there: whoever reads it can do nothing about it. */
+  readonly to?: Href;
   /** Of the coffee it is about. */
   readonly color?: string;
 }

@@ -54,7 +54,9 @@ export async function forgetPerson(): Promise<void> {
 
 /** First no more notices for this account, then the server ends it here. Without a signal nothing happens, and it says so. */
 export async function signOut(): Promise<void> {
+  // What was tapped and said here still goes out. Afterwards nobody could send it any more.
   await sendNow();
+  await sendWaiting();
   await ask(dropTeamPhone, {}).catch(() => undefined);
   await auth("/sign-out", {});
   await forgetPerson();

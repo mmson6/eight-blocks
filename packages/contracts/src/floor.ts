@@ -38,7 +38,7 @@ export const Waiting = z.object({
       ),
       /** One bag of it must not leave the shop. */
       stopped: z.boolean(),
-      /** Bought from the ready bags a moment ago. */
+      /** Bought from the ready bags a moment ago. It still stands with those that anybody can buy, and has no name on it. */
       fromShelf: z.boolean(),
       roastedOn: Day.nullable(),
     }),

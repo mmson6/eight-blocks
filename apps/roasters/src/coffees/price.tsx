@@ -23,7 +23,7 @@ import { useScale, useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
 import { renewCoffees, useCoffee } from "./coffees";
-import { saysWorth, worthOf } from "./price-rules";
+import { oddPrice, saysWorth, worthOf } from "./price-rules";
 
 /** What it costs, and what that leaves the shop (5.7). */
 export function PricePage({ id = "" }: { readonly id?: string }) {
@@ -66,6 +66,10 @@ function Prices({ coffee: c }: { readonly coffee: CoffeeSheet }) {
     put(w.centsInField(Math.max(LEAST, Math.min(MOST, next))));
   };
   const isNew = cents !== null && cents !== was;
+  /** The question that somebody has just read. With the second press they say yes to it. */
+  const [asked, setAsked] = useState<string | null>(null);
+  const odd = isNew && cents !== null ? oddPrice(was, cents) : null;
+  const isAsking = odd !== null && asked === odd;
   const save = () =>
     run(
       async () => {
@@ -101,8 +105,18 @@ function Prices({ coffee: c }: { readonly coffee: CoffeeSheet }) {
       footer={
         <>
           <Wrong>{wrong}</Wrong>
-          <Button large busy={busy} off={!isNew || (cents ?? 0) < LEAST} onPress={() => void save()}>
-            {isNew && cents !== null ? `Save ${w.usd(cents)}` : "Save"}
+          {isAsking ? (
+            <Hint icon="warning" shade="amber">
+              {odd}
+            </Hint>
+          ) : null}
+          <Button
+            large
+            busy={busy}
+            off={!isNew || (cents ?? 0) < LEAST}
+            onPress={() => (odd && !isAsking ? setAsked(odd) : void save())}
+          >
+            {isNew && cents !== null ? `${isAsking ? "Yes, it costs" : "Save"} ${w.usd(cents)}` : "Save"}
           </Button>
         </>
       }

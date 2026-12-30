@@ -69,7 +69,7 @@ export function DaysOffPage() {
         });
         await Promise.all([renewDays(), askPulse(shop)]);
         feel.done();
-        say(`Closed from ${w.daysInFull(from, last)}.`);
+        say(`Closed ${from === last ? "on" : "from"} ${w.daysInFull(from, last)}.`);
         setFrom(null);
         setUntil(null);
         setPicks(null);

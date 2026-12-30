@@ -408,6 +408,21 @@ export function LabelsPage({ numbers = "" }: { readonly numbers?: string }) {
   const n = some.length;
   const isTest = n > 0 && some.every((b) => b.isTest);
   const mail = boxes.data?.mail;
+  if (n === 0)
+    return (
+      <Pane title={boxes.data ? "No label is left." : "Your labels"} home={paths.ship} leave="close">
+        <Loaded of={boxes} needs="A label">
+          {() => (
+            <T k="body" tone="soft">
+              They are cancelled, or somebody else has done it. The boxes that wait stand in the list.
+            </T>
+          )}
+        </Loaded>
+        <Button large to={paths.ship}>
+          To the boxes
+        </Button>
+      </Pane>
+    );
   return (
     <Pane
       title={
@@ -443,7 +458,7 @@ export function LabelsPage({ numbers = "" }: { readonly numbers?: string }) {
           >
             Print again
           </Button>
-          {some.length > 0 && shape !== "phone" ? (
+          {shape !== "phone" ? (
             <Button kind="soft" large onPress={() => setCancels(!cancels)}>
               {cancels ? "Keep them all" : "Cancel one"}
             </Button>
@@ -452,44 +467,42 @@ export function LabelsPage({ numbers = "" }: { readonly numbers?: string }) {
       }
     >
       <Wrong>{wrong}</Wrong>
-      {n > 0 ? (
-        <Rows title="Before you close the boxes" inset={62}>
-          {some.map((b) => {
-            const on = closed.includes(b.number);
-            return cancels ? (
-              <Row
-                key={b.number}
-                title={b.name}
-                sub={b.coffees}
-                hasWords
-                control={
-                  <Button small narrow kind="danger" busy={busy} onPress={() => takeAway(b.number)}>
-                    Cancel it
-                  </Button>
-                }
-              />
-            ) : (
-              <Row
-                key={b.number}
-                strong
-                title={`${b.name}: ${b.coffees}`}
-                sub={
-                  b.isGift
-                    ? "And the card"
-                    : b.status === "buying"
-                      ? b.isTest
-                        ? "Its label is on the way"
-                        : "USPS is making its label"
-                      : `To ${b.town}`
-                }
-                picture={<Tick on={on} size={34} />}
-                ticked={on}
-                onPress={() => setClosed(on ? closed.filter((x) => x !== b.number) : [...closed, b.number])}
-              />
-            );
-          })}
-        </Rows>
-      ) : null}
+      <Rows title="Before you close the boxes" inset={62}>
+        {some.map((b) => {
+          const on = closed.includes(b.number);
+          return cancels ? (
+            <Row
+              key={b.number}
+              title={b.name}
+              sub={b.coffees}
+              hasWords
+              control={
+                <Button small narrow kind="danger" busy={busy} onPress={() => takeAway(b.number)}>
+                  Cancel it
+                </Button>
+              }
+            />
+          ) : (
+            <Row
+              key={b.number}
+              strong
+              title={`${b.name}: ${b.coffees}`}
+              sub={
+                b.isGift
+                  ? "And the card"
+                  : b.status === "buying"
+                    ? b.isTest
+                      ? "Its label is on the way"
+                      : "USPS is making its label"
+                    : `To ${b.town}`
+              }
+              picture={<Tick on={on} size={34} />}
+              ticked={on}
+              onPress={() => setClosed(on ? closed.filter((x) => x !== b.number) : [...closed, b.number])}
+            />
+          );
+        })}
+      </Rows>
       <Rows inset={62}>
         {isTest ? null : (
           <Row
@@ -517,7 +530,7 @@ export function LabelsPage({ numbers = "" }: { readonly numbers?: string }) {
             onPress={() => void call()}
           />
         )}
-        {shape === "phone" && some.length > 0 ? (
+        {shape === "phone" ? (
           <Row
             title={cancels ? "Keep them all" : "Cancel one"}
             sub={isTest ? undefined : "Until USPS has scanned the box"}

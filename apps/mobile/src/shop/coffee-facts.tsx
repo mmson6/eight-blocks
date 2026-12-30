@@ -85,7 +85,12 @@ export function CoffeeFacts({ coffee: c }: { readonly coffee: CoffeePage }) {
           feel="card"
           to={paths.brewCoffee(c.shop.slug, c.slug)}
           round={byOs(26, 22)}
-          style={{ height: 150, overflow: "hidden", backgroundColor: "#8F8B84", justifyContent: "flex-end" }}
+          style={{
+            minHeight: 150,
+            overflow: "hidden",
+            backgroundColor: "#8F8B84",
+            justifyContent: "flex-end",
+          }}
         >
           <Photo source={BREW_PHOTO[brew.method]} style={{ position: "absolute", inset: 0 }} alt="" />
           <View

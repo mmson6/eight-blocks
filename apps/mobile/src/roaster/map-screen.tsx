@@ -16,7 +16,7 @@ import { OnSheet, useLook } from "@eightblocks/phone/look/look";
 import { byOs, isIphone } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
-import { View } from "react-native";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { placeOf, useAreas } from "../area/find";
 import { useFindMe } from "../area/use-find-me";
@@ -29,7 +29,7 @@ import { pinsOf } from "./pins";
 
 /** The map with a list below it (App 3.8), and one roaster that is picked (3.9). */
 export function MapScreen() {
-  const { c, width, wide } = useLook();
+  const { c, width, height, wide } = useLook();
   const insets = useSafeAreaInsets();
   const back = useBack(paths.shop);
   const go = useGo();
@@ -108,52 +108,60 @@ export function MapScreen() {
           }}
         />
         <OnSheet>
-          <Loaded of={all}>
-            {({ market, inAll, open: openNow }) =>
-              chosen ? (
-                <Picked
-                  roaster={chosen}
-                  today={market.today}
-                  onDirections={() => go(paths.directions(chosen.slug))}
-                />
-              ) : (
-                <Box gap={14}>
-                  <Box row spread="between">
-                    <Box flex>
-                      <T k="h2">{w.count(inAll, "roaster")}</T>
-                      <T k="small" tone="soft">
-                        {`${openNow} ${openNow === 1 ? "takes" : "take"} orders here`}
-                      </T>
+          {/* In very large letters three roasters are longer than the phone, and the map would be gone. */}
+          <ScrollView
+            style={{ flexGrow: 0, maxHeight: height * 0.6, marginHorizontal: -20 }}
+            contentContainerStyle={{ paddingHorizontal: 20 }}
+            showsVerticalScrollIndicator={false}
+            alwaysBounceVertical={false}
+          >
+            <Loaded of={all}>
+              {({ market, inAll, open: openNow }) =>
+                chosen ? (
+                  <Picked
+                    roaster={chosen}
+                    today={market.today}
+                    onDirections={() => go(paths.directions(chosen.slug))}
+                  />
+                ) : (
+                  <Box gap={14}>
+                    <Box row spread="between">
+                      <Box flex>
+                        <T k="h2">{w.count(inAll, "roaster")}</T>
+                        <T k="small" tone="soft">
+                          {`${openNow} ${openNow === 1 ? "takes" : "take"} orders here`}
+                        </T>
+                      </Box>
+                      <Press
+                        to={paths.roasters}
+                        label="All roasters as a list"
+                        style={{
+                          minHeight: 44,
+                          minWidth: 44,
+                          alignItems: "flex-end",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <T tone="link" w={byOs(400, 500)}>
+                          List
+                        </T>
+                      </Press>
                     </Box>
-                    <Press
-                      to={paths.roasters}
-                      label="All roasters as a list"
-                      style={{
-                        minHeight: 44,
-                        minWidth: 44,
-                        alignItems: "flex-end",
-                        justifyContent: "center",
-                      }}
-                    >
-                      <T tone="link" w={byOs(400, 500)}>
-                        List
-                      </T>
-                    </Press>
+                    <Rows inset={80}>
+                      {shown.map((r) => (
+                        <RoasterRow
+                          key={r.slug}
+                          roaster={r}
+                          today={market.today}
+                          onPress={() => (r.at ? setPicked(r.slug) : go(paths.roaster(r.slug)))}
+                        />
+                      ))}
+                    </Rows>
                   </Box>
-                  <Rows inset={80}>
-                    {shown.map((r) => (
-                      <RoasterRow
-                        key={r.slug}
-                        roaster={r}
-                        today={market.today}
-                        onPress={() => (r.at ? setPicked(r.slug) : go(paths.roaster(r.slug)))}
-                      />
-                    ))}
-                  </Rows>
-                </Box>
-              )
-            }
-          </Loaded>
+                )
+              }
+            </Loaded>
+          </ScrollView>
         </OnSheet>
       </View>
     </View>
@@ -180,6 +188,7 @@ function Picked({
   readonly today: string;
   readonly onDirections: () => void;
 }) {
+  const { large } = useLook();
   const does =
     r.ready > 0
       ? `${w.count(r.ready, "coffee")} ready now`
@@ -215,11 +224,11 @@ function Picked({
           ) : null}
         </Box>
       </Box>
-      <Box row gap={10}>
-        <Button flex to={paths.roaster(r.slug)}>
+      <Box row={!large} gap={10}>
+        <Button flex={!large} to={paths.roaster(r.slug)}>
           {r.open ? "See coffees" : "See more"}
         </Button>
-        <Button flex kind="soft" onPress={onDirections}>
+        <Button flex={!large} kind="soft" onPress={onDirections}>
           Directions
         </Button>
       </Box>

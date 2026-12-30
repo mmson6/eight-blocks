@@ -13,6 +13,7 @@ import { Sheet } from "@eightblocks/phone/kit/sheet";
 import { T } from "@eightblocks/phone/kit/text";
 import { feel } from "@eightblocks/phone/platform/feel";
 import { asJpeg, choosePhotos, takePhoto } from "@eightblocks/phone/platform/photo";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -31,7 +32,7 @@ export function DisagreeSheet() {
   const of = useAsk(getShopProblem, { params: { shop, id } }, { keep: true });
   const back = useBack(paths.problem(id));
   const { busy, wrong, run } = usePersonPress();
-  const [note, setNote] = useState("");
+  const [note, setNote, wasSent] = useTyped(`disagree/${id}`, "");
   const [photos, setPhotos] = useState<readonly string[]>([]);
   const p = of.data;
   if (!p)
@@ -73,6 +74,7 @@ export function DisagreeSheet() {
           ids.push(photo);
         }
         await ask(disagreeWithProblem, { params: { shop, id }, body: { note: note.trim(), photos: ids } });
+        wasSent();
         await renewWork();
         feel.done();
         say("Thank you. A person reads both sides again.");

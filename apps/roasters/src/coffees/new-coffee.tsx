@@ -15,6 +15,7 @@ import { Unfold } from "@eightblocks/phone/kit/unfold";
 import { useLook } from "@eightblocks/phone/look/look";
 import { feel } from "@eightblocks/phone/platform/feel";
 import { asJpeg } from "@eightblocks/phone/platform/photo";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { Image } from "expo-image";
 import { useState } from "react";
@@ -40,11 +41,54 @@ interface Start {
 const NOTHING: Start = { label: null, picture: null, upload: null, says: null };
 const SHAPE = 5 / 4;
 
+/** Everything on the form. Whoever is called to the counter finds it again, and so does Ana when her ten minutes on this tablet were over. */
+interface Draft extends Start {
+  readonly name: string;
+  readonly origin: string;
+  readonly notes: string;
+  readonly size: string;
+  readonly price: string;
+  readonly taste: CoffeeSheet["taste"];
+  /** null: on every roast day. */
+  readonly days: readonly string[] | null;
+}
+const draftOf = (start: Start): Draft => ({
+  ...start,
+  name: start.label?.name ?? "",
+  origin: start.label?.origin ?? "",
+  notes: start.label?.notes.join(", ") ?? "",
+  size: start.label?.grams ? w.weight(start.label.grams) : "12 oz",
+  price: "",
+  taste: null,
+  days: null,
+});
+
 /** A new coffee from a photo of its label (5.5, 5.6). Whoever has no bag at hand types it. */
 export function NewCoffeePage() {
   const [start, setStart] = useState<Start | null>(null);
-  if (!start) return <TakeLabel onDone={setStart} />;
-  return <Check start={start} onAgain={() => setStart(null)} />;
+  const [typed, setTyped, wasSent] = useTyped<Draft | null>("new-coffee", null);
+  const draft = typed ?? (start && draftOf(start));
+  if (!draft)
+    return (
+      <TakeLabel
+        onDone={(next) => {
+          setStart(next);
+          // An empty form is nothing that somebody has begun.
+          if (next.picture) setTyped(draftOf(next));
+        }}
+      />
+    );
+  return (
+    <Check
+      draft={draft}
+      onChange={(some) => setTyped({ ...draft, ...some })}
+      onAgain={() => {
+        setStart(null);
+        setTyped(null);
+      }}
+      onSaved={wasSent}
+    />
+  );
 }
 
 function TakeLabel({ onDone }: { readonly onDone: (start: Start) => void }) {
@@ -122,7 +166,17 @@ const listed = (label: Label | null): number =>
         Boolean,
       ).length;
 
-function Check({ start, onAgain }: { readonly start: Start; readonly onAgain: () => void }) {
+function Check({
+  draft,
+  onChange,
+  onAgain,
+  onSaved,
+}: {
+  readonly draft: Draft;
+  readonly onChange: (some: Partial<Draft>) => void;
+  readonly onAgain: () => void;
+  readonly onSaved: () => void;
+}) {
   const { shop } = useShop();
   const { c } = useLook();
   const insets = useSafeAreaInsets();
@@ -132,14 +186,7 @@ function Check({ start, onAgain }: { readonly start: Start; readonly onAgain: ()
   const instead = useGoInstead();
   const { busy, wrong, run } = usePress();
   const { data } = useCoffees();
-  const { label } = start;
-  const [name, setName] = useState(label?.name ?? "");
-  const [origin, setOrigin] = useState(label?.origin ?? "");
-  const [notes, setNotes] = useState(label?.notes.join(", ") ?? "");
-  const [size, setSize] = useState(label?.grams ? w.weight(label.grams) : "12 oz");
-  const [price, setPrice] = useState("");
-  const [taste, setTaste] = useState<CoffeeSheet["taste"]>(null);
-  const [days, setDays] = useState<readonly string[] | null>(null);
+  const { label, name, origin, notes, size, price, taste, days } = draft;
   const [isOpen, setIsOpen] = useState(false);
   const all = data?.days ?? [];
   // Most shops roast everything on each of their days.
@@ -174,9 +221,10 @@ function Check({ start, onAgain }: { readonly start: Start; readonly onAgain: ()
           process: label?.process ?? null,
           variety: label?.variety ?? null,
           roastLevel: label?.roastLevel ?? null,
-          upload: start.upload,
+          upload: draft.upload,
         },
       });
+      onSaved();
       await renewCoffees();
       feel.done();
       say(status === "published" ? `${name.trim()} is on sale.` : `${name.trim()} is a draft.`);
@@ -186,10 +234,10 @@ function Check({ start, onAgain }: { readonly start: Start; readonly onAgain: ()
   const title = label ? `We read ${w.numberWord(n)} ${n === 1 ? "thing" : "things"}.` : "A new coffee.";
   const sub = label
     ? `Check them once.${missing.length > 0 ? ` Still missing: ${w.list(missing)}.` : ""}`
-    : (start.says ?? "Four things are enough to sell it.");
-  const picture = start.picture ? (
+    : (draft.says ?? "Four things are enough to sell it.");
+  const picture = draft.picture ? (
     <Image
-      source={start.picture}
+      source={draft.picture}
       contentFit="cover"
       accessibilityLabel="Your photo of the bag"
       style={isPhone ? { width: 72, height: 90, borderRadius: 14 } : { width: "100%", height: "100%" }}
@@ -205,12 +253,12 @@ function Check({ start, onAgain }: { readonly start: Start; readonly onAgain: ()
         </Box>
       </Box>
       <Fields>
-        <Field name="Name" value={name} onChange={setName} maxLength={80} />
-        <Field name="Origin" value={origin} onChange={setOrigin} maxLength={120} />
+        <Field name="Name" value={name} onChange={(next) => onChange({ name: next })} maxLength={80} />
+        <Field name="Origin" value={origin} onChange={(next) => onChange({ origin: next })} maxLength={120} />
         <Field
           name="Notes"
           value={notes}
-          onChange={setNotes}
+          onChange={(next) => onChange({ notes: next })}
           placeholder="Honey, almond, plum"
           maxLength={240}
         />
@@ -232,7 +280,7 @@ function Check({ start, onAgain }: { readonly start: Start; readonly onAgain: ()
               picture={<Choice on={taste === key} />}
               onPress={() => {
                 feel.tick();
-                setTaste(key);
+                onChange({ taste: key });
                 setIsOpen(false);
               }}
             />
@@ -243,7 +291,7 @@ function Check({ start, onAgain }: { readonly start: Start; readonly onAgain: ()
         <Field
           name="Price"
           value={price}
-          onChange={setPrice}
+          onChange={(next) => onChange({ price: next })}
           keyboardType="decimal-pad"
           placeholder="22.00"
           maxLength={8}
@@ -251,7 +299,7 @@ function Check({ start, onAgain }: { readonly start: Start; readonly onAgain: ()
         <Field
           name="Weight of the bag"
           value={size}
-          onChange={setSize}
+          onChange={(next) => onChange({ size: next })}
           maxLength={12}
           wrong={size.trim() && !grams ? "Write it as it stands on the bag: 12 oz, 2 lb, 250 g." : undefined}
         />
@@ -266,7 +314,9 @@ function Check({ start, onAgain }: { readonly start: Start; readonly onAgain: ()
               <Chip
                 key={d.id}
                 on={on.includes(d.id)}
-                onPress={() => setDays(on.includes(d.id) ? on.filter((x) => x !== d.id) : [...on, d.id])}
+                onPress={() =>
+                  onChange({ days: on.includes(d.id) ? on.filter((x) => x !== d.id) : [...on, d.id] })
+                }
               >
                 {w.weekdayLong(d.weekday)}
               </Chip>
@@ -274,7 +324,7 @@ function Check({ start, onAgain }: { readonly start: Start; readonly onAgain: ()
           </Box>
         </Card>
       ) : null}
-      {start.picture ? (
+      {draft.picture ? (
         <Button kind="plain" onPress={onAgain}>
           Another photo
         </Button>

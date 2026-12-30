@@ -251,11 +251,14 @@ function NotReady({
                 {`${stage.promised ? `You had promised ${w.time(stage.promised, work.timeZone)}. ` : ""}They hear about the new time right away.`}
               </T>
               <Two>
-                {stage.times.map((at) => (
-                  <Button key={at} kind="soft" small flex onPress={() => tell(at)}>
-                    {w.dayAt(at, work.timeZone) === work.today ? w.time(at, work.timeZone) : "Tomorrow"}
-                  </Button>
-                ))}
+                {stage.times.map((at) => {
+                  const day = w.dayAt(at, work.timeZone);
+                  return (
+                    <Button key={at} kind="soft" small flex onPress={() => tell(at)}>
+                      {day === work.today ? w.time(at, work.timeZone) : w.sentence(w.when(day, work.today))}
+                    </Button>
+                  );
+                })}
               </Two>
             </Box>
           ) : null}

@@ -180,11 +180,12 @@ function Start({
 }) {
   const go = useGo();
   const { text, large } = useLook();
-  const pair = [TILES.slice(0, 2), TILES.slice(2)];
+  // Two beside each other are too narrow for "Chocolate" in large letters.
+  const rows = large ? TILES.map((tile) => [tile]) : [TILES.slice(0, 2), TILES.slice(2)];
   return (
     <>
       <Box gap={10}>
-        {pair.map((row) => (
+        {rows.map((row) => (
           <Box key={row[0]?.title} row gap={10}>
             {row.map(({ title, color, bag, to }) => {
               const field = fieldOf(color);
@@ -196,7 +197,7 @@ function Start({
                     onPress={() => go(paths.coffees(to))}
                     style={{
                       flex: 1,
-                      height: 128 * Math.min(text, 1.3),
+                      height: large ? 104 : 128 * Math.min(text, 1.3),
                       backgroundColor: field.field,
                       overflow: "hidden",
                     }}

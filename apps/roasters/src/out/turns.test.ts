@@ -67,6 +67,19 @@ const facts = (more: Partial<Facts> = {}): Facts => ({
 });
 const first = (f: Facts) => shopTurns(f, NOW, opens)[0]?.says;
 
+it("tells whoever does the taxes only the week", () => {
+  const f = { slug: "blue", work: { name: "Blue Door", timeZone: "America/Chicago" }, day: "2027-04-20" };
+  const [now] = shopTurns(
+    { ...f, today: null, plan: null, days: null, week: { cents: 118_400, lastWeek: null } as WeekSoFar },
+    NOW,
+    opens,
+  );
+  expect(now?.says.week.big).toBe("$1,184");
+  expect(now?.says.roast).toMatchObject({ big: "–", line: "For whoever works there" });
+  expect(now?.says.shelf).toMatchObject({ big: "–", line: "For whoever works there" });
+  expect(now?.says.next).toMatchObject({ roasts: [], line: "For whoever works there" });
+});
+
 describe("the widgets of a team", () => {
   it("count people on the shelf, also if one of them has two orders and two have the same first name", () => {
     const shelf = (...pickups: Today["pickups"]) => {

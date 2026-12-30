@@ -115,9 +115,13 @@ export const paths = {
   cannotRoast: (on: string, coffee: string) => q("/cannot-roast", { on, coffee }),
   roasted: (on: string) => at(`/roasted/${on}`),
   pack: (on: string) => at(`/pack/${on}`),
-  /** `items`: only the bags of these lines. */
-  stickers: (o: { readonly on?: string; readonly order?: string; readonly items?: string }) =>
-    q("/stickers", o),
+  /** `items`: only the bags of these lines. `plain`: without a name, because somebody else buys them now. */
+  stickers: (o: {
+    readonly on?: string;
+    readonly order?: string;
+    readonly items?: string;
+    readonly plain?: "1";
+  }) => q("/stickers", o),
   roastDays: at("/roast-days"),
   moveRoast: (on: string) => q("/move-roast", { on }),
   roastLog: at("/roast-log"),

@@ -35,6 +35,7 @@ import {
   lossSays,
   type NextBatch,
   nextBatch,
+  oddWeight,
   shortOf,
   toWeigh,
   UNITS,
@@ -423,9 +424,22 @@ function CameOut({
   /** The first key takes the place of what stood there. */
   const [isFresh, setIsFresh] = useState(out === before);
   const { busy, wrong, run } = useTap();
+  /** The question that somebody has just read. With the second press they say yes to it. */
+  const [asked, setAsked] = useState<string | null>(null);
   useStaysOn(nextWeight(plan, unit));
   const [greenLb, outLb] = [inLb(green, unit), inLb(out, unit)];
   const loss = greenLb && outLb ? lossSays(greenLb, outLb, c.range) : null;
+  const odd =
+    greenLb && outLb && loss?.is !== "wrong"
+      ? oddWeight({
+          greenLb,
+          roastedLb: outLb,
+          planGrams: c.batches?.eachGrams ?? null,
+          usual: c.range,
+          unit,
+        })
+      : null;
+  const isAsking = odd !== null && asked === odd;
   const onKey = (key: string) => {
     feel.tick();
     const [now_, set] = field === "green" ? [green, setGreen] : [out, setOut];
@@ -447,7 +461,8 @@ function CameOut({
     setIsFresh(true);
   };
   const save = async () => {
-    if (!greenLb || !outLb || !loss) return;
+    if (!greenLb || !outLb || !loss || loss.is === "wrong") return;
+    if (odd && !isAsking) return setAsked(odd);
     if (loss.is === "more" && loss.bps !== null)
       return go(paths.lost({ on: plan.on, coffee: c.id, batch: batch.number, green: greenLb, out: outLb }));
     const done = await run({
@@ -492,12 +507,18 @@ function CameOut({
   const says = loss ? (
     <Box row at="start" gap={10} role="status">
       <Icon
-        name={loss.is === "usual" ? "check" : loss.is === "unknown" ? "info" : "warning"}
+        name={
+          isAsking || !["usual", "unknown"].includes(loss.is)
+            ? "warning"
+            : loss.is === "usual"
+              ? "check"
+              : "info"
+        }
         size={24}
         stroke={2.4}
       />
       <T k="body" w={600} style={{ flexShrink: 1 }}>
-        {loss.says}
+        {isAsking ? odd : loss.says}
       </T>
     </Box>
   ) : (
@@ -505,7 +526,7 @@ function CameOut({
   );
   const button = (
     <Button kind="dark" large busy={busy} off={!loss || loss.is === "wrong"} onPress={() => void save()}>
-      {now.of > 1 ? `Save batch ${batch.number}` : "Save it"}
+      {isAsking ? "Yes, save it" : now.of > 1 ? `Save batch ${batch.number}` : "Save it"}
     </Button>
   );
   const units = (

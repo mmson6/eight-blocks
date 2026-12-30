@@ -17,7 +17,7 @@ import { ageLine, barOf, cupsWords, shortWords } from "./words";
 
 /** A bag at home, as large as it deserves (App 6.1): how old it is, and how much is left. */
 export function ShelfCard({ bag: b, today }: { readonly bag: ShelfBag; readonly today: string }) {
-  const { text } = useLook();
+  const { text, large } = useLook();
   const field = fieldOf(b.look.color);
   const name = w.shortCoffee(b.name);
   return (
@@ -32,17 +32,30 @@ export function ShelfCard({ bag: b, today }: { readonly bag: ShelfBag; readonly 
           overflow: "hidden",
         }}
       >
-        <View style={{ position: "absolute", right: 14, top: 18, opacity: b.state === "frozen" ? 0.5 : 1 }}>
-          <BagPicture look={b.look} height={250} />
+        {/* In large letters the name needs the whole width, so the bag stands beside the number. */}
+        <View
+          style={{
+            position: "absolute",
+            right: 14,
+            ...(large ? { bottom: -16 } : { top: 18 }),
+            opacity: b.state === "frozen" ? 0.5 : 1,
+          }}
+        >
+          <BagPicture look={b.look} height={large ? 180 : 250} />
         </View>
-        <Box flex spread="between" gap={18} p={20} style={{ paddingVertical: 18, paddingRight: 172 }}>
+        <Box
+          spread="between"
+          gap={18}
+          p={20}
+          style={{ flexGrow: 1, paddingVertical: 18, ...(large ? {} : { paddingRight: 172 }) }}
+        >
           <Box gap={2}>
             <T k="card">{name}</T>
             <T k="small" tone="soft">
               {cupsWords(b)}
             </T>
           </Box>
-          <Box gap={6}>
+          <Box gap={6} style={large ? { paddingRight: 118, minHeight: 150, justifyContent: "flex-end" } : {}}>
             <T k="dateLarge">{b.daysOld}</T>
             <T k="small" tone="soft" w={600}>
               {ageLine(b, today)}
@@ -56,7 +69,9 @@ export function ShelfCard({ bag: b, today }: { readonly bag: ShelfBag; readonly 
 
 /** On the page of today: one line and the bar. */
 export function ShelfLine({ bag: b, today }: { readonly bag: ShelfBag; readonly today: string }) {
+  const { large } = useLook();
   const says = shortWords(b, today);
+  const day = <T k="small" w={600}>{`Day ${b.daysOld}`}</T>;
   return (
     <Press feel="card" to={paths.shelfBag(b.id)} round={byOs(28, 22)}>
       <Card p={16}>
@@ -69,8 +84,9 @@ export function ShelfLine({ bag: b, today }: { readonly bag: ShelfBag; readonly 
             <T k="small" tone="soft">
               {says}
             </T>
+            {large ? day : null}
           </Box>
-          <T k="small" w={600}>{`Day ${b.daysOld}`}</T>
+          {large ? null : day}
         </Box>
         <Box pt={12} aria-hidden>
           <BestBar {...barOf(b, today)} thick />

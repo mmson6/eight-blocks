@@ -8,6 +8,7 @@ import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
 import { Sheet } from "@eightblocks/phone/kit/sheet";
 import { T } from "@eightblocks/phone/kit/text";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -29,7 +30,7 @@ export function CannotRoastSheet() {
   const { shop } = useShop();
   const { of, plan } = useRoast(on);
   const [reason, setReason] = useState<Reason | null>(null);
-  const [note, setNote] = useState("");
+  const [note, setNote, wasSent] = useTyped(`cannot-roast/${on}/${id}`, "");
   const { busy, wrong, run } = usePersonPress();
   const leaves = useLeaves();
   const back = useBack(paths.roast);
@@ -56,12 +57,16 @@ export function CannotRoastSheet() {
       return void run(async () => {
         await ask(cancelRoast, without);
         if (none) await ask(setExtra, none);
+        wasSent();
         await renewWork();
         say("Nobody had ordered it.");
         back();
       });
     const all = [calls("cancelRoast", without), ...(none ? [calls("setExtra", none)] : [])];
-    if (leaves.run({ shop, says: `We ask ${personCount(n)}`, calls: all })) back();
+    if (leaves.run({ shop, says: `We ask ${personCount(n)}`, calls: all })) {
+      wasSent();
+      back();
+    }
   };
   return (
     <Sheet

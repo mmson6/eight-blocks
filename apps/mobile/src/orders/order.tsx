@@ -33,7 +33,7 @@ import { atTheCounter } from "./counter-words";
 import { useIntoWallet } from "./into-wallet";
 import { MoneyBack } from "./money-back";
 import { useOrderMenu } from "./order-menu";
-import { useAtCounter, useImHere, useSayHere, waitsThere } from "./use-counter";
+import { isJustBought, mayRingFor, useAtCounter, useImHere, useSayHere, waitsThere } from "./use-counter";
 import { renewOrders, useOrder } from "./use-order";
 import {
   choiceStar,
@@ -57,7 +57,7 @@ export function OrderScreen() {
   const scroll = useRef<ScrollViewInstance>(null);
   const o = page.data;
   // Also after "The shop is closed": somebody may be on the way to open the door.
-  const isWaiting = o !== undefined && waitsThere(o) && !o.friend && !o.isTest && !isUnsafe(o);
+  const isWaiting = o !== undefined && mayRingFor(o) && !isUnsafe(o);
   const here = useAtCounter(number, isWaiting);
   const coming = useComing(o);
   // It stands somewhere else after an answer, and the top says where.
@@ -111,7 +111,7 @@ const HEIGHT = 430;
 /** The color of the coffee, the day or a sentence, and the bag that looks in from the right. */
 function Top({ star: s, order: o }: { readonly star: Star; readonly order: Order }) {
   const insets = useSafeAreaInsets();
-  const { text, width } = useLook();
+  const { text, width, large } = useLook();
   // On a wide screen the words begin where the cards below them do.
   const side = Math.max(22, (width - PAGE_WIDTH) / 2);
   const look = o.items[0]?.look ?? { color: "straw" as const, bag: null };
@@ -141,7 +141,8 @@ function Top({ star: s, order: o }: { readonly star: Star; readonly order: Order
             bottom: TOP_ROUND + (isDay ? -50 : -74),
           }}
         >
-          <BagPicture look={look} height={isDay ? 330 : 290} />
+          {/* Large words need some of its room. */}
+          <BagPicture look={look} height={(isDay ? 330 : 290) * (large ? 0.8 : 1)} />
         </View>
         <Box gap={12} px={side} style={{ paddingTop: insets.top + byOs(58, 66) }}>
           <T w={600} tone="soft" {...(s.title ? {} : { accessibilityRole: "header" as const })}>
@@ -257,8 +258,12 @@ function Buttons({
   }
   switch (o.status) {
     case "placed":
-      return o.gift?.waits ? (
-        <Button to={paths.askFriend(o.number)}>{`Write to ${friendOf(o.gift)} again`}</Button>
+      if (o.gift?.waits)
+        return <Button to={paths.askFriend(o.number)}>{`Write to ${friendOf(o.gift)} again`}</Button>;
+      return isJustBought(o) && mayRingFor(o) ? (
+        <Button kind="soft" onPress={() => void imHere(o)}>
+          I am here
+        </Button>
       ) : null;
     case "ready":
       // The friend has the button on a page of their own (App C.8).

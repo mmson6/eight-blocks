@@ -12,12 +12,14 @@ import { Segments } from "@eightblocks/phone/kit/pick";
 import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
 import { Sheet } from "@eightblocks/phone/kit/sheet";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { ClockStep } from "../kit/clock-step";
 import { Tile } from "../kit/parts";
 import { paths } from "../paths";
+import { useRoast } from "../roast/day";
 import { calls, useLeaves } from "../taps/leaves";
 import { askPulse, serverNow } from "./pulse";
 import { renewWork } from "./renew";
@@ -41,13 +43,18 @@ export function OtherHoursSheet() {
   const { shop, work, leads } = useShop();
   const [day, setDay] = useState(asked ?? work.today);
   const [picks, setPicks] = useState(false);
-  const [how, setHow] = useState<How>(as === "closed" ? "closed" : as === "later" ? "opens" : "closes");
+  const [how, setHow] = useState<How>(
+    as === "closed" ? "closed" : as === "later" ? "opens" : as === "note" ? "note" : "closes",
+  );
   const [at, setAt] = useState<{ readonly opens?: number; readonly closes?: number }>({});
-  const [note, setNote] = useState<string | null>(null);
+  const [note, setNote, wasSent] = useTyped<string | null>(`other-hours/${asked ?? work.today}`, null);
   const { busy, wrong, run } = usePress();
   const leaves = useLeaves();
   const back = useBack(paths.today);
   const look = useAsk(lookAtOtherDay, { params: { shop, day: plainDate(day) } }, { fresh: 10 });
+  const { plan } = useRoast("next");
+  /** The door is closed, and still somebody wanted to roast on this day (rule 7). */
+  const roast = plan?.days.find((d) => d.on === day && ["open", "closed"].includes(d.status)) ?? null;
   const isToday = day === work.today;
   const word = isToday ? "today" : w.when(day, work.today);
   const usual = look.data?.usual[0] ?? null;
@@ -74,11 +81,15 @@ export function OtherHoursSheet() {
     const n = look.data?.people ?? 0;
     if (n > 0) {
       const hear = `${w.sentence(people(n))} ${n === 1 ? "hears" : "hear"} it`;
-      if (leaves.run({ shop, says: hear, calls: [calls("setOtherDay", what)] })) back();
+      if (leaves.run({ shop, says: hear, calls: [calls("setOtherDay", what)] })) {
+        wasSent();
+        back();
+      }
       return;
     }
     void run(async () => {
       await ask(setOtherDay, what);
+      wasSent();
       await Promise.all([renewWork(), askPulse(shop)]);
       say("It stands on your page.");
       back();
@@ -177,6 +188,21 @@ export function OtherHoursSheet() {
             onStep={(way) => step(way * HALF_HOUR)}
           />
         </Card>
+      ) : null}
+      {how === "closed" && roast ? (
+        <Rows inset={62}>
+          <Row
+            strong
+            title={`You wanted to roast ${isToday ? "today" : "on this day"}`}
+            sub={
+              leads
+                ? "When is it instead? Leave it as it is if you roast behind the closed door"
+                : "An owner or a manager moves the roast"
+            }
+            picture={<Tile icon="flame" shade="amber" />}
+            {...(leads ? { to: paths.moveRoast(day) } : {})}
+          />
+        </Rows>
       ) : null}
       <Loaded of={look}>
         {(l) => (

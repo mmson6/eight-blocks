@@ -1,4 +1,4 @@
-import { sendTaps, type WaitingTap } from "@eightblocks/contracts";
+import { type AnswerOf, sendTaps, type WaitingTap } from "@eightblocks/contracts";
 import { ApiError, ask } from "@eightblocks/phone/api/ask";
 import { makeShared } from "@eightblocks/phone/api/shared";
 import { feel } from "@eightblocks/phone/platform/feel";
@@ -91,7 +91,7 @@ async function send(): Promise<void> {
       .now()
       .taps.filter((t) => !t.isDone && t.shop === first.shop)
       .slice(0, MOST);
-    let answers: Awaited<ReturnType<typeof give>>;
+    let answers: Answers;
     try {
       answers = await give(first.shop, some);
     } catch (error) {
@@ -133,10 +133,28 @@ async function send(): Promise<void> {
     if (done.length + never.length === 0) return;
   }
 }
+/** Our server reads no more than this. It is too late for such a tap anyway, and then it says so. */
+const LONGEST_AGO = 7 * 86_400;
 export const asWaiting = (t: KeptTap): WaitingTap =>
-  ({ ...t.tap, id: t.id, ago: Math.max(0, (Date.now() - t.at) / 1000) }) as WaitingTap;
-const give = async (shop: string, taps: readonly KeptTap[]) =>
-  (await ask(sendTaps, { params: { shop }, body: { taps: taps.map(asWaiting) } })).taps;
+  ({
+    ...t.tap,
+    id: t.id,
+    ago: Math.min(LONGEST_AGO, Math.max(0, (Date.now() - t.at) / 1000)),
+  }) as WaitingTap;
+type Answers = AnswerOf<typeof sendTaps>["taps"];
+/** One that our server cannot read must not hold back all the others behind it. Then each of them goes alone, and only this one is a "no". */
+async function give(shop: string, taps: readonly KeptTap[]): Promise<Answers> {
+  try {
+    return (await ask(sendTaps, { params: { shop }, body: { taps: taps.map(asWaiting) } })).taps;
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 400) throw error;
+    const [first] = taps;
+    if (first && taps.length === 1) return [{ id: first.id, state: "no", code: error.code }];
+    const all: Answers = [];
+    for (const one of taps) all.push(...(await give(shop, [one])));
+    return all;
+  }
+}
 
 /** So long somebody waits in front of the button. After that it counts here, and the page goes on. */
 const PATIENCE = 6_000;

@@ -12,7 +12,7 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { useBright } from "@eightblocks/phone/platform/bright";
 import { useAwake } from "@eightblocks/phone/platform/steady";
 import { useLocalSearchParams } from "expo-router";
-import { View } from "react-native";
+import { ScrollView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { paths } from "../paths";
 import { useOrderAtCounter } from "./use-order";
@@ -35,12 +35,16 @@ export function CodeScreen() {
     );
   const link = `${webPage(`/roaster/${o.shop.slug}/orders/${o.number}`)}?code=${o.pickup.code}`;
   return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: "#FFFFFF",
+    <ScrollView
+      style={{ flex: 1, backgroundColor: "#FFFFFF" }}
+      contentInsetAdjustmentBehavior="never"
+      alwaysBounceVertical={false}
+      contentContainerStyle={{
+        flexGrow: 1,
         alignItems: "center",
         justifyContent: "space-between",
+        // In very large letters on a small phone it is longer than the screen.
+        gap: 14,
         paddingTop: insets.top + 14,
         paddingBottom: Math.max(insets.bottom, 14) + 12,
         paddingHorizontal: 24,
@@ -80,6 +84,6 @@ export function CodeScreen() {
       <T color="#60656B" center style={{ maxWidth: 260 }}>
         Works without a signal. The screen is at full brightness.
       </T>
-    </View>
+    </ScrollView>
   );
 }

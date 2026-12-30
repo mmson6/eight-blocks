@@ -21,6 +21,11 @@ const COUNTS = 60_000;
 /** Whether an order can be picked up over the counter right now. */
 export const waitsThere = (o: Order): boolean =>
   o.status === "ready" || (o.status === "expired" && o.keptUntil !== null && o.keptUntil >= o.today);
+/** A ready bag that was bought a moment ago. Nobody has set it aside yet, and whoever stands in the shop already can have it all the same. */
+export const isJustBought = (o: Order): boolean =>
+  o.status === "placed" && o.get === "pickup" && o.roastOn === null && !o.gift?.waits && !o.choice;
+/** "I am here" rings for it, if they come themselves. A friend has the button on a page of their own (App C.8). */
+export const mayRingFor = (o: Order): boolean => (waitsThere(o) || isJustBought(o)) && !o.friend && !o.isTest;
 
 /**
  * What the shop knows of them. undefined: nothing has come yet. null: there is no signal. `unheard`: at that moment they have pressed, and

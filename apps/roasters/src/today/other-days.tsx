@@ -128,22 +128,27 @@ export function licenseWords(papers: Setup["papers"], work: Pick<Work, "today">)
   return null;
 }
 
+/** Who can end it. A manager cannot end that a shop leaves us, and staff can end none of it. */
+const mayEnd = (held: Held, role: Work["role"]): boolean =>
+  role === "owner" || (role === "manager" && held !== "leaving");
+
 /** The same as one line, where somebody at the counter is more urgent. */
 export function heldRow(held: Held, work: Work): DayRow {
-  const { sign, title, page } = wordsOf(held, work);
+  const { sign, title, page, help } = wordsOf(held, work);
+  const to = page ? paths.web(page) : help ? paths.writeToUs : paths.shopAt("pause");
   return {
     key: "held",
     icon: "warning",
     shade: "amber",
     title: sign,
     sub: title,
-    to: page ? paths.web(page) : paths.shopAt("pause"),
+    ...(mayEnd(held, work.role) ? { to } : {}),
   };
 }
 
 /** Orders wait, and what is paid goes on (2.5, 2.10). Staff reads why, and has no button. */
 export function HeldShown({ held, of: Of }: { readonly held: Held; readonly of: ComponentType<Big> }) {
-  const { shop, work, leads, role } = useShop();
+  const { shop, work, leads } = useShop();
   const amber = useAmber();
   const { busy, wrong, run } = usePress();
   const papers = useAsk(
@@ -160,7 +165,6 @@ export function HeldShown({ held, of: Of }: { readonly held: Held; readonly of: 
       await ask(resumeShop, { params: { shop } });
       await renewWork();
     });
-  const may = held === "leaving" ? role === "owner" : leads;
   return (
     <Of
       field={amber}
@@ -168,8 +172,8 @@ export function HeldShown({ held, of: Of }: { readonly held: Held; readonly of: 
       title={title}
       sub={sub}
       buttons={
-        !may ? null : page || help ? (
-          <Button large to={page ? paths.web(page) : paths.ours("/help")}>
+        !mayEnd(held, work.role) ? null : page || help ? (
+          <Button large to={page ? paths.web(page) : paths.writeToUs}>
             {button ?? "Open it"}
           </Button>
         ) : (
@@ -217,7 +221,7 @@ export function TryItOnce({ testOrder }: { readonly testOrder: string | null }) 
   );
 }
 export function FirstRows() {
-  const { shop, work, leads } = useShop();
+  const { shop, work, leads, role } = useShop();
   return (
     <Rows inset={62}>
       <Row
@@ -234,7 +238,7 @@ export function FirstRows() {
         to={paths.ours(`/${work.market.slug}/roasters/${shop}`)}
         picture={<Tile icon="store" />}
       />
-      {leads ? (
+      {role === "owner" ? (
         <Row
           strong
           title="Invite your team"

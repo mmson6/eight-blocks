@@ -72,6 +72,8 @@ function Shown({ team: t }: { readonly team: Team }) {
   const devices =
     useAsk(listShopDevices, { params: { shop } }, { keep: true, fresh: 60 }).data?.devices ?? [];
   const isAlone = t.people.length === 1 && t.invites.length === 0 && t.requests.length === 0;
+  // A phone can belong to the shop, too.
+  const [kind = "tablet", another] = [...new Set(devices.map((d) => d.kind))];
   return (
     <>
       {t.requests.map((r) => (
@@ -97,7 +99,7 @@ function Shown({ team: t }: { readonly team: Team }) {
           title={
             devices.length === 0
               ? "A tablet for the shop"
-              : `${w.count(devices.length, "tablet")} in the shop`
+              : `${w.count(devices.length, another ? "device" : kind)} in the shop`
           }
           sub={
             devices.length === 0

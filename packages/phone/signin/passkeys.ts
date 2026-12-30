@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import { Platform } from "react-native";
 import { ApiError } from "../api/ask";
 import { auth } from "../api/auth";
 import { queries } from "../api/query";
-import { byOs } from "../look/os";
+import { isIphone } from "../look/os";
+import { isAndroidTablet } from "../look/tablet";
 import { makeKey, showKey } from "../platform/passkey";
 
 /** One of the keys of an account. The same one can be on several devices of theirs, because Apple and Google pass it on. */
@@ -38,7 +40,12 @@ export async function makeKeyHere(name: string): Promise<KeyMade> {
 }
 
 /** Under this name it stands in the list, so that somebody knows which one belongs to a lost phone. */
-export const keyName = (): string => byOs("iPhone", "Android phone");
+export const keyName = (): string =>
+  isIphone
+    ? Platform.OS === "ios" && Platform.isPad
+      ? "iPad"
+      : "iPhone"
+    : `Android ${isAndroidTablet ? "tablet" : "phone"}`;
 
 export const listKeys = (): Promise<readonly Passkey[]> => auth("/passkey/list-user-passkeys");
 const LIST = { queryKey: ["passkeys"], queryFn: listKeys };

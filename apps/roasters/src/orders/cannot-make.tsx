@@ -7,6 +7,7 @@ import { StillComing } from "@eightblocks/phone/kit/loaded";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { Sheet } from "@eightblocks/phone/kit/sheet";
 import { T } from "@eightblocks/phone/kit/text";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -22,7 +23,7 @@ export function CannotMakeSheet() {
   const { shop } = useShop();
   const order = useAsk(getShopOrder, { params: { shop, number } }, { fresh: 10 });
   const [reason, setReason] = useState<Reason | null>(null);
-  const [note, setNote] = useState("");
+  const [note, setNote, wasSent] = useTyped(`cannot-make/${number}`, "");
   const [only, setOnly] = useState<readonly string[]>([]);
   const { wrong, run } = useLeaves();
   const back = useBack(paths.orders);
@@ -49,8 +50,10 @@ export function CannotMakeSheet() {
         asks: true,
         calls: [calls("cannotMake", { params: { shop, number }, body })],
       })
-    )
+    ) {
+      wasSent();
       back();
+    }
   };
   return (
     <Sheet

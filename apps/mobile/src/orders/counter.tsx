@@ -21,7 +21,7 @@ import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { paths } from "../paths";
 import { atTheCounter } from "./counter-words";
-import { useAtCounter, useSayHere, waitsThere } from "./use-counter";
+import { mayRingFor, useAtCounter, useSayHere } from "./use-counter";
 import { useOrderAtCounter } from "./use-order";
 import { linesOfName, paidLine } from "./words";
 
@@ -40,7 +40,7 @@ export function CounterScreen() {
   const back = useBack(paths.order(number));
   const page = useOrderAtCounter(number, back);
   const o = page.data;
-  const isThere = o !== undefined && waitsThere(o) && !o.friend && !o.isTest;
+  const isThere = o !== undefined && mayRingFor(o);
   const press = useSayHere(number);
   const here = useAtCounter(number, isThere, true, press.unheard);
   const { say } = press;

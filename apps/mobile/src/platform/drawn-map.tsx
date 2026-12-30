@@ -26,6 +26,7 @@ export function DrawnMap({ pins, here, center, miles, picked, onPick, below = 0,
     : { ground: "#F1EEE8", park: "#E1E8DB", street: "#FFFFFF", water: "#D9E6F3" };
   return (
     <View
+      testID="map"
       style={{ flex: 1, overflow: "hidden", backgroundColor: land.ground }}
       onLayout={({ nativeEvent: { layout } }) => setSize({ w: layout.width, h: layout.height })}
     >

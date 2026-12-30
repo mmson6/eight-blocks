@@ -23,7 +23,7 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { useKept } from "@eightblocks/phone/platform/kept-value";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { View } from "react-native";
 import { Choice, Tile } from "../kit/parts";
 import { ON_A_SHEET, type OwnSticker, printStickers, type StickerPaper } from "../print/stickers";
@@ -32,10 +32,29 @@ import { ownOf } from "./packing";
 
 const BEST_FROM = 7;
 const BEST_UNTIL = 28;
+/** A bag without a name: what it is, and from when. */
+const ownSticker = (
+  o: { readonly name: string; readonly size: string; readonly roastedOn: string | null },
+  color: string,
+): OwnSticker => ({
+  coffee: o.name,
+  size: o.size,
+  roastedOn: o.roastedOn,
+  best:
+    o.roastedOn === null
+      ? null
+      : { from: w.plusDays(o.roastedOn, BEST_FROM), until: w.plusDays(o.roastedOn, BEST_UNTIL) },
+  color,
+});
 
 /** One sticker for each bag, in the order in which one packs: of a roast, or of one order (4.9). */
 export function StickersSheet() {
-  const { on, order, items } = useLocalSearchParams<{ on?: string; order?: string; items?: string }>();
+  const { on, order, items, plain } = useLocalSearchParams<{
+    on?: string;
+    order?: string;
+    items?: string;
+    plain?: string;
+  }>();
   const { shop } = useShop();
   const of = useAsk(
     getStickers,
@@ -52,10 +71,10 @@ export function StickersSheet() {
     { params: { shop, number: order ?? "" } },
     { when: order !== undefined, fresh: 30 },
   );
-  if (!of.data)
+  if (!of.data || (plain && !one.data))
     return (
       <Sheet title="Stickers">
-        <StillComing of={[of]} />
+        <StillComing of={plain ? [of, one] : [of]} />
       </Sheet>
     );
   const colors = new Map<string, string>([
@@ -66,20 +85,41 @@ export function StickersSheet() {
     ? ownOf(plan.data).flatMap((l) =>
         l.where === "Cafés"
           ? []
-          : Array.from({ length: l.bags }, () => ({
-              coffee: plan.data?.coffees.find((c) => c.id === l.product)?.name ?? l.name,
-              size: l.line.replace(" each", ""),
-              roastedOn: plan.data?.on ?? null,
-              best: plan.data
-                ? { from: w.plusDays(plan.data.on, BEST_FROM), until: w.plusDays(plan.data.on, BEST_UNTIL) }
-                : null,
-              color: l.color,
-            })),
+          : Array.from({ length: l.bags }, () =>
+              ownSticker(
+                {
+                  name: plan.data?.coffees.find((c) => c.id === l.product)?.name ?? l.name,
+                  size: l.line.replace(" each", ""),
+                  roastedOn: plan.data?.on ?? null,
+                },
+                l.color,
+              ),
+            ),
       )
     : [];
-  const stickers = items
-    ? of.data.stickers.filter((s) => items.split(",").includes(s.item))
-    : of.data.stickers;
+  const isAsked = (item: string) => !items || items.split(",").includes(item);
+  if (plain) {
+    // Somebody else buys these bags. The old name comes off, and what the coffee is stays on it (rule 61).
+    const again = (one.data?.items ?? [])
+      .filter((i) => isAsked(i.id))
+      .flatMap((i) =>
+        Array.from({ length: i.quantity }, () =>
+          ownSticker({ ...i, size: w.bothWeights(i.size) }, colors.get(i.name) ?? "straw"),
+        ),
+      );
+    return (
+      <Stickers
+        shopName={of.data.shop}
+        address={of.data.address}
+        withAddress={of.data.withAddress}
+        stickers={[]}
+        colorOf={() => "straw"}
+        own={again}
+        isPlain
+      />
+    );
+  }
+  const stickers = of.data.stickers.filter((s) => isAsked(s.item));
   return (
     <Stickers
       key={stickers.length}
@@ -100,6 +140,7 @@ function Stickers({
   stickers,
   colorOf,
   own,
+  isPlain = false,
 }: {
   readonly shopName: string;
   readonly address: string | null;
@@ -107,6 +148,8 @@ function Stickers({
   readonly stickers: readonly Sticker[];
   readonly colorOf: (coffee: string) => string;
   readonly own: readonly OwnSticker[];
+  /** Only bags without a name, and nothing of a roast around them. */
+  readonly isPlain?: boolean;
 }) {
   const { shop } = useShop();
   const { busy, wrong, run } = usePress();
@@ -115,7 +158,7 @@ function Stickers({
   const [goesOn, setGoesOn] = useState(true);
   const [from, setFrom] = useState(0);
   const [isOpen, setIsOpen] = useState(false);
-  const [withOwn, setWithOwn] = useState(false);
+  const [withOwn, setWithOwn] = useState(stickers.length === 0);
   const bags = stickers.slice(from);
   const [first] = bags;
   const mine = withOwn ? own : [];
@@ -164,12 +207,16 @@ function Stickers({
     >
       {first ? (
         <Preview sticker={first} color={isSheet ? colorOf(first.coffee) : null} />
+      ) : mine[0] ? (
+        <OwnPreview sticker={mine[0]} shop={shopName} color={isSheet ? mine[0].color : null} />
       ) : (
         <T tone="soft">No bag of an order from here is in this roast.</T>
       )}
-      <T k="small" tone="soft" center>
-        They come out in the order in which you pack. Whoever has two bags gets 1 of 2, and 2 of 2.
-      </T>
+      {isPlain ? null : (
+        <T k="small" tone="soft" center>
+          They come out in the order in which you pack. Whoever has two bags gets 1 of 2, and 2 of 2.
+        </T>
+      )}
       <Rows inset={62}>
         <Row
           title="Label printer"
@@ -221,7 +268,7 @@ function Stickers({
             </Card>
           </Unfold>
         ) : null}
-        {own.length > 0 ? (
+        {own.length > 0 && !isPlain ? (
           <Row
             title={`Also for your own ${w.count(own.length, "bag")}`}
             sub="The coffee and the date, without a name"
@@ -266,10 +313,10 @@ function Stickers({
   );
 }
 
-/** As it comes out of the printer. `color`: null for a printer that has only black. */
-function Preview({ sticker: s, color }: { readonly sticker: Sticker; readonly color: string | null }) {
+const [INK, SOFT] = ["#15171A", "#4A4E55"];
+/** The paper of one label. `color`: null for a printer that has only black. */
+function OnPaper({ color, children }: { readonly color: string | null; readonly children: ReactNode }) {
   const { c } = useLook();
-  const [ink, soft] = ["#15171A", "#4A4E55"];
   return (
     <View style={{ backgroundColor: c.fill, borderRadius: 26, padding: 16, alignItems: "center" }}>
       <View
@@ -298,45 +345,89 @@ function Preview({ sticker: s, color }: { readonly sticker: Sticker; readonly co
             }}
           />
         ) : null}
-        <Box row spread="between" gap={8}>
-          <T
-            w={700}
-            color={ink}
-            lines={1}
-            maxFontSizeMultiplier={1}
-            style={{ fontSize: 28, lineHeight: 33, flexShrink: 1 }}
-          >
-            {s.called}
-          </T>
-          {s.of > 1 ? <T w={700} color={ink} maxFontSizeMultiplier={1}>{`${s.n} of ${s.of}`}</T> : null}
-        </Box>
-        <View>
-          <T k="small" w={600} color={ink} lines={1} maxFontSizeMultiplier={1}>
-            {s.coffee}
-          </T>
-          <T k="small" color={ink} lines={1} maxFontSizeMultiplier={1}>
-            {`${w.bothWeights(s.size)}, ${w.grind(s.grind)}`}
-          </T>
-        </View>
-        <Box row at="end" spread="between" gap={8}>
-          <View style={{ flexShrink: 1 }}>
-            <T k="tiny" w={600} color={ink} maxFontSizeMultiplier={1}>
-              {s.roastedOn ? `Roasted ${w.monthDayYear(s.roastedOn)}` : "Not roasted yet"}
-            </T>
-            <T k="tiny" color={soft} maxFontSizeMultiplier={1}>
-              {s.best ? `Best ${w.days(s.best.from, s.best.until)}` : ""}
-            </T>
-          </View>
-          <View>
-            <T k="tiny" w={600} color={ink} right maxFontSizeMultiplier={1}>
-              {s.get === "pickup" ? "Paid" : "By mail"}
-            </T>
-            <T k="tiny" color={soft} right maxFontSizeMultiplier={1}>
-              {s.number}
-            </T>
-          </View>
-        </Box>
+        {children}
       </View>
     </View>
   );
 }
+/** As it comes out of the printer. */
+function Preview({ sticker: s, color }: { readonly sticker: Sticker; readonly color: string | null }) {
+  return (
+    <OnPaper color={color}>
+      <Box row spread="between" gap={8}>
+        <T
+          w={700}
+          color={INK}
+          lines={1}
+          maxFontSizeMultiplier={1}
+          style={{ fontSize: 28, lineHeight: 33, flexShrink: 1 }}
+        >
+          {s.called}
+        </T>
+        {s.of > 1 ? <T w={700} color={INK} maxFontSizeMultiplier={1}>{`${s.n} of ${s.of}`}</T> : null}
+      </Box>
+      <View>
+        <T k="small" w={600} color={INK} lines={1} maxFontSizeMultiplier={1}>
+          {s.coffee}
+        </T>
+        <T k="small" color={INK} lines={1} maxFontSizeMultiplier={1}>
+          {`${w.bothWeights(s.size)}, ${w.grind(s.grind)}`}
+        </T>
+      </View>
+      <Box row at="end" spread="between" gap={8}>
+        <Dates of={s} />
+        <View>
+          <T k="tiny" w={600} color={INK} right maxFontSizeMultiplier={1}>
+            {s.get === "pickup" ? "Paid" : "By mail"}
+          </T>
+          <T k="tiny" color={SOFT} right maxFontSizeMultiplier={1}>
+            {s.number}
+          </T>
+        </View>
+      </Box>
+    </OnPaper>
+  );
+}
+/** The same for a bag that belongs to nobody yet. */
+function OwnPreview({
+  sticker: s,
+  shop,
+  color,
+}: {
+  readonly sticker: OwnSticker;
+  readonly shop: string;
+  readonly color: string | null;
+}) {
+  return (
+    <OnPaper color={color}>
+      <T
+        w={700}
+        color={INK}
+        lines={1}
+        maxFontSizeMultiplier={1}
+        style={{ fontSize: 22, lineHeight: 27, flexShrink: 1 }}
+      >
+        {s.coffee}
+      </T>
+      <T k="small" color={INK} lines={1} maxFontSizeMultiplier={1}>
+        {s.size}
+      </T>
+      <Box row at="end" spread="between" gap={8}>
+        <Dates of={s} />
+        <T k="tiny" color={SOFT} right maxFontSizeMultiplier={1}>
+          {shop}
+        </T>
+      </Box>
+    </OnPaper>
+  );
+}
+const Dates = ({ of: s }: { readonly of: Pick<Sticker, "roastedOn" | "best"> }) => (
+  <View style={{ flexShrink: 1 }}>
+    <T k="tiny" w={600} color={INK} maxFontSizeMultiplier={1}>
+      {s.roastedOn ? `Roasted ${w.monthDayYear(s.roastedOn)}` : "Not roasted yet"}
+    </T>
+    <T k="tiny" color={SOFT} maxFontSizeMultiplier={1}>
+      {s.best ? `Best ${w.days(s.best.from, s.best.until)}` : ""}
+    </T>
+  </View>
+);

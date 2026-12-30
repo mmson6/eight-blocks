@@ -20,6 +20,7 @@ interface Said {
   readonly action?: { readonly name: string; readonly run: () => void } | undefined;
 }
 
+const ON_TABLET = 560;
 const LONG_MS = 3200;
 const WITH_ACTION_MS = 6000;
 /** What is said belongs to the page that opens or closes at the same moment. */
@@ -34,7 +35,7 @@ export const say = (said: Said | string): void => tell?.(typeof said === "string
  * stands in that place, and what it says comes first.
  */
 export function SayHost() {
-  const { c } = useLook();
+  const { c, wide } = useLook();
   const insets = useSafeAreaInsets();
   const [said, setSaid] = useState<Said | null>(null);
   const [value] = useState(() => new Animated.Value(0));
@@ -124,7 +125,8 @@ export function SayHost() {
           transform: [
             { translateY: value.interpolate({ inputRange: [0, 1], outputRange: [isIphone ? -12 : 12, 0] }) },
           ],
-          ...(isIphone ? {} : { alignSelf: "stretch" }),
+          // From edge to edge of a tablet nobody would find the words and the button of it.
+          ...(isIphone ? {} : wide ? { width: ON_TABLET } : { alignSelf: "stretch" }),
         }}
       >
         {isIphone ? (

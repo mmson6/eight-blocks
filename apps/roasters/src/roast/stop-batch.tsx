@@ -10,6 +10,7 @@ import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { Sheet } from "@eightblocks/phone/kit/sheet";
 import { T } from "@eightblocks/phone/kit/text";
 import { Unfold } from "@eightblocks/phone/kit/unfold";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -30,7 +31,7 @@ export function StopBatchSheet() {
     coffee && on ? { product: coffee, roasted: on } : null,
   );
   const [isBad, setIsBad] = useState(false);
-  const [typed, setTyped] = useState<string | null>(null);
+  const [typed, setTyped, wasSent] = useTyped<string | null>(`stop/${coffee ?? ""}/${on ?? ""}`, null);
   const [isOpen, setIsOpen] = useState(false);
   const look = useAsk(lookAtBatch, { params: { shop }, query: chosen ?? {} }, { fresh: 10, keep: true });
   const { busy, wrong, run } = usePersonPress();
@@ -78,6 +79,7 @@ export function StopBatchSheet() {
         },
         { key },
       );
+      wasSent();
       await renewWork();
       instead(paths.stopped(stopId));
     });

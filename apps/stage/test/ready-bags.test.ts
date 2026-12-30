@@ -13,6 +13,8 @@ import {
   listShopNotes,
   markReady,
   markRoasted,
+  sayGotIt,
+  sayHere,
   takeOffShelf,
   tickPacked,
 } from "@eightblocks/contracts";
@@ -94,6 +96,37 @@ describe.skipIf(!adminUrl)("a ready bag was sold", () => {
     expect(await ana.call(markReady, { params: { shop }, body: { numbers: [number] } })).toMatchObject({
       ready: [number],
     });
+  });
+
+  it("whoever stands in the shop already rings for it, and the shop reads where it stands", async () => {
+    const { number } = await stage.given.order({
+      email: elena.email,
+      name: "Elena Ruiz",
+      lines: [{ coffee: HOUSE, from: "shelf" }],
+    });
+    const body = { platform: "ios", token: "phone-of-ana", timeZone: "America/Chicago" } as const;
+    await ana.call(keepTeamPhone, { body });
+    await pulse();
+    const params = { number };
+    expect(await elena.browser.call(sayHere, { params, body: { what: "counter" } })).toMatchObject({
+      state: "told",
+    });
+    const here = async () => (await pulse()).here;
+    expect(await here()).toMatchObject([{ name: "Elena R.", orders: [{ number, fromShelf: true }] }]);
+    // Somebody has set it aside: from now on it stands under her name.
+    await ana.call(markReady, { params: { shop }, body: { numbers: [number] } });
+    expect(await here()).toMatchObject([{ name: "Elena R.", orders: [{ number, fromShelf: false }] }]);
+  });
+
+  it("she takes a ready bag along before anybody has set it aside", async () => {
+    const { number } = await stage.given.order({
+      email: elena.email,
+      name: "Elena Ruiz",
+      lines: [{ coffee: HOUSE, from: "shelf" }],
+    });
+    await elena.browser.call(sayGotIt, { params: { number } });
+    expect(await elena.browser.call(getOrder, { params: { number } })).toMatchObject({ status: "fulfilled" });
+    expect((await today()).toSetAside).toEqual([]);
   });
 
   it("somebody buys it late in the evening: no phone makes a sound, and it stands on the first page in the morning", async () => {

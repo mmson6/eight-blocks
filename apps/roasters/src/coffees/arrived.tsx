@@ -11,6 +11,7 @@ import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
 import { Sheet } from "@eightblocks/phone/kit/sheet";
 import { feel } from "@eightblocks/phone/platform/feel";
+import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
@@ -49,6 +50,17 @@ function WithPrice() {
   return <Form page={of.data} asked={lot} />;
 }
 
+/** Everything on the form. It is there again after a call, or after somebody at the counter. */
+interface Draft {
+  readonly lotId: string;
+  readonly isMore: boolean;
+  readonly weight: string | null;
+  readonly name: string;
+  readonly seller: string;
+  readonly paid: string | null;
+  readonly delivery: string;
+  readonly isPaid: boolean;
+}
 function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: string }) {
   const { shop, work } = useShop();
   const back = useBack(paths.green);
@@ -56,15 +68,27 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
   const waits = p.lots.filter((l) => l.waits);
   const others = p.lots.filter((l) => !l.waits);
   const start = p.lots.find((l) => l.id === asked) ?? waits[0] ?? null;
-  const [lotId, setLotId] = useState(start?.id ?? (others[0] ? "" : NEW));
-  const [isMore, setIsMore] = useState(start !== null && !start.waits);
+  const [typed, setTyped, wasSent] = useTyped<Draft | null>("arrived", null);
+  // What somebody had begun is about this coffee, or nobody has named one.
+  const goesOn =
+    typed !== null &&
+    (asked === "" || typed.lotId === asked) &&
+    (typed.lotId === NEW || p.lots.some((l) => l.id === typed.lotId));
+  const draft: Draft = goesOn
+    ? typed
+    : {
+        lotId: start?.id ?? (others[0] ? "" : NEW),
+        isMore: start !== null && !start.waits,
+        weight: null,
+        name: "",
+        seller: "",
+        paid: null,
+        delivery: "",
+        isPaid: false,
+      };
+  const change = (some: Partial<Draft>) => setTyped({ ...draft, ...some });
+  const { lotId, isMore, weight, name, seller, paid, delivery, isPaid } = draft;
   const lot = p.lots.find((l) => l.id === lotId) ?? null;
-  const [weight, setWeight] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [seller, setSeller] = useState("");
-  const [paid, setPaid] = useState<string | null>(null);
-  const [delivery, setDelivery] = useState("");
-  const [isPaid, setIsPaid] = useState(false);
   const text = weight ?? String(lot?.waits?.pounds ?? lot?.bagLb ?? "");
   const n = pounds(text);
   const usualPound = lot?.waits?.centsPerLb ?? lot?.centsPerLb ?? null;
@@ -72,8 +96,8 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
   const cents = w.centsTyped(total);
   const freight = delivery.trim() === "" ? 0 : w.centsTyped(delivery);
   const aPound = n && cents !== null && freight !== null ? Math.round((cents + freight) / n) : null;
-  const change = aPound !== null && lot?.centsPerLb != null ? aPound - lot.centsPerLb : null;
-  const aBag = change !== null && lot?.bag ? Math.round(change * lot.bag.greenLb) : 0;
+  const dearer = aPound !== null && lot?.centsPerLb != null ? aPound - lot.centsPerLb : null;
+  const aBag = dearer !== null && lot?.bag ? Math.round(dearer * lot.bag.greenLb) : 0;
   const { data: here } = useAsk(getGreenHere, { params: { shop } }, { keep: true, fresh: 30 });
   const odd = oddDelivery({
     aPound,
@@ -115,6 +139,7 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
         },
         { key },
       );
+      wasSent();
       await renew(getGreen, getArrived, getGreenHere);
       feel.done();
       say(`${lb(n)} of ${w.shortCoffee(lot?.name ?? name.trim())} ${n === 1 ? "is" : "are"} on the shelf.`);
@@ -123,9 +148,7 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
   };
   const choose = (id: string) => {
     feel.tick();
-    setLotId(id);
-    setWeight(null);
-    setPaid(null);
+    change({ lotId: id, weight: null, paid: null });
   };
   const line = (l: Arrived["lots"][number]) => (
     <Row
@@ -168,7 +191,7 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
             title="Something else"
             unmarked
             picture={<Choice on={false} />}
-            onPress={() => setIsMore(true)}
+            onPress={() => change({ isMore: true })}
           />
         ) : null}
         {isMore || waits.length === 0 ? others.map(line) : null}
@@ -187,18 +210,23 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
           <Field
             name="What it is called"
             value={name}
-            onChange={setName}
+            onChange={(next) => change({ name: next })}
             placeholder="Kenya Nyeri"
             maxLength={80}
           />
-          <Field name="Who sold it" value={seller} onChange={setSeller} maxLength={120} />
+          <Field
+            name="Who sold it"
+            value={seller}
+            onChange={(next) => change({ seller: next })}
+            maxLength={120}
+          />
         </Fields>
       ) : null}
       <Fields note="All bags together, in pounds. You can also write 60 kg.">
         <Field
           name="How much is it?"
           value={text}
-          onChange={setWeight}
+          onChange={(next) => change({ weight: next })}
           keyboardType="numbers-and-punctuation"
           maxLength={12}
           wrong={text.trim() && n === null ? "Type the weight, like 132, or 60 kg." : undefined}
@@ -208,7 +236,7 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
         <Field
           name="You paid for the coffee"
           value={total}
-          onChange={setPaid}
+          onChange={(next) => change({ paid: next })}
           keyboardType="decimal-pad"
           placeholder="693.00"
           maxLength={10}
@@ -216,7 +244,7 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
         <Field
           name="You paid for the delivery"
           value={delivery}
-          onChange={setDelivery}
+          onChange={(next) => change({ delivery: next })}
           keyboardType="decimal-pad"
           placeholder="0.00"
           maxLength={10}
@@ -235,22 +263,30 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
         <Row
           title="It is paid already"
           sub="Then it is in your costs, too"
-          control={<Switch label="It is paid already" on={isPaid} onChange={setIsPaid} />}
+          control={
+            <Switch label="It is paid already" on={isPaid} onChange={(next) => change({ isPaid: next })} />
+          }
         />
       </Rows>
     </Sheet>
   );
 }
 
+interface CameIn {
+  readonly chosen: string | null;
+  readonly weight: string | null;
+  readonly name: string;
+}
+const NOTHING_YET: CameIn = { chosen: null, weight: null, name: "" };
 function WithoutPrice() {
   const { shop, work } = useShop();
   const of = useAsk(getGreenHere, { params: { shop } }, { keep: true, fresh: 15 });
   const back = useBack(paths.coffees);
   const { busy, wrong, run } = useTap();
   const [isSure, setIsSure] = useState<string | null>(null);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [weight, setWeight] = useState<string | null>(null);
-  const [name, setName] = useState("");
+  const [typed, setTyped, wasSent] = useTyped<CameIn | null>("came-in", null);
+  const { chosen, weight, name } = typed ?? NOTHING_YET;
+  const change = (some: Partial<CameIn>) => setTyped({ chosen, weight, name, ...some });
   if (!of.data)
     return (
       <Sheet title="Green came in">
@@ -282,13 +318,13 @@ function WithoutPrice() {
       (code) => (code === "too_late" ? "Somebody has said it already." : whyNot(code)),
     );
     if (!isDone) return;
+    wasSent();
     say(`Thank you. ${lb(n)} of ${wait?.name ?? lot?.name ?? name.trim()} ${n === 1 ? "is" : "are"} here.`);
     back();
   };
   const choose = (id: string) => {
     feel.tick();
-    setChosen(id);
-    setWeight(null);
+    change({ chosen: id, weight: null });
   };
   return (
     <Sheet
@@ -349,12 +385,17 @@ function WithoutPrice() {
       </Rows>
       <Fields note="All bags together, in pounds. You can also write 60 kg.">
         {at === NEW ? (
-          <Field name="What stands on the bag?" value={name} onChange={setName} maxLength={120} />
+          <Field
+            name="What stands on the bag?"
+            value={name}
+            onChange={(next) => change({ name: next })}
+            maxLength={120}
+          />
         ) : null}
         <Field
           name="How much is it?"
           value={text}
-          onChange={setWeight}
+          onChange={(next) => change({ weight: next })}
           keyboardType="numbers-and-punctuation"
           maxLength={12}
           wrong={text.trim() && n === null ? "Type the weight, like 132, or 60 kg." : undefined}

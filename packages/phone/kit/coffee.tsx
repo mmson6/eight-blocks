@@ -155,7 +155,7 @@ export function CoffeeCard({
       feel="card"
       to={to}
       onHold={onHold}
-      style={width ? { width: width * Math.min(text, 1.4) } : { flex: 1 }}
+      style={width ? { width: width * Math.min(text, 1.6) } : { flex: 1 }}
     >
       <Box
         at="center"

@@ -7,6 +7,7 @@ import {
   leftOver,
   lossSays,
   nextBatch,
+  oddWeight,
   shareOut,
   shortOf,
   toWeigh,
@@ -132,6 +133,28 @@ describe("weights", () => {
     expect(lossSays(4.7, 4.5, usual).is).toBe("less");
     expect(lossSays(4.7, 4.8, usual).is).toBe("wrong");
     expect(lossSays(4.7, 4.1, null)).toMatchObject({ is: "unknown", says: "Lost 12.8%." });
+  });
+});
+
+describe("a weight that cannot be right", () => {
+  const usual = { usualBps: 1500, lowBps: 1400, highBps: 1600 };
+  const odd = (greenLb: number, roastedLb: number, more: object = {}) =>
+    oddWeight({ greenLb, roastedLb, planGrams: 4.9 * LB, usual, unit: "lb", ...more });
+  it("nothing is odd about a normal batch, a small one, or one that lost too much and is asked about anyway", () => {
+    expect(odd(4.9, 4.16)).toBeNull();
+    expect(odd(2, 1.7)).toBeNull();
+    expect(odd(4.9, 2)).toBeNull();
+    expect(odd(49, 41, { planGrams: null })).toBeNull();
+  });
+  it("another unit on the scale: far more or far less than the plan", () => {
+    const asks = "The plan says 4.9 lb of green coffee for this batch. Is the weight right?";
+    expect(odd(49, 41.6)).toBe(asks);
+    expect(odd(0.49, 0.42)).toBe(asks);
+    expect(odd(49, 41.6, { unit: "kg" })).toContain("The plan says 2.22 kg");
+  });
+  it("hardly any loss, and a very large one while nobody knows what is usual", () => {
+    expect(odd(4.9, 4.89)).toContain("It lost only 0.2%.");
+    expect(odd(4.9, 2, { usual: null })).toContain("It lost 59.2%.");
   });
 });
 

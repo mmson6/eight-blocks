@@ -7,7 +7,7 @@ import { Page } from "@eightblocks/phone/kit/page";
 import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
-import { byOs } from "@eightblocks/phone/look/os";
+
 import { useMe } from "@eightblocks/phone/me/me";
 import { askUser } from "@eightblocks/phone/platform/dialog";
 import { feel } from "@eightblocks/phone/platform/feel";
@@ -109,7 +109,7 @@ export function PasskeysScreen() {
       </Loaded>
       {page.data && knowsPasskeys() ? (
         <Button kind={page.data.length === 0 ? "main" : "soft"} onPress={add} busy={busy || code.busy}>
-          {byOs("Save one on this iPhone", "Save one on this phone")}
+          {`Save one on this ${keyName().replace("Android ", "")}`}
         </Button>
       ) : null}
       <Wrong>{wrong ?? code.wrong}</Wrong>

@@ -33,6 +33,8 @@ export function useCoffee(id: string) {
   return { ...of, data } as typeof of;
 }
 export const renewCoffees = (): Promise<unknown> => renew(listShopCoffees, getShopCoffee);
+/** Its photo is there, and nobody could cut the bag out of it: it stood on a full counter, for example (rule 41). */
+export const bagIsLost = (c: Pick<CoffeeSheet, "photos">): boolean => c.photos[0]?.bagFound === false;
 
 /** Whether customers can order it at all. A set and one that is over for the season stand below the others. */
 export const isForSale = (c: Pick<CoffeeLine, "status" | "saleState">): boolean =>

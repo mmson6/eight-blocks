@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { saysWorth, worthOf } from "./price-rules";
+import { oddPrice, saysWorth, worthOf } from "./price-rules";
 
 describe("another price", () => {
   it("may lose a few people when it is higher", () => {
@@ -15,6 +15,14 @@ describe("another price", () => {
     expect(saysWorth({ is: "cheaper", bags: 1 })).toBe(
       "The lower price is worth it if you sell twice as many bags.",
     );
+  });
+
+  it("asks once more when it moves by more than a quarter", () => {
+    expect(oddPrice(2200, 2300)).toBeNull();
+    expect(oddPrice(2000, 2500)).toBeNull();
+    expect(oddPrice(2200, 220)).toBe("That is $19.80 less than now. Is it right?");
+    expect(oddPrice(2200, 5200)).toBe("That is $30.00 more than now. Is it right?");
+    expect(oddPrice(null, 5200)).toBeNull();
   });
 
   it("says nothing about the same price, and says it when nothing is left", () => {

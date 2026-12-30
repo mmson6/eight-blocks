@@ -5,8 +5,11 @@ import { useEffect } from "react";
 import { fromOutside } from "../from-outside";
 import { opens } from "./opens";
 
-/** What comes up when somebody keeps a finger on our icon (roasters 9.6). `isIn`: somebody works here. `seesMoney`: their costs, too. */
-export const iconMenu = (o: { readonly isIn: boolean; readonly seesMoney: boolean }): Promise<unknown> =>
+/**
+ * What comes up when somebody keeps a finger on our icon (roasters 9.6). `isIn`: somebody works here, and whoever does the taxes does not.
+ * `leads`: they write down what the shop pays, too.
+ */
+export const iconMenu = (o: { readonly isIn: boolean; readonly leads: boolean }): Promise<unknown> =>
   QuickActions.setItems(
     !o.isIn
       ? []
@@ -14,7 +17,7 @@ export const iconMenu = (o: { readonly isIn: boolean; readonly seesMoney: boolea
           line("scan", "Scan a code", "qrcode.viewfinder"),
           line("roast", "Today’s roast", "flame"),
           line("sold_out", "Sold out", "tag"),
-          ...(o.seesMoney ? [line("receipt", "Photo of a receipt", "camera")] : []),
+          ...(o.leads ? [line("receipt", "Photo of a receipt", "camera")] : []),
         ],
   );
 const PAGES = { scan: "/scan", roast: "/roast", sold_out: "/sold-out", receipt: "/receipt" } as const;

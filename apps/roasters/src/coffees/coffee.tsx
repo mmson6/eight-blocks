@@ -26,7 +26,7 @@ import { Hint, Tile } from "../kit/parts";
 import { useRoom, useScale, useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
-import { readyBags, renewCoffees, standsSo, useCoffee, useCoffees } from "./coffees";
+import { bagIsLost, readyBags, renewCoffees, standsSo, useCoffee, useCoffees } from "./coffees";
 
 /** One coffee, and what a shop changes most (5.2). */
 export function CoffeePage({ id = "" }: { readonly id?: string }) {
@@ -146,7 +146,12 @@ function About({ coffee: c }: { readonly coffee: CoffeeSheet }) {
   const second = (
     <>
       <Big icon="dollar" title="Price" sub={main ? w.usd(main.cents) : "Not set"} to={paths.price(c.id)} />
-      <Big icon="camera" title="Photo" sub="And its color" to={paths.photo(c.id)} />
+      <Big
+        icon="camera"
+        title="Photo"
+        sub={bagIsLost(c) ? "Take it once more" : "And its color"}
+        to={paths.photo(c.id)}
+      />
     </>
   );
   return (
@@ -350,7 +355,12 @@ function NotOnSale({ coffee: c }: { readonly coffee: CoffeeSheet }) {
           picture={<Tile icon="dollar" />}
           to={paths.price(c.id)}
         />
-        <Row title="Photo, and its color" picture={<Tile icon="camera" />} to={paths.photo(c.id)} />
+        <Row
+          title="Photo, and its color"
+          sub={bagIsLost(c) ? "Take it once more, in front of a plain wall" : undefined}
+          picture={<Tile icon="camera" />}
+          to={paths.photo(c.id)}
+        />
         <Row
           title="Taste, origin and roast days"
           sub={tasteOf(c)}

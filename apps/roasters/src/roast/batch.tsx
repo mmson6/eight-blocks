@@ -18,7 +18,7 @@ import { Pane } from "../kit/pane";
 import { Num, Tile } from "../kit/parts";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
-import { usualSays } from "./plan";
+import { lossSays, oddWeight, usualSays } from "./plan";
 
 const WHY: readonly (readonly [BatchBecause, string])[] = [
   ["darker", "Darker on purpose"],
@@ -46,6 +46,8 @@ export function BatchFacts({ id }: { readonly id: string }) {
   const [note, setNote] = useTyped(`batch/${id}/note`, "");
   const [open, setOpen] = useState<"why" | "again" | null>(green || out ? "again" : note ? "why" : null);
   const go = useGo();
+  /** A weight that cannot be right is asked about once (rule 26). */
+  const [asked, setAsked] = useState<string | null>(null);
   /** It is still in the shop and nobody has bought it, so nobody has to hear of it. The next page says what is missing without it (rule 17). */
   const leaveOut = (on: string, coffee: string) =>
     run(async () => {
@@ -71,7 +73,13 @@ export function BatchFacts({ id }: { readonly id: string }) {
           w.poundsOf(green || b.greenLb.toFixed(2)),
           w.poundsOf(out || b.roastedLb.toFixed(2)),
         ];
-        const isOff = !greenLb || !outLb || outLb >= greenLb;
+        const loss = greenLb && outLb ? lossSays(greenLb, outLb, b.range) : null;
+        const isTyped = green !== "" || out !== "";
+        const odd =
+          greenLb && outLb && loss?.is !== "wrong"
+            ? oddWeight({ greenLb, roastedLb: outLb, planGrams: null, usual: b.range, unit: "lb" })
+            : null;
+        const isAsking = odd !== null && asked === odd;
         return (
           <Box gap={14}>
             <Box gap={2}>
@@ -171,13 +179,22 @@ export function BatchFacts({ id }: { readonly id: string }) {
                         maxLength={9}
                       />
                     </Fields>
+                    {isTyped && loss ? (
+                      <T k="small" tone={loss.is === "wrong" || isAsking ? "danger" : "soft"} role="status">
+                        {isAsking ? odd : loss.says}
+                      </T>
+                    ) : null}
                     <Button
                       small
-                      off={isOff}
+                      off={!loss || loss.is === "wrong"}
                       busy={busy}
-                      onPress={() => change({ greenLb: greenLb ?? 0, roastedLb: outLb ?? 0 })}
+                      onPress={() =>
+                        odd && !isAsking
+                          ? setAsked(odd)
+                          : change({ greenLb: greenLb ?? 0, roastedLb: outLb ?? 0 })
+                      }
                     >
-                      Save both weights
+                      {isAsking ? "Yes, save both" : "Save both weights"}
                     </Button>
                   </Box>
                 </Unfold>

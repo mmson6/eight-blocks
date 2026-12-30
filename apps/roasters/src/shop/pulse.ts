@@ -71,10 +71,17 @@ export function tabletSays(
 /** "It is me": whose eyes this tablet has now. null: those of the staff. */
 const eyesOf = (pulse: Pulse | null): string | null => pulse?.device?.acts?.name ?? null;
 
+/** Two questions can be on their way at once, and the older answer may come last. It must not take somebody off the counter who is there. */
+let asked = 0;
+let answered = 0;
 /** Asks once. Somebody presses a button, or a notice came: then nobody waits for the next turn. */
 export async function askPulse(shop: string): Promise<void> {
+  asked += 1;
+  const mine = asked;
   try {
     const pulse = await ask(getPulse, { params: { shop }, body: says ? { tablet: says as never } : {} });
+    if (mine < answered) return;
+    answered = mine;
     const last = beat.now();
     beat.set({ shop, pulse, at: Date.now(), trouble: null, since: null });
     if (Date.now() - keptAt > KEEP_EVERY) {
@@ -90,6 +97,7 @@ export async function askPulse(shop: string): Promise<void> {
   } catch (error) {
     const began = Date.now();
     const trouble = await troubleOf(error);
+    if (mine < answered) return;
     beat.set(({ since }) => ({ shop, trouble, since: since ?? began }));
     // They are off the team, or signed out from far away. What they still belong to says who they are now (whose.ts).
     if (trouble === "gone") await renew(whoAmI);

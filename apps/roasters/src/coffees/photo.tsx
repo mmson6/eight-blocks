@@ -21,10 +21,11 @@ import { useState } from "react";
 import { View } from "react-native";
 import { useLeave } from "../kit/beside";
 import { Pane } from "../kit/pane";
+import { Hint } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
-import { renewCoffees, useCoffee, useCoffees } from "./coffees";
+import { bagIsLost, renewCoffees, useCoffee, useCoffees } from "./coffees";
 
 /** Its picture, and the color on which it stands everywhere (5.8). */
 export function PhotoPage({ id = "" }: { readonly id?: string }) {
@@ -146,9 +147,16 @@ function Look({ coffee: c }: { readonly coffee: CoffeeSheet }) {
           Choose one
         </Button>
       </Box>
-      <T k="small" tone="soft">
-        We cut the bag out for the app. A plain wall behind it helps. Your page shows the whole photo.
-      </T>
+      {picture === null && bagIsLost(c) ? (
+        <Hint icon="camera" shade="amber">
+          We could not find the bag in your photo, so the app shows a drawn one. Take it once more, in front
+          of a plain wall.
+        </Hint>
+      ) : (
+        <T k="small" tone="soft">
+          We cut the bag out for the app. A plain wall behind it helps. Your page shows the whole photo.
+        </T>
+      )}
       <T k="h2" style={{ marginTop: 6 }}>
         What color does it taste like?
       </T>

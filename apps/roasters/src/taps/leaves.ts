@@ -18,7 +18,7 @@ import { isBrowser } from "@eightblocks/phone/look/os";
 import { feel } from "@eightblocks/phone/platform/feel";
 import { keep, keptValue } from "@eightblocks/phone/platform/kept-value";
 import { useCallback, useState } from "react";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, AppState } from "react-native";
 import { paths } from "../paths";
 import { askPulse, beat, serverNow } from "../shop/pulse";
 import { useTablet } from "../shop/tablet";
@@ -75,7 +75,7 @@ interface State {
 }
 
 const TEN_SECONDS = 10_000;
-/** Whoever hears the screen instead of seeing it needs longer to find the button. */
+/** Whoever hears the screen instead of seeing it needs longer to find the button, and so does whoever moves slowly. */
 const HALF_A_MINUTE = 30_000;
 /** After that nobody means it any more: a message about this morning is wrong tomorrow. */
 const A_DAY = 24 * 3_600_000;
@@ -104,11 +104,24 @@ const then = new Map<string, Then>();
 let timer: ReturnType<typeof setTimeout> | undefined;
 
 let hearsTheScreen = false;
-// A browser under test always says yes.
-if (!isBrowser)
+/** Android has a setting for whoever needs more time to press a button, for all apps ("Time to take action"). An iPhone has none. */
+let needsTime = false;
+const askTheDevice = () => {
   void AccessibilityInfo.isScreenReaderEnabled().then((is) => {
     hearsTheScreen = is;
   });
+  void AccessibilityInfo.getRecommendedTimeoutMillis(TEN_SECONDS).then((ms) => {
+    needsTime = ms > TEN_SECONDS;
+  });
+};
+// A browser under test always says yes.
+if (!isBrowser) {
+  askTheDevice();
+  // Somebody comes back from the settings.
+  AppState.addEventListener("change", (is) => {
+    if (is === "active") askTheDevice();
+  });
+}
 AccessibilityInfo.addEventListener("screenReaderChanged", (is) => {
   hearsTheScreen = is;
 });
@@ -127,7 +140,7 @@ function begin(one: Omit<Leaving, "id" | "goesAt">, next: Then): void {
   // "It is me" ends at a certain minute. After that this device may not do it any more.
   const until = beat.now().pulse?.device?.acts?.until;
   const most = until ? Math.max(0, Date.parse(until) - serverNow() - 2000) : Number.POSITIVE_INFINITY;
-  const wait = Math.min(hearsTheScreen ? HALF_A_MINUTE : TEN_SECONDS, most);
+  const wait = Math.min(hearsTheScreen || needsTime ? HALF_A_MINUTE : TEN_SECONDS, most);
   then.set(id, next);
   change(() => ({ clock: { ...one, id, goesAt: Date.now() + wait } }));
   timer = setTimeout(() => void sendNow(), wait);

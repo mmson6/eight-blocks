@@ -24,10 +24,11 @@ export function Section({
   readonly onAll?: (() => void) | undefined;
   readonly children: ReactNode;
 }) {
+  const { large } = useLook();
   return (
     <Box gap={12}>
-      <Box row spread="between" gap={12} at="end">
-        <Box flex>
+      <Box row={!large} spread="between" gap={large ? 8 : 12} at={large ? "start" : "end"}>
+        <Box flex={!large}>
           <T k="h2">{title}</T>
           {sub ? (
             <T k="small" tone="soft">

@@ -56,7 +56,8 @@ export interface ShopSays {
 export interface Facts {
   readonly slug: string;
   readonly work: Pick<Work, "name" | "timeZone">;
-  readonly today: Today;
+  /** null: whoever does the taxes sees numbers, and neither a roast nor a customer. */
+  readonly today: Today | null;
   /** The day of the shop when we asked: "2027-04-20". */
   readonly day: string;
   readonly plan: RoastPlan | null;
@@ -75,9 +76,11 @@ const bags = (n: number): string => (n === 1 ? "bag" : "bags");
 const shortDay = (day: string): string => w.weekdayName(day).slice(0, 3);
 
 const NO_ROAST = { done: 0, of: 0, few: ["", ""], coffees: [], isMoney: false } as const;
+const NOT_FOR_YOU = "For whoever works there";
 
 function roastAt(f: Facts, head: Omit<Head, "title" | "opens">, on: string, opens: string): RoastSays {
   const { today: t, plan } = f;
+  if (!t) return { ...head, ...NO_ROAST, opens, title: "Roast", big: "–", unit: "", line: NOT_FOR_YOU };
   const roast = t.roast && t.roast.on === on && t.roast.status !== "cancelled" ? t.roast : null;
   if (roast && (plan?.roastedAt || roast.status === "roasted")) {
     const left = (plan?.bagsToPack ?? []).filter((b) => !b.packed).length;
@@ -159,7 +162,7 @@ function weekAt(f: Facts, head: Omit<Head, "title" | "opens">, opens: string): C
 function nextAt(f: Facts, head: Omit<Head, "title" | "opens">, on: string, opens: string): NextSays {
   const known = f.days
     ? [...f.days.days.flatMap((d) => (d.next ? [d.next] : [])), ...f.days.extras]
-    : f.today.next
+    : f.today?.next
       ? [f.today.next]
       : [];
   const roasts = known
@@ -171,7 +174,8 @@ function nextAt(f: Facts, head: Omit<Head, "title" | "opens">, on: string, opens
       date: String(Number(r.on.slice(8))),
       bags: r.bags === 0 ? "none yet" : w.count(r.bags, "bag"),
     }));
-  return { ...head, opens, title: "Next roasts", roasts, line: roasts.length === 0 ? "None is planned" : "" };
+  const none = f.today ? "None is planned" : NOT_FOR_YOU;
+  return { ...head, opens, title: "Next roasts", roasts, line: roasts.length === 0 ? none : "" };
 }
 
 const OLD = { asOf: "", big: "–", unit: "", line: "Open the app once", isMoney: false } as const;
@@ -187,16 +191,20 @@ export function shopTurns(
   const shop = w.shortShop(f.work.name);
   const says = (on: string, asOf: string): ShopSays => {
     const head = { shop, asOf };
-    const waits = byPerson(f.today.pickups);
+    const waits = f.today && byPerson(f.today.pickups);
     return {
       roast: roastAt(f, head, on, to("/roast")),
       shelf: {
         ...head,
         opens: to("/orders"),
         title: "On the shelf",
-        big: String(waits.length),
+        big: waits ? String(waits.length) : "–",
         unit: "",
-        line: waits.length === 0 ? "Nobody waits" : firstNames(waits.map((l) => l.called)),
+        line: !waits
+          ? NOT_FOR_YOU
+          : waits.length === 0
+            ? "Nobody waits"
+            : firstNames(waits.map((l) => l.called)),
         isMoney: false,
       },
       week: weekAt(f, head, to("/week")),

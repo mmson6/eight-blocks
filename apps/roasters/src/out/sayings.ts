@@ -7,10 +7,14 @@ import type { AllSays, CountSays, RoastSays, ShopSays, Turn } from "./turns";
 
 const NOBODY = "Please open the app once and sign in.";
 const OLD = "Please open the app once.";
+const NOT_FOR_YOU = "Only whoever works in the shop hears that.";
+/** The number that a widget shows when there is none, and the line below it that says to open the app. */
+const isOld = (line: string): boolean => line.startsWith("Open the app");
 
 /** "Three coffees, 32.2 pounds of green. Start with Honduras Marcala: 4 times 4.9." */
 export function roastSpoken(s: RoastSays): string {
-  if (s.big === "–") return s.line === "None is planned" ? "No roast is planned." : OLD;
+  if (s.big === "–")
+    return s.line === "None is planned" ? "No roast is planned." : isOld(s.line) ? OLD : NOT_FOR_YOU;
   if (s.title === "Roasted")
     return s.line === "to pack"
       ? `It is roasted. ${s.big} ${s.unit} ${s.big === "1" ? "waits" : "wait"} to be packed.`
@@ -24,7 +28,7 @@ export function roastSpoken(s: RoastSays): string {
 }
 /** "Two people have a bag on the shelf: Marcus and Nina." */
 export function waitsSpoken(s: CountSays): string {
-  if (s.big === "–") return OLD;
+  if (s.big === "–") return isOld(s.line) ? OLD : NOT_FOR_YOU;
   const n = Number(s.big);
   return n === 0
     ? "Nobody waits. The shelf is empty."

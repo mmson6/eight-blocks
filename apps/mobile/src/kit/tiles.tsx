@@ -35,7 +35,7 @@ export function BagTile({
         {...(on === undefined ? {} : { on, role: "radio" as const })}
         onPress={onPress}
         style={{
-          height: 148 * Math.min(text, 1.4),
+          minHeight: 148 * Math.min(text, 1.4),
           backgroundColor: field.field,
           overflow: "hidden",
           justifyContent: "flex-end",
@@ -80,7 +80,7 @@ export function PhotoTile({
       round={ROUND}
       {...(on === undefined ? {} : { on, role: "radio" as const })}
       onPress={onPress}
-      style={{ height: height * Math.min(text, 1.4), overflow: "hidden", backgroundColor: "#4A4A48" }}
+      style={{ minHeight: height * Math.min(text, 1.4), overflow: "hidden", backgroundColor: "#4A4A48" }}
     >
       <Photo source={photo} style={{ position: "absolute", inset: 0 }} alt="" />
       <View
@@ -90,7 +90,7 @@ export function PhotoTile({
           backgroundImage: "linear-gradient(180deg, rgba(14,15,17,0.22) 0%, rgba(14,15,17,0.72) 100%)",
         }}
       />
-      <Box flex spread="end" px={20} py={14}>
+      <Box spread="end" px={20} py={14} style={{ flexGrow: 1 }}>
         <T k="card" color="#FFFFFF">
           {title}
         </T>

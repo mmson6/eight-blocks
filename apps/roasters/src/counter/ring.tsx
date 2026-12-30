@@ -140,7 +140,13 @@ const useFieldOf = (h: Waiting): Field => {
   const amber = useAmber();
   return h.kind === "door" ? amber : fieldOf(lookOf(h).color);
 };
-const letterFor = (h: Waiting) => `Look under ${letterOf(h.name)}`;
+/** Where to look. A ready bag that was bought a moment ago has no name on it yet. */
+const whereFor = (h: Waiting) => {
+  const isLoose = h.orders.filter((o) => o.fromShelf).length;
+  const loose = "with the bags that anybody can buy";
+  if (isLoose === h.orders.length) return `Look ${loose}`;
+  return `Look under ${letterOf(h.name)}${isLoose > 0 ? `, and ${loose}` : ""}`;
+};
 const bagsIn = (h: Waiting) => h.orders.flatMap((o) => o.coffees).reduce((n, c) => n + c.quantity, 0);
 /** "1 bag of Guji Hambela, 12 oz, whole bean" */
 const saysWhat = (h: Waiting) => {
@@ -227,7 +233,7 @@ function One({ who: h }: { readonly who: Waiting }) {
             </T>
             {isDoor ? null : (
               <T tone="soft" style={{ fontSize: 23 * scale, lineHeight: 30 * scale }}>
-                {`Paid. ${letterFor(h)}.`}
+                {`Paid. ${whereFor(h)}.`}
               </T>
             )}
           </Box>
@@ -374,7 +380,7 @@ function Column({
           >
             {isDoor ? "At your door, and it is closed." : saysWhat(h)}
           </T>
-          {isDoor ? null : <T tone="soft">{letterFor(h)}</T>}
+          {isDoor ? null : <T tone="soft">{whereFor(h)}</T>}
           <View style={{ flexGrow: 1, minHeight: 12 }} />
           <Wrong>{wrong}</Wrong>
           <Button
@@ -459,7 +465,7 @@ function Line({ who: h, more }: { readonly who: Waiting; readonly more: number }
                 </T>
                 {isPhone || isDoor ? null : (
                   <T k="small" tone="soft" lines={1}>
-                    {`${saysWhat(h)}. ${letterFor(h)}`}
+                    {`${saysWhat(h)}. ${whereFor(h)}`}
                   </T>
                 )}
               </Box>

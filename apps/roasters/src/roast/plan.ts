@@ -150,6 +150,32 @@ export function lossSays(greenLb: number, roastedLb: number, usual: LossRange | 
 }
 export const usualSays = range;
 
+/** Five times the plan is no larger batch. It is grams on a scale for pounds, or a point that is missing. */
+const FAR_OFF = 5;
+const HARDLY_ANY_BPS = 500;
+/** While nobody knows yet what is usual here. The darkest roast loses about a fifth. */
+const TOO_MUCH_BPS = 4000;
+/** What cannot be right is asked about once more before it is saved (rule 26). null: nothing is odd about it. */
+export function oddWeight(o: {
+  readonly greenLb: number;
+  readonly roastedLb: number;
+  /** Green coffee for one batch in the plan. null: nobody knows how large it should be. */
+  readonly planGrams: number | null;
+  readonly usual: LossRange | null;
+  readonly unit: Unit;
+}): string | null {
+  const planLb = o.planGrams === null ? null : lbOf(o.planGrams);
+  if (planLb && o.planGrams && (o.greenLb >= planLb * FAR_OFF || o.greenLb * FAR_OFF <= planLb))
+    return `The plan says ${toWeigh(o.planGrams, o.unit)} ${o.unit} of green coffee for this batch. Is the weight right?`;
+  const bps = lossOf(o);
+  const lost = `${(bps / 100).toFixed(1)}%`;
+  if (bps < HARDLY_ANY_BPS)
+    return `It lost only ${lost}. Coffee usually loses more than a tenth. Is that right?`;
+  if (!o.usual && bps > TOO_MUCH_BPS)
+    return `It lost ${lost}. Coffee usually loses about a sixth. Is that right?`;
+  return null;
+}
+
 // ---- What came out is less than the plan ----
 
 /** Under half an ounce nobody packs a bag less. */

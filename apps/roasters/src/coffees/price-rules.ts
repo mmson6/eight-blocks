@@ -1,4 +1,15 @@
+import * as w from "@eightblocks/words";
+
 // Whether another price is worth it, from what a bag leaves before and after. Plain sums, so a page can say it while somebody taps.
+
+/**
+ * More than a quarter up or down is often a slip of the finger, and the next customer would pay it a minute later. So it is asked about once more.
+ * null: it is a small step, or the first price.
+ */
+export const oddPrice = (was: number | null, cents: number): string | null =>
+  was === null || Math.abs(cents - was) * 4 <= was
+    ? null
+    : `That is ${w.usd(Math.abs(cents - was))} ${cents > was ? "more" : "less"} than now. Is it right?`;
 
 export type Worth =
   /** Dearer: of `people` one may stay away. */
@@ -16,11 +27,11 @@ export function worthOf(before: number, after: number): Worth | null {
     : { is: "cheaper", bags: Math.max(1, Math.floor(after / (before - after))) };
 }
 
-export const saysWorth = (w: Worth): string =>
-  w.is === "nothing"
+export const saysWorth = (x: Worth): string =>
+  x.is === "nothing"
     ? "At this price a bag leaves you nothing."
-    : w.is === "dearer"
-      ? `If fewer than 1 in ${w.people} people stay away, the higher price is worth it.`
-      : w.bags === 1
+    : x.is === "dearer"
+      ? `If fewer than 1 in ${x.people} people stay away, the higher price is worth it.`
+      : x.bags === 1
         ? "The lower price is worth it if you sell twice as many bags."
-        : `The lower price is worth it if you sell one more bag for every ${w.bags} that you sell now.`;
+        : `The lower price is worth it if you sell one more bag for every ${x.bags} that you sell now.`;

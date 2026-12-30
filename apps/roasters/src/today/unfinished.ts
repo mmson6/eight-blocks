@@ -41,6 +41,38 @@ const PAGES: readonly (readonly [RegExp, (found: Found) => Unfinished])[] = [
   [/^pickup$/, () => ({ says: "The words about your pickup are not saved yet", to: paths.shopAt("pickup") })],
   [/^missing\//, () => ({ says: "The numbers of last week are not saved yet", to: paths.missing() })],
   [/^receipt\/([\w-]+)\//, ([, id = ""]) => ({ says: "A receipt is not saved yet", to: paths.receipt(id) })],
+  [
+    /^disagree\/([\w-]+)$/,
+    ([, id = ""]) => ({ says: "What you see differently is not sent yet", to: paths.disagree(id) }),
+  ],
+  [
+    /^cannot-make\/([\w-]+)$/,
+    ([, n = ""]) => ({ says: `Nobody has been asked about ${n} yet`, to: paths.cannotMake(n) }),
+  ],
+  [
+    /^cannot-roast\/([\w-]+)\/([\w-]+)$/,
+    ([, on = "", coffee = ""]) => ({
+      says: "A coffee is not taken out of the roast yet",
+      to: paths.cannotRoast(on, coffee),
+    }),
+  ],
+  [
+    /^stop\/([\w-]+)\/([\d-]+)$/,
+    ([, coffee = "", on = ""]) => ({ says: "A roast is not off sale yet", to: paths.stopBatch(coffee, on) }),
+  ],
+  [
+    /^other-hours\/([\d-]+)$/,
+    ([, day = ""]) => ({
+      says: "A note for your customers is not saved yet",
+      to: paths.otherHours(day, "note"),
+    }),
+  ],
+  [
+    /^parcel\/([\w-]+)$/,
+    ([, n = ""]) => ({ says: "The number of a box for a café is not saved yet", to: paths.business(n) }),
+  ],
+  [/^new-coffee$/, () => ({ says: "A new coffee is not saved yet", to: paths.newCoffee })],
+  [/^(arrived|came-in)$/, () => ({ says: "Green coffee that came in is not saved yet", to: paths.arrived })],
   [/^us$/, () => ({ says: "A question to us is not sent yet", to: paths.writeToUs })],
   [/^balance$/, () => ({ says: "What is in the bank is not saved yet", to: paths.ahead })],
 ];
