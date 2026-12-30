@@ -422,7 +422,8 @@ export interface WholesaleBook {
     readonly waitsFor?: { readonly companyId: string; readonly shopIds: readonly string[] };
   }): Promise<WholesaleCredit[]>;
   addCredit(c: Omit<WholesaleCredit, "id" | "number"> & { readonly givenBy: string }): Promise<void>;
-  putCredits(ids: readonly string[], billId: string): Promise<void>;
+  /** null: they wait for the next bill again. */
+  putCredits(ids: readonly string[], billId: string | null): Promise<void>;
   /** What was taken off this bill waits again. */
   freeCredits(billId: string): Promise<void>;
 

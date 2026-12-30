@@ -42,13 +42,16 @@ const mayChange = (bill: WholesaleBill): boolean =>
   (bill.status === "open" || bill.status === "due") && bill.payingSince === null;
 
 type Sum = Pick<WholesaleOrder, "shopId" | "coffee" | "tax" | "fee">;
-/** What stands on a bill, for each roaster: what went out, less what was taken off. Never below zero. */
+/**
+ * What stands on a bill, for each roaster: what went out, less what was taken off. That never goes below zero (`useCredits`). Its tax alone can:
+ * something comes off that was taxed, and nothing on this bill is taxed anymore. The same is true for our commission.
+ */
 export function partsOf(orders: readonly Sum[], credits: readonly Sum[]): BillPart[] {
   const shops = [...new Set([...orders, ...credits].map((o) => o.shopId))];
   return shops.map((shopId): BillPart => {
     const of = (pick: "coffee" | "tax" | "fee"): Cents => {
       const add = (all: readonly Sum[]) => all.reduce((n, o) => n + (o.shopId === shopId ? o[pick] : 0), 0);
-      return cents(Math.max(0, add(orders) - add(credits)));
+      return cents(add(orders) - add(credits));
     };
     return { shopId, coffee: of("coffee"), tax: of("tax"), fee: of("fee"), cardFee: cents(0) };
   });
@@ -93,15 +96,27 @@ async function useCredits(tx: Tx, billId: string, companyId: string): Promise<vo
   const waiting = await tx.wholesale.credits({
     waitsFor: { companyId, shopIds: parts.map((p) => p.shopId) },
   });
-  const left = new Map(parts.map((p) => [p.shopId, p.coffee as number]));
+  const left = new Map(parts.map((p) => [p.shopId, { coffee: p.coffee as number, tax: p.tax as number }]));
   const fits: string[] = [];
   for (const c of waiting) {
-    const rest = (left.get(c.shopId) ?? 0) - c.coffee;
-    if (rest < 0) continue;
+    const now = left.get(c.shopId) ?? { coffee: 0, tax: 0 };
+    const rest = { coffee: now.coffee - c.coffee, tax: now.tax - c.tax };
+    if (rest.coffee < 0 || rest.coffee + rest.tax < 0) continue;
     left.set(c.shopId, rest);
     fits.push(c.id);
   }
   if (fits.length > 0) await tx.wholesale.putCredits(fits, billId);
+}
+/**
+ * Something came off a delivery on this bill, so there is less from which older things can come off. Those for which no room is left wait for
+ * the next bill again. If they stayed, nobody would ever give them back: what is paid does not go below zero.
+ */
+async function makeRoom(tx: Tx, bill: Pick<WholesaleBill, "id" | "companyId">): Promise<void> {
+  const { orders, credits } = await billNow(tx, bill);
+  const older = credits.filter((c) => !orders.some((o) => o.id === c.orderId)).map((c) => c.id);
+  if (older.length === 0) return;
+  await tx.wholesale.putCredits(older, null);
+  await useCredits(tx, bill.id, bill.companyId);
 }
 
 export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
@@ -294,6 +309,7 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
           givenBy: m.userId,
           givenAt: now,
         });
+        if (isOpen) await makeRoom(tx, bill);
         if (isOpen && bill.issuedOn && (await billNow(tx, bill)).total === 0)
           await tx.wholesale.saveBill(bill.id, { status: "void" });
         await tellCompany(tx, "business_taken_off", {

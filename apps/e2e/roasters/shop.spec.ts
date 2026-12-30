@@ -169,7 +169,8 @@ test("a question from the tablet of the shop: whoever stands there reads the ans
   await phone.press("Send it");
   await expect(phone.text(/^We have it, and answer by/)).toBeVisible();
   await given.ask("weAnswer", { body: "Those of 2 by 4 inches." });
-  await phone.clock({ minutes: 1 });
+  await phone.open("/shop/help");
+  await phone.press(/^Write to us/);
   await expect(phone.text("Those of 2 by 4 inches.")).toBeVisible();
   // It was nobody in particular, so the owner finds it on her own phone as well.
   await workAs(phone, "ana", "/shop/help");

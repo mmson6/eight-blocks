@@ -1133,6 +1133,72 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const next = await sam.call(listBusinessBills, { params: studio });
       expect(next.bills.find((b) => b.status === "open")?.totalCents).toBe(6293 - 1015);
     });
+
+    describe("what was taken off after it was paid", () => {
+      /** Fifty dollars of the last bill, and two more deliveries that have not left yet. */
+      const owed = async (coffeeCents: number) => {
+        const { sam, number, total } = await billed();
+        const ana = await stage.team("ana");
+        await pay(sam, number, total, "card_4242424242424242");
+        await stage.given.clock({ minutes: 2 });
+        const off = (order: string, coffeeCents: number) =>
+          ana.call(takeOffWholesale, {
+            params: { ...shop, number: order },
+            body: { coffeeCents, words: "The bag was torn." },
+          });
+        const { items } = await ana.call(getWholesaleBill, { params: { ...shop, number } });
+        await off(items[0]?.order ?? "", coffeeCents);
+        const open = async () =>
+          (await sam.call(listBusinessBills, { params: studio })).bills.find((b) => b.status === "open");
+        return { sam, ana, off, open };
+      };
+
+      it("waits again when what it came off is worth nothing itself, and the bill is paid for another roaster", async () => {
+        const { sam, ana, off, open } = await owed(5000);
+        const [first = "", second = ""] = [
+          ...(await order(sam, { [HOUSE]: 1 })).orders,
+          ...(await order(sam, { [HOUSE]: 1 })).orders,
+        ].map((o) => o.number);
+        await at(FRIDAY);
+        await out(ana, [first]);
+        expect((await open())?.totalCents).toBe(6293 - 5075);
+        await stage.given.delivered({
+          account: await stage.given.accountOf({ company: "fullerton-studio", shop: "cedar-and-sons" }),
+          shop: "cedar-and-sons",
+          on: "2027-04-22",
+          lines: { "Peru San Ignacio": 1 },
+        });
+        await off(first, 6200);
+        const bill = await open();
+        expect(bill?.totalCents).toBe(6192);
+        await pay(sam, bill?.number ?? "", bill?.totalCents ?? 0, "card_4242424242424242");
+        await stage.given.clock({ minutes: 2 });
+        await out(ana, [second]);
+        expect((await open())?.totalCents).toBe(6293 - 5075);
+      });
+
+      it("brings its tax back, also when nothing is taxed anymore", async () => {
+        const { sam, ana, open } = await owed(1000);
+        await stage.world.db.updateTable("company").set({ sells_it_on: true }).execute();
+        await ana.call(changeBusinessAccount, {
+          params: { ...shop, id: await stage.given.accountOf({ company: "fullerton-studio" }) },
+          body: { pays: "here", certificateFrom: "2027-04-01", note: null },
+        });
+        const { orders } = await order(sam, { [HOUSE]: 1 });
+        await at(FRIDAY);
+        await out(
+          ana,
+          orders.map((o) => o.number),
+        );
+        const bill = await open();
+        expect(bill?.totalCents).toBe(6200 - 1015);
+        await pay(sam, bill?.number ?? "", bill?.totalCents ?? 0, "card_4242424242424242");
+        const books = await ledger(["invoice_paid"]);
+        expect(books.stripe_clearing).toBe(12_485 + 6200 - 1015);
+        // Blue Door files its tax itself, so what it has to pay is less by the same fifteen cents.
+        expect(-(books.sales_tax_for_shops ?? 0)).toBe(93 + 92 - 15);
+      });
+    });
   });
 
   describe("sales tax", () => {

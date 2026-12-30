@@ -27,13 +27,14 @@ const DARK =
 /** The first sign-in makes an account, so this stands on every page with a button that does it. */
 export function Agrees({ color }: { readonly color?: string }) {
   const { c } = useLook();
+  const isPhone = useShape() === "phone";
   return (
     <Press
       onPress={() => openOnTheWebsite("/terms")}
       style={{ minHeight: 44, justifyContent: "center", alignSelf: "center" }}
     >
       <T k="tiny" color={color ?? c.soft} center>
-        By continuing you agree to our terms and our privacy policy.
+        {`By continuing you agree${isPhone ? "\n" : " "}to our terms and our privacy policy.`}
       </T>
     </Press>
   );
