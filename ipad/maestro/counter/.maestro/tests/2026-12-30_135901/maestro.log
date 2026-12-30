@@ -1,0 +1,1042 @@
+13:59:01.324 [ INFO] maestro.cli.report.TestDebugReporter.logSystemInfo: Debug output path: /Users/runner/work/_temp/pictures/ipad/maestro/counter/.maestro/tests/2026-12-30_135901
+13:59:01.327 [ INFO] MAESTRO.logSystemInfo: ---- System Info ----
+13:59:01.328 [ INFO] MAESTRO.logSystemInfo: Maestro Version: 2.14.0
+13:59:01.328 [ INFO] MAESTRO.logSystemInfo: CI: github
+13:59:01.328 [ INFO] MAESTRO.logSystemInfo: OS Name: Mac OS X
+13:59:01.329 [ INFO] MAESTRO.logSystemInfo: OS Version: 26.7.3
+13:59:01.329 [ INFO] MAESTRO.logSystemInfo: Architecture: aarch64
+13:59:01.330 [ INFO] MAESTRO.logSystemInfo: Java Version: 17
+13:59:01.499 [ INFO] MAESTRO.logSystemInfo: Xcode Version: 26.6
+13:59:01.504 [ INFO] MAESTRO.logSystemInfo: Flutter Version: Undefined
+13:59:01.509 [ INFO] MAESTRO.logSystemInfo: Flutter Channel: Undefined
+13:59:01.509 [ INFO] MAESTRO.logSystemInfo: ---------------------
+13:59:04.130 [ INFO] maestro.cli.command.TestCommand.runShardSuite: [shard 1] Selected device E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5 using port 58497 with execution plan ExecutionPlan(flowsToRun=[/Users/runner/work/eight-blocks/eight-blocks/apps/roasters/flows/counter.yaml], sequence=FlowSequence(flows=[], continueOnFailure=true), workspaceConfig=WorkspaceConfig(flows=null, includeTags=null, excludeTags=null, executionOrder=null, baselineBranch=null, notifications=null, disableRetries=false, platform=PlatformConfiguration(android=AndroidConfiguration(disableAnimations=null), ios=IOSConfiguration(disableAnimations=null, snapshotKeyHonorModalViews=null)), testOutputDir=null))
+13:59:04.950 [TRACE] ios.xctest.XCTestIOSDevice.open: Opening a connection
+13:59:04.950 [TRACE] xcuitest.XCTestDriverClient.restartXCTestRunner: Restarting XCTest Runner (uninstalling, installing and starting)
+13:59:04.951 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Start] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:04.953 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Failed] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, exception: java.net.ConnectException: Failed to connect to /127.0.0.1:58497
+13:59:04.953 [TRACE] xcuitest.XCTestDriverClient.restartXCTestRunner: XCTest Runner uninstalled, will install and start it
+13:59:04.953 [ INFO] xcuitest.installer.LocalXCTestInstaller.start$lambda$3: start()
+13:59:04.953 [ INFO] xcuitest.installer.LocalXCTestInstaller.start$lambda$3: [Start] Install XCUITest runner on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:04.953 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Start] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:04.954 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Failed] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, exception: java.net.ConnectException: Failed to connect to /127.0.0.1:58497
+13:59:04.954 [ INFO] xcuitest.installer.IOSBuildProductsExtractor.extract: [Start] Writing build products
+13:59:05.004 [ INFO] xcuitest.installer.IOSBuildProductsExtractor.extract: [Done] Writing build products
+13:59:05.004 [ INFO] xcuitest.installer.IOSBuildProductsExtractor.extract: [Start] Writing maestro-driver-iosUITests-Runner app
+13:59:05.319 [ INFO] xcuitest.installer.IOSBuildProductsExtractor.extract: [Done] Writing maestro-driver-iosUITests-Runner app
+13:59:05.319 [ INFO] xcuitest.installer.IOSBuildProductsExtractor.extract: [Start] Writing maestro-driver-ios app
+13:59:05.333 [ INFO] xcuitest.installer.IOSBuildProductsExtractor.extract: [Done] Writing maestro-driver-ios app
+13:59:05.334 [ INFO] xcuitest.installer.LocalXCTestInstaller.startXCTestRunner: Installing driver with xcodebuild
+13:59:05.336 [ INFO] xcuitest.installer.LocalXCTestInstaller.startXCTestRunner: [Start] Running XcUITest with `xcodebuild test-without-building` with 58497 and config: IOSDriverConfig(prebuiltRunner=false, sourceDirectory=driver-iPhoneSimulator, context=CLI, snapshotKeyHonorModalViews=null)
+13:59:05.337 [ INFO] util.CommandLineUtils.runCommand: Running command line operation: [xcodebuild, test-without-building, -xctestrun, /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/E52FF063-C6C6-41ED-ABC5-DCA85E02BEF55856055050224066010/maestro-driver-ios-config.xctestrun, -destination, id=E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, -derivedDataPath, /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/maestro_xctestrunner_xcodebuild_output2611823863403065766] with {TEST_RUNNER_PORT=58497}
+13:59:05.382 [ INFO] xcuitest.installer.LocalXCTestInstaller.startXCTestRunner: [Done] Running XcUITest with `xcodebuild test-without-building`
+13:59:05.382 [ INFO] xcuitest.installer.LocalXCTestInstaller.start$lambda$3: [Done] Install XCUITest runner on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:05.383 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Start] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:05.383 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Failed] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, exception: java.net.ConnectException: Failed to connect to /127.0.0.1:58497
+13:59:06.033 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Start] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:06.034 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Failed] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, exception: java.net.ConnectException: Failed to connect to /127.0.0.1:58497
+13:59:06.541 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Start] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:06.542 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Failed] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, exception: java.net.ConnectException: Failed to connect to /127.0.0.1:58497
+13:59:07.166 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Start] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:07.168 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Failed] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, exception: java.net.ConnectException: Failed to connect to /127.0.0.1:58497
+13:59:07.718 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Start] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:07.719 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Failed] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, exception: java.net.ConnectException: Failed to connect to /127.0.0.1:58497
+13:59:08.234 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Start] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:08.236 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Failed] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, exception: java.net.ConnectException: Failed to connect to /127.0.0.1:58497
+13:59:08.804 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Start] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:08.805 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Failed] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, exception: java.net.ConnectException: Failed to connect to /127.0.0.1:58497
+13:59:09.456 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Start] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:09.457 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Failed] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, exception: java.net.ConnectException: Failed to connect to /127.0.0.1:58497
+13:59:10.087 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Start] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:10.115 [ INFO] xcuitest.installer.LocalXCTestInstaller.xcTestDriverStatusCheck: [Done] Perform XCUITest driver status check on E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5
+13:59:10.186 [ INFO] maestro.cli.runner.TestRunner.runSingle: Running flow counter.yaml...
+13:59:10.227 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Getting device info
+13:59:10.370 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Got device info: DeviceInfo(platform=IOS, widthPixels=1668, heightPixels=2420, widthGrid=834, heightGrid=1210)
+13:59:10.521 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Define variables RUNNING
+13:59:10.530 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Define variables metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(defineVariablesCommand=DefineVariablesCommand(env={MAESTRO_OPTS=-Xmx768m, MAESTRO_CLI_NO_ANALYTICS=1, MAESTRO_FILENAME=counter, MAESTRO_DEVICE_UDID=E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, MAESTRO_SHARD_ID=1, MAESTRO_SHARD_INDEX=0}, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:10.532 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Define variables COMPLETED
+13:59:10.538 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Apply configuration RUNNING
+13:59:10.541 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Apply configuration metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:10.541 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Apply configuration COMPLETED
+13:59:10.542 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run parts/on-the-shelf.yaml RUNNING
+13:59:10.557 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run parts/on-the-shelf.yaml metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=reset}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=order, WITH={"email":"dana@example.com","name":"Dana Kim","lines":[{"coffee":"blue-door/ethiopia-guji-hambela"}]}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(evalScriptCommand=EvalScriptCommand(scriptString=${output.dana = output.number}, label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=order, WITH={"email":"owen@example.com","name":"Owen Lund","lines":[{"coffee":"blue-door/rwanda-nyamasheke"}]}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(evalScriptCommand=EvalScriptCommand(scriptString=${output.owen = output.number}, label=null, optional=false))], condition=null, sourceDescription=two-orders.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=until, NUMBER=${output.dana}, WITH={"status":"ready"}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=until, NUMBER=${output.owen}, WITH={"status":"ready"}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts))], condition=null, sourceDescription=parts/on-the-shelf.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:10.559 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Apply configuration RUNNING
+13:59:10.563 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Apply configuration metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:10.563 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Apply configuration COMPLETED
+13:59:10.564 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run two-orders.yaml RUNNING
+13:59:10.565 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run two-orders.yaml metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=reset}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=order, WITH={"email":"dana@example.com","name":"Dana Kim","lines":[{"coffee":"blue-door/ethiopia-guji-hambela"}]}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(evalScriptCommand=EvalScriptCommand(scriptString=${output.dana = output.number}, label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=order, WITH={"email":"owen@example.com","name":"Owen Lund","lines":[{"coffee":"blue-door/rwanda-nyamasheke"}]}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(evalScriptCommand=EvalScriptCommand(scriptString=${output.owen = output.number}, label=null, optional=false))], condition=null, sourceDescription=two-orders.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:10.566 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Apply configuration RUNNING
+13:59:10.566 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Apply configuration metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:10.567 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Apply configuration COMPLETED
+13:59:10.567 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../../mobile/flows/parts/pretend.js RUNNING
+13:59:10.597 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=reset}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:11.900 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../../mobile/flows/parts/pretend.js COMPLETED
+13:59:11.901 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../../mobile/flows/parts/pretend.js RUNNING
+13:59:11.902 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=order, WITH={"email":"dana@example.com","name":"Dana Kim","lines":[{"coffee":"blue-door/ethiopia-guji-hambela"}]}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:12.554 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../../mobile/flows/parts/pretend.js COMPLETED
+13:59:12.555 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ${output.dana = output.number} RUNNING
+13:59:12.557 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ${output.dana = output.number} metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(evalScriptCommand=EvalScriptCommand(scriptString=${output.dana = output.number}, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:12.577 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ${output.dana = output.number} COMPLETED
+13:59:12.578 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../../mobile/flows/parts/pretend.js RUNNING
+13:59:12.579 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=order, WITH={"email":"owen@example.com","name":"Owen Lund","lines":[{"coffee":"blue-door/rwanda-nyamasheke"}]}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:12.767 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../../mobile/flows/parts/pretend.js COMPLETED
+13:59:12.768 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ${output.owen = output.number} RUNNING
+13:59:12.768 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ${output.owen = output.number} metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(evalScriptCommand=EvalScriptCommand(scriptString=${output.owen = output.number}, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:12.771 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ${output.owen = output.number} COMPLETED
+13:59:12.771 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run two-orders.yaml COMPLETED
+13:59:12.772 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../../mobile/flows/parts/pretend.js RUNNING
+13:59:12.773 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=until, NUMBER=EB-1001, WITH={"status":"ready"}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:13.886 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../../mobile/flows/parts/pretend.js COMPLETED
+13:59:13.887 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../../mobile/flows/parts/pretend.js RUNNING
+13:59:13.890 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=until, NUMBER=EB-1002, WITH={"status":"ready"}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:13.988 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../../mobile/flows/parts/pretend.js COMPLETED
+13:59:13.989 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run parts/on-the-shelf.yaml COMPLETED
+13:59:13.989 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run parts/ana.yaml RUNNING
+13:59:14.002 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run parts/ana.yaml metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(launchAppCommand=LaunchAppCommand(appId=market.eightblocks.roasters.test, clearState=true, clearKeychain=true, stopApp=null, permissions={all=deny}, launchArguments=null, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Continue with email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(inputTextCommand=InputTextCommand(text=ana@bluedoorroasters.example, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Email me a code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Enter the code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={CODE_FOR=ana@bluedoorroasters.example}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(inputTextCommand=InputTextCommand(text=${output.code}, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Only by email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Blue Door.*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false))], condition=null, sourceDescription=parts/ana.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:14.002 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Apply configuration RUNNING
+13:59:14.002 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Apply configuration metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:14.003 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Apply configuration COMPLETED
+13:59:14.003 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Launch app "market.eightblocks.roasters.test" with clear state and clear keychain RUNNING
+13:59:14.003 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Launch app "market.eightblocks.roasters.test" with clear state and clear keychain metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(launchAppCommand=LaunchAppCommand(appId=market.eightblocks.roasters.test, clearState=true, clearKeychain=true, stopApp=null, permissions={all=deny}, launchArguments=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:14.004 [ INFO] maestro.Maestro.clearKeychain$lambda$11: Clearing keychain
+13:59:14.004 [ INFO] util.CommandLineUtils.runCommand: Running command line operation: [xcrun, simctl, keychain, E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, reset] with {}
+13:59:14.275 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state market.eightblocks.roasters.test
+13:59:14.276 [ INFO] util.LocalSimulatorUtils.clearAppState: Clearing app market.eightblocks.roasters.test state
+13:59:14.276 [ INFO] util.LocalSimulatorUtils.terminate: [Start] Terminating app market.eightblocks.roasters.test
+13:59:14.276 [ INFO] util.CommandLineUtils.runCommand: Running command line operation: [xcrun, simctl, terminate, E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, market.eightblocks.roasters.test] with {}
+13:59:14.785 [ INFO] util.LocalSimulatorUtils.terminate: [Done] Terminating app market.eightblocks.roasters.test
+13:59:15.630 [ INFO] util.LocalSimulatorUtils.reinstallApp: Copying app binary from /Users/runner/Library/Developer/CoreSimulator/Devices/E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5/data/Containers/Bundle/Application/5DB960FB-4FD1-4033-BD77-AF26543DF625/market.eightblocks.roasters.test-1798639079722.app to /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/13878311787155195223/market.eightblocks.roasters.test-1798639155628.app
+13:59:15.928 [ INFO] util.LocalSimulatorUtils.reinstallApp: Reinstalling and launching market.eightblocks.roasters.test
+13:59:15.928 [ INFO] util.CommandLineUtils.runCommand: Running command line operation: [xcrun, simctl, uninstall, E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, market.eightblocks.roasters.test] with {}
+13:59:16.458 [ INFO] util.CommandLineUtils.runCommand: Running command line operation: [xcrun, simctl, install, E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/13878311787155195223/market.eightblocks.roasters.test-1798639155628.app] with {}
+13:59:18.443 [ INFO] util.LocalSimulatorUtils.reinstallApp: App market.eightblocks.roasters.test reinstalled and launched
+13:59:18.448 [ INFO] device.SimctlIOSDevice.setPermissions: [Start] Setting permissions all=deny through applesimutils
+13:59:18.449 [ INFO] util.LocalSimulatorUtils.setAppleSimutilsPermissions: [Start] Setting permissions via pinned applesimutils
+13:59:18.450 [ INFO] util.CommandLineUtils.runCommand: Running command line operation: [/Users/runner/.maestro/deps/applesimutils, --byId, E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, --bundle, market.eightblocks.roasters.test, --setPermissions, calendar=NO,camera=NO,contacts=NO,faceid=NO,homekit=NO,medialibrary=NO,microphone=NO,motion=NO,photos=NO,reminders=NO,siri=NO,speech=NO,userTracking=NO] with {}
+13:59:18.893 [ INFO] util.LocalSimulatorUtils.setAppleSimutilsPermissions: [Done] Setting permissions pinned applesimutils
+13:59:18.893 [ INFO] device.SimctlIOSDevice.setPermissions: [Done] Setting permissions through applesimutils
+13:59:18.894 [ INFO] device.SimctlIOSDevice.setPermissions: [Start] Setting Permissions all=deny through simctl
+13:59:18.894 [ INFO] util.CommandLineUtils.runCommand: Running command line operation: [xcrun, simctl, privacy, E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, revoke, location-always, market.eightblocks.roasters.test] with {}
+13:59:19.242 [ INFO] device.SimctlIOSDevice.setPermissions: [Done] Setting Permissions all=deny through simctl
+13:59:19.290 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app market.eightblocks.roasters.test
+13:59:19.296 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping market.eightblocks.roasters.test app during launch
+13:59:19.308 [ INFO] util.CommandLineUtils.runCommand: Running command line operation: [xcrun, simctl, launch, E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, market.eightblocks.roasters.test] with {}
+13:59:21.156 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Launch app "market.eightblocks.roasters.test" with clear state and clear keychain COMPLETED
+13:59:21.228 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Tap on "Continue with email" RUNNING
+13:59:21.230 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on "Continue with email" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Continue with email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:24.105 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run parts/ana.yaml metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(launchAppCommand=LaunchAppCommand(appId=market.eightblocks.roasters.test, clearState=true, clearKeychain=true, stopApp=null, permissions={all=deny}, launchArguments=null, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Continue with email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(inputTextCommand=InputTextCommand(text=ana@bluedoorroasters.example, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Email me a code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Enter the code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={CODE_FOR=ana@bluedoorroasters.example}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(inputTextCommand=InputTextCommand(text=${output.code}, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Only by email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Blue Door.*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false))], condition=null, sourceDescription=parts/ana.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:24.570 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run parts/ana.yaml metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(launchAppCommand=LaunchAppCommand(appId=market.eightblocks.roasters.test, clearState=true, clearKeychain=true, stopApp=null, permissions={all=deny}, launchArguments=null, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Continue with email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(inputTextCommand=InputTextCommand(text=ana@bluedoorroasters.example, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Email me a code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Enter the code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={CODE_FOR=ana@bluedoorroasters.example}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(inputTextCommand=InputTextCommand(text=${output.code}, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Only by email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Blue Door.*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false))], condition=null, sourceDescription=parts/ana.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:25.110 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run parts/ana.yaml metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(launchAppCommand=LaunchAppCommand(appId=market.eightblocks.roasters.test, clearState=true, clearKeychain=true, stopApp=null, permissions={all=deny}, launchArguments=null, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Continue with email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(inputTextCommand=InputTextCommand(text=ana@bluedoorroasters.example, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Email me a code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Enter the code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={CODE_FOR=ana@bluedoorroasters.example}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(inputTextCommand=InputTextCommand(text=${output.code}, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Only by email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Blue Door.*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false))], condition=null, sourceDescription=parts/ana.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:25.167 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Continue with email, title=, value=, text=, hintText=, resource-id=, bounds=[161,762][673,806], enabled=true, focused=false, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=161, y=762, width=512, height=44))
+13:59:25.172 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:26.018 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+13:59:26.022 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (417, 784) using hierarchy based logic for wait
+13:59:26.025 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+13:59:26.025 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+13:59:27.169 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:28.573 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+13:59:28.580 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Tap on "Continue with email" COMPLETED
+13:59:28.581 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Input text ana@bluedoorroasters.example RUNNING
+13:59:28.581 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Input text ana@bluedoorroasters.example metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(inputTextCommand=InputTextCommand(text=ana@bluedoorroasters.example, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:28.582 [ INFO] maestro.Maestro.inputText: Inputting text: ana@bluedoorroasters.example
+13:59:30.426 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:30.835 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Input text ana@bluedoorroasters.example COMPLETED
+13:59:30.836 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Tap on "Email me a code" RUNNING
+13:59:30.836 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on "Email me a code" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Email me a code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:31.122 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run parts/ana.yaml metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(launchAppCommand=LaunchAppCommand(appId=market.eightblocks.roasters.test, clearState=true, clearKeychain=true, stopApp=null, permissions={all=deny}, launchArguments=null, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Continue with email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(inputTextCommand=InputTextCommand(text=ana@bluedoorroasters.example, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Email me a code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Enter the code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={CODE_FOR=ana@bluedoorroasters.example}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(inputTextCommand=InputTextCommand(text=${output.code}, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Only by email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Blue Door.*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false))], condition=null, sourceDescription=parts/ana.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:31.128 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Email me a code, title=, value=, text=, hintText=, resource-id=, bounds=[137,746][697,808], enabled=true, focused=false, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=137, y=746, width=560, height=62))
+13:59:31.130 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:31.906 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+13:59:31.907 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (417, 777) using hierarchy based logic for wait
+13:59:31.908 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+13:59:31.909 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+13:59:32.562 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:33.815 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+13:59:33.815 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Tap on "Email me a code" COMPLETED
+13:59:33.815 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Assert that "Enter the code" is visible RUNNING
+13:59:33.816 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Enter the code" is visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Enter the code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:34.170 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run parts/ana.yaml metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(launchAppCommand=LaunchAppCommand(appId=market.eightblocks.roasters.test, clearState=true, clearKeychain=true, stopApp=null, permissions={all=deny}, launchArguments=null, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Continue with email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(inputTextCommand=InputTextCommand(text=ana@bluedoorroasters.example, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Email me a code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Enter the code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={CODE_FOR=ana@bluedoorroasters.example}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(inputTextCommand=InputTextCommand(text=${output.code}, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Only by email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Blue Door.*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false))], condition=null, sourceDescription=parts/ana.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:34.182 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Assert that "Enter the code" is visible COMPLETED
+13:59:34.183 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../../mobile/flows/parts/pretend.js RUNNING
+13:59:34.183 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={CODE_FOR=ana@bluedoorroasters.example}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:34.418 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../../mobile/flows/parts/pretend.js COMPLETED
+13:59:34.419 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Input text ${output.code} RUNNING
+13:59:34.421 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Input text ${output.code} metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(inputTextCommand=InputTextCommand(text=016642, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:34.421 [ INFO] maestro.Maestro.inputText: Inputting text: 016642
+13:59:35.517 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:36.685 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Input text ${output.code} COMPLETED
+13:59:36.693 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Tap on "Only by email" RUNNING
+13:59:36.693 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on "Only by email" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Only by email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:36.933 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run parts/ana.yaml metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(launchAppCommand=LaunchAppCommand(appId=market.eightblocks.roasters.test, clearState=true, clearKeychain=true, stopApp=null, permissions={all=deny}, launchArguments=null, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Continue with email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(inputTextCommand=InputTextCommand(text=ana@bluedoorroasters.example, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Email me a code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Enter the code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={CODE_FOR=ana@bluedoorroasters.example}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(inputTextCommand=InputTextCommand(text=${output.code}, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Only by email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Blue Door.*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false))], condition=null, sourceDescription=parts/ana.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:36.942 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Only by email, title=, value=, text=, hintText=, resource-id=, bounds=[137,994][697,1038], enabled=true, focused=false, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=137, y=994, width=560, height=44))
+13:59:36.943 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:37.307 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+13:59:37.309 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (417, 1016) using hierarchy based logic for wait
+13:59:37.309 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+13:59:37.310 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+13:59:37.988 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:39.160 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+13:59:39.162 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Tap on "Only by email" COMPLETED
+13:59:39.162 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Assert that "Blue Door.*" is visible RUNNING
+13:59:39.163 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Blue Door.*" is visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Blue Door.*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:39.380 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run parts/ana.yaml metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(launchAppCommand=LaunchAppCommand(appId=market.eightblocks.roasters.test, clearState=true, clearKeychain=true, stopApp=null, permissions={all=deny}, launchArguments=null, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Continue with email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(inputTextCommand=InputTextCommand(text=ana@bluedoorroasters.example, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Email me a code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Enter the code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={CODE_FOR=ana@bluedoorroasters.example}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/Users/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(inputTextCommand=InputTextCommand(text=${output.code}, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Only by email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Blue Door.*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false))], condition=null, sourceDescription=parts/ana.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:39.398 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Assert that "Blue Door.*" is visible COMPLETED
+13:59:39.398 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run parts/ana.yaml COMPLETED
+13:59:39.399 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Tap on id: tab-orders RUNNING
+13:59:39.399 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on id: tab-orders metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=null, idRegex=tab-orders, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:39.619 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on id: tab-orders metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=null, idRegex=tab-orders, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:39.633 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Orders, title=, value=, text=, hintText=, resource-id=tab-orders, bounds=[294,43][369,87], enabled=true, focused=false, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=294, y=43, width=75, height=44))
+13:59:39.634 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:39.934 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+13:59:39.936 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (331, 65) using hierarchy based logic for wait
+13:59:39.937 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+13:59:39.937 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+13:59:40.519 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:41.385 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+13:59:41.385 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Tap on id: tab-orders COMPLETED
+13:59:41.385 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Tap on "Dana K\..*" RUNNING
+13:59:41.386 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on "Dana K\..*" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Dana K\..*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:41.589 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on "Dana K\..*" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Dana K\..*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:41.592 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Dana K., Guji Hambela, 12 oz, whole bean, title=, value=, text=, hintText=, resource-id=, bounds=[28,801][412,878], enabled=true, focused=false, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=28, y=801, width=384, height=77))
+13:59:41.593 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:41.878 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+13:59:41.879 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (220, 839) using hierarchy based logic for wait
+13:59:41.880 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+13:59:41.880 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+13:59:42.440 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:43.443 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+13:59:43.444 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Tap on "Dana K\..*" COMPLETED
+13:59:43.449 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Assert that "Did they say this name\?" is visible RUNNING
+13:59:43.451 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Did they say this name\?" is visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Did they say this name\?, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:43.642 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Did they say this name\?" is visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Did they say this name\?, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:43.647 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Assert that "Did they say this name\?" is visible COMPLETED
+13:59:43.648 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Tap on "Hand over" RUNNING
+13:59:43.648 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on "Hand over" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Hand over, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:43.842 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on "Hand over" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Hand over, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:43.853 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Hand over, title=, value=, text=, hintText=, resource-id=, bounds=[40,497][276,559], enabled=true, focused=false, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=40, y=497, width=236, height=62))
+13:59:43.855 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:44.165 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+13:59:44.166 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (158, 528) using hierarchy based logic for wait
+13:59:44.167 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+13:59:44.167 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+13:59:44.756 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:45.057 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+13:59:45.058 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Tap on "Hand over" COMPLETED
+13:59:45.058 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Assert that "Dana has the coffee\." is visible RUNNING
+13:59:45.058 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Dana has the coffee\." is visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Dana has the coffee\., idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:45.260 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Dana has the coffee\." is visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Dana has the coffee\., idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:45.268 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Assert that "Dana has the coffee\." is visible COMPLETED
+13:59:45.269 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Launch app "market.eightblocks.roasters.test" RUNNING
+13:59:45.270 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Launch app "market.eightblocks.roasters.test" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(launchAppCommand=LaunchAppCommand(appId=market.eightblocks.roasters.test, clearState=null, clearKeychain=null, stopApp=null, permissions=null, launchArguments=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:45.270 [ INFO] device.SimctlIOSDevice.setPermissions: [Start] Setting permissions all=allow through applesimutils
+13:59:45.271 [ INFO] util.LocalSimulatorUtils.setAppleSimutilsPermissions: [Start] Setting permissions via pinned applesimutils
+13:59:45.271 [ INFO] util.CommandLineUtils.runCommand: Running command line operation: [/Users/runner/.maestro/deps/applesimutils, --byId, E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, --bundle, market.eightblocks.roasters.test, --setPermissions, calendar=YES,camera=YES,contacts=YES,faceid=YES,homekit=YES,medialibrary=YES,microphone=YES,motion=YES,photos=YES,reminders=YES,siri=YES,speech=YES,userTracking=YES] with {}
+13:59:45.724 [ INFO] util.LocalSimulatorUtils.setAppleSimutilsPermissions: [Done] Setting permissions pinned applesimutils
+13:59:45.725 [ INFO] device.SimctlIOSDevice.setPermissions: [Done] Setting permissions through applesimutils
+13:59:45.725 [ INFO] device.SimctlIOSDevice.setPermissions: [Start] Setting Permissions all=allow through simctl
+13:59:45.726 [ INFO] util.CommandLineUtils.runCommand: Running command line operation: [xcrun, simctl, privacy, E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, grant, location-always, market.eightblocks.roasters.test] with {}
+13:59:45.991 [ INFO] device.SimctlIOSDevice.setPermissions: [Done] Setting Permissions all=allow through simctl
+13:59:45.995 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app market.eightblocks.roasters.test
+13:59:45.995 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping market.eightblocks.roasters.test app during launch
+13:59:47.026 [ INFO] util.CommandLineUtils.runCommand: Running command line operation: [xcrun, simctl, launch, E52FF063-C6C6-41ED-ABC5-DCA85E02BEF5, market.eightblocks.roasters.test] with {}
+13:59:47.763 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Launch app "market.eightblocks.roasters.test" COMPLETED
+13:59:47.779 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Tap on id: tab-orders RUNNING
+13:59:47.796 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on id: tab-orders metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=null, idRegex=tab-orders, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:48.509 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on id: tab-orders metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=null, idRegex=tab-orders, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:48.897 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on id: tab-orders metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=null, idRegex=tab-orders, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:49.288 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on id: tab-orders metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=null, idRegex=tab-orders, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:49.567 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on id: tab-orders metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=null, idRegex=tab-orders, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:49.835 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on id: tab-orders metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=null, idRegex=tab-orders, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:50.239 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on id: tab-orders metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=null, idRegex=tab-orders, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:50.655 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on id: tab-orders metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=null, idRegex=tab-orders, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:50.662 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={accessibilityText=Orders, title=, value=, text=, hintText=, resource-id=tab-orders, bounds=[294,43][369,87], enabled=true, focused=false, selected=false, checked=false}, children=[], clickable=null, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=294, y=43, width=75, height=44))
+13:59:50.666 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:51.022 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via trusted pre-wait hierarchy (null settle, no recent scroll)
+13:59:51.033 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Try tapping at (331, 65) using hierarchy based logic for wait
+13:59:51.035 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to byte array
+13:59:51.035 [TRACE] maestro.utils.ScreenshotUtils.takeScreenshot: Taking screenshot to output sink
+13:59:51.830 [ INFO] device.IOSDevice.invoke-F9mIFpk: Waiting for animation to end with timeout 3000
+13:59:52.535 [ INFO] maestro.Maestro.screenshotBasedTap-ogj28Uc: Something have changed in the UI judging by view hierarchy. Proceed.
+13:59:52.536 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Tap on id: tab-orders COMPLETED
+13:59:52.536 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Assert that "Owen L\..*" is visible RUNNING
+13:59:52.537 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Owen L\..*" is visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Owen L\..*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:52.761 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Owen L\..*" is visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Owen L\..*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:52.765 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Assert that "Owen L\..*" is visible COMPLETED
+13:59:52.765 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Assert that "Dana K\..*" is not visible RUNNING
+13:59:52.765 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Dana K\..*" is not visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=null, notVisible=ElementSelector(textRegex=Dana K\..*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:52.987 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Dana K\..*" is not visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=null, notVisible=ElementSelector(textRegex=Dana K\..*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:53.218 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Dana K\..*" is not visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=null, notVisible=ElementSelector(textRegex=Dana K\..*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:53.427 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Dana K\..*" is not visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=null, notVisible=ElementSelector(textRegex=Dana K\..*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:53.663 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Dana K\..*" is not visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=null, notVisible=ElementSelector(textRegex=Dana K\..*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+13:59:53.663 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Assert that "Dana K\..*" is not visible COMPLETED
+13:59:57.557 [ INFO] maestro.cli.report.TestDebugReporter.deleteOldFiles: Performing purge of logs older than 14 days from /Users/runner/work/_temp/pictures/ipad/maestro/counter/.maestro/tests

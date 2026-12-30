@@ -1,0 +1,5 @@
+ok     pocket.yaml (83 s)
+ok     roast.yaml (55 s)
+ok     tablet.yaml (77 s)
+ok     counter.yaml (62 s)
+Lines in the log of the app: 556
