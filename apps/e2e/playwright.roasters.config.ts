@@ -1,5 +1,5 @@
 import { defineConfig } from "@playwright/test";
-import app from "./playwright.app.config";
+import app, { sizeOf } from "./playwright.app.config";
 import type { Os } from "./src/app";
 
 // The app for roasteries in a browser: on an iPhone, on an iPad that lies on a counter, and on an Android tablet that stands. `pnpm --filter
@@ -14,7 +14,7 @@ const SAYS = {
 } as const;
 const device = (name: keyof typeof SAYS, width: number, height: number) => ({
   userAgent: `Mozilla/5.0 (${SAYS[name]}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 ${name === "iphone" || name === "android" ? "Mobile " : ""}Safari/537.36`,
-  viewport: { width, height },
+  viewport: sizeOf(width, height),
   deviceScaleFactor: 2,
   isMobile: true,
   hasTouch: true,

@@ -8,6 +8,7 @@ import { useHoldsStill } from "@eightblocks/phone/kit/still";
 import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
+import { View } from "react-native";
 import { Cards } from "../kit/in-tab";
 import { More, Tick, Tile } from "../kit/parts";
 import { PersonCard } from "../kit/person-card";
@@ -20,6 +21,9 @@ import { useAskedNow } from "../taps/leaves";
 import { theirPage } from "../today/stage";
 import { useWork } from "../today/work";
 import { BoxCard, CafeCard, colorsIn, HereCard, PersonOf } from "./cards";
+import { letterFor } from "./first-letters";
+import { standsFor } from "./letter-cards";
+import { MailRow } from "./mail";
 import { byPerson, inOrder, sharedNames } from "./people";
 import { type Shown, show, useChosen, useShown } from "./shown";
 
@@ -115,17 +119,20 @@ function Shelf() {
   const cards = (lines: readonly LineHere[], asksName = false) =>
     lines.length === 0 ? null : (
       <Cards>
-        {byPerson(lines).map((p) => {
+        {byPerson(lines).map((p, i, some) => {
           const first = w.firstName(p.called);
+          const letter = letterFor(p.name);
+          const isFirst = lines === shelf && letter !== letterFor(some[i - 1]?.name ?? "");
           return (
-            <PersonOf
-              key={p.key}
-              person={p}
-              today={work.today}
-              on={p.lines.some((l) => isOn(l.number))}
-              // Two people with this name have a bag here, so a tap asks for the last name first (3.6).
-              {...(asksName && shared.has(first.toLowerCase()) ? { to: paths.whichOne(first) } : {})}
-            />
+            <View key={p.key} ref={isFirst || (lines === shelf && i === 0) ? standsFor(letter) : null}>
+              <PersonOf
+                person={p}
+                today={work.today}
+                on={p.lines.some((l) => isOn(l.number))}
+                // Two people with this name have a bag here, so a tap asks for the last name first (3.6).
+                {...(asksName && shared.has(first.toLowerCase()) ? { to: paths.whichOne(first) } : {})}
+              />
+            </View>
           );
         })}
       </Cards>
@@ -214,7 +221,6 @@ export function useBoxes() {
   return { boxes, waits: (boxes.data?.boxes ?? []).filter((b) => b.printedAt === null) };
 }
 function Ship() {
-  const { work } = useShop();
   const { day } = useWork();
   const { boxes } = useBoxes();
   const isOn = useChosen();
@@ -266,23 +272,7 @@ function Ship() {
               <Heading end={w.count(printed.length, "box", "boxes")}>The label is printed</Heading>
             ) : null}
             {printed.length > 0 ? <Cards>{printed.map(card)}</Cards> : null}
-            {all.length > 0 ? (
-              <Rows inset={62}>
-                <Row
-                  title={
-                    mail.at === null
-                      ? `The next mail comes ${w.when(mail.on, work.today)}`
-                      : `The mail comes ${w.when(mail.on, work.today)} at ${w.clock(mail.at)}`
-                  }
-                  sub={
-                    collect
-                      ? `USPS collects ${w.count(collect.boxes, "box", "boxes")} ${w.when(collect.on, work.today)}`
-                      : "Give the boxes to the carrier"
-                  }
-                  picture={<Tile icon="truck" />}
-                />
-              </Rows>
-            ) : null}
+            {all.length > 0 ? <MailRow mail={mail} collect={collect} /> : null}
             {cafes.length > 0 ? <Heading>Cafés and offices</Heading> : null}
             {cafes.map((b) => (
               <CafeCard key={b.number} bags={b} on={isOn(b.number)} />

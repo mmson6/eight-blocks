@@ -187,6 +187,7 @@ export function DaysOffPage() {
             onChange={setReason}
             placeholder="Memorial Day weekend"
             maxLength={60}
+            named
           />
         </Fields>
       ) : null}

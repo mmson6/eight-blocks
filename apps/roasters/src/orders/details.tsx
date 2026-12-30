@@ -3,7 +3,7 @@ import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
-import { BagPicture, Thumb } from "@eightblocks/phone/kit/coffee";
+import { Thumb } from "@eightblocks/phone/kit/coffee";
 import { Wrong } from "@eightblocks/phone/kit/field";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Card, Row, Rows, Sums } from "@eightblocks/phone/kit/rows";
@@ -14,7 +14,7 @@ import { askUser } from "@eightblocks/phone/platform/dialog";
 import * as w from "@eightblocks/words";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Linking } from "react-native";
-import { Pane } from "../kit/pane";
+import { Beside, Pane } from "../kit/pane";
 import { type Shade, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
@@ -50,7 +50,7 @@ export function Details({
       long
       head={
         <Box row gap={16} pt={shape === "phone" ? 8 : 0}>
-          {t.items[0] ? <BagPicture look={t.items[0].look} height={shape === "phone" ? 84 : 112} /> : null}
+          {t.items[0] ? <Thumb look={t.items[0].look} size={shape === "phone" ? 76 : 104} /> : null}
           <Box flex gap={3}>
             <T
               k="h1"
@@ -486,6 +486,7 @@ function Next({ order: o, theirs: t }: { readonly order: ShopOrder; readonly the
   const can = (step: ShopOrder["can"][number]) => o.can.includes(step);
   const params = { shop, number: o.number };
   const isOne = bagsOf(t.items) === 1;
+  const isPhone = useShape() === "phone";
   const roast = () =>
     run(async () => {
       await ask(roastTestOrder, { params });
@@ -579,12 +580,8 @@ function Next({ order: o, theirs: t }: { readonly order: ShopOrder; readonly the
   ].filter((b) => b !== null);
   const says = ready.wrong ?? wrong;
   if (buttons.length === 0 && !says) return null;
-  return (
-    <>
-      {says ? <Wrong>{says}</Wrong> : null}
-      {buttons}
-    </>
-  );
+  const all = [says ? <Wrong key="wrong">{says}</Wrong> : null, ...buttons];
+  return isPhone ? all : <Beside>{all}</Beside>;
 }
 
 function Receive({

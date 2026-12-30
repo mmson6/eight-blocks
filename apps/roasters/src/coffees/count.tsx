@@ -108,7 +108,7 @@ function Counting({ lots }: { readonly lots: readonly Lot[] }) {
   const isFar =
     gap !== null && lot.booksLb !== null && Math.abs(gap) > Math.max(5, lot.booksLb * NOBODY_WONDERS * 2);
   const field = shape === "phone" ? undefined : fieldOf(color);
-  const size = isPhone ? 92 : shape === "wide" ? 168 * scale : 112;
+  const size = isPhone ? 76 : shape === "wide" ? 168 * scale : 112;
   const main = after ? (
     <Button large kind={field ? "dark" : "main"} onPress={next}>
       {text ? `Next: ${w.shortCoffee(after.name)}` : `Skip to ${w.shortCoffee(after.name)}`}
@@ -127,7 +127,7 @@ function Counting({ lots }: { readonly lots: readonly Lot[] }) {
   const keys = (
     <Box gap={14}>
       <Keys
-        h={isPhone ? Math.min(62, height * 0.075) : shape === "wide" ? 82 * scale : 76}
+        h={isPhone ? Math.min(58, Math.max(44, height * 0.066)) : shape === "wide" ? 82 * scale : 76}
         onReturn={() => (after ? next() : counts.length > 0 ? void save() : undefined)}
         onKey={(key) => put(typeKey(text, key))}
       />

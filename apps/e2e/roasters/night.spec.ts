@@ -3,8 +3,9 @@ import { AT, coffeeId, expect, sixOrders, test, workAs } from "../src/roasters";
 // Five in the morning, and a roastery with its lights down: the same pages in their dark look (roasters 11). Every `see` measures there, too, whether
 // the words are strong enough to read.
 
+test.use({ look: "dark" });
+
 test("the pages of the night", { tag: ["@s65", "@s66"] }, async ({ phone, given, browser }) => {
-  await phone.page.emulateMedia({ colorScheme: "dark" });
   await given.ask("business");
   const n = await sixOrders(given);
   await phone.clock({ to: AT.roast });

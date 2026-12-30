@@ -87,7 +87,7 @@ For the app for roasteries it is `pnpm --filter @eightblocks/roasters browser`, 
 
 The second and the third need the database, like the tests of the website. On GitHub the first three run on every change that touches an app (`.github/workflows/app.yml`).
 
-The lists of the drawn screens are `apps/e2e/lists/screens.ts` and `roaster-screens.ts`, with the reason beside each that a browser cannot show. With `E2E_LISTS=1` the run fails if one of them was never seen, or if a call that only the app uses was never made. That is how CI runs it. `E2E_GAPS=1` only tells. `E2E_LOOK=dark` and `E2E_TEXT=1.6` run everything at night or in large letters, and `E2E_SHOTS=a-folder` keeps a picture of each screen. ([0036](decisions/0036-the-tests-of-the-app-run-in-a-browser.md))
+The lists of the drawn screens are `apps/e2e/lists/screens.ts` and `roaster-screens.ts`, with the reason beside each that a browser cannot show. With `E2E_LISTS=1` the run fails if one of them was never seen, or if a call that only the app uses was never made. That is how CI runs it. `E2E_GAPS=1` only tells. `E2E_LOOK=dark` and `E2E_TEXT=1.6` run everything at night or in large letters, `E2E_SIZE=375x667` on another screen (`820x1180` with the project `ipad` is an iPad that stands), and `E2E_SHOTS=a-folder` keeps a picture of each screen. ([0036](decisions/0036-the-tests-of-the-app-run-in-a-browser.md))
 
 ## 4. On a phone
 
@@ -348,5 +348,36 @@ All of it is on purpose. If the drawing should win somewhere, say which line, an
 - “Tell us when the app breaks” and the privacy policy under “Privacy”. “My taste” also without an account.
 - “No signal. Showing what we saved at 9:40” on every page that was open before. “Closed for a moment” and our own news as a pale blue card.
 - The pages for the city, for an email that was typed wrong, for a friend's address, and for a license text.
+
+**New in version 1.1**
+
+| Drawing | In the app | Why |
+| --- | --- | --- |
+| 5.10, C.2 | “Add to Apple Wallet” is the button that Apple draws. On Android a plain row stands at its place | Apple's button comes with the phone. Google's picture has to be downloaded with an account of ours (`NEEDS_MIKE.md`, part 11) |
+| 8.17 | One switch more: “On the lock screen” | Some do not want their order on a phone that lies on a table |
+
+**The app for roasteries**
+
+| Drawing | In the app | Why |
+| --- | --- | --- |
+| 1.2 | The words of the code page are the ones of the other app | Both apps share this page |
+| 1.3, 8.1 | No neighborhood beside a shop | Whoever has two shops knows them by their names |
+| 2.10 | One button for the license or its receipt | The website asks which of the two it is |
+| 3.1, 3.2 | A field “Find a name” instead of a sign | At the counter it is what people look for first |
+| 3.7 | “No code? Find the name” below the keys | The name is enough at every counter that does not ask for more |
+| 3.11 | The size of a box is typed at its place | One page less |
+| 3.13, 3.16, 3.25, 3.27 | One page for an order. What it waits for stands at its top | Four pages that look different would have to be learned |
+| 3.15 | Ready sentences above the field, and each can be changed | Nobody sends a sentence that is only nearly right |
+| 4.12 | “One more roast” is a row below the days | |
+| 4.13 | Every day that is possible stands there | A calendar shows more days that do not work than ones that do |
+| 5.3 | A fourth choice: “Take it off my page” | A coffee that never comes back is not sold out |
+| 5.6, 5.9 | The fields stand on the page, not on a page behind each row | A label has six of them |
+| 5.6 on a tablet | The photo stands beside the fields. Without a photo there are only the fields | |
+| 6.2 | Where the money went is a list, on a tablet, too | The words are longer than a color is wide |
+| 6.3 | A sheet over the review | The next one is one tap away |
+| 8.1 | “Tablets” and “Printers” have rows of their own | They are looked for when something does not work |
+| 8.1 on a tablet | The chosen row is pale blue, not black | Black is what has to be done now |
+| 10.3 | “Somebody signed this iPad out”, without a name | A device that is out hears nothing about the team any more |
+| 12.4 | No row for “Every other new order” | A sound for each order is a sound that nobody hears after a week. Each person can turn it on for their own phone (8.7) |
 
 **Words.** Where a drawing has none, they are new: in the brew guides, on most notices, on the account pages. They keep to `WORDS.md`, and nobody but their writer has read them.

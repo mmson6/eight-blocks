@@ -19,6 +19,12 @@ test("all boxes with one button, and the labels of USPS", { tag: ["@s132"] }, as
   await workAs(phone, "ana", "/orders?show=ship");
   await expect(phone.button(/^Lee P\./)).toBeVisible();
   await phone.see("3.10");
+  // Nobody has said when the mail comes, so the list asks once.
+  await phone.press(/^When does the mail usually come/);
+  await phone.press("Later");
+  await phone.press("Save");
+  await expect(phone.text(/^The mail comes .* at 1:45\spm$/)).toBeVisible();
+  await expect(phone.button(/^When does the mail/)).toHaveCount(0);
   await phone.press(/^Lee P\./);
   await expect(phone.title(/^Lee P/)).toBeVisible();
   await expect(phone.text("USPS Ground")).toBeVisible();

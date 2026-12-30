@@ -56,16 +56,26 @@ export function useTheirTimeEnds(shop: string): void {
   }, [until, isDark, shop]);
 }
 
-/** "Ana, 9:41 left": for ten minutes this tablet shows what this person may see (roasters 12.17). */
-export function Acting({ name, until }: { readonly name: string; readonly until: string }) {
+/** "Ana, 9:41 left": for ten minutes this tablet shows what this person may see (roasters 12.17). `says`: as much as there is room for. */
+export function Acting({
+  name,
+  until,
+  says = "all",
+}: {
+  readonly name: string;
+  readonly until: string;
+  readonly says?: "all" | "name and clock" | "clock";
+}) {
   const { c } = useLook();
   const { shop } = useShop();
   const left = useLeft(until);
   const end = () => void endTheirTime(shop);
+  const first = w.firstName(name);
+  const text = { all: `${first}, ${left} left`, "name and clock": `${first}, ${left}`, clock: left ?? "" };
   return (
     <Box row gap={10} h={48} round={24} bg={c.ink} style={{ paddingLeft: 16, paddingRight: 6 }}>
       <T w={600} sums color={c.page} maxFontSizeMultiplier={1.2}>
-        {left ? `${w.firstName(name)}, ${left} left` : w.firstName(name)}
+        {left ? text[says] : first}
       </T>
       <Press
         onPress={end}

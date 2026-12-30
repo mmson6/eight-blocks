@@ -2,8 +2,8 @@ import { Box } from "@eightblocks/phone/kit/box";
 import { OpensItself } from "@eightblocks/phone/kit/go";
 import { useLook } from "@eightblocks/phone/look/look";
 import { isIphone } from "@eightblocks/phone/look/os";
-import { Children, type ReactNode, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { Children, type ReactNode, type Ref, useState } from "react";
+import { ScrollView, type ScrollViewInstance, View } from "react-native";
 
 import { SaysNoSignal } from "../shop/no-signal";
 import { closeLast, closeThis, type Spot, SpotIs, useOpenIn, useOpensBeside } from "./beside";
@@ -74,8 +74,10 @@ export function ListColumn({
   foot,
   gap = 9,
   head,
+  scroll,
 }: {
   readonly children: ReactNode;
+  readonly scroll?: Ref<ScrollViewInstance>;
   readonly head?: ReactNode;
   readonly foot?: ReactNode;
   readonly gap?: number;
@@ -87,6 +89,7 @@ export function ListColumn({
   return (
     <View style={{ flex: 1, backgroundColor: c.page, paddingLeft: room.left }}>
       <ScrollView
+        {...(scroll ? { ref: scroll } : {})}
         contentInsetAdjustmentBehavior="never"
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

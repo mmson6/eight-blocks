@@ -5,8 +5,14 @@ import type { Os } from "./src/app";
 // Our app in a browser that looks like a phone, once as an iPhone and once as an Android phone. `pnpm --filter @eightblocks/mobile
 // browser` makes it. Real phones do the rest: apps/mobile/flows.
 
+/** E2E_SIZE=375x667: the same tests on a smaller or larger screen. */
+export function sizeOf(width: number, height: number): { readonly width: number; readonly height: number } {
+  const [w = width, h = height] = process.env.E2E_SIZE?.split("x").map(Number) ?? [];
+  return { width: w, height: h };
+}
+
 const phone = (width: number, height: number) => ({
-  viewport: { width, height },
+  viewport: sizeOf(width, height),
   deviceScaleFactor: 2,
   isMobile: true,
   hasTouch: true,

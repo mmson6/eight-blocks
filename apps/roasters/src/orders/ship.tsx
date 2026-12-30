@@ -234,7 +234,6 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
                         value={(now / 10).toFixed(1)}
                         label="Weight of the box in pounds"
                         size={48}
-                        width={120}
                         onChange={(pounds) => setTenths(Math.max(LEAST, Math.round(pounds * 10)))}
                       />
                       <T w={500}>lb</T>

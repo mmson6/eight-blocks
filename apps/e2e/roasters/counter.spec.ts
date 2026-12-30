@@ -322,3 +322,32 @@ test("a ready bag was sold a moment ago", { tag: ["@s119"] }, async ({ phone, gi
   await phone.press("It is under D now");
   await expect(phone.text("Dana hears that it is ready.")).toBeVisible();
 });
+
+test("from thirty people on the shelf has letters at its edge", { tag: ["@s113"] }, async ({
+  phone,
+  given,
+  browser,
+}) => {
+  test.slow();
+  // Two for each letter from A to P.
+  const numbers: string[] = [];
+  for (const [i, letter] of [..."AABBCCDDEEFFGGHHIIJJKKLLMMNNOOPP"].entries()) {
+    const { number } = await given.order({
+      email: `person${i}@example.com`,
+      name: `${letter}${i % 2 === 0 ? "a" : "e"}ro Miller`,
+      lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],
+    });
+    numbers.push(number);
+  }
+  for (const number of numbers) await given.until(number, "ready");
+  await phone.clock({ to: AT.counter });
+  await shopTablet(phone, browser, given, { place: "counter", path: "/orders" });
+  await expect(phone.text("32 people")).toBeVisible();
+  await expect(phone.button(/^Paro M\./)).not.toBeInViewport();
+  const letters = phone.page.getByTestId("letters").filter({ visible: true });
+  const { height } = (await letters.boundingBox()) ?? { height: 0 };
+  await letters.click({ position: { x: 8, y: height - 4 } });
+  await expect(phone.button(/^Paro M\./)).toBeInViewport();
+  await letters.click({ position: { x: 8, y: 4 } });
+  await expect(phone.button(/^Aaro M\./)).toBeInViewport();
+});

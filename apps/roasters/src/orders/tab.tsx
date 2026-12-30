@@ -10,8 +10,9 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useState } from "react";
-import { View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { type ScrollViewInstance, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { PhoneSigns, ShopPill } from "../kit/bars";
 import { ShownByItself } from "../kit/beside";
 import { InTab, ListColumn } from "../kit/in-tab";
@@ -19,6 +20,7 @@ import { useRoom, useScale, useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { SaysNoSignal } from "../shop/no-signal";
 import { renewWork } from "../shop/renew";
+import { Letters } from "./letters";
 import { Lists, useBoxes, useShelf } from "./lists";
 import { OrderPage } from "./order";
 import { Found, MOST_LETTERS, useAskedToFind } from "./search";
@@ -43,10 +45,13 @@ export function OrdersTab() {
 function OnPhone() {
   const { c } = useLook();
   const shown = useShown();
+  const insets = useSafeAreaInsets();
+  const scroll = useRef<ScrollViewInstance>(null);
   return (
     <>
       <Page
         isTab
+        scroll={scroll}
         leave="none"
         left={<ShopPill />}
         right={<PhoneSigns />}
@@ -77,6 +82,8 @@ function OnPhone() {
         {shown === "ship" ? <View style={{ height: 76 }} /> : null}
       </Page>
       {shown === "ship" ? <PrintAll floats /> : null}
+      {/* Above the button of the camera, and below the bar. */}
+      <Letters scroll={scroll} top={insets.top + 64} bottom={insets.bottom + 156} />
     </>
   );
 }
@@ -85,26 +92,32 @@ function OnTablet() {
   const [words, setWords] = useState("");
   const asked = useAskedToFind();
   const shown = useShown();
+  const room = useRoom();
+  const isWide = useShape() === "wide";
+  const scroll = useRef<ScrollViewInstance>(null);
   const list = (
-    <ListColumn foot={shown === "ship" && !words ? <PrintAll /> : undefined}>
-      <SearchBox
-        key={asked}
-        value={words}
-        onChange={setWords}
-        says="Find a name"
-        most={MOST_LETTERS}
-        autoFocus={asked > 0}
-      />
-      {words.trim() ? <Found words={words} /> : <Lists />}
-    </ListColumn>
+    <View style={{ flex: 1 }}>
+      <ListColumn scroll={scroll} foot={shown === "ship" && !words ? <PrintAll /> : undefined}>
+        <SearchBox
+          key={asked}
+          value={words}
+          onChange={setWords}
+          says="Find a name"
+          most={MOST_LETTERS}
+          autoFocus={asked > 0}
+        />
+        {words.trim() ? <Found words={words} /> : <Lists />}
+      </ListColumn>
+      {words.trim() ? null : <Letters scroll={scroll} top={isWide ? room.top : 12} bottom={room.bottom} />}
+    </View>
   );
   return <InTab tab="orders" list={list} first={<First />} />;
 }
 
 /** Nobody has chosen a name yet. A wrong name must not stand here with a large button below it. */
 function First() {
-  const { here, all } = useShelf();
-  const { waits } = useBoxes();
+  const { here, all, sold, roasted } = useShelf();
+  const { waits, boxes } = useBoxes();
   const shown = useShown();
   const room = useRoom();
   const scale = useScale();
@@ -119,12 +132,19 @@ function First() {
     );
   const [title, sub] = {
     shelf:
-      all.length === 0
-        ? ["Nobody waits for a bag.", null]
-        : ["Who is it?", "Tap the name that they say, or scan the code on their phone."],
+      all.length > 0
+        ? ["Who is it?", "Tap the name that they say, or scan the code on their phone."]
+        : sold.length + roasted.length > 0
+          ? [
+              "Nothing is on the shelf yet.",
+              "Tap a name once their bags stand there. Then they hear that they can come.",
+            ]
+          : ["Nobody waits for a bag.", null],
     ship:
       waits.length === 0
-        ? ["Nothing to print.", "What goes out in a box stands in this list once it is roasted."]
+        ? (boxes.data?.boxes.length ?? 0) > 0
+          ? ["Every label is printed.", "Now the boxes only wait for the carrier."]
+          : ["No box to send.", "What goes out in a box stands in this list once it is roasted."]
         : [
             `${w.sentence(w.count(waits.length, "box", "boxes"))} to send.`,
             "Print all labels at once, or tap a box to see what goes in.",

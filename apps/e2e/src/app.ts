@@ -123,11 +123,14 @@ export class Phone<Id extends string = ScreenId> {
     // The app takes a second tap in the same moment for a slip of the finger. People are not as fast as this test.
     const soon = this.last.name === `${name}` ? this.last.at + TWICE_MS - Date.now() : 0;
     if (soon > 0) await this.page.waitForTimeout(soon);
-    // And after its page has changed by itself it takes no tap at all for half a second (packages/phone/kit/still.ts).
-    await this.button(name, within).waitFor();
-    await this.page.waitForFunction(() => !(window as { isStill?: () => boolean }).isStill?.());
+    await this.canTap(this.button(name, within));
     await this.button(name, within).click();
     this.last = { name: `${name}`, at: Date.now() };
+  }
+  /** After its page has changed by itself, the app takes no tap at all for half a second (packages/phone/kit/still.ts). */
+  private async canTap(what: Locator): Promise<void> {
+    await what.waitFor();
+    await this.page.waitForFunction(() => !(window as { isStill?: () => boolean }).isStill?.());
   }
   /** What its camera sees: a code on the phone of somebody else. */
   async scan(text: string): Promise<void> {
@@ -151,7 +154,9 @@ export class Phone<Id extends string = ScreenId> {
   /** A card or a line with a tick at its end. */
   async tick(name: string | RegExp): Promise<void> {
     const how = typeof name === "string" ? { name, exact: true } : { name };
-    await this.page.getByRole("checkbox", how).filter({ visible: true }).last().click();
+    const box = this.page.getByRole("checkbox", how).filter({ visible: true }).last();
+    await this.canTap(box);
+    await box.click();
   }
   async type(field: string | RegExp, words: string): Promise<void> {
     // Letter by letter, as people do: a page may ask about half of an address.

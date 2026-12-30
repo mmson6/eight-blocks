@@ -235,16 +235,27 @@ export function dayOf(o: {
     sub: `You close at ${w.time(t.closing?.at ?? t.now, zone)}`,
     to: paths.closing,
   });
-  add(shelf.length > 0, {
-    key: "shelf",
-    icon: "orders",
-    title:
-      stage.is === "roast"
-        ? `${w.count(bagsIn(shelf), "bag")} on the shelf`
-        : `${w.count(shelf.length, "pickup")} on the shelf`,
-    sub: names(shelf),
-    to: paths.orders,
-  });
+  if (stage.is === "door") {
+    // Whoever stands there has a line of their own, with a picture of the bag.
+    const more = shelf.filter((l) => !stage.who.orders.some((x) => x.number === l.number));
+    add(more.length > 0, {
+      key: "shelf",
+      icon: "people",
+      title: `${more.length} more can come today`,
+      sub: `${names(more)} ${more.length === 1 ? "hears" : "hear"} about a new time`,
+      to: paths.orders,
+    });
+  } else
+    add(shelf.length > 0, {
+      key: "shelf",
+      icon: "orders",
+      title:
+        stage.is === "roast"
+          ? `${w.count(bagsIn(shelf), "bag")} on the shelf`
+          : `${w.count(shelf.length, "pickup")} on the shelf`,
+      sub: names(shelf),
+      to: paths.orders,
+    });
   add(t.toShip.length > 0, {
     key: "boxes",
     icon: "truck",

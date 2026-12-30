@@ -74,8 +74,10 @@ function OnTablet() {
   const of = useSoFar();
   const isWide = useShape() === "wide";
   const { leads } = useShop();
+  // Before the first numbers the question is the title.
+  const asks = of.data ? !of.data.isStarted : false;
   return (
-    <Pane title="Numbers" gap={14} wide onRefresh={() => of.refetch()}>
+    <Pane {...(asks ? {} : { title: "Numbers" })} gap={14} wide onRefresh={() => of.refetch()}>
       <Loaded of={of} needs="Your numbers">
         {(n) =>
           !n.isStarted ? (
@@ -353,6 +355,7 @@ function NotStarted({ n }: { readonly n: SoFar }) {
   const isPhone = useShape() === "phone";
   const isShops = useTablet() !== null;
   const { leads } = useShop();
+  const size = 64 * useScale();
   const here = n.places.find((p) => p.place === "eightblocks")?.cents ?? 0;
   const known = (
     <Rows title="What we know already" inset={62}>
@@ -373,9 +376,21 @@ function NotStarted({ n }: { readonly n: SoFar }) {
     </Rows>
   );
   const ask = (
-    <Box gap={16} style={isPhone ? {} : { flex: 1.3, minHeight: 420 }}>
-      <T k={isPhone ? "h1" : "hero"}>{"What did you\nkeep last week?"}</T>
-      <T k="body" tone="soft">
+    <Box gap={16} style={isPhone ? {} : { flex: 1.4, minHeight: 480 }}>
+      <T
+        k={isPhone ? "h1" : "first"}
+        accessibilityRole="header"
+        {...(isPhone
+          ? {}
+          : { style: { fontSize: size, lineHeight: size * 1.06, letterSpacing: -size * 0.035 } })}
+      >
+        {"What did you\nkeep last week?"}
+      </T>
+      <T
+        k={isPhone ? "body" : "h3"}
+        {...(isPhone ? {} : { w: 400 as const, style: { maxWidth: 460 } })}
+        tone="soft"
+      >
         Three rough numbers are enough: what your beans cost, what the shop costs, and what you sold. Five
         minutes.
       </T>
@@ -395,7 +410,7 @@ function NotStarted({ n }: { readonly n: SoFar }) {
       {known}
     </>
   ) : (
-    <Box row at="start" gap={40}>
+    <Box row at="start" gap={40} pt={24}>
       {ask}
       <View style={{ flex: 1 }}>{known}</View>
     </Box>

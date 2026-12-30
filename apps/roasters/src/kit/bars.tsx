@@ -18,7 +18,8 @@ import { useMarks } from "../shop/marks";
 import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
 import { placeWord, ThisTablet } from "../team/this-tablet";
-import { closeAll } from "./beside";
+import { pageAt } from "../where";
+import { closeAll, useOpenIn } from "./beside";
 import { Popover } from "./popover";
 import { RAIL, TOP_BAR, useShape } from "./shape";
 import { addressOf, type TabInfo, tabsOf } from "./tabs";
@@ -29,14 +30,16 @@ function useTabs() {
   const router = useRouter();
   const path = usePathname();
   const marks = useMarks();
+  const top = useOpenIn("index").at(-1);
+  const isApart = top !== undefined && pageAt(top)?.place.isApart === true;
   return tabsOf(role).map((t) => {
-    const on = path === addressOf(t.name);
+    const isHere = path === addressOf(t.name);
     return {
       ...t,
-      on,
+      on: isHere && !(isApart && t.name === "index"),
       mark: marks[t.name] ?? 0,
       go: () => {
-        if (on) closeAll(t.name);
+        if (isHere) closeAll(t.name);
         else router.navigate(addressOf(t.name) as Href);
       },
     };
@@ -95,7 +98,7 @@ export function ShopPill() {
             }}
           />
         )}
-        <T w={600} lines={1} maxFontSizeMultiplier={1.4} style={{ maxWidth: 170 }}>
+        <T w={600} lines={1} maxFontSizeMultiplier={1.4} style={{ maxWidth: isOverStage ? 92 : 170 }}>
           {w.shortShop(work.name)}
         </T>
         <Icon name="down" size={16} stroke={2.4} />
@@ -148,6 +151,8 @@ export function PhoneSigns() {
   const { news } = useMarks();
   // "It is me" on a phone of the shop: how long she may still see the numbers, and the way to end it.
   if (tablet?.acts) return <ThisTablet.Acting {...tablet.acts} />;
+  // A tablet in a narrow window looks like a phone, and is none.
+  const kind = tablet?.kind === "phone" ? "phone" : "tablet";
   return (
     <>
       <Press to={paths.notices} label={news ? "What happened. Something is new" : "What happened"} round={24}>
@@ -157,12 +162,12 @@ export function PhoneSigns() {
       </Press>
       <Press
         to={tablet ? paths.thisTablet : paths.me}
-        label={tablet ? "This phone of the shop" : "You"}
+        label={tablet ? `This ${kind} of the shop` : "You"}
         round={24}
       >
         {tablet ? (
           <Bar style={{ width: 46, height: 46, justifyContent: "center" }}>
-            <Icon name="phone" size={22} stroke={2} />
+            <Icon name={kind} size={22} stroke={2} />
           </Bar>
         ) : (
           <View style={{ paddingRight: byOs(0, 10) }}>
@@ -332,31 +337,35 @@ function TabletBars() {
   const tablet = useTablet();
   const { news } = useMarks();
   const [open, setOpen] = useState<Opened>(null);
-  const isNarrow = width < 1000;
-  const top = insets.top + 8;
-  const scan = worksThere ? (
-    <Press to={paths.scan} label="Scan a code" feel="card" round={24}>
-      <Box
-        row
-        gap={8}
-        h={48}
-        px={isNarrow ? 0 : 18}
-        round={24}
-        bg={c.blue}
-        at="center"
-        spread="center"
-        style={{ minWidth: 48 }}
-      >
-        <Icon name="scan" size={21} color={c.onBlue} stroke={2.2} />
-        {isNarrow ? null : (
-          <T w={600} color={c.onBlue} maxFontSizeMultiplier={1.2}>
-            Scan
-          </T>
-        )}
-      </Box>
-    </Press>
-  ) : null;
   const acts = tablet?.acts ?? null;
+  const isNarrow = width < 1000;
+  // Whoever looks at the numbers for ten minutes has one tab more, and a clock at the right.
+  const isTight = isNarrow || (acts !== null && width < 1120);
+  const isSmall = isNarrow || acts !== null;
+  const top = insets.top + 8;
+  const scan =
+    worksThere && !(isNarrow && acts) ? (
+      <Press to={paths.scan} label="Scan a code" feel="card" round={24}>
+        <Box
+          row
+          gap={8}
+          h={48}
+          px={isSmall ? 0 : 18}
+          round={24}
+          bg={c.blue}
+          at="center"
+          spread="center"
+          style={{ minWidth: 48 }}
+        >
+          <Icon name="scan" size={21} color={c.onBlue} stroke={2.2} />
+          {isSmall ? null : (
+            <T w={600} color={c.onBlue} maxFontSizeMultiplier={1.2}>
+              Scan
+            </T>
+          )}
+        </Box>
+      </Press>
+    ) : null;
   return (
     <>
       {isIphone ? null : <Rail tabs={tabs} scan={scan} />}
@@ -415,7 +424,11 @@ function TabletBars() {
               </Bar>
             </Press>
           ) : tablet && acts ? (
-            <ThisTablet.Acting name={acts.name} until={acts.until} />
+            <ThisTablet.Acting
+              name={acts.name}
+              until={acts.until}
+              says={isNarrow ? "clock" : isTight ? "name and clock" : "all"}
+            />
           ) : (
             <Press to={paths.me} label="You" round={24}>
               <MyPicture name={work.me.name} size={48} />
@@ -443,7 +456,7 @@ function TabletBars() {
                 round={22}
                 style={{
                   height: 44,
-                  paddingHorizontal: isNarrow ? 12 : 18,
+                  paddingHorizontal: width < 800 ? 8 : isTight ? 12 : 18,
                   flexDirection: "row",
                   alignItems: "center",
                   gap: 7,

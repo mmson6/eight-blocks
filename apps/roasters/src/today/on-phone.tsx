@@ -8,6 +8,7 @@ import { PhoneSigns, ShopPill } from "../kit/bars";
 import { NoSignalCard } from "../shop/no-signal";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
+import { AtTheDoor } from "./at-the-door";
 import { BigCard } from "./big";
 import { useDay } from "./day";
 import {
@@ -70,6 +71,7 @@ function Day() {
                 <>
                   {held ? <T k="h2">Paid orders go on</T> : null}
                   <StageShown stage={shown.stage} of={BigCard} needsCode={t.needsCode} />
+                  <AtTheDoor stage={shown.stage} />
                 </>
               )}
               <DayRows rows={[...unfinished, ...shown.rows, ...soonRows(t.soon, work)]} />

@@ -222,7 +222,7 @@ export function Page({
                 >
                   {title !== undefined && !isNameInBar ? (
                     <Box
-                      gap={2}
+                      gap={6}
                       pt={isIphone ? 0 : 8}
                       onLayout={(e) => setNameHeight(e.nativeEvent.layout.height)}
                     >

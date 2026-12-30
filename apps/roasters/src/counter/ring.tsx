@@ -152,6 +152,8 @@ const saysWhat = (h: Waiting) => {
 /** "Dana\nK." stands in two lines, so that the letters can be as large as a hand. */
 const inTwo = (name: string) => name.trim().replace(/\s+(\S+)$/, "\n$1");
 const LETTER = 0.58;
+/** Between two people whose coffees have the same color. */
+const EDGE = "rgba(0,0,0,0.12)";
 
 /** The whole screen in the color of the coffee, to be read from the other end of the shop. */
 function One({ who: h }: { readonly who: Waiting }) {
@@ -324,7 +326,15 @@ function Column({
   const isDoor = h.kind === "door";
   return (
     <On field={field}>
-      <View style={{ flex: 1, backgroundColor: field.field, overflow: "hidden" }}>
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: field.field,
+          overflow: "hidden",
+          // Two of them may have bought the same coffee.
+          ...(isFirst ? {} : { [isUpright ? "borderTopWidth" : "borderLeftWidth"]: 1, borderColor: EDGE }),
+        }}
+      >
         {isDoor ? null : (
           <View
             aria-hidden

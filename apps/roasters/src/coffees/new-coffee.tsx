@@ -3,29 +3,26 @@ import { ApiError, ask, sendFile } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
-import { CameraSign, CameraWords } from "@eightblocks/phone/kit/camera-page";
+import { CameraSign } from "@eightblocks/phone/kit/camera-page";
 import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
 import { useBack, useGoInstead } from "@eightblocks/phone/kit/go";
 import { Page } from "@eightblocks/phone/kit/page";
 import { Chip } from "@eightblocks/phone/kit/pick";
-import { Press } from "@eightblocks/phone/kit/press";
 import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
-import { On, T } from "@eightblocks/phone/kit/text";
+import { T } from "@eightblocks/phone/kit/text";
 import { Unfold } from "@eightblocks/phone/kit/unfold";
 import { useLook } from "@eightblocks/phone/look/look";
-import { type Camera, CameraPicture } from "@eightblocks/phone/platform/camera";
 import { feel } from "@eightblocks/phone/platform/feel";
-import { asJpeg, choosePhotos } from "@eightblocks/phone/platform/photo";
+import { asJpeg } from "@eightblocks/phone/platform/photo";
 import * as w from "@eightblocks/words";
 import { Image } from "expo-image";
-import { useIsFocused } from "expo-router";
-import { StatusBar } from "expo-status-bar";
-import { useRef, useState } from "react";
-import { Linking, View } from "react-native";
+import { useState } from "react";
+import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Choice } from "../kit/parts";
 import { useShape } from "../kit/shape";
+import { TakePicture } from "../kit/take-picture";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
 import { renewCoffees, useCoffees } from "./coffees";
@@ -42,7 +39,6 @@ interface Start {
 }
 const NOTHING: Start = { label: null, picture: null, upload: null, says: null };
 const SHAPE = 5 / 4;
-const ON_BLACK = { field: "#15171A", ink: "#FFFFFF", soft: "#D6D6D9" } as const;
 
 /** A new coffee from a photo of its label (5.5, 5.6). Whoever has no bag at hand types it. */
 export function NewCoffeePage() {
@@ -53,18 +49,12 @@ export function NewCoffeePage() {
 
 function TakeLabel({ onDone }: { readonly onDone: (start: Start) => void }) {
   const { shop } = useShop();
-  const insets = useSafeAreaInsets();
   const { width, height } = useLook();
   const isWide = useShape() === "wide";
-  const isOn = useIsFocused();
-  const camera = useRef<Camera>(null);
-  const close = useBack(paths.coffees);
   const { data } = useCoffees();
-  const [light, setLight] = useState(false);
   const [isReading, setIsReading] = useState(false);
   const [says, setSays] = useState<string | null>(null);
-  const read = async (uri: string | null | undefined) => {
-    if (!uri || isReading) return;
+  const read = async (uri: string) => {
     setIsReading(true);
     setSays("One moment. We read the label.");
     try {
@@ -97,114 +87,30 @@ function TakeLabel({ onDone }: { readonly onDone: (start: Start) => void }) {
       );
     }
   };
-  const shoot = async () => {
-    feel.tick();
-    await read(await camera.current?.take());
-  };
-  const choose = async () => read((await choosePhotos(1))[0]);
   const frame = Math.min(isWide ? height * 0.6 : width * 0.78, height * 0.44);
-  const buttons = (
-    <>
-      <Press
-        label="Take the picture"
-        off={isReading}
-        onPress={() => void shoot()}
-        round={44}
-        style={{
-          width: 84,
-          height: 84,
-          alignSelf: "center",
-          borderRadius: 42,
-          borderWidth: 5,
-          borderColor: "#FFFFFF",
-          padding: 5,
-          opacity: isReading ? 0.4 : 1,
-        }}
-      >
-        <View style={{ flex: 1, borderRadius: 40, backgroundColor: "#FFFFFF" }} />
-      </Press>
-      <Box row gap={10}>
-        <Button kind="pale" icon="photo" flex off={isReading} onPress={() => void choose()}>
-          Your pictures
-        </Button>
-        <Button kind="pale" icon="pen" flex off={isReading} onPress={() => onDone(NOTHING)}>
-          Type it
-        </Button>
-      </Box>
-    </>
-  );
-  const words = (
-    <CameraWords
+  return (
+    <TakePicture
       title="Take a picture of the label."
       sub={says ?? "We read the name, the origin, the notes and the weight."}
-    />
-  );
-  return (
-    <View style={{ flex: 1, flexDirection: isWide ? "row" : "column", backgroundColor: ON_BLACK.field }}>
-      <StatusBar style="light" />
-      <View style={{ flex: 1 }}>
-        <CameraPicture
-          camera={camera}
-          on={isOn && !isReading}
-          light={light}
-          reads={false}
-          blocked={
-            <Box flex at="center" spread="center" gap={12} px={28}>
-              <CameraWords
-                title="The camera is off for Eight Blocks."
-                sub="Turn it on in the settings, choose a photo, or type it."
-              />
-              <Button kind="white" narrow onPress={() => void Linking.openSettings()}>
-                Open the settings
-              </Button>
-            </Box>
-          }
-        >
-          <Box flex at="center" spread="center">
-            <View
-              style={{
-                height: frame,
-                aspectRatio: 1 / SHAPE,
-                borderRadius: 28,
-                borderWidth: 3,
-                borderColor: "#FFFFFF",
-              }}
-            />
-          </Box>
-        </CameraPicture>
-        <Box
-          row
-          spread="between"
-          px={16}
-          style={{ position: "absolute", left: 0, right: 0, top: insets.top + 6 }}
-        >
-          <CameraSign icon="close" label="Close" onPress={close} />
-          <CameraSign
-            icon="light"
-            label={light ? "Light off" : "Light"}
-            on={light}
-            onPress={() => setLight(!light)}
+      isReading={isReading}
+      home={paths.coffees}
+      onTaken={read}
+      orElse="Turn it on in the settings, choose a photo, or type it."
+      type={{ onPress: () => onDone(NOTHING) }}
+      frame={
+        <Box flex at="center" spread="center">
+          <View
+            style={{
+              height: frame,
+              aspectRatio: 1 / SHAPE,
+              borderRadius: 28,
+              borderWidth: 3,
+              borderColor: "#FFFFFF",
+            }}
           />
         </Box>
-      </View>
-      <Box
-        gap={22}
-        px={24}
-        spread="between"
-        style={{
-          width: isWide ? 380 : "100%",
-          paddingTop: isWide ? insets.top + 60 : 20,
-          paddingBottom: Math.max(insets.bottom, 14) + 14,
-        }}
-      >
-        {words}
-        <On field={ON_BLACK}>
-          <Box gap={22} style={{ alignSelf: "center", width: "100%", maxWidth: 460 }}>
-            {buttons}
-          </Box>
-        </On>
-      </Box>
-    </View>
+      }
+    />
   );
 }
 

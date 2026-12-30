@@ -17,8 +17,6 @@ import { handOver, useTap } from "../taps/use-tap";
 import { useWork } from "../today/work";
 import { colorsIn } from "./cards";
 import { Handed, letterOf, Stopped, useHereOf, useSeen } from "./hand";
-import { Empty, useShelf } from "./lists";
-import { byPerson } from "./people";
 import { theirsOf, UNDO_MS } from "./theirs";
 
 const bagsIn = (items: readonly LineItem[]) => items.reduce((n, i) => n + i.quantity, 0);
@@ -131,52 +129,6 @@ export function BothPage({ numbers = "" }: { readonly numbers?: string }) {
         <T w={600}>{`${lines.length === 2 ? "Both" : "All"} are paid. Nothing to collect.`}</T>
       </Box>
       <Wrong>{wrong}</Wrong>
-    </Pane>
-  );
-}
-
-/** Two with the same first name: whoever stands there says the last one (3.6). */
-export function WhichOnePage({ first = "" }: { readonly first?: string }) {
-  const { work } = useShop();
-  const { all, here } = useShelf();
-  const people = byPerson(all.filter((l) => w.firstName(l.called).toLowerCase() === first.toLowerCase()));
-  const isHere = (number: string) => here.find((h) => h.orders.some((o) => o.number === number));
-  return (
-    <Pane
-      title={`Which ${first}?`}
-      sub={`${w.sentence(w.numberWord(people.length))} people named ${first} have a bag here. Ask for the last name.`}
-      home={paths.orders}
-    >
-      <Box gap={12}>
-        {people.map((p) => {
-          const [line] = p.lines;
-          if (!line) return null;
-          const since = isHere(line.number)?.since;
-          const at = since ?? line.readyAt;
-          return (
-            <PersonCard
-              key={p.key}
-              name={p.called}
-              size={32}
-              lines={[
-                w.bagsLine(p.lines.flatMap((l) => l.items)),
-                at
-                  ? `${since ? "Here since" : "On the shelf since"} ${w.deadline(at, work.timeZone, work.today).replace(" today", "")}`
-                  : "Not on the shelf yet",
-              ]}
-              colors={colorsIn(p.lines)}
-              to={
-                p.lines.length > 1 ? paths.both(p.lines.map((l) => l.number)) : paths.orderFound(line.number)
-              }
-            />
-          );
-        })}
-        {people.length === 0 ? (
-          <Empty title={`Nobody here is called ${first}.`}>
-            Their bags are gone, or nobody has set them aside.
-          </Empty>
-        ) : null}
-      </Box>
     </Pane>
   );
 }

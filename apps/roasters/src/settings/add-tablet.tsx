@@ -150,7 +150,6 @@ function LetItIn({ code, onOther }: { readonly code: string; readonly onOther: (
     );
   return (
     <Page
-      title={`Add this ${what} to ${w.shortShop(work.name)}?`}
       leave="close"
       home={paths.shopAt("tablets")}
       gap={14}
@@ -167,6 +166,7 @@ function LetItIn({ code, onOther }: { readonly code: string; readonly onOther: (
       }
     >
       <Tile icon={d.kind === "phone" ? "phone" : "tablet"} shade="blue" size={72} />
+      <T k="h1">{`Add this ${what} to ${w.shortShop(work.name)}?`}</T>
       <T k="body" tone="soft">
         It works as staff: no amounts, no prices, no numbers. You can sign it out from here at any time.
       </T>

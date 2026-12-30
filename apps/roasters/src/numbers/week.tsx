@@ -1,6 +1,7 @@
 import { type AnswerOf, getWeek, type NumbersStep } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
 import { Icon } from "@eightblocks/phone/kit/icon";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Press } from "@eightblocks/phone/kit/press";
@@ -8,20 +9,24 @@ import { Round } from "@eightblocks/phone/kit/round";
 import { CARD_ROUND, Card, Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
+import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
+import { Share } from "react-native";
 import { Pane } from "../kit/pane";
 import { Dot, Hint, Num, PartsBar, Tile } from "../kit/parts";
 import { useScale, useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
+import { useTablet } from "../shop/tablet";
 import { Bars, REST, whole } from "./parts";
 
 export type WeekPageAnswer = NonNullable<AnswerOf<typeof getWeek>["page"]>;
 
 /** A week as the Monday review tells it (6.2). `of`: its Monday. */
 export function WeekPage({ of: asked = "" }: { readonly of?: string }) {
-  const { shop } = useShop();
+  const { shop, work } = useShop();
+  const isShops = useTablet() !== null;
   const [monday, setMonday] = useState(asked);
   const of = useAsk(
     getWeek,
@@ -31,13 +36,36 @@ export function WeekPage({ of: asked = "" }: { readonly of?: string }) {
   const page = of.data?.page ?? null;
   const isTwo = useShape() === "wide";
   const steps = page ? <Steps page={page} week={monday} /> : null;
+  /** To whoever does the books, or to somebody at home. A tablet of the shop has no mail of theirs. */
+  const send =
+    page && !isShops ? (
+      <Button
+        kind="soft"
+        icon={byOs("share", "shareAndroid")}
+        narrow={isTwo}
+        onPress={() =>
+          void Share.share({ message: asMessage(page, work.name, work.today) }).catch(() => undefined)
+        }
+      >
+        Send it
+      </Button>
+    ) : null;
   return (
     <Pane
       home={paths.numbers}
       gap={16}
       wide
       onRefresh={() => of.refetch()}
-      {...(page && isTwo ? { aside: steps } : {})}
+      {...(page && isTwo
+        ? {
+            aside: (
+              <>
+                {steps}
+                {send}
+              </>
+            ),
+          }
+        : {})}
       head={
         page ? (
           <Box row spread="between" gap={10} style={{ minHeight: 44 }}>
@@ -52,7 +80,10 @@ export function WeekPage({ of: asked = "" }: { readonly of?: string }) {
       <Loaded of={of} needs="The review">
         {(answer) =>
           answer.page ? (
-            <Review page={answer.page} steps={isTwo ? null : steps} />
+            <>
+              <Review page={answer.page} steps={isTwo ? null : steps} />
+              {isTwo ? null : send}
+            </>
           ) : (
             <Rows inset={62}>
               <Row
@@ -147,6 +178,21 @@ function Review({ page: p, steps }: { readonly page: WeekPageAnswer; readonly st
       <Went page={p} />
     </>
   );
+}
+
+/** The review in words, for a message or an email. */
+function asMessage(p: WeekPageAnswer, shop: string, today: string): string {
+  const dollarsOf = (what: string) => p.went.find((x) => x.what === what)?.dollars ?? 0;
+  const lines = PARTS.map(([, name, , whats]) => [name, whats.reduce((n, what) => n + dollarsOf(what), 0)]);
+  return [
+    `${shop}, ${w.daysInFull(p.from, p.until)}`,
+    `${p.title}.`,
+    ...(p.sales > 0 ? ["", `Sold: ${whole(p.sales)}`] : []),
+    ...lines.filter(([, n]) => Number(n) > 0).map(([name, n]) => `${name}: ${w.dollars(Number(n))}`),
+    ...(p.steps.length > 0
+      ? ["", "To do:", ...p.steps.map((s, i) => `${i + 1}. ${w.stepWords(s, today).title}`)]
+      : []),
+  ].join("\n");
 }
 
 const PARTS = [

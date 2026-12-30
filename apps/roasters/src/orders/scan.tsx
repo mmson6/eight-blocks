@@ -103,6 +103,18 @@ function OnPhone() {
         onCode={onCode}
         blocked={<TypesInstead why="off" />}
       >
+        {/* Whatever the camera sees, the words over it can be read. */}
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+            backgroundColor: "rgba(13,14,16,0.45)",
+          }}
+        />
         <Box row spread="between" px={16} style={{ paddingTop: insets.top + 4 }}>
           <CameraSign icon="close" label="Close" onPress={close} />
           <CameraSign

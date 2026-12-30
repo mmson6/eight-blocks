@@ -6,9 +6,13 @@ import type { TabInfo } from "./kit/tabs";
 export interface Place {
   readonly tab: TabInfo["name"];
   readonly how: "beside" | "full";
+  /** It belongs to none of the tabs. It only has to lie in one of them. */
+  readonly isApart?: true;
 }
 const beside = (tab: TabInfo["name"]): Place => ({ tab, how: "beside" });
 const full = (tab: TabInfo["name"]): Place => ({ tab, how: "full" });
+/** Behind the name of the shop, or behind the picture of whoever works here. */
+const apart: Place = { tab: "index", how: "full", isApart: true };
 
 export const PLACES = {
   "/order/[number]": beside("orders"),
@@ -45,12 +49,12 @@ export const PLACES = {
   "/payouts": full("numbers"),
   "/payout/[id]": full("numbers"),
   "/ahead": full("numbers"),
-  "/problems": full("index"),
-  "/problem/[id]": full("index"),
-  "/pattern": full("index"),
-  "/shop": full("index"),
-  "/shop/[page]": full("index"),
-  "/me": full("index"),
+  "/problems": apart,
+  "/problem/[id]": apart,
+  "/pattern": apart,
+  "/shop": apart,
+  "/shop/[page]": apart,
+  "/me": apart,
 } as const satisfies Readonly<Record<string, Place>>;
 export type PagePattern = keyof typeof PLACES;
 

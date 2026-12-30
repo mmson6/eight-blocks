@@ -3,9 +3,8 @@ import { localTime, plainDate } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
-import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
-import { Field, Wrong } from "@eightblocks/phone/kit/field";
+import { Field, Fields, Wrong } from "@eightblocks/phone/kit/field";
 import { useBack } from "@eightblocks/phone/kit/go";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { DayPick } from "@eightblocks/phone/kit/month";
@@ -13,11 +12,11 @@ import { Segments } from "@eightblocks/phone/kit/pick";
 import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
 import { Sheet } from "@eightblocks/phone/kit/sheet";
-import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Num, Step, Tile } from "../kit/parts";
+import { ClockStep } from "../kit/clock-step";
+import { Tile } from "../kit/parts";
 import { paths } from "../paths";
 import { calls, useLeaves } from "../taps/leaves";
 import { askPulse, serverNow } from "./pulse";
@@ -156,23 +155,17 @@ export function OtherHoursSheet() {
         ]}
       />
       {how === "closes" || how === "opens" ? (
-        <Card gap={2}>
-          <T k="small" tone="soft">
-            {`${w.sentence(word)} you ${how === "opens" ? "open" : "close"} at`}
-          </T>
-          <Box row gap={8} at="end">
-            <Num size={66}>{clockOf(how === "opens" ? opens : closes)[0]}</Num>
-            <T w={500} flex style={{ fontSize: 22, lineHeight: 28, paddingBottom: 8 }}>
-              {clockOf(how === "opens" ? opens : closes)[1]}
-            </T>
-            <Step sign="minus" label="Earlier" onPress={() => step(-HALF_HOUR)} />
-            <Step sign="plus" label="Later" onPress={() => step(HALF_HOUR)} />
-          </Box>
-          {usual ? (
-            <T k="note" tone="soft">
-              {`Instead of ${w.clock((how === "opens" ? usual.opens : usual.closes) % LAST)}`}
-            </T>
-          ) : null}
+        <Card>
+          <ClockStep
+            at={how === "opens" ? opens : closes}
+            says={`${w.sentence(word)} you ${how === "opens" ? "open" : "close"} at`}
+            under={
+              usual
+                ? `Instead of ${w.clock((how === "opens" ? usual.opens : usual.closes) % LAST)}`
+                : undefined
+            }
+            onStep={(way) => step(way * HALF_HOUR)}
+          />
         </Card>
       ) : null}
       <Loaded of={look}>
@@ -206,20 +199,17 @@ export function OtherHoursSheet() {
           </Rows>
         )}
       </Loaded>
-      <Field
-        name="Your customers see"
-        value={says}
-        onChange={setNote}
-        placeholder="The power is out. See you tomorrow!"
-        maxLength={200}
-        named
-        tall={76}
-      />
+      <Fields>
+        <Field
+          name="Your customers see"
+          value={says}
+          onChange={setNote}
+          placeholder="The power is out. See you tomorrow!"
+          maxLength={200}
+          named
+          tall={76}
+        />
+      </Fields>
     </Sheet>
   );
-}
-/** 780 is "1:00" and "pm". */
-function clockOf(minutes: number): readonly [string, string] {
-  const [time = "", half = ""] = w.clock(minutes % LAST).split(" ");
-  return [time, half];
 }

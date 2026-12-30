@@ -14,6 +14,7 @@ import { paths } from "../paths";
 import { NoSignalCard } from "../shop/no-signal";
 import { useShop } from "../shop/shop";
 import type { LineHere } from "../taps/after";
+import { AtTheDoor } from "./at-the-door";
 import { BigHalf } from "./big";
 import { useDay } from "./day";
 import type { DayShown, Hour, Stage } from "./matters";
@@ -269,6 +270,7 @@ function Day() {
         <T k="h2">{isCalm && shown.rows.length === 0 ? "Nothing waits for you" : "Paid orders go on"}</T>
       ) : null}
       {held && isUrgent ? <DayRows rows={[heldRow(held, work)]} /> : null}
+      <AtTheDoor stage={shown.stage} />
       <Rest shown={shown} isHeld={held !== null && !isUrgent} />
       <DayRows rows={[...unfinished, ...soonRows(t.soon, work)]} />
       {t.next && (held || !isCalm) && !shown.hours.some((h) => h.key === "orders") ? (

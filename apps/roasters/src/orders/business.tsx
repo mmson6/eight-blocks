@@ -14,6 +14,7 @@ import * as w from "@eightblocks/words";
 import { Linking } from "react-native";
 import { Pane } from "../kit/pane";
 import { Hint, Tile } from "../kit/parts";
+import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { printSlip } from "../print/slip";
 import { serverNow } from "../shop/pulse";
@@ -35,6 +36,7 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
   const { shop, work, leads } = useShop();
   const { day } = useWork();
   const isOn = useChosen();
+  const hasListBeside = useShape() === "wide";
   const order = useAsk(getWholesaleOrder, { params: { shop, number } }, { fresh: 10, keep: true });
   const { busy, wrong, run } = useTap();
   const back = usePress();
@@ -185,7 +187,8 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
           </Rows>
         )}
       </Loaded>
-      {others.length > 0 ? (
+      {/* On a tablet that lies the list of them stands at the left. */}
+      {others.length > 0 && !hasListBeside ? (
         <Box gap={9}>
           <T k="small" tone="soft">
             Also today

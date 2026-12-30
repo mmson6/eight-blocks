@@ -216,7 +216,7 @@ function GreenIn({
         </Box>
       }
     >
-      <Box row at="end" spread="between" gap={12}>
+      <Box {...(isBlend ? { gap: 4 } : { row: true, at: "end", spread: "between", gap: 12 })}>
         <T
           k="h1"
           w={600}

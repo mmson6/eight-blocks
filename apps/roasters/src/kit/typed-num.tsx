@@ -15,17 +15,20 @@ export function TypedNum({
   /** What it counts, for whoever has the screen read aloud. */
   readonly label: string;
   readonly size: number;
-  readonly width: number;
+  /** As much room as it always has. Without it the number takes what it needs, and its unit stands right behind it. */
+  readonly width?: number;
   readonly onChange: (n: number) => void;
 }) {
   const { c } = useLook();
   /** null: nobody types. */
   const [text, setText] = useState<string | null>(null);
   const isWhole = !value.includes(".");
+  const shown = text ?? value;
+  const needs = [...shown].reduce((sum, sign) => sum + (/\d/.test(sign) ? 0.6 : 0.28), 0.12) * size;
   return (
     <TextInput
       accessibilityLabel={label}
-      value={text ?? value}
+      value={shown}
       onFocus={() => setText(value)}
       onBlur={() => setText(null)}
       onChangeText={(next) => {
@@ -46,7 +49,7 @@ export function TypedNum({
         letterSpacing: -size * 0.03,
         color: c.ink,
         textAlign: "center",
-        width,
+        width: width ?? Math.max(needs, size),
         padding: 0,
       }}
     />

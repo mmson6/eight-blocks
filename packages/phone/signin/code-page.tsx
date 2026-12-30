@@ -1,5 +1,5 @@
 import type { Href } from "expo-router";
-import { useRef, useState } from "react";
+import { type ComponentType, type ReactNode, useRef, useState } from "react";
 import { Pressable, TextInput, type TextInputInstance, View } from "react-native";
 import { Box } from "../kit/box";
 import { Button } from "../kit/button";
@@ -17,8 +17,16 @@ import { type Checked, TRIES, type useEmailCode } from "./use-email-code";
 
 export const LENGTH = 6;
 
-/** Six numbers from an email. Nobody has to press a button after the last one. */
+export interface CodeFrame {
+  readonly title: string;
+  readonly sub?: string;
+  readonly home: Href;
+  readonly children: ReactNode;
+}
+
+/** Six numbers from an email. Nobody has to press a button after the last one. `Frame`: the page around it, where an app has one of its own. */
 export function CodePage({
+  Frame = Page,
   email,
   home,
   sender,
@@ -26,6 +34,7 @@ export function CodePage({
   onIn,
   onOther,
 }: {
+  readonly Frame?: ComponentType<CodeFrame>;
   readonly email: string;
   readonly home: Href;
   /** Sends the next code. */
@@ -74,7 +83,7 @@ export function CodePage({
 
   if (ended)
     return (
-      <Page title="That code no longer works" home={home}>
+      <Frame title="That code no longer works" home={home}>
         <T k="body" tone="soft">
           A code works for 10 minutes and 5 tries. Ask for a new one and use the newest email.
         </T>
@@ -91,10 +100,10 @@ export function CodePage({
           />
           <Row icon="pen" sign="gray" title="Use another email" onPress={onOther} />
         </Rows>
-      </Page>
+      </Frame>
     );
   return (
-    <Page title="Enter the code" sub={`Sent to ${email}`} home={home}>
+    <Frame title="Enter the code" sub={`Sent to ${email}`} home={home}>
       <Box gap={14}>
         <Digits
           code={code}
@@ -115,7 +124,7 @@ export function CodePage({
         </T>
       </Press>
       <Wrong>{sender.wrong}</Wrong>
-    </Page>
+    </Frame>
   );
 }
 

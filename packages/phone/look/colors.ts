@@ -114,10 +114,11 @@ const dark: Colors = {
   paleDanger: "#3C1D1A",
   green: "#34A853",
   glass: "rgba(38,40,43,0.72)",
-  glassFirm: "rgba(38,40,43,0.9)",
+  glassFirm: "rgba(38,40,43,0.92)",
   glassEdge: "rgba(255,255,255,0.16)",
   shadow: "rgba(0,0,0,0.5)",
-  tab: byOs("#8BBAEE", "#CFE2F7"),
+  // Lighter than a link: on an iPad the bar with the tabs lies on the color of a coffee, and some of these are nearly white.
+  tab: byOs("#A9CDF5", "#CFE2F7"),
   tabs: "#1A1D20",
   menu: byOs("rgba(38,40,43,0.92)", "#1E2124"),
   onPaleDanger: "#F7C9C3",
