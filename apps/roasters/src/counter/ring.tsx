@@ -1,7 +1,6 @@
 import { answerHere, type Waiting } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { makeShared } from "@eightblocks/phone/api/shared";
-import { AboveAll } from "@eightblocks/phone/kit/above";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { BagPicture } from "@eightblocks/phone/kit/coffee";
@@ -16,7 +15,7 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import { usePathname } from "expo-router";
-import { useEffect, useRef } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useOpenIn } from "../kit/beside";
@@ -49,8 +48,8 @@ function useAtRest(): boolean {
   return isAsleep || (path === "/" && inToday === 0) || (path === "/orders" && inOrders === 0);
 }
 
-/** Stands above every page. Somebody has pressed "I am here": it rings until somebody taps (roasters 9.3, 12.5, 12.16). */
-export function RingHost() {
+/** Somebody has pressed "I am here": it rings until somebody taps (roasters 9.3, 12.5, 12.16). null: nobody waits. */
+export function useRing(): ReactNode {
   const { pulse } = beat.useNow();
   const device = useTablet();
   const atRest = useAtRest();
@@ -60,20 +59,11 @@ export function RingHost() {
   useTestRing(device?.kind === "tablet" ? (pulse?.device?.ringAskedAt ?? null) : null);
   const [first] = now.who;
   if (now.shows === "none" || !first) return null;
-  if (now.shows === "line")
-    return (
-      <AboveAll>
-        <Line key={keyOf(first)} who={first} more={now.who.length - 1} />
-      </AboveAll>
-    );
-  return (
-    <AboveAll isModal>
-      {now.who.length === 1 ? (
-        <One key={keyOf(first)} who={first} />
-      ) : (
-        <Several all={now.who.slice(0, SIDE_BY_SIDE)} more={now.who.length - SIDE_BY_SIDE} />
-      )}
-    </AboveAll>
+  if (now.shows === "line") return <Line key={keyOf(first)} who={first} more={now.who.length - 1} />;
+  return now.who.length === 1 ? (
+    <One key={keyOf(first)} who={first} />
+  ) : (
+    <Several all={now.who.slice(0, SIDE_BY_SIDE)} more={now.who.length - SIDE_BY_SIDE} />
   );
 }
 

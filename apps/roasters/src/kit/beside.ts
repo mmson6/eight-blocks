@@ -30,6 +30,8 @@ export interface Spot {
   /** On a tablet that stands: this page is too long for half of it, so its list goes away as long as it is there. */
   readonly takeAll?: ((all: boolean) => void) | undefined;
 }
+/** Nobody has chosen this page: it stands beside the list because somebody has just come in. So it does not count as seen. */
+export const ShownByItself = createContext(false);
 export const SpotIs = createContext<Spot | null>(null);
 export const useSpot = (): Spot | null => use(SpotIs);
 /** What a page does when it is done, on every device. Whoever has gone on meanwhile stays there. */

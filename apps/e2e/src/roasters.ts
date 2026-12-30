@@ -5,7 +5,8 @@ import type { Given } from "./test";
 
 // People of a shop with the app for roasteries, and the tablet that belongs to the shop itself.
 
-export { expect, TEAM, test };
+export { expect, type Given, TEAM, test };
+export type PhoneAtWork = Phone<never>;
 
 /** Opens the app as this person of a team. */
 export async function workAs(phone: Phone<never>, who: keyof typeof TEAM, path = "/"): Promise<void> {

@@ -12,6 +12,7 @@ import { useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { PhoneSigns, ShopPill } from "../kit/bars";
+import { ShownByItself } from "../kit/beside";
 import { InTab, ListColumn } from "../kit/in-tab";
 import { useRoom, useScale, useShape } from "../kit/shape";
 import { paths } from "../paths";
@@ -107,7 +108,12 @@ function First() {
   const scale = useScale();
   const isUpright = useShape() === "upright";
   const [first] = here;
-  if (shown === "shelf" && first?.orders[0]) return <OrderPage number={first.orders[0].number} />;
+  if (shown === "shelf" && first?.orders[0])
+    return (
+      <ShownByItself value>
+        <OrderPage number={first.orders[0].number} />
+      </ShownByItself>
+    );
   const [title, sub] = {
     shelf:
       all.length === 0

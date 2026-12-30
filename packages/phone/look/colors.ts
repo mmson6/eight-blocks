@@ -170,13 +170,34 @@ export const fieldOf = (color: CoffeeColor | (string & {}) | null | undefined): 
 
 /** These are so dark that a darker ground on them would not be seen. */
 const DARKEST: ReadonlySet<string> = new Set(["#2A201C", "#3A3A3C", "#15171A", "#24272B"]);
-/** Behind something small on such a color, like a quiet button. What stands on it has the ink of the color. */
-export const paleOn = (f: Field): string =>
-  f.ink !== "#FFFFFF"
-    ? "rgba(255,255,255,0.42)"
-    : DARKEST.has(f.field)
-      ? "rgba(255,255,255,0.16)"
-      : "rgba(0,0,0,0.24)";
+const brightness = (hex: string): number => {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const [r = 0, g = 0, b = 0] = [n >> 16, (n >> 8) & 255, n & 255].map((part) => {
+    const c = part / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+/** How well one color can be read on another one, from 1 to 21, as the rules for the web count it (WCAG 1.4.3). */
+export const contrastOf = (a: string, b: string): number => {
+  const [x, y] = [brightness(a), brightness(b)];
+  return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+};
+
+/** So much of white (255) or black (0) in a color. */
+const mix = (hex: string, other: 0 | 255, share: number): string => {
+  const n = Number.parseInt(hex.slice(1), 16);
+  const parts = [n >> 16, (n >> 8) & 255, n & 255].map((c) => Math.round(c + (other - c) * share));
+  return `#${parts.map((c) => c.toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+};
+/**
+ * Behind something small on such a color, like a quiet button. What stands on it has the ink of the color. It is not clear like glass, because
+ * a bag can stand behind it.
+ */
+export const paleOn = (f: Field): string => {
+  if (f.ink !== "#FFFFFF") return mix(f.field, 255, 0.42);
+  return DARKEST.has(f.field) ? mix(f.field, 255, 0.16) : mix(f.field, 0, 0.24);
+};
 
 /** Behind the small picture of a row: what the row is about. */
 export const SIGNS = {

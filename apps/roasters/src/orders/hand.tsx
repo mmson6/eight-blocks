@@ -14,9 +14,9 @@ import { say } from "@eightblocks/phone/kit/say";
 import { On, T } from "@eightblocks/phone/kit/text";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import * as w from "@eightblocks/words";
-import { useEffect } from "react";
+import { use, useEffect } from "react";
 import { View } from "react-native";
-import { closeAll, useSpot } from "../kit/beside";
+import { closeAll, ShownByItself, useSpot } from "../kit/beside";
 import { Pane, useSmaller } from "../kit/pane";
 import { Tile } from "../kit/parts";
 import { paths } from "../paths";
@@ -43,7 +43,8 @@ export const letterOf = (name: string): string => (name.trim()[0] ?? "").toUpper
 /** Whoever works here has seen that somebody waits, so nothing rings any more. */
 export function useSeen(here: Waiting | null): void {
   const { shop } = useShop();
-  const id = here && !here.seen ? here.id : null;
+  const isByItself = use(ShownByItself);
+  const id = here && !here.seen && !isByItself ? here.id : null;
   useEffect(() => {
     if (id)
       ask(answerHere, { params: { shop, id }, body: { answer: "one_minute" } })

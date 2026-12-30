@@ -12,10 +12,10 @@ import { fieldOf } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import { feel } from "@eightblocks/phone/platform/feel";
-import { useAwake } from "@eightblocks/phone/platform/steady";
 import * as w from "@eightblocks/words";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
+import { useStaysOn } from "../counter/stays-on";
 import { Pane } from "../kit/pane";
 import { Num, Swatch, Tick } from "../kit/parts";
 import { PersonCard } from "../kit/person-card";
@@ -63,7 +63,6 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
   const shape = useShape();
   const scale = useScale();
   const { c } = useLook();
-  useAwake();
   const turn = useTurn();
   const groups = useMemo(() => groupsOf(plan), [plan]);
   const mine = useMemo(() => ownOf(plan), [plan]);
@@ -71,6 +70,20 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
   const [done, of] = [groups.reduce((n, g) => n + g.done, 0), groups.reduce((n, g) => n + g.of, 0)];
   const next = groups.flatMap((g) => g.grinds.flatMap((x) => x.cards)).find((x) => !x.isPacked);
   const isAll = of > 0 && done === of;
+  const its = groups.find((g) => g.grinds.some((x) => x.cards.some((card) => card === next)));
+  useStaysOn(
+    next && its
+      ? {
+          color: its.color,
+          name: w.shortCoffee(its.name),
+          big: next.name,
+          says: [
+            { title: next.line, sub: its.grinds.find((x) => x.cards.includes(next))?.grind ?? "" },
+            { title: `${done} of ${of}`, sub: "bags are packed" },
+          ],
+        }
+      : null,
+  );
   const day = w.sentence(plan.on === work.today ? "today’s roast" : `${w.weekdayName(plan.on)}’s roast`);
   const stickers = `Print ${w.count(of, "sticker")}`;
   const pickups = plan.bagsToPack.some((b) => b.get === "pickup");

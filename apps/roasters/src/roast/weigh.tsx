@@ -12,10 +12,11 @@ import { fieldOf } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import { feel } from "@eightblocks/phone/platform/feel";
-import { useAwake } from "@eightblocks/phone/platform/steady";
 import * as w from "@eightblocks/words";
 import { type ReactNode, useState } from "react";
 import { View } from "react-native";
+import { nextWeight } from "../counter/dark";
+import { useStaysOn } from "../counter/stays-on";
 import { useLeave } from "../kit/beside";
 import { Pane, useSmaller } from "../kit/pane";
 import { Keys, Num, Tick, useShade } from "../kit/parts";
@@ -173,7 +174,7 @@ function GreenIn({
   const smaller = useSmaller();
   const [unit] = useUnit();
   const { busy, wrong, run } = useTap();
-  useAwake();
+  useStaysOn(nextWeight(plan, unit));
   const c = now.coffee;
   const isPhone = shape === "phone";
   const isBlend = c.madeOf.length > 1;
@@ -401,7 +402,7 @@ function CameOut({
   /** The first key takes the place of what stood there. */
   const [isFresh, setIsFresh] = useState(true);
   const { busy, wrong, run } = useTap();
-  useAwake();
+  useStaysOn(nextWeight(plan, unit));
   const [greenLb, outLb] = [inLb(green, unit), inLb(out, unit)];
   const loss = greenLb && outLb ? lossSays(greenLb, outLb, c.range) : null;
   const onKey = (key: string) => {

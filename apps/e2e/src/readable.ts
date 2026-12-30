@@ -150,8 +150,8 @@ const unreadable = (page: Page): Promise<string[]> =>
         const own = over.findIndex((e) => e === w.e || e.contains(w.e) || w.e.contains(e));
         const by = over.slice(0, Math.max(0, own)).find(
           (e) =>
-            // A message goes away by itself.
-            !e.closest("[role=status]") &&
+            // A message goes away by itself, and the line that rings with a tap.
+            !e.closest("[role=status], [role=alert]") &&
             hidesAt(e, y) > 0.15 &&
             e.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
         );

@@ -9,9 +9,10 @@ import { Card } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
-import { useAwake } from "@eightblocks/phone/platform/steady";
 import * as w from "@eightblocks/words";
 import { View } from "react-native";
+import { nextWeight } from "../counter/dark";
+import { useStaysOn } from "../counter/stays-on";
 import { Pane } from "../kit/pane";
 import { Dot, Hint, Num, PartsBar, Swatch, Tick } from "../kit/parts";
 import { useShape } from "../kit/shape";
@@ -96,7 +97,7 @@ function whoGets(plan: RoastPlan, c: CoffeeAtWork): readonly Gets[] {
 function OneCoffee({ plan, coffee: c }: { readonly plan: RoastPlan; readonly coffee: CoffeeAtWork }) {
   const shape = useShape();
   const [unit] = useUnit();
-  useAwake();
+  useStaysOn(nextWeight(plan, unit));
   const now = coffeeNow(c);
   const isNow = phaseOf(plan) === "now";
   const gets = whoGets(plan, c);

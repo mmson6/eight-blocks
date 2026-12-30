@@ -15,6 +15,7 @@ import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { View } from "react-native";
+import { useStaysOn } from "../counter/stays-on";
 import { closeAll, useSpot } from "../kit/beside";
 import { Pane } from "../kit/pane";
 import { Tick } from "../kit/parts";
@@ -50,6 +51,18 @@ export function ShelfReadyPage() {
     .map((l) => l.pickupFrom)
     .filter((x) => x !== null)
     .sort()[0];
+  const next = lines.find((l) => !ticked.includes(l.number));
+  useStaysOn(
+    next
+      ? {
+          color: next.items[0]?.look.color ?? null,
+          name: next.items.map((i) => w.shortCoffee(i.name)).join(", "),
+          big: next.name,
+          says: [{ title: `${chosen.length} of ${lines.length}`, sub: "are on the shelf" }],
+        }
+      : null,
+    lines.length > 0,
+  );
   const morning = firstNewsAt(new Date(serverNow()), zone);
   const people = (n: number) => w.count(n, "person", "people");
   const turn = (number: string) => {

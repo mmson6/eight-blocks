@@ -2,7 +2,7 @@ import { Frame, PageStack } from "@eightblocks/phone/kit/frame";
 import * as SplashScreen from "expo-splash-screen";
 import "../src/panes";
 import { pages } from "../src/sheets";
-import { WorkHost } from "../src/shop/host";
+import { FeelsTouch, WorkHost } from "../src/shop/host";
 
 void SplashScreen.preventAutoHideAsync();
 // Only in a version that talks to `pnpm demo` (scripts/on.mjs). In an app for people this line and its file are gone.
@@ -12,7 +12,9 @@ if (process.env.EXPO_PUBLIC_PRETEND === "yes")
 export default function Root() {
   return (
     <Frame pages={pages}>
-      <PageStack />
+      <FeelsTouch>
+        <PageStack />
+      </FeelsTouch>
       <WorkHost />
     </Frame>
   );

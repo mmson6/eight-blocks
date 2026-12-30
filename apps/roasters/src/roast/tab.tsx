@@ -7,6 +7,8 @@ import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { View } from "react-native";
+import { nextWeight } from "../counter/dark";
+import { useStaysOn } from "../counter/stays-on";
 import { PhoneSigns, ShopPill } from "../kit/bars";
 import { useOpenIn } from "../kit/beside";
 import { Cards, InTab, ListColumn } from "../kit/in-tab";
@@ -34,7 +36,9 @@ export function RoastTab() {
 function OnPhone() {
   const { of, plan } = useRoastOfTab();
   const { work } = useShop();
+  const [unit] = useUnit();
   const phase = plan ? phaseOf(plan) : null;
+  useStaysOn(plan ? nextWeight(plan, unit) : null, phase === "now");
   return (
     <Page
       isTab
@@ -180,6 +184,7 @@ function OnTablet() {
   const [unit] = useUnit();
   const open = useOpenIn("roast").at(-1);
   const phase = plan ? phaseOf(plan) : null;
+  useStaysOn(plan ? nextWeight(plan, unit) : null, phase === "now");
   const shown = open ? (pageAt(open)?.params.coffee ?? null) : null;
   const on = shown ?? (plan && phase === "now" ? (nextBatch(plan, unit)?.now.coffee.id ?? null) : null);
   if (!plan)

@@ -2,6 +2,7 @@ import { getPulse, type Pulse } from "@eightblocks/contracts";
 import { ApiError, ask } from "@eightblocks/phone/api/ask";
 import { makeShared } from "@eightblocks/phone/api/shared";
 import { AppState } from "react-native";
+import { onTouch, untouchedFor } from "../counter/touch";
 import { renewWork } from "./renew";
 
 // Is anything new? The app asks every few seconds while it is open. With one small answer it knows who stands at the counter, and whether the
@@ -52,31 +53,66 @@ export async function askPulse(shop: string): Promise<void> {
     const pulse = await ask(getPulse, { params: { shop }, body: says ? { tablet: says as never } : {} });
     const last = beat.now();
     beat.set({ shop, pulse, at: Date.now(), trouble: null });
+    if (last.pulse?.stamp !== pulse.stamp) newsAt = Date.now();
     if (last.shop !== shop || last.pulse?.stamp !== pulse.stamp || last.trouble) await renewWork();
   } catch (error) {
     beat.set({ shop, trouble: troubleOf(error) });
   }
 }
 
-const [TABLET, PHONE] = [10_000, 20_000];
+const [TABLET, PHONE, AT_NIGHT] = [10_000, 20_000, 300_000];
+const HALF_AN_HOUR = 30 * 60_000;
+/** When something was new the last time: then somebody works, on this device or on another one. */
+let newsAt = 0;
+/**
+ * How long until it asks again. A tablet of the shop stands there day and night: it asks every ten seconds while the shop is open or somebody
+ * works behind a closed door, and otherwise every five minutes. A phone is only open while somebody looks at it.
+ */
+export function pauseFor(o: {
+  readonly isTablet: boolean;
+  readonly isOpen: boolean;
+  readonly untouched: number;
+  readonly sinceNews: number;
+}): number {
+  if (!o.isTablet) return PHONE;
+  return o.isOpen || o.untouched < HALF_AN_HOUR || o.sinceNews < HALF_AN_HOUR ? TABLET : AT_NIGHT;
+}
+
 /** Asks again and again, as long as the app is open. Returns what ends it. */
 export function keepAsking(shop: string): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let isOver = false;
+  let isAsking = false;
+  let askedAt = 0;
   const turn = async () => {
+    clearTimeout(timer);
+    if (isAsking) return;
+    isAsking = true;
+    askedAt = Date.now();
     if (AppState.currentState !== "background") await askPulse(shop);
+    isAsking = false;
     if (isOver) return;
-    timer = setTimeout(() => void turn(), beat.now().pulse?.device ? TABLET : PHONE);
+    const { pulse } = beat.now();
+    const pause = pauseFor({
+      isTablet: pulse?.device?.kind === "tablet",
+      isOpen: pulse?.isOpen ?? false,
+      untouched: untouchedFor(),
+      sinceNews: Date.now() - newsAt,
+    });
+    timer = setTimeout(() => void turn(), pause);
   };
   void turn();
   const listener = AppState.addEventListener("change", (state) => {
-    if (state !== "active") return;
-    clearTimeout(timer);
-    void turn();
+    if (state === "active") void turn();
+  });
+  // Whoever comes in the morning and touches it does not wait for the next turn.
+  const deaf = onTouch(() => {
+    if (Date.now() - askedAt > PHONE) void turn();
   });
   return () => {
     isOver = true;
     clearTimeout(timer);
     listener.remove();
+    deaf();
   };
 }

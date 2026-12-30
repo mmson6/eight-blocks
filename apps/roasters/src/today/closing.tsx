@@ -14,6 +14,7 @@ import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { View } from "react-native";
+import { useStaysOn } from "../counter/stays-on";
 import { closeAll, useSpot } from "../kit/beside";
 import { Pane } from "../kit/pane";
 import { Num } from "../kit/parts";
@@ -59,6 +60,12 @@ function Count() {
   const here = all.filter((p) => !gone.includes(p.key));
   const bags = here.reduce((n, p) => n + p.lines.reduce((m, l) => m + l.bags, 0), 0);
   const leave = () => (spot ? closeAll("index") : back());
+  useStaysOn({
+    color: null,
+    name: "On the shelf",
+    big: String(bags),
+    says: [{ title: w.count(here.length, "name"), sub: "to look for" }],
+  });
   const turn = async (p: Person) => {
     const numbers = p.lines.map((l) => l.number);
     if (!gone.includes(p.key)) {

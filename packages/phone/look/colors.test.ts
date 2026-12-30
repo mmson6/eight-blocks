@@ -2,34 +2,20 @@ import { CoffeeColor } from "@eightblocks/contracts";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("react-native", () => ({ Platform: { OS: "ios" } }));
-const { colorsOf, fieldOf, paleOn, SIGNS } = await import("./colors");
-
-const channel = (hex: string, at: number): number => {
-  const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
-  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-};
-const light = (hex: string): number =>
-  0.2126 * channel(hex, 1) + 0.7152 * channel(hex, 3) + 0.0722 * channel(hex, 5);
-const contrast = (a: string, b: string): number => {
-  const [x, y] = [light(a), light(b)].sort((p, q) => q - p) as [number, number];
-  return (x + 0.05) / (y + 0.05);
-};
-
-/** What one sees when "rgba(255,255,255,0.42)" lies on a color. */
-const mixed = (ground: string, over: string): string => {
-  const [r = 0, g = 0, b = 0, a = 1] = [...over.matchAll(/[\d.]+/g)].map(Number);
-  const at = (i: number) => Number.parseInt(ground.slice(i, i + 2), 16);
-  const mix = [r * a + at(1) * (1 - a), g * a + at(3) * (1 - a), b * a + at(5) * (1 - a)];
-  return `#${mix.map((n) => Math.round(n).toString(16).padStart(2, "0")).join("")}`;
-};
+const { colorsOf, contrastOf: contrast, fieldOf, paleOn, SIGNS } = await import("./colors");
 
 describe("words can be read", () => {
+  it("counts as the rules for the web do", () => {
+    expect(contrast("#000000", "#FFFFFF")).toBeCloseTo(21, 5);
+    expect(contrast("#777777", "#FFFFFF")).toBeCloseTo(4.48, 2);
+  });
+
   it.each(CoffeeColor.options)("on %s", (color) => {
     const { field, ink, soft } = fieldOf(color);
     expect(contrast(field, ink)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(field, soft)).toBeGreaterThanOrEqual(4.5);
     // A quiet button on it.
-    const pale = mixed(field, paleOn(fieldOf(color)));
+    const pale = paleOn(fieldOf(color));
     expect(contrast(pale, ink)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(pale, soft)).toBeGreaterThanOrEqual(4.5);
   });

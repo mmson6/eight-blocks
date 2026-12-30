@@ -189,7 +189,8 @@ export class Phone<Id extends string = ScreenId> {
     await isSound(this.page, [
       "scrollable-region-focusable",
       "aria-hidden-focus",
-      ...(isMap ? ["target-size"] : []),
+      // Under a line that rings, the buttons of the page are still there, and partly covered.
+      ...(isMap || (await this.page.getByRole("alert").count()) > 0 ? ["target-size"] : []),
     ]);
   }
 }

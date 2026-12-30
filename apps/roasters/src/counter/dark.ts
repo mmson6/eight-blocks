@@ -1,5 +1,5 @@
 import type { RoastPlan } from "@eightblocks/contracts";
-import { fieldOf } from "@eightblocks/phone/look/colors";
+import { contrastOf, fieldOf } from "@eightblocks/phone/look/colors";
 import * as w from "@eightblocks/words";
 import { batchCount, inRoasterNow, nextBatch, toWeigh, type Unit } from "../roast/plan";
 
@@ -56,20 +56,11 @@ export function nextWeight(plan: RoastPlan, unit: Unit): NextThing | null {
   };
 }
 
-const channel = (n: number): number => {
-  const c = n / 255;
-  return c <= 0.039_28 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-};
-/** How bright a color is, as the rules for the web count it: 0 is black. */
-const brightness = (hex: string): number => {
-  const n = Number.parseInt(hex.slice(1), 16);
-  return 0.2126 * channel(n >> 16) + 0.7152 * channel((n >> 8) & 255) + 0.0722 * channel(n & 255);
-};
 /** The color of a coffee on black. Some are too dark for it, as that of an espresso: then it is white. */
 export function onBlack(color: string | null): string {
   if (color === null) return WHITE;
   const { field } = fieldOf(color);
-  return (brightness(field) + 0.05) / 0.05 >= 4.5 ? field : WHITE;
+  return contrastOf(field, "#000000") >= 4.5 ? field : WHITE;
 }
 export const WHITE = "#EDEBE6";
 export const QUIET = "#9A9892";
