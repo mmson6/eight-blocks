@@ -26,6 +26,13 @@ describe("the first thing on Today", () => {
     expect(is({ live: live("on_the_way"), shelf: shelf({}) })).toEqual({ is: "order", number: "EB-1" });
   });
 
+  it("is an order about which they have to choose, also while the coffee at home ends", () => {
+    expect(is({ live: live("asks"), shelf: shelf({ next: next(true) }) })).toEqual({
+      is: "order",
+      number: "EB-1",
+    });
+  });
+
   it("is quiet while there is coffee and nothing to do", () => {
     expect(is({ shelf: shelf({ next: next(false) }) })).toMatchObject({
       is: "quiet",

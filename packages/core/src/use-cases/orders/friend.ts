@@ -5,6 +5,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import type { OrderRecord, Tx } from "../tx";
 import { type HereNow, type HereSays, hereNow, isOpenNow, notYet, ring } from "./arrivals";
+import { isAllHeld } from "./held";
 
 // Somebody else picks it up (App C.8). Whoever has the link sees the name, the bag, the code and the way, and nothing about the money. It ends
 // when the bag is picked up, when the customer ends it, and when the order is over.
@@ -33,7 +34,8 @@ export interface Friends {
   end(orderId: string, at: Date): Promise<void>;
 }
 
-export type FriendState = "waits" | "ready" | "picked_up" | "over";
+/** stays: its roast was stopped, so nobody hands it over. */
+export type FriendState = "waits" | "ready" | "stays" | "picked_up" | "over";
 export interface FriendSees {
   readonly state: FriendState;
   readonly order: OrderRecord | null;
@@ -61,10 +63,15 @@ export function makeFriendPickup({ unit, clock, secrets }: Deps) {
       return isFresh ? { state: "picked_up", order, here: null } : NOTHING;
     }
     if (f.endedAt !== null || !WAITS.includes(order.status) || order.fulfillment !== "pickup") return NOTHING;
+    const here = await hereNow(tx, order, now);
+    const held = await tx.stops.heldBack(order.id);
+    if (isAllHeld(order.items, held)) return { state: "stays", order, here };
     // A bag from the shelf waits there from the first minute, unless the shop cannot find it.
     const isThere =
       !order.isMissing && (order.status === "ready" || order.status === "expired" || order.roastId === null);
-    return { state: isThere ? "ready" : "waits", order, here: await hereNow(tx, order, now) };
+    // One of two coffees was stopped, and the friend comes for the other one.
+    const items = order.items.filter((i) => !held.includes(i.id));
+    return { state: isThere ? "ready" : "waits", order: { ...order, items }, here };
   }
 
   return {

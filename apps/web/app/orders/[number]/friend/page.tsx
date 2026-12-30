@@ -1,3 +1,4 @@
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { SitePage } from "../../../../src/frames/site";
 import { FriendForm } from "../../../../src/orders/friend";
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "A friend picks it up", robots: { ind
 export default async function Page({ params }: OrderParams) {
   const { number } = await params;
   const order = await orderFor(number, "friend");
-  if (order.get !== "pickup" || order.gotItAt || order.isTest) backToOrder(number);
+  if (order.get !== "pickup" || order.gotItAt || order.isTest || w.staysInTheShop(order)) backToOrder(number);
   return (
     <SitePage on="Orders" max={620} back={paths.order(order.number)}>
       <div className="stack" style={{ gap: 28 }}>

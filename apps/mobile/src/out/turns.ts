@@ -82,6 +82,14 @@ const OLD: Pick<CardSays, "day" | "title" | "line" | "more" | "steps" | "bag"> =
   bag: null,
 };
 
+/**
+ * They have to say how it goes on: the shop cannot make it, or its roast was stopped. Nothing that was planned is true before that. A day that
+ * moved for the first time is no such question, because whoever says nothing takes the new one.
+ */
+const isAsked = (o: Order): boolean =>
+  w.staysInTheShop(o) || (o.choice !== null && !["new_day", "wait"].includes(o.choice.withoutAnswer));
+export const CHOOSE = "Please choose";
+
 const coffeesOf = (o: Order): string => w.list(o.items.map((i) => w.shortCoffee(i.name)));
 
 /** One order at one moment. null: it is over by then. */
@@ -98,6 +106,16 @@ function orderAt(o: Order, at: Date): Omit<CardSays, "opens"> | null {
     ...looks(o.items[0]?.look ?? { color: "straw", bag: null }),
   });
   const on = (day: string): string => w.when(day, today);
+  if (isAsked(o)) {
+    const stop = o.stops.find((s) => s.choice === null);
+    // After that it goes on without them, and only the app knows how.
+    if (o.choice ? at >= new Date(o.choice.answerBy) : stop?.chooseBy && today > stop.chooseBy) return null;
+    const [title, line] =
+      o.choice || stop
+        ? [CHOOSE, `About your order from ${shop}`]
+        : ["Please wait", `${shop} looks at this roast first`];
+    return { ...says(today, title, line, 1), day: "" };
+  }
   if (o.get === "shipping") {
     const due = o.box?.expectedOn ?? o.arrives?.from ?? null;
     if (!due) return says(today, "Being packed", `From ${shop}`, 2);
@@ -135,8 +153,9 @@ function orderAt(o: Order, at: Date): Omit<CardSays, "opens"> | null {
 
 const isOnItsWay = (o: Order): boolean =>
   ["placed", "scheduled", "roasted", "ready", "shipped"].includes(o.status) && !o.isTest && !o.gift?.waits;
-/** What somebody has to do next stands first: a bag that is ready, then the nearest day. */
+/** What somebody has to do next stands first: a question, a bag that is ready, then the nearest day. */
 const byUrgency = (a: Order, b: Order): number =>
+  Number(isAsked(b)) - Number(isAsked(a)) ||
   Number(b.status === "ready") - Number(a.status === "ready") ||
   (a.pickupFrom ?? a.arrives?.from ?? "9").localeCompare(b.pickupFrom ?? b.arrives?.from ?? "9");
 
@@ -154,6 +173,7 @@ export function pickupTurns(
   const doors = mine.flatMap((o) => (o.status === "ready" ? doorsOf(o, now) : []));
   const all = moments(now, zone, [
     ...mine.map((o) => (o.pickupFrom ? Date.parse(o.pickupFrom) : null)),
+    ...mine.map((o) => (o.choice ? Date.parse(o.choice.answerBy) : null)),
     ...doors,
   ]);
   const end = all.at(-1) ?? 0;

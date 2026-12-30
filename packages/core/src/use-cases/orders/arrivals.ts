@@ -20,6 +20,7 @@ import { opensNext } from "../price-bag";
 import type { OrderRecord, Tx } from "../tx";
 import { withoutTheMissing } from "./choose";
 import { byCustomer } from "./customer";
+import { mayLeaveTheShop } from "./held";
 import { may } from "./may";
 import type { Member } from "./shop";
 
@@ -156,6 +157,7 @@ export const makeSayHere =
         return hereNow(tx, order, now);
       }
       if (!isAtTheCounter(order, now)) throw new Refused("too_late", { status: order.status });
+      await mayLeaveTheShop(tx, order);
       if (order.shop.ringsHere && isOpenNow(order.shop, now)) await ring(tx, order, kind, now);
       return hereNow(tx, order, now);
     });

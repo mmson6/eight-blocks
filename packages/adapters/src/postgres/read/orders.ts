@@ -9,9 +9,9 @@ import {
   type Clock,
   canReadAtCounter,
   cents,
-  coffeesIn,
   type FlavorFamily,
   holdLonger,
+  isAllHeld,
   isComingBack,
   isOwnTest,
   KEEP_AFTER_HOLD_DAYS,
@@ -223,29 +223,14 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
         const over = rows.filter((r) => !NOW.includes(r.status as OrderStatus));
         const start = before ? over.findIndex((r) => r.number === before) + 1 : 0;
         const page = over.slice(start, start + PAGE);
-        const wanted = [...(before ? [] : open), ...page];
+        const ids = [...(before ? [] : open), ...page].map((r) => r.id);
         return asSystem(trx, async () => {
-          const orders = await loadOrders(
-            trx,
-            now,
-            wanted.map((r) => r.id),
-          );
-          const asks = new Set(
-            wanted.length === 0
-              ? []
-              : (
-                  await trx
-                    .selectFrom("order_choice")
-                    .select("order_id")
-                    .where("chosen", "is", null)
-                    .where(
-                      "order_id",
-                      "in",
-                      wanted.map((r) => r.id),
-                    )
-                    .execute()
-                ).map((c) => c.order_id),
-          );
+          const orders = await loadOrders(trx, now, ids);
+          const { rows: waiting } = await sql<{ id: string }>`
+            select order_id as id from order_choice where chosen is null and order_id = any(${ids})
+            union select b.order_id from batch_stop_order b join batch_stop s on s.id = b.batch_stop_id
+              where b.order_id = any(${ids}) and s.told_at is not null and ${STOP_COUNTS}`.execute(trx);
+          const asks = new Set(waiting.map((r) => r.id));
           const menu = await loadMenu(trx, now, {
             variantIds: orders.flatMap((o) => o.items.map((i) => i.variantId)),
           });
@@ -573,8 +558,8 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .orderBy("created_at", "desc")
     .limit(1)
     .executeTakeFirst();
-  const isStopped = (i: OrderRecord["items"][number]) =>
-    stops.some((s) => coffeesIn(i).includes(s.product_id) && s.roasted_on === i.roastedOn);
+  const held = await tx.stops.heldBack(id);
+  const isStopped = (i: OrderRecord["items"][number]) => held.includes(i.id);
   // Before the last roast is done. After that nothing of it changes anymore.
   const setAside = order.status === "placed" ? await setAsideOf(trx, id) : [];
   const answered = await trx
@@ -588,9 +573,12 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .execute();
   const menu = await loadMenu(trx, now, { variantIds: order.items.map((i) => i.variantId) });
 
-  // Once the friend has said where it goes, only the friend can say it anew.
+  // Once the friend has said where it goes, only the friend can say it anew. And a bag that stays in the shop goes in no box.
+  const stays = isAllHeld(order.items, held);
   const allowed = allowedActions(order, "customer", now).filter(
-    (a) => a !== "change" || order.gift?.answeredBy !== "friend",
+    (a) =>
+      (a !== "change" || order.gift?.answeredBy !== "friend") &&
+      !(stays && (a === "ship_instead" || a === "send_again")),
   );
   const plan = planOf(order, now);
   const answerHours = order.shop.market.shopAnswerHours;

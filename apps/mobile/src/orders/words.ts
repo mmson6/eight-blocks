@@ -67,6 +67,12 @@ const settle = (o: Order): string => {
   return `Give it ${n === 1 ? "a day" : `${w.numberWord(n)} days`} to settle`;
 };
 
+/** What goes home with them. A bag of a stopped roast stays in the shop. */
+export const bagsThere = (o: Pick<Order, "items">): Order["items"] => o.items.filter((i) => !i.stopped);
+/** The color and the bag of an order are those of its first coffee, or of the first one that they still get. */
+export const lookOf = (o: Pick<Order, "items">): Order["items"][number]["look"] =>
+  (bagsThere(o)[0] ?? o.items[0])?.look ?? { color: "straw", bag: null };
+
 /** A roast that nobody should drink. It goes before everything else that stands on the page. */
 export const isUnsafe = (o: Order): boolean => o.stops.some((s) => s.kind === "safety" && !s.fineAgain);
 
@@ -79,6 +85,10 @@ export function starOf(o: Order, isComing = false): Star {
       over: `${o.get === "pickup" ? "Picked up" : "Delivered"} ${w.day(on(o, o.gotItAt), today)}`,
       title: "Please do not drink this one.",
     };
+  if (w.staysInTheShop(o)) {
+    const { title, text } = w.stays(o);
+    return { over: "Stopped", title: `${title}.`, text };
+  }
   if (o.gift?.waits && o.status === "placed") return waitsForFriend(o, o.gift);
   switch (o.status) {
     case "draft":
@@ -385,6 +395,12 @@ export function stepsOf(o: Order): readonly Step[] {
         : { name: "Roasts", detail: day(planned), state: "next" },
     );
   }
+  if (w.staysInTheShop(o))
+    return [
+      ...steps,
+      { name: "Stopped", detail: w.openStop(o) ? "You choose" : "We look at it", state: "next" },
+    ];
+
   const next = (step: Omit<Step, "state">): Step => ({
     ...step,
     state: steps.every((s) => s.state === "done") ? "next" : "later",

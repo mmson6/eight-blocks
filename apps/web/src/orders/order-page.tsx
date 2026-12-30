@@ -63,7 +63,10 @@ export function OrderPage({
       <Stack gap={[40, 72]}>
         <Stack gap={[24, 32]}>
           <Notes order={o} />
-          {o.counterName?.says === null && !o.gotItAt && !["shipped", "expired"].includes(o.status) ? (
+          {o.counterName?.says === null &&
+          !o.gotItAt &&
+          !["shipped", "expired"].includes(o.status) &&
+          !w.staysInTheShop(o) ? (
             <Panel>
               <ReadableName order={o} />
             </Panel>
@@ -149,6 +152,19 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
   const page = (name: string, query = {}) => paths.order(o.number, name, query);
   const shipFor = o.shipInstead ? w.usd(o.shipInstead.cents) : "";
   const mayShip = o.allowed.includes("ship_instead") && o.shipInstead !== null;
+  // Nothing of it leaves the shop, so there is one thing left to do. What was wrong with it stands on the next page.
+  if (w.staysInTheShop(o)) {
+    const stop = w.openStop(o);
+    return stop ? (
+      <ButtonLink to={page(`stopped/${stop.id}`)} className="grow-phone">
+        Choose
+      </ButtonLink>
+    ) : (
+      <ButtonLink to={page("talk")} look="second">
+        Ask us
+      </ButtonLink>
+    );
+  }
   const directions = (look: "main" | "second") => (
     <ButtonLink to={directionsTo(o.shop)} look={look} outside className="grow-phone">
       Directions

@@ -19,6 +19,16 @@ export const STAYED_IN_THE_SHOP = sql<boolean>`(o.fulfillment = 'pickup' and exi
     and (v.product_id = s.product_id
          or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', s.product_id::text)))))`;
 
+/**
+ * The customer of the order `o` has to say how it goes on. A day that moved for the first time is none of these questions: whoever says nothing
+ * takes the new one.
+ */
+export const CUSTOMER_CHOOSES = sql<boolean>`(
+  exists (select 1 from order_choice c
+          where c.order_id = o.id and c.chosen is null and c.default_option not in ('new_day', 'wait'))
+  or exists (select 1 from batch_stop_order b join batch_stop s on s.id = b.batch_stop_id
+             where b.order_id = o.id and s.told_at is not null and ${STOP_COUNTS}))`;
+
 /** Somebody has to answer first about the order `o`: the customer, the shop, or one of us. */
 export const SOMETHING_IS_OPEN = sql<boolean>`(
   exists (select 1 from order_choice c where c.order_id = o.id and c.chosen is null)

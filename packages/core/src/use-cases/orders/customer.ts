@@ -16,6 +16,7 @@ import { addressOf, boxPrice, parcelOf } from "../menu";
 import { oneByOne } from "../one-by-one";
 import type { By, OrderRecord, Tx } from "../tx";
 import { lookLater } from "./address-later";
+import { mayLeaveTheShop } from "./held";
 import { noBoxGoes } from "./label-back";
 import { may } from "./may";
 import { endWithMoneyBack, givePostageBack } from "./money-back";
@@ -252,6 +253,7 @@ export function makePayPostage({
     /** Is it possible, and why? A box on its way back can be paid for already. */
     const look = async (tx: Tx) => {
       const order = await tx.orders.get({ number: input.number });
+      await mayLeaveTheShop(tx, order);
       const early = isComingBack(order) && (await tx.choices.openOf(order.id))?.kind === "returned";
       const because: PostageBecause = order.cameBack || early ? "send_again" : "ship_instead";
       if (!early) may(order, because, "customer", clock.now());

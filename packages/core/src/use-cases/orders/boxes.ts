@@ -16,10 +16,11 @@ import { oneByOne } from "../one-by-one";
 import type { OrderRecord, Tx } from "../tx";
 import { withoutTheMissing } from "./choose";
 import { askCustomer } from "./clock";
+import { mayLeaveTheShop } from "./held";
 import { aboutLabel, giveLabelBack } from "./label-back";
 import { may } from "./may";
 import { becomeParcel, eveningOf, planFromOffers, waitAtTheShop } from "./moving";
-import { type Member, mayLeaveTheShop, orderAt } from "./shop";
+import { type Member, orderAt } from "./shop";
 
 // Boxes: a label is bought, the mail scans it, brings it, or brings it back.
 

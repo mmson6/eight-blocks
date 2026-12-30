@@ -33,6 +33,19 @@ export default async function Page({ params }: { readonly params: Promise<{ toke
     );
   const today = w.dayAt(p.here.now, p.shop.timeZone);
   if (found.state === "ready") return <FriendCounter token={token} pickup={p} today={today} />;
+  // Its roast was stopped. What was wrong with it is for the friend to tell.
+  if (found.state === "stays")
+    return (
+      <SitePage max={620}>
+        <Stack gap={14}>
+          <ToolTitle>Please do not go there today</ToolTitle>
+          <P>
+            {w.shortShop(p.shop.name)} keeps the coffee that {p.from} asked you to pick up. {p.from} knows
+            more.
+          </P>
+        </Stack>
+      </SitePage>
+    );
   return (
     <SitePage max={620}>
       <Stack gap={20}>

@@ -27,7 +27,16 @@ const order = (o: Partial<Order> = {}): Order =>
     box: null,
     gift: null,
     isTest: false,
-    items: [{ name: "Ethiopia Guji Hambela", look: { color: "peach", bag: "https://x/guji.webp" } }],
+    items: [
+      {
+        name: "Ethiopia Guji Hambela",
+        quantity: 1,
+        look: { color: "peach", bag: "https://x/guji.webp" },
+        stopped: false,
+      },
+    ],
+    choice: null,
+    stops: [],
     ...o,
   }) as unknown as Order;
 const at = (text: string) => new Date(`2027-04-${text}:00-05:00`);
@@ -52,6 +61,46 @@ const ROASTS = [
   roast("cedar", "2027-04-16", "2027-04-15T23:00:00.000Z"),
   roast("blue-door", "2027-04-20", "2027-04-19T23:00:00.000Z"),
 ];
+
+describe("somebody has to say how it goes on", () => {
+  const now = at("15T09:41");
+  const asks = (withoutAnswer: string) =>
+    order({
+      choice: { kind: "cannot_make", withoutAnswer, answerBy: "2027-04-16T23:00:00.000Z" } as Order["choice"],
+    });
+
+  it("stands before everything else, and what was planned is not said anymore", () => {
+    const ready = order({ number: "EB-1003", status: "ready", holdUntil: "2027-04-28" });
+    const turns = pickupTurns([ready, asks("refund")], [], now, true);
+    expect(line(turns, now)).toBe(" Please choose. About your order from Blue Door");
+    expect(then(turns, now)?.opens).toBe("/orders/EB-1001");
+    expect(then(sayings([asks("refund")], now, true), now)).toBe(
+      "Not yet. There is a question about your order from Blue Door. Please open the app and choose.",
+    );
+    // At 6:00 pm on the next day it goes on without them, and only the app knows how.
+    expect(line(turns, at("16T18:01"))).toBe("17 Ready at Blue Door. Opens tomorrow, 8:00 am");
+    expect(line(pickupTurns([asks("refund")], [], now, true), at("16T18:01"))).toBe(
+      " Open the app once. Then this is right again",
+    );
+  });
+
+  it("is no question when silence means yes", () => {
+    expect(line(pickupTurns([asks("new_day")], [], now, true), now)).toMatch(/^20 Roasts Tuesday/);
+  });
+
+  it("a bag of a stopped roast is never called ready", () => {
+    const [guji] = order().items.map((i) => ({ ...i, stopped: true }));
+    const stops = [{ id: "1", choice: null, chooseBy: "2027-04-17" }] as unknown as Order["stops"];
+    const stopped = order({ status: "ready", holdUntil: "2027-04-28", items: guji ? [guji] : [], stops });
+    expect(line(pickupTurns([stopped], [], now, true), now)).toBe(
+      " Please choose. About your order from Blue Door",
+    );
+    // Nobody has written to them yet what is wrong with it.
+    expect(line(pickupTurns([{ ...stopped, stops: [] }], [], now, true), now)).toBe(
+      " Please wait. Blue Door looks at this roast first",
+    );
+  });
+});
 
 describe("my next pickup", () => {
   const now = at("15T09:41");

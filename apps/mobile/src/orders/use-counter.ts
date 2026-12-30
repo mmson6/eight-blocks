@@ -24,8 +24,12 @@ export const waitsThere = (o: Order): boolean =>
 /** A ready bag that was bought a moment ago. Nobody has set it aside yet, and whoever stands in the shop already can have it all the same. */
 export const isJustBought = (o: Order): boolean =>
   o.status === "placed" && o.get === "pickup" && o.roastOn === null && !o.gift?.waits && !o.choice;
-/** "I am here" rings for it, if they come themselves. A friend has the button on a page of their own (App C.8). */
-export const mayRingFor = (o: Order): boolean => (waitsThere(o) || isJustBought(o)) && !o.friend && !o.isTest;
+/**
+ * "I am here" rings for it, if they come themselves. A friend has the button on a page of their own (App C.8). A bag of a stopped roast stays in
+ * the shop, so nobody rings for it.
+ */
+export const mayRingFor = (o: Order): boolean =>
+  (waitsThere(o) || isJustBought(o)) && !o.friend && !o.isTest && !w.staysInTheShop(o);
 
 /**
  * What the shop knows of them. undefined: nothing has come yet. null: there is no signal. `unheard`: at that moment they have pressed, and

@@ -118,6 +118,40 @@ export function talkLine(body: string, shop: string): string {
   );
 }
 
+/** An order as far as it matters whether its bags leave the shop (`Order` in packages/contracts). */
+interface MayBeStopped {
+  readonly status: string;
+  readonly items: readonly { readonly quantity: number; readonly stopped: boolean }[];
+  readonly stops: readonly { readonly id: string; readonly choice: string | null }[];
+}
+const IN_THE_SHOP: readonly string[] = ["placed", "scheduled", "roasted", "ready", "expired"];
+/** Nobody has handed anything of it over, and the mail has not got it. */
+export const isInTheShop = (status: string): boolean => IN_THE_SHOP.includes(status);
+/** The same, also after the money went back. */
+export const neverLeft = (o: {
+  readonly status: string;
+  readonly gotItAt: string | null;
+  readonly shippedAt: string | null;
+}): boolean => isInTheShop(o.status) || (o.gotItAt === null && o.shippedAt === null);
+/**
+ * Every bag of it is from a stopped roast. So nobody hands one over or mails it, and no page says "Come by" (docs/PROBLEMS.md, part 4). If only
+ * one of two coffees was stopped, they come for the other one.
+ */
+export const staysInTheShop = (o: MayBeStopped): boolean =>
+  isInTheShop(o.status) && o.items.length > 0 && o.items.every((i) => i.stopped);
+/** The stop about which they have to choose. null: nobody has told them yet what is wrong. */
+export const openStop = (o: Pick<MayBeStopped, "stops">): { readonly id: string } | null =>
+  o.stops.find((s) => s.choice === null) ?? null;
+export const stays = (o: MayBeStopped): { readonly title: string; readonly text: string } => ({
+  title:
+    o.items.reduce((n, i) => n + i.quantity, 0) === 1
+      ? "This bag stays in the shop"
+      : "These bags stay in the shop",
+  text: openStop(o)
+    ? "You choose: a new bag, or your money back."
+    : "We look at this roast first. Please wait for our email.",
+});
+
 /** Why a report stopped a whole roast by itself. */
 export type StopReason = "something_in_it" | "felt_ill" | "mold";
 /** What stands on the door sign of the shop, and what our email starts with, until one of us has written it (Web 10.25, 14.4). */

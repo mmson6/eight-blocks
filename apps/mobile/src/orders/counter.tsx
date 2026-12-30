@@ -4,7 +4,7 @@ import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { BagPicture } from "@eightblocks/phone/kit/coffee";
 import { Wrong } from "@eightblocks/phone/kit/field";
-import { useBack } from "@eightblocks/phone/kit/go";
+import { Instead, useBack } from "@eightblocks/phone/kit/go";
 import { Icon } from "@eightblocks/phone/kit/icon";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Page } from "@eightblocks/phone/kit/page";
@@ -23,7 +23,7 @@ import { paths } from "../paths";
 import { atTheCounter } from "./counter-words";
 import { mayRingFor, useAtCounter, useSayHere } from "./use-counter";
 import { useOrderAtCounter } from "./use-order";
-import { linesOfName, paidLine } from "./words";
+import { bagsThere, linesOfName, lookOf, paidLine } from "./words";
 
 const WHITE = "rgba(255,255,255,0.45)";
 const DARK = "#15171A";
@@ -52,6 +52,8 @@ export function CounterScreen() {
     router.setParams({ ring: "" });
     void say("counter");
   }, [ring, isThere, router, say]);
+  // Its roast was stopped, so there is nothing for them at the counter. The page of the order says what to do.
+  if (o && w.staysInTheShop(o)) return <Instead to={paths.order(number)} />;
   if (!o?.pickup)
     return (
       <Page leave="close" home={paths.order(number)}>
@@ -90,7 +92,7 @@ function Counter({
     { keep: true, fresh: 30 },
   );
   const orders = [o, ...together];
-  const field = fieldOf(o.items[0]?.look.color);
+  const field = fieldOf(lookOf(o).color);
   const name = o.counterName?.says ?? o.pickup?.name ?? "";
   const own = o.counterName?.says ? o.pickup?.name : null;
   const lines = linesOfName(name);
@@ -208,15 +210,16 @@ const Seen = ({ field }: { readonly field: Field }) => (
 );
 
 function Bags({ order: o }: { readonly order: Order }) {
+  const items = bagsThere(o);
   return (
     <Box gap={8}>
-      {o.items.map((i) => (
+      {items.map((i) => (
         <Box key={i.id} row gap={16} p={14} round={byOs(30, 26)} bg={WHITE}>
-          <BagPicture look={i.look} height={o.items.length > 1 ? 56 : 88} />
+          <BagPicture look={i.look} height={items.length > 1 ? 56 : 88} />
           <Box flex>
             <T k="card" color={DARK}>{`${i.quantity} ${w.shortCoffee(i.name)}`}</T>
             <T color={QUIET}>{`${i.size}, ${w.grind(i.grind)}`}</T>
-            {o.items.length === 1 ? (
+            {items.length === 1 ? (
               <T w={600} color={DARK}>
                 {paidLine(o)}
               </T>
@@ -224,7 +227,7 @@ function Bags({ order: o }: { readonly order: Order }) {
           </Box>
         </Box>
       ))}
-      {o.items.length > 1 ? (
+      {items.length > 1 ? (
         <T w={600} color={DARK} style={{ paddingHorizontal: 14 }}>
           {paidLine(o)}
         </T>
@@ -235,7 +238,7 @@ function Bags({ order: o }: { readonly order: Order }) {
 
 /** Two orders on the same shelf: one page, and one ring (App C.11). */
 function AllBags({ orders }: { readonly orders: readonly Order[] }) {
-  const items = orders.flatMap((o) => o.items);
+  const items = orders.flatMap(bagsThere);
   const bags = items.reduce((n, i) => n + i.quantity, 0);
   const many = `${w.sentence(w.numberWord(orders.length))} orders`;
   return (

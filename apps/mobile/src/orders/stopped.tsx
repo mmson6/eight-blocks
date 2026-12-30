@@ -90,6 +90,7 @@ function MyStopPage({
         ]
       : [`${back} goes back`, `${w.sentence(card)}. You do not have to do anything`];
   const isOpen = s.choice === null;
+  const isInShop = w.neverLeft(o);
   return (
     <Page
       title={
@@ -124,7 +125,9 @@ function MyStopPage({
         </Box>
       </Card>
       <Rows>
-        {isFalseAlarm ? (
+        {isInShop ? (
+          <Row title="The bag" sub="It stays in the shop" />
+        ) : isFalseAlarm ? (
           <Row title="The bag" sub="You can drink it, if you still have it" />
         ) : isSafety ? (
           <Row title="The bag" sub="Close it and throw it away. You do not have to bring it back" />
@@ -132,14 +135,14 @@ function MyStopPage({
           <Row title="The bag" sub="Keep it, or give it away. Nothing to send back" />
         )}
         {isSafety ? (
-          isFalseAlarm ? null : (
+          isFalseAlarm || isInShop ? null : (
             <Row title="Already drank some?" sub={DRANK} />
           )
         ) : (
           <Row title="Is it safe?" sub="Yes. It only does not taste the way it should" />
         )}
       </Rows>
-      {isSafety && !isFalseAlarm ? <CallForHelp /> : null}
+      {isSafety && !isFalseAlarm && !isInShop ? <CallForHelp /> : null}
       <Box gap={10}>
         <Wrong>{wrong}</Wrong>
         {isOpen && s.newBag ? (

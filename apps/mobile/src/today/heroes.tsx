@@ -24,7 +24,7 @@ import { BREW_PHOTO } from "../look/photos";
 import { registerPhone } from "../me/this-phone";
 import { useImHere } from "../orders/use-counter";
 import { useOrder } from "../orders/use-order";
-import { choiceStar, coffeesOf, isUnsafe, starOf, zoneOf } from "../orders/words";
+import { bagsThere, choiceStar, coffeesOf, isUnsafe, lookOf, starOf, zoneOf } from "../orders/words";
 import { paths } from "../paths";
 import { useRoaster } from "../roaster/use-roaster";
 import { openText, walkText } from "../roaster/words";
@@ -65,16 +65,21 @@ export function LowHero({
 export function OrderHero({ number }: { readonly number: string }) {
   const { data: o } = useOrder(number);
   if (!o) return <Card>{<View style={{ height: HEIGHT - 36 }} />}</Card>;
-  return o.status === "ready" && !o.choice ? <ReadyHero order={o} /> : <WaitingHero order={o} />;
+  return o.status === "ready" && !o.choice && !w.staysInTheShop(o) ? (
+    <ReadyHero order={o} />
+  ) : (
+    <WaitingHero order={o} />
+  );
 }
 
 function ReadyHero({ order: o }: { readonly order: Order }) {
   const { data: shop } = useRoaster(o.shop.slug);
   const imHere = useImHere();
-  const look = o.items[0]?.look ?? { color: "straw" as const, bag: null };
   const { over } = starOf(o);
-  const many = o.items.length > 1 || (o.items[0]?.quantity ?? 1) > 1;
-  const title = `Your ${coffeesOf(o.items)} ${many ? "are" : "is"} ready.`;
+  const there = bagsThere(o);
+  const look = lookOf(o);
+  const many = there.length > 1 || (there[0]?.quantity ?? 1) > 1;
+  const title = `Your ${coffeesOf(there)} ${many ? "are" : "is"} ready.`;
   const miles = shop?.miles ?? null;
   const open = shop ? openText(shop) : null;
   const name = w.shortShop(o.shop.name);
@@ -109,7 +114,7 @@ function ReadyHero({ order: o }: { readonly order: Order }) {
 /** The day as large as on the page of the order, and where it stands. */
 function WaitingHero({ order: o }: { readonly order: Order }) {
   const { text, large } = useLook();
-  const look = o.items[0]?.look ?? { color: "straw" as const, bag: null };
+  const look = lookOf(o);
   const field = fieldOf(look.color);
   const s = o.choice ? choiceStar(o) : starOf(o);
   const when = whenOf(o);
@@ -143,7 +148,7 @@ function WaitingHero({ order: o }: { readonly order: Order }) {
               </T>
             </Box>
           </Box>
-          {when && !isUnsafe(o) ? (
+          {when ? (
             <Box gap={2} style={{ width: 150 * Math.min(text, 1.35) }}>
               <T k="small" tone="soft">
                 {when.name}
@@ -161,8 +166,18 @@ function WaitingHero({ order: o }: { readonly order: Order }) {
   );
 }
 
-/** "Pick up from Wed, Apr 21, 10:00 am", "Arrives Apr 19 to 20" */
+/** "Pick up from Wed, Apr 21, 10:00 am", "Arrives Apr 19 to 20". When they have to choose first, nothing that was planned is true: "Answer by". */
 function whenOf(o: Order): { readonly name: string; readonly lines: readonly string[] } | null {
+  if (o.choice && o.choice.kind !== "moved" && o.choice.kind !== "not_ready") {
+    const { answerBy } = o.choice;
+    return {
+      name: "Answer by",
+      lines: [w.day(w.dayAt(answerBy, zoneOf(o)), o.today), w.time(answerBy, zoneOf(o))],
+    };
+  }
+  if (w.staysInTheShop(o))
+    return w.openStop(o) ? { name: "You choose", lines: ["A new bag, or your money back"] } : null;
+  if (isUnsafe(o)) return null;
   if (o.late !== "on_time") return null;
   if (o.get === "pickup") {
     if (!o.pickupFrom || o.status === "ready") return null;

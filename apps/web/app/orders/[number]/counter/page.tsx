@@ -1,4 +1,5 @@
 import { lookAtHere } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { OrderCounter } from "../../../../src/orders/counter";
 import { paths } from "../../../../src/paths";
@@ -11,7 +12,8 @@ export const metadata: Metadata = { title: "At the counter", robots: { index: fa
 export default async function Page({ params }: OrderParams) {
   const { number } = await params;
   const order = await orderFor(number, "counter");
-  if (order.get !== "pickup" || !order.pickup || order.gotItAt || order.friend) backToOrder(number);
+  if (order.get !== "pickup" || !order.pickup || order.gotItAt || order.friend || w.staysInTheShop(order))
+    backToOrder(number);
   const here = await askForPage(
     lookAtHere,
     { params: { number: order.number } },

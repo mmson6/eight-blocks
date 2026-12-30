@@ -19,6 +19,8 @@ export function chooseHero(o: {
 }): Hero {
   const { live, shelf } = o;
   if (live?.state === "ready") return { is: "ready", number: live.number };
+  // Nothing goes on before they have chosen.
+  if (live?.state === "asks") return { is: "order", number: live.number };
   const next = shelf?.next ?? null;
   const last = next && shelf?.bags.find((b) => b.id === next.bag);
   if (next?.hurry && last) return { is: "low", next, bag: last };

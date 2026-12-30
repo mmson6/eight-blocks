@@ -1,6 +1,7 @@
 import type { Order, OrderBrief } from "@eightblocks/contracts";
 import { useGo } from "@eightblocks/phone/kit/go";
 import type { MenuItem } from "@eightblocks/phone/kit/menu";
+import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 import { noteDate, pickUpDate } from "./pick-up-date";
 
@@ -11,7 +12,7 @@ const WAITS = ["placed", "scheduled", "roasted", "ready"];
 export function useOrderMenu() {
   const go = useGo();
   return (o: OrderBrief | Order): readonly MenuItem[] => {
-    const isPickup = o.get === "pickup" && WAITS.includes(o.status);
+    const isPickup = o.get === "pickup" && WAITS.includes(o.status) && !("items" in o && w.staysInTheShop(o));
     const mayCancel =
       "allowed" in o ? o.allowed.includes("cancel") : ["placed", "scheduled"].includes(o.status);
     const date = isPickup && o.status !== "ready" ? pickUpDate({ ...o, coffees: coffeesIn(o) }) : null;

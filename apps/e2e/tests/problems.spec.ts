@@ -277,6 +277,33 @@ test("a roast came out too dark: the money back", async ({ page, given, seeMail 
   await expect(page.getByText(/\$19\.33 goes back to Visa ending \d+, in 5 to 10 days/)).toBeVisible();
 });
 
+test("a ready bag did not turn out right: nobody goes there for it", { tag: "@s27" }, async ({
+  page,
+  given,
+  seeMail,
+}) => {
+  const { number } = await given.order(pickup);
+  await given.until(number, "ready");
+  await given.ask("stopBatch", {
+    shop: "blue-door",
+    coffee: "ethiopia-guji-hambela",
+    roastedOn: "2027-04-20",
+    kind: "quality",
+    message: "This batch came out too dark, and yours may be from it. Sorry! Ana",
+  });
+  const mail = await seeMail("5.73", DANA, "batch_not_right");
+  expect(mail.text).toContain("The bag stays in the shop.");
+  await page.goto("/");
+  await expect(page.getByText("Something changed with your Ethiopia Guji Hambela.")).toBeVisible();
+  await page.goto(`/orders/${number}`);
+  await expect(page.getByText("This bag stays in the shop")).toBeVisible();
+  await expect(page.getByText(/Come by/)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "I am here" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Choose", exact: true }).click();
+  await expect(title(page)).toHaveText("Your Ethiopia Guji Hambela did not turn out right");
+  await expect(page.getByText("It stays in the shop")).toBeVisible();
+});
+
 test("nobody should drink it, and their money for it is back already", { tag: "@s27" }, async ({
   page,
   given,

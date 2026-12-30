@@ -48,6 +48,7 @@ import type { Database } from "../database";
 import { loadShelf } from "../home-shelf";
 import { looksOf, PLAIN } from "../looks";
 import { listingHours, loadMenu, loadShops, minutesOf } from "../menu";
+import { CUSTOMER_CHOOSES } from "../open-matters";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
 import { stepsFrom } from "../stores/catalog";
@@ -1161,9 +1162,10 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
         sql<Date | null>`coalesce(o.ready_by, x.pickup_from)`.as("pickup_from"),
         "r.name",
         "r.timezone",
+        CUSTOMER_CHOOSES.as("asks"),
       ])
-      // What needs this person first: a bag that waits, then what comes next.
-      .orderBy(sql`case o.status when 'ready' then 0 else 1 end`)
+      // What needs this person first: a question, then a bag that waits, then what comes next.
+      .orderBy(sql`case when ${CUSTOMER_CHOOSES} then 0 when o.status = 'ready' then 1 else 2 end`)
       .orderBy(sql`coalesce(o.arrives_from, o.roast_date)`)
       .orderBy("o.created_at")
       .limit(1)
@@ -1201,8 +1203,9 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
       photo: first?.photo ? { url: fileUrl(first.photo), alt: first.name_snapshot } : null,
       look: { color, bag: bagUrl(cut) },
       get: o.fulfillment,
-      state:
-        o.status === "ready"
+      state: o.asks
+        ? ("asks" as const)
+        : o.status === "ready"
           ? ("ready" as const)
           : o.status === "shipped"
             ? ("on_the_way" as const)

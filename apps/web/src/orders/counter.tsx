@@ -134,12 +134,12 @@ function Counter({
   );
 }
 
+/** What goes home with them. A bag of a stopped roast stays in the shop. */
 const bagsOf = (orders: readonly Order[]): Bag[] =>
   orders.flatMap((o) =>
-    o.items.map((i) => ({
-      name: `${i.quantity} ${i.name}`,
-      detail: `${i.size}, ${w.grind(i.grind)}`,
-    })),
+    o.items
+      .filter((i) => !i.stopped)
+      .map((i) => ({ name: `${i.quantity} ${i.name}`, detail: `${i.size}, ${w.grind(i.grind)}` })),
   );
 
 /** “I am here” on the page of an order: it rings in the shop, and the page for the counter opens. */

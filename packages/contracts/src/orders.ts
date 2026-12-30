@@ -113,7 +113,7 @@ export const OrderItem = z.object({
   roastedOn: Day.nullable(),
   /** When it tastes best, counted from its roast. */
   best: DayRange.nullable(),
-  /** Its roast was stopped. */
+  /** Its roast was stopped. A bag that is still in the shop stays there. If `stops` says nothing about it, nobody has told them yet. */
   stopped: z.boolean(),
   /** A ready bag that stands apart already, with their name on it, while the rest is still roasted. Its grind stays, and the name of the order. */
   isSetAside: z.boolean(),
@@ -348,7 +348,7 @@ export const OrderBrief = z.object({
   photo: Photo.nullable(),
   look: CoffeeLook,
   totalCents: Cents,
-  /** A question waits for an answer. */
+  /** A question waits for an answer, or a roast was stopped, and they have not chosen yet: a new bag, or the money. */
   asks: z.boolean(),
   /** The same coffees again, as far as they can be bought now. */
   again: z.array(BagWish),

@@ -205,9 +205,9 @@ export function orderView(app: App, page: OrderOnPage): Order {
 }
 
 /** Which wallets can take it (App 5.10). */
-function walletOf(app: App, { order, stops }: OrderOnPage): Order["wallet"] {
+function walletOf(app: App, { order, items }: OrderOnPage): Order["wallet"] {
   const { apple, google } = app.walletRoom.ready;
-  const isStopped = stops.some((s) => !s.fineAgain);
+  const isStopped = items.some((i) => i.stopped);
   const { face } = walletShows(order, order.shop, isStopped, app.clock.now());
   return isOwnTest(order) || face.is === "over" || !(apple || google) ? null : { apple, google };
 }

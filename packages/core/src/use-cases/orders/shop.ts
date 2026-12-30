@@ -15,6 +15,7 @@ import { nobodyWaitsFor, personOf } from "./arrivals";
 import { askWhatInstead } from "./asking";
 import { changed } from "./changed";
 import { withoutTheMissing, withoutTheStopped } from "./choose";
+import { mayLeaveTheShop } from "./held";
 import { coffeesIn } from "./in-a-set";
 import { may } from "./may";
 import { arrivesAt, eveningOf, moveBags, timesOn } from "./moving";
@@ -327,15 +328,6 @@ export async function orderAt(tx: Tx, m: Member, number: string): Promise<OrderR
   // A person can be a customer of another shop. Here only the orders of this one count.
   if (order.shop.id !== m.shopId) throw new NotFound("order");
   return order;
-}
-
-/**
- * A bag of a stopped roast stays in the shop: nobody hands it over, mails it, or tells somebody that it is ready. If only one of two coffees
- * was stopped, the other one may go.
- */
-export async function mayLeaveTheShop(tx: Tx, order: OrderRecord): Promise<void> {
-  const held = await tx.stops.heldBack(order.id);
-  if (order.items.every((i) => held.includes(i.id))) throw new Refused("too_late", { why: "batch_stopped" });
 }
 
 /** "Ready": the bag stands on the shelf with a name on it, and the seven days start (Web 7.1). */

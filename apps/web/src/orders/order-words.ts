@@ -80,6 +80,7 @@ function newTime(o: Order): Star {
 export function starOf(o: Order): Star {
   const { today } = o;
   const shop = w.shortShop(o.shop.name);
+  if (w.staysInTheShop(o)) return { state: "Stopped", day: null, ...w.stays(o) };
   if (o.gift?.waits && o.status === "placed") return waitsForFriend(o, o.gift);
   switch (o.status) {
     case "draft":
@@ -319,6 +320,12 @@ export function stepsOf(o: Order): readonly Step[] {
         : { name: "Roasts", detail: day(planned), state: "next" },
     );
   }
+
+  if (w.staysInTheShop(o))
+    return [
+      ...steps,
+      { name: "Stopped", detail: w.openStop(o) ? "You choose" : "We look at it", state: "next" },
+    ];
 
   const next = (step: Omit<Step, "state">): Step => ({
     ...step,

@@ -251,7 +251,10 @@ function LiveOrder({
   const short = w.shortShop(live.shop);
   const coffee = live.more > 0 ? `${live.coffee} and ${w.count(live.more, "more", "more")}` : live.coffee;
   const pickup = live.get === "pickup";
+  // What was planned is not true anymore.
+  const asks = live.state === "asks";
   const title = {
+    asks: `Something changed with your ${coffee}.`,
     roasts: live.roastOn
       ? `Your ${coffee} roasts ${dayWord(live.roastOn, today)}.`
       : `Your ${coffee} is next.`,
@@ -259,8 +262,9 @@ function LiveOrder({
     ready: `Your ${coffee} is ready.`,
     on_the_way: `Your ${coffee} is on its way.`,
   }[live.state];
-  const detail =
-    live.state === "ready" && live.holdUntil
+  const detail = asks
+    ? `${live.shop}. You choose how it goes on.`
+    : live.state === "ready" && live.holdUntil
       ? `${live.shop}. It waits for you until ${w.day(live.holdUntil, today)}.`
       : pickup && live.pickupFrom
         ? `${live.shop}. Ready to pick up from ${w.dayAndTime(live.pickupFrom, live.timeZone, today)}.`
@@ -275,7 +279,7 @@ function LiveOrder({
       <div className="live__text">
         <Stack gap={8}>
           <Text strong tone="accent">
-            {live.state === "ready" ? "Ready for you" : "On the way"}
+            {{ asks: "Please choose", ready: "Ready for you" }[live.state as string] ?? "On the way"}
           </Text>
           <h1>{title}</h1>
           <P size={17}>{detail}</P>
@@ -283,22 +287,24 @@ function LiveOrder({
         <Facts
           rows={[
             ["Ordered", w.day(live.orderedOn, today)],
-            live.roastOn
+            live.roastOn && !asks
               ? [live.state === "roasts" ? "Roasts" : "Roasted", w.day(live.roastOn, today)]
               : null,
-            pickup && live.pickupFrom && live.holdUntil
-              ? [
-                  "Pick up",
-                  `${w.day(w.dayAt(live.pickupFrom, live.timeZone), today)} to ${w.day(live.holdUntil, today)}`,
-                ]
-              : live.arrives
-                ? ["Arrives", w.daysInFull(live.arrives.from, live.arrives.until)]
-                : null,
+            asks
+              ? null
+              : pickup && live.pickupFrom && live.holdUntil
+                ? [
+                    "Pick up",
+                    `${w.day(w.dayAt(live.pickupFrom, live.timeZone), today)} to ${w.day(live.holdUntil, today)}`,
+                  ]
+                : live.arrives
+                  ? ["Arrives", w.daysInFull(live.arrives.from, live.arrives.until)]
+                  : null,
           ]}
         />
         <div className="row row--wrap" style={{ gap: 12 }}>
           <ButtonLink to={paths.order(live.number)} full="phone">
-            View order
+            {asks ? "Choose" : "View order"}
           </ButtonLink>
           <ButtonLink to={paths.orders} look="second" full="phone">
             All orders

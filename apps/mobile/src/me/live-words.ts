@@ -8,6 +8,8 @@ export function liveWords(o: Live): { readonly title: string; readonly sub: stri
   const pickup = o.pickupFrom ? `Pick up from ${w.dayAndTime(o.pickupFrom, o.timeZone)}` : "";
   const how = o.get === "pickup" ? pickup : arrives;
   switch (o.state) {
+    case "asks":
+      return { title: "Please choose", sub: `About your ${coffee}`, part: 0.3 };
     case "ready":
       return {
         title: `${coffee} is ready`,

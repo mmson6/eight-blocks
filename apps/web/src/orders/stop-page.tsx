@@ -74,22 +74,23 @@ export function MyStopPage({
     : s.chooseBy
       ? `${back} goes back ${card} on ${w.day(s.chooseBy, o.today)}, postage and all, if you choose nothing else`
       : `${back} goes back ${card}`;
+  const inShop = w.neverLeft(o);
+  const stays: Fact = ["The bag", "It stays in the shop"];
   const rows: Fact[] = falseAlarm
-    ? [
-        ["The bag", "You can drink it, if you still have it"],
-        ["Your money", money],
-      ]
-    : safety
-      ? [
-          ["Your money", money],
-          ["The bag", "Close it and throw it away. You do not have to bring it back"],
-          ["Already drank some?", <span key="d">{DOCTOR}. Then tell us</span>],
-        ]
-      : [
-          ["Is it safe?", "Yes. It only does not taste the way it should"],
-          ["The bag", "Keep it, or give it away. Nothing to send back"],
-          ["Your money", money],
-        ];
+    ? [inShop ? stays : ["The bag", "You can drink it, if you still have it"], ["Your money", money]]
+    : safety && inShop
+      ? [stays, ["Your money", money]]
+      : safety
+        ? [
+            ["Your money", money],
+            ["The bag", "Close it and throw it away. You do not have to bring it back"],
+            ["Already drank some?", <span key="d">{DOCTOR}. Then tell us</span>],
+          ]
+        : [
+            ["Is it safe?", "Yes. It only does not taste the way it should"],
+            inShop ? stays : ["The bag", "Keep it, or give it away. Nothing to send back"],
+            ["Your money", money],
+          ];
   const open = s.choice === null;
   const first = want === "refund" ? "refund" : "new_bag";
   const buttons = [

@@ -4,6 +4,8 @@ import {
   buyItAgain,
   cancelRoast,
   chooseAfterStop,
+  friendSays,
+  getFriendPickup,
   getMyStop,
   getOrder,
   getPulse,
@@ -12,8 +14,10 @@ import {
   getShopOrder,
   getToday,
   handOver,
+  home,
   listOrders,
   listShopOrders,
+  makeFriendLink,
   markReady,
   markRoasted,
   sayHere,
@@ -187,6 +191,47 @@ describe.skipIf(!adminUrl)("an order that goes on without one of its bags", () =
     expect(await stage.mailsTo(owen.email)).toContain("do_not_drink");
     const seen = await owen.browser.call(getMyStop, { params: { number, id: worse } });
     expect(seen).toMatchObject({ kind: "safety", choice: "had_money" });
+  });
+
+  it("it was the only coffee of an order: nobody says that it is ready, and nobody goes there for it", async () => {
+    const dana = await stage.customer("Dana Kim");
+    const one = (
+      await stage.given.order({ email: dana.email, name: "Dana Kim", lines: [{ coffee: RWANDA }] })
+    ).number;
+    await stage.given.until({ number: one, status: "ready" });
+    const { url } = await dana.browser.call(makeFriendLink, { params: { number: one }, body: {} });
+    const token = url.split("/").at(-1) ?? "";
+    const friend = () => stage.browser().call(getFriendPickup, { params: { token } });
+    expect(await friend()).toMatchObject({ state: "ready" });
+    const page = () => dana.browser.call(getOrder, { params: { number: one } });
+    const roastedOn = (await page()).roastedOn ?? "";
+    await stage.given.stopBatch({
+      shop,
+      coffee: "rwanda-nyamasheke",
+      roastedOn,
+      kind: "quality",
+      message: "It tastes of smoke. We are sorry.",
+    });
+    await stage.settle();
+
+    const seen = await page();
+    expect(seen).toMatchObject({ status: "ready", items: [{ stopped: true }], stops: [{ choice: null }] });
+    expect(seen.allowed).not.toContain("ship_instead");
+    const asks = async () =>
+      (await dana.browser.call(listOrders, { query: {} })).now.find((o) => o.number === one)?.asks;
+    expect(await asks()).toBe(true);
+    expect((await dana.browser.call(home, { query: {} })).live).toMatchObject({ number: one, state: "asks" });
+    const rings = await dana.browser.ask(sayHere, { params: { number: one }, body: { what: "counter" } });
+    expect(rings).toMatchObject({ status: 409, details: { why: "batch_stopped" } });
+    expect(await friend()).toMatchObject({ state: "stays" });
+    expect(
+      await stage.browser().ask(friendSays, { params: { token }, body: { what: "counter" } }),
+    ).toMatchObject({ status: 409 });
+
+    // Our rule has stopped it by itself, and nobody has written to them yet. The page knows that it stays there, and has no question.
+    await stage.world.db.updateTable("batch_stop").set({ told_at: null, message: "mold" }).execute();
+    expect(await page()).toMatchObject({ items: [{ stopped: true }], stops: [] });
+    expect(await asks()).toBe(false);
   });
 
   it("the other one cannot be found either: then the order is over, and nobody waits for it", async () => {

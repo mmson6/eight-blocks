@@ -112,7 +112,8 @@ export const home = endpoint({
         photo: Photo.nullable(),
         look: CoffeeLook,
         get: z.enum(["pickup", "shipping"]),
-        state: z.enum(["roasts", "roasted", "ready", "on_the_way"]),
+        /** asks: they have to choose how it goes on. The shop cannot make it, or its roast was stopped. */
+        state: z.enum(["asks", "roasts", "roasted", "ready", "on_the_way"]),
         orderedOn: Day,
         roastOn: Day.nullable(),
         pickupFrom: Moment.nullable(),

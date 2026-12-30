@@ -314,6 +314,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     isFineAgain: s.reopened_at !== null,
     choice: mine.choice,
     canHaveNewBag: plan !== null,
+    isInShop: w.isInTheShop(record.status),
     /** They have got something for every bag of it before. */
     had:
       bad.length > 0 ? null : stopped.some((i) => i.replaced > 0) ? ("new_bag" as const) : ("money" as const),

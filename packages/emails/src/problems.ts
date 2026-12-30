@@ -172,6 +172,8 @@ export function doNotDrink(
     readonly canHaveNewBag: boolean;
     /** They got it for this bag before, so nothing more comes and there is nothing to choose. */
     readonly had?: "money" | "new_bag" | null;
+    /** They have not picked it up yet. */
+    readonly isInShop?: boolean;
     readonly url: string;
   },
 ): Mail {
@@ -185,7 +187,7 @@ export function doNotDrink(
     blocks: [
       { title: "Please do not drink it." },
       {
-        text: `Something went wrong in the ${d.coffee} that ${o.shop} roasted on ${w.day(d.roastedOn, o.today)}. Your bag is one of them. Close it and throw it away.`,
+        text: `Something went wrong in the ${d.coffee} that ${o.shop} roasted on ${w.day(d.roastedOn, o.today)}. Your bag is one of them. ${d.isInShop ? "It stays in the shop, so you have nothing to do." : "Close it and throw it away."}`,
       },
       { text: d.message },
       {
@@ -243,6 +245,8 @@ export function batchNotRight(
     readonly refundCents: number;
     readonly chooseBy: string;
     readonly canHaveNewBag: boolean;
+    /** They have not picked it up yet, and may be on their way there. */
+    readonly isInShop?: boolean;
     readonly url: string;
   },
 ): Mail {
@@ -259,7 +263,9 @@ export function batchNotRight(
             ],
           }
         : { button: `${w.usd(d.refundCents)} back`, to: `${d.url}?want=refund` },
-      { small: `It is safe to drink. No answer by ${w.day(d.chooseBy, o.today)} means money back.` },
+      {
+        small: `${d.isInShop ? "The bag stays in the shop." : "It is safe to drink."} No answer by ${w.day(d.chooseBy, o.today)} means money back.`,
+      },
     ],
   };
 }

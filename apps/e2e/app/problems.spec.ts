@@ -136,6 +136,39 @@ test("a roast is stopped: please do not drink it", async ({ phone, given }) => {
   await expect(phone.text("You asked for a new bag")).toBeVisible();
 });
 
+test("a ready bag did not turn out right: nobody goes there for it", async ({ phone, given }) => {
+  await phone.signIn();
+  const { number } = await given.order(pickup);
+  await given.until(number, "ready");
+  await phone.clock({ to: "2027-04-21T15:41:00Z" });
+  await phone.open("/");
+  await expect(phone.text("Your Guji Hambela is ready.")).toBeVisible();
+  await given.ask("stopBatch", {
+    shop: "blue-door",
+    coffee: "ethiopia-guji-hambela",
+    roastedOn: "2027-04-20",
+    kind: "quality",
+    message: "This batch came out too dark, and yours may be from it. Sorry! Ana",
+  });
+  await phone.open("/");
+  await expect(phone.text("This bag stays in the shop.")).toBeVisible();
+  await expect(phone.button("I am here")).toHaveCount(0);
+  await expect(phone.text("Your Guji Hambela is ready.")).toHaveCount(0);
+  await phone.open(`/order/${number}`);
+  await expect(phone.text("This bag stays in the shop.")).toBeVisible();
+  await expect(phone.text("You choose: a new bag, or your money back.")).toBeVisible();
+  await expect(phone.button("I am here")).toHaveCount(0);
+  await expect(phone.button("Directions")).toHaveCount(0);
+  // The page at the counter has nothing for them either.
+  await phone.open(`/counter/${number}`);
+  await expect(phone.text("This bag stays in the shop.")).toBeVisible();
+  await phone.press("Choose");
+  await expect(phone.title("Your Ethiopia Guji Hambela did not turn out right")).toBeVisible();
+  await expect(phone.text("It stays in the shop")).toBeVisible();
+  await phone.press("A new bag");
+  await expect(phone.text("You asked for a new bag")).toBeVisible();
+});
+
 test("trouble at the counter, and the shop finds the bag", async ({ phone, given }) => {
   await phone.signIn();
   const { number } = await given.order(pickup);
