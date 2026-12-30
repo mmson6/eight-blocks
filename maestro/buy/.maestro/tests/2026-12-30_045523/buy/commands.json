@@ -1,0 +1,1111 @@
+[ {
+  "command" : {
+    "defineVariablesCommand" : {
+      "env" : {
+        "MAESTRO_OPTS" : "-Xmx768m",
+        "MAESTRO_CLI_NO_ANALYTICS" : "1",
+        "MAESTRO_FILENAME" : "buy",
+        "MAESTRO_DEVICE_UDID" : "emulator-5554",
+        "MAESTRO_SHARD_ID" : "1",
+        "MAESTRO_SHARD_INDEX" : "0"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606537957,
+    "duration" : 20,
+    "sequenceNumber" : 0,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "defineVariablesCommand" : {
+        "env" : {
+          "MAESTRO_OPTS" : "-Xmx768m",
+          "MAESTRO_CLI_NO_ANALYTICS" : "1",
+          "MAESTRO_FILENAME" : "buy",
+          "MAESTRO_DEVICE_UDID" : "emulator-5554",
+          "MAESTRO_SHARD_ID" : "1",
+          "MAESTRO_SHARD_INDEX" : "0"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "market.eightblocks.app.test"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606537983,
+    "duration" : 11,
+    "sequenceNumber" : 1,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "market.eightblocks.app.test"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runFlowCommand" : {
+      "commands" : [ {
+        "applyConfigurationCommand" : {
+          "config" : {
+            "appId" : "market.eightblocks.app.test"
+          },
+          "optional" : false
+        }
+      }, {
+        "runScriptCommand" : {
+          "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+          "env" : {
+            "WHAT" : "reset"
+          },
+          "sourceDescription" : "pretend.js",
+          "optional" : false,
+          "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+        }
+      }, {
+        "launchAppCommand" : {
+          "appId" : "market.eightblocks.app.test",
+          "clearState" : true,
+          "clearKeychain" : true,
+          "permissions" : {
+            "all" : "deny"
+          },
+          "optional" : false
+        }
+      }, {
+        "tapOnElement" : {
+          "selector" : {
+            "textRegex" : "Get started",
+            "optional" : false
+          },
+          "retryIfNoChange" : false,
+          "waitUntilVisible" : false,
+          "longPress" : false,
+          "optional" : false
+        }
+      }, {
+        "tapOnElement" : {
+          "selector" : {
+            "textRegex" : "Type a neighborhood",
+            "optional" : false
+          },
+          "retryIfNoChange" : false,
+          "waitUntilVisible" : false,
+          "longPress" : false,
+          "optional" : false
+        }
+      }, {
+        "inputTextCommand" : {
+          "text" : "logan",
+          "optional" : false
+        }
+      }, {
+        "tapOnElement" : {
+          "selector" : {
+            "textRegex" : "Logan Square.*",
+            "optional" : false
+          },
+          "retryIfNoChange" : false,
+          "waitUntilVisible" : false,
+          "longPress" : false,
+          "optional" : false
+        }
+      }, {
+        "tapOnElement" : {
+          "selector" : {
+            "textRegex" : "Skip the questions",
+            "optional" : false
+          },
+          "retryIfNoChange" : false,
+          "waitUntilVisible" : false,
+          "longPress" : false,
+          "optional" : false
+        }
+      }, {
+        "tapOnElement" : {
+          "selector" : {
+            "textRegex" : "Not now",
+            "optional" : false
+          },
+          "retryIfNoChange" : false,
+          "waitUntilVisible" : false,
+          "longPress" : false,
+          "optional" : false
+        }
+      }, {
+        "assertConditionCommand" : {
+          "condition" : {
+            "visible" : {
+              "textRegex" : "Today",
+              "optional" : false
+            }
+          },
+          "optional" : false
+        }
+      } ],
+      "sourceDescription" : "parts/begin.yaml",
+      "config" : {
+        "appId" : "market.eightblocks.app.test"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606537997,
+    "duration" : 45754,
+    "sequenceNumber" : 2,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "runFlowCommand" : {
+        "commands" : [ {
+          "applyConfigurationCommand" : {
+            "config" : {
+              "appId" : "market.eightblocks.app.test"
+            },
+            "optional" : false
+          }
+        }, {
+          "runScriptCommand" : {
+            "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+            "env" : {
+              "WHAT" : "reset"
+            },
+            "sourceDescription" : "pretend.js",
+            "optional" : false,
+            "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+          }
+        }, {
+          "launchAppCommand" : {
+            "appId" : "market.eightblocks.app.test",
+            "clearState" : true,
+            "clearKeychain" : true,
+            "permissions" : {
+              "all" : "deny"
+            },
+            "optional" : false
+          }
+        }, {
+          "tapOnElement" : {
+            "selector" : {
+              "textRegex" : "Get started",
+              "optional" : false
+            },
+            "retryIfNoChange" : false,
+            "waitUntilVisible" : false,
+            "longPress" : false,
+            "optional" : false
+          }
+        }, {
+          "tapOnElement" : {
+            "selector" : {
+              "textRegex" : "Type a neighborhood",
+              "optional" : false
+            },
+            "retryIfNoChange" : false,
+            "waitUntilVisible" : false,
+            "longPress" : false,
+            "optional" : false
+          }
+        }, {
+          "inputTextCommand" : {
+            "text" : "logan",
+            "optional" : false
+          }
+        }, {
+          "tapOnElement" : {
+            "selector" : {
+              "textRegex" : "Logan Square.*",
+              "optional" : false
+            },
+            "retryIfNoChange" : false,
+            "waitUntilVisible" : false,
+            "longPress" : false,
+            "optional" : false
+          }
+        }, {
+          "tapOnElement" : {
+            "selector" : {
+              "textRegex" : "Skip the questions",
+              "optional" : false
+            },
+            "retryIfNoChange" : false,
+            "waitUntilVisible" : false,
+            "longPress" : false,
+            "optional" : false
+          }
+        }, {
+          "tapOnElement" : {
+            "selector" : {
+              "textRegex" : "Not now",
+              "optional" : false
+            },
+            "retryIfNoChange" : false,
+            "waitUntilVisible" : false,
+            "longPress" : false,
+            "optional" : false
+          }
+        }, {
+          "assertConditionCommand" : {
+            "condition" : {
+              "visible" : {
+                "textRegex" : "Today",
+                "optional" : false
+              }
+            },
+            "optional" : false
+          }
+        } ],
+        "sourceDescription" : "parts/begin.yaml",
+        "config" : {
+          "appId" : "market.eightblocks.app.test"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "market.eightblocks.app.test"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606538125,
+    "duration" : 0,
+    "sequenceNumber" : 3,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "market.eightblocks.app.test"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runScriptCommand" : {
+      "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+      "env" : {
+        "WHAT" : "reset"
+      },
+      "sourceDescription" : "pretend.js",
+      "optional" : false,
+      "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606538130,
+    "duration" : 3131,
+    "sequenceNumber" : 4,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "runScriptCommand" : {
+        "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+        "env" : {
+          "WHAT" : "reset"
+        },
+        "sourceDescription" : "pretend.js",
+        "optional" : false,
+        "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+      }
+    }
+  }
+}, {
+  "command" : {
+    "launchAppCommand" : {
+      "appId" : "market.eightblocks.app.test",
+      "clearState" : true,
+      "clearKeychain" : true,
+      "permissions" : {
+        "all" : "deny"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606541273,
+    "duration" : 6893,
+    "sequenceNumber" : 5,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "launchAppCommand" : {
+        "appId" : "market.eightblocks.app.test",
+        "clearState" : true,
+        "clearKeychain" : true,
+        "permissions" : {
+          "all" : "deny"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Get started",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606548168,
+    "duration" : 13714,
+    "sequenceNumber" : 6,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Get started",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Type a neighborhood",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606561887,
+    "duration" : 6522,
+    "sequenceNumber" : 7,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Type a neighborhood",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "inputTextCommand" : {
+      "text" : "logan",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606568415,
+    "duration" : 4093,
+    "sequenceNumber" : 8,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "inputTextCommand" : {
+        "text" : "logan",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Logan Square.*",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606572511,
+    "duration" : 4652,
+    "sequenceNumber" : 9,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Logan Square.*",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Skip the questions",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606577165,
+    "duration" : 2644,
+    "sequenceNumber" : 10,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Skip the questions",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Not now",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606579814,
+    "duration" : 3784,
+    "sequenceNumber" : 11,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Not now",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "Today",
+          "optional" : false
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606583598,
+    "duration" : 149,
+    "sequenceNumber" : 12,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Today",
+            "optional" : false
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Shop",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606583752,
+    "duration" : 2767,
+    "sequenceNumber" : 13,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Shop",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Order by 6:00.pm.*Colombia Pink Bourbon.*",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606586525,
+    "duration" : 3548,
+    "sequenceNumber" : 14,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Order by 6:00.pm.*Colombia Pink Bourbon.*",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "Roasts tomorrow",
+          "optional" : false
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606590079,
+    "duration" : 68,
+    "sequenceNumber" : 15,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Roasts tomorrow",
+            "optional" : false
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Add, .*",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606590147,
+    "duration" : 2626,
+    "sequenceNumber" : 16,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Add, .*",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "Added to your bag",
+          "optional" : false
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606592774,
+    "duration" : 87,
+    "sequenceNumber" : 17,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Added to your bag",
+            "optional" : false
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Bag, 1 item",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606592862,
+    "duration" : 4070,
+    "sequenceNumber" : 18,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Bag, 1 item",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Check out",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606596934,
+    "duration" : 2775,
+    "sequenceNumber" : 19,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Check out",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Email",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606599710,
+    "duration" : 3426,
+    "sequenceNumber" : 20,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Email",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "inputTextCommand" : {
+      "text" : "lea@example.com",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606603136,
+    "duration" : 3621,
+    "sequenceNumber" : 21,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "inputTextCommand" : {
+        "text" : "lea@example.com",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Name",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606606760,
+    "duration" : 3089,
+    "sequenceNumber" : 22,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Name",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "inputTextCommand" : {
+      "text" : "Lea Ortiz",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606609850,
+    "duration" : 3642,
+    "sequenceNumber" : 23,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "inputTextCommand" : {
+        "text" : "Lea Ortiz",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Check out",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606613493,
+    "duration" : 2917,
+    "sequenceNumber" : 24,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Check out",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Continue to payment",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606616410,
+    "duration" : 2178,
+    "sequenceNumber" : 25,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Continue to payment",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Add a card",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606618588,
+    "duration" : 2748,
+    "sequenceNumber" : 26,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Add a card",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Number",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606621337,
+    "duration" : 3256,
+    "sequenceNumber" : 27,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Number",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "inputTextCommand" : {
+      "text" : "4242424242424242",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606624596,
+    "duration" : 3588,
+    "sequenceNumber" : 28,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "inputTextCommand" : {
+        "text" : "4242424242424242",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Save card",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606628185,
+    "duration" : 4063,
+    "sequenceNumber" : 29,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Save card",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "You are in the next roast.",
+          "optional" : false
+        }
+      },
+      "timeout" : "20000",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798606632249,
+    "duration" : 102,
+    "sequenceNumber" : 30,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "You are in the next roast.",
+            "optional" : false
+          }
+        },
+        "timeout" : "20000",
+        "optional" : false
+      }
+    }
+  }
+} ]

@@ -1,0 +1,1307 @@
+--------- beginning of main
+W/ReactNativeJS( 8699): Outside, picture: Error: Call to function 'FileSystem.downloadFileAsync' has been rejected.
+W/ReactNativeJS( 8699): → Caused by: Destination already exists
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, picture: Error: Call to function 'FileSystem.downloadFileAsync' has been rejected.
+W/ReactNativeJS( 8699): → Caused by: Destination already exists
+W/ReactNativeJS( 8699): Outside, picture: Error: Call to function 'FileSystem.downloadFileAsync' has been rejected.
+W/ReactNativeJS( 8699): → Caused by: Destination already exists
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, pickup: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at pickup (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96691:47)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65393:63)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)
+W/ReactNativeJS( 8699): Outside, roast: Error: [updateSnapshot] Cannot convert '[object Object]' to a Kotlin type. Value is null, expected an Object
+W/ReactNativeJS( 8699): 
+W/ReactNativeJS( 8699): Error: Value is null, expected an Object
+W/ReactNativeJS( 8699):     at updateSnapshot (native)
+W/ReactNativeJS( 8699):     at updateSnapshot (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:94302:47)
+W/ReactNativeJS( 8699):     at roast (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:96694:45)
+W/ReactNativeJS( 8699):     at ?anon_0_ (/tmp/expo-bundler-0.8122472749368774-1798606168441/index.js:65394:61)
+W/ReactNativeJS( 8699):     at next (native)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:42307)
+W/ReactNativeJS( 8699):     at step (address at InternalBytecode.js:1:40105)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:41206)
+W/ReactNativeJS( 8699):     at tryCallOne (address at InternalBytecode.js:1:27784)
+W/ReactNativeJS( 8699):     at anonymous (address at InternalBytecode.js:1:37199)

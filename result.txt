@@ -1,0 +1,14 @@
+At first: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+brew.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     brew.yaml (124 s)
+buy.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     buy.yaml (115 s)
+first.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     first.yaml (58 s)
+pictures.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     pictures.yaml (118 s)
+pick-up.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     pick-up.yaml (83 s)
+The pages: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+The widgets have: __expo_widgets_AtHome_initial_props, __expo_widgets_AtHome_props, __expo_widgets_NextRoast_initial_props, __expo_widgets_NextPickup_initial_props
+Lines in the log of the app: 1308
