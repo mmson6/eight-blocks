@@ -78,7 +78,7 @@ const flows = readdirSync(path.join(root, "flows"))
   .filter((name) => name.endsWith(".yaml") && (!only || only.includes(name.replace(".yaml", ""))))
   // The last one leaves somebody signed in. The pages below are theirs.
   .sort((a, b) => Number(a === last) - Number(b === last) || a.localeCompare(b));
-for (const flow of flows) {
+const play = (flow) => {
   reach(flow);
   const from = Date.now();
   const { status, stdout, stderr } = spawnSync(
@@ -100,7 +100,10 @@ for (const flow of flows) {
   );
   say(`${status === 0 ? "ok    " : "FAILED"} ${flow} (${Math.round((Date.now() - from) / 1000)} s)`);
   if (status !== 0) say(`${stdout}\n${stderr}`.split("\n").slice(-40).join("\n"));
-}
+  return status === 0;
+};
+// Without the last one nobody is signed in, and every page below would be the same. So it gets a second try.
+for (const flow of flows) if (!play(flow) && flow === last) play(flow);
 
 const picture = async (name) => {
   const file = path.join(folder, `${name}.png`);
