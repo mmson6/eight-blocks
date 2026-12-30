@@ -35,6 +35,7 @@ export const DaysOff = z.object({
   /** Days with a roast that does not take place. */
   skipped: z.array(Day),
 });
+export type DaysOff = z.infer<typeof DaysOff>;
 
 export const getRoastDays = endpoint({
   id: "getRoastDays",

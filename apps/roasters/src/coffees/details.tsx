@@ -256,6 +256,7 @@ function Form({ coffee: c }: { readonly coffee: CoffeeSheet }) {
               key={taste}
               title={w.taste(taste)}
               on={now.taste === taste}
+              unmarked
               picture={<Choice on={now.taste === taste} />}
               onPress={() => {
                 feel.tick();
@@ -315,6 +316,7 @@ function Form({ coffee: c }: { readonly coffee: CoffeeSheet }) {
             name="Ingredients"
             value={now.ingredients}
             onChange={(ingredients) => put({ ingredients })}
+            named
             tall
             maxLength={500}
           />

@@ -8,9 +8,10 @@ import { usePageStaysOn } from "../counter/stays-on";
 import { touched, untouchedFor, useTurnsDark } from "../counter/touch";
 import { closeEverything, useOpensBeside } from "../kit/beside";
 import { useNow } from "../kit/clock";
+import { useTheirTimeEnds } from "../team/acting";
 import { useWork } from "../today/work";
 import { beat, keepAsking, serverNow } from "./pulse";
-import { ShopIsHere, useWhether } from "./shop";
+import { ShopIsHere, useShop, useWhether } from "./shop";
 import { useTablet } from "./tablet";
 import { useHowItIs, useTabletState } from "./tablet-state";
 
@@ -78,6 +79,7 @@ function StaysOn() {
     : page.isOn && isInUse && ((how?.isCharging ?? false) || (how?.battery ?? 100) >= LOW);
   useAwake(isOn);
   useTurnsDark(isShops ? tablet.staysOn : page.isOn);
+  useTheirTimeEnds(useShop().shop);
   useCable(isShops && how?.isCharging === false);
   return null;
 }

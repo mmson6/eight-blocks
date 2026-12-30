@@ -155,6 +155,7 @@ function Count({ coffee: c }: { readonly coffee: CoffeeSheet }) {
               title={w.sentence(lateOn(d, work.today))}
               end={w.monthDay(d)}
               on={d === roastedOn}
+              unmarked
               picture={<Choice on={d === roastedOn} />}
               onPress={() => {
                 feel.tick();

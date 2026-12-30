@@ -83,6 +83,7 @@ export function CannotRoastSheet() {
           value={note}
           onChange={setNote}
           placeholder="They read it below your reason"
+          named
           tall={80}
           maxLength={280}
         />

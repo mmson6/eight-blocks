@@ -174,6 +174,7 @@ function Stickers({
         <Row
           title="Label printer"
           sub="2 × 4 in. It prints only in black"
+          unmarked
           picture={<Choice on={!isSheet} />}
           ticked={!isSheet}
           onPress={() => setPaper("roll")}
@@ -181,6 +182,7 @@ function Stickers({
         <Row
           title="A sheet of labels"
           sub="Letter, ten labels of 2 × 4 in. In color"
+          unmarked
           picture={<Choice on={isSheet} />}
           ticked={isSheet}
           onPress={() => setPaper("sheet")}

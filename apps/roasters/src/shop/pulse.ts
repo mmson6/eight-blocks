@@ -1,5 +1,6 @@
 import { getPulse, type Pulse } from "@eightblocks/contracts";
 import { ApiError, ask } from "@eightblocks/phone/api/ask";
+import { forgetSeen, queries } from "@eightblocks/phone/api/query";
 import { makeShared } from "@eightblocks/phone/api/shared";
 import { AppState } from "react-native";
 import { onTouch, untouchedFor } from "../counter/touch";
@@ -47,6 +48,9 @@ export function tabletSays(
   says = tablet;
 }
 
+/** "It is me": whose eyes this tablet has now. null: those of the staff. */
+const eyesOf = (pulse: Pulse | null): string | null => pulse?.device?.acts?.name ?? null;
+
 /** Asks once. Somebody presses a button, or a notice came: then nobody waits for the next turn. */
 export async function askPulse(shop: string): Promise<void> {
   try {
@@ -54,7 +58,11 @@ export async function askPulse(shop: string): Promise<void> {
     const last = beat.now();
     beat.set({ shop, pulse, at: Date.now(), trouble: null });
     if (last.pulse?.stamp !== pulse.stamp) newsAt = Date.now();
-    if (last.shop !== shop || last.pulse?.stamp !== pulse.stamp || last.trouble) await renewWork();
+    const [before, now] = [last.shop === shop ? eyesOf(last.pulse) : null, eyesOf(pulse)];
+    // For ten minutes a tablet sees what Ana may see. After that nothing of it stays, not even in what it keeps for a day without a signal.
+    if (before !== null && now === null) await forgetSeen();
+    else if (before !== now) await queries.invalidateQueries();
+    else if (last.shop !== shop || last.pulse?.stamp !== pulse.stamp || last.trouble) await renewWork();
   } catch (error) {
     beat.set({ shop, trouble: troubleOf(error) });
   }

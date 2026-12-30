@@ -247,3 +247,38 @@ test("a batch was weighed wrong, and the week that is not over", { tag: ["@s130"
   await expect(page.getByText(/than last Thursday at this time|As much as last Thursday/)).toBeVisible();
   await see("15.13");
 });
+
+test("inside the app for roasteries a page has one frame, that of the app", { tag: "@s135" }, async ({
+  page,
+  given,
+  stand,
+}) => {
+  // The app marks each page before anything is drawn (apps/roasters/src/web/inside.tsx).
+  await page.addInitScript(
+    "(function f(){var d=document.documentElement;if(d)d.setAttribute('data-in-app','');else requestAnimationFrame(f)})()",
+  );
+  await workAs(page, given, stand.url, "ana", "/payouts");
+  await expect(page.getByRole("heading", { name: "Payouts", level: 1 })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
+  await expect(page.locator(".shop__head")).toBeHidden();
+  await page.goto("/account");
+  await expect(page.getByText(TEAM.ana.email).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.locator("header.head")).toBeHidden();
+  await expect(page.locator(".foot")).toBeHidden();
+});
+
+test("the code of a new tablet, typed on the website", { tag: "@s125" }, async ({ page, given, stand }) => {
+  const asked = await page.request.post(`${stand.url}/v1/roaster-devices`, {
+    headers: { "x-app": "roaster-ios 1.0.0" },
+    data: { kind: "tablet", platform: "ios", model: "iPad", secret: "a-long-word-that-only-the-test-knows" },
+  });
+  const { code } = (await asked.json()) as { code: string };
+  await workAs(page, given, stand.url, "ana");
+  await page.goto("/tablet");
+  await expect(page.getByRole("heading", { name: "Add a tablet", level: 1 })).toBeVisible();
+  await page.getByLabel("The code on its screen").fill(`${code.slice(0, 3)} ${code.slice(3)}`.toLowerCase());
+  await press(page, "Go on");
+  await expect(page.getByRole("heading", { name: "Add this iPad to Blue Door?" })).toBeVisible();
+  await press(page, "Yes, add it");
+  await expect(page.getByText(/^iPad\. Not heard from it yet/)).toBeVisible();
+});

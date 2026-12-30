@@ -31,18 +31,14 @@ import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 
-const PLACES: readonly { readonly value: DevicePlace; readonly label: string }[] = [
-  { value: "counter", label: "At the counter" },
-  { value: "roaster", label: "Beside the roaster" },
-  { value: "packing", label: "At the packing table" },
-  { value: "all", label: "One tablet for everything" },
-];
-const WHEN_HERE: readonly { readonly value: WhenHere; readonly label: string }[] = [
-  { value: "until_tap", label: "Ring until somebody taps" },
-  { value: "once", label: "Ring once" },
-  { value: "show", label: "Only show it" },
-  { value: "nothing", label: "Nothing" },
-];
+const PLACES = (Object.keys(w.DEVICE_PLACES) as DevicePlace[]).map((value) => ({
+  value,
+  label: w.DEVICE_PLACES[value],
+}));
+const WHEN_HERE = (Object.keys(w.WHEN_HERE) as WhenHere[]).map((value) => ({
+  value,
+  label: w.WHEN_HERE[value],
+}));
 const MINUTE = 60_000;
 
 /** "iPad, charging. Heard from it a minute ago" */
@@ -59,9 +55,6 @@ function howItIs(d: ShopDevice, now: string, timeZone: string, today: string): s
     : "Not heard from it yet";
   return `${[d.model, power].filter(Boolean).join(", ")}. ${seen}`;
 }
-
-const isSilent = (d: ShopDevice, now: string): boolean =>
-  d.seenAt === null || Date.parse(now) - Date.parse(d.seenAt) > 5 * MINUTE;
 
 /** The tablets and phones that belong to the shop, and not to a person (roasters 8.10). */
 export function Devices({
@@ -115,7 +108,7 @@ function Device({
       await askApi(setShopDevice, { params, body });
       router.refresh();
     });
-  const trouble = isSilent(d, now)
+  const trouble = w.isSilent(d, now)
     ? "Silent"
     : d.canRing === false
       ? "Too quiet to ring"
@@ -194,8 +187,11 @@ const codeIn = (typed: string): string =>
     .replace(/[^A-Z0-9]/g, "")
     .slice(0, 6);
 
-/** Six letters and numbers from the screen of the new tablet. Whoever scans its square code comes to a page of its own. */
-function AddDevice({ shop }: { readonly shop: string }) {
+/**
+ * Six letters and numbers from the screen of the new tablet. Whoever scans its square code comes to a page of its own. Without a shop it is a
+ * page of its own, and whoever leads several shops says on the next one which it is.
+ */
+export function AddDevice({ shop }: { readonly shop?: string }) {
   const router = useRouter();
   const [code, setCode] = useState("");
   const { wrong, setWrong } = useCall();
@@ -207,10 +203,10 @@ function AddDevice({ shop }: { readonly shop: string }) {
   return (
     <Lined as="section">
       <form onSubmit={go} noValidate className="stack" style={{ gap: 14 }}>
-        <SmallTitle as="h2">Add a tablet</SmallTitle>
+        <SmallTitle as={shop ? "h2" : "h1"}>Add a tablet</SmallTitle>
         <P size={16}>
-          Get “Eight Blocks for Roasteries” on it and open it. It shows a code. Scan it with your phone, or
-          type it here. An iPad from 2017 is new enough, and a phone can do it, too.
+          Get “Eight Blocks for Roasteries” on it, open it and tap “The shop’s”. It shows a code. Scan it with
+          your phone, or type it here. An iPad from 2017 is new enough, and a phone can do it, too.
         </P>
         <Row gap={12} align="end" wrap>
           <Field

@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { byOs, fromAddress } from "../look/os";
-import type { MayNotify, NoticeButton, PhoneAddress, Reminder, Tapped } from "./notices.types";
+import type { MayNotify, NoticeButton, NoticeTopic, PhoneAddress, Reminder, Tapped } from "./notices.types";
 
-export type { MayNotify, NoticeButton, Reminder, Tapped } from "./notices.types";
+export type { MayNotify, NoticeButton, NoticeTopic, Reminder, Tapped } from "./notices.types";
 
 /**
  * A browser gets no notices of the app. `?notices=yes|no` shows the pages that depend on it, and the tests press one that they made up
@@ -21,7 +21,7 @@ export const phoneAddress = async (): Promise<PhoneAddress | null> => ({
 
 export const prepareNotices = async (_: {
   readonly buttons: Readonly<Record<string, readonly NoticeButton[]>>;
-  readonly topics: readonly { readonly id: string; readonly name: string; readonly loud: boolean }[];
+  readonly topics: readonly NoticeTopic[];
 }): Promise<void> => undefined;
 
 interface ForTests {

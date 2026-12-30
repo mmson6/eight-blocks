@@ -291,6 +291,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `DELETE /v1/roaster/:shop/devices/:id` | `signOutDevice` | Managers, owners | Signed out, from anywhere. It forgets the names on it. |  |
 | `GET /v1/roaster/:shop/device/people` | `whoIsOnShift` | Staff, managers, owners | Who may see more on this tablet: the first names, and nothing else. |  |
 | `POST /v1/roaster/:shop/device/its-me` | `askItsMe` | Staff, managers, owners | It is me: this person’s own phone asks “Is it you, at the counter?” |  |
+| `GET /v1/roaster/:shop/device/its-me/:id` | `didTheySayYes` | Staff, managers, owners | What this person has said on their phone. The tablet asks while it waits. |  |
 | `POST /v1/roaster/:shop/device/its-me/:id/email` | `askItsMeByEmail` | Staff, managers, owners | The phone is not here: six numbers by email instead. |  |
 | `POST /v1/roaster/:shop/device/its-me/:id/code` | `typeItsMe` | Staff, managers, owners | The six numbers from the email. |  |
 | `DELETE /v1/roaster/:shop/device/its-me` | `endItsMe` | Staff, managers, owners | The ten minutes are over: a tap on “End”, a dark screen, or another app. |  |

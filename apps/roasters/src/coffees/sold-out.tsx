@@ -148,6 +148,7 @@ function Ask({ coffee: c }: { readonly coffee: CoffeeSheet }) {
             title={way.title}
             sub={way.sub}
             on={next === way.next}
+            unmarked
             picture={<Choice on={next === way.next} />}
             onPress={() => {
               feel.tick();

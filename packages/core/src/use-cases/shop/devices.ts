@@ -361,6 +361,15 @@ export function makeShopDevices({ unit, clock, secrets }: Deps) {
         return { id, until };
       }),
 
+    /** What they have said on their phone. The tablet asks while it waits. */
+    said: (at: AtDevice, id: string): Promise<"nothing" | "yes" | "no" | "too_late"> =>
+      unit.run(SYSTEM, async (tx) => {
+        const d = await mine(tx, at);
+        const ask = await tx.shopDevices.asked(id);
+        if (ask?.deviceId !== d.id) throw new NotFound("its_me");
+        return ask.answer ?? (ask.until <= clock.now() ? "too_late" : "nothing");
+      }),
+
     /** "My phone is not here": six numbers by email. */
     askByEmail: (at: AtDevice, id: string): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {

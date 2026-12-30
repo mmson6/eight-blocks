@@ -28,14 +28,16 @@ export function note(what: What, ...lines: readonly string[]): void {
 export const seen = (what: What): Set<string> =>
   new Set(existsSync(file(what)) ? readFileSync(file(what), "utf8").split("\n").filter(Boolean) : []);
 
-/** Those of part 9 that have pages on the website, or only in our app. A test says with a tag which ones it goes through: `@s13`. */
-export function situations(where: "website" | "app"): { readonly number: string; readonly title: string }[] {
+/** Those of part 9 that have pages on the website, or only in our apps. A test says with a tag which ones it goes through: `@s13`. */
+export function situations(
+  where: "website" | "app" | "anywhere",
+): { readonly number: string; readonly title: string }[] {
   const flows = readFileSync(path.resolve(import.meta.dirname, "../../../docs/FLOWS.md"), "utf8");
   return flows
     .slice(flows.indexOf("\n## 9."))
     .split(/^#### /m)
     .slice(1)
-    .filter((part) => part.includes("**Website:**") === (where === "website"))
+    .filter((part) => where === "anywhere" || part.includes("**Website:**") === (where === "website"))
     .map((part) => /^(\d+)\. (.+)$/m.exec(part))
     .flatMap((m) => (m?.[1] && m[2] ? [{ number: m[1], title: m[2] }] : []));
 }
@@ -56,7 +58,8 @@ export default function checkLists(): void {
   const unknown = [...pages].filter((id) => !PAGES.some((p) => p.id === id));
   const known = situations("website");
   const untested = known.filter((s) => !seen("situations").has(s.number));
-  const strange = [...seen("situations")].filter((n) => !known.some((s) => s.number === n));
+  const everywhere = situations("anywhere");
+  const strange = [...seen("situations")].filter((n) => !everywhere.some((s) => s.number === n));
   const gaps = (all: What, used: What) => {
     const had = seen(used);
     return [...seen(all)].filter((x) => !had.has(x) && !NOT_HERE(x));
@@ -86,6 +89,6 @@ export default function checkLists(): void {
     );
   }
   console.log(`\n${lines.join("\n")}`);
-  const all = [untested, strange, missing, unknown, calls, mails];
-  if (strict && all.some((x) => x.length > 0)) throw new Error("The lists have gaps, see above");
+  const gapsOfAll = [untested, strange, missing, unknown, calls, mails];
+  if (strict && gapsOfAll.some((x) => x.length > 0)) throw new Error("The lists have gaps, see above");
 }

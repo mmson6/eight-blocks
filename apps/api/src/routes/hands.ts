@@ -2,13 +2,16 @@ import { createHash } from "node:crypto";
 import type { App } from "@eightblocks/backend";
 import * as c from "@eightblocks/contracts";
 import { done, type WaitingTap } from "@eightblocks/contracts";
-import { batchPage, cents, isDevice, type Member, plainDate, Refused } from "@eightblocks/core";
+import { batchPage, cents, isDevice, type Member, NotFound, plainDate, Refused } from "@eightblocks/core";
 import type { Entered } from "../door";
 import type { Open } from "../open";
 import { iso } from "../views";
 import { atWork } from "./work";
 
 // Lists that several people of a shop share, green coffee without a price, and taps that have waited on a device without a signal.
+
+/** Pages of the website that belong to a person and not to a shop. The app opens them signed in as well. */
+const OF_A_PERSON = /^\/(account|help)(?=[/?]|$)/;
 
 type Outcome = c.AnswerOf<typeof c.sendTaps>["taps"][number];
 
@@ -133,11 +136,14 @@ export function handRoutes(open: Open, app: App) {
   open(c.makeWebLink, async (call) => {
     const { at, member } = atWork(call);
     if (!call.me) throw new Refused("sign_in");
+    const { to, ours } = call.body;
+    // A tablet of the shop has no account, and nobody signs in there to theirs.
+    if (ours && (isDevice(call.me.userId) || !OF_A_PERSON.test(to))) throw new NotFound("page");
     const shop = await work.shopNow(at);
     const { token, until } = await app.webLinks.make({
       userId: member.userId,
       sessionId: call.me.sessionId,
-      path: `/roaster/${shop.slug}${call.body.to === "/" ? "" : call.body.to}`,
+      path: ours ? to : `/roaster/${shop.slug}${to === "/" ? "" : to}`,
       // On a tablet of the shop the page ends with "It is me".
       endsAt: isDevice(call.me.userId) ? await app.shopDevices.actsUntil(call.me.userId) : null,
     });

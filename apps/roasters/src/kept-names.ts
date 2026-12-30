@@ -3,6 +3,10 @@ declare module "@eightblocks/phone/platform/kept-value" {
   interface KeptNames {
     readonly green_count: true;
     readonly later_tonight: true;
+    /** Face ID before the numbers. */
+    readonly lock_numbers: true;
+    /** Which one takes the stickers, and which one the labels. */
+    readonly printers: true;
     readonly seen_note: true;
     readonly sheet_used: true;
     readonly shop: true;

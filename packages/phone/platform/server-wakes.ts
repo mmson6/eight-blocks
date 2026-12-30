@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
 import { Platform } from "react-native";
+import { hearAnswer } from "./answers";
 
 const TASK = "our_server";
 
@@ -19,7 +20,9 @@ function saidIn(data: Record<string, unknown> & { dataString?: string }): Record
  */
 export function whenOurServerWakes(handle: () => Promise<void>): void {
   TaskManager.defineTask<Notifications.NotificationTaskPayload>(TASK, async ({ data: came }) => {
-    if (!came || "actionIdentifier" in came) return;
+    if (!came) return;
+    // Android gives the button under a notice to the same place.
+    if ("actionIdentifier" in came) return hearAnswer(came);
     const { wake, takeAway } = saidIn(came.data);
     // Somebody else was faster, and the notice is about nothing any more. On Android our own part does it (modules/lock-screen).
     if (typeof takeAway === "string" && Platform.OS === "ios")

@@ -63,7 +63,22 @@
           "correctness": {
             "noReactNativeRawText": {
               "level": "error",
-              "options": { "skip": ["T", "Button", "Chip", "Wrong", "Badge", "Hint", "Num", "Heading", "Empty", "BigName", "Large", "Fact"] }
+              "options": {
+                "skip": [
+                  "T",
+                  "Button",
+                  "Chip",
+                  "Wrong",
+                  "Badge",
+                  "Hint",
+                  "Num",
+                  "Heading",
+                  "Empty",
+                  "BigName",
+                  "Large",
+                  "Fact"
+                ]
+              }
             }
           }
         }

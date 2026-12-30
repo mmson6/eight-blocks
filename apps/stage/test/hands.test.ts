@@ -384,8 +384,16 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     await stage.settle();
     expect(await stage.mailsTo("ana@bluedoorroasters.example")).not.toContain("new_device");
 
+    // Their own account opens in the same way, and nothing else does.
+    const own = await ana.call(makeWebLink, { params, body: { to: "/account/devices", ours: true } });
+    const account = await stage.browser().raw({ method: "GET", url: new URL(own.url).pathname });
+    expect(account.headers.location).toBe("/account/devices");
+    for (const to of ["/admin", "/accounting", "//elsewhere.example"])
+      expect((await ana.ask(makeWebLink, { params, body: { to, ours: true } })).status).toBeGreaterThan(399);
+
     // On a tablet the page ends as soon as somebody says that they are done.
     const ipad = await tablet();
+    expect((await ipad.ask(makeWebLink, { params, body: { to: "/account", ours: true } })).status).toBe(404);
     const ana2 = await stage.team("ana");
     await ana2.call(keepTeamPhone, {
       body: { platform: "ios", token: "phone-of-ana", timeZone: "America/Chicago" },

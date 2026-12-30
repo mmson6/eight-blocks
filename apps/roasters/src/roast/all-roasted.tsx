@@ -166,6 +166,7 @@ function Asks({ plan }: { readonly plan: RoastPlan }) {
               strong
               title={title}
               sub={sub}
+              unmarked
               picture={<Choice on={rest === key} />}
               ticked={rest === key}
               onPress={() => setRest(key)}

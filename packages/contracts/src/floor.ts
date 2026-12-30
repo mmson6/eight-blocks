@@ -315,6 +315,17 @@ export const askItsMe = endpoint({
   answer: z.object({ id: z.string(), until: Moment }),
 });
 
+export const didTheySayYes = endpoint({
+  id: "didTheySayYes",
+  method: "GET",
+  path: "/v1/roaster/:shop/device/its-me/:id",
+  door: "staff",
+  evenOld: true,
+  what: "What this person has said on their phone. The tablet asks while it waits.",
+  params: byId,
+  answer: z.object({ said: z.enum(["nothing", "yes", "no", "too_late"]) }),
+});
+
 export const askItsMeByEmail = endpoint({
   id: "askItsMeByEmail",
   method: "POST",

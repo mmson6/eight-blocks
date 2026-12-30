@@ -233,6 +233,7 @@ const shopQuestion: WriteTeam = async (context, a) => {
   ];
 };
 
+const MOST_IN_A_NOTICE = 60;
 const didYouRoast: WriteTeam = async (context, a) => {
   const one = await oneOrder(context, a.orderId);
   if (!one) return [];
@@ -240,7 +241,7 @@ const didYouRoast: WriteTeam = async (context, a) => {
   const asked = a.round === "ask_shop";
   const rows = await context.trx
     .selectFrom("orders as o")
-    .select(["o.id", "o.status", "o.fulfillment"])
+    .select(["o.id", "o.number", "o.status", "o.fulfillment"])
     .where("o.roastery_id", "=", one.shopId)
     .where("o.is_test", "=", false)
     .where("o.status", "in", asked ? ["placed", "scheduled"] : ["placed", "scheduled", "roasted"])
@@ -280,7 +281,12 @@ const didYouRoast: WriteTeam = async (context, a) => {
         ...(a.again ? { alsoAtNight: true as const } : {}),
         ...(asked ? { until: midnight(shop) } : {}),
       },
-      data: { on: one.roastOn ?? "", get: one.get },
+      data: {
+        on: one.roastOn ?? "",
+        get: one.get,
+        // "Yes, all of them". Apple and Google take only a small message, and with so many somebody looks at the list anyway.
+        ...(rows.length <= MOST_IN_A_NOTICE ? { orders: rows.map((r) => r.number).join(" ") } : {}),
+      },
     }),
   ];
 };

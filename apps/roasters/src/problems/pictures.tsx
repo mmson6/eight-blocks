@@ -4,8 +4,9 @@ import { Press } from "@eightblocks/phone/kit/press";
 import { Round } from "@eightblocks/phone/kit/round";
 import { useLook } from "@eightblocks/phone/look/look";
 import { isBrowser } from "@eightblocks/phone/look/os";
-import { useEffect, useState } from "react";
-import { BackHandler, ScrollView, View } from "react-native";
+import { useBackButton } from "@eightblocks/phone/platform/back-button";
+import { useState } from "react";
+import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 /** Pictures that somebody sent: the first one large, the others beside each other below. Each opens over the whole screen. */
@@ -58,13 +59,10 @@ function Large({
   const { width, height } = useLook();
   const { top } = useSafeAreaInsets();
   // The back button of Android closes the picture, and not the page below it.
-  useEffect(() => {
-    const listener = BackHandler.addEventListener("hardwareBackPress", () => {
-      onClose();
-      return true;
-    });
-    return () => listener.remove();
-  }, [onClose]);
+  useBackButton(() => {
+    onClose();
+    return true;
+  });
   return (
     <AboveAll isModal>
       <View

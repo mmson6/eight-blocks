@@ -1,7 +1,7 @@
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { CameraSign, CameraWords } from "@eightblocks/phone/kit/camera-page";
-import { useBack } from "@eightblocks/phone/kit/go";
+import { useBack, useGoInstead } from "@eightblocks/phone/kit/go";
 import { Icon } from "@eightblocks/phone/kit/icon";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
@@ -13,6 +13,8 @@ import { Linking, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
+import { tabletCode } from "../settings/tablet-code";
+import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
 import { CodeKeys, NoCode, useCode } from "./code";
 
@@ -26,6 +28,8 @@ const AGAIN = 2500;
 /** Hears each code that the camera sees, and takes the first one that is ours. */
 function useSeenCode() {
   const { look, busy, wrong } = useCode();
+  const { leads } = useShop();
+  const instead = useGoInstead();
   const [strange, setStrange] = useState(false);
   const last = useRef({ text: "", at: 0 });
   const onCode = useCallback(
@@ -33,11 +37,14 @@ function useSeenCode() {
       // It sees the same one many times in a second.
       if (busy || (last.current.text === text && Date.now() - last.current.at < AGAIN)) return;
       last.current = { text, at: Date.now() };
+      // A new tablet stands on the counter, and its owner holds the phone in front of it.
+      const tablet = leads ? tabletCode(text) : null;
+      if (tablet) return instead(paths.addTabletWith(tablet));
       const ours = readCode(text);
       setStrange(ours === null);
       if (ours) void look(ours.code, ours.number);
     },
-    [look, busy],
+    [look, busy, leads, instead],
   );
   return {
     onCode,

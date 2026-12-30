@@ -18,14 +18,13 @@ import { useShop } from "../shop/shop";
 /** What a note is about, as a sign (packages/backend/src/mail/team-mails.ts). A kind that came after this version has the bell. */
 const SIGNS: Readonly<Record<string, readonly [IconName, Shade]>> = {
   here: ["pin", "blue"],
-  not_found: ["search", "red"],
-  door: ["pin", "amber"],
+  closed_door: ["pin", "amber"],
   set_aside: ["bag", "blue"],
   stopped: ["warning", "red"],
   question: ["clock", "amber"],
   did_you_roast: ["flame", "amber"],
   are_they_ready: ["orders", "amber"],
-  boxes_late: ["truck", "amber"],
+  did_they_leave: ["truck", "amber"],
   no_label: ["printer", "amber"],
   tablet_silent: ["tablet", "amber"],
   nobody_taps: ["bellOff", "amber"],

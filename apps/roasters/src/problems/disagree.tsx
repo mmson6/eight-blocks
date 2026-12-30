@@ -98,6 +98,7 @@ export function DisagreeSheet() {
           name="What happened"
           value={note}
           onChange={setNote}
+          named
           tall={110}
           maxLength={2000}
           placeholder="The sticker on the bag says whole bean."

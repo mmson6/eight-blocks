@@ -58,6 +58,7 @@ export const OpenWindow = z.object({
   opens: z.number().int(),
   closes: z.number().int(),
 });
+export type OpenWindow = z.infer<typeof OpenWindow>;
 
 export const DayRange = z.object({ from: Day, until: Day });
 

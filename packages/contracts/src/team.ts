@@ -68,6 +68,14 @@ export const getTeam = endpoint({
   }),
 });
 
+const Invited = z.object({
+  id: z.string(),
+  url: z
+    .string()
+    .describe(
+      "The same address as in the email, for whoever stands beside you and scans it. It only works for this email.",
+    ),
+});
 export const invitePerson = endpoint({
   id: "invitePerson",
   method: "POST",
@@ -76,7 +84,7 @@ export const invitePerson = endpoint({
   what: "Invites somebody by email. The link works for a week.",
   params: shop,
   body: z.object({ email: Email, role: Role }),
-  answer: z.object({ id: z.string() }),
+  answer: Invited,
 });
 export const invitePersonAgain = endpoint({
   id: "invitePersonAgain",
@@ -85,7 +93,7 @@ export const invitePersonAgain = endpoint({
   door: "owner",
   what: "Sends a new link. The old one stops.",
   params: byId,
-  answer: z.object({ id: z.string() }),
+  answer: Invited,
 });
 export const deleteInvite = endpoint({
   id: "deleteInvite",

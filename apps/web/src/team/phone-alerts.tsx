@@ -15,19 +15,6 @@ import { useAtOnce, useCall, Wrong } from "../browser/use-call";
 
 type Alerts = AnswerOf<typeof getPhoneAlerts>;
 
-const NAMES: Readonly<Record<TeamTopic, { readonly name: string; readonly sub?: string }>> = {
-  here: { name: "Somebody is at the counter" },
-  sold: { name: "A ready bag was sold", sub: "It has to be set aside" },
-  question: { name: "A question with a deadline" },
-  forgotten: { name: "A button was forgotten", sub: "Like “All roasted” or “On the shelf”" },
-  next_roast: { name: "Tomorrow’s roast" },
-  new_order: { name: "Every new order" },
-  happened: { name: "Something happened to a bag, a box or a batch" },
-  week: { name: "Your week, on Mondays" },
-  money: { name: "Low bank, low green, taxes due" },
-  payout: { name: "A payout is on its way" },
-};
-
 /** The second switch of the alerts: what comes to the phone with our app for roasteries (roasters 8.7). */
 export function PhoneAlerts({
   shop,
@@ -62,17 +49,12 @@ export function PhoneAlerts({
         </Muted>
         <Stack gap={2}>
           {first.alerts.map(({ topic }, i) => {
-            const sub =
-              topic === "here"
-                ? first.hasTablet
-                  ? "If nobody taps the tablet for a minute"
-                  : "At once, while you are open"
-                : NAMES[topic].sub;
+            const sub = w.topicSub(topic, first.hasTablet);
             return (
               <Fragment key={topic}>
                 {i > 0 ? <Rule /> : null}
                 <Toggle
-                  label={NAMES[topic].name}
+                  label={w.TEAM_TOPICS[topic].name}
                   {...(sub ? { sub } : {})}
                   on={on.get(topic) ?? false}
                   onChange={(yes) => change(topic, yes)}

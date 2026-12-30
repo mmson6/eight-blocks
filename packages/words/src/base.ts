@@ -179,6 +179,34 @@ const minutesAt = (at: Date | string, timeZone: string): number => {
   return Number(hour) * 60 + Number(minute);
 };
 
+/** The week begins on Monday. */
+export const WEEK_DAYS: readonly number[] = [1, 2, 3, 4, 5, 6, 0];
+/** Days beside each other with the same hours: "Tuesday to Friday", "7:00 am to 3:00 pm". A closed day says so. */
+export function hourGroups(
+  hours: readonly OpenWindow[],
+): readonly { readonly days: readonly number[]; readonly name: string; readonly says: string }[] {
+  const saysOf = (day: number) =>
+    hours
+      .filter((h) => h.weekday === day)
+      .sort((a, b) => a.opens - b.opens)
+      .map((h) => `${clock(h.opens)} to ${clock(h.closes % 1440)}`)
+      .join(" and ") || "Closed";
+  const groups: { days: number[]; says: string }[] = [];
+  for (const day of WEEK_DAYS) {
+    const says = saysOf(day);
+    const last = groups.at(-1);
+    if (last?.says === says) last.days.push(day);
+    else groups.push({ days: [day], says });
+  }
+  const nameOf = (days: readonly number[]) =>
+    days.length === 7
+      ? "Every day"
+      : days.length > 2
+        ? `${weekdayLong(days[0] ?? 0)} to ${weekdayLong(days.at(-1) ?? 0)}`
+        : days.map(weekdayLong).join(", ");
+  return groups.map((g) => ({ ...g, name: nameOf(g.days) }));
+}
+
 export interface OpenNext {
   readonly day: Day;
   readonly weekday: number;

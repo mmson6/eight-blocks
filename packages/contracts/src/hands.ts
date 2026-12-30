@@ -267,7 +267,9 @@ export const makeWebLink = endpoint({
     to: z
       .string()
       .max(300)
-      .regex(/^\/[\w\-/?=&.%]*$/),
+      .regex(/^\/(?!\/)[\w\-/?=&.%]*$/),
+    /** Not of this shop: "/account" and what lies below it, or "/help". */
+    ours: z.boolean().optional(),
   }),
   answer: z.object({ url: z.string(), until: Moment }),
 });

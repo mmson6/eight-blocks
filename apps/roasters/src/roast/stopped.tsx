@@ -228,6 +228,7 @@ function Steps({ stop: s }: { readonly stop: Stop }) {
               name="What happened, in a few words"
               value={note}
               onChange={setNote}
+              named
               tall={90}
               maxLength={1000}
               placeholder="The second batch ran two minutes too long. 4 lb went to the compost."

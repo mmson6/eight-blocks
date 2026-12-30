@@ -48,6 +48,9 @@ export const PLACES = {
   "/problems": full("index"),
   "/problem/[id]": full("index"),
   "/pattern": full("index"),
+  "/shop": full("index"),
+  "/shop/[page]": full("index"),
+  "/me": full("index"),
 } as const satisfies Readonly<Record<string, Place>>;
 export type PagePattern = keyof typeof PLACES;
 

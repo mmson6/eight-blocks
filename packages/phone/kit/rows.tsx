@@ -114,6 +114,8 @@ export interface RowProps {
   readonly onHold?: (() => void) | undefined;
   /** One of several, and this is the chosen one. */
   readonly on?: boolean | undefined;
+  /** The picture at its front says so already, so it needs no check at its end. */
+  readonly unmarked?: boolean;
   /** On a tablet: what it leads to stands open beside this list. */
   readonly shown?: boolean | undefined;
   /** Something to tick off. The tick itself is the picture at the front. */
@@ -145,6 +147,7 @@ export function Row({
   choices = [],
   onHold,
   on,
+  unmarked = false,
   shown,
   ticked,
   leaves = false,
@@ -211,7 +214,7 @@ export function Row({
         </T>
       ) : null}
       {control && !beside && !isBelow ? <Box>{control}</Box> : null}
-      {on ? (
+      {on && !unmarked ? (
         <Icon name="check" size={20} color={c.link} stroke={2.3} />
       ) : (to || onPress) && on === undefined && ticked === undefined && isIphone && !control ? (
         <Box style={{ marginRight: -4 }}>

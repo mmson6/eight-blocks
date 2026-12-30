@@ -21,12 +21,6 @@ import { Acting } from "./acting";
 /** On the button that opens it: where this tablet stands. */
 export const placeWord = (place: DevicePlace | null): string =>
   ({ counter: "Counter", roaster: "Roaster", packing: "Packing", all: "Shop" })[place ?? "all"];
-export const PLACE_NAMES: Readonly<Record<DevicePlace, string>> = {
-  counter: "At the counter",
-  roaster: "Beside the roaster",
-  packing: "At the packing table",
-  all: "One for everything",
-};
 export const WHEN_HERE: Readonly<
   Record<WhenHere, { readonly short: string; readonly name: string; readonly sub?: string }>
 > = {
@@ -54,7 +48,7 @@ export function ThisTablet({ onOpen }: { readonly onOpen?: () => void }) {
       <Box row gap={12} px={4} pb={2}>
         <Tile icon={tablet.kind === "phone" ? "phone" : "tablet"} shade="blue" size={48} />
         <Box flex>
-          <T k="card">{PLACE_NAMES[tablet.place ?? "all"]}</T>
+          <T k="card">{w.DEVICE_PLACES[tablet.place ?? "all"]}</T>
           <T k="small" tone="soft">
             {`${w.shortShop(work.name)}’s ${what}. It works as staff`}
           </T>

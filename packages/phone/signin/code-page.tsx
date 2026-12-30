@@ -15,7 +15,7 @@ import { useStatus } from "../me/me";
 import { feel } from "../platform/feel";
 import { type Checked, TRIES, type useEmailCode } from "./use-email-code";
 
-const LENGTH = 6;
+export const LENGTH = 6;
 
 /** Six numbers from an email. Nobody has to press a button after the last one. */
 export function CodePage({
@@ -120,7 +120,7 @@ export function CodePage({
 }
 
 /** Six boxes to look at, and one field below them that the phone can fill in from the email. */
-function Digits({
+export function Digits({
   code,
   isWrong,
   busy,

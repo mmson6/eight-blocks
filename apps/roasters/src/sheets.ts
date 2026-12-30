@@ -19,6 +19,7 @@ export const sheets: readonly SheetInfo[] = [
   { name: "thing" },
   { name: "disagree", tall: true },
   { name: "add-problem", tall: true },
+  { name: "hours", tall: true },
   { name: "invite", tall: true },
   { name: "its-me" },
 ];

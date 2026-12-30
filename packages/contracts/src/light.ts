@@ -209,6 +209,7 @@ export const deleteRegularCost = at("deleteRegularCost", "DELETE", "/v1/roaster/
 export const deleteSize = at("deleteSize", "DELETE", "/v1/roaster/:shop/coffees/:id/sizes/:size");
 export const deleteWeekNote = at("deleteWeekNote", "DELETE", "/v1/roaster/:shop/numbers/notes/:id");
 export const didTheyLetMeIn = at("didTheyLetMeIn", "POST", "/v1/roaster-devices/:id");
+export const didTheySayYes = at("didTheySayYes", "GET", "/v1/roaster/:shop/device/its-me/:id");
 export const disagreeWithProblem = at("disagreeWithProblem", "POST", "/v1/roaster/:shop/problems/:id/disagree");
 export const disconnect = at("disconnect", "DELETE", "/v1/roaster/:shop/numbers/connections/:id");
 export const doForCustomer = at("doForCustomer", "POST", "/v1/admin/customers/:id/do");

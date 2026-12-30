@@ -6,7 +6,9 @@ import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import * as w from "@eightblocks/words";
 import { useEffect, useState } from "react";
-import { askPulse, serverNow } from "../shop/pulse";
+import { AppState } from "react-native";
+import { useAsleep } from "../counter/touch";
+import { askPulse, beat, serverNow } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 
 /** So long until then, as a clock: "9:41". */
@@ -22,15 +24,42 @@ export function useLeft(until: string | null): string | null {
   return seconds > 0 ? w.minutesAndSeconds(seconds) : null;
 }
 
+/** The tablet works as staff again. */
+export const endTheirTime = (shop: string): Promise<void> =>
+  ask(endItsMe, { params: { shop } })
+    .catch(() => undefined)
+    .then(() => askPulse(shop));
+
+/**
+ * Stands once in the app. "It is me" also ends when the tablet turns dark, when somebody opens another app on it, and after ten minutes. Nobody
+ * waits for the next turn of the pulse then.
+ */
+export function useTheirTimeEnds(shop: string): void {
+  const until = beat.useNow().pulse?.device?.acts?.until ?? null;
+  const isDark = useAsleep();
+  useEffect(() => {
+    if (!until) return;
+    if (isDark) {
+      void endTheirTime(shop);
+      return;
+    }
+    const listener = AppState.addEventListener("change", (state) => {
+      if (state === "background") void endTheirTime(shop);
+    });
+    const timer = setTimeout(() => void askPulse(shop), Math.max(0, Date.parse(until) - serverNow()) + 500);
+    return () => {
+      listener.remove();
+      clearTimeout(timer);
+    };
+  }, [until, isDark, shop]);
+}
+
 /** "Ana, 9:41 left": for ten minutes this tablet shows what this person may see (roasters 12.17). */
 export function Acting({ name, until }: { readonly name: string; readonly until: string }) {
   const { c } = useLook();
   const { shop } = useShop();
   const left = useLeft(until);
-  const end = () =>
-    void ask(endItsMe, { params: { shop } })
-      .catch(() => undefined)
-      .then(() => askPulse(shop));
+  const end = () => void endTheirTime(shop);
   return (
     <Box row gap={10} h={48} round={24} bg={c.ink} style={{ paddingLeft: 16, paddingRight: 6 }}>
       <T w={600} sums color={c.page} maxFontSizeMultiplier={1.2}>

@@ -21,16 +21,28 @@ export interface FieldProps
   readonly box?: Ref<TextInputInstance> | undefined;
   /** Several lines: a note, a letter. A number: at least so high. */
   readonly tall?: boolean | number;
+  /** On an iPhone its name stands above it. One that is tall has none otherwise, because a title on the page says it. */
+  readonly named?: boolean;
   readonly end?: ReactNode;
 }
 
 /** One thing to type. On an iPhone it is a row of a card, on Android a box with its name on the edge. */
-export function Field({ name, value, onChange, wrong, box, tall = false, end, ...rest }: FieldProps) {
+export function Field({
+  name,
+  value,
+  onChange,
+  wrong,
+  box,
+  tall = false,
+  named = false,
+  end,
+  ...rest
+}: FieldProps) {
   const { c, text, large } = useLook();
   const [here, setHere] = useState(false);
   const bring = useInSight();
-  /** Beside its name there would be room for three letters. */
-  const isBelow = isIphone && large && !tall;
+  /** In large letters there would be room for three of them beside its name. */
+  const isBelow = isIphone && (named || (large && !tall));
   const input = (
     <TextInput
       ref={box}

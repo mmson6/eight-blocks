@@ -350,10 +350,16 @@ function Form({ receipt: r, onAgain }: { readonly receipt: Receipt; readonly onA
               title={w.costName(kind)}
               {...(r.category === kind ? { sub: "As far as we can tell" } : {})}
               on
+              unmarked
               picture={<Choice on />}
               onPress={() => setIsOpen(true)}
             />
-            <Row title="Something else" picture={<Choice on={false} />} onPress={() => setIsOpen(true)} />
+            <Row
+              title="Something else"
+              unmarked
+              picture={<Choice on={false} />}
+              onPress={() => setIsOpen(true)}
+            />
           </>
         ) : (
           KINDS.map((k) => (
@@ -361,6 +367,7 @@ function Form({ receipt: r, onAgain }: { readonly receipt: Receipt; readonly onA
               key={k}
               title={w.costName(k)}
               on={kind === k}
+              unmarked
               picture={<Choice on={kind === k} />}
               onPress={() => {
                 feel.tick();

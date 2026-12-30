@@ -205,7 +205,7 @@ export function PlaceForm({
             <Table
               caption="Opening hours"
               columns={[{ name: "Day" }, { name: "Hours" }]}
-              rows={hoursInWords(hours).map(([days, text]) => ({ key: days, cells: [days, text] }))}
+              rows={w.hourGroups(hours).map((g) => ({ key: g.name, cells: [g.name, g.says] }))}
             />
             <div>
               <Button look="second" small onClick={() => setEditing(true)}>
@@ -274,30 +274,6 @@ export function PlaceForm({
       ) : null}
     </Split>
   );
-}
-
-/** "Wednesday to Sunday" and its hours, then the days on which it is closed. */
-function hoursInWords(hours: Hours): (readonly [string, string])[] {
-  const textOf = (day: number) =>
-    hours
-      .filter((h) => h.weekday === day)
-      .sort((a, b) => a.opens - b.opens)
-      .map((h) => `${w.clock(h.opens)} to ${w.clock(h.closes)}`)
-      .join(" and ") || "Closed";
-  const rows: { days: number[]; text: string }[] = [];
-  for (const day of WEEK) {
-    const text = textOf(day);
-    const last = rows.at(-1);
-    if (last && last.text === text) last.days.push(day);
-    else rows.push({ days: [day], text });
-  }
-  const names = (days: readonly number[]) =>
-    days.length > 2
-      ? `${w.weekdayLong(days[0] ?? 0)} to ${w.weekdayLong(days.at(-1) ?? 0)}`
-      : days.map(w.weekdayLong).join(", ");
-  return rows.length === 1 && rows[0]
-    ? [["Every day", rows[0].text]]
-    : rows.map((r) => [names(r.days), r.text] as const);
 }
 
 interface Line {

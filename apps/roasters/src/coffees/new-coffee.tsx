@@ -322,6 +322,7 @@ function Check({ start, onAgain }: { readonly start: Start; readonly onAgain: ()
               key={key}
               title={w.taste(key)}
               on={taste === key}
+              unmarked
               picture={<Choice on={taste === key} />}
               onPress={() => {
                 feel.tick();

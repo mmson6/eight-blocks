@@ -19,6 +19,7 @@ async function inPage(url: string): Promise<string> {
 
 export const labelsPaper = (pictures: readonly string[]): Paper => ({
   ...SIZE,
+  on: "labels",
   html: paperPage({
     ...SIZE,
     css: "img { display: block; width: 4in; height: 6in; object-fit: contain; page-break-after: always } img:last-child { page-break-after: auto }",

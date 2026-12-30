@@ -187,6 +187,7 @@ function Asks({ problem: p, question: q }: { readonly problem: Problem; readonly
             name={`What do you remember about ${first}?`}
             value={note}
             onChange={setNote}
+            named
             tall={96}
             maxLength={1000}
             autoFocus

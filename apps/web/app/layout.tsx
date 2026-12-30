@@ -21,7 +21,8 @@ export const viewport: Viewport = { width: "device-width", initialScale: 1, them
 export default async function RootLayout({ children }: { readonly children: ReactNode }) {
   const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
-    <html lang="en">
+    // The app for roasteries marks its pages here before React comes (in-app.css).
+    <html lang="en" suppressHydrationWarning>
       <body>
         {/* A browser hides the word from scripts, so React finds none where the server wrote one. */}
         <script

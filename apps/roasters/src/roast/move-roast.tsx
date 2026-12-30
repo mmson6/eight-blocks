@@ -108,6 +108,7 @@ export function MoveRoastSheet() {
                     ? `Ready ${w.dayAndTime(target.pickupFrom, work.timeZone, work.today)}${target.boxesLater > 0 ? `. Boxes come ${w.count(target.boxesLater, "day")} later` : ""}`
                     : undefined
                 }
+                unmarked
                 picture={<Choice on={to === d} />}
                 ticked={to === d}
                 onPress={() => setTo(d)}
@@ -117,6 +118,7 @@ export function MoveRoastSheet() {
               strong
               title="Call it off"
               sub="Each customer chooses what happens"
+              unmarked
               picture={<Choice on={to === OFF} />}
               ticked={to === OFF}
               onPress={() => setTo(OFF)}

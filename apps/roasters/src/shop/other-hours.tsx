@@ -199,6 +199,7 @@ export function OtherHoursSheet() {
         onChange={setNote}
         placeholder="The power is out. See you tomorrow!"
         maxLength={200}
+        named
         tall={76}
       />
     </Sheet>

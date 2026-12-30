@@ -8,6 +8,7 @@ import {
   askItsMe,
   askItsMeByEmail,
   didTheyLetMeIn,
+  didTheySayYes,
   done,
   dropTeamPhone,
   endItsMe,
@@ -169,6 +170,9 @@ export function floorRoutes(open: Open, app: App) {
     const { id, until } = await shopDevices.askPerson(thisDevice(call), call.body.person);
     return { id, until: iso(until) };
   });
+  open(didTheySayYes, async (call) => ({
+    said: await shopDevices.said(thisDevice(call), call.params.id),
+  }));
   open(askItsMeByEmail, async (call) => {
     await shopDevices.askByEmail(thisDevice(call), call.params.id);
     return done;

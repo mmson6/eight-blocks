@@ -155,7 +155,7 @@ export function StopBatchSheet() {
           onPress={() => setIsOpen(!isOpen)}
         >
           <Fields>
-            <Field name="Your words" value={message} onChange={setTyped} tall={130} maxLength={1000} />
+            <Field name="Your words" value={message} onChange={setTyped} named tall={130} maxLength={1000} />
           </Fields>
         </Unfold>
         <Row

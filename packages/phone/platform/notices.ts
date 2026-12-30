@@ -1,10 +1,19 @@
 import * as Notifications from "expo-notifications";
 import { useEffect } from "react";
 import { Platform } from "react-native";
+import { isAnswer } from "./answers";
 import { mayOf } from "./may-notify";
-import type { MayNotify, NoticeButton, PhoneAddress, Reminder, Tapped } from "./notices.types";
+import type { MayNotify, NoticeButton, NoticeTopic, PhoneAddress, Reminder, Tapped } from "./notices.types";
+import { staysClosed } from "./stays";
+import { tappedOf } from "./tapped";
 
-export type { MayNotify, NoticeButton, Reminder, Tapped } from "./notices.types";
+export type { MayNotify, NoticeButton, NoticeTopic, Reminder, Tapped } from "./notices.types";
+
+const LOUD = {
+  loud: Notifications.AndroidImportance.HIGH,
+  plain: Notifications.AndroidImportance.DEFAULT,
+  quiet: Notifications.AndroidImportance.LOW,
+} as const;
 
 export const mayNotify = async (): Promise<MayNotify> => mayOf(await Notifications.getPermissionsAsync());
 
@@ -37,7 +46,7 @@ export async function phoneAddress(): Promise<PhoneAddress | null> {
  */
 export async function prepareNotices(o: {
   readonly buttons: Readonly<Record<string, readonly NoticeButton[]>>;
-  readonly topics: readonly { readonly id: string; readonly name: string; readonly loud: boolean }[];
+  readonly topics: readonly NoticeTopic[];
 }): Promise<void> {
   Notifications.setNotificationHandler({
     handleNotification: async ({ request: { content } }) => {
@@ -52,35 +61,22 @@ export async function prepareNotices(o: {
     },
   });
   if (Platform.OS === "android")
-    for (const { id, name, loud } of o.topics)
+    for (const { id, name, how, sound } of o.topics)
       await Notifications.setNotificationChannelAsync(id, {
         name,
-        importance: loud ? Notifications.AndroidImportance.HIGH : Notifications.AndroidImportance.DEFAULT,
+        importance: LOUD[how],
+        ...(sound ? { sound } : {}),
       });
   for (const [kind, buttons] of Object.entries(o.buttons))
     await Notifications.setNotificationCategoryAsync(
       kind,
-      buttons.map(({ id, title }) => ({
-        identifier: id,
-        buttonTitle: title,
-        options: { opensAppToForeground: true },
+      buttons.map((b) => ({
+        identifier: b.id,
+        buttonTitle: b.title,
+        options: { opensAppToForeground: !staysClosed(b), isAuthenticationRequired: b.stays === "unlocked" },
       })),
     );
 }
-
-const tappedOf = (r: Notifications.NotificationResponse): Tapped | null => {
-  const { identifier, content } = r.notification.request;
-  const { opens, kind } = (content.data ?? {}) as { opens?: unknown; kind?: unknown };
-  if (typeof opens !== "string") return null;
-  return {
-    id: `${identifier}:${r.actionIdentifier}`,
-    opens,
-    kind: typeof kind === "string" ? kind : "",
-    button: r.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER ? null : r.actionIdentifier,
-    title: content.title ?? "",
-    body: content.body ?? "",
-  };
-};
 
 /** The one that opened the app counts, too, and so does one that somebody presses while it is open. */
 export function useTaps(handle: (tapped: Tapped) => void): void {
@@ -90,7 +86,8 @@ export function useTaps(handle: (tapped: Tapped) => void): void {
     const tapped = tappedOf(last);
     Notifications.clearLastNotificationResponse();
     void Notifications.dismissNotificationAsync(last.notification.request.identifier);
-    if (tapped) handle(tapped);
+    // "One minute" counts without a page (answers.ts).
+    if (tapped && !isAnswer(tapped)) handle(tapped);
   }, [last, handle]);
 }
 

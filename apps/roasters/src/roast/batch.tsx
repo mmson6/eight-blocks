@@ -117,6 +117,7 @@ export function BatchFacts({ id }: { readonly id: string }) {
                       value={note || (b.note ?? "")}
                       onChange={setNote}
                       maxLength={500}
+                      named
                       tall={70}
                     />
                   </Fields>

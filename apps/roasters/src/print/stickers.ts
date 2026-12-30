@@ -42,23 +42,26 @@ const CSS = `.s { position: relative; width: 4in; height: 2in; padding: .15in .2
 .r { display: flex; justify-content: space-between; align-items: baseline; gap: .1in } .n { line-height: 1.12; letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
 .t { font-size: 12.5pt } .k { font-size: 13pt; font-weight: 600 } .g { font-size: 11pt } .i { font-size: 7.5pt } .o { font-size: 14pt; font-weight: 700; flex: none }`;
 
-/** `used`: so many labels of the last sheet are gone already. */
-export function stickersPaper(o: {
+export const stickersPaper = (o: {
   readonly shop: string;
   readonly address: string | null;
   readonly bags: readonly OneSticker[];
   readonly own: readonly OwnSticker[];
   readonly paper: StickerPaper;
   readonly used: number;
-}): Paper {
-  const all = [
+}): Paper =>
+  onPaper(o, [
     ...o.bags.map((b) => named(b, o.shop, o.address)),
     ...o.own.map((b) => dated(b, o.shop, o.address)),
-  ];
+  ]);
+
+/** `used`: so many labels of the last sheet are gone already. */
+function onPaper(o: { readonly paper: StickerPaper; readonly used: number }, all: readonly string[]): Paper {
   if (o.paper === "roll") {
     const size = { width: 4, height: 2 };
     return {
       ...size,
+      on: "stickers",
       html: paperPage({
         ...size,
         css: `${CSS} .s { break-after: page } .s:last-child { break-after: auto }`,
@@ -74,6 +77,7 @@ export function stickersPaper(o: {
   const size = { width: 8.5, height: 11 };
   return {
     ...size,
+    on: "stickers",
     html: paperPage({
       ...size,
       // A letter sheet is mostly printed in color: the edge has the color of the coffee, as on every screen.
@@ -85,3 +89,12 @@ export function stickersPaper(o: {
 }
 export const printStickers = (o: Parameters<typeof stickersPaper>[0]): Promise<boolean> =>
   print(stickersPaper(o));
+
+const TRY = `<div class="s" style="--c:#2F6FB5"><div class="r"><b class="n" style="font-size:30pt">Dana K.</b></div>
+<div><div class="k">Only to try it</div><div class="g">If all four edges are on the label, it fits.</div></div>
+<div class="r e"><span>SHOP</span><span>EB-0000</span></div></div>`;
+/** One label, to see whether the printer and its paper fit. It takes the first place of a sheet. */
+export const printTestSticker = (o: {
+  readonly shop: string;
+  readonly paper: StickerPaper;
+}): Promise<boolean> => print(onPaper({ paper: o.paper, used: 0 }, [TRY.replace("SHOP", safe(o.shop))]));

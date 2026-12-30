@@ -82,6 +82,7 @@ export function WritePage({ number = "" }: { readonly number?: string }) {
           value={text}
           onChange={setText}
           placeholder={first ? `Hi ${first}, …` : undefined}
+          named
           tall={110}
           maxLength={MOST}
         />

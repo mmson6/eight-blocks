@@ -1,0 +1,156 @@
+import { lookAtInvite, type Role } from "@eightblocks/contracts";
+import { auth } from "@eightblocks/phone/api/auth";
+import { useAsk } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { useGo } from "@eightblocks/phone/kit/go";
+import type { IconName } from "@eightblocks/phone/kit/icon";
+import { StillComing } from "@eightblocks/phone/kit/loaded";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { T } from "@eightblocks/phone/kit/text";
+import { useLook } from "@eightblocks/phone/look/look";
+import { useMe } from "@eightblocks/phone/me/me";
+import { goingIn } from "@eightblocks/phone/signin/going-in";
+import * as w from "@eightblocks/words";
+import { useLocalSearchParams } from "expo-router";
+import { Hint, Tile } from "../kit/parts";
+import { paths } from "../paths";
+import { initials } from "../settings/initials";
+import { signOut } from "../shop/whose";
+import { StartFrame } from "./frame";
+import { invited, useGoIn, useGoOn } from "./go-in";
+
+const CAN: Readonly<Record<Role, readonly (readonly [IconName, string])[]>> = {
+  staff: [
+    ["flame", "See what to roast and pack"],
+    ["people", "Hand bags over, and print labels"],
+    ["tag", "Mark a coffee sold out"],
+  ],
+  manager: [
+    ["flame", "Everything for the roast and the counter"],
+    ["bean", "Change coffees, prices and roast days"],
+    ["chart", "See the numbers and the payouts"],
+  ],
+  accountant: [
+    ["chart", "See numbers, costs and receipts"],
+    ["receipt", "See what the tax form needs"],
+  ],
+  owner: [
+    ["flame", "Everything for the roast and the counter"],
+    ["chart", "See and change everything, the bank too"],
+    ["people", "Invite somebody to the team"],
+  ],
+};
+const NOT: Readonly<Record<Role, string | null>> = {
+  staff: "You do not see amounts of money. An owner can show you the Monday review.",
+  manager: "You do not see the team, and you do not change the bank.",
+  accountant: "You do not see customers, and nothing changes by looking.",
+  owner: null,
+};
+
+/** Behind the button of an invite (1.5): who asks, as what, and for which email. */
+export function InvitedPage() {
+  const { link = "" } = useLocalSearchParams<{ link: string }>();
+  const { c } = useLook();
+  const me = useMe();
+  const go = useGo();
+  const goOn = useGoOn();
+  const goIn = useGoIn();
+  const { busy, wrong, run } = usePress();
+  const of = useAsk(lookAtInvite, { params: { link } }, { fresh: 60 });
+  const i = of.data;
+  const words = "Welcome to the team.";
+  if (!i)
+    return (
+      <StartFrame words={words} {...(of.error ? { title: "This link does not work." } : {})}>
+        {of.error ? (
+          <>
+            <T k="body" tone="soft">
+              Open it once more from the email. If it still does not work, whoever has invited you can send a
+              new one.
+            </T>
+            <Button onPress={() => goOn(me ? paths.today : paths.start)}>Go on</Button>
+          </>
+        ) : (
+          <StillComing of={[of]} />
+        )}
+      </StartFrame>
+    );
+  const shop = w.shortShop(i.shop.name);
+  if (i.state !== "open")
+    return (
+      <StartFrame
+        words={words}
+        title={i.state === "used" ? `You are on the team of ${shop} already.` : "This invite has ended."}
+        sub={
+          i.state === "used"
+            ? "Sign in with the email it went to."
+            : `It worked for a week. ${w.firstName(i.by)} can send you a new one.`
+        }
+        footer={
+          <Button large onPress={() => goOn(me ? paths.today : paths.start)}>
+            {me ? "Go on" : "Sign in"}
+          </Button>
+        }
+      />
+    );
+  const isThem = me?.email.toLowerCase() === i.email.toLowerCase();
+  const join = () =>
+    run(
+      async () => {
+        invited.set({ link });
+        if (isThem) return goIn();
+        // Whoever is signed in here as somebody else is not the one who is meant.
+        if (me) await signOut();
+        invited.set({ link });
+        await auth("/email-otp/send-verification-otp", { email: i.email, type: "sign-in" });
+        goingIn.set({ email: i.email });
+        go(paths.startCode);
+      },
+      (error) => (error.code === "too_late" ? "This invite has ended in the meantime." : null),
+    );
+  return (
+    <StartFrame
+      words={words}
+      gap={14}
+      footer={
+        <>
+          <Wrong>{wrong}</Wrong>
+          <Button large busy={busy} onPress={() => void join()}>
+            Join
+          </Button>
+          <Button kind="plain" onPress={() => goOn(me ? paths.today : paths.start)}>
+            Not now
+          </Button>
+        </>
+      }
+    >
+      <Box w={76} h={76} round={24} bg={c.blue} at="center" spread="center">
+        <T k="h1" color={c.onBlue} maxFontSizeMultiplier={1}>
+          {initials(shop)}
+        </T>
+      </Box>
+      <T k="h1">{`${w.firstName(i.by)} wants you on the team of ${shop}.`}</T>
+      <T k="body" tone="soft">
+        {`${i.role === "owner" ? "As an owner" : i.role === "accountant" ? "As an accountant" : i.role === "manager" ? "As a manager" : "As staff"}. You can:`}
+      </T>
+      <Rows inset={62}>
+        {CAN[i.role].map(([icon, title]) => (
+          <Row key={title} title={title} picture={<Tile icon={icon} />} />
+        ))}
+      </Rows>
+      {NOT[i.role] ? (
+        <T k="small" tone="soft">
+          {NOT[i.role]}
+        </T>
+      ) : null}
+      <Hint icon="talk">
+        {isThem
+          ? `You are signed in as ${i.email}, and that is the address it went to.`
+          : `The invite went to ${i.email}, so you join with this address. We send a code to it.`}
+      </Hint>
+    </StartFrame>
+  );
+}

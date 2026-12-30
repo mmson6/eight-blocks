@@ -88,6 +88,7 @@ export function CannotMakeSheet() {
           value={note}
           onChange={setNote}
           placeholder="They read it below your reason"
+          named
           tall={80}
           maxLength={280}
         />

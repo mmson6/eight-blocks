@@ -139,6 +139,7 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
           : `Bags of ${l.bagLb} lb`
       }
       on={l.id === lotId}
+      unmarked
       picture={<Choice on={l.id === lotId} />}
       onPress={() => choose(l.id)}
     />
@@ -159,13 +160,19 @@ function Form({ page: p, asked }: { readonly page: Arrived; readonly asked: stri
       <Rows title={waits.length > 0 ? "On the way" : "Which coffee?"} inset={56}>
         {waits.map(line)}
         {waits.length > 0 && !isMore ? (
-          <Row title="Something else" picture={<Choice on={false} />} onPress={() => setIsMore(true)} />
+          <Row
+            title="Something else"
+            unmarked
+            picture={<Choice on={false} />}
+            onPress={() => setIsMore(true)}
+          />
         ) : null}
         {isMore || waits.length === 0 ? others.map(line) : null}
         {isMore || waits.length === 0 ? (
           <Row
             title="One that is not in the list"
             on={lotId === NEW}
+            unmarked
             picture={<Choice on={lotId === NEW} />}
             onPress={() => choose(NEW)}
           />
@@ -314,6 +321,7 @@ function WithoutPrice() {
               .filter(Boolean)
               .join(", ")}
             on={x.id === at}
+            unmarked
             picture={<Choice on={x.id === at} />}
             onPress={() => choose(x.id)}
           />
@@ -323,6 +331,7 @@ function WithoutPrice() {
             key={x.id}
             title={x.name}
             on={x.id === at}
+            unmarked
             picture={<Choice on={x.id === at} />}
             onPress={() => choose(x.id)}
           />
@@ -330,6 +339,7 @@ function WithoutPrice() {
         <Row
           title="Something else"
           on={at === NEW}
+          unmarked
           picture={<Choice on={at === NEW} />}
           onPress={() => choose(NEW)}
         />

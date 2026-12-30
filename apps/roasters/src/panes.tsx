@@ -4,7 +4,7 @@ import { DetailsPage } from "./coffees/details";
 import { GreenPage } from "./coffees/green";
 import { PhotoPage } from "./coffees/photo";
 import { PricePage } from "./coffees/price";
-import { setPanes } from "./kit/registry";
+import { type PageOf, setPanes } from "./kit/registry";
 import { BagsPage } from "./numbers/bags";
 import { AheadPage } from "./numbers/cash";
 import { CostsPage } from "./numbers/costs";
@@ -29,8 +29,20 @@ import { RoastedPage } from "./roast/roasted";
 import { ShortPage } from "./roast/short";
 import { StoppedPage } from "./roast/stopped";
 import { WeighPage } from "./roast/weigh";
+import { BehindTheLock } from "./settings/numbers-lock";
+import { MyPage, ShopPage, ShopSubPage } from "./settings/shop";
 import { ClosingPage } from "./today/closing";
 import { ShelfReadyPage } from "./today/shelf-ready";
+
+/** Amounts of the shop: on a phone that asks for Face ID they wait for it. */
+const locked = (Of: PageOf): PageOf =>
+  function Locked(props) {
+    return (
+      <BehindTheLock>
+        <Of {...props} />
+      </BehindTheLock>
+    );
+  };
 
 // Every page that a tablet shows beside a list or in the place of it, by its address (where.ts). On a phone app/ opens the same ones.
 setPanes({
@@ -54,14 +66,14 @@ setPanes({
   "/stopped/[id]": StoppedPage,
   "/shelf-ready": ShelfReadyPage,
   "/closing": ClosingPage,
-  "/week": WeekPage,
-  "/missing": MissingPage,
-  "/sales": SalesPage,
-  "/bags": BagsPage,
-  "/costs": CostsPage,
-  "/payouts": PayoutsPage,
-  "/payout/[id]": PayoutPage,
-  "/ahead": AheadPage,
+  "/week": locked(WeekPage),
+  "/missing": locked(MissingPage),
+  "/sales": locked(SalesPage),
+  "/bags": locked(BagsPage),
+  "/costs": locked(CostsPage),
+  "/payouts": locked(PayoutsPage),
+  "/payout/[id]": locked(PayoutPage),
+  "/ahead": locked(AheadPage),
   "/coffee/[id]": CoffeePage,
   "/price/[id]": PricePage,
   "/photo/[id]": PhotoPage,
@@ -71,4 +83,7 @@ setPanes({
   "/problems": ProblemsPage,
   "/problem/[id]": ProblemPage,
   "/pattern": PatternPage,
+  "/shop": ShopPage,
+  "/shop/[page]": ShopSubPage,
+  "/me": MyPage,
 });

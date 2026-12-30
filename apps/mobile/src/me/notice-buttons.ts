@@ -4,7 +4,7 @@ import { inTheApp } from "../links";
 import { paths } from "../paths";
 
 // The buttons under a notice (App 0.8). None of them does anything with money or with an order by itself: it opens the page on which that
-// is one tap. A pocket cannot refund a bag.
+// is one tap. A pocket cannot refund a bag. Those that only put it off do not open the app at all.
 
 const see = { id: "see", title: "See it" };
 const read = { id: "see", title: "Read it" };
@@ -15,7 +15,7 @@ export const NOTICE_BUTTONS: Readonly<Record<string, readonly NoticeButton[]>> =
   just_roasted: [see],
   ready: [
     directions,
-    { id: "tomorrow", title: "Tomorrow instead" },
+    { id: "tomorrow", title: "Tomorrow instead", stays: "yes" },
     { id: "friend", title: "A friend picks it up" },
   ],
   roast_moved: [
@@ -45,8 +45,8 @@ export const NOTICE_BUTTONS: Readonly<Record<string, readonly NoticeButton[]>> =
   ],
   runs_out: [
     { id: "see", title: "Order again" },
-    { id: "at_five", title: "Remind me at 5:00 pm" },
-    { id: "nothing", title: "Not this time" },
+    { id: "at_five", title: "Remind me at 5:00 pm", stays: "yes" },
+    { id: "nothing", title: "Not this time", stays: "yes" },
   ],
   roast_day: [see],
   at_its_best: [{ id: "brew", title: "Brew" }],
@@ -56,14 +56,14 @@ export const NOTICE_BUTTONS: Readonly<Record<string, readonly NoticeButton[]>> =
 
 /** On Android each of these is a line in the settings of the phone. "Safety" breaks a silence. */
 export const NOTICE_TOPICS = [
-  { id: "safety", name: "Please do not drink this one", loud: true },
-  { id: "orders", name: "Your orders", loud: true },
-  { id: "runs_out", name: "About to run out", loud: false },
-  { id: "at_its_best", name: "At its best from today", loud: false },
-  { id: "roast_days", name: "Before each roast", loud: false },
-  { id: "new_coffee", name: "New coffee", loud: false },
-  { id: "offers", name: "Points and offers", loud: false },
-  { id: "reminders", name: "Reminders and the brew timer", loud: true },
+  { id: "safety", name: "Please do not drink this one", how: "loud" },
+  { id: "orders", name: "Your orders", how: "loud" },
+  { id: "runs_out", name: "About to run out", how: "plain" },
+  { id: "at_its_best", name: "At its best from today", how: "plain" },
+  { id: "roast_days", name: "Before each roast", how: "plain" },
+  { id: "new_coffee", name: "New coffee", how: "plain" },
+  { id: "offers", name: "Points and offers", how: "plain" },
+  { id: "reminders", name: "Reminders and the brew timer", how: "loud" },
 ] as const;
 
 export type AfterTap =

@@ -1,0 +1,72 @@
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { Row, Rows } from "@eightblocks/phone/kit/rows";
+import { useMe } from "@eightblocks/phone/me/me";
+import { openOnTheWebsite } from "@eightblocks/phone/platform/web-page";
+import { useEffect } from "react";
+import { Tile } from "../kit/parts";
+import { paths } from "../paths";
+import { signOut } from "../shop/whose";
+import { StartFrame } from "./frame";
+import { useGoOn } from "./go-in";
+
+/** Signed in, and on no team (1.4). Most of them wanted the other app. */
+export function NonePage() {
+  const me = useMe();
+  const goOn = useGoOn();
+  const { busy, wrong, run } = usePress();
+  const isIn = Boolean(me?.shops?.length);
+  // Somebody has let them in while this page was open.
+  useEffect(() => {
+    if (isIn) goOn(paths.today);
+  }, [isIn, goOn]);
+  return (
+    <StartFrame
+      words="Your roastery, on the counter."
+      title="This app is for the people behind the counter."
+      {...(me ? { sub: `${me.email} is not on the team of any roastery.` } : {})}
+      footer={
+        <>
+          <Wrong>{wrong}</Wrong>
+          <Button
+            kind="soft"
+            busy={busy}
+            onPress={() =>
+              void run(async () => {
+                await signOut();
+                goOn(paths.start);
+              })
+            }
+          >
+            Use another email
+          </Button>
+        </>
+      }
+    >
+      <Rows inset={62}>
+        <Row
+          title="I run a roastery"
+          sub="Find your page and make it yours. Two minutes"
+          picture={<Tile icon="store" />}
+          leaves
+          onPress={() => openOnTheWebsite("/claim")}
+        />
+        <Row
+          title="I work at one"
+          sub="Find it, and we ask the owner. One tap there, and you are in"
+          picture={<Tile icon="people" />}
+          leaves
+          onPress={() => openOnTheWebsite("/claim")}
+        />
+        <Row
+          title="I want to buy coffee"
+          sub="That is our other app, and our website"
+          picture={<Tile icon="bag" shade="blue" />}
+          leaves
+          onPress={() => openOnTheWebsite("/")}
+        />
+      </Rows>
+    </StartFrame>
+  );
+}

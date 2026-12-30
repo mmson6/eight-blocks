@@ -9,15 +9,15 @@ import { useGo } from "@eightblocks/phone/kit/go";
 import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import { fieldOf } from "@eightblocks/phone/look/colors";
-import { keep, keptValue } from "@eightblocks/phone/platform/kept-value";
 import * as w from "@eightblocks/words";
 import { type ComponentType, useState } from "react";
 import { paths } from "../paths";
-import { askPulse, serverNow } from "../shop/pulse";
+import { askPulse } from "../shop/pulse";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { handOver, useTap } from "../taps/use-tap";
 import { type Big, useAmber, useNowField } from "./big";
+import { askedLater, keepLater } from "./later";
 import { personCount, type Stage } from "./matters";
 
 type Of = ComponentType<Big>;
@@ -137,16 +137,6 @@ function Door({ who: h, Of }: { readonly who: Waiting; readonly Of: Of }) {
   );
 }
 
-/** "Later tonight": we ask again then. Until that hour the card says so, and stays quiet. */
-interface Later {
-  readonly roastOn: string;
-  readonly askAt: string;
-}
-export const askedLater = (roastOn: string): string | null => {
-  const kept = keptValue<Later>("later_tonight");
-  return kept && kept.roastOn === roastOn && Date.parse(kept.askAt) > serverNow() ? kept.askAt : null;
-};
-
 /** The day of a roast is nearly over, and nobody has pressed "Everything is roasted" (2.4). */
 function DidYouRoast({ on, people, Of }: { readonly on: string; readonly people: number; readonly Of: Of }) {
   const { shop, work } = useShop();
@@ -164,7 +154,7 @@ function DidYouRoast({ on, people, Of }: { readonly on: string; readonly people:
   const later = () =>
     run(async () => {
       const said = await ask(askLater, { params: { shop }, body: { roastOn: on } });
-      keep("later_tonight", { roastOn: on, askAt: said.askAt } satisfies Later);
+      keepLater({ roastOn: on, askAt: said.askAt });
       setAskAt(said.askAt);
       await renewWork();
     });

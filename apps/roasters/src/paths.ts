@@ -20,9 +20,11 @@ export const paths = {
 
   start: at("/start"),
   startEmail: (email: string) => q("/start/email", { email }),
+  startCode: at("/start/code"),
   which: at("/start/which"),
   none: at("/start/none"),
-  invited: (id: string) => q("/start/invited", { id }),
+  /** `link`: the long word at the end of the address in an invite. */
+  invited: (link: string) => q("/start/invited", { link }),
   tellMe: at("/start/tell-me"),
   pair: at("/start/pair"),
   place: at("/start/place"),
@@ -122,7 +124,12 @@ export const paths = {
 
   shop: at("/shop"),
   shopAt: (page: string) => at(`/shop/${page}`),
+  /** When the shop is open, for some days of the week at once: "2,3,4". */
+  hours: (days: string) => q("/hours", { days }),
+  invite: at("/invite"),
   addTablet: at("/add-tablet"),
+  /** Its code was read already. */
+  addTabletWith: (code: string) => q("/add-tablet", { code }),
   itsMe: at("/its-me"),
   /** A page of this shop on the website, inside this app: "/payouts". */
   web: (to: string) => q("/web", { to }),
