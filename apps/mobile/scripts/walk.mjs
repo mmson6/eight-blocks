@@ -5,20 +5,17 @@
 // each in the folder. The pretend world stands at http://localhost:3000 (.github/workflows/native.yml). What went wrong is in result.txt.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
+import { id, root, scheme } from "./which-app.mjs";
 
 const [what, app, folder, udid] = process.argv.slice(2);
 if (!["android", "iphone"].includes(what) || !app || !folder)
   throw new Error("Say android or iphone, the app and a folder");
 const isAndroid = what === "android";
-/** `apps/mobile`, or the folder of another app of ours. */
-const root = path.resolve(process.env.APP_FOLDER ?? path.join(import.meta.dirname, ".."));
-const id = process.env.APP_ID ?? "market.eightblocks.app.test";
-const scheme = process.env.APP_SCHEME ?? "eightblockstest";
 const site = "http://localhost:3000";
 const maestro = path.join(homedir(), ".maestro/bin/maestro");
 mkdirSync(folder, { recursive: true });
@@ -54,6 +51,12 @@ const reach = (when) => {
   }
 };
 
+/** SHAPE=tablet: the same Android phone, as large as a tablet that lies on a counter. */
+const isTablet = isAndroid && process.env.SHAPE === "tablet";
+if (isTablet) {
+  adb("shell", "wm", "size", "1280x800");
+  adb("shell", "wm", "density", "160");
+}
 if (isAndroid) {
   adb("install", "-r", "-t", app);
   reach("At first");
@@ -62,11 +65,17 @@ if (isAndroid) {
     adb("shell", "settings", "put", "global", scale, "0");
 } else simctl("install", udid, app);
 
+const {
+  last,
+  before,
+  pages,
+  widgets = [],
+} = await import(pathToFileURL(path.join(root, "flows/pages.mjs")).href);
 const only = process.env.FLOWS?.split(",").filter(Boolean);
 const flows = readdirSync(path.join(root, "flows"))
   .filter((name) => name.endsWith(".yaml") && (!only || only.includes(name.replace(".yaml", ""))))
-  // The last one leaves somebody signed in, with a bag that is ready. The pages below are theirs.
-  .sort((a, b) => Number(a === "pick-up.yaml") - Number(b === "pick-up.yaml") || a.localeCompare(b));
+  // The last one leaves somebody signed in. The pages below are theirs.
+  .sort((a, b) => Number(a === last) - Number(b === last) || a.localeCompare(b));
 for (const flow of flows) {
   reach(flow);
   const from = Date.now();
@@ -117,9 +126,12 @@ if (isAndroid)
     try {
       adb("shell", "pm", "grant", id, `android.permission.${may}`);
     } catch {}
-const { before, pages, widgets = [] } = await import(pathToFileURL(path.join(root, "flows/pages.mjs")).href);
 const facts = await before(given);
 const wanted = process.env.PAGES?.split(",").filter(Boolean);
+// An iPad stands when it starts, and on a counter it lies.
+const lies = path.join(root, "flows/outside/lies.yaml");
+if (path.basename(folder) === "ipad" && existsSync(lies))
+  spawnSync(maestro, ["--device", udid, "test", lies], { cwd: folder, timeout: 2 * 60_000 });
 for (const [name, page] of Object.entries(pages(facts))) {
   if (wanted && !wanted.includes(name)) continue;
   try {
@@ -133,7 +145,7 @@ for (const [name, page] of Object.entries(pages(facts))) {
 
 // What the phone shows of the app while it is closed: the order of today, the menu behind the icon, the widgets. Phones change how all this is
 // pressed from year to year. So a step that finds nothing is told, and does not fail the run.
-if (!wanted) {
+if (!wanted && !isTablet) {
   const quietly = async (name, steps) => {
     try {
       await steps();
@@ -163,6 +175,7 @@ async function press(words, ms = 60) {
 }
 
 async function outsideOfAndroid(quietly) {
+  const hasLockScreen = existsSync(path.join(root, "flows/outside/lock.yaml"));
   const name = new RegExp(`^${JSON.parse(readFileSync(path.join(root, "../../name.json"), "utf8")).name}`);
   await quietly("the order in the notices", async () => {
     adb("shell", "input", "keyevent", "KEYCODE_HOME");
@@ -171,26 +184,27 @@ async function outsideOfAndroid(quietly) {
     await picture("outside-notices");
     adb("shell", "cmd", "statusbar", "collapse");
   });
-  await quietly("the order on the lock screen", async () => {
-    // Without a code the phone has no lock screen that stays.
-    adb("shell", "locksettings", "set-pin", "1111");
-    try {
-      adb("shell", "input", "keyevent", "KEYCODE_SLEEP");
+  if (hasLockScreen)
+    await quietly("the order on the lock screen", async () => {
+      // Without a code the phone has no lock screen that stays.
+      adb("shell", "locksettings", "set-pin", "1111");
+      try {
+        adb("shell", "input", "keyevent", "KEYCODE_SLEEP");
+        await wait(1500);
+        adb("shell", "input", "keyevent", "KEYCODE_WAKEUP");
+        await wait(2500);
+        await picture("outside-lock");
+        adb("shell", "input", "keyevent", "KEYCODE_MENU");
+        await wait(1000);
+        adb("shell", "input", "text", "1111");
+        adb("shell", "input", "keyevent", "KEYCODE_ENTER");
+        await wait(1500);
+      } finally {
+        adb("shell", "locksettings", "clear", "--old", "1111");
+      }
+      adb("shell", "wm", "dismiss-keyguard");
       await wait(1500);
-      adb("shell", "input", "keyevent", "KEYCODE_WAKEUP");
-      await wait(2500);
-      await picture("outside-lock");
-      adb("shell", "input", "keyevent", "KEYCODE_MENU");
-      await wait(1000);
-      adb("shell", "input", "text", "1111");
-      adb("shell", "input", "keyevent", "KEYCODE_ENTER");
-      await wait(1500);
-    } finally {
-      adb("shell", "locksettings", "clear", "--old", "1111");
-    }
-    adb("shell", "wm", "dismiss-keyguard");
-    await wait(1500);
-  });
+    });
   await quietly("what the widgets know", async () => {
     adb("root");
     await wait(3000);
@@ -244,7 +258,7 @@ async function outsideOfAnIphone(quietly) {
   for (const [step, file] of [
     ["the order on the lock screen", "lock"],
     ["the menu behind the icon", "icon"],
-  ])
+  ].filter(([, file]) => existsSync(path.join(root, "flows/outside", `${file}.yaml`))))
     await quietly(step, async () => {
       const { status, stdout } = spawnSync(
         maestro,

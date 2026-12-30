@@ -10,6 +10,7 @@ import { expect, type Phone } from "./app";
 // It knows only what they use. What belongs to a phone (its questions, the home screen) does nothing here.
 
 export const FLOWS = path.resolve(import.meta.dirname, "../../mobile/flows");
+export const ROASTER_FLOWS = path.resolve(import.meta.dirname, "../../roasters/flows");
 
 type Step = string | Readonly<Record<string, unknown>>;
 interface Wish {
@@ -22,7 +23,8 @@ const ROLES = ["button", "link", "tab", "radio", "menuitem", "switch", "checkbox
 
 export class Maestro {
   private readonly output: Record<string, string> = {};
-  constructor(private readonly phone: Phone) {}
+  private copied = "";
+  constructor(private readonly phone: Phone<never> | Phone) {}
 
   async play(file: string): Promise<void> {
     const [, steps] = parseAllDocuments(readFileSync(file, "utf8")).map((d) => d.toJS() as unknown);
@@ -32,8 +34,11 @@ export class Maestro {
   /** `${output.code}`. As in Maestro, it goes up to the last "}" of the line. */
   private filled(text: string): string {
     return text.replace(/\$\{([^$]*)\}/g, (_, code: string) =>
-      String(vm.runInNewContext(code, { output: this.output })),
+      String(vm.runInNewContext(code, this.known())),
     );
+  }
+  private known() {
+    return { output: this.output, maestro: { copiedText: this.copied } };
   }
   /** Maestro compares the whole text, and what stands between the quotes is a pattern. */
   private pattern(text: string): RegExp {
@@ -132,11 +137,18 @@ export class Maestro {
         return this.phone.tellTime();
       }
       case "evalScript":
-        vm.runInNewContext(String(value).replace(/^\$\{|\}$/g, ""), { output: this.output });
+        vm.runInNewContext(String(value).replace(/^\$\{|\}$/g, ""), this.known());
+        return;
+      case "assertTrue":
+        return expect(this.filled(String(value)), String(value)).toBe("true");
+      case "copyTextFrom":
+        this.copied = (await this.found(String(value)).first().textContent()) ?? "";
         return;
       case "setAirplaneMode":
         // A browser gets the code of each page over the line, and a phone has it. So only our server is gone.
         return this.phone.given.down(value === "enabled", "gone");
+      // A browser has no home screen to go to, so there the app itself sends what waited.
+      case "killApp":
       case "hideKeyboard":
       case "pressKey":
       case "takeScreenshot":

@@ -182,6 +182,11 @@ jobs:
           free -m
       - run: curl -fsSL https://get.maestro.mobile.dev | bash
       - run: APP_FOLDER="$PWD" node ../mobile/scripts/walk.mjs android kept/eight-blocks.apk "$RUNNER_TEMP/pictures"
+      - name: And as large as a tablet
+        if: env.APP == 'roasters' && !cancelled()
+        run: |
+          export APP_FOLDER="$PWD" SHAPE=tablet FLOWS=counter,roast,tablet
+          node ../mobile/scripts/walk.mjs android kept/eight-blocks.apk "$RUNNER_TEMP/pictures/tablet"
       - name: The pictures, on a branch of their own
         if: always()
         env:

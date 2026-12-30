@@ -1,0 +1,38 @@
+# The device that belongs to the shop (roasters 1.7, 12.1 to 12.4): the owner lets it in, somebody presses "I am here", and it rings (9.3).
+appId: market.eightblocks.roasters.test
+---
+- runFlow: parts/on-the-shelf.yaml
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: deny
+- tapOn: "(This is the shop’s phone|The shop’s.*)"
+- extendedWaitUntil:
+    visible: ".*phone here\\? Open .* and type .*"
+    timeout: 20000
+- copyTextFrom: ".*phone here\\? Open .* and type .*"
+- evalScript: ${output.screen = maestro.copiedText}
+- runScript:
+    file: ../../mobile/flows/parts/pretend.js
+    env:
+      WHAT: letIn
+      CODE: ${output.screen.split("type ")[1]}
+- extendedWaitUntil:
+    visible: "Where will it be\\?"
+    timeout: 20000
+- tapOn: "At the counter.*"
+- assertVisible: "Let it ring once\\."
+- tapOn: "Ring"
+- tapOn: "I hear it"
+- tapOn: "Orders.*"
+- assertVisible: "Dana K\\..*"
+- runScript:
+    file: ../../mobile/flows/parts/pretend.js
+    env:
+      WHAT: isHere
+      NUMBER: ${output.dana}
+# A tablet rings with the whole screen. A phone of the shop rings as well, and shows it above its page.
+- extendedWaitUntil:
+    visible: "Dana.*(is at the counter|is here).*"
+    timeout: 30000

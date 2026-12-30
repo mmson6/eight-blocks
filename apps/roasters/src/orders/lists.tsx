@@ -18,7 +18,8 @@ import { isHanded, type LineHere, linesAfter } from "../taps/after";
 import { useAskedNow } from "../taps/leaves";
 import { theirPage } from "../today/stage";
 import { useWork } from "../today/work";
-import { BoxCard, byPerson, CafeCard, colorsIn, HereCard, inOrder, PersonOf, sharedNames } from "./cards";
+import { BoxCard, CafeCard, colorsIn, HereCard, PersonOf } from "./cards";
+import { byPerson, inOrder, sharedNames } from "./people";
 import { type Shown, show, useChosen, useShown } from "./shown";
 
 /** What stands on the shelf, what should stand there, and who is here (roasters 3.1, 3.29). */

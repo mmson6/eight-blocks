@@ -14,17 +14,9 @@ import { useScale, useShape } from "../kit/shape";
 import { toOurs } from "../links";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
+import { rateOf } from "./says";
 
 type Quality = AnswerOf<typeof getQuality>;
-
-/** "1.4 problems in 100 orders". With few orders it says how many, because a share would say nothing. */
-export function rateOf(q: Pick<Quality, "months">): { readonly n: string; readonly of: string } {
-  const problems = q.months.reduce((n, m) => n + m.problems, 0);
-  const orders = q.months.reduce((n, m) => n + m.orders, 0);
-  return orders < w.ENOUGH_FOR_A_SHARE
-    ? { n: String(problems), of: `${problems === 1 ? "problem" : "problems"} in ${w.count(orders, "order")}` }
-    : { n: ((problems / orders) * 100).toFixed(1), of: "problems in 100 orders" };
-}
 
 const useQuality = () => {
   const { shop } = useShop();

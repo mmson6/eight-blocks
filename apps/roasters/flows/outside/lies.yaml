@@ -1,0 +1,4 @@
+# An iPad lies on the counter, and does not stand. The pages that follow are photographed like that.
+appId: market.eightblocks.roasters.test
+---
+- setOrientation: LANDSCAPE_LEFT

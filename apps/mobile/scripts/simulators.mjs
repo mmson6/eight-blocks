@@ -2,9 +2,8 @@
 // `ONLY=iphone` or `ONLY=ipad` for one of them. Our own addresses open the app without a question.
 
 import { execFileSync } from "node:child_process";
+import { id, scheme } from "./which-app.mjs";
 
-const scheme = process.env.APP_SCHEME ?? "eightblockstest";
-const id = process.env.APP_ID ?? "market.eightblocks.app.test";
 const simctl = (...args) => execFileSync("xcrun", ["simctl", ...args], { encoding: "utf8" });
 const { devices } = JSON.parse(simctl("list", "devices", "available", "-j"));
 const all = Object.entries(devices)

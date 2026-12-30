@@ -1,0 +1,75 @@
+// What the walk on a simulated phone opens after the flows, one page after the other, and what the pretend world needs for it first
+// (apps/mobile/scripts/walk.mjs). The last flow has left Ana signed in, on the morning on which people pick up.
+
+/** Ana, with Dana's bag handed over and Owen's on the shelf. */
+export const last = "counter.yaml";
+
+const NEXT = "2027-04-22";
+
+export const before = async (given) => {
+  await given("given/business");
+  const { number } = await given("given/order", {
+    email: "priya@example.com",
+    name: "Priya Shah",
+    lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],
+  });
+  const { id } = await given("given/idOf", { coffee: "ethiopia-guji-hambela" });
+  return { number, id };
+};
+
+export const pages = ({ number, id }) => ({
+  today: "/",
+  orders: "/orders",
+  ship: "/orders?show=ship",
+  order: `/order/${number}`,
+  more: `/order/${number}?more=1`,
+  write: `/write/${number}`,
+  "cannot-make": `/cannot-make?number=${number}`,
+  find: "/find",
+  scan: "/scan",
+  code: "/code",
+  closing: "/closing",
+  roast: `/roast?on=${NEXT}`,
+  "roast-coffee": `/roast-coffee/${NEXT}/${id}`,
+  weigh: `/weigh?on=${NEXT}&coffee=${id}&batch=1`,
+  amounts: `/amounts?on=${NEXT}&coffee=${id}`,
+  pack: `/pack/${NEXT}`,
+  stickers: `/stickers?on=${NEXT}`,
+  "roast-days": "/roast-days",
+  "move-roast": `/move-roast?on=${NEXT}`,
+  "roast-log": "/roast-log",
+  coffees: "/coffees",
+  coffee: `/coffee/${id}`,
+  price: `/price/${id}`,
+  details: `/details/${id}`,
+  "sold-out": `/sold-out?id=${id}`,
+  "ready-bags": `/ready-bags?id=${id}`,
+  "new-coffee": "/new-coffee",
+  green: "/green",
+  count: "/count",
+  arrived: "/arrived",
+  numbers: "/numbers",
+  week: "/week",
+  sales: "/sales",
+  bags: "/bags",
+  missing: "/missing",
+  receipt: "/receipt",
+  costs: "/costs",
+  payouts: "/payouts",
+  ahead: "/ahead",
+  problems: "/problems",
+  notices: "/notices",
+  shop: "/shop",
+  pickup: "/shop/pickup",
+  "days-off": "/shop/days-off",
+  team: "/shop/team",
+  tablets: "/shop/tablets",
+  alerts: "/shop/alerts",
+  printers: "/shop/printers",
+  qr: "/shop/qr",
+  help: "/shop/help",
+  me: "/me",
+});
+
+/** As they are called in app.config.ts. */
+export const widgets = ["Roast today", "On the shelf", "This week", "Next roasts", "Today, coffee by coffee"];

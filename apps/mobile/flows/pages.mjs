@@ -3,6 +3,9 @@
 
 const GUJI = "blue-door/ethiopia-guji-hambela";
 
+/** This flow leaves Dana signed in, with a bag that is ready. */
+export const last = "pick-up.yaml";
+
 export const before = async (given) => {
   const { number } = await given("given/order", { email: "dana@example.com", lines: [{ coffee: GUJI }] });
   await given("given/until", { number, status: "ready" });

@@ -610,6 +610,30 @@ export class GivenShop extends Given {
     return {};
   }
 
+  /** The number that a coffee of a shop has in our database, by its key in the sample. */
+  async idOf({ coffee, shop = "blue-door" }: { coffee: string; shop?: string }) {
+    const { shopId } = await this.member(shop);
+    return { id: (await this.shelfOf(shopId))[coffee]?.id ?? null };
+  }
+
+  /** What our server knows about an order at this moment. */
+  async statusOf({ number }: { number: string }) {
+    return { status: (await this.orderAt(number)).status };
+  }
+
+  /** Whoever picks this one up presses "I am here". */
+  async isHere({ number }: { number: string }) {
+    await this.deps.app.sayHere(number, "counter");
+    await this.deps.settle();
+    return {};
+  }
+
+  /** The owner scans the code of a new tablet, or types it. */
+  async letIn({ code, shop = "blue-door" }: { code: string; shop?: string }) {
+    await this.deps.app.shopDevices.add(await this.member(shop), code.replace(/\W/g, "").toUpperCase());
+    return {};
+  }
+
   /** An iPad stands at the counter of this shop, and is awake at this minute. The first time it is let in, after that it only says so. */
   async listens({ shop = "blue-door" }: { shop?: string } = {}) {
     const { shopDevices } = this.deps.app;

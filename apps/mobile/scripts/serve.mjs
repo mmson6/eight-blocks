@@ -12,6 +12,8 @@ const folder = path.resolve(process.env.APP_FOLDER ?? path.join(import.meta.dirn
 const api = new URL(process.env.API_URL ?? "http://127.0.0.1:4000");
 const port = Number(process.env.PORT ?? 3200);
 const isDemo = process.env.DEMO === "yes";
+/** For a simulated phone. When our server is gone there, nobody answers at all: no one stands in front of it who could say so. */
+const isForAPhone = process.env.FOR_A_PHONE === "yes";
 const FOR_THE_API = /^\/(v1|files|test)\//;
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -72,7 +74,7 @@ createServer((incoming, outgoing) => {
         answer.pipe(outgoing);
       },
     );
-    passed.on("error", () => outgoing.writeHead(503).end());
+    passed.on("error", () => (isForAPhone ? incoming.socket.destroy() : outgoing.writeHead(503).end()));
     incoming.pipe(passed);
     return;
   }

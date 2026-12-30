@@ -6,6 +6,7 @@ import { internetWorks } from "@eightblocks/phone/platform/internet";
 import { keep, keptValue } from "@eightblocks/phone/platform/kept-value";
 import { AppState } from "react-native";
 import { onTouch, untouchedFor } from "../counter/touch";
+import { PHONE, pauseFor } from "./pause-for";
 import { renewWork } from "./renew";
 
 // Is anything new? The app asks every few seconds while it is open. With one small answer it knows who stands at the counter, and whether the
@@ -95,23 +96,8 @@ export async function askPulse(shop: string): Promise<void> {
   }
 }
 
-const [TABLET, PHONE, AT_NIGHT] = [10_000, 20_000, 300_000];
-const HALF_AN_HOUR = 30 * 60_000;
 /** When something was new the last time: then somebody works, on this device or on another one. */
 let newsAt = 0;
-/**
- * How long until it asks again. A tablet of the shop stands there day and night: it asks every ten seconds while the shop is open or somebody
- * works behind a closed door, and otherwise every five minutes. A phone is only open while somebody looks at it.
- */
-export function pauseFor(o: {
-  readonly isTablet: boolean;
-  readonly isOpen: boolean;
-  readonly untouched: number;
-  readonly sinceNews: number;
-}): number {
-  if (!o.isTablet) return PHONE;
-  return o.isOpen || o.untouched < HALF_AN_HOUR || o.sinceNews < HALF_AN_HOUR ? TABLET : AT_NIGHT;
-}
 
 /** Asks again and again, as long as the app is open. Returns what ends it. */
 export function keepAsking(shop: string): () => void {

@@ -1,0 +1,15 @@
+# Somebody says a name, and gets the bag (roasters 3.1 to 3.5).
+appId: market.eightblocks.roasters.test
+---
+- runFlow: parts/on-the-shelf.yaml
+- runFlow: parts/ana.yaml
+- tapOn: "Orders.*"
+- tapOn: "Dana K\\..*"
+- assertVisible: "Did they say this name\\?"
+- tapOn: "Hand over"
+- assertVisible: "Dana has the coffee\\."
+# The next time she is here at once, and Dana is not on the shelf any more.
+- launchApp
+- tapOn: "Orders.*"
+- assertVisible: "Owen L\\..*"
+- assertNotVisible: "Dana K\\..*"

@@ -15,9 +15,10 @@ import type { LineHere } from "../taps/after";
 import { useTaps } from "../taps/queue";
 import { handOver, useTap } from "../taps/use-tap";
 import { useWork } from "../today/work";
-import { byPerson, colorsIn } from "./cards";
+import { colorsIn } from "./cards";
 import { Handed, letterOf, Stopped, useHereOf, useSeen } from "./hand";
 import { Empty, useShelf } from "./lists";
+import { byPerson } from "./people";
 import { theirsOf, UNDO_MS } from "./theirs";
 
 const bagsIn = (items: readonly LineItem[]) => items.reduce((n, i) => n + i.quantity, 0);

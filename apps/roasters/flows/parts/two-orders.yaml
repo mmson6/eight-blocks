@@ -1,0 +1,19 @@
+# Two people have ordered from Blue Door, and both bags stand on the shelf. ${output.dana} and ${output.owen} are their numbers.
+appId: market.eightblocks.roasters.test
+---
+- runScript:
+    file: ../../../mobile/flows/parts/pretend.js
+    env:
+      WHAT: reset
+- runScript:
+    file: ../../../mobile/flows/parts/pretend.js
+    env:
+      WHAT: order
+      WITH: '{"email":"dana@example.com","name":"Dana Kim","lines":[{"coffee":"blue-door/ethiopia-guji-hambela"}]}'
+- evalScript: ${output.dana = output.number}
+- runScript:
+    file: ../../../mobile/flows/parts/pretend.js
+    env:
+      WHAT: order
+      WITH: '{"email":"owen@example.com","name":"Owen Lund","lines":[{"coffee":"blue-door/rwanda-nyamasheke"}]}'
+- evalScript: ${output.owen = output.number}

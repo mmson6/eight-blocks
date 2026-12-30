@@ -29,6 +29,7 @@ import { paths } from "../paths";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { Pictures } from "./pictures";
+import { costLine } from "./says";
 
 export type Problem = AnswerOf<typeof getShopProblem>;
 type Question = NonNullable<Problem["question"]>;
@@ -346,27 +347,4 @@ function Facts({ problem: p }: { readonly problem: Problem }) {
       ) : null}
     </Rows>
   );
-}
-
-/** Whose mistake it was, and what it costs. Staff reads the first half only. */
-export function costLine(
-  p: Pick<Problem, "pays" | "costCents" | "labelCents" | "commissionBackCents" | "solvedWith" | "paidOn">,
-  today: string,
-): { readonly title: string; readonly sub?: string } | null {
-  if (!p.pays) return null;
-  if (p.pays !== "roastery") return { title: "It costs you nothing", sub: w.WHOSE_MISTAKE[p.pays] };
-  if (p.costCents === null) return { title: w.WHOSE_MISTAKE.roastery };
-  const more = [
-    p.commissionBackCents ? `${w.usd(p.commissionBackCents)} of our share comes back to you.` : null,
-    p.paidOn && (p.costCents > 0 || p.labelCents) ? `From your payout on ${w.day(p.paidOn, today)}.` : null,
-  ].filter(Boolean);
-  const title =
-    p.solvedWith === "new_bag"
-      ? p.labelCents
-        ? `It costs you the bag and a ${w.usd(p.labelCents)} label`
-        : "It costs you the new bag, nothing else"
-      : p.costCents > 0
-        ? `It costs you ${w.usd(p.costCents)}`
-        : "It costs you nothing";
-  return more.length > 0 ? { title, sub: more.join(" ") } : { title };
 }
