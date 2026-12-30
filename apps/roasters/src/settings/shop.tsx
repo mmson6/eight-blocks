@@ -16,6 +16,7 @@ import type { Href } from "expo-router";
 import { type ComponentType, useState } from "react";
 import { MyPicture } from "../kit/bars";
 import { SpotIs, useChosenInside } from "../kit/beside";
+import { useNow } from "../kit/clock";
 import { ListColumn, Split } from "../kit/in-tab";
 import { Pane } from "../kit/pane";
 import { Dot, Tile } from "../kit/parts";
@@ -23,6 +24,7 @@ import { useShape } from "../kit/shape";
 import { SharedWeekPage } from "../numbers/shared-week";
 import { type PageOfShop, paths } from "../paths";
 import { useOffers } from "../shop/offers";
+import { serverNow } from "../shop/pulse";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
@@ -201,7 +203,9 @@ function OnPhone() {
   const { day } = useWork();
   const lines = useLines();
   const { pickup } = useOffers();
+  useNow(60_000);
   const closes = day.data?.closing?.at;
+  const isOpen = closes !== undefined && Date.parse(closes) > serverNow();
   return (
     <Pane
       leave="close"
@@ -220,7 +224,7 @@ function OnPhone() {
               {!pickup
                 ? "It sends boxes"
                 : closes
-                  ? `Open until ${w.time(closes, work.timeZone)}`
+                  ? `${isOpen ? "Open today until" : "Closed since"} ${w.time(closes, work.timeZone)}`
                   : "Closed today"}
             </T>
           </Box>

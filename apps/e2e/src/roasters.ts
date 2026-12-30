@@ -21,6 +21,14 @@ export async function workAs(phone: Phone<never>, who: keyof typeof TEAM, path =
   await phone.open(path);
 }
 
+/** Mia is no manager then: she does the taxes, and sees numbers and no customers. */
+export const makeAccountant = (given: Given): Promise<unknown> =>
+  given.ask("change", {
+    table: "roastery_member",
+    where: { role: "manager" },
+    set: { role: "accountant" },
+  });
+
 /** Adds this device to Blue Door as its tablet, as Ana would with her own phone, and opens it. */
 export async function shopTablet(
   phone: Phone<never>,

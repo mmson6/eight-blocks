@@ -201,7 +201,11 @@ function Lists({ page: p }: { readonly page: Costs }) {
               sub={`${w.day(x.on, work.today)}${x.receiptId ? ", with a photo" : ""}`}
               end={w.usd(x.cents)}
               picture={<Tile icon="receipt" />}
-              to={x.receiptId ? paths.receipt(x.receiptId) : paths.web(`/costs/add?id=${x.id}`)}
+              {...(x.receiptId
+                ? { to: paths.receipt(x.receiptId) }
+                : leads
+                  ? { to: paths.web(`/costs/add?id=${x.id}`) }
+                  : {})}
             />
           ))}
         </Rows>

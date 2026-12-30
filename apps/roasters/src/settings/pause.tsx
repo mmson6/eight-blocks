@@ -62,7 +62,13 @@ function Pause() {
       wasSent();
       await renewWork();
       feel.done();
-      say(until === "tomorrow" ? "No new orders until tomorrow morning." : "No new orders from now on.");
+      say(
+        until === "tomorrow"
+          ? "No new orders until tomorrow morning."
+          : until === "day"
+            ? `No new orders until ${w.dateName(day)}.`
+            : "No new orders from now on.",
+      );
       leave();
     });
   const line = (key: Until, title: string, sub?: string) => (

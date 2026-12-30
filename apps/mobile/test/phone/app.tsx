@@ -2,7 +2,7 @@ import { readdirSync } from "node:fs";
 import path from "node:path";
 import { jest } from "@jest/globals";
 import { act, render, screen } from "@testing-library/react-native";
-import { ExpoRoot, router, usePathname } from "expo-router";
+import { ExpoRoot, router, useNavigationContainerRef, usePathname } from "expo-router";
 import { type ComponentType, useEffect } from "react";
 import { Alert, Share } from "react-native";
 import type { World } from "./world";
@@ -20,9 +20,13 @@ let here = "/";
 export const place = (): string => here;
 function Place() {
   const now = usePathname();
+  const container = useNavigationContainerRef();
   useEffect(() => {
     here = now;
-  }, [now]);
+    // A button that pushes a tab like a page lays all tabs over the ones that are there.
+    const open = container.current?.getRootState()?.routes[0]?.state?.routes ?? [];
+    if (open.filter((r) => r.name === "(tabs)").length > 1) complain("The tabs are open twice.");
+  }, [now, container]);
   return null;
 }
 const fileOf = (file: string) => require(path.join(APP, file)) as { readonly default: ComponentType };

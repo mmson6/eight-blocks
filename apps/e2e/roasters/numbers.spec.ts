@@ -1,4 +1,13 @@
-import { byAnother, expect, type Given, shopTablet, TEAM, test, workAs } from "../src/roasters";
+import {
+  byAnother,
+  expect,
+  type Given,
+  makeAccountant,
+  shopTablet,
+  TEAM,
+  test,
+  workAs,
+} from "../src/roasters";
 import { GUJI, RWANDA } from "../src/shop";
 
 // What came in, and what is left of it, with the app for roasteries (docs/FLOWS.md, situations 81, 82, 85 and 130). Blue Door has told us
@@ -41,6 +50,30 @@ test("the week so far, the Monday review, and one thing to do about it", { tag: 
   await phone.open("/bags");
   await expect(phone.text(/a week pay for the shop\./)).toBeVisible();
   await phone.see("6.5");
+});
+
+test("whoever does the taxes sees every number, no customer, and no button that is not for them", {
+  tag: ["@s90"],
+}, async ({ phone, given }) => {
+  await given.ask("business");
+  await makeAccountant(given);
+  await workAs(phone, "mia");
+  await expect(phone.text("Sold since Monday")).toBeVisible();
+  await expect(phone.page.getByRole("tab", { name: /^(Today|Orders|Roast|Coffees)/ })).toHaveCount(0);
+  await expect(phone.page.getByText("Photo of a receipt")).toHaveCount(0);
+  await phone.isSound();
+  for (const at of ["/sales", "/bags", "/week", "/ahead", "/costs", "/payouts", "/shop"]) {
+    await phone.look(at);
+    await expect(phone.page.getByText("This is not here anymore.")).toHaveCount(0);
+  }
+  // What a coffee costs is for whoever leads the shop, so its line here is a number and no button.
+  await phone.open("/sales");
+  await expect(phone.text("By coffee")).toBeVisible();
+  await expect(phone.button(/^Guji Hambela/)).toHaveCount(0);
+  await phone.open("/week");
+  await phone.press(/Order Guji by/);
+  await expect(phone.sheet("For this week")).toBeVisible();
+  await expect(phone.sheet("For this week").getByRole("button")).toHaveCount(1);
 });
 
 test("before the first week there are no numbers, and how to begin", { tag: ["@s130"] }, async ({

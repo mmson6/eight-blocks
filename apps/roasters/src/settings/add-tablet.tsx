@@ -1,5 +1,5 @@
 import { addShopDevice, getAskingDevice, listShopDevices } from "@eightblocks/contracts";
-import { ask } from "@eightblocks/phone/api/ask";
+import { ApiError, ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -29,10 +29,13 @@ const codeIn = (typed: string): string =>
     .replace(/[^A-Z0-9]/g, "")
     .slice(0, LENGTH);
 
+/** Without a signal nobody knows whether the code still counts, and then the page says that. */
+const isOver = (error: unknown): boolean => error instanceof ApiError && error.code === "code_ended";
+
 /** A tablet shows a code, and whoever leads the shop lets it in with their own phone (8.14). */
 export function AddTabletPage() {
   const { code = "" } = useLocalSearchParams<{ code?: string }>();
-  const [found, setFound] = useState<string | null>(code ? codeIn(code) : null);
+  const [found, setFound] = useState<string | null>(codeIn(code).length === LENGTH ? codeIn(code) : null);
   return found ? <LetItIn code={found} onOther={() => setFound(null)} /> : <Find onFound={setFound} />;
 }
 
@@ -119,7 +122,7 @@ function LetItIn({ code, onOther }: { readonly code: string; readonly onOther: (
   const of = useAsk(getAskingDevice, { params: { shop, code } }, { fresh: 0 });
   const d = of.data;
   const what = d ? d.model.trim() || (d.kind === "tablet" ? "tablet" : "phone") : "";
-  if (of.error)
+  if (isOver(of.error))
     return (
       <Page title="This code does not work anymore." leave="close" home={paths.shopAt("tablets")}>
         <T k="body" tone="soft">
@@ -143,10 +146,7 @@ function LetItIn({ code, onOther }: { readonly code: string; readonly onOther: (
         say(`The ${what} belongs to ${w.shortShop(work.name)} now.`);
         instead(paths.shopAt("tablets"));
       },
-      (error) =>
-        error.code === "too_late" || error.code === "not_found"
-          ? "This code does not work anymore. The tablet shows a new one."
-          : null,
+      (error) => (isOver(error) ? "This code does not work anymore. The tablet shows a new one." : null),
     );
   return (
     <Page

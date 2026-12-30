@@ -17,6 +17,7 @@ import {
   getStop,
   getTalk,
   listOrders,
+  listShopTalks,
   listTalks,
   lookAgain,
   lookAtProblem,
@@ -46,6 +47,7 @@ import * as w from "@eightblocks/words";
 import type { z } from "zod";
 import type { Open } from "../open";
 import { iso, isoOrNull, leftOutView, lookOf, photoOf, shopBrief } from "../views";
+import { atWork } from "./work";
 
 type Step = z.infer<typeof CustomerStep>;
 const STEPS: readonly string[] = [
@@ -430,6 +432,11 @@ export function orderRoutes(open: Open, app: App) {
   open(listTalks, async ({ me }) => {
     if (!me) throw new Refused("sign_in");
     const talks = await orders.talks({ kind: "user", userId: me.userId });
+    return { talks: talks.map(talkView) };
+  });
+  open(listShopTalks, async (call) => {
+    const { at, member } = atWork(call);
+    const talks = await orders.shopTalks({ kind: "user", userId: member.userId }, at.shopId);
     return { talks: talks.map(talkView) };
   });
   open(writeAboutOrder, async ({ who, params, body }) => {

@@ -25,7 +25,7 @@ export type WeekPageAnswer = NonNullable<AnswerOf<typeof getWeek>["page"]>;
 
 /** A week as the Monday review tells it (6.2). `of`: its Monday. */
 export function WeekPage({ of: asked = "" }: { readonly of?: string }) {
-  const { shop, work } = useShop();
+  const { shop, work, leads } = useShop();
   const isShops = useTablet() !== null;
   const [monday, setMonday] = useState(asked);
   const of = useAsk(
@@ -88,9 +88,13 @@ export function WeekPage({ of: asked = "" }: { readonly of?: string }) {
             <Rows inset={62}>
               <Row
                 title="There is no review yet."
-                sub="Three rough numbers are enough for the first one"
+                sub={
+                  leads
+                    ? "Three rough numbers are enough for the first one"
+                    : "It begins when somebody has typed three rough numbers"
+                }
                 picture={<Tile icon="chart" />}
-                to={paths.web("/review/start")}
+                {...(leads ? { to: paths.web("/review/start") } : {})}
               />
             </Rows>
           )

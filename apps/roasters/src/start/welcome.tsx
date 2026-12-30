@@ -1,6 +1,7 @@
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
+import { Instead } from "@eightblocks/phone/kit/go";
 import { Icon } from "@eightblocks/phone/kit/icon";
 import { Logo } from "@eightblocks/phone/kit/logo";
 import { Press } from "@eightblocks/phone/kit/press";
@@ -12,7 +13,6 @@ import { byOs } from "@eightblocks/phone/look/os";
 import { useMe } from "@eightblocks/phone/me/me";
 import { keptValue } from "@eightblocks/phone/platform/kept-value";
 import { openOnTheWebsite } from "@eightblocks/phone/platform/web-page";
-import { Redirect } from "expo-router";
 import { useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tile } from "../kit/parts";
@@ -25,7 +25,7 @@ import { useWays, WAY_NAMES } from "./ways";
 export function WelcomePage() {
   const me = useMe();
   const shape = useShape();
-  if (me) return <Redirect href={paths.today} />;
+  if (me) return <Instead to={paths.today} />;
   return shape === "phone" ? <OnPhone /> : <OnTablet />;
 }
 

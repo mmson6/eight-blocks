@@ -27,7 +27,7 @@ type Ready = Extract<AnswerOf<typeof getCash>, { readonly ready: true }>;
 
 /** Will the money be enough? The bank, week by week, and what helps most (6.12). */
 export function AheadPage() {
-  const { shop } = useShop();
+  const { shop, leads } = useShop();
   const of = useAsk(getCash, { params: { shop } }, { keep: true, fresh: 60 });
   const isTwo = useShape() === "wide";
   const page = of.data?.ready ? of.data : null;
@@ -48,6 +48,10 @@ export function AheadPage() {
               <Plan page={p} />
               {isTwo ? null : helps}
             </>
+          ) : !leads ? (
+            <T k="body" tone="soft">
+              Nobody has said yet what is in the bank. With that one number the next ten weeks stand here.
+            </T>
           ) : (
             <Box gap={12} style={{ maxWidth: 560 }}>
               <T k="h2">What is in the bank this morning?</T>
@@ -123,16 +127,18 @@ function Helps({ page: p }: { readonly page: Ready }) {
         />
       </Rows>
       {isOpen ? <Balance now={p.balance.cents} onDone={() => setIsOpen(false)} /> : null}
-      <Rows title="What comes" inset={16}>
-        {p.now.items.slice(0, 8).map((x) => (
-          <Row
-            key={`${x.on} ${x.label} ${x.cents}`}
-            title={x.label}
-            sub={`${w.day(x.on, work.today)}${x.sure ? "" : ", as far as we can tell"}`}
-            end={`${x.cents < 0 ? "−" : "+"}${whole(Math.abs(x.cents))}`}
-          />
-        ))}
-      </Rows>
+      {p.now.items.length > 0 ? (
+        <Rows title="What comes" inset={16}>
+          {p.now.items.slice(0, 8).map((x) => (
+            <Row
+              key={`${x.on} ${x.label} ${x.cents}`}
+              title={x.label}
+              sub={`${w.day(x.on, work.today)}${x.sure ? "" : ", as far as we can tell"}`}
+              end={`${x.cents < 0 ? "−" : "+"}${whole(Math.abs(x.cents))}`}
+            />
+          ))}
+        </Rows>
+      ) : null}
       <Rows inset={62}>
         <Row
           title="Every day, and what if"

@@ -1,4 +1,4 @@
-import { listTalks, writeToUs } from "@eightblocks/contracts";
+import { listShopTalks, writeToUs } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -21,14 +21,14 @@ const LAST = 8;
 export function WriteToUsSheet() {
   const { shop, work } = useShop();
   const isShops = useTablet() !== null;
-  const { data } = useAsk(listTalks, {}, { keep: true, fresh: 5, every: 15 });
+  const { data } = useAsk(listShopTalks, { params: { shop } }, { keep: true, fresh: 5, every: 15 });
   const [text, setText, sent] = useTyped("us", "");
   const { busy, wrong, run } = usePress();
-  const talk = data?.talks.find((t) => t.ofShop === shop && t.status !== "closed");
+  const talk = data?.talks.find((t) => t.status !== "closed");
   const send = () =>
     run(async () => {
       await ask(writeToUs, { body: { body: text.trim(), shop, ...(talk ? { talkId: talk.id } : {}) } });
-      await renew(listTalks);
+      await renew(listShopTalks);
       sent();
       setText("");
       feel.done();

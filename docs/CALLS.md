@@ -207,6 +207,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/roaster/:shop/wholesale/invoices` | `listWholesaleBills` | Owners, managers, accountant | The bills of a shop, and its part of ours (Web 13.7). |  |
 | `GET /v1/roaster/:shop/wholesale/invoices/:number` | `getWholesaleBill` | Owners, managers, accountant | One bill as the shop sees it: only its own coffee, and what it gets of it. |  |
 | `POST /v1/roaster/:shop/wholesale/invoices/:number` | `setWholesaleBill` | Managers, owners | “It arrived”, “It did not arrive”, or “Send a reminder”, for a bill that is paid to the shop. |  |
+| `GET /v1/roaster/:shop/talks` | `listShopTalks` | The whole team | What this person has asked us for the shop, and what somebody has asked on a tablet of it, with our answers. The newest first. |  |
 | `PUT /v1/roaster/:shop/packed` | `tickPacked` | Staff, managers, owners | These bags are packed, or not after all. Every device of the shop shows the same ticks. |  |
 | `PUT /v1/roaster/:shop/roast-order` | `sortRoast` | Staff, managers, owners | In which order the shop roasts its coffees. It stays for the next roast. |  |
 | `PUT /v1/roaster/:shop/printer` | `notePrinted` | Staff, managers, owners | What the label printer has printed last, so that the next person puts the right paper in. |  |

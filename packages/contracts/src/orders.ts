@@ -755,6 +755,16 @@ export const listTalks = endpoint({
   answer: z.object({ talks: z.array(Talk) }),
 });
 
+export const listShopTalks = endpoint({
+  id: "listShopTalks",
+  method: "GET",
+  path: "/v1/roaster/:shop/talks",
+  door: "member",
+  what: "What this person has asked us for the shop, and what somebody has asked on a tablet of it, with our answers. The newest first.",
+  params: z.object({ shop: z.string().max(80) }),
+  answer: z.object({ talks: z.array(Talk) }),
+});
+
 export const writeAboutOrder = endpoint({
   id: "writeAboutOrder",
   method: "POST",

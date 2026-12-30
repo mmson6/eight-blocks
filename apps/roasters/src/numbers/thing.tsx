@@ -59,7 +59,7 @@ function Step({ step: s }: { readonly step: NumbersStep }) {
   const back = useBack(paths.week());
   const instead = useGoInstead();
   const { busy, wrong, run } = usePress();
-  const { data: list } = useAsk(listShopCoffees, { params: { shop } }, { keep: true });
+  const { data: list } = useAsk(listShopCoffees, { params: { shop } }, { keep: true, when: leads });
   const id = "coffeeId" in s ? s.coffeeId : null;
   const coffee = list?.coffees.find((c) => c.id === id) ?? null;
   const isPrice = s.kind === "raise_price" && coffee !== null;
@@ -78,22 +78,22 @@ function Step({ step: s }: { readonly step: NumbersStep }) {
     <Sheet
       title="For this week"
       footer={
-        <>
-          <Wrong>{wrong}</Wrong>
-          <Button
-            large
-            onPress={() =>
-              instead(isPrice ? paths.price(coffee.id) : toOurs(`/roaster/${shop}${says.to}`, shop))
-            }
-          >
-            {isPrice ? "Change the price" : says.button}
-          </Button>
-          {leads ? (
+        leads ? (
+          <>
+            <Wrong>{wrong}</Wrong>
+            <Button
+              large
+              onPress={() =>
+                instead(isPrice ? paths.price(coffee.id) : toOurs(`/roaster/${shop}${says.to}`, shop))
+              }
+            >
+              {isPrice ? "Change the price" : says.button}
+            </Button>
             <Button kind="plain" busy={busy} onPress={() => void answer()}>
               {says.quiet}
             </Button>
-          ) : null}
-        </>
+          </>
+        ) : undefined
       }
     >
       <Box row gap={14}>

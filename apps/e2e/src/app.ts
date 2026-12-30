@@ -34,6 +34,13 @@ export async function likeAPhone(
       for (const [key, value] of Object.entries(phone)) sessionStorage.setItem(key, value);
       for (const [key, value] of Object.entries(kept))
         if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(value));
+      // A button that pushes a tab like a page leaves all the others below it, and nobody sees that. The tabs count themselves here.
+      let isTwice = false;
+      new MutationObserver(() => {
+        if (isTwice || document.querySelectorAll("[role=tablist]").length < 2) return;
+        isTwice = true;
+        console.error("The tabs are there twice, one set over the other.");
+      }).observe(document, { childList: true, subtree: true });
     },
     [{ look: "light", text: "1", ...o, phone: "1" }, kept] as const,
   );

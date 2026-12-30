@@ -409,6 +409,41 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
           );
         }),
       ),
+
+    /** Nobody knows who asked on a tablet of the shop, so everybody who works there reads our answer. */
+    shopTalks: (who: Who & { readonly kind: "user" }, shopId: string) =>
+      read(who, (trx, _tx, now) =>
+        asSystem(trx, async () => {
+          const rows = await trx
+            .selectFrom("support_thread as t")
+            .select("t.id")
+            .where("t.roastery_id", "=", shopId)
+            .where("t.order_id", "is", null)
+            .where((e) =>
+              e.or([
+                e("t.user_id", "=", who.userId),
+                e.exists(
+                  e
+                    .selectFrom("shop_device as d")
+                    .innerJoin("roastery_member as m", "m.roastery_id", "d.roastery_id")
+                    .select("d.id")
+                    .whereRef("d.user_id", "=", "t.user_id")
+                    .where("d.roastery_id", "=", shopId)
+                    .where("m.user_id", "=", who.userId)
+                    .where("m.role", "!=", "accountant"),
+                ),
+              ]),
+            )
+            .orderBy("t.last_line_at", "desc")
+            .limit(50)
+            .execute();
+          return talksOnPage(
+            trx,
+            rows.map((r) => r.id),
+            now,
+          );
+        }),
+      ),
   };
 }
 

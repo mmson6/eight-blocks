@@ -21,7 +21,7 @@ type Bags = AnswerOf<typeof getBags>;
 
 /** Which coffee leaves how much, side by side (6.5). */
 export function BagsPage() {
-  const { shop } = useShop();
+  const { shop, leads } = useShop();
   const of = useAsk(getBags, { params: { shop } }, { keep: true, fresh: 300 });
   return (
     <Pane
@@ -40,9 +40,13 @@ export function BagsPage() {
             <Rows inset={62}>
               <Row
                 title="We do not know yet."
-                sub="Type what your green coffee costs, and it stands here"
+                sub={
+                  leads
+                    ? "Type what your green coffee costs, and it stands here"
+                    : "Nobody has said what the green coffee costs"
+                }
                 picture={<Tile icon="chart" />}
-                to={paths.web("/review/start/beans")}
+                {...(leads ? { to: paths.web("/review/start/beans") } : {})}
               />
             </Rows>
           )
@@ -54,6 +58,7 @@ export function BagsPage() {
 
 function Shown({ page: p }: { readonly page: Bags }) {
   const { c } = useLook();
+  const { leads } = useShop();
   const { data } = useCoffees();
   const isWide = useShape() === "wide";
   const scale = useScale();
@@ -64,6 +69,7 @@ function Shown({ page: p }: { readonly page: Bags }) {
       return way ? [{ id: x.id, name: x.word, price: way.price, left: way.left, look }] : [];
     })
     .sort((a, b) => b.left - a.left);
+  const priceOf = (id: string) => (leads ? { to: paths.price(id) } : {});
   const most = Math.max(1, ...all.map((x) => x.left));
   const u = p.usual;
   const high = 250 * scale;
@@ -72,7 +78,7 @@ function Shown({ page: p }: { readonly page: Bags }) {
       {isWide ? (
         <Box row at="end" gap={12} pt={12}>
           {all.slice(0, 8).map((x) => (
-            <Press key={x.id} to={paths.price(x.id)} feel="card" style={{ flex: 1, gap: 8 }}>
+            <Press key={x.id} {...priceOf(x.id)} feel="card" style={{ flex: 1, gap: 8 }}>
               <T center w={500} style={{ fontSize: 24 * scale, lineHeight: 30 * scale }}>
                 {w.usd(x.left)}
               </T>
@@ -108,7 +114,7 @@ function Shown({ page: p }: { readonly page: Bags }) {
               sub={`of ${w.price(x.price)}`}
               picture={<Thumb look={x.look} size={48} />}
               end={w.usd(x.left)}
-              to={paths.price(x.id)}
+              {...priceOf(x.id)}
             />
           ))}
         </Rows>
@@ -138,7 +144,7 @@ function Shown({ page: p }: { readonly page: Bags }) {
             title={`${w.list(p.unknown.map(w.shortCoffee))} ${p.unknown.length === 1 ? "is" : "are"} not in it`}
             sub="Nobody has said what the green costs"
             picture={<Tile icon="bean" />}
-            to={paths.web("/review/start/beans")}
+            {...(leads ? { to: paths.web("/review/start/beans") } : {})}
           />
         </Rows>
       ) : null}

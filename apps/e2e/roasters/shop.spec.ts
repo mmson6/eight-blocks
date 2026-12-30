@@ -160,6 +160,23 @@ test("a tablet of a person becomes one of the shop", { tag: ["@s125"] }, async (
   await expect(phone.page.getByRole("tab", { name: /^Numbers/ })).toHaveCount(0);
 });
 
+test("a question from the tablet of the shop: whoever stands there reads the answer", {
+  tag: ["@s135"],
+}, async ({ phone, given, browser }) => {
+  await shopTablet(phone, browser, given, { place: "all", path: "/shop/help" });
+  await phone.press(/^Write to us/);
+  await phone.type("Your question", "Which labels fit the printer?");
+  await phone.press("Send it");
+  await expect(phone.text(/^We have it, and answer by/)).toBeVisible();
+  await given.ask("weAnswer", { body: "Those of 2 by 4 inches." });
+  await phone.clock({ minutes: 1 });
+  await expect(phone.text("Those of 2 by 4 inches.")).toBeVisible();
+  // It was nobody in particular, so the owner finds it on her own phone as well.
+  await workAs(phone, "ana", "/shop/help");
+  await phone.press(/^Write to us/);
+  await expect(phone.text("Those of 2 by 4 inches.")).toBeVisible();
+});
+
 test("a question to us, and our answer in the app", { tag: ["@s135"] }, async ({ phone, given }) => {
   await workAs(phone, "ana", "/shop/help");
   await phone.press(/^Write to us/);

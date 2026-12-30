@@ -2,12 +2,12 @@ import { listShopOrders } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { makeShared } from "@eightblocks/phone/api/shared";
 import { Box } from "@eightblocks/phone/kit/box";
+import { Instead } from "@eightblocks/phone/kit/go";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Page } from "@eightblocks/phone/kit/page";
 import { SearchBox } from "@eightblocks/phone/kit/search-box";
 import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
-import { Redirect } from "expo-router";
 import { useEffect, useState } from "react";
 import { PersonCard } from "../kit/person-card";
 import { useShape } from "../kit/shape";
@@ -119,7 +119,7 @@ export function FindPage() {
   useEffect(() => {
     if (!isPhone) asked.set(({ times }) => ({ times: times + 1 }));
   }, [isPhone]);
-  if (!isPhone) return <Redirect href={paths.orders} />;
+  if (!isPhone) return <Instead to={paths.orders} />;
   return (
     <Page title="Find a name" home={paths.orders} gap={12}>
       <SearchBox value={words} onChange={setWords} says="A name, or a number" most={MOST_LETTERS} autoFocus />

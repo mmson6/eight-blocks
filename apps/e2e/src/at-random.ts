@@ -158,7 +158,8 @@ export async function pressAtRandom(page: Page, o: AtRandom): Promise<void> {
     const what = `${r.status()} ${r.request().method()} ${new URL(r.url()).pathname} ${says.slice(0, 200)} ← ${(r.request().postData() ?? "").slice(0, 300)}`;
     appendFileSync(log, `    ${what}\n`);
     // "why" is for a page that has words of its own for it. Anything else that our server cannot read, the page should not have sent.
-    if (r.status() >= 500 || (/invalid_request/.test(says) && !/"why"/.test(says))) isWrong(what);
+    // And nobody should see a button for what they may not do.
+    if (r.status() >= 500 || (/invalid_request|not_yours/.test(says) && !/"why"/.test(says))) isWrong(what);
   });
   const isStill = () =>
     page

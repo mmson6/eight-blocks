@@ -446,6 +446,7 @@ export const listShopDevices = at("listShopDevices", "GET", "/v1/roaster/:shop/d
 export const listShopNotes = at("listShopNotes", "GET", "/v1/roaster/:shop/notes");
 export const listShopOrders = at("listShopOrders", "GET", "/v1/roaster/:shop/orders");
 export const listShopProblems = at("listShopProblems", "GET", "/v1/roaster/:shop/problems");
+export const listShopTalks = at("listShopTalks", "GET", "/v1/roaster/:shop/talks");
 export const listSuppliers = at("listSuppliers", "GET", "/v1/wholesale/:company/roasters");
 export const listTalks = at("listTalks", "GET", "/v1/shop/me/talks");
 export const listWholesaleBills = at("listWholesaleBills", "GET", "/v1/roaster/:shop/wholesale/invoices");

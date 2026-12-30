@@ -42,7 +42,7 @@ export function CheckoutScreen() {
 
   // Somebody came back to an empty bag, for example after paying.
   useEffect(() => {
-    if (wish.lines.length === 0) router.replace(paths.today);
+    if (wish.lines.length === 0) router.dismissTo(paths.today);
   }, [wish.lines.length, router]);
   // What changed while it waited is said in the bag, before anybody types an address. Later nothing takes the page away from somebody who
   // types, or holds a card: the server compares once more when they pay, and says it then (App 4.20).

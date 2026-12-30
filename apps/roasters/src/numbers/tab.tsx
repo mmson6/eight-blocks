@@ -238,14 +238,21 @@ function Places({ n }: { readonly n: SoFar }) {
 }
 
 function LastWeek({ n }: { readonly n: SoFar }) {
-  const { shop } = useShop();
+  const { shop, leads } = useShop();
   const { data } = useAsk(getWeek, { params: { shop }, query: {} }, { keep: true, fresh: 300 });
   const isPhone = useShape() === "phone";
   const bars = data?.page?.bars.slice(-12) ?? [];
   const kept = n.lastWeek?.kept ?? null;
   if (!n.lastWeek) return null;
   if (kept === null)
-    return <NumberCard title="Last week" n="?" sub="One number is missing" to={paths.missing()} />;
+    return (
+      <NumberCard
+        title="Last week"
+        n="?"
+        sub="One number is missing"
+        to={leads ? paths.missing() : paths.week()}
+      />
+    );
   return (
     <NumberCard
       title={kept < 0 ? "Last week cost you" : "Last week you kept"}
@@ -267,14 +274,18 @@ function LastWeek({ n }: { readonly n: SoFar }) {
 
 /** The day on which least is in the bank. */
 function Ahead({ n }: { readonly n: SoFar }) {
-  const { shop } = useShop();
+  const { shop, leads } = useShop();
   const { data } = useAsk(getCash, { params: { shop } }, { keep: true, fresh: 300, when: n.lowest !== null });
   if (!n.lowest)
     return (
       <NumberCard
         title="Plan ahead"
         n="?"
-        sub="Say what is in the bank, and we look ten weeks ahead"
+        sub={
+          leads
+            ? "Say what is in the bank, and we look ten weeks ahead"
+            : "Nobody has said what is in the bank"
+        }
         to={paths.ahead}
       />
     );

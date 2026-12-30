@@ -1,12 +1,12 @@
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
+import { Instead } from "@eightblocks/phone/kit/go";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import { useMe } from "@eightblocks/phone/me/me";
 import { keep } from "@eightblocks/phone/platform/kept-value";
 import * as w from "@eightblocks/words";
-import { Redirect } from "expo-router";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Tile } from "../kit/parts";
@@ -26,9 +26,9 @@ export function GonePage() {
   const goOn = useGoOn();
   const insets = useSafeAreaInsets();
   const isPhone = useShape() === "phone";
-  if (!was) return <Redirect href={me?.shops.length ? paths.today : me ? paths.none : paths.start} />;
+  if (!was) return <Instead to={me?.shops.length ? paths.today : me ? paths.none : paths.start} />;
   // Somebody has taken it back in the meantime.
-  if (me?.shops.some((s) => s.slug === was.slug)) return <Redirect href={paths.today} />;
+  if (me?.shops.some((s) => s.slug === was.slug)) return <Instead to={paths.today} />;
   const shop = w.shortShop(was.name);
   const what = was.device === "phone" ? "phone" : byOs("iPad", "tablet");
   const on = (to: typeof paths.start) => () => {
