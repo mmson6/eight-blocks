@@ -1,0 +1,103 @@
+import { byAnother, expect, type Given, shopTablet, TEAM, test, workAs } from "../src/roasters";
+import { GUJI, RWANDA } from "../src/shop";
+
+// What came in, and what is left of it, with the app for roasteries (docs/FLOWS.md, situations 81, 82, 85 and 130). Blue Door has told us
+// everything since January 2026. It is Thursday, April 15, 2027.
+
+/** Two orders of one week, handed over and paid out: on Wednesday, April 28, the money leaves. */
+async function aPayout(given: Given) {
+  const first = await given.order({ email: "dana@example.com", name: "Dana Kim", lines: [{ coffee: GUJI }] });
+  const own = await given.ask<{ number: string }>("order", {
+    email: "priya@example.com",
+    name: "Priya Shah",
+    own: true,
+    lines: [{ coffee: RWANDA }],
+  });
+  await given.until(first.number, "handed_over");
+  await given.until(own.number, "handed_over");
+  await given.clock({ to: "2027-04-28T11:05:00Z" });
+}
+
+test("the week so far, the Monday review, and one thing to do about it", { tag: ["@s81", "@s130"] }, async ({
+  phone,
+  given,
+}) => {
+  await given.ask("business");
+  await workAs(phone, "ana", "/numbers");
+  await expect(phone.text("Sold since Monday")).toBeVisible();
+  await phone.see("6.1");
+  await phone.open("/week");
+  await expect(phone.title(/^You kept/)).toBeVisible();
+  await phone.see("6.2");
+  await phone.press(/Order Guji by/);
+  await expect(phone.page.getByRole("dialog", { name: "For this week" })).toBeVisible();
+  await phone.see("6.3");
+  await phone.open("/sales");
+  await expect(phone.text("By coffee")).toBeVisible();
+  await phone.see("6.4");
+  await phone.pick("Month");
+  await phone.pick("Year");
+  await phone.open("/bags");
+  await expect(phone.text(/a week pay for the shop\./)).toBeVisible();
+  await phone.see("6.5");
+});
+
+test("one number is missing, and it is typed on the way", { tag: ["@s130"] }, async ({ phone, given }) => {
+  await given.ask("business");
+  await phone.clock({ to: "2027-04-26T14:05:00Z" });
+  await workAs(phone, "ana", "/missing");
+  await expect(phone.title(/^What did/)).toBeVisible();
+  for (const key of ["1", "4", "6", "2"]) await phone.press(key);
+  await expect(phone.text("$1,462")).toBeVisible();
+  await phone.see("6.6");
+  await phone.press("Save");
+  await expect(phone.text(/^Thank you\.|Then press once more/)).toBeVisible();
+});
+
+test("a receipt from the camera, and what the month cost", { tag: ["@s130"] }, async ({ phone, given }) => {
+  await given.ask("business");
+  await workAs(phone, "ana", "/receipt");
+  await expect(phone.text("Put the whole receipt in the picture.")).toBeVisible();
+  await phone.see("6.7");
+  await phone.press("Take the picture");
+  await expect(phone.title(/^Is that right\?|^We could not read it\./)).toBeVisible({ timeout: 20_000 });
+  await phone.see("6.8");
+  await phone.open("/costs");
+  await expect(phone.title("Costs in April")).toBeVisible();
+  await expect(phone.text(/^Usual by the 15th: /)).toBeVisible();
+  await phone.see("6.9");
+});
+
+test("payouts, one of them to the cent, and whether the money will be enough", { tag: ["@s130"] }, async ({
+  phone,
+  given,
+}) => {
+  await given.ask("business");
+  await workAs(phone, "ana", "/ahead");
+  await expect(phone.title(/^Lowest on/)).toBeVisible();
+  await phone.see("6.12");
+  await aPayout(given);
+  await phone.open("/payouts");
+  await expect(phone.title("Payouts")).toBeVisible();
+  await expect(phone.text("Tax form and the whole year")).toBeVisible();
+  await phone.see("6.10");
+  if (!phone.isTablet || phone.isUpright) await phone.press("Order by order");
+  await expect(phone.text("To your bank")).toBeVisible();
+  await expect(phone.text("Dana K.")).toBeVisible();
+  await phone.see("6.11");
+});
+
+test("staff and the shop’s own tablet see no numbers", async ({ phone, given, browser }) => {
+  await shopTablet(phone, browser, given, { place: "counter", path: "/" });
+  await expect(phone.page.getByRole("tab", { name: "Numbers" })).toHaveCount(0);
+  await workAs(phone, "jamie", "/numbers");
+  await expect(phone.text("Sold since Monday")).toHaveCount(0);
+  const { places } = await byAnother<{ places: unknown[] }>(
+    phone,
+    browser,
+    given,
+    TEAM.ana,
+    "GET /roaster/blue-door/numbers/so-far",
+  );
+  expect(places.length).toBeGreaterThan(0);
+});

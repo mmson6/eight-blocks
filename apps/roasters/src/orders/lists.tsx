@@ -1,15 +1,14 @@
 import { listBoxes, listShopOrders, type Waiting, type WorkLine } from "@eightblocks/contracts";
 import { useAsk, useAskAll } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
-import { Button } from "@eightblocks/phone/kit/button";
 import { Loaded, StaleLine } from "@eightblocks/phone/kit/loaded";
 import { Segments } from "@eightblocks/phone/kit/pick";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { Cards } from "../kit/in-tab";
-import { Tile } from "../kit/parts";
+import { More, Tile } from "../kit/parts";
 import { PersonCard } from "../kit/person-card";
 import { paths } from "../paths";
 import { beat } from "../shop/pulse";
@@ -277,12 +276,6 @@ function usePages(what: "open" | "done") {
     more: next && more.length === from.length ? () => setFrom([...from, next]) : null,
   };
 }
-const More = ({ onPress }: { readonly onPress: (() => void) | null }): ReactNode =>
-  onPress ? (
-    <Button kind="soft" small onPress={onPress}>
-      Show more
-    </Button>
-  ) : null;
 
 /** Everything that waits for a roast, day by day (3.26). */
 function ToRoast() {

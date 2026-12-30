@@ -20,6 +20,7 @@ export function Round({
   saves = false,
   dot = false,
   ground = "glass",
+  off = false,
   testID,
 }: {
   readonly icon?: IconName;
@@ -36,6 +37,8 @@ export function Round({
   readonly dot?: boolean;
   /** In a sheet it lies on the sheet and does not float. */
   readonly ground?: "glass" | "fill";
+  /** There is nothing behind it now. */
+  readonly off?: boolean;
   readonly testID?: string;
 }) {
   const { c } = useLook();
@@ -77,7 +80,15 @@ export function Round({
     </>
   );
   return (
-    <Press to={to} onPress={onPress} label={label} round={SIZE / 2} {...(testID ? { testID } : {})}>
+    <Press
+      to={to}
+      onPress={onPress}
+      label={label}
+      off={off}
+      round={SIZE / 2}
+      style={off ? { opacity: 0.35 } : undefined}
+      {...(testID ? { testID } : {})}
+    >
       {isIphone && ground === "glass" ? (
         <Glass clear={field !== null} style={inside}>
           {content}

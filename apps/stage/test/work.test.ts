@@ -435,8 +435,14 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect((await theo.call(listShopProblems, { params: at })).problems[0]?.status).toBe("disagreed");
     await theo.call(agreeWithProblem, { params: { ...at, id: report.reportId } });
 
+    // Somebody whose name sounds the same picks up on that day, and somebody else with another one.
+    const likes = await Promise.all(
+      ["Dayna Webb", "Omar Diaz"].map((name) =>
+        stage.given.order({ email: `${name.split(" ")[0]}@example.com`, name, lines: [{ coffee: PINK }] }),
+      ),
+    );
     const other = await stage.given.order({ email, name: "Dana Kim", lines: [{ coffee: PINK }] });
-    await stage.given.until({ number: other.number, status: "handed_over" });
+    for (const o of [...likes, other]) await stage.given.until({ number: o.number, status: "handed_over" });
     const asked = await browser.call(reportProblem, {
       params: { number: other.number },
       body: { kind: "given_to_someone_else" },
@@ -444,6 +450,10 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect((await theo.call(getWork, { params: at })).waiting).toBe(1);
     const question = await theo.call(getShopProblem, { params: { ...at, id: asked.reportId } });
     expect(question.question).toMatchObject({ answer: null, handedOver: { by: "Theo", proof: "name" } });
+    expect(question.question?.sameName).toEqual([
+      { name: "Dayna W.", at: expect.any(String), isSame: false },
+    ]);
+    expect(question.items).toMatchObject([{ quantity: 1, look: { color: expect.any(String) } }]);
     await theo.call(answerShopQuestion, {
       params: { ...at, id: asked.reportId },
       body: { answer: "still_here" },

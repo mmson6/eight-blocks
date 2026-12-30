@@ -73,6 +73,8 @@ export function QuestionPage({
   if (!q) return null;
   const first = w.firstName(p.name);
   const given = q.handedOver;
+  const same = q.sameName.filter((s) => s.isSame);
+  const like = q.sameName.filter((s) => !s.isSame);
   const proof = given?.proof
     ? { name: "by name", code: "by code", qr: "by QR code", count: "by the count" }[given.proof]
     : null;
@@ -103,14 +105,18 @@ export function QuestionPage({
               "In your books",
               `Handed over ${[w.dayAndTime(given.at, work.timeZone, work.today), given.by ? `by ${given.by}` : null, proof].filter(Boolean).join(", ")}`,
             ],
-            q.sameName.length > 0 && [
-              `${w.sentence(w.numberWord(q.sameName.length + 1))} named ${first} that day`,
+            same.length > 0 && [
+              `${w.sentence(w.numberWord(same.length + 1))} named ${first} that day`,
               <Stack key="names">
                 {given ? <span>{`${w.shortName(p.name)} at ${w.time(given.at, work.timeZone)}`}</span> : null}
-                {q.sameName.map((s) => (
+                {same.map((s) => (
                   <span key={s.at}>{`${s.name} at ${w.time(s.at, work.timeZone)}`}</span>
                 ))}
               </Stack>,
+            ],
+            like.length > 0 && [
+              "A name like it on that day",
+              w.list(like.map((s) => `${s.name} at ${w.time(s.at, work.timeZone)}`)),
             ],
             ["Please answer by", w.dayAndTime(q.answerBy, work.timeZone, work.today)],
           ]}
@@ -128,13 +134,7 @@ export function QuestionPage({
   );
 }
 
-const PAYS = {
-  roastery: "Your mistake",
-  platform: "Nobody at your shop did anything wrong. We pay",
-  carrier: "The mail did it. We pay, and ask USPS for the money",
-  customer: "The address was wrong",
-  nobody: "Nothing to pay",
-} as const;
+const PAYS = w.WHOSE_MISTAKE;
 
 /** One report, solved already (Web 7.13). */
 export function ProblemPage({ work, problem: p }: { readonly work: Work; readonly problem: ProblemAnswer }) {

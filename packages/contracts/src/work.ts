@@ -1277,6 +1277,7 @@ export const ShopProblem = z.object({
   kind: z.string(),
   name: z.string().nullable(),
   coffee: z.string().nullable(),
+  color: z.string().nullable().describe("The color of that coffee."),
   roastedOn: Day.nullable(),
   solvedWith: z.string().nullable(),
   /** What it cost the shop. null for staff. */
@@ -1333,6 +1334,9 @@ export const getShopProblem = endpoint({
     at: Moment,
     note: z.string().nullable(),
     photos: z.array(z.string()),
+    items: z
+      .array(LineItem)
+      .describe("The bags that it is about. All of the order when they did not say which."),
     coffee: z.string().nullable(),
     photo: Photo.nullable(),
     bags: z.number(),
@@ -1370,8 +1374,8 @@ export const getShopProblem = endpoint({
             proof: z.enum(["name", "code", "qr", "count"]).nullable(),
           })
           .nullable(),
-        /** Others with that first name on that day. */
-        sameName: z.array(z.object({ name: z.string(), at: Moment })),
+        /** Others who picked up on that day, with that first name (`isSame`) or with one that somebody could take for it. */
+        sameName: z.array(z.object({ name: z.string(), at: Moment, isSame: z.boolean() })),
         nextRoast: Day.nullable(),
       })
       .nullable(),

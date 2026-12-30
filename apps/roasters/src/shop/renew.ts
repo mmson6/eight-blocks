@@ -2,6 +2,7 @@ import {
   getRoast,
   getShopCoffee,
   getShopOrder,
+  getShopProblem,
   getStickers,
   getToday,
   getWork,
@@ -27,4 +28,5 @@ export const renewWork = (): Promise<unknown> =>
     getShopCoffee,
     listShopNotes,
     listShopProblems,
+    getShopProblem,
   );

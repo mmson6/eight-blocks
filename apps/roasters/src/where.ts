@@ -38,6 +38,7 @@ export const PLACES = {
   "/green": full("coffees"),
   "/count": full("coffees"),
   "/week": full("numbers"),
+  "/missing": full("numbers"),
   "/sales": full("numbers"),
   "/bags": full("numbers"),
   "/costs": full("numbers"),

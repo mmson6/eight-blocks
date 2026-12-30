@@ -107,7 +107,7 @@ export const paths = {
   thing: (n: number, of?: string) => q("/thing", { n, of }),
   sales: at("/sales"),
   bags: at("/bags"),
-  missing: (what?: string) => q("/missing", { what }),
+  missing: (what?: string, week?: string) => q("/missing", { what, week }),
   receipt: (id?: string) => q("/receipt", { id }),
   costs: (month?: string) => q("/costs", { month }),
   payouts: at("/payouts"),

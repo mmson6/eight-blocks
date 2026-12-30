@@ -1,1 +1,1 @@
-export { TodayTab as default } from "../../src/today/today";
+export { NumbersTab as default } from "../../src/numbers/tab";

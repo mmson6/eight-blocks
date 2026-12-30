@@ -41,13 +41,17 @@ export function costsPage(at: OpenNumbers, key: string | null = null) {
   const first = months[0] ?? month;
   if (month > monthOf(today) || month < first) throw new NotFound("month");
 
-  const sums = (m: string): Map<Category, number> => {
+  /** `until`: only as far as this day of the month. */
+  const sums = (m: string, until?: string): Map<Category, number> => {
     const by = new Map<Category, number>();
     for (const e of paid) {
-      if (monthOf(e.paidOn) === m) by.set(e.category, (by.get(e.category) ?? 0) + e.amount);
+      if (monthOf(e.paidOn) === m && (!until || e.paidOn.slice(8) <= until))
+        by.set(e.category, (by.get(e.category) ?? 0) + e.amount);
     }
     if (book.firstWeek !== null && lastOfMonth(m) >= book.firstWeek) {
-      const n = m === monthOf(today) ? book.numbers(firstOfMonth(m), addDays(today, -1)) : book.month(m);
+      const day = `${m}-${until}` as PlainDate;
+      const end = m === monthOf(today) ? today : until && day < lastOfMonth(m) ? day : null;
+      const n = end ? book.numbers(firstOfMonth(m), addDays(end, -1)) : book.month(m);
       if (n.fees > 0) by.set("fees", n.fees);
       if (n.postage > 0) by.set("postage_own", n.postage);
     }
@@ -57,15 +61,16 @@ export function costsPage(at: OpenNumbers, key: string | null = null) {
   const before = Array.from({ length: 6 }, (_, i) => monthOf(addMonths(firstOfMonth(month), -1 - i))).filter(
     (m) => m >= first,
   );
-  const past = before.map(sums);
+  const past = before.map((m) => sums(m));
   const usualOf = (c: Category): number | null =>
     past.length < 3 ? null : past.reduce((n, p) => n + (p.get(c) ?? 0), 0) / past.length;
   const kinds = [...now].sort((a, b) => b[1] - a[1]);
   const total = kinds.reduce((n, [, v]) => n + v, 0);
-  const usual =
-    past.length < 3
+  const averageOf = (all: readonly Map<Category, number>[]) =>
+    all.length < 3
       ? null
-      : past.reduce((n, p) => n + [...p.values()].reduce((a, b) => a + b, 0), 0) / past.length;
+      : all.reduce((n, p) => n + [...p.values()].reduce((a, b) => a + b, 0), 0) / all.length;
+  const usual = averageOf(past);
   /** What stands out against a usual month, the largest first. */
   const stands = kinds
     .flatMap(([c, v]) => {
@@ -76,6 +81,8 @@ export function costsPage(at: OpenNumbers, key: string | null = null) {
     .slice(0, 2);
 
   const over = lastOfMonth(month) < today;
+  // A month that goes on is compared with the same days of the months before.
+  const usualSoFar = over ? null : averageOf(before.map((m) => sums(m, today.slice(8))));
   const share = (m: string) => {
     const n = book.month(m);
     if (n.sales <= 0 || n.missing.length > 0) return null;
@@ -107,6 +114,7 @@ export function costsPage(at: OpenNumbers, key: string | null = null) {
     newer: month < monthOf(today) ? monthOf(addMonths(firstOfMonth(month), 1)) : null,
     total: cents(Math.round(total)),
     usual: usual === null ? null : cents(Math.round(usual)),
+    usualSoFar: usualSoFar === null ? null : cents(Math.round(usualSoFar)),
     stands,
     kinds: kinds.map(([category, v]) => {
       const u = usualOf(category);

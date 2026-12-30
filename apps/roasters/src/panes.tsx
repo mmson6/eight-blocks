@@ -5,6 +5,13 @@ import { GreenPage } from "./coffees/green";
 import { PhotoPage } from "./coffees/photo";
 import { PricePage } from "./coffees/price";
 import { setPanes } from "./kit/registry";
+import { BagsPage } from "./numbers/bags";
+import { AheadPage } from "./numbers/cash";
+import { CostsPage } from "./numbers/costs";
+import { MissingPage } from "./numbers/missing";
+import { PayoutPage, PayoutsPage } from "./numbers/payouts";
+import { SalesPage } from "./numbers/sales";
+import { WeekPage } from "./numbers/week";
 import { BusinessPage } from "./orders/business";
 import { NotHerePage } from "./orders/code";
 import { LookForPage } from "./orders/hand";
@@ -12,6 +19,7 @@ import { OrderPage } from "./orders/order";
 import { BothPage, WhichOnePage } from "./orders/several";
 import { BoxPage, LabelsPage } from "./orders/ship";
 import { WritePage } from "./orders/write";
+import { PatternPage, ProblemPage, ProblemsPage } from "./problems/problems";
 import { BatchPage } from "./roast/batch";
 import { PackPage } from "./roast/pack";
 import { RoastCoffeePage } from "./roast/roast-coffee";
@@ -46,10 +54,21 @@ setPanes({
   "/stopped/[id]": StoppedPage,
   "/shelf-ready": ShelfReadyPage,
   "/closing": ClosingPage,
+  "/week": WeekPage,
+  "/missing": MissingPage,
+  "/sales": SalesPage,
+  "/bags": BagsPage,
+  "/costs": CostsPage,
+  "/payouts": PayoutsPage,
+  "/payout/[id]": PayoutPage,
+  "/ahead": AheadPage,
   "/coffee/[id]": CoffeePage,
   "/price/[id]": PricePage,
   "/photo/[id]": PhotoPage,
   "/details/[id]": DetailsPage,
   "/green": GreenPage,
   "/count": CountPage,
+  "/problems": ProblemsPage,
+  "/problem/[id]": ProblemPage,
+  "/pattern": PatternPage,
 });

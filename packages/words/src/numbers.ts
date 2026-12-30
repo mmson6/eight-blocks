@@ -69,6 +69,17 @@ export const COSTS = {
 } as const;
 export const costName = (kind: string): string => COSTS[kind as keyof typeof COSTS] ?? kind;
 
+/** What came on top of a payout or was taken off. */
+export const PAYOUT_LINES = {
+  refund: "Refund for a mistake of yours",
+  new_bag: "New bag in place of a wrong one",
+  label: "Label you printed",
+  label_back: "Label that nobody used",
+  postage: "Postage a customer paid",
+  invoice: "Invoice a business paid here, less our part",
+  correction: "Correction",
+} as const;
+
 export const EVERY = {
   week: "Every week",
   month: "Every month",
@@ -467,3 +478,36 @@ export const weekName = (from: Day, until: Day): string =>
   from.slice(0, 7) === until.slice(0, 7)
     ? `${monthDay(from)} to ${Number(until.slice(8))}`
     : `${monthDay(from)} to ${monthDay(until)}`;
+
+interface Changed {
+  readonly dollars: number;
+  readonly parts: readonly { readonly what: string; readonly dollars: number }[];
+}
+const IN_TEXT: Readonly<Record<string, string>> = {
+  eightblocks: "Eight Blocks",
+  website: "your website",
+  counter: "the counter",
+  wholesale: "wholesale",
+  drinks: "drinks",
+};
+/** "$47 more than the week before, mostly from the counter." Only the largest reason, the rest stands in the review. */
+export function keptBefore({ dollars: n, parts }: Changed): string {
+  if (n === 0) return "As much as in the week before.";
+  const isMore = n > 0;
+  const [main] = parts
+    .filter((p) => p.dollars !== 0 && p.dollars > 0 === isMore)
+    .sort((a, b) => Math.abs(b.dollars) - Math.abs(a.dollars));
+  const place = main ? IN_TEXT[main.what] : undefined;
+  const why = !main
+    ? ""
+    : place
+      ? isMore
+        ? `, mostly from ${place}`
+        : `, mostly because ${place} brought less`
+      : main.what === "shop"
+        ? `, mostly because the shop cost ${isMore ? "less" : "more"}`
+        : main.what === "not_sold"
+          ? `, mostly because ${isMore ? "less" : "more"} coffee was given away`
+          : `, mostly because ${isMore ? "less" : "more"} was paid once`;
+  return `${dollars(Math.abs(n))} ${isMore ? "more" : "less"} than the week before${why}.`;
+}

@@ -68,8 +68,8 @@ export function Queries({ children }: { readonly children: ReactNode }) {
   return (
     <PersistQueryClientProvider
       client={queries}
-      // What lay on the phone may be from yesterday. Who is signed in counts at once.
-      onSuccess={() => void renew(whoAmI)}
+      // What lay on the phone may be from yesterday, or from the second before the app was closed. It is shown, and asked once more.
+      onSuccess={() => void queries.invalidateQueries()}
       persistOptions={{
         persister,
         maxAge: 7 * DAY,

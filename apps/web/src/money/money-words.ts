@@ -12,15 +12,7 @@ export const BROUGHT_BY: Readonly<Record<Statement["orders"][number]["kind"], st
   again: "Repeat, from Eight Blocks",
 };
 
-export const OTHER_LINES: Readonly<Record<Statement["others"][number]["what"], string>> = {
-  refund: "Refund for a mistake of yours",
-  new_bag: "New bag in place of a wrong one",
-  label: "Label you printed",
-  label_back: "Label that nobody used",
-  postage: "Postage a customer paid",
-  invoice: "Invoice a business paid here, less our part",
-  correction: "Correction",
-};
+export const OTHER_LINES: Readonly<Record<Statement["others"][number]["what"], string>> = w.PAYOUT_LINES;
 
 /** A sum with its sign, and nothing for nothing: "−$4.60". */
 export const less = (cents: number): string => (cents === 0 ? "$0.00" : w.usd(-cents));

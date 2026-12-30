@@ -56,9 +56,6 @@ export function TodoList({
   );
 }
 
-/** With fewer orders a share says nothing. */
-const ENOUGH = 30;
-
 export const problemsTitle = (p: Problems): string =>
   p.questions.length === 0
     ? "Nothing waits for you"
@@ -127,7 +124,7 @@ export function ProblemsPage({
             value: String(p.problems.length),
             sub: `Of ${w.count(p.orders, "order")} here, and what you added`,
           },
-          p.orders < ENOUGH
+          p.orders < w.ENOUGH_FOR_A_SHARE
             ? { name: "Orders with one", value: `${here} of ${p.orders}`, sub: "We aim for under 2 in 100" }
             : {
                 name: "In 100 orders",
@@ -237,14 +234,7 @@ export function ProblemsPage({
 
 const WHY = ["too_sour", "too_bitter", "too_light", "too_dark", "tasted_old"] as const;
 
-export function patternTitle(q: Quality): string {
-  const all = q.kinds.reduce((n, k) => n + k.count, 0);
-  const [top] = q.kinds;
-  if (!top || all < 2) return "What the pattern says";
-  const share = top.count / all;
-  if (share < 0.4) return "No kind of problem stands out";
-  return `${share >= 0.6 ? "Most" : share >= 0.45 ? "Half" : "Many"} of your problems: ${kindWords(top.kind).toLowerCase()}`;
-}
+export const patternTitle = (q: Quality): string => w.patternTitle(q.kinds);
 
 /** Kinds, months, and what people taste (Web 14.5). */
 export function PatternPage({ work, quality: q }: { readonly work: Work; readonly quality: Quality }) {

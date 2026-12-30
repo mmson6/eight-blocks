@@ -152,6 +152,20 @@ describe.skipIf(!adminUrl)("a year of numbers, read", () => {
     expect(inDollars).toContain(m.now.kept);
   });
 
+  it("compares a month that goes on with the same days of the months before", async () => {
+    const [now, march, february, january] = await Promise.all(
+      ["2027-04", "2027-03", "2027-02", "2027-01"].map((month) =>
+        ana.call(getCosts, { params, query: { month } }),
+      ),
+    );
+    expect(march).toMatchObject({ isOver: true, usualSoFar: null });
+    const whole = [march, february, january].reduce((n, m) => n + (m?.total ?? 0), 0) / 3;
+    // Today is the 15th, and the rent leaves on the 1st.
+    expect(now?.isOver).toBe(false);
+    expect(now?.usualSoFar).toBeGreaterThan(240_000);
+    expect(now?.usualSoFar).toBeLessThan(whole);
+  });
+
   it("says the same about a bag on the shelf, on its page, and in the menu", async () => {
     const { coffees } = await ana.call(getBags, { params });
     const shelf = await ana.call(listShopCoffees, { params });

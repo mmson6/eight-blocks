@@ -1,4 +1,5 @@
 import { Box } from "@eightblocks/phone/kit/box";
+import { Button } from "@eightblocks/phone/kit/button";
 import { Icon, type IconName } from "@eightblocks/phone/kit/icon";
 import { Press } from "@eightblocks/phone/kit/press";
 import { CARD_ROUND } from "@eightblocks/phone/kit/rows";
@@ -396,3 +397,11 @@ export function Step({
     </Press>
   );
 }
+
+/** At the end of a long list, while there is more of it. */
+export const More = ({ onPress }: { readonly onPress: (() => void) | null }) =>
+  onPress ? (
+    <Button kind="soft" small onPress={onPress}>
+      Show more
+    </Button>
+  ) : null;

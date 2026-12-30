@@ -7,6 +7,7 @@ import {
   localTime,
   type MenuCoffee,
   NotFound,
+  nameFits,
   nextRoastOf,
   type PlainDate,
   type ProblemKind,
@@ -63,6 +64,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
       .selectFrom("problem_report as r")
       .innerJoin("orders as o", "o.id", "r.order_id")
       .leftJoin("order_item as i", "i.id", "r.order_item_id")
+      .leftJoin("product_variant as v", "v.id", "i.product_variant_id")
       .leftJoin("orders as n", (j) =>
         j.onRef("n.replaces_report_id", "=", "r.id").on("n.status", "!=", "cancelled"),
       )
@@ -80,6 +82,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
         "o.pickup_name",
         "o.ship_to",
         "i.name_snapshot",
+        "v.product_id",
         "i.roasted_on",
         "n.id as new_bag_id",
         "n.new_bag_on",
@@ -131,6 +134,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
           .leftJoin("product as c", "c.id", "p.product_id")
           .select([
             "p.id",
+            "p.product_id",
             "p.place",
             "p.happened_on",
             "p.kind",
@@ -177,6 +181,10 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .orderBy("s.stopped_at", "desc")
             .execute();
           const costs = await costsOf(trx, rows);
+          const ids = [...new Set([...rows, ...own].flatMap((r) => (r.product_id ? [r.product_id] : [])))];
+          const coffees =
+            ids.length > 0 ? await loadMenu(trx, now, { productIds: ids, everything: true }) : [];
+          const colorOf = (id: string | null) => coffees.find((c) => c.id === id)?.color ?? null;
           const problems = rows.map((r) => ({
             id: r.id,
             place: "eightblocks" as const,
@@ -184,6 +192,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             kind: r.reason as string,
             name: r.pickup_name ?? (r.ship_to as { recipient?: string } | null)?.recipient ?? null,
             coffee: r.name_snapshot,
+            color: colorOf(r.product_id),
             roastedOn: r.roasted_on,
             solvedWith: r.new_bag_id ? "new_bag" : r.status === "approved" ? "refund" : null,
             cost: costs.get(r.id) ?? 0,
@@ -207,6 +216,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
               kind: p.kind as string,
               name: null,
               coffee: p.name,
+              color: colorOf(p.product_id),
               roastedOn: p.roasted_on,
               solvedWith: p.solved_with as string | null,
               cost: p.cost_cents,
@@ -287,9 +297,13 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .where("problem_report_id", "=", id)
             .executeTakeFirst();
           const item = order.items.find((i) => i.id === r.order_item_id) ?? null;
-          const [coffee] = item
-            ? await loadMenu(trx, now, { productIds: [item.productId], everything: true })
-            : [];
+          const items = item ? [item] : order.items;
+          const coffees = new Map(
+            (await loadMenu(trx, now, { productIds: items.map((i) => i.productId), everything: true })).map(
+              (c) => [c.id, c],
+            ),
+          );
+          const coffee = item ? coffees.get(item.productId) : undefined;
           const label = newBag ? await costOnShop(trx, [newBag.id], ["label", "label_cancelled"]) : 0;
           const commissionBack = newBag ? -(await costOnShop(trx, [newBag.id], ["new_bag"])) : 0;
           const costs = await costsOf(trx, [
@@ -319,6 +333,9 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
                 .execute()
             : [];
           const first = (name: string | null) => (name ?? "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+          const theirs = first(r.pickup_name);
+          /** Nora for Noor: whoever hands out a bag hears the name, and does not see it. */
+          const isLike = (name: string) => nameFits(theirs, name) !== null || nameFits(name, theirs) !== null;
           const next = coffee ? nextRoastOf(coffee) : null;
           return {
             order,
@@ -331,6 +348,8 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             note: r.note,
             photos: [...r.photo_keys, ...r.second_photo_keys],
             item,
+            items,
+            coffees,
             coffee: coffee ?? null,
             bags: r.bags,
             solvedWith: (newBag
@@ -376,8 +395,12 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
                       }
                     : null,
                   sameName: others
-                    .filter((x) => first(x.pickup_name) === first(r.pickup_name) && x.fulfilled_at)
-                    .map((x) => ({ name: x.pickup_name ?? "", at: x.fulfilled_at as Date })),
+                    .filter((x) => x.fulfilled_at && isLike(first(x.pickup_name)))
+                    .map((x) => ({
+                      name: x.pickup_name ?? "",
+                      at: x.fulfilled_at as Date,
+                      isSame: first(x.pickup_name) === theirs,
+                    })),
                   nextRoast: next?.roastOn ?? null,
                 }
               : null,

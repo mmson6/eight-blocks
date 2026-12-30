@@ -1567,6 +1567,9 @@ export const CostsPage = z.object({
   newer: z.string().nullable(),
   total: Cents,
   usual: Cents.nullable(),
+  usualSoFar: Cents.nullable().describe(
+    "While the month goes on: the average of earlier months until the same day.",
+  ),
   stands: z.array(
     z.object({
       category: PaidFor,

@@ -95,7 +95,11 @@ const typedName = (o: LineOnPage["order"]): string | null =>
     ? o.pickupName
     : null;
 
-const itemsOf = (app: App, l: LineOnPage, stopped: ReadonlySet<string> | null): LineItem[] =>
+const itemsOf = (
+  app: App,
+  l: Pick<LineOnPage, "coffees" | "stopped"> & { readonly order: Pick<LineOnPage["order"], "items"> },
+  stopped: ReadonlySet<string> | null,
+): LineItem[] =>
   l.order.items.map((i) => {
     const coffee = l.coffees.get(i.productId) ?? null;
     return {
@@ -811,6 +815,7 @@ export function workRoutes(open: Open, app: App) {
       at: iso(p.at),
       note: p.note,
       photos: await Promise.all(p.photos.map((key) => app.files.link(key))),
+      items: itemsOf(app, { order: { items: p.items }, coffees: p.coffees, stopped: false }, null),
       coffee: p.item?.name ?? p.order.items[0]?.name ?? null,
       photo: photoOf(app, p.coffee),
       bags: p.bags,
@@ -834,7 +839,7 @@ export function workRoutes(open: Open, app: App) {
           ...p.question.handedOver,
           at: iso(p.question.handedOver.at),
         },
-        sameName: p.question.sameName.map((x) => ({ name: w.shortName(x.name), at: iso(x.at) })),
+        sameName: p.question.sameName.map((x) => ({ ...x, name: w.shortName(x.name), at: iso(x.at) })),
         nextRoast: p.question.nextRoast,
       },
     };
