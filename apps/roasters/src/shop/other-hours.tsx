@@ -1,5 +1,5 @@
 import { lookAtOtherDay, removeOtherDay, setOtherDay } from "@eightblocks/contracts";
-import { plainDate } from "@eightblocks/core/live";
+import { localTime, plainDate } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -19,11 +19,17 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Num, Step, Tile } from "../kit/parts";
 import { paths } from "../paths";
-import { askPulse } from "./pulse";
+import { calls, useLeaves } from "../taps/leaves";
+import { askPulse, serverNow } from "./pulse";
 import { renewWork } from "./renew";
 import { useShop } from "./shop";
 
 type How = "closes" | "opens" | "closed" | "note";
+/** The next full or half hour that is not over in a moment, in minutes after midnight. */
+function nextHalfHour(timeZone: string): number {
+  const { minutes } = localTime(new Date(serverNow()), timeZone);
+  return Math.min(LAST - HALF_HOUR, Math.ceil((minutes + 5) / HALF_HOUR) * HALF_HOUR);
+}
 const HALF_HOUR = 30;
 const LAST = 1440;
 /** So many days ahead a shop can say it. */
@@ -40,34 +46,41 @@ export function OtherHoursSheet() {
   const [at, setAt] = useState<{ readonly opens?: number; readonly closes?: number }>({});
   const [note, setNote] = useState<string | null>(null);
   const { busy, wrong, run } = usePress();
+  const leaves = useLeaves();
   const back = useBack(paths.today);
   const look = useAsk(lookAtOtherDay, { params: { shop, day: plainDate(day) } }, { fresh: 10 });
   const isToday = day === work.today;
   const word = isToday ? "today" : w.when(day, work.today);
   const usual = look.data?.usual[0] ?? null;
   const now = look.data?.now ?? null;
-  const opens = at.opens ?? now?.opens ?? usual?.opens ?? 480;
+  // At a quarter past eight nobody opens at eight any more.
+  const soonest = isToday && how === "opens" ? nextHalfHour(work.timeZone) : 0;
+  const opens = at.opens ?? Math.max(soonest, now?.opens ?? usual?.opens ?? 480);
   const closes = at.closes ?? now?.closes ?? usual?.closes ?? 900;
   const says = note ?? now?.note ?? "";
-  const save = () =>
-    run(async () => {
-      await ask(setOtherDay, {
-        params: { shop, day: plainDate(day) },
-        body: {
-          isClosed: how === "closed",
-          opens: how === "opens" ? opens : how === "note" ? null : (now?.opens ?? null),
-          closes: how === "closes" ? closes : how === "note" ? null : (now?.closes ?? null),
-          note: says.trim() || null,
-        },
-      });
+  const save = () => {
+    const what = {
+      params: { shop, day: plainDate(day) },
+      body: {
+        isClosed: how === "closed",
+        opens: how === "opens" ? opens : how === "note" ? null : (now?.opens ?? null),
+        closes: how === "closes" ? closes : how === "note" ? null : (now?.closes ?? null),
+        note: says.trim() || null,
+      },
+    };
+    const n = look.data?.people ?? 0;
+    if (n > 0) {
+      const hear = `${w.sentence(people(n))} ${n === 1 ? "hears" : "hear"} it`;
+      if (leaves.run({ shop, says: hear, calls: [calls("setOtherDay", what)] })) back();
+      return;
+    }
+    void run(async () => {
+      await ask(setOtherDay, what);
       await Promise.all([renewWork(), askPulse(shop)]);
-      say(
-        look.data?.people
-          ? `${w.sentence(people(look.data.people))} hear about it.`
-          : "It stands on your page.",
-      );
+      say("It stands on your page.");
       back();
     });
+  };
   const asUsual = () =>
     run(async () => {
       await ask(removeOtherDay, { params: { shop, day: plainDate(day) } });
@@ -75,7 +88,7 @@ export function OtherHoursSheet() {
       back();
     });
   const step = (by: number) => {
-    if (how === "opens") setAt({ ...at, opens: Math.min(LAST - HALF_HOUR, Math.max(0, opens + by)) });
+    if (how === "opens") setAt({ ...at, opens: Math.min(LAST - HALF_HOUR, Math.max(soonest, opens + by)) });
     else setAt({ ...at, closes: Math.min(LAST, Math.max(HALF_HOUR, closes + by)) });
   };
   const button =
@@ -93,7 +106,7 @@ export function OtherHoursSheet() {
       gap={16}
       footer={
         <>
-          <Wrong>{wrong}</Wrong>
+          <Wrong>{wrong ?? leaves.wrong}</Wrong>
           <Button large off={!look.data || (how === "note" && !says.trim())} busy={busy} onPress={save}>
             {button}
           </Button>

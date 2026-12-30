@@ -10,6 +10,7 @@ import { AppState } from "react-native";
 import { useAsleep } from "../counter/touch";
 import { askPulse, beat, serverNow } from "../shop/pulse";
 import { useShop } from "../shop/shop";
+import { sendNow } from "../taps/leaves";
 
 /** So long until then, as a clock: "9:41". */
 export function useLeft(until: string | null): string | null {
@@ -24,9 +25,10 @@ export function useLeft(until: string | null): string | null {
   return seconds > 0 ? w.minutesAndSeconds(seconds) : null;
 }
 
-/** The tablet works as staff again. */
+/** The tablet works as staff again. What this person has just sent to a customer goes out before that. */
 export const endTheirTime = (shop: string): Promise<void> =>
-  ask(endItsMe, { params: { shop } })
+  sendNow()
+    .then(() => ask(endItsMe, { params: { shop } }))
     .catch(() => undefined)
     .then(() => askPulse(shop));
 

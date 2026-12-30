@@ -21,6 +21,7 @@ import { Cards, InTab, ListColumn } from "../kit/in-tab";
 import { Tile, useShade } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
+import { NoSignalCard, SaysNoSignal } from "../shop/no-signal";
 import { useShop } from "../shop/shop";
 import { pageAt } from "../where";
 import { CoffeePage } from "./coffee";
@@ -28,7 +29,7 @@ import { isForSale, nextOf, pillOf, pricesOf, renewCoffees, useCoffees } from ".
 
 /** The fourth tab: what is for sale, and what is on the shelf behind it (roasters 5). */
 export function CoffeesTab() {
-  return useShape() === "phone" ? <OnPhone /> : <OnTablet />;
+  return <SaysNoSignal>{useShape() === "phone" ? <OnPhone /> : <OnTablet />}</SaysNoSignal>;
 }
 
 const Add = () => <Round icon="plus" label="A new coffee" to={paths.newCoffee} />;
@@ -78,43 +79,46 @@ function List({ on = null }: { readonly on?: string | null }) {
   const of = useCoffees();
   const [isOpen, setIsOpen] = useState(false);
   return (
-    <Loaded of={of} needs="Your coffees">
-      {({ coffees }) => {
-        const [sold, others] = [coffees.filter(isForSale), coffees.filter((c) => !isForSale(c))];
-        if (coffees.length === 0) return <NoCoffee />;
-        const line = (c: CoffeeLine) => <CoffeeRow key={c.id} coffee={c} isOn={c.id === on} />;
-        return (
-          <>
-            {isPhone ? (
-              sold.length > 0 ? (
-                <Rows inset={byOs(80, 84)}>{sold.map(line)}</Rows>
-              ) : null
-            ) : (
-              <Cards gap={8}>{sold.map(line)}</Cards>
-            )}
-            <Rows inset={62}>
-              <GreenRows />
-              {others.length > 0 && leads ? (
-                <Row
-                  title="Not for sale now"
-                  sub={saysOthers(others)}
-                  picture={<Tile icon="leaf" />}
-                  onPress={() => setIsOpen(!isOpen)}
-                  end={isOpen ? "Hide" : ""}
-                />
-              ) : null}
-            </Rows>
-            {isOpen ? (
-              isPhone ? (
-                <Rows inset={byOs(80, 84)}>{others.map(line)}</Rows>
+    <>
+      <NoSignalCard />
+      <Loaded of={of} needs="Your coffees">
+        {({ coffees }) => {
+          const [sold, others] = [coffees.filter(isForSale), coffees.filter((c) => !isForSale(c))];
+          if (coffees.length === 0) return <NoCoffee />;
+          const line = (c: CoffeeLine) => <CoffeeRow key={c.id} coffee={c} isOn={c.id === on} />;
+          return (
+            <>
+              {isPhone ? (
+                sold.length > 0 ? (
+                  <Rows inset={byOs(80, 84)}>{sold.map(line)}</Rows>
+                ) : null
               ) : (
-                <Cards gap={8}>{others.map(line)}</Cards>
-              )
-            ) : null}
-          </>
-        );
-      }}
-    </Loaded>
+                <Cards gap={8}>{sold.map(line)}</Cards>
+              )}
+              <Rows inset={62}>
+                <GreenRows />
+                {others.length > 0 && leads ? (
+                  <Row
+                    title="Not for sale now"
+                    sub={saysOthers(others)}
+                    picture={<Tile icon="leaf" />}
+                    onPress={() => setIsOpen(!isOpen)}
+                    end={isOpen ? "Hide" : ""}
+                  />
+                ) : null}
+              </Rows>
+              {isOpen ? (
+                isPhone ? (
+                  <Rows inset={byOs(80, 84)}>{others.map(line)}</Rows>
+                ) : (
+                  <Cards gap={8}>{others.map(line)}</Cards>
+                )
+              ) : null}
+            </>
+          );
+        }}
+      </Loaded>
+    </>
   );
 }
 

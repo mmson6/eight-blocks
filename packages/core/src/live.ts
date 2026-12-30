@@ -17,7 +17,7 @@ export {
   NEW_CUSTOMER_COST,
   type OurShare,
 } from "./quality/how-it-goes";
-export { atLocal } from "./shared/local-time";
+export { atLocal, localTime } from "./shared/local-time";
 export { patternOf, saidBy } from "./shared/mistake";
 export { cents } from "./shared/money";
 export { plainDate } from "./shared/plain-date";

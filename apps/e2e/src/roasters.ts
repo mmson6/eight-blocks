@@ -8,9 +8,15 @@ import type { Given } from "./test";
 export { expect, type Given, TEAM, test };
 export type PhoneAtWork = Phone<never>;
 
+/** Another phone or tablet, on which nobody has worked before. */
+async function nobody(phone: Phone<never>): Promise<void> {
+  if (phone.page.url().startsWith(phone.url)) await phone.page.evaluate(() => localStorage.clear());
+  await phone.page.goto("about:blank");
+  await phone.page.context().clearCookies();
+}
 /** Opens the app as this person of a team. */
 export async function workAs(phone: Phone<never>, who: keyof typeof TEAM, path = "/"): Promise<void> {
-  await phone.page.context().clearCookies();
+  await nobody(phone);
   await phone.signIn(TEAM[who]);
   await phone.open(path);
 }
@@ -23,7 +29,7 @@ export async function shopTablet(
   o: { readonly place?: "counter" | "roaster" | "packing" | "all"; readonly path?: string } = {},
 ): Promise<string> {
   const here = phone.page.context();
-  await here.clearCookies();
+  await nobody(phone);
   const secret = `made-up-by-the-test-${Date.now()}-${Math.random()}`;
   const app = { "x-app": phone.os === "ios" ? "roaster-ios 1.0.0" : "roaster-android 1.0.0" };
   const asks = await here.request.post(`${phone.url}/v1/roaster-devices`, {
@@ -86,6 +92,13 @@ export async function byAnother<T = Record<string, unknown>>(
   expect(answer.ok(), `${what}: ${text}`).toBe(true);
   await theirs.close();
   return (text ? JSON.parse(text) : {}) as T;
+}
+
+/** Whatever reaches a customer leaves ten seconds later. Until then "Undo" stands there. */
+export async function itLeaves(phone: Phone<never>, says: RegExp): Promise<void> {
+  await expect(phone.text(says)).toBeVisible();
+  await phone.page.clock.runFor(11_000);
+  await expect(phone.page.getByText("After that it cannot be taken back.")).toHaveCount(0);
 }
 
 export const COFFEE = {

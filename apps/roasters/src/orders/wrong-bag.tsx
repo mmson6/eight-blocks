@@ -1,7 +1,5 @@
-import { atCounter, getShopOrder } from "@eightblocks/contracts";
-import { ask } from "@eightblocks/phone/api/ask";
+import { getShopOrder } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
-import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
@@ -20,8 +18,8 @@ import { useState } from "react";
 import { View } from "react-native";
 import { Tick } from "../kit/parts";
 import { paths } from "../paths";
-import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
+import { calls, useLeaves } from "../taps/leaves";
 import { useTap } from "../taps/use-tap";
 
 const WHY = [
@@ -45,7 +43,7 @@ export function WrongBagSheet() {
   const go = useGo();
   const instead = useGoInstead();
   const another = useTap();
-  const none = usePress();
+  const none = useLeaves();
   const o = order.data;
   if (!o)
     return (
@@ -69,17 +67,17 @@ export function WrongBagSheet() {
     say(`Now hand it over to ${first}.`);
     back();
   };
-  const noOther = () =>
-    none.run(async () => {
-      await ask(atCounter, {
-        params: { shop, number },
-        body: { what: "none_left", item: chosen, because: isNone || !why ? "not_found" : why },
-      });
-      await renewWork();
-      say(`We ask ${first} what to do.`);
-      back();
-      go(paths.orders);
-    });
+  const noOther = () => {
+    const body = {
+      what: "none_left",
+      item: chosen,
+      because: isNone || !why ? "not_found" : why,
+    } as const;
+    const one = calls("atCounter", { params: { shop, number }, body });
+    if (!none.run({ shop, says: `We ask ${first}`, number, asks: true, calls: [one] })) return;
+    back();
+    go(paths.orders);
+  };
   return (
     <Sheet title={isNone ? "There is none" : "Something is wrong"} gap={14}>
       <T k="h2">{isNone ? `There is no bag for ${first}?` : `What is wrong with ${first}’s bag?`}</T>
@@ -147,7 +145,7 @@ export function WrongBagSheet() {
             <Tick on={fromReady} size={26} />
             <T flex>The other bag is one of those that anybody can buy</T>
           </Press>
-          <Wrong>{another.wrong}</Wrong>
+          <Wrong>{another.wrong ?? none.wrong}</Wrong>
           <Button large off={!why} busy={another.busy} onPress={() => void gave()}>
             {`I gave ${first} another bag`}
           </Button>
@@ -155,13 +153,7 @@ export function WrongBagSheet() {
       )}
       <Box gap={8}>
         <Wrong>{none.wrong}</Wrong>
-        <Button
-          large
-          kind={isNone ? "main" : "soft"}
-          off={!isNone && !why}
-          busy={none.busy}
-          onPress={noOther}
-        >
+        <Button large kind={isNone ? "main" : "soft"} off={!isNone && !why} onPress={noOther}>
           {isNone ? `Yes. Ask ${first}` : "There is no other bag"}
         </Button>
         <T k="small" tone="soft" center>

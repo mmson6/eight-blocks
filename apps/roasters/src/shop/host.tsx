@@ -8,12 +8,16 @@ import { usePageStaysOn } from "../counter/stays-on";
 import { touched, untouchedFor, useTurnsDark } from "../counter/touch";
 import { closeEverything, useOpensBeside } from "../kit/beside";
 import { useNow } from "../kit/clock";
+import { sendLeft, useSendsOnLeaving } from "../taps/leaves";
+import { sendWaiting } from "../taps/queue";
 import { useTheirTimeEnds } from "../team/acting";
 import { useWork } from "../today/work";
+import { useNewVersion } from "./new-version";
 import { beat, keepAsking, serverNow } from "./pulse";
 import { ShopIsHere, useShop, useWhether } from "./shop";
 import { useTablet } from "./tablet";
 import { useHowItIs, useTabletState } from "./tablet-state";
+import { useRemembersWhere } from "./was-at";
 
 /** Stands around all pages, so that the app knows when somebody has touched it. Nothing is taken away from the page below. */
 export function FeelsTouch({ children }: { readonly children: ReactNode }) {
@@ -58,6 +62,16 @@ export function WorkHost() {
   );
 }
 
+/** What was tapped without a signal goes out by itself with the first question that gets through. */
+function useSendsWhatWaited(): void {
+  const { at, trouble } = beat.useNow();
+  useEffect(() => {
+    if (at === 0 || trouble !== null) return;
+    void sendWaiting();
+    void sendLeft();
+  }, [at, trouble]);
+}
+
 const HALF_AN_HOUR = 30 * 60_000;
 const LOW = 20;
 const TEN_MINUTES = 10 * 60_000;
@@ -67,6 +81,10 @@ const TEN_MINUTES = 10 * 60_000;
  */
 function StaysOn() {
   const { pulse } = beat.useNow();
+  const { shop, work } = useShop();
+  useRemembersWhere(shop, work.name);
+  useSendsWhatWaited();
+  useSendsOnLeaving();
   const tablet = useTablet();
   const how = useHowItIs();
   const page = usePageStaysOn();
@@ -79,7 +97,8 @@ function StaysOn() {
     : page.isOn && isInUse && ((how?.isCharging ?? false) || (how?.battery ?? 100) >= LOW);
   useAwake(isOn);
   useTurnsDark(isShops ? tablet.staysOn : page.isOn);
-  useTheirTimeEnds(useShop().shop);
+  useTheirTimeEnds(shop);
+  useNewVersion(isShops);
   useCable(isShops && how?.isCharging === false);
   return null;
 }

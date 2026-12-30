@@ -16,6 +16,7 @@ import { ShownByItself } from "../kit/beside";
 import { InTab, ListColumn } from "../kit/in-tab";
 import { useRoom, useScale, useShape } from "../kit/shape";
 import { paths } from "../paths";
+import { SaysNoSignal } from "../shop/no-signal";
 import { renewWork } from "../shop/renew";
 import { Lists, useBoxes, useShelf } from "./lists";
 import { OrderPage } from "./order";
@@ -35,7 +36,7 @@ function useAsked(): void {
 /** The second tab: people by their names (roasters 3). */
 export function OrdersTab() {
   useAsked();
-  return useShape() === "phone" ? <OnPhone /> : <OnTablet />;
+  return <SaysNoSignal>{useShape() === "phone" ? <OnPhone /> : <OnTablet />}</SaysNoSignal>;
 }
 
 function OnPhone() {

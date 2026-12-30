@@ -399,6 +399,7 @@ export const sendTaps = endpoint({
          * example because somebody else was faster. again: something was in the way, so the device keeps it and sends it once more.
          */
         state: z.enum(["done", "known", "late", "no", "again"]),
+        /** Why not. Or "twice" for one that counts: somebody else had handed over the same bag, while this tap waited for a signal. */
         code: z.string().nullable(),
       }),
     ),

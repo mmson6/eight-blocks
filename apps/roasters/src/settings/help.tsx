@@ -7,6 +7,7 @@ import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import { Unfold } from "@eightblocks/phone/kit/unfold";
+import { byOs } from "@eightblocks/phone/look/os";
 import { useStatus } from "@eightblocks/phone/me/me";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
@@ -19,6 +20,8 @@ import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
 
 interface Question {
+  /** Another page can open this answer. */
+  readonly key?: string;
   readonly asks: string;
   readonly says: string;
   /** Only for whoever sees amounts. */
@@ -43,8 +46,9 @@ const QUESTIONS: readonly Question[] = [
     says: "An owner or a manager lets it ring now, under “Tablets”. Look at its volume, at a speaker that it plays to, and whether somebody has set it to quiet. While it is silent, the phones of the team ring.",
   },
   {
+    key: "internet",
     asks: "The tablet has no internet",
-    says: "Go on as always. It keeps what you hand over, roast, pack and weigh, and sends it as soon as it can. Only a label needs the internet.",
+    says: `Go on as always. It keeps what you hand over, roast, pack and weigh, and sends it as soon as it can. Then look at its settings: is the Wi-Fi on, and is it the one of the shop? That for guests often wants a new login in the morning, and no printer is found in it. ${byOs("If the iPad is locked in this app, press the button at its top or its side three times.", "If the tablet is locked in this app, hold “Back” and “Overview” together.")} Only labels, messages and what moves money need the internet.`,
   },
   {
     asks: "When does the money come?",
@@ -54,13 +58,15 @@ const QUESTIONS: readonly Question[] = [
 ];
 
 /** Somebody to talk to, a test order for somebody new, and what people ask (8.13). */
-export function HelpPage() {
+export function HelpPage({ about }: { readonly about?: string }) {
   const { shop, work, leads, seesMoney, worksThere } = useShop();
   const isShops = useTablet() !== null;
   const company = useStatus().data?.company;
   const go = useGo();
   const { busy, wrong, run } = usePress();
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(
+    () => QUESTIONS.find((q) => about !== undefined && q.key === about)?.asks ?? null,
+  );
   const practice = () =>
     run(
       async () => {

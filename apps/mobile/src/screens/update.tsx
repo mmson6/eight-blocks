@@ -3,11 +3,10 @@ import { Button } from "@eightblocks/phone/kit/button";
 import { Page } from "@eightblocks/phone/kit/page";
 import { T } from "@eightblocks/phone/kit/text";
 import { fieldOf } from "@eightblocks/phone/look/colors";
-import { byOs } from "@eightblocks/phone/look/os";
+import { STORE_NAME, STORE_PAGE } from "@eightblocks/phone/platform/store-page";
 import { Linking } from "react-native";
 import { OwnBag } from "../kit/own-bags";
 import { paths } from "../paths";
-import { STORE_PAGE } from "../platform/store";
 
 /** The app is too old to order (App 10.5). Everything else in it still works, so the page can be closed. */
 export function UpdateScreen() {
@@ -19,7 +18,7 @@ export function UpdateScreen() {
       tall
       footer={
         <Button kind="dark" onPress={() => void Linking.openURL(STORE_PAGE)}>
-          {byOs("Open the App Store", "Open Google Play")}
+          {`Open ${STORE_NAME}`}
         </Button>
       }
     >

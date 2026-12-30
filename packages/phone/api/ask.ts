@@ -10,6 +10,7 @@ import { randomUUID } from "expo-crypto";
 import { isBrowser } from "../look/os";
 import { cookies } from "./cookies";
 import { APP, SITE, USER_AGENT } from "./site";
+import { tooOld } from "./too-old";
 
 /** One call, with our cookies and our name on it. After so long nobody waits any more: a button must not spin on for ever. */
 const fetchWithin =
@@ -45,7 +46,11 @@ export const ask = <const E extends EndpointSpec>(
   spec: E,
   input: InputOf<E>,
   how: { readonly key?: string } = {},
-): Promise<AnswerOf<E>> => call(spec, input, { baseUrl: SITE, fetch: ourFetch, ...how });
+): Promise<AnswerOf<E>> =>
+  call(spec, input, { baseUrl: SITE, fetch: ourFetch, ...how }).catch((error: unknown) => {
+    if (error instanceof ApiError && error.code === "update_needed") tooOld.set({ is: true });
+    throw error;
+  });
 
 /** Sends a photo to an address of the API. The file itself is the body. */
 export async function sendFile<T>(path: string, bytes: Uint8Array<ArrayBuffer>, type: string): Promise<T> {
@@ -76,6 +81,8 @@ export function wentWrong(error: unknown): string {
       return "Somebody was faster. Pull the page down to see how it stands.";
     case "sign_in":
       return "Please sign in again.";
+    case "update_needed":
+      return "This needs the new version of the app.";
     case "invalid_request":
       return "Please check what you typed.";
     default:

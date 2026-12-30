@@ -55,7 +55,7 @@ const SHOP_ROLES: Readonly<Partial<Record<Door, readonly Role[]>>> = {
 };
 
 /** What a tablet of a shop asks outside of its shop: which one it is, and where its notices go. */
-const DEVICE_MAY: readonly string[] = ["getMe", "myShops", "keepTeamPhone", "dropTeamPhone"];
+const DEVICE_MAY: readonly string[] = ["myShops", "keepTeamPhone", "dropTeamPhone"];
 
 /** So long a passkey opens our own doors (Web 10.18). The next morning we ask for it again. */
 const PASSKEY_HOURS = 12;

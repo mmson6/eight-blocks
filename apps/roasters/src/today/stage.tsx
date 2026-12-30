@@ -1,4 +1,4 @@
-import { answerHere, askLater, getRoast, sayNewTime, type Waiting } from "@eightblocks/contracts";
+import { answerHere, askLater, getRoast, type Waiting } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -10,14 +10,14 @@ import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import * as w from "@eightblocks/words";
-import { type ComponentType, useState } from "react";
+import type { ComponentType } from "react";
 import { paths } from "../paths";
 import { askPulse } from "../shop/pulse";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
+import { calls, useClock, useLeaves } from "../taps/leaves";
 import { handOver, useTap } from "../taps/use-tap";
 import { type Big, useAmber, useNowField } from "./big";
-import { askedLater, keepLater } from "./later";
 import { personCount, type Stage } from "./matters";
 
 type Of = ComponentType<Big>;
@@ -145,7 +145,6 @@ function DidYouRoast({ on, people, Of }: { readonly on: string; readonly people:
   const { busy, wrong, run } = usePress();
   const all = useTap();
   const { data: plan } = useAsk(getRoast, { params: { shop, on } }, { keep: true });
-  const [askAt, setAskAt] = useState(() => askedLater(on));
   const isToday = on === work.today;
   const yes = async () => {
     if (plan && (await all.run({ what: "roasted", roast: plan.id, products: null, on })))
@@ -153,9 +152,9 @@ function DidYouRoast({ on, people, Of }: { readonly on: string; readonly people:
   };
   const later = () =>
     run(async () => {
-      const said = await ask(askLater, { params: { shop }, body: { roastOn: on } });
-      keepLater({ roastOn: on, askAt: said.askAt });
-      setAskAt(said.askAt);
+      const { askAt } = await ask(askLater, { params: { shop }, body: { roastOn: on } });
+      // Until then the plan of today stands here again.
+      say(`We ask you again at ${w.time(askAt, work.timeZone)}.`);
       await renewWork();
     });
   return (
@@ -166,7 +165,6 @@ function DidYouRoast({ on, people, Of }: { readonly on: string; readonly people:
         says: `${personCount(people)} still ${people === 1 ? "sees" : "see"} “Roasts ${isToday ? "today" : w.weekdayName(on)}”`,
       }}
       title={isToday ? "Did you roast today?" : `Did you roast on ${w.weekdayName(on)}?`}
-      sub={askAt ? `We ask you again at ${w.time(askAt, work.timeZone)}.` : undefined}
       buttons={
         <>
           <Wrong>{all.wrong ?? wrong}</Wrong>
@@ -181,7 +179,7 @@ function DidYouRoast({ on, people, Of }: { readonly on: string; readonly people:
               Not today
             </Button>
           </Two>
-          {isToday && !askAt ? (
+          {isToday ? (
             <Button kind="plain" busy={busy} onPress={later}>
               Later tonight. Ask me again
             </Button>
@@ -203,21 +201,21 @@ function NotReady({
   const { shop, work } = useShop();
   const amber = useAmber();
   const { busy, wrong, run } = useTap();
-  const press = usePress();
+  const leaves = useLeaves();
   const n = stage.lines.length;
   const numbers = stage.lines.map((l) => l.number);
   const yes = async () => {
     if (await run({ what: "ready", numbers })) say(`${w.sentence(personCount(n))} hear it right away.`);
   };
-  const tell = (at: string) =>
-    press.run(async () => {
-      const { orders } = await ask(sayNewTime, {
-        params: { shop },
-        body: { roastOn: null, numbers, at },
-      });
-      say(`${w.sentence(personCount(orders))} ${orders === 1 ? "hears" : "hear"} the new time.`);
-      await renewWork();
+  const tell = (at: string) => {
+    const one = calls("sayNewTime", { params: { shop }, body: { roastOn: null, numbers, at } });
+    leaves.run({
+      shop,
+      says: `${w.sentence(personCount(n))} ${n === 1 ? "hears" : "hear"} it`,
+      calls: [one],
     });
+  };
+  const isTold = useClock()?.calls.some((x) => x.call === "sayNewTime") ?? false;
   return (
     <Of
       field={amber}
@@ -232,7 +230,7 @@ function NotReady({
       }
       buttons={
         <>
-          <Wrong>{wrong ?? press.wrong}</Wrong>
+          <Wrong>{wrong ?? leaves.wrong}</Wrong>
           <Two>
             <Button flex large busy={busy} onPress={yes}>
               {n === 1 ? "Yes, it is there" : `Yes, all ${n}`}
@@ -243,7 +241,7 @@ function NotReady({
               </Button>
             ) : null}
           </Two>
-          {stage.times.length > 0 ? (
+          {stage.times.length > 0 && !isTold ? (
             <Box gap={8} pt={8}>
               <T k="h3">Not yet? Tell them when.</T>
               <T k="small">
@@ -251,7 +249,7 @@ function NotReady({
               </T>
               <Two>
                 {stage.times.map((at) => (
-                  <Button key={at} kind="soft" small flex busy={press.busy} onPress={() => tell(at)}>
+                  <Button key={at} kind="soft" small flex onPress={() => tell(at)}>
                     {w.dayAt(at, work.timeZone) === work.today ? w.time(at, work.timeZone) : "Tomorrow"}
                   </Button>
                 ))}

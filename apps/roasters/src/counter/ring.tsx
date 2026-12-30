@@ -14,11 +14,9 @@ import { type Field, fieldOf } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
-import { usePathname } from "expo-router";
 import { type ReactNode, useEffect, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useOpenIn } from "../kit/beside";
 import { useNow } from "../kit/clock";
 import { useScale, useShape } from "../kit/shape";
 import { letterOf } from "../orders/hand";
@@ -30,8 +28,9 @@ import { useTablet } from "../shop/tablet";
 import { handOver, useTap } from "../taps/use-tap";
 import { useAmber } from "../today/big";
 import { lookOf, theirPage, whatOf } from "../today/stage";
+import { useAtRest } from "./at-rest";
 import { keyOf, type Ring, ringFor, soundAt } from "./rules";
-import { useAsleep, wake } from "./touch";
+import { wake } from "./touch";
 
 /** What somebody has closed on this device. The others still show it. */
 const closed = makeShared<{ keys: readonly string[] }>({ keys: [] });
@@ -39,17 +38,12 @@ const close = (h: Waiting): void => closed.set(({ keys }) => ({ keys: [...keys.s
 
 const SIDE_BY_SIDE = 3;
 
-/** Nothing is open that somebody might be busy with: the page Today, the shelf, or a dark screen. */
-function useAtRest(): boolean {
-  const path = usePathname();
-  const inOrders = useOpenIn("orders").length;
-  const inToday = useOpenIn("index").length;
-  const isAsleep = useAsleep();
-  return isAsleep || (path === "/" && inToday === 0) || (path === "/orders" && inOrders === 0);
-}
-
-/** Somebody has pressed "I am here": it rings until somebody taps (roasters 9.3, 12.5, 12.16). null: nobody waits. */
-export function useRing(): ReactNode {
+const NOBODY = { page: null, isLine: false };
+/**
+ * Somebody has pressed "I am here": it rings until somebody taps (roasters 9.3, 12.5, 12.16). `isLine`: only at the top, because somebody is in the
+ * middle of something. No page: nobody waits.
+ */
+export function useRing(): { readonly page: ReactNode; readonly isLine: boolean } {
   const { pulse } = beat.useNow();
   const device = useTablet();
   const atRest = useAtRest();
@@ -58,13 +52,16 @@ export function useRing(): ReactNode {
   useSounds(now);
   useTestRing(device?.kind === "tablet" ? (pulse?.device?.ringAskedAt ?? null) : null);
   const [first] = now.who;
-  if (now.shows === "none" || !first) return null;
-  if (now.shows === "line") return <Line key={keyOf(first)} who={first} more={now.who.length - 1} />;
-  return now.who.length === 1 ? (
-    <One key={keyOf(first)} who={first} />
-  ) : (
-    <Several all={now.who.slice(0, SIDE_BY_SIDE)} more={now.who.length - SIDE_BY_SIDE} />
-  );
+  if (now.shows === "none" || !first) return NOBODY;
+  if (now.shows === "line")
+    return { page: <Line key={keyOf(first)} who={first} more={now.who.length - 1} />, isLine: true };
+  const page =
+    now.who.length === 1 ? (
+      <One key={keyOf(first)} who={first} />
+    ) : (
+      <Several all={now.who.slice(0, SIDE_BY_SIDE)} more={now.who.length - SIDE_BY_SIDE} />
+    );
+  return { page, isLine: false };
 }
 
 /** Every 15 seconds, four times. Somebody new begins again from the first one. */

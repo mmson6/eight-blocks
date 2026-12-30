@@ -288,11 +288,11 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     expect(await notes()).toContain("The code for Dana’s bag was wrong");
     // Two of them handed over the same bag. That is what both wanted.
     await jamie.call(handOver, { params: { ...params, number: omar.number }, body: { proof: "name" } });
-    const same = tap(
-      { what: "hand_over", numbers: [omar.number], proof: "name", code: null, idSeen: false },
-      30,
-    );
-    expect(await send(ana, same)).toEqual([["done", null]]);
+    const same = (ago: number) =>
+      tap({ what: "hand_over", numbers: [omar.number], proof: "name", code: null, idSeen: false }, ago);
+    expect(await send(ana, same(30))).toEqual([["done", null]]);
+    // One of them had no signal. It counts once, and the page asks whether it was the same bag.
+    expect(await send(ana, same(600))).toEqual([["done", "twice"]]);
     // Nothing that promises something to a customer goes along, and nothing that is three days old.
     const old = tap({ what: "ready", numbers: [omar.number] }, 3 * 86_400 + 60);
     expect(await send(ana, old)).toEqual([["late", "too_late"]]);

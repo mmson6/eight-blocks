@@ -18,6 +18,7 @@ import { paths } from "../paths";
 import { usePersonPress } from "../shop/person-press";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
+import { calls, useLeaves } from "../taps/leaves";
 import { personCount } from "../today/matters";
 import { chooseDay, useRoast } from "./day";
 import { REASONS, type Reason } from "./reasons";
@@ -32,6 +33,7 @@ export function MoveRoastSheet() {
   const [reason, setReason] = useState<Reason | null>(null);
   const back = useBack(paths.roast);
   const { busy, wrong, run } = usePersonPress();
+  const leaves = useLeaves();
   const id = plan?.id ?? "";
   const day = to === OFF ? null : to;
   const look = useAsk(
@@ -62,29 +64,40 @@ export function MoveRoastSheet() {
   const orders = look.data?.orders ?? plan.orders;
   const days = (look.data?.days ?? []).filter((d) => d !== plan.on).slice(0, 5);
   const target = look.data?.to && look.data.to.on === day ? look.data.to : null;
-  const save = () =>
-    run(
+  const save = () => {
+    if (!reason || !to) return;
+    const params = { shop, id: plan.id };
+    const goes = () => {
+      closeAll("roast");
+      back();
+    };
+    if (orders > 0) {
+      const one = day
+        ? calls("moveRoast", { params, body: { on: day, reason } })
+        : calls("cancelRoast", { params, body: { reason } });
+      const says = `We write to ${personCount(orders)}`;
+      if (leaves.run({ shop, says, calls: [one], left: () => chooseDay(day) })) goes();
+      return;
+    }
+    void run(
       async () => {
-        if (!reason || !to) return;
-        const params = { shop, id: plan.id };
-        const { orders: told } = day
-          ? await ask(moveRoast, { params, body: { on: day, reason } })
-          : await ask(cancelRoast, { params, body: { reason } });
+        if (day) await ask(moveRoast, { params, body: { on: day, reason } });
+        else await ask(cancelRoast, { params, body: { reason } });
         await renewWork();
-        closeAll("roast");
         chooseDay(day);
-        say(told === 0 ? "Nobody had ordered for it." : `We write to ${personCount(told)}.`);
-        back();
+        say("Nobody had ordered for it.");
+        goes();
       },
       (error) => (error.code === "too_late" ? "It is roasted already." : null),
     );
+  };
   return (
     <Sheet
       title={title}
       tall
       footer={
         <>
-          <Wrong>{wrong}</Wrong>
+          <Wrong>{wrong ?? leaves.wrong}</Wrong>
           <Button large off={!to || !reason} busy={busy} onPress={save}>
             {`${to === OFF ? "Call it off" : "Move it"}${orders > 0 ? `, and tell ${personCount(orders)}` : ""}`}
           </Button>

@@ -17,7 +17,14 @@ export type LineHere = WorkLine & {
   readonly here?: { readonly what: "handed" | "ready"; readonly at: string; readonly isSent: boolean };
 };
 
-export function linesAfter(lines: readonly WorkLine[], taps: readonly KeptTap[]): readonly LineHere[] {
+const NOBODY: ReadonlySet<string> = new Set();
+/** `asked`: whom we ask in a few seconds what they want instead. */
+export function linesAfter(
+  all: readonly WorkLine[],
+  taps: readonly KeptTap[],
+  asked: ReadonlySet<string> = NOBODY,
+): readonly LineHere[] {
+  const lines = asked.size === 0 ? all : all.map((l) => (asked.has(l.number) ? { ...l, asks: true } : l));
   if (taps.length === 0) return lines;
   const last = new Map<string, LineHere["here"] | null>();
   for (const t of some(taps, "hand_over", "undo_hand_over", "ready", "undo_ready")) {

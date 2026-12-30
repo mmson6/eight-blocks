@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { paths } from "../paths";
 import { ShopIsHere, useWhether } from "../shop/shop";
+import { useWasAt } from "../shop/was-at";
 import { type PagePattern, PLACES } from "../where";
 import { putInTab, useOpensBeside } from "./beside";
 import { pageFor } from "./registry";
@@ -16,8 +17,12 @@ import { addressOf } from "./tabs";
 
 /** Stands around every page of a shop: whoever is not signed in begins at the first page, and whoever has several shops says which one. */
 export function AtWork({ children }: { readonly children: ReactNode }) {
-  const { is, shop } = useWhether();
+  const { is, me, shop } = useWhether();
   const beside = useOpensBeside(false);
+  const was = useWasAt();
+  // They worked for this shop here until a moment ago.
+  if (was && is !== "asking" && !me?.shops.some((s) => s.slug === was.slug))
+    return <Redirect href={paths.gone} />;
   if (is === "out") return <Redirect href={paths.start} />;
   if (is === "none") return <Redirect href={paths.none} />;
   if (is === "which") return <Redirect href={paths.which} />;

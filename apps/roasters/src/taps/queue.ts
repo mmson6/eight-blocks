@@ -23,14 +23,20 @@ export interface KeptTap {
   /** The server has it. It stays until the lists on the screen know it, too. */
   readonly isDone: boolean;
 }
-/** A tap that waited for a signal, and did not fit any more when it arrived. Somebody has to look at it. */
-export interface MissedTap extends KeptTap {
+/** Something waited for a signal, and did not fit any more when it arrived. Somebody has to look at it. */
+export type Missed = {
+  readonly id: string;
+  readonly shop: string;
+  readonly at: number;
   readonly code: string | null;
-  readonly isLate: boolean;
-}
+} & (
+  | { readonly is: "tap"; readonly tap: Tap; readonly isLate: boolean }
+  /** "We ask Dan": words to a customer that did not go out (leaves.ts). */
+  | { readonly is: "words"; readonly says: string; readonly number: string | null }
+);
 interface Queue {
   readonly taps: readonly KeptTap[];
-  readonly missed: readonly MissedTap[];
+  readonly missed: readonly Missed[];
 }
 export type TapSays =
   /** It counts. */
@@ -52,7 +58,9 @@ const change = (to: (now: Queue) => Partial<Queue>): void => {
 };
 /** What this device has tapped and no list knows yet. */
 export const useTaps = (): readonly KeptTap[] => queue.useNow().taps;
-export const useMissed = (): readonly MissedTap[] => queue.useNow().missed;
+export const useMissed = (): readonly Missed[] => queue.useNow().missed;
+export const missIt = (one: Omit<Extract<Missed, { is: "words" }>, "is">): void =>
+  change((q) => ({ missed: [...q.missed, { ...one, is: "words" }] }));
 export const lookedAt = (id: string): void =>
   change((q) => ({ missed: q.missed.filter((m) => m.id !== id) }));
 /** Somebody has signed out, and the taps are sent, or lost with them. */
@@ -64,7 +72,7 @@ const looking = new Map<string, (says: TapSays) => void>();
 const MOST = 100;
 
 let sending: Promise<void> | null = null;
-/** Sends what waits. Called after each tap, and with each pulse that got through. */
+/** Sends what waits. Called after each tap, and with each pulse that got through (shop/host.tsx). */
 export function sendWaiting(): Promise<void> {
   sending ??= send().finally(() => {
     sending = null;
@@ -96,11 +104,21 @@ async function send(): Promise<void> {
     const gone = new Set(never.map((t) => t.id));
     const isIn = new Set(done.map((t) => t.id));
     const unseen = never.filter((t) => !looking.has(t.id));
+    // It counts, and still somebody else had handed over the same bag before, while this one waited.
+    const twice = done.filter((t) => byId.get(t.id)?.code === "twice" && !looking.has(t.id));
     change((q) => ({
       taps: q.taps.filter((t) => !gone.has(t.id)).map((t) => (isIn.has(t.id) ? { ...t, isDone: true } : t)),
       missed: [
         ...q.missed,
-        ...unseen.map((t) => ({ ...t, code: byId.get(t.id)?.code ?? null, isLate: says(t) === "late" })),
+        ...[...twice, ...unseen].map((t) => ({
+          is: "tap" as const,
+          id: t.id,
+          shop: t.shop,
+          at: t.at,
+          tap: t.tap,
+          code: byId.get(t.id)?.code ?? null,
+          isLate: says(t) === "late",
+        })),
       ],
     }));
     for (const t of done) looking.get(t.id)?.({ is: "done" });

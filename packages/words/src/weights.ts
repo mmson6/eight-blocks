@@ -42,11 +42,3 @@ export function poundsOf(text: string, usual: WeightUnit = "lb"): number | null 
   if (unit === "lb") return /\.\d{3}$/.test(clean) ? null : amount;
   return Math.round(fromGrams(gramsIn(amount, unit), "lb") * 100) / 100;
 }
-
-/** 4.7 lb as somebody reads it on their scale: "4.70 lb", "2.13 kg", "2,132 g" */
-export function weightIn(pounds: number, unit: WeightUnit): string {
-  const amount = fromGrams(gramsIn(pounds, "lb"), unit);
-  return unit === "g"
-    ? `${Math.round(amount).toLocaleString("en-US")} g`
-    : `${amount.toFixed(unit === "oz" ? 1 : 2)} ${unit}`;
-}

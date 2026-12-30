@@ -4,7 +4,6 @@ import type { Answers } from "@eightblocks/phone/platform/answers";
 import type { Tapped } from "@eightblocks/phone/platform/notices.types";
 import { isOneThatStays } from "@eightblocks/phone/platform/stays";
 import { shopIn } from "../links";
-import { keepLater } from "../today/later";
 import { NOTICE_BUTTONS } from "./notice-buttons";
 
 /** "Yes, it is me" or "No", for the tablet that asks (8.15). */
@@ -28,12 +27,9 @@ export const noticeAnswers: Answers = {
       case "off_today":
         await ask(setOffToday, { params: { shop }, body: { off: true } });
         return;
-      case "later": {
-        const roastOn = t.data.on ?? "";
-        const { askAt } = await ask(askLater, { params: { shop }, body: { roastOn } });
-        keepLater({ roastOn, askAt });
+      case "later":
+        await ask(askLater, { params: { shop }, body: { roastOn: t.data.on ?? "" } });
         return;
-      }
       default:
         await answerTheTablet(t);
     }

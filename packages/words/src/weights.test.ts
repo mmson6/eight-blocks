@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { poundsOf, weightIn } from "./weights";
+import { poundsOf } from "./weights";
 
 describe("a weight that somebody types", () => {
   it("is in pounds, however it is written", () => {
@@ -17,10 +17,5 @@ describe("a weight that somebody types", () => {
   });
   it("is nothing when it could mean two things, or is no weight", () => {
     for (const text of ["", " ", "-3", "abc", "4.7.1", "3 bags", "1.234"]) expect(poundsOf(text)).toBeNull();
-  });
-  it("is shown as their scale shows it", () => {
-    expect(weightIn(4.7, "lb")).toBe("4.70 lb");
-    expect(weightIn(4.7, "kg")).toBe("2.13 kg");
-    expect(weightIn(4.7, "g")).toBe("2,132 g");
   });
 });

@@ -1,7 +1,7 @@
 import * as w from "@eightblocks/words";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { Href } from "expo-router";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, use } from "react";
 import { ApiError } from "../api/ask";
 import { useLook } from "../look/look";
 import { byOs } from "../look/os";
@@ -10,6 +10,7 @@ import { Box } from "./box";
 import { Button } from "./button";
 import { Icon } from "./icon";
 import { Shape } from "./marks";
+import { usePages } from "./pages";
 import { Card } from "./rows";
 import { T } from "./text";
 
@@ -65,12 +66,16 @@ export function Loaded<T>({
   );
 }
 
+/** The app says it above the list already, with more words than this line has. */
+export const SaidAbove = createContext(false);
+
 /** "No signal. Showing what we saved at 9:40" (App 10.1). Nothing stands there as long as the page is right. */
 export function StaleLine({ of }: { readonly of: UseQueryResult<unknown, Error> }) {
   const { c } = useLook();
+  const isSaid = use(SaidAbove);
   const isPaused = of.fetchStatus === "paused";
   const trouble = of.isError ? troubleOf(of.error) : isPaused ? "no_signal" : null;
-  if (of.data === undefined || (trouble !== "no_signal" && trouble !== "down")) return null;
+  if (isSaid || of.data === undefined || (trouble !== "no_signal" && trouble !== "down")) return null;
   const at = new Date(of.dataUpdatedAt).toISOString();
   const zone = zoneHere();
   const saved =
@@ -117,13 +122,14 @@ const SAYS: Readonly<Record<Trouble, readonly [title: string, text: string]>> = 
   ours: ["This did not load.", "That is our mistake, and we already know about it."],
 };
 
+const SHOP = { name: "Go to the shop", to: "/shop" } as const;
 export function TroubleCard({
   trouble,
   title,
   text,
   again,
   busy = false,
-  goes = { name: "Go to the shop", to: "/shop" },
+  goes,
 }: {
   readonly trouble: Trouble;
   readonly title?: string | undefined;
@@ -133,7 +139,9 @@ export function TroubleCard({
   /** Where somebody goes on who came to something that is gone. */
   readonly goes?: { readonly name: string; readonly to: Href };
 }) {
-  const [says, more] = SAYS[trouble];
+  const words = usePages().trouble;
+  const [says, more] = words?.says[trouble] ?? SAYS[trouble];
+  const on = goes ?? words?.goes ?? SHOP;
   return (
     <Card gap={12}>
       {trouble === "no_signal" ? <Icon name="noSignal" size={36} stroke={1.7} /> : null}
@@ -142,10 +150,10 @@ export function TroubleCard({
         {text ?? more}
       </T>
       {trouble === "sign_in" ? (
-        <Button to="/signin">Sign in</Button>
+        <Button to={words?.signIn ?? "/signin"}>Sign in</Button>
       ) : trouble === "gone" ? (
-        <Button kind="soft" to={goes.to}>
-          {goes.name}
+        <Button kind="soft" to={on.to}>
+          {on.name}
         </Button>
       ) : (
         <Button kind="soft" onPress={again} busy={busy}>

@@ -18,6 +18,7 @@ import { useShape } from "../kit/shape";
 import { Empty } from "../orders/lists";
 import { paths } from "../paths";
 import { printRoastList } from "../print/roast-list";
+import { NoSignalCard, SaysNoSignal } from "../shop/no-signal";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { pageAt } from "../where";
@@ -30,7 +31,7 @@ import { NextUp } from "./weigh";
 
 /** The third tab: what to roast on which day, batch by batch (roasters 4). */
 export function RoastTab() {
-  return useShape() === "phone" ? <OnPhone /> : <OnTablet />;
+  return <SaysNoSignal>{useShape() === "phone" ? <OnPhone /> : <OnTablet />}</SaysNoSignal>;
 }
 
 function OnPhone() {
@@ -53,6 +54,7 @@ function OnPhone() {
       gap={12}
       onRefresh={renewWork}
     >
+      <NoSignalCard />
       <Loaded of={of} needs="The roast plan" gone={<NoRoast />}>
         {() =>
           plan ? (

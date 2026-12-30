@@ -1,4 +1,4 @@
-import { byAnother, expect, TEAM, test, workAs } from "../src/roasters";
+import { byAnother, expect, itLeaves, TEAM, test, workAs } from "../src/roasters";
 
 // Boxes, and bags for cafés, with the app for roasteries (docs/FLOWS.md, situations 106 and 132).
 
@@ -53,6 +53,7 @@ test("a box came back, and goes on the shelf", { tag: ["@s132"] }, async ({ phon
   await expect(phone.text("Keep it here. We tell you what Lee chooses.")).toBeVisible();
   await phone.open(`/order/${number}`);
   await phone.press("The bag is damaged");
+  await itLeaves(phone, /^We write to Lee in \d+ seconds\.$/);
   await expect(phone.text("Thank you. We pay for new ones.")).toBeVisible();
 });
 

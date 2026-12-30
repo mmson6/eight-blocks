@@ -9,6 +9,7 @@ import { byOs } from "@eightblocks/phone/look/os";
 import { useMe } from "@eightblocks/phone/me/me";
 import { askUser } from "@eightblocks/phone/platform/dialog";
 import { useKept } from "@eightblocks/phone/platform/kept-value";
+import { RATE_PAGE } from "@eightblocks/phone/platform/store-page";
 import * as w from "@eightblocks/words";
 import Constants from "expo-constants";
 import { useRouter } from "expo-router";
@@ -17,7 +18,6 @@ import { useBrewSettings } from "../brew/settings";
 import { signOut } from "../me/sign-out";
 import { useArea } from "../me/visitor";
 import { paths } from "../paths";
-import { RATE_PAGE } from "../platform/store";
 import { LOOKS } from "./look";
 
 /** App 8.16. What belongs to the phone works without an account, too. */

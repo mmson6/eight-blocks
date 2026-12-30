@@ -285,6 +285,12 @@ export class GivenUs extends GivenShop {
     return {};
   }
 
+  /** An app below this version asks for the new one. */
+  async oldestApp({ version, app }: { version: string; app: "customer" | "roaster" }) {
+    await this.deps.app.ourSwitches.oldestApp(US, version, app);
+    return {};
+  }
+
   /** The money is at the bank. */
   async payoutArrives({ id }: { id: string }) {
     this.deps.outside.payouts.arrives(id);

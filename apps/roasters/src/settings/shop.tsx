@@ -20,7 +20,7 @@ import { ListColumn, Split } from "../kit/in-tab";
 import { Pane } from "../kit/pane";
 import { Dot, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
-import { paths } from "../paths";
+import { type PageOfShop, paths } from "../paths";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
@@ -40,6 +40,8 @@ import { TeamPage } from "./team";
 // Behind the name of the shop: everything that is not the work of the day (roasters 8). A phone shows a list, and each line opens a page. A
 // tablet shows the page beside the list.
 
+/** `about`: which answer is open, on the page with the answers. */
+type SubPage = ComponentType<{ readonly about?: string }>;
 const PAGES = {
   pause: PausePage,
   "days-off": DaysOffPage,
@@ -51,19 +53,20 @@ const PAGES = {
   printers: PrintersPage,
   "sign-out": SignThisOutPage,
   me: MePage,
-} as const satisfies Readonly<Record<string, ComponentType>>;
+} as const satisfies Readonly<Record<Exclude<PageOfShop, "qr">, SubPage>>;
 type PageName = keyof typeof PAGES;
 const isPage = (name: string): name is PageName => name in PAGES;
 
-interface Line {
-  readonly key: string;
+type Line = {
   readonly icon: IconName;
   readonly title: string;
   readonly end?: string | undefined;
   readonly sub?: string | undefined;
+} & (
+  | { readonly key: PageOfShop; readonly to?: undefined }
   /** One that has no page here: the plan of the roasts, the website. */
-  readonly to?: Href;
-}
+  | { readonly key: string; readonly to: Href }
+);
 
 /** Takes orders, or why not. */
 export function stateOf(work: Work): {
@@ -173,11 +176,12 @@ function useLines(): readonly (readonly Line[])[] {
 export function ShopPage() {
   return useShape() === "phone" ? <OnPhone /> : <OnTablet first={null} />;
 }
-export function ShopSubPage({ page = "" }: { readonly page?: string }) {
+export function ShopSubPage({ page = "", about }: { readonly page?: string; readonly about?: string }) {
   const isPhone = useShape() === "phone";
   const name = isPage(page) ? page : "help";
-  const Of = PAGES[name];
-  return isPhone ? <Of /> : <OnTablet key={name} first={name} />;
+  const Of: SubPage = PAGES[name];
+  const more = about ? { about } : {};
+  return isPhone ? <Of {...more} /> : <OnTablet key={name} first={name} {...more} />;
 }
 export const MyPage = () => <ShopSubPage page="me" />;
 
@@ -219,7 +223,7 @@ function OnPhone() {
                 sub={l.sub}
                 end={l.end}
                 picture={<Tile icon={l.icon} />}
-                to={l.to ?? paths.shopAt(l.key)}
+                to={l.to === undefined ? paths.shopAt(l.key) : l.to}
               />
             ))}
           </Rows>
@@ -267,13 +271,13 @@ function State() {
   );
 }
 
-function OnTablet({ first }: { readonly first: PageName | null }) {
+function OnTablet({ first, about }: { readonly first: PageName | null; readonly about?: string }) {
   const { work, leads } = useShop();
   const isShops = useTablet() !== null;
   const lines = useLines();
   const go = useGo();
   const [open, setOpen] = useState<PageName>(first ?? (leads ? "pickup" : "help"));
-  const Of = PAGES[open];
+  const Of: SubPage = PAGES[open];
   return (
     <Split
       list={
@@ -310,7 +314,7 @@ function OnTablet({ first }: { readonly first: PageName | null }) {
       }
     >
       <SpotIs value={{ how: "beside", leave: null, close: () => undefined }}>
-        <Of key={open} />
+        <Of key={open} {...(about && open === first ? { about } : {})} />
       </SpotIs>
     </Split>
   );

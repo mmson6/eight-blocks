@@ -1,12 +1,4 @@
-import {
-  atCounter,
-  boxDamaged,
-  fromShelf,
-  hideName,
-  removeTestOrder,
-  roastTestOrder,
-  type ShopOrder,
-} from "@eightblocks/contracts";
+import { fromShelf, hideName, removeTestOrder, roastTestOrder, type ShopOrder } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -29,6 +21,7 @@ import { paths } from "../paths";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import type { LineHere } from "../taps/after";
+import { calls, useAskedNow, useLeaves } from "../taps/leaves";
 import { useTap } from "../taps/use-tap";
 import { useToTheShelf } from "./hand";
 import { bagsOf, type Theirs } from "./theirs";
@@ -279,6 +272,7 @@ function About({ order: o, theirs: t }: { readonly order: ShopOrder; readonly th
   const zone = work.timeZone;
   const first = t.first;
   const isWaiting = ["placed", "scheduled"].includes(o.status);
+  const isAsked = useAskedNow().has(o.number);
   return (
     <>
       <Rows inset={62}>
@@ -377,7 +371,7 @@ function About({ order: o, theirs: t }: { readonly order: ShopOrder; readonly th
             to={paths.wrongBag(o.number)}
           />
         ) : null}
-        {o.can.includes("cannot_make") ? (
+        {o.can.includes("cannot_make") && !isAsked ? (
           <Row
             title="We cannot make it"
             sub={`${first} chooses what happens`}
@@ -408,25 +402,30 @@ function About({ order: o, theirs: t }: { readonly order: ShopOrder; readonly th
 function AfterPickup({ order: o, first }: { readonly order: ShopOrder; readonly first: string }) {
   const { shop } = useShop();
   const { busy, wrong, run } = useTap();
-  const press = usePress();
-  const isGone = o.newBags.length > 0;
-  if (isGone) return null;
+  const leaves = useLeaves();
+  const isAsked = useAskedNow().has(o.number);
+  if (o.newBags.length > 0 || isAsked) return null;
   const back = async () => {
     if (await run({ what: "still_here", number: o.number, because: "forgot" }))
       say(`We tell ${first}, and it waits on the shelf again.`);
   };
-  const other = () =>
-    press.run(async () => {
-      const params = { shop, number: o.number };
-      await ask(atCounter, { params, body: { what: "still_here", because: "somebody_else" } });
-      await ask(atCounter, { params, body: { what: "none_left", item: null, because: "not_found" } });
-      await renewWork();
-      say(`We ask ${first} what to do.`);
+  const other = () => {
+    const params = { shop, number: o.number };
+    leaves.run({
+      shop,
+      says: `We ask ${first}`,
+      number: o.number,
+      asks: true,
+      calls: [
+        calls("atCounter", { params, body: { what: "still_here", because: "somebody_else" } }),
+        calls("atCounter", { params, body: { what: "none_left", item: null, because: "not_found" } }),
+      ],
     });
+  };
   return (
     <>
       <T k="h3">Not right after all?</T>
-      <Wrong>{wrong ?? press.wrong}</Wrong>
+      <Wrong>{wrong ?? leaves.wrong}</Wrong>
       <Rows inset={62}>
         {o.can.includes("still_here") ? (
           <Row
@@ -450,7 +449,6 @@ function AfterPickup({ order: o, first }: { readonly order: ShopOrder; readonly 
             title="Somebody else got it"
             sub={`Then ${first} chooses: the next roast, another coffee, or the money`}
             picture={<Tile icon="people" />}
-            busy={press.busy}
             onPress={() =>
               askUser({
                 title: `Did somebody else get ${first}’s bag?`,
@@ -482,6 +480,7 @@ function AfterPickup({ order: o, first }: { readonly order: ShopOrder; readonly 
 function Next({ order: o, theirs: t }: { readonly order: ShopOrder; readonly theirs: Theirs }) {
   const { shop } = useShop();
   const { busy, wrong, run } = usePress();
+  const leaves = useLeaves();
   const ready = useTap();
   const toTheShelf = useToTheShelf();
   const can = (step: ShopOrder["can"][number]) => o.can.includes(step);
@@ -505,10 +504,12 @@ function Next({ order: o, theirs: t }: { readonly order: ShopOrder; readonly the
       say("It goes out from the shelf.");
     });
   const damaged = () =>
-    run(async () => {
-      await ask(boxDamaged, { params });
-      await renewWork();
-      say("Thank you. We pay for new ones.");
+    leaves.run({
+      shop,
+      says: `We write to ${t.first}`,
+      number: o.number,
+      calls: [calls("boxDamaged", { params })],
+      left: () => say("Thank you. We pay for new ones."),
     });
   const isBack = o.box?.status === "returned" && o.status === "roasted";
   const buttons = [

@@ -1,7 +1,9 @@
-import { getPulse, type Pulse } from "@eightblocks/contracts";
+import { getPulse, type Pulse, whoAmI } from "@eightblocks/contracts";
 import { ApiError, ask } from "@eightblocks/phone/api/ask";
-import { forgetSeen, queries } from "@eightblocks/phone/api/query";
+import { forgetSeen, queries, renew } from "@eightblocks/phone/api/query";
 import { makeShared } from "@eightblocks/phone/api/shared";
+import { internetWorks } from "@eightblocks/phone/platform/internet";
+import { keep, keptValue } from "@eightblocks/phone/platform/kept-value";
 import { AppState } from "react-native";
 import { onTouch, untouchedFor } from "../counter/touch";
 import { renewWork } from "./renew";
@@ -14,10 +16,12 @@ export interface Beat {
   readonly pulse: Pulse | null;
   /** Of this device, when the answer came. A clock of a tablet can be wrong. */
   readonly at: number;
-  /** no_signal: nobody answers. down: we are down for a moment. gone: this shop is not theirs any more. */
+  /** no_signal: there is no internet. down: there is, and we do not answer. gone: this shop is not theirs any more. */
   readonly trouble: "no_signal" | "down" | "gone" | null;
+  /** Nobody has answered since then. */
+  readonly since: number | null;
 }
-export const beat = makeShared<Beat>({ shop: null, pulse: null, at: 0, trouble: null });
+export const beat = makeShared<Beat>({ shop: null, pulse: null, at: 0, trouble: null, since: null });
 
 /** The clock of our server, as far as this device knows it. */
 export const serverNow = (): number => {
@@ -25,12 +29,27 @@ export const serverNow = (): number => {
   return pulse ? Date.parse(pulse.now) + (Date.now() - at) : Date.now();
 };
 
-const troubleOf = (error: unknown): Beat["trouble"] =>
+const troubleOf = async (error: unknown): Promise<Beat["trouble"]> =>
   !(error instanceof ApiError) || error.status === 0
-    ? "no_signal"
+    ? (await internetWorks())
+      ? "down"
+      : "no_signal"
     : error.status === 401 || error.code === "not_found" || error.code === "sign_in"
       ? "gone"
       : "down";
+
+/** Whenever we bring a new version, our server is gone for a few seconds. That is no reason to disturb anybody. */
+const PATIENCE = 30_000;
+/** What is wrong, as soon as somebody has to know it (rule 35). */
+export function useTrouble(): "no_signal" | "down" | null {
+  const { trouble, since } = beat.useNow();
+  if (since === null || trouble === null || trouble === "gone") return null;
+  return trouble === "no_signal" || Date.now() - since > PATIENCE ? trouble : null;
+}
+/** When the lists were right the last time, also after the app was closed in between. */
+export const lastRightAt = (): number | null => beat.now().at || (keptValue<number>("answered_at") ?? null);
+const KEEP_EVERY = 60_000;
+let keptAt = 0;
 
 export type Tablet = NonNullable<Parameters<typeof tabletSays>[0]>;
 let says: Record<string, unknown> | null = null;
@@ -56,7 +75,11 @@ export async function askPulse(shop: string): Promise<void> {
   try {
     const pulse = await ask(getPulse, { params: { shop }, body: says ? { tablet: says as never } : {} });
     const last = beat.now();
-    beat.set({ shop, pulse, at: Date.now(), trouble: null });
+    beat.set({ shop, pulse, at: Date.now(), trouble: null, since: null });
+    if (Date.now() - keptAt > KEEP_EVERY) {
+      keptAt = Date.now();
+      keep("answered_at", keptAt);
+    }
     if (last.pulse?.stamp !== pulse.stamp) newsAt = Date.now();
     const [before, now] = [last.shop === shop ? eyesOf(last.pulse) : null, eyesOf(pulse)];
     // For ten minutes a tablet sees what Ana may see. After that nothing of it stays, not even in what it keeps for a day without a signal.
@@ -64,7 +87,11 @@ export async function askPulse(shop: string): Promise<void> {
     else if (before !== now) await queries.invalidateQueries();
     else if (last.shop !== shop || last.pulse?.stamp !== pulse.stamp || last.trouble) await renewWork();
   } catch (error) {
-    beat.set({ shop, trouble: troubleOf(error) });
+    const began = Date.now();
+    const trouble = await troubleOf(error);
+    beat.set(({ since }) => ({ shop, trouble, since: since ?? began }));
+    // They are off the team, or signed out from far away. What they still belong to says who they are now (whose.ts).
+    if (trouble === "gone") await renew(whoAmI);
   }
 }
 

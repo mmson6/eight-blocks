@@ -1,3 +1,4 @@
+import type { Href } from "expo-router";
 import { createContext, use } from "react";
 
 /** A page that lies over another one as a sheet, by the name of its file. `tall`: nearly the whole screen. */
@@ -20,13 +21,30 @@ function pagesIn(state: Stack | undefined): readonly string[] {
 const isPageOf = (address: string, name: string): boolean =>
   new RegExp(`^/${name.replace(/\/index$/, "").replace(/\[[^\]]+\]/g, "[^/?]+")}(\\?|$)`).test(address);
 
-/** What each app has of its own: its first pages, by the names of their files, and its sheets. The kit opens and closes them. */
+/** What stands there when a page does not come, in the words of this app. */
+export interface TroubleWords {
+  readonly says: Readonly<
+    Partial<
+      Record<"no_signal" | "down" | "gone" | "sign_in" | "ours", readonly [title: string, text: string]>
+    >
+  >;
+  /** Where somebody goes on who came to something that is gone. */
+  readonly goes: { readonly name: string; readonly to: Href };
+  readonly signIn: Href;
+}
+
+/**
+ * What each app has of its own: its first pages, by the names of their files, and its sheets. The kit opens and closes them. Without words of
+ * its own it says what the app for customers says.
+ */
 export function makePages({
   tabs,
   sheets,
+  trouble,
 }: {
   readonly tabs: readonly { readonly name: string }[];
   readonly sheets: readonly SheetInfo[];
+  readonly trouble?: TroubleWords;
 }) {
   const names = new Set(sheets.map((s) => s.name));
   const low = new Set(sheets.filter((s) => !s.tall).map((s) => `/${s.name}`));
@@ -34,6 +52,7 @@ export function makePages({
   const isTab = (address: string): boolean => TAB.test(address);
   return {
     sheets,
+    trouble,
     isTab,
     /** "/bag-line?at=2" is one, "/coffee/blue-door/guji" is a page. */
     isSheet: (address: string): boolean => names.has(address.split(/[/?]/)[1] ?? ""),

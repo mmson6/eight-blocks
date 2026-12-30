@@ -5,6 +5,7 @@ import { Card } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { PhoneSigns, ShopPill } from "../kit/bars";
+import { NoSignalCard } from "../shop/no-signal";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { BigCard } from "./big";
@@ -46,6 +47,7 @@ function Day() {
       gap={16}
       onRefresh={renewWork}
     >
+      <NoSignalCard />
       <Loaded of={day} needs="The day">
         {(t) =>
           isFirst ? (

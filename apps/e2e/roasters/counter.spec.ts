@@ -1,4 +1,15 @@
-import { AT, byAnother, coffeeId, expect, shopTablet, sixOrders, TEAM, test, workAs } from "../src/roasters";
+import {
+  AT,
+  byAnother,
+  coffeeId,
+  expect,
+  itLeaves,
+  shopTablet,
+  sixOrders,
+  TEAM,
+  test,
+  workAs,
+} from "../src/roasters";
 
 // Behind the counter with the app for roasteries (docs/FLOWS.md, situations 113 to 123 and 132). Six people ordered from Blue Door for the roast
 // on Tuesday, April 20, 2027, and pick it up on Wednesday from ten o'clock on.
@@ -126,7 +137,9 @@ test("a bag is torn, one is nowhere, and one must not leave the shop", { tag: ["
   await phone.press("It is not here");
   await expect(phone.text("There is no bag for Sam?")).toBeVisible();
   await phone.press("Yes. Ask Sam");
-  await expect(phone.text("We ask Sam what to do.")).toBeVisible();
+  await itLeaves(phone, /^We ask Sam in \d+ seconds\.$/);
+  await phone.open(`/order/${n.Sam}`);
+  await expect(phone.text("We asked Sam what to do")).toBeVisible();
 
   // The Guji of Tuesday is stopped, and Priya comes for hers.
   const product = await coffeeId(phone, browser, given, "Guji");
@@ -159,6 +172,8 @@ test("one order: what was paid, what happened, a message, and a roast that is no
   );
   await phone.press("Send it");
   await expect(phone.text(/^Hi Owen, one of your/)).toBeVisible();
+  await itLeaves(phone, /^This goes to Owen in/);
+  await expect(phone.text(/^Hi Owen, one of your/)).toBeVisible();
   await phone.see("3.15");
   await phone.open(`/order/${n.Owen}`);
   await phone.press(/^We cannot make it/);
@@ -166,7 +181,7 @@ test("one order: what was paid, what happened, a message, and a roast that is no
   await phone.pick("The roaster broke down");
   await phone.see("3.14");
   await phone.press("Ask Owen");
-  await expect(phone.text("We ask Owen.")).toBeVisible();
+  await itLeaves(phone, /^We ask Owen in/);
   await expect(phone.text("We asked Owen what to do")).toBeVisible();
 });
 

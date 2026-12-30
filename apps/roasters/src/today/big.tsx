@@ -236,7 +236,7 @@ export function BigHalf({
             <T k="body" tone="soft">{`and ${coffees.length - (isWide ? SHOWN_ON_TABLET : 3)} more`}</T>
           ) : null}
           <View style={{ flexGrow: 1, minHeight: 16 }} />
-          {isBeside ? <Beside>{buttons}</Beside> : buttons}
+          {isBeside || bag ? <Beside>{buttons}</Beside> : buttons}
         </ScrollView>
       </View>
     </On>

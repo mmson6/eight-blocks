@@ -11,15 +11,17 @@ import { Badge } from "../kit/parts";
 import { PersonCard } from "../kit/person-card";
 import { useRoom, useScale, useShape } from "../kit/shape";
 import { paths } from "../paths";
+import { NoSignalCard } from "../shop/no-signal";
 import { useShop } from "../shop/shop";
 import type { LineHere } from "../taps/after";
 import { BigHalf } from "./big";
 import { useDay } from "./day";
-import type { DayShown, Hour } from "./matters";
+import type { DayShown, Hour, Stage } from "./matters";
 import {
   FirstRows,
   HeldShown,
   heldOf,
+  heldRow,
   SetupRows,
   SetupWords,
   setupTitle,
@@ -50,6 +52,7 @@ export function Halves({ first, children }: { readonly first: ReactNode; readonl
           paddingRight: isWide ? 32 * scale : 40 * scale,
         }}
       >
+        <NoSignalCard />
         {children}
       </ScrollView>
     </View>
@@ -208,10 +211,11 @@ export function DayOnTablet() {
   return isOpen ? <Day /> : <Setup />;
 }
 
+const URGENT: readonly Stage["is"][] = ["here", "door", "late_roast", "late_ready"];
 function Day() {
   const { work } = useShop();
-  const { day, shown } = useDay();
   const held = heldOf(work);
+  const { day, shown } = useDay(held !== null);
   const t = day.data;
   if (!t || !shown)
     return (
@@ -235,31 +239,35 @@ function Day() {
       </Halves>
     );
   const isCalm = shown.stage.is === "calm";
-  const first = held ? (
-    <HeldShown held={held} of={BigHalf} />
-  ) : isCalm ? (
-    <QuietHalf
-      title={shown.rows.length === 0 ? "Nothing waits for you." : "Nothing is urgent."}
-      sub={
-        shown.stage.is === "calm" && shown.stage.isClosedToday
-          ? shown.rows.length === 0
-            ? "You are closed today, and everybody has their bags."
-            : "You are closed today."
-          : undefined
-      }
-    >
-      {t.next ? <NextRoast next={t.next} /> : null}
-    </QuietHalf>
-  ) : (
-    <StageShown stage={shown.stage} of={BigHalf} needsCode={t.needsCode} />
-  );
+  // Somebody waits for an answer now. That new orders wait can be read beside it.
+  const isUrgent = URGENT.includes(shown.stage.is);
+  const first =
+    held && !isUrgent ? (
+      <HeldShown held={held} of={BigHalf} />
+    ) : isCalm ? (
+      <QuietHalf
+        title={shown.rows.length === 0 ? "Nothing waits for you." : "Nothing is urgent."}
+        sub={
+          shown.stage.is === "calm" && shown.stage.isClosedToday
+            ? shown.rows.length === 0
+              ? "You are closed today, and everybody has their bags."
+              : "You are closed today."
+            : undefined
+        }
+      >
+        {t.next ? <NextRoast next={t.next} /> : null}
+      </QuietHalf>
+    ) : (
+      <StageShown stage={shown.stage} of={BigHalf} needsCode={t.needsCode} />
+    );
   return (
     <Halves first={first}>
       <DateLine />
-      {held ? (
+      {held && !isUrgent ? (
         <T k="h2">{isCalm && shown.rows.length === 0 ? "Nothing waits for you" : "Paid orders go on"}</T>
       ) : null}
-      <Rest shown={shown} isHeld={held !== null} />
+      {held && isUrgent ? <DayRows rows={[heldRow(held, work)]} /> : null}
+      <Rest shown={shown} isHeld={held !== null && !isUrgent} />
       <DayRows rows={soonRows(t.soon, work.today)} />
       {t.next && (held || !isCalm) && !shown.hours.some((h) => h.key === "orders") ? (
         <NextRoast next={t.next} />

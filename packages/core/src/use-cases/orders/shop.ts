@@ -406,14 +406,20 @@ export const makeHandOver =
       await handOverOne(tx, m, await orderAt(tx, m, number), o, at, now);
     });
 
-/** One person, several bags: one tap (roasters 3.18). All of them, or none. */
+/**
+ * One person, several bags: one tap (roasters 3.18). All of them, or none. It returns those that somebody else had handed over before, while this
+ * tap waited for a signal: perhaps this person got a bag that belongs to somebody else (10.2).
+ */
 export const makeHandOverMany =
   ({ unit, clock }: ShopDeps) =>
-  (m: Member, numbers: readonly string[], o: HandOver): Promise<void> =>
+  (m: Member, numbers: readonly string[], o: HandOver): Promise<readonly string[]> =>
     unit.run(whoIs(m), async (tx) => {
       const now = clock.now();
+      const twice: string[] = [];
       for (const number of [...numbers].sort())
-        await handOverOne(tx, m, await orderAt(tx, m, number), o, tappedAt(now, o), now);
+        if ((await handOverOne(tx, m, await orderAt(tx, m, number), o, tappedAt(now, o), now)) === "twice")
+          twice.push(number);
+      return twice;
     });
 
 /** It has waited for a signal for longer than this. What the tablet did not know then is nobody's fault. */
@@ -426,9 +432,9 @@ async function handOverOne(
   o: HandOver,
   at: Date,
   now: Date,
-): Promise<void> {
-  if (order.status === "fulfilled") return;
+): Promise<"done" | "twice"> {
   const hasWaited = now.getTime() - at.getTime() > WAITED_SECONDS * 1000;
+  if (order.status === "fulfilled") return hasWaited ? "twice" : "done";
   // The bag is gone, and its coffee was stopped in the meantime. Then the customer hears once more what is wrong with it.
   const isStopped = await tx.stops.whyHeldBack(order.id);
   if (isStopped && !hasWaited) await mayLeaveTheShop(tx, order);
@@ -468,6 +474,7 @@ async function handOverOne(
     email: "picked_up",
     about: { orderId: order.id, at: at.toISOString() },
   });
+  return "done";
 }
 
 /** A wrong tap, within ten minutes (Web 7.18). */

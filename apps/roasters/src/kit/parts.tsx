@@ -2,7 +2,6 @@ import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Icon, type IconName } from "@eightblocks/phone/kit/icon";
 import { Press } from "@eightblocks/phone/kit/press";
-import { CARD_ROUND } from "@eightblocks/phone/kit/rows";
 import { T, useField } from "@eightblocks/phone/kit/text";
 import { fieldOf, paleOn } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
@@ -261,49 +260,6 @@ export function Hint({
       </Box>
       {end}
     </Box>
-  );
-}
-
-/** Large signs that stand beside each other, each with one thing to do. */
-export function BigChoice({
-  icon,
-  title,
-  sub,
-  onPress,
-  dark = false,
-}: {
-  readonly icon: IconName;
-  readonly title: string;
-  readonly sub: string;
-  readonly onPress: () => void;
-  readonly dark?: boolean;
-}) {
-  const { c } = useLook();
-  const [ground, ink, soft] = dark ? [c.now, c.onNow, c.softNow] : [c.card, c.ink, c.soft];
-  return (
-    <Press
-      feel="card"
-      round={CARD_ROUND}
-      onPress={onPress}
-      style={{
-        flex: 1,
-        minHeight: 104,
-        backgroundColor: ground,
-        padding: 16,
-        justifyContent: "space-between",
-        gap: 10,
-      }}
-    >
-      <Icon name={icon} size={26} color={dark ? ink : c.link} stroke={2} />
-      <Box gap={1}>
-        <T k="row" w={600} color={ink}>
-          {title}
-        </T>
-        <T k="rowSub" color={soft}>
-          {sub}
-        </T>
-      </Box>
-    </Press>
   );
 }
 

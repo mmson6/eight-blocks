@@ -9,16 +9,18 @@ import { forgetGoogle } from "@eightblocks/phone/platform/who";
 import { useEffect } from "react";
 import { closeEverything } from "../kit/beside";
 import { numbersLock } from "../settings/numbers-lock";
+import { forgetLeaving, sendNow } from "../taps/leaves";
 import { forgetTaps, sendWaiting } from "../taps/queue";
 import { beat } from "./pulse";
+import type { WasAt } from "./was-at";
 
 // What a phone knows about a person and about a shop goes with the person. How stickers are printed and whether somebody weighs in pounds belongs
 // to the device, and stays.
 
 /** What came together while they were signed in. */
-const SEEN: readonly KeptKey[] = ["seen_note", "green_count", "later_tonight", "taps", "tablet", "shop"];
+const SEEN: readonly KeptKey[] = ["seen_note", "green_count", "taps", "tablet", "shop"];
 /** What waits for them: "Sign in again" knows their email. */
-const WAITS: readonly KeptKey[] = ["lock_numbers", "was_in"];
+const WAITS: readonly KeptKey[] = ["lock_numbers", "was_in", "was_at"];
 const forget = (keys: readonly KeptKey[]) => {
   for (const key of keys) keep(key, null);
 };
@@ -31,6 +33,7 @@ const elsewhere = () => {
   beat.reset();
   numbersLock.reset();
   forgetTaps();
+  forgetLeaving();
   return [forgetNotices(), forgetGoogle()];
 };
 /** Somebody else is here now: nothing of the last one is left. */
@@ -48,6 +51,7 @@ export async function forgetPerson(): Promise<void> {
 
 /** First no more notices for this account, then the server ends it here. Without a signal nothing happens, and it says so. */
 export async function signOut(): Promise<void> {
+  await sendNow();
   await ask(dropTeamPhone, {}).catch(() => undefined);
   await auth("/sign-out", {});
   await forgetPerson();
@@ -69,6 +73,7 @@ export async function comesIn(email: string): Promise<void> {
   if (whose !== null && whose !== email) await goes();
   whose = email;
   keep("was_in", { email });
+  keep("was_at", null);
 }
 
 /**
@@ -85,6 +90,9 @@ export function useGoesWithThem(): void {
       const last = email === null ? sendWaiting().catch(() => undefined) : Promise.resolve();
       void last.then(goes);
     }
+    // The same person, but no longer on the team of the shop where they worked until now: its customers go from here as well.
+    const was = keptValue<WasAt>("was_at");
+    if (me && was && whose === email && !me.shops.some((s) => s.slug === was.slug)) void goes();
     whose = email;
   }, [me]);
 }

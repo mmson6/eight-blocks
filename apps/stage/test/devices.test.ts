@@ -21,6 +21,7 @@ import {
   setVacation,
   signOutDevice,
   typeItsMe,
+  whoAmI,
   whoIsOnShift,
   writeToCustomer,
 } from "@eightblocks/contracts";
@@ -104,8 +105,11 @@ describe.skipIf(!adminUrl)("the devices of a shop", () => {
     await ana.call(letItRing, { params: { shop, id } });
     expect((await pulse(ipad, { tablet: awake })).device?.ringAskedAt).not.toBeNull();
 
+    expect((await ipad.call(whoAmI, {})).me?.shops.map((s) => s.slug)).toEqual([shop]);
+
     await ana.call(signOutDevice, { params: { shop, id } });
     expect((await ipad.ask(getToday, { params })).status).toBe(404);
+    expect((await ipad.call(whoAmI, {})).me).toBeNull();
     expect((await ana.call(listShopDevices, { params })).devices).toHaveLength(2);
     // After three days nothing of it is left but a name in the history.
     await stage.given.clock({ days: 4 });

@@ -1,4 +1,15 @@
-import { AT, byAnother, coffeeId, expect, shopTablet, sixOrders, TEAM, test, workAs } from "../src/roasters";
+import {
+  AT,
+  byAnother,
+  coffeeId,
+  expect,
+  itLeaves,
+  shopTablet,
+  sixOrders,
+  TEAM,
+  test,
+  workAs,
+} from "../src/roasters";
 
 // Beside the roaster and at the packing table with the app for roasteries (docs/FLOWS.md, situations 18, 64, 65, 69, 75, 85, 124, 128 and 131). It is Tuesday, April 20,
 // 2027, and Blue Door roasts Guji and Rwanda for four people.
@@ -159,7 +170,8 @@ test("the next roast: earlier, on another day, or not at all", { tag: ["@s18", "
   await expect(phone.text(/^Ready Sat/)).toBeVisible();
   await phone.see("4.13");
   await phone.press("Move it, and tell 3 people");
-  await expect(phone.text("We write to 3 people.")).toBeVisible();
+  await itLeaves(phone, /^We write to 3 people in/);
+  await expect(phone.text("Friday, April 23")).toBeVisible();
 });
 
 test("one coffee does not work out, and the others do", { tag: ["@s69", "@s124"] }, async ({
@@ -174,7 +186,7 @@ test("one coffee does not work out, and the others do", { tag: ["@s69", "@s124"]
   await phone.press("We cannot roast it");
   await phone.pick("The green coffee is late");
   await phone.press("Ask 1 person");
-  await expect(phone.text("We ask 1 person what they want instead.")).toBeVisible();
+  await itLeaves(phone, /^We ask 1 person in/);
   const plan = await byAnother<{ coffees: { name: string; bags: number }[] }>(
     phone,
     browser,

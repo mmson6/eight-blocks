@@ -152,21 +152,17 @@ export function handRoutes(open: Open, app: App) {
 
   // ---- Taps that have waited ----
 
-  /** What each of them does. A refusal is an answer, too: somebody else was faster. */
-  async function play(m: Member, t: WaitingTap): Promise<void> {
+  /** It counts once, whoever else had handed over the same bag. If this one had waited for a signal, it says so: "twice". */
+  async function handOver(m: Member, t: Extract<WaitingTap, { what: "hand_over" }>): Promise<"twice" | null> {
+    const { proof, code, idSeen, ago } = t;
+    const how = { proof, code, idSeen, at: null, unchecked: true, ago } as const;
+    return (await app.handOverMany(m, t.numbers, how)).length > 0 ? "twice" : null;
+  }
+
+  /** What each of the others does. A refusal is an answer, too: somebody else was faster. */
+  async function play(m: Member, t: Exclude<WaitingTap, { what: "hand_over" }>): Promise<void> {
     const at = { ago: t.ago };
     switch (t.what) {
-      case "hand_over": {
-        const how = {
-          proof: t.proof,
-          code: t.code,
-          idSeen: t.idSeen,
-          at: null,
-          unchecked: true,
-          ...at,
-        } as const;
-        return app.handOverMany(m, t.numbers, how);
-      }
       case "undo_hand_over":
         return app.undoHandOver(m, t.number, at);
       case "ready":
@@ -249,8 +245,10 @@ export function handRoutes(open: Open, app: App) {
     if (begun.state === "busy") return say("again");
     if (begun.state === "other") return say("no", "invalid_request");
     try {
-      await play(m, t);
-      const answer = say("done");
+      let code: "twice" | null = null;
+      if (t.what === "hand_over") code = await handOver(m, t);
+      else await play(m, t);
+      const answer = say("done", code);
       await app.onceStore.finish(key, answer);
       return answer;
     } catch (error) {

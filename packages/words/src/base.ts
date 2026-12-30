@@ -109,6 +109,10 @@ export const time = (at: Date | string, timeZone: string): string =>
 export const dayAndTime = (at: Date | string, timeZone: string, today?: Day): string =>
   `${day(dayAt(at, timeZone), today)}, ${time(at, timeZone)}`;
 
+/** "10:00 am" when that was today, otherwise "Tue, Apr 20, 10:00 am". */
+export const timeOrDay = (at: Date | string, timeZone: string, today: Day): string =>
+  dayAt(at, timeZone) === today ? time(at, timeZone) : dayAndTime(at, timeZone, today);
+
 /** "6:00 pm today", "Mon, 6:00 pm" within a week, otherwise "Mon, May 3, 6:00 pm". */
 export function deadline(at: Date | string, timeZone: string, today: Day): string {
   const on = dayAt(at, timeZone);

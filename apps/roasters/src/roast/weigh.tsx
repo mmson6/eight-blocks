@@ -208,7 +208,7 @@ function GreenIn({
             Just check it off
           </Button>
           {isBlend && leads ? (
-            <Button kind="pale" {...smaller} to={paths.web(`/coffees/${c.id}/costs`)}>
+            <Button kind="pale" {...smaller} to={paths.web(`/review/start/beans/${c.id}`)}>
               Change the blend
             </Button>
           ) : null}

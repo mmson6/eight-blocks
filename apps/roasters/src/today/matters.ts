@@ -126,8 +126,10 @@ export function dayOf(o: {
   readonly plan: RoastPlan | null;
   readonly toSetAside: readonly LineHere[];
   readonly pickups: readonly LineHere[];
+  /** Something else has the large place, so the stage is a line like the others. */
+  readonly isStageSmall?: boolean;
 }): DayShown {
-  const { work, today: t, here, plan } = o;
+  const { work, today: t, here, plan, isStageSmall = false } = o;
   const zone = work.timeZone;
   const dayOfMoment = (at: string) => w.dayAt(at, zone);
   const isOnShelf = (l: LineHere) => l.here?.what === "ready";
@@ -186,6 +188,7 @@ export function dayOf(o: {
     return { is: "calm", isClosedToday: t.closing === null };
   })();
 
+  const isLarge = (...some: readonly Stage["is"][]) => !isStageSmall && some.includes(stage.is);
   const rows: DayRow[] = [];
   const add = (when: boolean, row: DayRow) => {
     if (when) rows.push(row);
@@ -216,14 +219,14 @@ export function dayOf(o: {
     sub: `${names(lateBoxes)}. ${lateBoxes.length === 1 ? "It has no label" : "They have no labels"} yet`,
     to: paths.ship,
   });
-  add(stage.is !== "shelf" && stage.is !== "late_ready" && due.length > 0, {
+  add(!isLarge("shelf", "late_ready") && due.length > 0, {
     key: "due",
     icon: "orders",
     title: `${w.count(bagsIn(due), "bag")} for the shelf`,
     sub: `For ${personCount(due.length)}`,
     to: paths.shelfReady,
   });
-  add(stage.is !== "count" && counts, {
+  add(!isLarge("count") && counts, {
     key: "count",
     icon: "check",
     title: "Count the shelf before you close",
@@ -266,14 +269,14 @@ export function dayOf(o: {
       sub: o.because === "money_back" ? "The money went back" : "Nobody came for it",
       to: paths.order(o.number),
     });
-  add(stage.is !== "roast" && stage.is !== "late_roast" && roast !== null && !isRoasted && roast.grams > 0, {
+  add(!isLarge("roast", "late_roast") && roast !== null && !isRoasted && roast.grams > 0, {
     key: "roast",
     icon: "flame",
     title: "Roast today",
     sub: `${w.count(roast?.bags ?? 0, "bag")} for ${w.count(roast?.orders ?? 0, "order")}`,
     to: paths.roast,
   });
-  add(stage.is !== "pack" && roast !== null && isRoasted && unpacked > 0, {
+  add(!isLarge("pack") && roast !== null && isRoasted && unpacked > 0, {
     key: "pack",
     icon: "bag",
     title: `${w.count(unpacked, "bag")} to pack`,

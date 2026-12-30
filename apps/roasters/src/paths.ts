@@ -9,6 +9,20 @@ const q = (path: string, query: Readonly<Record<string, string | number | null |
 };
 const e = encodeURIComponent;
 
+/** The pages behind the name of the shop (settings/shop.tsx). */
+export type PageOfShop =
+  | "pause"
+  | "days-off"
+  | "pickup"
+  | "team"
+  | "tablets"
+  | "alerts"
+  | "help"
+  | "printers"
+  | "sign-out"
+  | "me"
+  | "qr";
+
 export const paths = {
   today: at("/"),
   orders: at("/orders"),
@@ -26,6 +40,8 @@ export const paths = {
   /** `link`: the long word at the end of the address in an invite. */
   invited: (link: string) => q("/start/invited", { link }),
   tellMe: at("/start/tell-me"),
+  /** This shop is not theirs any more, or somebody has signed this device out. */
+  gone: at("/start/gone"),
   pair: at("/start/pair"),
   place: at("/start/place"),
   ring: at("/start/ring"),
@@ -123,7 +139,9 @@ export const paths = {
   pattern: at("/pattern"),
 
   shop: at("/shop"),
-  shopAt: (page: string) => at(`/shop/${page}`),
+  shopAt: (page: PageOfShop) => at(`/shop/${page}`),
+  /** Help, with one answer open. */
+  helpWith: (about: "internet") => q("/shop/help", { about }),
   /** When the shop is open, for some days of the week at once: "2,3,4". */
   hours: (days: string) => q("/hours", { days }),
   invite: at("/invite"),

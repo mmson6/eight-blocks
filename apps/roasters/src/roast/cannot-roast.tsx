@@ -16,6 +16,7 @@ import { paths } from "../paths";
 import { usePersonPress } from "../shop/person-press";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
+import { calls, useLeaves } from "../taps/leaves";
 import { names, personCount } from "../today/matters";
 import { useRoast } from "./day";
 import { REASONS, type Reason } from "./reasons";
@@ -28,6 +29,7 @@ export function CannotRoastSheet() {
   const [reason, setReason] = useState<Reason | null>(null);
   const [note, setNote] = useState("");
   const { busy, wrong, run } = usePersonPress();
+  const leaves = useLeaves();
   const back = useBack(paths.roast);
   const c = plan?.coffees.find((x) => x.id === id);
   if (!plan || !c)
@@ -38,28 +40,33 @@ export function CannotRoastSheet() {
     );
   const lines = plan.bagsToPack.filter((b) => b.product === id);
   const people = [...new Map(lines.map((b) => [b.number, { name: b.name }])).values()];
-  const send = () =>
-    run(async () => {
-      if (!reason) return;
-      const params = { shop, id: plan.id };
-      const { orders } = await ask(cancelRoast, {
-        params,
-        body: { reason, note: note.trim() || null, products: [id] },
+  const send = () => {
+    if (!reason) return;
+    const params = { shop, id: plan.id };
+    const without = { params, body: { reason, note: note.trim() || null, products: [id] } };
+    // Nothing of it comes out, so there is none for their own bags either.
+    const none =
+      c.extra.website + c.extra.wholesale + c.extra.shelf > 0
+        ? { params, body: { product: id, website: 0, wholesale: 0, shelf: 0 } }
+        : null;
+    if (people.length === 0)
+      return void run(async () => {
+        await ask(cancelRoast, without);
+        if (none) await ask(setExtra, none);
+        await renewWork();
+        say("Nobody had ordered it.");
+        back();
       });
-      // Nothing of it comes out, so there is none for their own bags either.
-      if (c.extra.website + c.extra.wholesale + c.extra.shelf > 0)
-        await ask(setExtra, { params, body: { product: id, website: 0, wholesale: 0, shelf: 0 } });
-      await renewWork();
-      say(orders === 0 ? "Nobody had ordered it." : `We ask ${personCount(orders)} what they want instead.`);
-      back();
-    });
+    const all = [calls("cancelRoast", without), ...(none ? [calls("setExtra", none)] : [])];
+    if (leaves.run({ shop, says: `We ask ${personCount(people.length)}`, calls: all })) back();
+  };
   return (
     <Sheet
       title="We cannot roast it"
       tall
       footer={
         <>
-          <Wrong>{wrong}</Wrong>
+          <Wrong>{wrong ?? leaves.wrong}</Wrong>
           <Button large off={!reason} busy={busy} onPress={send}>
             {people.length === 0 ? "Take it out of the roast" : `Ask ${personCount(people.length)}`}
           </Button>

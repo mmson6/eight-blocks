@@ -12,7 +12,7 @@ import {
   listShopOrders,
   listShopProblems,
 } from "@eightblocks/contracts";
-import { renew } from "@eightblocks/phone/api/query";
+import { queries, renew } from "@eightblocks/phone/api/query";
 
 /** Something in the shop has changed, here or on another device: every list of the work is asked anew. */
 export const renewWork = (): Promise<unknown> =>
@@ -30,3 +30,6 @@ export const renewWork = (): Promise<unknown> =>
     listShopProblems,
     getShopProblem,
   );
+
+/** Somebody comes back from a page of the website, and there everything can change. */
+export const renewAll = (): Promise<unknown> => queries.invalidateQueries();

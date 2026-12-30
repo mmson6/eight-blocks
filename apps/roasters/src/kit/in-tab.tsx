@@ -5,6 +5,7 @@ import { isIphone } from "@eightblocks/phone/look/os";
 import { Children, type ReactNode, useState } from "react";
 import { ScrollView, View } from "react-native";
 
+import { SaysNoSignal } from "../shop/no-signal";
 import { closeLast, closeThis, type Spot, SpotIs, useOpenIn, useOpensBeside } from "./beside";
 import { paneOf } from "./registry";
 import { useRoom, useShape } from "./shape";
@@ -129,11 +130,13 @@ export function InTab({
   const isWhole = isUpright && all;
   if (!found)
     return list ? (
-      <Split list={list}>
-        <Inside how="beside" leave={null} close={nothing}>
-          {first}
-        </Inside>
-      </Split>
+      <SaysNoSignal>
+        <Split list={list}>
+          <Inside how="beside" leave={null} close={nothing}>
+            {first}
+          </Inside>
+        </Split>
+      </SaysNoSignal>
     ) : (
       <Inside how="full" leave={null} close={nothing}>
         {first}
@@ -148,16 +151,18 @@ export function InTab({
       </Inside>
     );
   return (
-    <Split list={list} isWhole={isWhole}>
-      <Inside
-        how={isWhole ? "full" : "beside"}
-        leave={isWhole || open.length > 1 ? () => closeLast(tab) : null}
-        close={close}
-        takeAll={setAll}
-      >
-        <Of key={top ?? ""} {...params} />
-      </Inside>
-    </Split>
+    <SaysNoSignal>
+      <Split list={list} isWhole={isWhole}>
+        <Inside
+          how={isWhole ? "full" : "beside"}
+          leave={isWhole || open.length > 1 ? () => closeLast(tab) : null}
+          close={close}
+          takeAll={setAll}
+        >
+          <Of key={top ?? ""} {...params} />
+        </Inside>
+      </Split>
+    </SaysNoSignal>
   );
 }
 

@@ -203,7 +203,7 @@ const WHY = {
   license_ran_out: {
     text: "Your food license ran out. Send us the new one, and orders open again as soon as we have looked at it.",
     button: "Send the new one",
-    to: "/open/license",
+    to: "/open/business",
   },
   agreement_missing: {
     text: "There is a new agreement, and you have not signed it yet.",

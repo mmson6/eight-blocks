@@ -1,6 +1,6 @@
 import { getSetup, placeTestOrder, resumeShop, type Work } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
-import { renew, useAsk } from "@eightblocks/phone/api/query";
+import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -12,11 +12,13 @@ import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import * as w from "@eightblocks/words";
 import type { ComponentType } from "react";
+import { View } from "react-native";
 import { PartsBar, Tick, Tile } from "../kit/parts";
 import { paths } from "../paths";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { type Big, useAmber } from "./big";
+import type { DayRow } from "./matters";
 
 // The days on which the first page is about something else: the shop is not open yet, nobody has ordered so far, or no new orders come in.
 
@@ -107,6 +109,19 @@ function wordsOf(held: Held, work: Work): Words {
   }
 }
 
+/** The same as one line, where somebody at the counter is more urgent. */
+export function heldRow(held: Held, work: Work): DayRow {
+  const { sign, title, page } = wordsOf(held, work);
+  return {
+    key: "held",
+    icon: "warning",
+    shade: "amber",
+    title: sign,
+    sub: title,
+    to: page ? paths.web(page) : paths.shopAt("pause"),
+  };
+}
+
 /** Orders wait, and what is paid goes on (2.5, 2.10). Staff reads why, and has no button. */
 export function HeldShown({ held, of: Of }: { readonly held: Held; readonly of: ComponentType<Big> }) {
   const { shop, work, leads, role } = useShop();
@@ -175,21 +190,21 @@ export function TryItOnce({ testOrder }: { readonly testOrder: string | null }) 
   );
 }
 export function FirstRows() {
-  const { leads } = useShop();
+  const { shop, work, leads } = useShop();
   return (
     <Rows inset={62}>
       <Row
         strong
         title="Show my code"
         sub="No fee for your own customers"
-        to={paths.shopAt("code")}
+        to={paths.shopAt("qr")}
         picture={<Tile icon="qr" />}
       />
       <Row
         strong
         title="See your page"
         sub="As customers see it"
-        to={paths.shopAt("page")}
+        to={paths.ours(`/${work.market.slug}/roasters/${shop}`)}
         picture={<Tile icon="store" />}
       />
       {leads ? (
@@ -314,8 +329,11 @@ export function SetupRows() {
       title={s.title}
       sub={s.done ? undefined : s.sub}
       to={leads ? paths.web(s.page) : undefined}
-      picture={<Tick on={s.done} size={34} />}
-      label={`${s.title}. ${s.done ? "Done" : "Still to do"}`}
+      picture={
+        <View role="img" aria-label={s.done ? "Done:" : "Still to do:"}>
+          <Tick on={s.done} size={34} />
+        </View>
+      }
     />
   );
   const [open, done] = [steps.filter((s) => !s.done), steps.filter((s) => s.done)];
@@ -330,4 +348,3 @@ export function SetupRows() {
     </Loaded>
   );
 }
-export const renewSetup = () => renew(getSetup);

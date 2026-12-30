@@ -6,8 +6,8 @@ import { planAfter } from "../taps/after";
 import { dayOf } from "./matters";
 import { useWork } from "./work";
 
-/** The day of the shop, put into an order: what is to be done now, and what comes after it. */
-export function useDay() {
+/** The day of the shop, put into an order: what is to be done now, and what comes after it. `isStageSmall`: something else is larger. */
+export function useDay(isStageSmall = false) {
   const { shop, work } = useShop();
   const { pulse } = beat.useNow();
   const { day, taps, toSetAside, pickups } = useWork();
@@ -26,6 +26,7 @@ export function useDay() {
         plan: isRoastDay && plan ? planAfter(plan, taps) : null,
         toSetAside,
         pickups,
+        isStageSmall,
       })
     : null;
   return { day, shown };

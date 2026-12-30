@@ -2,7 +2,7 @@ import { getRoast, sortRoast } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { makeShared } from "@eightblocks/phone/api/shared";
-import { keptValue, useKept } from "@eightblocks/phone/platform/kept-value";
+import { useKept } from "@eightblocks/phone/platform/kept-value";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo } from "react";
 import { useShop } from "../shop/shop";
@@ -35,7 +35,6 @@ export function useRoastOfTab() {
 
 /** In which unit the scale beside the roaster weighs. This device keeps it. */
 export const useUnit = () => useKept<Unit>("unit", "lb");
-export const unitNow = (): Unit => keptValue<Unit>("unit") ?? "lb";
 
 /** The order in which the shop roasts. It stays for the next roast, and every device shows it. */
 export function useSort() {

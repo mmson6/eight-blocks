@@ -16,7 +16,7 @@ import { Linking, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { paths } from "../paths";
 import { beat } from "../shop/pulse";
-import { renewWork } from "../shop/renew";
+import { renewAll } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
 import { Inside } from "./inside";
@@ -69,7 +69,7 @@ export function WebPage() {
   }, [acts, back]);
 
   // Somebody may have changed anything there: a price, a day off, the bank.
-  useEffect(() => () => void renewWork(), []);
+  useEffect(() => () => void renewAll(), []);
 
   const canGoBack = now?.canGoBack ?? false;
   useBackButton(() => {

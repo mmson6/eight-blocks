@@ -15,6 +15,10 @@ export function whyNot(code: string | null): string {
       return "It is not here any more.";
     case "sign_in":
       return "Please sign in again.";
+    case "its_me_needed":
+      return "Only a person can do that. Press “It is me” first, and do it once more.";
+    case "update_needed":
+      return "This needs the new version of the app.";
     default:
       return "Something did not work. Please try again.";
   }

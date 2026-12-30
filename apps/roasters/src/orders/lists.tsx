@@ -8,12 +8,14 @@ import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { Cards } from "../kit/in-tab";
-import { More, Tile } from "../kit/parts";
+import { More, Tick, Tile } from "../kit/parts";
 import { PersonCard } from "../kit/person-card";
 import { paths } from "../paths";
-import { beat } from "../shop/pulse";
+import { NoSignalCard } from "../shop/no-signal";
+import { beat, useTrouble } from "../shop/pulse";
 import { useShop } from "../shop/shop";
-import { isHanded, type LineHere } from "../taps/after";
+import { isHanded, type LineHere, linesAfter } from "../taps/after";
+import { useAskedNow } from "../taps/leaves";
 import { theirPage } from "../today/stage";
 import { useWork } from "../today/work";
 import { BoxCard, byPerson, CafeCard, colorsIn, HereCard, inOrder, PersonOf } from "./cards";
@@ -29,9 +31,12 @@ export function useShelf() {
   const isOn = (l: LineHere) => l.here?.what === "ready";
   const open = toSetAside.filter((l) => !isHanded(l) && !isOn(l) && !isHere.has(l.number));
   const shelf = [...pickups, ...toSetAside.filter(isOn)].filter((l) => !isHanded(l));
+  const hasNoSignal = useTrouble() !== null;
   return {
     day,
     here,
+    /** Handed over here, and nobody else knows it yet, because there is no signal (10.1). */
+    unsent: hasNoSignal ? [...pickups, ...toSetAside].filter((l) => isHanded(l) && !l.here?.isSent) : [],
     /** Bought from the ready bags a moment ago: nobody has set them aside yet. */
     sold: open.filter((l) => sold.has(l.number)),
     /** Seven days are over, and they may still come. */
@@ -85,6 +90,7 @@ export function Lists() {
           { key: "done", name: "Done" },
         ]}
       />
+      <NoSignalCard />
       {shown === "shelf" ? (
         <Shelf />
       ) : shown === "ship" ? (
@@ -100,7 +106,7 @@ export function Lists() {
 
 function Shelf() {
   const { work } = useShop();
-  const { day, here, sold, over, shelf, roasted, off } = useShelf();
+  const { day, here, unsent, sold, over, shelf, roasted, off } = useShelf();
   const isOn = useChosen();
   const isAny = (h: Waiting) => h.orders.some((o) => isOn(o.number));
   const cards = (lines: readonly LineHere[]) =>
@@ -111,11 +117,27 @@ function Shelf() {
         ))}
       </Cards>
     );
-  const count = here.length + sold.length + over.length + shelf.length + roasted.length + off.length;
+  const count = [here, unsent, sold, over, shelf, roasted, off].reduce((n, some) => n + some.length, 0);
   return (
     <Loaded of={day} needs="The shelf">
       {() => (
         <>
+          {unsent.length > 0 ? (
+            <Cards>
+              {unsent.map((l) => (
+                <PersonCard
+                  key={l.number}
+                  quiet
+                  name={l.name}
+                  lines={[`Handed over at ${w.time(l.here?.at ?? "", work.timeZone)}. Not sent yet`]}
+                  colors={colorsIn([l])}
+                  end={<Tick on size={28} />}
+                  to={paths.order(l.number)}
+                  on={isOn(l.number)}
+                />
+              ))}
+            </Cards>
+          ) : null}
           {here.length > 0 ? <Heading>Here now</Heading> : null}
           {here.length > 0 ? (
             <Cards>
@@ -261,6 +283,7 @@ function Ship() {
 /** Page after page of a long list, as far as somebody wants to see it. */
 function usePages(what: "open" | "done") {
   const { shop } = useShop();
+  const asked = useAskedNow();
   const [from, setFrom] = useState<readonly string[]>([]);
   const query = (before?: string) => ({
     params: { shop },
@@ -272,7 +295,7 @@ function usePages(what: "open" | "done") {
   const next = last?.next ?? null;
   return {
     first,
-    lines: [...(first.data?.orders ?? []), ...more.flatMap((m) => m.orders)],
+    lines: linesAfter([...(first.data?.orders ?? []), ...more.flatMap((m) => m.orders)], [], asked),
     more: next && more.length === from.length ? () => setFrom([...from, next]) : null,
   };
 }

@@ -25,8 +25,11 @@ export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email
       const shops = await trx
         .selectFrom("roastery_member as m")
         .innerJoin("roastery as r", "r.id", "m.roastery_id")
+        .leftJoin("shop_device as d", "d.user_id", "m.user_id")
         .select(["r.slug", "r.name", "m.role"])
         .where("m.user_id", "=", who.userId)
+        // A tablet that somebody has signed out still hands in for three days what was tapped on it before. It does not work there any more.
+        .where("d.signed_out_at", "is", null)
         .orderBy("r.name")
         .execute()
         .then((rows) => rows.map((s) => ({ ...s, role: roleFor(s.role) })));
