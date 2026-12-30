@@ -1,4 +1,5 @@
 import {
+  decideReport,
   deleteAccount,
   getLedger,
   getOrder,
@@ -64,7 +65,7 @@ describe.skipIf(!adminUrl)("a busy month", () => {
     console.table(
       await rows(sql`select o.number, o.status, o.fulfillment as get, o.subtotal_cents as coffee, o.discount_cents as off, o.points_cents as points, o.shipping_cents as post,
         o.tax_cents as tax, o.total_cents as total, o.fee_cents as fee, o.is_gift as gift, o.waits_for_address as waits,
-        (select string_agg(e.kind || coalesce('(' || e.note || ')', '') || ' ' || to_char(e.created_at, 'MM-DD HH24:MI:SS'), ', ' order by e.id) from order_event e where e.order_id = o.id) as history
+        (select string_agg(e.kind || coalesce('(' || e.note || ')', '') || ' ' || to_char(e.occurred_at, 'MM-DD HH24:MI:SS'), ', ' order by e.id) from order_event e where e.order_id = o.id) as history
       from orders o where o.checkout_id in ${payment} order by o.number`),
     );
     console.table(
@@ -125,6 +126,24 @@ describe.skipIf(!adminUrl)("a busy month", () => {
       );
     }
   };
+  /** What one of us hears who tries to answer a report now. */
+  const tellWhoAnswers = async () => {
+    const { ask, mike, showPasskey, heard } = crowd;
+    await showPasskey();
+    const list = await ask(mike, listOurProblems, { query: {} });
+    console.log(JSON.stringify(list).slice(0, 2000));
+    for (const { id } of crowd.isFine(list) ? list.body.problems : []) {
+      console.log(JSON.stringify(await ask(mike, getOurProblem, { params: { id } })));
+      const body = { does: "no" as const, pays: "platform" as const, answer: "We looked at it." };
+      console.log(JSON.stringify(await ask(mike, decideReport, { params: { id }, body })));
+    }
+    console.log(
+      [...heard]
+        .sort()
+        .map(([w, n]) => `${String(n).padStart(5)} ${w}`)
+        .join("\n"),
+    );
+  };
   /**
    * There should be none of these. What is found is told at once and in whole: the same dice fall the next time, but not in the same order, and
    * then perhaps everything goes well.
@@ -134,6 +153,7 @@ describe.skipIf(!adminUrl)("a busy month", () => {
     if (found.length === 0) return;
     const text = JSON.stringify(found);
     await tellAbout(text).catch(console.error);
+    if (what.startsWith("reports")) await tellWhoAnswers().catch(console.error);
     throw new Error(`${what}: ${text}`);
   };
   /** An order that somebody still waits for, and nothing in it is still to come. */
