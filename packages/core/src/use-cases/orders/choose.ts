@@ -7,6 +7,7 @@ import type { By, OrderRecord, Tx } from "../tx";
 import { lookLater } from "./address-later";
 import { askWhatInstead } from "./asking";
 import { byCustomer, type OrderDeps, plainAddress, refuseUnclear } from "./customer";
+import { goesElsewhere } from "./goes-elsewhere";
 import { may } from "./may";
 import { endWithMoneyBack, giveMoneyBack, openLines, priceOfBags, type RefundReason } from "./money-back";
 import {
@@ -45,6 +46,7 @@ export function makeAnswerChoice({ unit, clock, labels }: OrderDeps & { readonly
         now: clock.now(),
         address: answer.address ? plainAddress(answer.address) : null,
       });
+      await goesElsewhere(tx, order, clock.now());
     });
   };
 }

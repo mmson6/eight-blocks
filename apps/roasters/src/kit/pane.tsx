@@ -334,7 +334,17 @@ function OnTablet({
         </KeyboardAvoidingView>
         {cover && leaves ? (
           <On field={null}>
-            <View style={{ position: "absolute", top: room.top + 4, left }}>{leaves}</View>
+            <View
+              style={{
+                position: "absolute",
+                top: room.top + 4,
+                left,
+                // It stays there while the page moves up, so it needs a ground that both the coffee and the page can have below them.
+                ...(isIphone ? {} : { borderRadius: 24, backgroundColor: c.card }),
+              }}
+            >
+              {leaves}
+            </View>
           </On>
         ) : null}
         <ClockLine ground={cover ? (cover.isDark ? "#000000" : "#FFFFFF") : page} />

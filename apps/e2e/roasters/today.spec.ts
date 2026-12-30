@@ -60,8 +60,10 @@ test("a button that leads to a tab shows the tab, whatever was left open in it",
   await phone.press("Open the roast plan");
   await expect(phone.title("Roast days")).toHaveCount(0);
   await expect(phone.button("Everything is roasted")).toBeVisible();
-  // Whoever only changes the tab finds it as they have left it.
+  // Whoever only changes the tab finds it as they have left it. In the moment in which a page appears it takes no press: nobody has read it yet.
+  await phone.page.waitForTimeout(500);
   await phone.press("All roast days");
+  await expect(phone.title("Roast days")).toBeVisible();
   await phone.tab("Today");
   await phone.tab("Roast");
   await expect(phone.title("Roast days")).toBeVisible();

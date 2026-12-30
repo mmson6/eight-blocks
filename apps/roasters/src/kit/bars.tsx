@@ -75,8 +75,8 @@ export function ShopPill() {
   const shape = useShape();
   // On a tablet it lies over the page, and what is below it can be as dark as its letters.
   const isOver = shape !== "phone";
-  // On the smallest phones the signs at the right keep their room.
-  const most = shape === "upright" ? 92 : Math.min(170, isOver ? 170 : width - 232);
+  // The tabs of an iPad stand beside it, and on the smallest phones the signs at the right keep their room.
+  const most = !isOver ? Math.min(170, width - 232) : !isIphone ? 280 : shape === "upright" ? 92 : 170;
   const says = isSoon ? "Not open yet" : isOff ? "Takes no new orders" : "Takes orders";
   return (
     <Press to={paths.shop} label={`${w.shortShop(work.name)}. ${says}. The shop`} round={24}>

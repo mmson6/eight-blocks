@@ -3,6 +3,7 @@ import {
   deviceName,
   hearsOnPhoneAtFirst,
   isAsked,
+  isAtTheCounter,
   localTime,
   type MenuCoffee,
   mayHearOnPhone,
@@ -145,7 +146,8 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
     const seen = new Map<string, WaitingPerson>();
     for (const r of rows) {
       const order = orders.find((o) => o.id === r.order_id);
-      if (!order || order.status === "fulfilled") continue;
+      // Somebody may have given the money back meanwhile, or the bag goes in the mail.
+      if (!order || !isAtTheCounter(order, now)) continue;
       const before = seen.get(r.id);
       const one = { order, stopped: stopped.some((s) => s.order_id === order.id), coffees };
       seen.set(r.id, {

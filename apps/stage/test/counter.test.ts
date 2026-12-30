@@ -1,5 +1,6 @@
 import {
   addShopDevice,
+  answerChoice,
   answerHere,
   askForShop,
   atCounter,
@@ -314,6 +315,35 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
       state: "opens_soon",
     });
   });
+
+  it.each(["pick_up", "ship", "refund"] as const)(
+    "whoever stands at a closed door and chooses “%s” is not there anymore",
+    async (option) => {
+      const dana = await ready();
+      const ana = await stage.team("ana");
+      await phoneOf(ana, "phone-of-ana");
+      await dana.browser.call(reportProblem, {
+        params: dana.params,
+        body: { kind: "shop_closed", items: [], answers: {}, wants: null, text: null, photo: null },
+      } as never);
+      await stage.settle();
+      expect((await pulse(ana)).here).toMatchObject([{ kind: "door" }]);
+      const address = { recipient: "Dana Kim", street: "12 Elm St", city: "Chicago", region: "IL" };
+      await dana.browser.call(answerChoice, {
+        params: dana.params,
+        body: { option, ...(option === "ship" ? { address: { ...address, postalCode: "60647" } } : {}) },
+      } as never);
+      await stage.settle();
+      expect((await pulse(ana)).here).toEqual([]);
+      // Nobody runs to the door for nothing.
+      expect(on("phone-of-ana")).not.toContain("Dana K. stands at your door");
+      expect(notices().takenBack.map((n) => [n.token, n.title])).toContainEqual([
+        "phone-of-ana",
+        "It is done",
+      ]);
+      expect(await dana.browser.call(lookAtHere, { params: dana.params })).toMatchObject({ state: "quiet" });
+    },
+  );
 
   it("a friend picks it up with a link, and it leads nowhere afterwards", async () => {
     const dana = await ready();

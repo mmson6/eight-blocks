@@ -201,7 +201,11 @@ function GreenIn({
   );
   const change =
     isBlend && leads ? (
-      <Button kind="pale" {...smaller} to={paths.web(`/review/start/beans/${c.id}`)}>
+      <Button
+        kind="pale"
+        {...(isPhone ? smaller : { large: true })}
+        to={paths.web(`/review/start/beans/${c.id}`)}
+      >
         Change the blend
       </Button>
     ) : null;
@@ -218,12 +222,13 @@ function GreenIn({
             {isBlend ? (c.madeOf.length === 2 ? "Both weighed" : "All weighed") : "It is weighed"}
           </Button>
           {isPhone ? null : checkOff}
+          {isPhone ? null : change}
         </>
       }
       under={
-        isPhone || change ? (
+        isPhone ? (
           <Box row gap={8}>
-            {isPhone ? checkOff : null}
+            {checkOff}
             {change}
           </Box>
         ) : null
