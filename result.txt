@@ -1,0 +1,13 @@
+At first: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+pocket.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     pocket.yaml (307 s)
+roast.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     roast.yaml (68 s)
+tablet.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     tablet.yaml (57 s)
+counter.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     counter.yaml (84 s)
+The pages: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+The widgets have: __expo_widgets_RoastPlan_initial_props, __expo_widgets_OnTheShelf_props, __expo_widgets_RoastPlan_props, __expo_widgets_RoastToday_props, __expo_widgets_OnTheShelf_initial_props, __expo_widgets_ThisWeek_props, __expo_widgets_NextRoasts_initial_props, __expo_widgets_NextRoasts_props, __expo_widgets_ThisWeek_initial_props, __expo_widgets_RoastToday_initial_props
+Not seen: the menu behind the icon. Error: Nothing says /^Eight Blocks/
+Lines in the log of the app: 1
