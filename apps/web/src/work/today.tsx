@@ -61,7 +61,16 @@ const Part = ({
 );
 
 /** The morning screen (Web 7.1): what is late, what waits, what is roasted today. */
-export function TodayPage({ work, today: t }: { readonly work: Work; readonly today: Today }) {
+export function TodayPage({
+  work,
+  today: t,
+  above,
+}: {
+  readonly work: Work;
+  readonly today: Today;
+  /** Orders whose ready bag stands in the live part above (`AtCounter`). */
+  readonly above: readonly string[];
+}) {
   const to = (page: string, query = {}) => paths.shop(work.slug, page, query);
   const order = (o: WorkLine) => to(`orders/${o.number}`);
   const nothing =
@@ -110,7 +119,7 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
               </Lines>
             </Part>
           ) : null}
-          <KeepThese work={work} today={t} />
+          <KeepThese work={work} lines={t.toKeep.filter((o) => !above.includes(o.number))} />
           {t.toSetAside.length > 0 ? (
             <Part title="Set aside for pickup" more={<Muted>{w.count(t.toSetAside.length, "order")}</Muted>}>
               <Lines label="Set aside for pickup">

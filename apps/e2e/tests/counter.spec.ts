@@ -1,6 +1,6 @@
 import { openLink } from "../src/letters";
 import { DOOR, GUJI, open, press, TEAM, title, workAs } from "../src/shop";
-import { DANA, expect, type Page, test } from "../src/test";
+import { DANA, expect, isSound, type Page, test } from "../src/test";
 
 // At the counter, from both sides at once (docs/FLOWS.md, situations 113 to 122). It is Wednesday, April 21, 2027, and Blue Door is open.
 
@@ -202,10 +202,10 @@ test("a bag from the shelf, bought by somebody who stands in the shop", { tag: "
 });
 
 test("a bag from the shelf in an order that still waits for a roast is kept until then", {
-  tag: "@s119",
+  tag: ["@s119", "@s16", "@s121"],
 }, async ({ page, given, stand }) => {
   await given.clock({ to: "2027-04-15T15:09:00Z" });
-  await given.order({
+  const { number } = await given.order({
     email: DANA,
     name: "Dana Kim",
     lines: [
@@ -215,10 +215,35 @@ test("a bag from the shelf in an order that still waits for a roast is kept unti
   });
   await workAs(page, given, stand.url, "jamie");
   await expect(page.getByRole("heading", { name: "A ready bag was sold" })).toBeVisible();
-  await expect(page.getByText("Keep it. The rest is roasted on Tuesday").first()).toBeVisible();
+  // Once, although it stands in the list of the day as well.
+  await expect(page.getByText(/Keep it\. The rest is roasted on Tuesday/)).toHaveCount(1);
   await page.getByRole("button", { name: "It is set aside, Dana K." }).first().click();
   await expect(page.getByRole("heading", { name: "A ready bag was sold" })).toBeHidden();
   await expect(page.getByRole("heading", { name: "Ready bags that were sold" })).toBeHidden();
+
+  // It is ground, and her name stands on it. The other bag can still change, and she can still cancel.
+  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
+  await page.goto(`/orders/${number}/change`);
+  await expect(title(page)).toHaveText("Change your order");
+  await expect(
+    page.getByText(
+      /^Your Honduras Marcala, whole bean, is set aside already, with the name Dana Kim on it\./,
+    ),
+  ).toBeVisible();
+  await expect(page.getByLabel("Grind of Honduras Marcala")).toHaveCount(0);
+  await expect(page.getByLabel("Name for pickup")).toHaveCount(0);
+  await page.getByLabel("Grind of Ethiopia Guji Hambela").selectOption({ label: "Drip" });
+  await isSound(page);
+  await press(page, "Save");
+  await expect(title(page)).not.toHaveText("Change your order");
+  await page.goto(`/orders/${number}?cancel=1`);
+  await press(page, /^Cancel and refund/);
+  await expect(title(page)).toContainText("is on its way back");
+
+  await workAs(page, given, stand.url, "jamie");
+  await expect(page.getByRole("heading", { name: "Take these off the shelf" })).toBeVisible();
+  await page.getByRole("button", { name: "Sell it again, Dana K." }).click();
+  await expect(page.getByText(/bag can be bought again/)).toBeVisible();
 });
 
 test("closed early today, and noon on another day", { tag: "@s117" }, async ({
@@ -313,5 +338,5 @@ test("a name in other letters gets one that the counter can read", { tag: "@s120
   await expect(page.getByText("Jihoon Park", { exact: true })).toBeVisible();
   await expect(page.getByText("박지훈")).toBeVisible();
   await workAs(page, given, stand.url, "jamie", `/orders/${number}`);
-  await expect(page.getByText("They write it 박지훈. On the bag stands Jihoon Park")).toBeVisible();
+  await expect(page.getByText("They write it 박지훈. On the bag stands Jihoon P.")).toBeVisible();
 });

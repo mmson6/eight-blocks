@@ -61,7 +61,11 @@ export default async function Page({ params }: ShopParams) {
     >
       <NewOrders newest={today.newest} sound={today.sound} />
       <AtCounter shop={slug} first={pulse} needsCode={today.needsCode} timeZone={work.timeZone} />
-      {isFirstDay ? <FirstDay work={work} today={today} /> : <TodayPage work={work} today={today} />}
+      {isFirstDay ? (
+        <FirstDay work={work} today={today} />
+      ) : (
+        <TodayPage work={work} today={today} above={pulse.toSetAside.map((b) => b.number)} />
+      )}
     </ShopPage>
   );
 }

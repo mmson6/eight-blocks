@@ -122,18 +122,20 @@ export function CountTheShelf({ work, today: t }: { readonly work: Work; readonl
   );
 }
 
-/** The money went back, or nobody came: the bag still stands there, and belongs to nobody any more (roasters 3.16). */
-/** Ready bags that were sold in an order that is not complete yet, or that goes in a box: nobody else should buy them. */
-export function KeepThese({ work, today: t }: { readonly work: Work; readonly today: Today }) {
-  if (t.toKeep.length === 0) return null;
+/**
+ * Ready bags that were sold in an order that is not complete yet, or that goes in a box: nobody else should buy them. On the day itself the live part
+ * shows them. Here stand those that nobody has set aside since then.
+ */
+export function KeepThese({ work, lines }: { readonly work: Work; readonly lines: Today["toKeep"] }) {
+  if (lines.length === 0) return null;
   return (
     <Stack gap={4} as="section">
       <Row between align="baseline" gap={16}>
         <Title>Ready bags that were sold</Title>
-        <Muted>{w.count(t.toKeep.length, "order")}</Muted>
+        <Muted>{w.count(lines.length, "order")}</Muted>
       </Row>
       <Lines label="Ready bags that were sold">
-        {t.toKeep.map((o) => (
+        {lines.map((o) => (
           <Line
             key={o.number}
             title={o.name}
@@ -148,6 +150,7 @@ export function KeepThese({ work, today: t }: { readonly work: Work; readonly to
   );
 }
 
+/** The money went back, or nobody came: the bag still stands there, and belongs to nobody any more (roasters 3.16). */
 export function OffTheShelf({ work, today: t }: { readonly work: Work; readonly today: Today }) {
   if (t.offShelf.length === 0) return null;
   return (
@@ -163,6 +166,7 @@ export function OffTheShelf({ work, today: t }: { readonly work: Work; readonly 
             title={o.name}
             sub={`${o.coffees}. ${o.because === "money_back" ? "The money went back" : "Nobody came for it"}`}
             to={paths.shop(work.slug, `orders/${o.number}`)}
+            below={o.sellable > 0}
           >
             <TakeOff shop={work.slug} number={o.number} name={o.name} sellable={o.sellable} />
           </Line>

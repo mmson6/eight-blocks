@@ -70,6 +70,34 @@ test("waiting, changed, cancelled, and where the money is", async ({ phone, give
   await given.mail(DANA, "order_cancelled");
 });
 
+test("a ready bag that is set aside already stays as it is, and the other one can change", async ({
+  phone,
+  given,
+}) => {
+  await phone.signIn();
+  // Thursday, April 15: that is when a bag of it stands on the shelf.
+  await given.clock({ to: "2027-04-15T15:09:00Z" });
+  await phone.tellTime();
+  const { number } = await given.order({
+    lines: [{ coffee: "blue-door/honduras-marcala", from: "shelf" }, { coffee: GUJI }],
+  });
+  await phone.open(`/change/${number}`);
+  await expect(phone.button(/^Grind of Honduras Marcala/)).toBeVisible();
+  await expect(phone.page.getByRole("textbox", { name: "Name for pickup" })).toBeVisible();
+  await given.ask("setsAside", { number });
+  await phone.open(`/change/${number}`);
+  await expect(
+    phone.text(/^Your Honduras Marcala, whole bean, is set aside already, with the name Dana Kim on it\./),
+  ).toBeVisible();
+  await expect(phone.button(/^Grind of Honduras Marcala/)).toHaveCount(0);
+  await expect(phone.page.getByRole("textbox", { name: "Name for pickup" })).toHaveCount(0);
+  await phone.isSound();
+  await phone.press(/^Grind of Ethiopia Guji Hambela/);
+  await phone.choose("Drip");
+  await phone.press("Save");
+  await expect(phone.text("Changed")).toBeVisible();
+});
+
 test("roasted, ready, the counter, a friend, and picked up", async ({ phone, given }) => {
   await phone.signIn();
   await given.ask("change", {

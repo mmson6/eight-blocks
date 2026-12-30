@@ -334,10 +334,15 @@ test("a shop that only sends boxes tries its printer with a test label", { tag: 
   await press(page, "All roasted");
   await expect(page.getByText("This one has “Test” on it and costs nothing")).toBeVisible();
   await page.getByRole("link", { name: "Print the label" }).click();
-  await expect(title(page)).toHaveText(/labels?$/i);
-  await expect(page.getByText(/^Your test order\. The label has “Test” on it/).first()).toBeVisible();
+  await expect(title(page)).toHaveText("Ship today");
+  const hint = page.getByText(/Your test order\. The label has “Test” on it/).filter({ visible: true });
+  await expect(hint).toHaveCount(1);
   await press(page, /^Print (the|1) label/);
-  await expect(page.locator("img[src$='/test-label.png']").first()).toBeVisible({ timeout: 20_000 });
+  const label = page.locator("img[src$='/test-label.png']").first();
+  await expect(label).toBeAttached({ timeout: 20_000 });
+  // It stands only on the paper.
+  await page.emulateMedia({ media: "print" });
+  await expect(label).toBeVisible();
 });
 
 test("staff sees no amount and no menu for the owner; strangers see nothing", async ({

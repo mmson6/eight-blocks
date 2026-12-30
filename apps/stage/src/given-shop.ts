@@ -616,6 +616,26 @@ export class GivenShop extends Given {
     return {};
   }
 
+  /** Somebody takes the ready bags of an order away from those that anybody can buy, and keeps them until the rest is roasted. */
+  async setsAside({ number }: { number: string }) {
+    const { slug } = await this.orderAt(number);
+    const { db } = this.deps.world;
+    const items = await db
+      .selectFrom("order_item as i")
+      .innerJoin("orders as o", "o.id", "i.order_id")
+      .select(["i.id", "i.quantity"])
+      .where("o.number", "=", number)
+      .where("i.roast_id", "is", null)
+      .where("i.roasted_on", "is not", null)
+      .execute();
+    const bags = items.flatMap(({ id, quantity }) =>
+      Array.from({ length: quantity }, (_, n) => ({ itemId: id, bag: n + 1 })),
+    );
+    await this.deps.app.hands.tick(await this.member(slug), bags, true);
+    await this.deps.settle();
+    return { bags: bags.length };
+  }
+
   /** The number that a coffee of a shop has in our database, by its key in the sample. */
   async idOf({ coffee, shop = "blue-door" }: { coffee: string; shop?: string }) {
     const { shopId } = await this.member(shop);
