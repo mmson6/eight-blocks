@@ -399,7 +399,7 @@ Until the roaster’s order-by time.
 
 - **App:** 5.4 Waiting for the roast → 5.30 Change an order → 5.19 Cancel an order → 5.20 Cancelled → 5.34 Where is my refund?
 - **Website:** 3.1 Order: waiting for the roast → 3.18 Change an order → 5.45 Order changed → 3.9 Cancel an order → 5.16 Order cancelled → 3.22 Where is my refund?
-- **Rule:** Grind, name, pickup or shipping can change. Another size or coffee is a new order. The refund goes out in the same minute.
+- **Rule:** Grind, name, pickup or shipping can change. Another size or coffee is a new order. The refund goes out in the same minute. A ready bag that is set aside already keeps its grind and its name ([0046](decisions/0046-a-ready-bag-is-taken-away-at-once.md)). After a cancel somebody puts it back.
 
 #### 17. Too late to cancel
 
@@ -1117,7 +1117,7 @@ The money went back, or nobody came in fourteen days.
 
 - **Website:** 7.27 Bags that belong to nobody any more
 - **Shop app:** 3.16 Nobody came for a bag
-- **Rule:** It stands on Today until somebody has taken it off the shelf. A fresh one can be sold again, without the old name.
+- **Rule:** It stands on Today until somebody has taken it off the shelf. A fresh one can be sold again, without the old name. A ready bag that was set aside for an order which is cancelled stands there, too.
 
 #### 122. The count before closing
 

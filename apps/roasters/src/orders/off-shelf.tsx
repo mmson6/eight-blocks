@@ -26,7 +26,9 @@ export function TakeOff({
   const { shop } = useShop();
   const { busy, wrong, run } = usePress();
   const toTheShelf = useToTheShelf();
-  const isOne = bagsOf(t.items) === 1;
+  // Of an order that was cancelled early only the ready bag stands there. The rest was never made.
+  const there = t.items.filter((i) => off.items.some((x) => x.item === i.item));
+  const isOne = bagsOf(there) === 1;
   const take = (sellAgain: boolean) =>
     run(async () => {
       const { bags } = await ask(takeOffShelf, { params: { shop, number: t.number }, body: { sellAgain } });
@@ -61,7 +63,7 @@ export function TakeOff({
       }
     >
       <Rows inset={84}>
-        {t.items.map((i) => (
+        {there.map((i) => (
           <Row
             key={i.item}
             strong

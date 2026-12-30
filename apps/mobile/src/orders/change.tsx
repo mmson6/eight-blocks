@@ -53,6 +53,8 @@ function Form({ order: o }: { readonly order: Order }) {
     region: o.shop.region,
   });
   const shipsHere = o.get === "shipping" && get === "shipping";
+  const aside = o.items.filter((i) => i.isSetAside);
+  const nameStays = aside.length > 0 && o.get === "pickup" && get === "pickup";
 
   const send = (to: PickedAddress | null) => {
     const changed = Object.fromEntries(
@@ -129,18 +131,20 @@ function Form({ order: o }: { readonly order: Order }) {
         />
       ) : null}
       <Rows>
-        {o.items.map((i) => (
-          <Row
-            key={i.id}
-            title={o.items.length > 1 ? `Grind of ${i.name}` : "Grind"}
-            end={w.sentence(w.grind(grinds[i.id] ?? i.grind))}
-            choices={i.grinds.map((g) => ({
-              name: w.sentence(w.grind(g)),
-              on: (grinds[i.id] ?? i.grind) === g,
-              run: () => setGrinds((all) => ({ ...all, [i.id]: g })),
-            }))}
-          />
-        ))}
+        {o.items
+          .filter((i) => !i.isSetAside)
+          .map((i) => (
+            <Row
+              key={i.id}
+              title={o.items.length > 1 ? `Grind of ${i.name}` : "Grind"}
+              end={w.sentence(w.grind(grinds[i.id] ?? i.grind))}
+              choices={i.grinds.map((g) => ({
+                name: w.sentence(w.grind(g)),
+                on: (grinds[i.id] ?? i.grind) === g,
+                run: () => setGrinds((all) => ({ ...all, [i.id]: g })),
+              }))}
+            />
+          ))}
         {mayChooseHow ? (
           <Row
             title="How"
@@ -159,7 +163,7 @@ function Form({ order: o }: { readonly order: Order }) {
       </Rows>
       {shipsHere ? (
         address.fields
-      ) : get === "pickup" ? (
+      ) : get === "pickup" && !nameStays ? (
         <Fields>
           <Field
             name="Name for pickup"
@@ -173,6 +177,7 @@ function Form({ order: o }: { readonly order: Order }) {
       ) : null}
       <T k="small" tone="soft">
         {[
+          aside.length > 0 ? w.staysAside(aside, nameStays ? name : null) : null,
           o.get === "pickup" && o.shipInstead
             ? `Shipping costs ${w.usd(o.shipInstead.cents)} more, and you pay it here.`
             : o.get === "shipping" && !o.gift

@@ -70,11 +70,14 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
       if (order.gift?.answeredBy === "friend") throw new Refused("not_yours", { why: "friend_decides" });
       if (order.gift && wish.get === "pickup") throw new Refused("invalid_request", { field: "get" });
       const what: string[] = [];
+      // Such a bag is ground, and its name stands on it.
+      const setAside = await tx.orders.setAsideOf(order.id);
 
       for (const [itemId, grind] of Object.entries(wish.grinds ?? {})) {
         const item = order.items.find((i) => i.id === itemId);
         if (!item) throw new Refused("invalid_request", { field: "grinds" });
         if (item.grind === grind) continue;
+        if (setAside.includes(item.id)) throw new Refused("too_late", { why: "set_aside", field: "grinds" });
         const [coffee] = await tx.shopping.menu([item.variantId]);
         const size = coffee?.sizes.find((s) => s.variantId === item.variantId);
         // The page offered it, and the shop does not grind it so any more.
@@ -95,7 +98,11 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
         what.push("pickup");
       }
       const newName = wish.name?.trim();
-      if (newName && newName !== order.pickupName) what.push("name");
+      if (newName && newName !== order.pickupName) {
+        if (setAside.length > 0 && !toPickup)
+          throw new Refused("too_late", { why: "set_aside", field: "name" });
+        what.push("name");
+      }
       if (newAddress) {
         const { shipsTo } = order.shop.market;
         const region = newAddress.region.toUpperCase();

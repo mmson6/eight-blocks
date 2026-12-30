@@ -115,6 +115,8 @@ export const OrderItem = z.object({
   best: DayRange.nullable(),
   /** Its roast was stopped. */
   stopped: z.boolean(),
+  /** A ready bag that stands apart already, with their name on it, while the rest is still roasted. Its grind stays, and the name of the order. */
+  isSetAside: z.boolean(),
 });
 export type OrderItem = z.infer<typeof OrderItem>;
 

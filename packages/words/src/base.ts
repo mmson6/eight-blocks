@@ -486,6 +486,15 @@ export function keepSays(until: Day | null, bags: number, today: Day): string {
   if (until) return `Keep ${bags === 1 ? "it" : "them"}. The rest is roasted ${onWhen(until, today)}`;
   return bags === 1 ? "It goes in a box" : "They go in a box";
 }
+/** Beside the changes of an order: "Your House Espresso, whole bean, is set aside already, with the name Elena Ruiz on it. So that stays as it is." */
+export function staysAside(
+  bags: readonly { readonly name: string; readonly grind: string; readonly quantity: number }[],
+  name: string | null,
+): string {
+  const isOne = bags.length === 1 && bags[0]?.quantity === 1;
+  const what = list(bags.map((b) => `${shortCoffee(b.name)}, ${grind(b.grind)},`));
+  return `Your ${what} ${isOne ? "is" : "are"} set aside already${name ? `, with the name ${name} on ${isOne ? "it" : "them"}` : ""}. So that stays as it is.`;
+}
 /** What the order goes on without: "Rwanda Nyamasheke is not in it any more. The money went back." */
 export function notInIt(without: readonly { readonly name: string; readonly quantity: number }[]): string {
   const names = without.map((x) => (x.quantity > 1 ? `${x.quantity} ${x.name}` : x.name));

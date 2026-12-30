@@ -1,14 +1,18 @@
 import {
   answerChoice,
   atCounter,
+  cancelOrder,
+  changeOrder,
   getOrder,
   getPulse,
   getRoast,
   getShopOrder,
   getToday,
+  type InputOf,
   listShopNotes,
   markReady,
   markRoasted,
+  takeOffShelf,
   tickPacked,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
@@ -89,6 +93,61 @@ describe.skipIf(!adminUrl)("a ready bag was sold", () => {
     expect(await ana.call(markReady, { params: { shop }, body: { numbers: [number] } })).toMatchObject({
       ready: [number],
     });
+  });
+
+  it("once it is set aside, its grind and the name on it stay, and the other bag can still change", async () => {
+    const number = await mixed();
+    const page = () => elena.browser.call(getOrder, { params: { number } });
+    const change = (body: InputOf<typeof changeOrder>["body"]) =>
+      elena.browser.ask(changeOrder, { params: { number }, body });
+    const of = async (name: string) => (await page()).items.find((i) => i.name === name)?.id ?? "";
+    const [house, guji] = [await of("House Espresso"), await of("Ethiopia Guji Hambela")];
+    expect((await page()).items.map((i) => i.isSetAside)).toEqual([false, false]);
+    expect((await change({ grinds: { [house]: "espresso" } })).status).toBe(200);
+    await tick((await today()).toKeep[0]?.keep.bags ?? []);
+    expect((await page()).items.map((i) => [i.name, i.isSetAside])).toEqual([
+      ["Ethiopia Guji Hambela", false],
+      ["House Espresso", true],
+    ]);
+    const why = { code: "too_late", details: { why: "set_aside" } };
+    expect(await change({ grinds: { [house]: "drip" } })).toMatchObject(why);
+    expect(await change({ name: "Marco Ruiz" })).toMatchObject(why);
+    expect((await change({ grinds: { [guji]: "drip" } })).status).toBe(200);
+    expect((await page()).items.map((i) => i.grind)).toEqual(["drip", "espresso"]);
+  });
+
+  it("she cancels: it can be bought again at once, or as soon as somebody has put it back", async () => {
+    const left = async () =>
+      (
+        await stage.rows(sql`select v.ready_quantity from product_variant v join product p on p.id = v.product_id
+          where p.slug = 'house-espresso' and v.size_label = '12 oz'`)
+      ).map((r) => r.ready_quantity)[0];
+    const cancel = (number: string) => elena.browser.call(cancelOrder, { params: { number } });
+    const first = await mixed();
+    expect(await left()).toBe(1);
+    await cancel(first);
+    // Nobody had touched it.
+    expect(await left()).toBe(2);
+    expect(await today()).toMatchObject({ toKeep: [], offShelf: [] });
+
+    const second = await mixed();
+    await tick((await today()).toKeep[0]?.keep.bags ?? []);
+    await cancel(second);
+    // It stands apart, with a name on it. So nobody finds it among the ready bags, and nobody can buy it.
+    expect(await left()).toBe(1);
+    expect((await today()).offShelf).toEqual([
+      expect.objectContaining({
+        number: second,
+        coffees: "House Espresso, 12 oz",
+        bags: 1,
+        because: "money_back",
+        sellable: 1,
+      }),
+    ]);
+    const params = { shop, number: second };
+    expect(await ana.call(takeOffShelf, { params, body: { sellAgain: true } })).toEqual({ bags: 1 });
+    expect(await left()).toBe(2);
+    expect((await today()).offShelf).toEqual([]);
   });
 
   it("it goes in a box: nobody else buys it meanwhile", async () => {

@@ -8,7 +8,7 @@ open class RCTDevMenuConfiguration: NSObject {
 }
 open class RCTRootViewFactory: NSObject {
   public func initializeReactHost(
-    withLaunchOptions launchOptions: [AnyHashable: Any]?,
+    launchOptions: [AnyHashable: Any]?,
     bundleConfiguration: RCTBundleConfiguration,
     devMenuConfiguration: RCTDevMenuConfiguration
   ) {}

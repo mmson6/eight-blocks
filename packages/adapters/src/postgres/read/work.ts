@@ -31,7 +31,7 @@ import {
   nameForShop,
   newTimes,
   nextRoastOf,
-  nobodysBag,
+  nobodysBags,
   OFTEN_WRONG,
   type OrderAction,
   type OrderRecord,
@@ -68,7 +68,7 @@ import {
   smallestBag,
 } from "../roast-plan";
 import { asSystem } from "../roles";
-import { counterNameOf, loadOrders } from "../stores/orders";
+import { counterNameOf, loadOrders, setAsideOf } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
 import { roleFor } from "../team-role";
 import { makeTx } from "../unit";
@@ -597,41 +597,54 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           maybe.flatMap((l) => toKeep(l.order).map((i) => i.id)),
         );
         const left = await trx
-          .selectFrom("orders")
-          .select("id")
-          .where("roastery_id", "=", at.shopId)
-          .where("fulfillment", "=", "pickup")
-          .where("status", "in", ["cancelled", "refunded", "expired"])
-          .where("fulfilled_at", "is", null)
-          .where("off_shelf_at", "is", null)
-          .where("ready_at", ">", new Date(now.getTime() - LEFT_DAYS * 86_400_000))
-          .orderBy("ready_at")
+          .selectFrom("orders as o")
+          .select("o.id")
+          .where("o.roastery_id", "=", at.shopId)
+          .where("o.status", "in", ["cancelled", "refunded", "expired"])
+          .where("o.fulfilled_at", "is", null)
+          .where("o.off_shelf_at", "is", null)
+          .where(
+            sql<Date>`coalesce(o.ready_at, o.placed_at)`,
+            ">",
+            new Date(now.getTime() - LEFT_DAYS * 86_400_000),
+          )
+          .where((e) =>
+            e.or([
+              e("o.ready_at", "is not", null).and("o.fulfillment", "=", "pickup"),
+              e.exists(
+                e
+                  .selectFrom("order_item as i")
+                  .innerJoin("packed_bag as b", "b.order_item_id", "i.id")
+                  .select("b.bag")
+                  .whereRef("i.order_id", "=", "o.id"),
+              ),
+            ]),
+          )
+          .orderBy(sql`coalesce(o.ready_at, o.placed_at)`)
           .execute();
-        const leftThere = await lines(
+        const leftLines = await lines(
           trx,
           now,
           left.map((x) => x.id),
         );
+        const leftThere: (LineOnPage & { readonly because: "money_back" | "nobody_came" })[] = [];
+        for (const l of leftLines) {
+          const there = nobodysBags(l.order, await setAsideOf(trx, l.order.id), now);
+          if (there)
+            leftThere.push({ ...l, because: there.because, order: { ...l.order, items: there.items } });
+        }
         return {
           today,
           fresh: !newest && !forBusiness,
           newest: newest?.number ?? null,
           sound: bell?.enabled ?? true,
           needsCode: counter.pickup_proof === "code",
-          offShelf: leftThere.flatMap((l) => {
-            const because = nobodysBag(l.order, now);
-            return because
-              ? [
-                  {
-                    ...l,
-                    because,
-                    sellable: l.stopped
-                      ? 0
-                      : canSellAgain(l.order, today).reduce((n, i) => n + i.quantity, 0),
-                  },
-                ]
-              : [];
-          }),
+          offShelf: leftThere.map((l) => ({
+            ...l,
+            sellable: l.stopped
+              ? 0
+              : canSellAgain(l.order.items, l.order.shop, today).reduce((n, i) => n + i.quantity, 0),
+          })),
           closing:
             closes === 0
               ? null

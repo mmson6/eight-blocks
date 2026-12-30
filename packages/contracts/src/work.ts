@@ -419,7 +419,7 @@ export const Today = z.object({
   next: RoastBrief.nullable(),
   /** "Not yet? Tell them when.": the hours that `sayNewTime` takes for bags that are late. Empty: none of them is. */
   newTimes: z.array(Moment),
-  /** Bags on the shelf that belong to nobody any more, until somebody has taken them off. */
+  /** Bags on the shelf that belong to nobody any more, until somebody has taken them off. Only those that stand there are in the lines. */
   offShelf: z.array(
     WorkLine.extend({
       because: z.enum(["money_back", "nobody_came"]),

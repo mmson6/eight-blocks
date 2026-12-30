@@ -137,6 +137,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
         roastedOn: i.roastedOn,
         best: more?.best ?? null,
         stopped: more?.stopped ?? false,
+        isSetAside: more?.isSetAside ?? false,
       };
     }),
     without: leftOutView(order),

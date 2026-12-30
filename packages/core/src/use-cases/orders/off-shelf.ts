@@ -4,34 +4,49 @@ import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
-import type { OrderRecord, Tx } from "../tx";
+import type { OrderItem, OrderRecord, Tx } from "../tx";
 import { changed } from "./changed";
 import { type Member, orderAt } from "./shop";
 
 // A bag on the shelf that belongs to nobody any more: the customer took the money, or fourteen days are over (roasters, rule 61). It is listed until
-// somebody taps it. A fresh one can be sold again, without the old name on it.
+// somebody taps it. A fresh one can be sold again, without the old name on it. The same for a ready bag that was set aside for an order which its
+// customer cancels before the rest of it is roasted: it does not stand with the ready bags any more, so nobody can buy it until somebody has put it back.
 
-/** Why it is nobody's. null: somebody may still come for it, or it never stood there. */
-export function nobodysBag(
-  order: Pick<OrderRecord, "fulfillment" | "status" | "statusSince" | "readyAt" | "isTest">,
+/** Which bags of an order are nobody's, and why. null: somebody may still come for them, or none of them ever stood there. */
+export function nobodysBags(
+  order: Pick<OrderRecord, "fulfillment" | "status" | "statusSince" | "readyAt" | "isTest" | "items">,
+  /** The lines of which a bag was set aside before all of the order was there (`toKeep`). */
+  setAside: readonly string[],
   now: Date,
-): "money_back" | "nobody_came" | null {
-  if (order.isTest || order.fulfillment !== "pickup" || !order.readyAt) return null;
-  if (order.status === "cancelled" || order.status === "refunded") return "money_back";
+): { readonly because: "money_back" | "nobody_came"; readonly items: readonly OrderItem[] } | null {
+  if (order.isTest) return null;
+  const isPickup = order.fulfillment === "pickup";
+  const moneyIsBack = order.status === "cancelled" || order.status === "refunded";
+  if (!order.readyAt) {
+    // A box with it may have left before the money went back. Nobody cancels after that.
+    const neverLeft = moneyIsBack && (isPickup || order.status === "cancelled");
+    const items = neverLeft ? order.items.filter((i) => setAside.includes(i.id)) : [];
+    return items.length > 0 ? { because: "money_back", items } : null;
+  }
+  if (!isPickup) return null;
+  if (moneyIsBack) return { because: "money_back", items: order.items };
   const days = (now.getTime() - order.statusSince.getTime()) / 86_400_000;
-  return order.status === "expired" && days > KEEP_AFTER_HOLD_DAYS ? "nobody_came" : null;
+  return order.status === "expired" && days > KEEP_AFTER_HOLD_DAYS
+    ? { because: "nobody_came", items: order.items }
+    : null;
 }
 
 /** Whole beans that are still fresh enough to be sold as a ready bag. Ground ones are not: nobody knows for whom. */
 export const canSellAgain = (
-  order: Pick<OrderRecord, "items" | "shop">,
+  items: readonly OrderItem[],
+  shop: Pick<OrderRecord["shop"], "market">,
   today: PlainDate,
-): readonly OrderRecord["items"][number][] =>
-  order.items.filter(
+): readonly OrderItem[] =>
+  items.filter(
     (i) =>
       i.grind === "whole_bean" &&
       i.roastedOn !== null &&
-      addDays(i.roastedOn, order.shop.market.readySaleDays) >= today,
+      addDays(i.roastedOn, shop.market.readySaleDays) >= today,
   );
 
 export const makeTakeOffShelf =
@@ -40,20 +55,21 @@ export const makeTakeOffShelf =
     unit.run({ kind: "user", userId: m.userId }, async (tx) => {
       const now = clock.now();
       const order = await orderAt(tx, m, number);
-      if (!nobodysBag(order, now)) throw new Refused("changed_meanwhile");
+      const there = nobodysBags(order, await tx.orders.setAsideOf(order.id), now);
+      if (!there) throw new Refused("changed_meanwhile");
       // Somebody else has taken it off a moment ago.
       if (!(await tx.orders.offShelf(order.id, m.userId, now)) || !sellAgain) return { bags: 0 };
       const { day: today } = localTime(now, order.shop.timeZone);
       const coffees = await tx.catalog.of(m.shopId);
       let bags = 0;
-      for (const item of canSellAgain(order, today)) {
+      for (const item of canSellAgain(there.items, order.shop, today)) {
         const coffee = coffees.find((c) => c.sizes.some((s) => s.id === item.variantId));
         const size = coffee?.sizes.find((s) => s.id === item.variantId);
         const roastedOn = item.roastedOn as PlainDate;
         if (!coffee || !size?.available || (await tx.stops.isStopped(coffee.id, roastedOn))) continue;
-        const there = size.ready && size.ready.bags > 0 ? size.ready : null;
-        const oldest = there && there.roastedOn < roastedOn ? there.roastedOn : roastedOn;
-        const all = (there?.bags ?? 0) + item.quantity;
+        const ready = size.ready && size.ready.bags > 0 ? size.ready : null;
+        const oldest = ready && ready.roastedOn < roastedOn ? ready.roastedOn : roastedOn;
+        const all = (ready?.bags ?? 0) + item.quantity;
         await tx.catalog.setReady(size.id, { bags: all, roastedOn: oldest });
         await changed(tx, m, null, "ready_bags", {
           coffee: coffee.name,

@@ -213,6 +213,19 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
   });
 }
 
+/** The lines of which a bag stands apart already, with a name on it. */
+export async function setAsideOf(trx: Scoped, orderId: string): Promise<readonly string[]> {
+  const rows = await trx
+    .selectFrom("order_item as i")
+    .select("i.id")
+    .where("i.order_id", "=", orderId)
+    .where((e) =>
+      e.exists(e.selectFrom("packed_bag as b").select("b.bag").whereRef("b.order_item_id", "=", "i.id")),
+    )
+    .execute();
+  return rows.map((r) => r.id);
+}
+
 export function orderStore(trx: Scoped, now: () => Date): Orders {
   const load = (ids: readonly string[]) => loadOrders(trx, now(), ids);
   return {
@@ -665,11 +678,13 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
         return gone;
       }),
 
+    setAsideOf: (orderId) => asSystem(trx, () => setAsideOf(trx, orderId)),
     putBackOnShelf: (order) =>
       asSystem(trx, async () => {
         const stops = stopStore(trx, now);
+        const setAside = await setAsideOf(trx, order.id);
         for (const item of order.items) {
-          if (item.roastedOn === null) continue;
+          if (item.roastedOn === null || setAside.includes(item.id)) continue;
           // Nobody buys a bag of a stopped roast, also not one that somebody else has cancelled.
           if (await stops.isStopped(item.productId, item.roastedOn)) continue;
           await trx

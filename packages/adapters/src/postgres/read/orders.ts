@@ -58,7 +58,7 @@ import type { Database } from "../database";
 import { loadMenu } from "../menu";
 import { STOP_COUNTS } from "../open-matters";
 import { asSystem } from "../roles";
-import { loadOrders } from "../stores/orders";
+import { loadOrders, setAsideOf } from "../stores/orders";
 import { makeTx } from "../unit";
 import { type RegularBehind, regularBehind } from "./regular";
 
@@ -104,6 +104,8 @@ export interface OrderOnPage {
     readonly grinds: readonly string[];
     readonly best: Days | null;
     readonly stopped: boolean;
+    /** A bag of it stands apart already, with their name on it. */
+    readonly isSetAside: boolean;
   }[];
   readonly payment: {
     readonly checkoutId: string;
@@ -536,6 +538,8 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .orderBy("created_at", "desc")
     .limit(1)
     .executeTakeFirst();
+  // Before the last roast is done. After that nothing of it changes any more.
+  const setAside = order.status === "placed" ? await setAsideOf(trx, id) : [];
   const answered = await trx
     .selectFrom("taste_answer")
     .select("order_item_id")
@@ -601,6 +605,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
         grinds: coffee?.sizes.find((s) => s.variantId === i.variantId)?.grinds ?? [i.grind],
         best: coffee && from ? bestDays(coffee, from) : null,
         stopped: stops.some((s) => coffeesIn(i).includes(s.product_id) && s.roasted_on === i.roastedOn),
+        isSetAside: setAside.includes(i.id),
       };
     }),
     payment: {

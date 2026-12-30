@@ -91,7 +91,7 @@ public class Wakes: ExpoAppDelegateSubscriber, NotificationDelegate {
       return
     }
     factory.rootViewFactory.initializeReactHost(
-      withLaunchOptions: nil,
+      launchOptions: nil,
       bundleConfiguration: factory.bundleConfiguration,
       devMenuConfiguration: factory.devMenuConfiguration ?? RCTDevMenuConfiguration.default()
     )

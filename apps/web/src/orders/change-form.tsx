@@ -39,6 +39,8 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
   const [address, setAddress] = useState<TypedAddress | null>(
     o.shipTo ? typedFrom(o.shipTo) : waits ? noAddress(o.shop.region) : null,
   );
+  const aside = o.items.filter((i) => i.isSetAside);
+  const nameStays = aside.length > 0 && o.get === "pickup" && get === "pickup";
   const [missing, setMissing] = useState<Readonly<Record<string, string>>>({});
   const [unclear, setUnclear] = useState<{ says: string; spelled?: Spelled | undefined } | null>(null);
   const fields = useRef<AddressFieldsHandle>(null);
@@ -126,25 +128,30 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
           />
         ) : null}
         <div className="two-fields">
-          {o.items.map((i) => (
-            <Select
-              key={i.id}
-              label={o.items.length > 1 ? `Grind of ${i.name}` : "Grind"}
-              name={`grind-${i.id}`}
-              value={grinds[i.id] ?? i.grind}
-              options={i.grinds.map((g) => ({ value: g, label: w.sentence(w.grind(g)) }))}
-              onChange={(e) => setGrinds((all) => ({ ...all, [i.id]: e.target.value }))}
+          {o.items
+            .filter((i) => !i.isSetAside)
+            .map((i) => (
+              <Select
+                key={i.id}
+                label={o.items.length > 1 ? `Grind of ${i.name}` : "Grind"}
+                name={`grind-${i.id}`}
+                value={grinds[i.id] ?? i.grind}
+                options={i.grinds.map((g) => ({ value: g, label: w.sentence(w.grind(g)) }))}
+                onChange={(e) => setGrinds((all) => ({ ...all, [i.id]: e.target.value }))}
+              />
+            ))}
+          {nameStays ? null : (
+            <Field
+              label={get === "pickup" ? "Name for pickup" : "Name on the box"}
+              name="name"
+              autoComplete="name"
+              value={name}
+              wrong={missing.name}
+              onChange={(e) => setName(e.target.value)}
             />
-          ))}
-          <Field
-            label={get === "pickup" ? "Name for pickup" : "Name on the box"}
-            name="name"
-            autoComplete="name"
-            value={name}
-            wrong={missing.name}
-            onChange={(e) => setName(e.target.value)}
-          />
+          )}
         </div>
+        {aside.length > 0 ? <Muted as="p">{w.staysAside(aside, nameStays ? name : null)}</Muted> : null}
         {!o.gift && (o.get === "shipping" || o.shipInstead) ? (
           <Choices
             name="get"

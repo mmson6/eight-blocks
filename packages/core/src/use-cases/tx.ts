@@ -564,8 +564,10 @@ export interface Orders {
   note(orderId: string, event: OrderEventKind, at: Date, by: By, note?: string): Promise<void>;
   /** Takes bags off the shelf. Returns the lines for which somebody else was faster: their bags are gone. */
   takeFromShelf(order: OrderRecord): Promise<readonly string[]>;
-  /** Puts the bags of a cancelled order back, if they are still fresh enough to sell. */
+  /** Anybody can buy the bags of a cancelled order again, except those that somebody has set aside (`setAsideOf`). */
   putBackOnShelf(order: OrderRecord): Promise<void>;
+  /** The lines of which a bag stands apart already, with a name on it (`tickPacked`). */
+  setAsideOf(orderId: string): Promise<readonly string[]>;
   /** Too many bags in its roast after all, because two people paid in the same moment. Returns the lines without a place in it. */
   withoutRoom(order: OrderRecord): Promise<readonly string[]>;
   /** What the shop will get, waiting until the coffee is with the customer. */
