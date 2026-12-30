@@ -1,5 +1,6 @@
 import {
   answerChoice,
+  atCounter,
   buyItAgain,
   cancelRoast,
   chooseAfterStop,
@@ -186,6 +187,23 @@ describe.skipIf(!adminUrl)("an order that goes on without one of its bags", () =
     expect(await stage.mailsTo(owen.email)).toContain("do_not_drink");
     const seen = await owen.browser.call(getMyStop, { params: { number, id: worse } });
     expect(seen).toMatchObject({ kind: "safety", choice: "had_money" });
+  });
+
+  it("the other one cannot be found either: then the order is over, and nobody waits for it", async () => {
+    const { stopId } = await smoke();
+    await owen.browser.call(chooseAfterStop, { params: { number, id: stopId }, body: { option: "refund" } });
+    const guji = (await his()).items.find((i) => i.name === "Ethiopia Guji Hambela")?.id ?? "";
+    await ana.call(atCounter, {
+      params: { shop, number },
+      body: { what: "none_left", because: "not_found", item: guji },
+    });
+    await owen.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
+    expect((await his()).status).toBe("refunded");
+    const { rows } = await sql<{ back: number; total: number }>`select o.total_cents as total,
+      (select sum(r.amount_cents)::int from refund r where r.order_id = o.id) as back from orders o where o.number = ${number}`.execute(
+      stage.world.db,
+    );
+    expect(rows[0]?.back).toBe(rows[0]?.total);
   });
 
   it("he wants a new bag instead: only the one that he gets stands on his shelf, and nobody asks about the other", async () => {

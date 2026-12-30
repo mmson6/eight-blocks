@@ -9,7 +9,14 @@ import { askWhatInstead } from "./asking";
 import { byCustomer, type OrderDeps, plainAddress, refuseUnclear } from "./customer";
 import { goesElsewhere } from "./goes-elsewhere";
 import { may } from "./may";
-import { endWithMoneyBack, giveMoneyBack, openLines, priceOfBags, type RefundReason } from "./money-back";
+import {
+  endWithMoneyBack,
+  giveMoneyBack,
+  openBags,
+  openLines,
+  priceOfBags,
+  type RefundReason,
+} from "./money-back";
 import {
   becomeParcel,
   goOnWithout,
@@ -93,6 +100,10 @@ async function newBagForLateBox(tx: Tx, order: OrderRecord, by: By, now: Date): 
   });
 }
 
+/** Somebody still waits for something else in this order. What was paid back already, or comes again as a new bag, is not on its way in it. */
+const goesOnWithout = (order: OrderRecord, items: readonly string[]): boolean =>
+  order.items.some((i) => !items.includes(i.id) && openBags(i) > 0);
+
 /**
  * They take what is there, or it goes in the mail. For a bag that nobody could make, and about which they have not decided yet, the money goes back,
  * as it would without an answer. Returns the order as it is then.
@@ -102,7 +113,7 @@ export async function withoutTheMissing(tx: Tx, order: OrderRecord, now: Date): 
   const missing = missingIn(open);
   if (!open || missing.length === 0) return order;
   // All of it was missing, and here it is after all.
-  if (order.items.every((i) => missing.includes(i.id))) return order;
+  if (!goesOnWithout(order, missing)) return order;
   await applyChoice(tx, order, open, "refund", { by: { kind: "system" }, now, address: null });
   return tx.orders.get({ id: order.id });
 }
@@ -134,8 +145,7 @@ export async function applyChoice(
   switch (option) {
     case "refund": {
       const items = choice.offers.items?.split(",");
-      // Something else of the order is still to come.
-      const some = items && order.items.some((i) => !items.includes(i.id));
+      const some = items && goesOnWithout(order, items);
       // The mail was at fault, so the shop keeps its money and we pay.
       const undoesSale = choice.kind !== "late" && choice.kind !== "returned";
       const reason = WHY[choice.kind];
