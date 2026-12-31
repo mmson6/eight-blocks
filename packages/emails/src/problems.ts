@@ -193,7 +193,11 @@ export function doNotDrink(
   };
   const friend = o.gift && !d.isInShop ? o.gift.to : null;
   const bag = d.isInShop
-    ? `Your ${o.gift ? `gift for ${o.gift.to}` : "bag"} is one of them. It stays in the shop, so you have nothing to do.`
+    ? `Your ${o.gift ? `gift for ${o.gift.to}` : "bag"} is one of them. It stays in the shop, so you have nothing to do. ${
+        o.gift
+          ? `If ${o.gift.to} has it already, please tell them not to drink it.`
+          : "If you have it already, please do not drink it. Close it and throw it away."
+      }`
     : friend
       ? `Your gift for ${friend} is one of them. The bag has to be closed and thrown away. ${
           d.friendKnows

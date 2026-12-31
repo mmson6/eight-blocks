@@ -237,12 +237,10 @@ export function starOf(o: Order, isComing = false): Star {
     }
 
     case "fulfilled": {
-      if (!o.gotItAt)
-        return {
-          over: "Stopped",
-          title: "A new bag goes out instead.",
-          text: "This one never left the shop.",
-        };
+      if (!o.gotItAt) {
+        const { state, title, text } = w.overWithoutPickup(o);
+        return { over: state, title: `${title}.`, text };
+      }
       const day = on(o, o.gotItAt);
       const when = day === today ? at(o, o.gotItAt) : `${w.day(day, today)}, ${at(o, o.gotItAt)}`;
       const best = o.items.find((i) => i.best)?.best;
@@ -531,6 +529,7 @@ export function earlierSays(o: OrderBrief): string {
     return asksForRefund(o) ? "Cancelled. Where is my refund?" : `${day}, cancelled`;
   if (o.status === "refunded") return `${day}, refunded`;
   if (o.status === "expired") return `${day}, not picked up`;
+  if (o.neverLeft) return `${day}, a new bag comes instead`;
   if (o.isNewBag) return `${day}, a new bag`;
   return o.giftFor ? `${day}, a gift for ${friendOf({ to: o.giftFor })}` : `${day}, ${w.usd(o.totalCents)}`;
 }

@@ -68,10 +68,11 @@ describe("the words on a card in a wallet", () => {
   });
 
   it("say that nobody has to come anymore, and why", () => {
-    const over = (how: "picked_up" | "cancelled" | "by_mail" | "stopped" | "given_up") =>
+    const over = (how: "picked_up" | "cancelled" | "by_mail" | "stopped" | "replaced" | "given_up") =>
       walletWords({ ...about, face: { is: "over", how }, open: null });
     expect(over("picked_up").when).toMatchObject({ label: "Picked up" });
-    expect(over("stopped").when).toMatchObject({ label: "Stopped", says: "Please do not drink it" });
+    expect(over("stopped").when).toMatchObject({ label: "Stopped", says: "It stays in the shop" });
+    expect(over("replaced").when).toMatchObject({ label: "Over", says: "A new bag comes instead" });
     expect(over("cancelled").rows).toEqual([]);
   });
 

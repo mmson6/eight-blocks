@@ -104,6 +104,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
     arrives: order.arrives,
     shippedAt: isoOrNull(page.shippedAt),
     gotItAt: isoOrNull(page.gotItAt),
+    neverLeft: order.neverLeft ?? false,
     changeUntil: isoOrNull(order.changeUntil),
     late: page.late,
     chooseFrom: isoOrNull(page.chooseFrom),
@@ -207,7 +208,8 @@ export function orderView(app: App, page: OrderOnPage): Order {
 /** Which wallets can take it (App 5.10). */
 function walletOf(app: App, { order, items }: OrderOnPage): Order["wallet"] {
   const { apple, google } = app.walletRoom.ready;
-  const isStopped = items.some((i) => i.stopped);
+  // With one of two coffees they still come for the other one.
+  const isStopped = items.every((i) => i.stopped);
   const { face } = walletShows(order, order.shop, isStopped, app.clock.now());
   return isOwnTest(order) || face.is === "over" || !(apple || google) ? null : { apple, google };
 }
@@ -228,7 +230,8 @@ const briefView = (app: App, { order, today, coffee, asks, again }: Listed): Ord
   },
   today,
   placedAt: iso(order.placedAt ?? app.clock.now()),
-  gotItAt: order.status === "fulfilled" ? iso(order.statusSince) : null,
+  gotItAt: order.status === "fulfilled" && !order.neverLeft ? iso(order.statusSince) : null,
+  neverLeft: order.neverLeft ?? false,
   roastOn: order.roastOn,
   pickupFrom: isoOrNull(order.fulfillment === "pickup" ? order.pickupFrom : null),
   holdUntil: order.holdUntil,

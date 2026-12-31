@@ -22,6 +22,25 @@ import { friendOf, toCard, zoneOf } from "./words";
 
 type MyStop = AnswerOf<typeof getMyStop>;
 
+/** The line on the page of an order that leads here. */
+export function stopRow(o: Order, s: Order["stops"][number]) {
+  const where = w.whereItIs(o);
+  const isDanger = s.kind === "safety" && !s.fineAgain;
+  const then = isDanger ? "Read what to do" : "A new bag, or your money back";
+  // They still come for the rest of the order.
+  const stayed = s.kind === "quality" && where.isInShop && !w.staysInTheShop(o);
+  return (
+    <Row
+      key={s.id}
+      icon={isDanger ? "warning" : "info"}
+      sign={isDanger ? "red" : "yellow"}
+      title={w.stopTitle(s, where)}
+      sub={`${stayed ? "It stays in the shop" : `Roasted ${w.day(s.roastedOn, o.today)}`}. ${then}`}
+      to={paths.stopped(o.number, s.id)}
+    />
+  );
+}
+
 /** "Please do not drink this one" (App 5.42), or a roast that only did not turn out right. */
 export function StoppedScreen() {
   const { number = "", id = "" } = useLocalSearchParams<{ number: string; id: string }>();

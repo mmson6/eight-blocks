@@ -59,6 +59,17 @@ describe("order transitions", () => {
     );
   });
 
+  it("nobody takes back a hand-over that never was: another bag goes out instead of this one", () => {
+    const now = at("2027-04-21T10:43:00-05:00");
+    const over = order({ status: "fulfilled", statusSince: at("2027-04-21T10:42:00-05:00") });
+    const replaced = { ...over, neverLeft: true };
+    expect(allowedActions(over, "roastery", now)).toEqual(["undo_hand_over", "left_here"]);
+    // Only a tap that had waited for a signal, because then somebody did have it.
+    expect(allowedActions(replaced, "roastery", now)).toEqual(["gave_before"]);
+    expect(allowedActions(replaced, "customer", now)).toEqual([]);
+    expect(allowedActions(replaced, "us", now)).toEqual(["refund", "refund_part"]);
+  });
+
   it("a parcel cannot be handed over at the counter, and a pickup cannot be scanned", () => {
     const now = at("2027-04-21T10:00:00-05:00");
     expect(() =>

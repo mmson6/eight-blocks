@@ -35,6 +35,7 @@ export type OrderAction =
   | "undo_ready"
   | "extend_hold"
   | "hand_over"
+  | "gave_before"
   | "undo_hand_over"
   | "say_got_it"
   | "undo_got_it"
@@ -102,6 +103,8 @@ interface Rule {
   readonly withoutAddress?: true;
   /** true: the customer has said themselves that they have it. false: the shop has. */
   readonly saidSo?: boolean;
+  /** For an order that is over although nobody had its bag. "also": this can still happen to it. "only": to no other one. */
+  readonly neverLeft?: "also" | "only";
   /** Allowed only this many minutes after the step it undoes. */
   readonly undoMinutes?: number;
   /** Allowed only this many days after the status began. */
@@ -217,6 +220,15 @@ export const RULES: readonly Rule[] = [
     only: "pickup",
     withinDays: KEEP_AFTER_HOLD_DAYS,
   },
+  // They had it in their hands before somebody asked for a new one, and the tap has waited for a signal.
+  {
+    action: "gave_before",
+    from: ["fulfilled"],
+    to: "same",
+    by: ["roastery"],
+    only: "pickup",
+    neverLeft: "only",
+  },
   {
     action: "undo_hand_over",
     from: ["fulfilled"],
@@ -301,8 +313,20 @@ export const RULES: readonly Rule[] = [
   },
   { action: "deliver", from: ["shipped"], to: "fulfilled", by: ["clock"], only: "shipping" },
   // All of it: the order is over. Some of the bags: the rest goes on as before.
-  { action: "refund", from: [...LIVE, "shipped", "fulfilled", "expired"], to: "refunded", by: ["us"] },
-  { action: "refund_part", from: [...LIVE, "shipped", "fulfilled", "expired"], to: "same", by: ["us"] },
+  {
+    action: "refund",
+    from: [...LIVE, "shipped", "fulfilled", "expired"],
+    to: "refunded",
+    by: ["us"],
+    neverLeft: "also",
+  },
+  {
+    action: "refund_part",
+    from: [...LIVE, "shipped", "fulfilled", "expired"],
+    to: "same",
+    by: ["us"],
+    neverLeft: "also",
+  },
 ];
 
 export interface OrderNow {
@@ -320,6 +344,8 @@ export interface OrderNow {
   readonly isMissing?: boolean;
   /** The customer said it, and not the shop. */
   readonly saidSo?: boolean;
+  /** It is over, and nobody has picked it up or got it by mail: another bag goes out instead. */
+  readonly neverLeft?: boolean;
   /** When the current status began. Undo is measured from here. */
   readonly statusSince: Date;
 }
@@ -347,6 +373,7 @@ const allows = (rule: Rule, order: OrderNow, actor: Actor, now: Date): boolean =
   (rule.newBag === undefined || order.isNewBag === true) &&
   (rule.withoutAddress === undefined || order.waitsForAddress === true) &&
   (rule.saidSo === undefined || rule.saidSo === (order.saidSo === true)) &&
+  (order.neverLeft === true ? rule.neverLeft !== undefined : rule.neverLeft !== "only") &&
   (rule.undoMinutes === undefined ||
     now.getTime() - order.statusSince.getTime() <= rule.undoMinutes * 60_000) &&
   (rule.withinDays === undefined ||

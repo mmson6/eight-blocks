@@ -178,6 +178,10 @@ const SAYS: Readonly<
     "It was picked up already.",
     `${f.name} had ${f.coffees}${f.at ? `, ${w.deadline(f.at, o.zone, o.today)}` : ""}${f.by ? `, ${w.byWhom(f.by)}` : ""}.`,
   ],
+  replaced: (f) => [
+    "Another bag comes for this one.",
+    `${f.name}’s ${f.coffees} stays here. The four numbers are good for the new bag, too.`,
+  ],
   by_mail: (f) => ["It goes by mail.", `${f.name} gets ${f.coffees} in a box, and not here.`],
   cancelled: (f) => ["It was cancelled.", `The money for ${f.name}’s ${f.coffees} went back.`],
   stopped: (f) => [

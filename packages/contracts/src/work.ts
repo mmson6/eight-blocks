@@ -192,6 +192,8 @@ export const WorkLine = z.object({
   /** When a box should be there. */
   arrives: z.object({ from: Day, until: Day }).nullable(),
   placedAt: Moment.nullable(),
+  /** It is over, and its bag has never left: another one goes out instead. */
+  neverLeft: z.boolean(),
   /** Who has given it away, and how. "customer": they said it themselves. */
   handed: z
     .object({
@@ -697,10 +699,10 @@ export const listShopOrders = endpoint({
 
 /**
  * What somebody showed or said at the counter. here: hand it over. waits: it is not roasted yet. elsewhere: another shop has it. picked_up: somebody
- * has it already. by_mail: it goes there in a box. cancelled, stopped: nobody gets this one.
+ * has it already. by_mail: it goes there in a box. replaced: another bag goes out for it, with the same code. cancelled, stopped: nobody gets this one.
  */
 export const CodeFound = z.object({
-  state: z.enum(["here", "waits", "elsewhere", "picked_up", "by_mail", "cancelled", "stopped"]),
+  state: z.enum(["here", "waits", "elsewhere", "picked_up", "replaced", "by_mail", "cancelled", "stopped"]),
   /** null: it belongs to another shop. */
   number: z.string().nullable(),
   name: z.string(),

@@ -7,6 +7,7 @@ import { T } from "@eightblocks/phone/kit/text";
 import { Timeline } from "@eightblocks/phone/kit/timeline";
 import * as w from "@eightblocks/words";
 import { paths } from "../paths";
+import { stopRow } from "./stopped";
 import type { useOrder } from "./use-order";
 import { closedCard, coffeesOf, friendOf, nameOf, toCard, zoneOf } from "./words";
 
@@ -22,6 +23,9 @@ export function MoneyBack({
   const total = back.reduce((n, r) => n + r.amountCents, 0);
   const last = back.at(-1);
   const closed = closedCard(o);
+  // The money may be back, and the bag still stands in their kitchen.
+  const danger = o.stops.filter((s) => s.kind === "safety" && !s.fineAgain);
+  const warning = danger.length > 0 ? <Rows>{danger.map((s) => stopRow(o, s))}</Rows> : null;
   const what = (
     <Rows>
       <Row
@@ -37,6 +41,7 @@ export function MoneyBack({
     return (
       <Page title="This order was cancelled" sub={nameOf(o)} home={paths.orders} onRefresh={page.refetch}>
         <StaleLine of={page} />
+        {warning}
         <T k="body" tone="soft">
           {o.replaces
             ? `It was a new bag for ${o.replaces}. The money for the first one goes back to your card.`
@@ -61,6 +66,7 @@ export function MoneyBack({
       onRefresh={page.refetch}
     >
       <StaleLine of={page} />
+      {warning}
       <Timeline
         steps={[
           {

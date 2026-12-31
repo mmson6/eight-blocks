@@ -7,7 +7,8 @@ import { KEEP_AFTER_HOLD_DAYS, type OrderNow } from "./transitions";
 // A pickup as a card in the wallet of a phone (App 5.10): what it says, and until when. A phone may be without a signal for days, and Apple lets
 // a card change only now and then. So nothing on it is true only "today" or "now": every hour stands beside its date.
 
-export type WalletEnd = "picked_up" | "cancelled" | "by_mail" | "stopped" | "given_up";
+/** replaced: another bag comes instead, with a card of its own. */
+export type WalletEnd = "picked_up" | "cancelled" | "by_mail" | "stopped" | "replaced" | "given_up";
 export type WalletFace =
   /** `from`: the hour that the shop has named. null: it has not said a new one yet. */
   | { readonly is: "coming"; readonly from: Date | null }
@@ -50,9 +51,10 @@ const over = (how: WalletEnd): WalletShows => ({
   turns: null,
 });
 
+/** `isStopped`: every bag of it. With one of two coffees they still come for the other one. */
 export function walletShows(order: WalletOrder, shop: Shop, isStopped: boolean, now: Date): WalletShows {
   if (order.status === "cancelled" || order.status === "refunded") return over("cancelled");
-  if (order.status === "fulfilled") return over("picked_up");
+  if (order.status === "fulfilled") return over(order.neverLeft ? "replaced" : "picked_up");
   if (order.fulfillment !== "pickup") return over("by_mail");
   if (isStopped) return over("stopped");
   const closes = (open: WalletShows["open"]): Date | null => {

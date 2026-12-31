@@ -210,7 +210,12 @@ export const notices = {
   /** `isInShop`: they do not have it yet. A gift is with somebody else, who has to hear it. */
   do_not_drink: (o: OrderInNotice, name: string, isInShop = false): NoticeWords => {
     const what = `Your ${o.gift ? coffee(o) : shortCoffee(name)} from ${shop(o)}`;
-    if (isInShop) return { title: "This one stays in the shop", body: `${what} was stopped. ${choose}` };
+    // The shop may have forgotten to press "Hand over".
+    if (isInShop)
+      return {
+        title: "This one stays in the shop",
+        body: `${what} was stopped. If you have it already, please do not drink it.`,
+      };
     return {
       title: o.gift
         ? `Please tell ${firstName(o.gift.to) || "your friend"} not to drink it`

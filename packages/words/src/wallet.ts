@@ -38,7 +38,7 @@ export interface WalletAbout {
     | { readonly is: "ready" }
     | {
         readonly is: "over";
-        readonly how: "picked_up" | "cancelled" | "by_mail" | "stopped" | "given_up";
+        readonly how: "picked_up" | "cancelled" | "by_mail" | "stopped" | "replaced" | "given_up";
       };
   readonly open: { readonly day: Day; readonly windows: readonly Hours[] } | null;
   readonly keptUntil: Day | null;
@@ -74,7 +74,8 @@ const OVER = {
   picked_up: ["Picked up", "Enjoy it"],
   cancelled: ["Cancelled", "Nothing to pick up"],
   by_mail: ["In the mail", "Nothing to pick up"],
-  stopped: ["Stopped", "Please do not drink it"],
+  stopped: ["Stopped", "It stays in the shop"],
+  replaced: ["Over", "A new bag comes instead"],
   given_up: ["Over", "Please ask the shop"],
 } as const;
 

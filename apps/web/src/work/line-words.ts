@@ -1,15 +1,28 @@
 import type { WorkLine } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 
+const GONE: readonly WorkLine["status"][] = ["shipped", "fulfilled", "cancelled", "refunded"];
 /** Where an order stands, from the side of the shop: a word and how loud it is. */
 export function standOf(
   o: Pick<
     WorkLine,
-    "status" | "get" | "roastOn" | "label" | "cameBack" | "asks" | "stopped" | "isNewBag" | "isTest" | "gift"
+    | "status"
+    | "get"
+    | "roastOn"
+    | "label"
+    | "cameBack"
+    | "asks"
+    | "stopped"
+    | "isNewBag"
+    | "isTest"
+    | "gift"
+    | "neverLeft"
   >,
   today: string,
 ): { readonly words: string; readonly tone?: "look" | "good" | "bad" } {
-  if (o.stopped) return { words: "Do not hand it over", tone: "bad" };
+  if (o.neverLeft) return { words: w.WHY_NOBODYS.new_bag };
+  // A bag that is gone stands here, too. Its customer knows about the stop.
+  if (o.stopped && !GONE.includes(o.status)) return { words: "Do not hand it over", tone: "bad" };
   if (o.cameBack) return { words: "The box came back", tone: "look" };
   if (o.asks) return { words: "Waits for their answer", tone: "look" };
   if (o.gift === "waits" && o.status === "placed")

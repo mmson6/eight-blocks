@@ -1315,10 +1315,21 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .select(["id", "status"])
             .where("pickup_code", "=", o.code.trim().toUpperCase())
             .where("status", "!=", "draft")
-            // The picture names the order, also one of another shop. Four numbers alone mean this shop.
+            // The picture names the order, also one of another shop. Four numbers alone mean this shop. A new bag has the code of the first one,
+            // and whoever comes for it may still show the picture of that one.
             .where((e) =>
               o.number
-                ? e("number", "=", o.number.toUpperCase())
+                ? e.or([
+                    e("number", "=", o.number.toUpperCase()),
+                    e(
+                      "replaces_order_id",
+                      "in",
+                      e
+                        .selectFrom("orders as first")
+                        .select("first.id")
+                        .where("first.number", "=", o.number.toUpperCase()),
+                    ),
+                  ])
                 : e.and([
                     e("roastery_id", "=", at.shopId),
                     e.or([

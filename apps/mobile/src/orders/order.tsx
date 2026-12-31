@@ -33,6 +33,7 @@ import { atTheCounter } from "./counter-words";
 import { useIntoWallet } from "./into-wallet";
 import { MoneyBack } from "./money-back";
 import { useOrderMenu } from "./order-menu";
+import { stopRow } from "./stopped";
 import { isJustBought, mayRingFor, useAtCounter, useImHere, useSayHere, waitsThere } from "./use-counter";
 import { renewOrders, useOrder } from "./use-order";
 import {
@@ -629,8 +630,6 @@ function ShopIsClosed({ order: o }: { readonly order: Order }) {
 function Notes({ order: o }: { readonly order: Order }): ReactNode {
   const open = o.problems.filter((p) => !["approved", "closed", "declined"].includes(p.status));
   const stops = o.stops.filter((s) => s.choice === null || s.kind === "safety");
-  const where = w.whereItIs(o);
-  const isPart = where.isInShop && !w.staysInTheShop(o);
   const newBag = o.newBags.at(-1);
   const lost = o.gift?.waits && o.gift.asked?.bounced ? o.gift : null;
   return (
@@ -643,22 +642,7 @@ function Notes({ order: o }: { readonly order: Order }): ReactNode {
           sub="Nothing was paid. It disappears after a day"
         />
       ) : null}
-      {stops.map((s) => {
-        const isDanger = s.kind === "safety" && !s.fineAgain;
-        const then = isDanger ? "Read what to do" : "A new bag, or your money back";
-        // They still come for the rest of the order.
-        const stayed = isPart && s.kind === "quality";
-        return (
-          <Row
-            key={s.id}
-            icon={isDanger ? "warning" : "info"}
-            sign={isDanger ? "red" : "yellow"}
-            title={w.stopTitle(s, where)}
-            sub={`${stayed ? "It stays in the shop" : `Roasted ${w.day(s.roastedOn, o.today)}`}. ${then}`}
-            to={paths.stopped(o.number, s.id)}
-          />
-        );
-      })}
+      {stops.map((s) => stopRow(o, s))}
       {lost ? (
         <Row
           icon="mail"

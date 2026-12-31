@@ -309,7 +309,8 @@ function Where({
     </ButtonLink>
   ) : null;
 
-  if (o.items.every((i) => i.stopped) && !["cancelled", "refunded"].includes(o.status)) {
+  const isReplaced = o.status === "fulfilled" && o.newBags.length > 0;
+  if (o.items.every((i) => i.stopped) && !["cancelled", "refunded"].includes(o.status) && !isReplaced) {
     return (
       <Note kind="bad" title="This batch is stopped">
         <span>

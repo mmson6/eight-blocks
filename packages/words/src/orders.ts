@@ -131,8 +131,15 @@ export const WHY_NOBODYS = {
 interface MayBeStopped {
   readonly status: string;
   readonly items: readonly { readonly quantity: number; readonly stopped: boolean }[];
-  readonly stops: readonly { readonly id: string; readonly choice: string | null }[];
+  readonly stops: readonly {
+    readonly id: string;
+    readonly kind: "quality" | "safety";
+    readonly choice: string | null;
+    readonly fineAgain: boolean;
+  }[];
 }
+/** We only know what the shop has told us, and somebody can forget to press "Hand over". This is not the matter to be wrong about. */
+const IF_THEY_HAVE_IT = "If you have it already, please do not drink it";
 const IN_THE_SHOP: readonly string[] = ["placed", "scheduled", "roasted", "ready", "expired"];
 /** Nobody has handed anything of it over, and the mail has not got it. */
 export const isInTheShop = (status: string): boolean => IN_THE_SHOP.includes(status);
@@ -149,17 +156,33 @@ export const neverLeft = (o: {
 export const staysInTheShop = (o: MayBeStopped): boolean =>
   isInTheShop(o.status) && o.items.length > 0 && o.items.every((i) => i.stopped);
 /** The stop about which they have to choose. null: nobody has told them yet what is wrong. */
-export const openStop = (o: Pick<MayBeStopped, "stops">): { readonly id: string } | null =>
+export const openStop = (o: Pick<MayBeStopped, "stops">): MayBeStopped["stops"][number] | null =>
   o.stops.find((s) => s.choice === null) ?? null;
 export const stays = (o: MayBeStopped): { readonly title: string; readonly text: string } => ({
   title:
     o.items.reduce((n, i) => n + i.quantity, 0) === 1
       ? "This bag stays in the shop"
       : "These bags stay in the shop",
-  text: openStop(o)
-    ? "You choose: a new bag, or your money back."
-    : "We look at this roast first. Please wait for our email.",
+  text: `${
+    openStop(o)
+      ? "You choose: a new bag, or your money back."
+      : "We look at this roast first. Please wait for our email."
+  }${o.stops.some((s) => s.kind === "safety" && !s.fineAgain) ? ` ${IF_THEY_HAVE_IT}.` : ""}`,
 });
+
+/** An order that is over, and nobody at the shop has said that they have it. */
+export function overWithoutPickup(o: {
+  readonly neverLeft: boolean;
+  readonly items: readonly { readonly stopped: boolean }[];
+}): { readonly state: string; readonly title: string; readonly text: string } {
+  // They have told us how it tasted, so they have it.
+  if (!o.neverLeft) return { state: "Picked up", title: "Your money for it went back", text: "" };
+  return {
+    state: o.items.some((i) => i.stopped) ? "Stopped" : "Replaced",
+    title: "A new bag goes out instead",
+    text: "This one never left the shop.",
+  };
+}
 
 /** Where a bag of a stopped roast is. `friend`: it was a gift, and is with them. */
 export interface WhereItIs {
@@ -195,7 +218,10 @@ export function stopTitle(s: StopOfOrder, { isInShop, friend }: WhereItIs): stri
 }
 /** What to do with the bag itself. */
 export function stoppedBag(s: StopOfOrder, { isInShop, friend, friendKnows }: WhereItIs): string {
-  if (isInShop) return "It stays in the shop";
+  if (isInShop)
+    return s.kind === "safety" && !s.fineAgain
+      ? `It stays in the shop. ${IF_THEY_HAVE_IT}`
+      : "It stays in the shop";
   if (s.kind === "quality")
     return friend
       ? `${sentence(friend)} can keep it. Nothing to send back`

@@ -229,7 +229,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.66 | Your bag was found | The shop found the bag | No | “An answer from us” |
 | 5.42 | We said no | We say no, with a way to ask again | No | “An answer from us” |
 | 5.67 | One question after a problem | 7 days after a new bag arrived or a refund went out | Sent once | – |
-| 5.58 | Please do not drink it | A batch is stopped for safety. At once, day or night. Again the next day if it was not opened. The money goes back the next day, unless they take a new bag. If the bag is still in the shop, it says that it stays there. For a gift it says whom to tell, and the friend gets a letter, too, if they have told us where it goes **(proposed)** | No | “Please do not drink this one” |
+| 5.58 | Please do not drink it | A batch is stopped for safety. At once, day or night. Again the next day if it was not opened. The money goes back the next day, unless they take a new bag. If the bag is still in the shop, it says that it stays there, and what to do if they have it already. For a gift it says whom to tell, and the friend gets a letter, too, if they have told us where it goes **(proposed)** | No | “Please do not drink this one” |
 | 5.73 | From the roaster: this batch was not right | A batch is stopped for quality. Again the next day if it was not opened. If the bag is still in the shop, it says that it stays there | No, it asks something | “An answer from us” |
 | – | It was a false alarm (`false_alarm`) **(proposed)** | One of us opens a coffee again that nobody should drink. At once, day or night, to everybody who had 5.58. It says that they can drink it, and that the money or the new bag comes all the same | No | “It was a false alarm” |
 

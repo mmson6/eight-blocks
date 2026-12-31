@@ -210,6 +210,8 @@ export const Order = z.object({
   shippedAt: Moment.nullable(),
   /** Picked up, or delivered. */
   gotItAt: Moment.nullable(),
+  /** It is over, and its bag has never left the shop: another one goes out instead. */
+  neverLeft: z.boolean(),
   changeUntil: Moment.nullable(),
   /** on_time, or the shop has not pressed its button in time. */
   late: z.enum(["on_time", "ask_shop", "late", "customer_chooses"]),
@@ -337,6 +339,8 @@ export const OrderBrief = z.object({
   today: Day,
   placedAt: Moment,
   gotItAt: Moment.nullable(),
+  /** It is over, and its bag has never left the shop: another one goes out instead. */
+  neverLeft: z.boolean(),
   roastOn: Day.nullable(),
   /** What we promised at the checkout. */
   pickupFrom: Moment.nullable(),

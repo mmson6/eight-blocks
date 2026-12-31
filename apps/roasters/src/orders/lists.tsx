@@ -385,6 +385,7 @@ export function doneSays(l: WorkLine, timeZone: string): string {
   if (l.status === "shipped")
     return `On its way${l.town ? ` to ${l.town}` : ""}${l.arrives ? `. It arrives ${w.days(l.arrives.from, l.arrives.until)}` : ""}`;
   if (l.status === "expired") return "Nobody came";
+  if (l.neverLeft) return w.WHY_NOBODYS.new_bag;
   if (!l.handed) return l.get === "shipping" ? "Delivered" : "Picked up";
   if (l.handed.how === "customer") return `${w.time(l.handed.at, timeZone)}, they said so`;
   if (l.handed.how === "count") return "Sometime on that day, by the count";

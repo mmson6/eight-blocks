@@ -12,6 +12,7 @@ import type { Platform } from "../account/phones";
 import { isOwnTest } from "../sample/shop";
 import type { OrderRecord, Tx } from "../tx";
 import { hereNow, isOpenNow, ring } from "./arrivals";
+import { isAllHeld, mayLeaveTheShop } from "./held";
 
 // The order on the lock screen (App C.1). It comes by itself on the first and on the last day of a bag, on a day between when somebody says
 // "I am coming today", and it leaves with the bag, with "Not today", and when the shop closes. All bags of one person at one shop are one card.
@@ -119,7 +120,9 @@ type Standing =
   | { readonly is: "off"; readonly how: LiveEnd };
 const off = (how: LiveEnd): Standing => ({ is: "off", how });
 
-const bagsIn = (order: OrderRecord): number => order.items.reduce((n, i) => n + i.quantity, 0);
+/** One of two coffees was stopped: that one stays in the shop, and they come for the other one. */
+const bagsIn = (order: OrderRecord, held: readonly string[]): number =>
+  order.items.reduce((n, i) => (held.includes(i.id) ? n : n + i.quantity), 0);
 const isThere = (order: OrderRecord, now: Date): boolean =>
   order.status !== "expired" && isAtTheCounter(order, now);
 
@@ -127,6 +130,7 @@ async function standingOf(
   tx: Tx,
   order: OrderRecord,
   cards: readonly LiveCardRecord[],
+  held: readonly string[],
   now: Date,
 ): Promise<Standing> {
   const { shop } = order;
@@ -142,11 +146,10 @@ async function standingOf(
       at > now &&
       localTime(at, shop.timeZone).day === day;
     if (needsLonger) return { is: "on", shows: liveLater(shop, at) };
-    return off(order.status === "fulfilled" ? "done" : "stopped");
+    return off(order.status === "fulfilled" && !order.neverLeft ? "done" : "stopped");
   }
-  // Nobody shall drink it, or somebody else picks it up.
-  if ((await tx.stops.whyHeldBack(order.id)) !== null || (await tx.friends.of(order.id)) !== null)
-    return off("stopped");
+  // Nobody hands it over, or somebody else picks it up.
+  if (isAllHeld(order.items, held) || (await tx.friends.of(order.id)) !== null) return off("stopped");
   const shows = liveShows(shop, await hereNow(tx, order, now), now);
   if (shows.now.says === "closed") return off("day_over");
   if (cards.length > 0) return { is: "on", shows };
@@ -190,13 +193,15 @@ export function makeLockScreens({ unit, clock, secrets }: Deps) {
     for (const id of ids.includes(order.id) ? ids : [order.id, ...ids]) {
       const one = id === order.id ? order : await tx.orders.get({ id });
       const cards = await tx.lockScreens.cardsOn(id, day);
-      all.push({ order: one, cards, standing: await standingOf(tx, one, cards, now) });
+      const held = await tx.stops.heldBack(id);
+      const standing = await standingOf(tx, one, cards, held, now);
+      all.push({ order: one, cards, bags: bagsIn(one, held), standing });
     }
     const first = all.find((a) => a.standing.is === "on") ?? null;
     // Whoever comes for one bag takes the others along, also those whose first day is over.
     const bags = all
       .filter((a) => a === first || (a.standing.is !== "off" && isThere(a.order, now)))
-      .reduce((n, a) => n + bagsIn(a.order), 0);
+      .reduce((n, a) => n + a.bags, 0);
     return { all, first, bags, day };
   }
   const screenOf = ({ first, bags, day }: Awaited<ReturnType<typeof together>>): OnScreen | null =>
@@ -312,6 +317,7 @@ export function makeLockScreens({ unit, clock, secrets }: Deps) {
         }
         const { day } = localTime(now, order.shop.timeZone);
         if (!isThere(order, now)) throw new Refused("too_late", { status: order.status });
+        await mayLeaveTheShop(tx, order);
         const { all } = await together(tx, order, now);
         for (const { order: one, cards } of all)
           if (cards.some((c) => c.endedHow !== null)) await tx.lockScreens.reopen(one.id, day, now);
@@ -330,7 +336,8 @@ export function makeLockScreens({ unit, clock, secrets }: Deps) {
         const shows = liveShows(order.shop, await hereNow(tx, order, now), now);
         if (shows.now.says === "closed")
           throw new Refused("too_late", { status: order.status, why: "closed" });
-        return { order, bags: bagsIn(order), day, shows, key: keyOf(order.id, day) };
+        const bags = bagsIn(order, await tx.stops.heldBack(order.id));
+        return { order, bags, day, shows, key: keyOf(order.id, day) };
       }),
 
     keepToken: (key: string, phoneToken: string | null, token: string): Promise<void> =>
@@ -360,6 +367,7 @@ export function makeLockScreens({ unit, clock, secrets }: Deps) {
           return null;
         }
         if (!isAtTheCounter(order, now)) throw new Refused("too_late", { status: order.status });
+        await mayLeaveTheShop(tx, order);
         if (order.shop.ringsHere && isOpenNow(order.shop, now)) await ring(tx, order, "counter", now);
         return screenOf(await together(tx, order, now));
       }),

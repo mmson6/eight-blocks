@@ -185,14 +185,7 @@ export function starOf(o: Order): Star {
     }
 
     case "fulfilled": {
-      if (!o.gotItAt) {
-        return {
-          state: "Stopped",
-          title: "A new bag goes out instead",
-          day: null,
-          text: "This one never left the shop.",
-        };
-      }
+      if (!o.gotItAt) return { ...w.overWithoutPickup(o), day: null };
       const day = on(o, o.gotItAt);
       const when = day === today ? "today" : w.weekdayName(day);
       if (o.get === "shipping") {
@@ -391,6 +384,7 @@ export function pillOf(o: OrderBrief): Pill {
         tone: "on",
       };
     case "fulfilled": {
+      if (o.neverLeft) return { text: "A new bag comes instead" };
       if (o.get === "pickup") return { text: "Picked up" };
       const day = o.gotItAt ? w.dayAt(o.gotItAt, o.shop.timeZone) : null;
       return {

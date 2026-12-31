@@ -166,6 +166,8 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         changeUntil: o.change_until,
         cameBack: o.came_back,
         saidSo: o.said_so,
+        // Without a new bag they have tasted it, and the shop had forgotten to press "Hand over".
+        neverLeft: o.status === "fulfilled" && o.fulfilled_at === null && lines.some((i) => i.replaced > 0),
         isNewBag: o.replaces_order_id !== null,
         pickupName: o.pickup_name,
         counterName: counterNameOf(o),
@@ -181,7 +183,6 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         arrives: o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
         coffee: cents(o.subtotal_cents),
         readyAt: o.ready_at,
-        gotItAt: o.fulfilled_at,
         ours: cents(o.discount_cents + o.points_cents),
         shipping: cents(o.shipping_cents),
         tax: cents(o.tax_cents),

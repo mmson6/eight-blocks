@@ -389,8 +389,6 @@ export interface OrderRecord extends OrderNow {
   readonly coffee: Cents;
   /** When its bag came onto the shelf. null: it is not there yet. */
   readonly readyAt: Date | null;
-  /** Picked up, or delivered. null although it is over (`fulfilled`): another bag goes out instead, and this one never left the shop. */
-  readonly gotItAt: Date | null;
   /** Our discount and points in it. */
   readonly ours: Cents;
   readonly shipping: Cents;

@@ -58,7 +58,8 @@ interface Line {
 export function linesFor(o: Order, item: string | null): { readonly coffee: Line[]; readonly rest: Line[] } {
   const page = (what: ProblemOf): Href => paths.problemOf(o.number, what, item ? { item } : {});
   const isInHand =
-    ["roasted", "ready", "shipped", "fulfilled", "expired"].includes(o.status) || o.gotItAt !== null;
+    !o.neverLeft &&
+    (["roasted", "ready", "shipped", "fulfilled", "expired"].includes(o.status) || o.gotItAt !== null);
   return {
     coffee: isInHand
       ? [
@@ -69,9 +70,14 @@ export function linesFor(o: Order, item: string | null): { readonly coffee: Line
         ]
       : [],
     rest: [
-      o.get === "shipping"
-        ? { name: "It did not arrive", to: page("missing") }
-        : { name: "Trouble at the counter", to: page("counter") },
+      // Another bag goes out instead, and what happens to that one is told on its own page.
+      ...(o.neverLeft
+        ? []
+        : [
+            o.get === "shipping"
+              ? { name: "It did not arrive", to: page("missing") }
+              : { name: "Trouble at the counter", to: page("counter") },
+          ]),
       ...(o.replaces ? [] : [{ name: "Something about the payment", to: page("payment") }]),
     ],
   };

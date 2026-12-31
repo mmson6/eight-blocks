@@ -136,15 +136,16 @@ const MAY_BE_IN_HAND: readonly OrderRecord["status"][] = [
 export function canReport(order: OrderRecord, kind: ProblemKind, now: Date): boolean {
   const { status, fulfillment } = order;
   if (status === "draft" || order.isTest) return false;
+  const isDone = status === "fulfilled" && !order.neverLeft;
   const safety = HANDLING[kind].first === "call";
   if (status === "cancelled" || status === "refunded") return safety || HANDLING[kind].group === "payment";
   switch (kind) {
     case "late":
       return fulfillment === "shipping" && status === "shipped" && isLate(order, now);
     case "not_here":
-      return fulfillment === "shipping" && status === "fulfilled";
+      return fulfillment === "shipping" && isDone;
     case "damaged_box":
-      return fulfillment === "shipping" && (status === "shipped" || status === "fulfilled");
+      return fulfillment === "shipping" && (status === "shipped" || isDone);
     // The mail tells us, and the order asks by itself (`order_choice`).
     case "came_back_address":
     case "came_back_carrier":
@@ -154,7 +155,7 @@ export function canReport(order: OrderRecord, kind: ProblemKind, now: Date): boo
     case "not_found":
       return fulfillment === "pickup" && status === "ready";
     case "given_to_someone_else":
-      return fulfillment === "pickup" && status === "fulfilled";
+      return fulfillment === "pickup" && isDone;
     case "charged_twice":
     case "refund_missing":
     case "discount_missing":

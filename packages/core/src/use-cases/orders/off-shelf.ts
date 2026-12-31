@@ -18,7 +18,7 @@ export type NobodysBecause = "money_back" | "new_bag" | "nobody_came";
 export function nobodysBags(
   order: Pick<
     OrderRecord,
-    "fulfillment" | "status" | "statusSince" | "readyAt" | "gotItAt" | "isTest" | "items"
+    "fulfillment" | "status" | "statusSince" | "readyAt" | "neverLeft" | "isTest" | "items"
   >,
   /** The lines of which a bag was set aside before all of the order was there (`toKeep`). */
   setAside: readonly string[],
@@ -35,8 +35,7 @@ export function nobodysBags(
   }
   if (!isPickup) return null;
   if (moneyIsBack) return { because: "money_back", items: order.items };
-  if (order.status === "fulfilled" && order.gotItAt === null)
-    return { because: "new_bag", items: order.items };
+  if (order.neverLeft) return { because: "new_bag", items: order.items.filter((i) => i.replaced > 0) };
   const days = (now.getTime() - order.statusSince.getTime()) / 86_400_000;
   return order.status === "expired" && days > KEEP_AFTER_HOLD_DAYS
     ? { because: "nobody_came", items: order.items }

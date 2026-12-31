@@ -160,6 +160,7 @@ const lineOf =
     leavesOn: l.order.leavesOn,
     arrives: l.order.arrives,
     placedAt: isoOrNull(l.order.placedAt),
+    neverLeft: l.order.neverLeft ?? false,
     handed: l.handed && { ...l.handed, at: iso(l.handed.at) },
   });
 
@@ -509,7 +510,9 @@ export function workRoutes(open: Open, app: App) {
         const state = !isOurs
           ? "elsewhere"
           : o.status === "fulfilled"
-            ? "picked_up"
+            ? o.neverLeft
+              ? "replaced"
+              : "picked_up"
             : o.status === "cancelled" || o.status === "refunded"
               ? "cancelled"
               : o.fulfillment === "shipping"

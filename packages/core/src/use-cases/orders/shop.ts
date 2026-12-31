@@ -449,6 +449,19 @@ async function handOverOne(
   now: Date,
 ): Promise<"done" | "twice"> {
   const hasWaited = now.getTime() - at.getTime() > WAITED_SECONDS * 1000;
+  if (whole.neverLeft) {
+    // Another bag comes for this one, so it stays here. Unless it was gone before somebody asked for a new one.
+    if (!hasWaited) throw new Refused("too_late", { why: "replaced" });
+    await tx.orders.step(whole, {
+      to: may(whole, "gave_before", "roastery", now),
+      event: "handed_over",
+      at,
+      by: byMember(m),
+      proof: o.proof,
+      change: { fulfilledAt: at },
+    });
+    return "done";
+  }
   if (whole.status === "fulfilled") return hasWaited ? "twice" : "done";
   // The bag is gone, and its coffee was stopped in the meantime. Then the customer hears once more what is wrong with it.
   const isStopped = await tx.stops.whyHeldBack(whole.id);
