@@ -167,6 +167,8 @@ export function wasItRight(
 /** What is said about the bag of a stopped roast. */
 interface StoppedBag {
   readonly coffee: string;
+  /** What stands on their receipt: this coffee, or the set that it is in. */
+  readonly bought: string;
   readonly roastedOn: string;
   /** They have not picked it up yet, or its box has not left. */
   readonly isInShop?: boolean;
@@ -202,8 +204,12 @@ export function doNotDrink(
     none: `${w.usd(d.refundCents)} goes back ${w.when(d.moneyOn, o.today)}`,
   };
   const friend = o.gift && !d.isInShop ? o.gift.to : null;
+  const mine =
+    d.bought === d.coffee
+      ? `Your ${o.gift ? `gift for ${o.gift.to}` : "bag"} is one of them.`
+      : `It is in your ${d.bought}.`;
   const bag = d.isInShop
-    ? `Your ${o.gift ? `gift for ${o.gift.to}` : "bag"} is one of them. It stays in the shop, so you have nothing to do. ${
+    ? `${mine} It stays in the shop, so you have nothing to do. ${
         o.gift
           ? `If ${o.gift.to} has it already, please tell them not to drink it.`
           : "If you have it already, please do not drink it. Close it and throw it away."
@@ -214,13 +220,13 @@ export function doNotDrink(
             ? "We wrote to them, too, but a call from you is faster."
             : "We cannot write to them, so please call."
         }`
-      : `Your bag is one of them. ${came}Close it and throw it away.`;
+      : `${mine} ${came}Close it and throw it away.`;
   return {
     subject: friend
       ? `Please tell ${friend} not to drink it`
       : d.isInShop
-        ? `About your ${o.gift ? `gift for ${o.gift.to}` : d.coffee} from ${o.shop}`
-        : `Please do not drink your ${d.coffee}`,
+        ? `About your ${o.gift ? `gift for ${o.gift.to}` : d.bought} from ${o.shop}`
+        : `Please do not drink your ${d.bought}`,
     blocks: [
       {
         title: friend
@@ -319,7 +325,7 @@ export function falseAlarm(
       ? [`We asked you to warn ${o.gift.to} about`, ` Whoever still has the bag can drink it.`]
       : ["We asked you not to drink", " If you still have the bag, you can drink it."];
   return {
-    subject: o.gift ? `Good news about your gift for ${o.gift.to}` : `Good news about your ${d.coffee}`,
+    subject: o.gift ? `Good news about your gift for ${o.gift.to}` : `Good news about your ${d.bought}`,
     blocks: [
       { title: "It was a false alarm." },
       {
@@ -351,7 +357,8 @@ export function falseAlarmGift(d: { readonly coffee: string; readonly from: stri
 export function batchNotRight(
   o: OrderInMail,
   d: {
-    readonly coffee: string;
+    /** What stands on their receipt. */
+    readonly bought: string;
     readonly message: string;
     readonly signed: string;
     readonly refundCents: number;
@@ -363,7 +370,7 @@ export function batchNotRight(
   },
 ): Mail {
   return {
-    subject: `About your ${o.gift ? `gift for ${o.gift.to}` : d.coffee} from ${o.shop}`,
+    subject: `About your ${o.gift ? `gift for ${o.gift.to}` : d.bought} from ${o.shop}`,
     blocks: [
       { title: "This one was not right." },
       { panel: d.signed, text: `“${d.message}”` },
@@ -603,7 +610,7 @@ export function didYouRoast(d: {
     blocks: [
       { title: "Did you roast today?" },
       {
-        text: `${w.count(d.bags, "bag")} in ${w.count(d.orders, "order")} were planned for today, ${w.day(d.on, d.today)}, and nobody has pressed “All roasted” yet. Your customers get their email the moment you do.`,
+        text: `${w.count(d.bags, "bag")} in ${w.count(d.orders, "order")} ${d.bags === 1 ? "was" : "were"} planned for today, ${w.day(d.on, d.today)}, and nobody has pressed “All roasted” yet. Your customers get their email the moment you do.`,
       },
       { button: "Yes, all roasted", to: `${d.url}?do=all` },
       { button: "Only some of it", to: `${d.url}?do=some`, quiet: true },

@@ -109,6 +109,8 @@ export const getRegularOrder = endpoint({
     paused: z.object({ because: PausedBecause, until: Day.nullable() }).nullable(),
     /** Why the coffee cannot be had now. */
     notNow: z.enum(["gone", "sold_out", "shop_away"]).nullable(),
+    /** shop_away: the day on which they are back, if they have named one. */
+    backOn: Day.nullable(),
     turns: z.array(
       z.object({
         /** The day of the rhythm: it stands for this turn when somebody skips it. */

@@ -65,3 +65,22 @@ export const regularState = (o: {
 /** "Thu, Apr 29, 6:00 pm" */
 export const until = (at: string, timeZone: string, today?: string): string =>
   `${day(dayAt(at, timeZone), today)}, ${time(at, timeZone)}`;
+
+/** Why the coffee cannot be had now, and until when. */
+interface Break {
+  readonly notNow: "gone" | "sold_out" | "shop_away" | null;
+  readonly backOn: string | null;
+}
+/** Nothing comes from a roast on this day. Its orders close before it, so the day on which they are back is still too early. */
+export const isAwayOn = (o: Break, on: string): boolean =>
+  o.notNow === "shop_away" && o.backOn !== null && on <= o.backOn;
+/** Below the day of a roast, as long as nobody knows whether it comes. null: nothing speaks against it. */
+export const onlyIf = (o: Break): string | null =>
+  o.notNow === "sold_out"
+    ? "If they have it by then"
+    : o.notNow === "shop_away" && o.backOn === null
+      ? "If they are back by then"
+      : null;
+/** "Cedar & Sons takes a break until Fri, Jun 4" */
+export const awaySays = (shop: string, o: Break & { readonly today: string }): string =>
+  `${shop} takes a break${o.backOn && o.backOn > o.today ? ` until ${day(o.backOn, o.today)}` : ""}`;

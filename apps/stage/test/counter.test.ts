@@ -5,6 +5,7 @@ import {
   askForShop,
   atCounter,
   cancelOrder,
+  cannotMake,
   didTheyLetMeIn,
   endFriendLink,
   friendSays,
@@ -443,6 +444,34 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
       state: "over",
       pickup: null,
     });
+  });
+
+  it("a friend is not sent there for a bag that nobody can make", async () => {
+    const dana = await stage.customer();
+    const { number } = await stage.given.order({
+      email: dana.email,
+      name: "Dana Kim",
+      lines: [{ coffee: GUJI }, { coffee: "blue-door/rwanda-nyamasheke" }],
+    });
+    const { url } = await dana.browser.call(makeFriendLink, { params: { number }, body: {} });
+    const token = url.split("/").at(-1) ?? "";
+    const look = () => stage.browser().call(getFriendPickup, { params: { token } });
+    const { items } = await dana.browser.call(getOrder, { params: { number } });
+    const rwanda = items.find((i) => i.name.includes("Rwanda"));
+    const jamie = await stage.team("jamie");
+    // One of the two: they come for the other one.
+    await jamie.call(cannotMake, {
+      params: { shop, number },
+      body: { items: [rwanda?.id ?? ""], reason: "green_late" },
+    });
+    const one = await look();
+    expect(one.state).toBe("waits");
+    expect(one.pickup?.coffees.map((x) => x.name)).toEqual(["Ethiopia Guji Hambela"]);
+    await dana.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
+    await stage.given.cannotMake({ number });
+    expect((await look()).state).toBe("asks");
+    await dana.browser.call(answerChoice, { params: { number }, body: { option: "next_roast" } });
+    expect((await look()).state).toBe("waits");
   });
 
   it("the customer ends the link of a friend, and a new one takes its place", async () => {

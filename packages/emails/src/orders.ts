@@ -584,11 +584,13 @@ export function roastMoved(
     readonly shopSays: string;
     readonly answerBy: string;
     readonly second: boolean;
+    /** The bags that this roast makes. The others wait for them. */
+    readonly moved: readonly BagInMail[];
   },
 ): Mail {
   const to = o.roastOn ?? o.today;
   const daysLater = Math.round((Date.parse(to) - Date.parse(d.from)) / 86_400_000);
-  const ready = o.pickupFrom ? ` and is ready ${w.day(w.dayAt(o.pickupFrom, o.timeZone), o.today)}` : "";
+  const moved = d.moved.length > 0 ? d.moved : o.bags;
   const until = w.deadline(d.answerBy, o.timeZone, o.today);
   return {
     subject: d.second
@@ -603,7 +605,15 @@ export function roastMoved(
             : "It roasts earlier.",
       },
       {
-        text: `${d.shopSays} Your ${names(o)} now ${o.bags.length > 1 ? "roast" : "roasts"} ${w.day(to, o.today)}${o.get === "pickup" ? ready : o.arrives ? ` and arrives ${w.days(o.arrives.from, o.arrives.until)}` : ""}. If that does not work, take a full refund.`,
+        text: `${d.shopSays} ${w.roastsNow({
+          moved: o.gift ? [names(o)] : moved.map((b) => b.name),
+          isAll: moved.length === o.bags.length,
+          on: to,
+          today: o.today,
+          timeZone: o.timeZone,
+          ready: o.get === "pickup" ? o.pickupFrom : null,
+          arrives: o.get === "shipping" ? o.arrives : null,
+        })} If that does not work, take a full refund.`,
       },
       { button: "That is fine", to: `${o.url}?answer=new_day` },
       { button: "Refund me", to: `${o.url}?answer=refund`, quiet: true },

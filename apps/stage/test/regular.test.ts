@@ -218,6 +218,8 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     expect(all).toMatchObject([{}, { status: "scheduled", total: 4813, roast_date: "2027-04-30" }]);
     expect(await stage.books(all[1]?.number ?? "")).toMatchObject({ stripe_clearing: 4813 });
     expect((await stage.mailsTo(email)).filter((m) => m === "receipt")).toHaveLength(2);
+    // Orders have closed in this minute, so the receipt offers no way back.
+    expect((await mail(email, "receipt")).text).not.toContain("You can cancel");
     // The next one is planned.
     expect((await page(browser, id)).turns.map((t) => t.day)).toEqual([
       "2027-05-14",
@@ -453,6 +455,15 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     await at("2027-05-12T13:01:00Z");
     expect((await mail(email, "regular_skipped")).text).toContain("We never swap a coffee without asking");
     expect((await page(browser, id)).turns[0]?.day).toBe("2027-05-28");
+
+    // The shop takes a break. Its days are no promise then, and the page says until when.
+    await stage.given.pause({ shop: "cedar-and-sons", until: "2027-05-30", why: "vacation" });
+    expect(await page(browser, id)).toMatchObject({ notNow: "shop_away", backOn: "2027-05-30" });
+    await stage.given.change({
+      table: "roastery",
+      where: { slug: "cedar-and-sons" },
+      set: { status: "active", paused_at: null, paused_until: null },
+    });
 
     // Over for the season: it waits until they pick another one.
     await sql`update product set sale_state = 'season_over' where id = ${v.product}`.execute(stage.world.db);

@@ -15,16 +15,19 @@ export const regularSays = (o: {
   `${w.regularState({ everyWeeks: o.everyWeeks, status: o.state ?? "active" })}, ${w.count(o.quantity, "bag")}`;
 
 /** The one that comes next, whatever happened to those before it. */
-export const nextTurn = (o: Pick<RegularOrderPage, "turns">): Turn | undefined =>
-  o.turns.find((t) => t.state !== "skipped");
+export const nextTurn = (o: Pick<RegularOrderPage, "turns" | "notNow" | "backOn">): Turn | undefined =>
+  o.turns.find((t) => t.state !== "skipped" && !w.isAwayOn(o, t.on));
 
 /** Below the day of a roast: "Change until Thu, 6:00 pm", "Skipped", "Next one" */
 export function turnSays(
-  o: Pick<RegularOrderPage, "turns" | "today" | "timeZone">,
+  o: Pick<RegularOrderPage, "turns" | "today" | "timeZone" | "notNow" | "backOn">,
   t: Turn,
 ): string | undefined {
   if (t.state === "skipped") return "Skipped";
+  if (w.isAwayOn(o, t.on)) return "They are away";
   if (t.state === "card_failed") return "The card did not work";
+  const doubt = w.onlyIf(o);
+  if (doubt) return doubt;
   if (t.changeUntil) return `Change until ${w.deadline(t.changeUntil, o.timeZone, o.today)}`;
   return o.turns[0]?.state === "skipped" && t === nextTurn(o) ? "Next one" : undefined;
 }
@@ -48,7 +51,9 @@ export function roastsOn(shop: string, days: readonly string[]): string {
 }
 
 /** Why nothing comes now, if nothing does. */
-export function howItStands(o: Pick<RegularOrderPage, "state" | "paused" | "notNow" | "today" | "coffee">): {
+export function howItStands(
+  o: Pick<RegularOrderPage, "state" | "paused" | "notNow" | "backOn" | "today" | "coffee">,
+): {
   readonly title: string;
   readonly text: string;
   readonly does: "resume" | "card" | "coffee" | null;
@@ -87,7 +92,11 @@ export function howItStands(o: Pick<RegularOrderPage, "state" | "paused" | "notN
       does: null,
     };
   if (o.notNow === "shop_away")
-    return { title: `${shop} takes a break.`, text: "When they are back, it goes on by itself.", does: null };
+    return {
+      title: `${w.awaySays(shop, o)}.`,
+      text: "When they are back, it goes on by itself.",
+      does: null,
+    };
   return null;
 }
 

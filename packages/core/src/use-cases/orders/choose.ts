@@ -182,7 +182,15 @@ export async function applyChoice(
       await tx.outbox.add({
         kind: "email",
         email: "refund",
-        about: { orderId: order.id, because: choice.kind, ...(some ? { items: items.join(",") } : {}) },
+        about: {
+          orderId: order.id,
+          // It was made, or stood on the shelf, and nobody can find it.
+          because:
+            choice.kind === "cannot_make" && (choice.offers.gone === "yes" || order.roastOn === null)
+              ? "gone"
+              : choice.kind,
+          ...(some ? { items: items.join(",") } : {}),
+        },
       });
       return;
     }

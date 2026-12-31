@@ -1,4 +1,4 @@
-import { closeSentence, dayAt, firstName, longDay, onDay, shortShop, time } from "./base";
+import { closeSentence, dayAndTime, dayAt, firstName, longDay, onDay, shortShop, time } from "./base";
 
 // The page that somebody holds up at the counter (App C.3 to C.6, C.12, C.13), on the website, in the app, and for a friend who picks up.
 // It never says more than is true: told, seen, or "Say your name".
@@ -132,3 +132,42 @@ const closed = (shop: string, here: AtCounter, o: CounterAbout): CounterWords =>
   mayTake: false,
   mayTakeBack: false,
 });
+
+/** The page of a friend who picks it up (App C.8), as long as there is nothing to pick up. */
+export function friendWaits(p: {
+  readonly state: "waits" | "stays" | "asks";
+  /** Who asked for the favor. */
+  readonly from: string;
+  readonly shop: string;
+  readonly pickupFrom: string | null;
+  /** The shop needed longer than it had said. */
+  readonly newTime: boolean;
+  readonly now: string;
+  readonly timeZone: string;
+}): { readonly title: string; readonly text: string } {
+  const shop = shortShop(p.shop);
+  // What was wrong with it is for the friend to tell.
+  if (p.state === "stays")
+    return {
+      title: "Please do not go there today",
+      text: `${shop} keeps the coffee that ${p.from} asked you to pick up. ${p.from} knows more.`,
+    };
+  if (p.state === "asks")
+    return {
+      title: "Please do not go there yet",
+      text: `Something came up at ${shop}. ${p.from} says what happens now, and this page says when you can go.`,
+    };
+  const today = dayAt(p.now, p.timeZone);
+  const since = p.pickupFrom && p.pickupFrom < p.now ? dayAt(p.pickupFrom, p.timeZone) : null;
+  const when = !p.pickupFrom
+    ? ""
+    : since === today
+      ? ` We expected it at ${time(p.pickupFrom, p.timeZone)}, and have asked ${shop}.`
+      : since
+        ? ` We expected it on ${onDay(since, today)}, and have asked ${shop}.`
+        : ` We expect it ${dayAndTime(p.pickupFrom, p.timeZone, today)}.`;
+  return {
+    title: `${p.from} asks you to pick up a coffee`,
+    text: `${p.newTime && !since ? `${shop} needs a little longer.` : "It is not ready yet."}${when} This page says when it is there. Please look at it before you go.`,
+  };
+}

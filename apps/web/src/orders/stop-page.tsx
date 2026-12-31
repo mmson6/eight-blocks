@@ -77,6 +77,9 @@ export function MyStopPage({
   const mine = o.stops.find((x) => x.id === s.id);
   const where = w.whereItStayed(o, { stayed: mine?.stayed ?? false });
   const isOut = safety && !falseAlarm && !where.isInShop;
+  // A set has another name than the coffee in it.
+  const bought = mine?.coffee ?? s.coffee;
+  const inSet = bought === s.coffee ? "" : `It is about the ${s.coffee} in it. `;
   const rows: Fact[] = [
     safety ? null : ["Is it safe?", "Yes. It only does not taste the way it should"],
     ["The bag", w.stoppedBag(s, where)],
@@ -103,12 +106,15 @@ export function MyStopPage({
     .sort((a) => (a.option === first ? -1 : 1));
   return (
     <Stack gap={[24, 36]}>
-      <Top small={`From ${s.shop.name}, your order ${o.number}`} title={w.stopTitle(s, where)}>
+      <Top
+        small={`From ${s.shop.name}, your order ${o.number}`}
+        title={w.stopTitle({ ...s, coffee: bought }, where)}
+      >
         {falseAlarm
           ? `We looked into the bags roasted on ${w.day(s.roastedOn, o.today)}, and nothing is wrong with them. Sorry for the scare!`
           : safety
-            ? `The bag roasted on ${w.day(s.roastedOn, o.today)}. ${s.message} Every other coffee is fine.`
-            : `“${s.message}”`}
+            ? `The bag roasted on ${w.day(s.roastedOn, o.today)}. ${inSet}${s.message} Every other coffee is fine.`
+            : `${inSet}“${s.message}”`}
       </Top>
       <Facts rows={rows} sentences />
       {open && bag && !safety ? <Muted as="p">{bag}.</Muted> : null}

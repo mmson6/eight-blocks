@@ -37,6 +37,19 @@ export const stoppedItems = (
   order.items.filter((i) => coffeesIn(i).includes(stop.productId) && i.roastedOn === stop.roastedOn);
 
 /**
+ * What stands on their receipt: the stopped coffee, or the set that it is in. Nobody looks for a coffee that they never chose, and a warning that
+ * nobody understands helps nobody. `name` is that of the coffee.
+ */
+export function boughtAs(
+  order: Pick<OrderRecord, "items">,
+  stop: { readonly productId: string; readonly roastedOn: PlainDate },
+  name: string,
+): string {
+  const names = stoppedItems(order, stop).map((i) => (i.productId === stop.productId ? name : i.name));
+  return [...new Set(names)].join(" and ") || name;
+}
+
+/**
  * A bag has left this order: nobody could find it, or its money went back. If it was from a stopped roast, there is nothing left to choose about
  * it. Without this the clock would look for it every morning.
  */

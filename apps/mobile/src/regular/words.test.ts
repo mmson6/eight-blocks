@@ -11,10 +11,24 @@ const turn = (on: string, more: Partial<Turn> = {}): Turn => ({
   ...more,
 });
 const first = turn("2027-04-30", { changeUntil: "2027-04-29T23:00:00Z" });
-const order = (turns: Turn[]) => ({ turns, today: "2027-04-27", timeZone: "America/Chicago" });
+const order = (turns: Turn[]) => ({
+  turns,
+  today: "2027-04-27",
+  timeZone: "America/Chicago",
+  notNow: null,
+  backOn: null,
+});
 const coffee = { shop: { name: "Cedar & Sons Coffee" } } as Parameters<typeof howItStands>[0]["coffee"];
 const stands = (more: object) =>
-  howItStands({ state: "active", paused: null, notNow: null, today: "2027-04-27", coffee, ...more });
+  howItStands({
+    state: "active",
+    paused: null,
+    notNow: null,
+    backOn: null,
+    today: "2027-04-27",
+    coffee,
+    ...more,
+  });
 
 describe("a regular order in words", () => {
   it("says how often and how much", () => {
@@ -30,6 +44,20 @@ describe("a regular order in words", () => {
     expect(nextTurn(skipped)?.on).toBe("2027-05-14");
     const failed = order([{ ...first, state: "card_failed" }]);
     expect(turnSays(failed, failed.turns[0] as Turn)).toBe("The card did not work");
+  });
+
+  it("promises no roast of a shop that is away, or of a coffee that is sold out", () => {
+    const turns = [first, turn("2027-05-14"), turn("2027-05-28")];
+    const away = { ...order(turns), notNow: "shop_away" as const, backOn: "2027-05-14" };
+    expect(turns.map((t) => turnSays(away, t))).toEqual(["They are away", "They are away", undefined]);
+    expect(nextTurn(away)?.on).toBe("2027-05-28");
+    expect(stands(away)?.title).toBe("Cedar & Sons takes a break until Fri, May 14.");
+    // They have not said when they are back.
+    const open = { ...away, backOn: null };
+    expect(turnSays(open, first)).toBe("If they are back by then");
+    expect(stands(open)?.title).toBe("Cedar & Sons takes a break.");
+    const soldOut = { ...order(turns), notNow: "sold_out" as const };
+    expect(turnSays(soldOut, first)).toBe("If they have it by then");
   });
 
   it("names the days of the roasts", () => {

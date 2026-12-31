@@ -6,6 +6,7 @@ import { SYSTEM, type Who } from "../../shared/who";
 import type { OrderRecord, Tx } from "../tx";
 import { type HereNow, type HereSays, hereNow, isOpenNow, notYet, ring } from "./arrivals";
 import { isAllHeld } from "./held";
+import { isAsked } from "./one-trip";
 
 // Somebody else picks it up (App C.8). Whoever has the link sees the name, the bag, the code and the way, and nothing about the money. It ends
 // when the bag is picked up, when the customer ends it, and when the order is over.
@@ -34,8 +35,8 @@ export interface Friends {
   end(orderId: string, at: Date): Promise<void>;
 }
 
-/** stays: its roast was stopped, so nobody hands it over. */
-export type FriendState = "waits" | "ready" | "stays" | "picked_up" | "over";
+/** stays: its roast was stopped, so nobody hands it over. asks: nobody can make it, and whoever bought it says what they want instead. */
+export type FriendState = "waits" | "ready" | "stays" | "asks" | "picked_up" | "over";
 export interface FriendSees {
   readonly state: FriendState;
   readonly order: OrderRecord | null;
@@ -68,11 +69,11 @@ export function makeFriendPickup({ unit, clock, secrets }: Deps) {
     const here = await hereNow(tx, order, now);
     const held = await tx.stops.heldBack(order.id);
     if (isAllHeld(order.items, held)) return { state: "stays", order, here };
-    // A bag from the shelf waits there from the first minute, unless the shop cannot find it.
-    const isThere =
-      !order.isMissing && (order.status === "ready" || order.status === "expired" || order.roastId === null);
-    // One of two coffees was stopped, and the friend comes for the other one.
-    const items = order.items.filter((i) => !held.includes(i.id));
+    // One of two coffees was stopped, or nobody can make it, and the friend comes for the other one.
+    const items = order.items.filter((i) => !held.includes(i.id) && !isAsked(i));
+    if (items.length === 0) return { state: "asks", order, here };
+    // A bag from the shelf waits there from the first minute.
+    const isThere = order.status === "ready" || order.status === "expired" || order.roastId === null;
     return { state: isThere ? "ready" : "waits", order: { ...order, items }, here };
   }
 

@@ -262,11 +262,42 @@ export async function goOnWithout(
   if (rest.length === 0) return;
   if (!rest.some(isAwaited)) {
     const to = may(order, "roast", "roastery", now);
-    await tx.orders.step(order, { to, event: "roasted", at: now, by });
+    await tx.orders.step(order, {
+      to,
+      event: "roasted",
+      at: now,
+      by,
+      change: await whenAllIsThere(tx, order, rest, now),
+    });
     return;
   }
   const day = await newDayOf(tx, order, rest);
   if (day) await tx.orders.step(order, { to: order.status, event: "moved", at: now, by, change: day.change });
+}
+
+/**
+ * No roast has to make anything for it anymore, so the day of the one that is not needed does not count. It is ready in the first open hour, as a bag
+ * from the shelf, or with the roast that has just made it.
+ */
+async function whenAllIsThere(
+  tx: Tx,
+  order: OrderRecord,
+  bags: readonly OrderItem[],
+  now: Date,
+): Promise<OrderChange> {
+  const made: RoastRecord[] = [];
+  for (const id of new Set(bags.flatMap((i) => i.roastId ?? []))) made.push(await tx.roasts.get(id));
+  const last = (days: readonly Date[]) => new Date(Math.max(...days.map((d) => d.getTime())));
+  if (order.fulfillment === "pickup")
+    return { readyBy: last([shelfPromise(order.shop, now), ...made.map((r) => r.pickupFrom)]) };
+  const zone = order.shop.timeZone;
+  const leavesOn = [
+    leavesNext({ ...order, status: "roasted" }, localTime(now, zone).day),
+    ...made.map((r) => localTime(r.boxesLeaveAt, zone).day),
+  ]
+    .sort()
+    .at(-1) as PlainDate;
+  return { arrives: await arrivesAt(tx, order, leavesOn), leavesOn };
 }
 
 /** A similar coffee instead. If it costs more we pay the difference, if it costs less the customer gets it back. */

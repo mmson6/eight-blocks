@@ -102,13 +102,14 @@ export function planOf(order: OrderRecord, now: Date): OrderPlan | null {
 }
 /**
  * Every page asks this, so that none says "Roasts Tuesday" on Thursday. In the evening of the roast day only the shop is asked: "Roasts today" is still
- * true then, and the customer hears nothing yet.
+ * true then, and the customer hears nothing yet. With bags from two roasts the day of the later one stands there, so the earlier one is a matter
+ * between the shop and us.
  */
 export function latenessOf(order: OrderRecord, now: Date): Overdue {
   const plan = isOwnTest(order) ? null : planOf(order, now);
   if (!plan) return "on_time";
   const state = overdue(plan, order.shop.market.shopAnswerHours, now);
-  return state === "ask_shop" && order.roastOn === localTime(now, order.shop.timeZone).day
+  return state === "ask_shop" && order.roastOn && order.roastOn >= localTime(now, order.shop.timeZone).day
     ? "on_time"
     : state;
 }

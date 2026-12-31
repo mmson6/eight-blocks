@@ -467,8 +467,14 @@ export function stepsOf(o: Order): readonly Step[] {
   if (o.readyAt)
     steps.push({ name: "Ready", detail: moment(o.readyAt), state: o.status === "ready" ? "next" : "done" });
   else {
-    const due = o.pickupFrom ? moment(o.pickupFrom) : "You get a notice";
-    steps.push(next({ name: "Ready", detail: o.late === "on_time" ? due : `Due ${due}` }));
+    const isLate = o.late !== "on_time";
+    // A bag from the shelf has no hour of its own.
+    const due = o.pickupFrom
+      ? `${isLate ? "Due " : ""}${moment(o.pickupFrom)}`
+      : isLate
+        ? `We asked ${w.shortShop(o.shop.name)}`
+        : "You get a notice";
+    steps.push(next({ name: "Ready", detail: due }));
   }
   steps.push(
     o.gotItAt
@@ -629,16 +635,8 @@ export function choiceStar(o: Order): Star {
   switch (c.kind) {
     case "moved": {
       const day = c.roastOn ?? o.roastOn ?? today;
-      const isOne = o.items.reduce((n, i) => n + i.quantity, 0) === 1;
+      const moved = o.items.filter((i) => c.coffees.includes(i.name));
       const later = c.wasOn ? Math.round((Date.parse(day) - Date.parse(c.wasOn)) / 86_400_000) : 0;
-      const ready =
-        o.get === "pickup"
-          ? c.pickupFrom
-            ? ` and ${isOne ? "is" : "are"} ready ${w.dayAndTime(c.pickupFrom, zoneOf(o), today)}`
-            : ""
-          : o.arrives
-            ? ` and ${isOne ? "arrives" : "arrive"} ${w.days(o.arrives.from, o.arrives.until)}`
-            : "";
       return {
         over: `New date from ${shop}`,
         day: w.dayNumber(day),
@@ -651,7 +649,15 @@ export function choiceStar(o: Order): Star {
         },
         text: [
           c.shopSays,
-          `Your ${coffeesOf(o.items)} now ${isOne ? "roasts" : "roast"} ${w.day(day, today)}${ready}.`,
+          w.roastsNow({
+            moved: moved.map((i) => w.shortCoffee(i.name)),
+            isAll: moved.length === o.items.length,
+            on: day,
+            today,
+            timeZone: zoneOf(o),
+            ready: o.get === "pickup" ? c.pickupFrom : null,
+            arrives: o.get === "shipping" ? o.arrives : null,
+          }),
           c.withoutAnswer === "refund"
             ? "It moved for the second time, so please tell us."
             : "You do not have to do anything.",

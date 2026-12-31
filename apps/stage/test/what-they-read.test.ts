@@ -1,4 +1,5 @@
 import {
+  answerChoice,
   atCounter,
   cannotMake,
   chooseAfterStop,
@@ -23,6 +24,8 @@ import { adminUrl, type StageForTest, startStage } from "./harness";
 
 const GUJI = "blue-door/ethiopia-guji-hambela";
 const RWANDA = "blue-door/rwanda-nyamasheke";
+/** Three bags of it are ready since Tuesday. */
+const MARCALA = "blue-door/honduras-marcala";
 const params = { shop: "blue-door" };
 const PHONE = "the-address-of-the-iphone-of-dana";
 
@@ -235,6 +238,61 @@ describe.skipIf(!adminUrl)("what they read", () => {
     expect((await dana.order()).choice).toMatchObject({ kind: "cannot_make", isGone: true });
     const mail = (await stage.given.mails({ to: dana.email })).find((m) => m.template === "cannot_make");
     expect(mail?.subject).toBe("Your Ethiopia Guji Hambela is not there anymore");
+  });
+
+  it("a roast moves: the bag from the shelf does not roast, and what is left without the other one comes sooner", async () => {
+    const dana = await buys({ coffees: [MARCALA, GUJI] });
+    await stage.given.moveRoast({ shop: params.shop, on: "2027-04-20", to: "2027-04-22" });
+    expect((await dana.order()).choice).toMatchObject({ kind: "moved", coffees: ["Ethiopia Guji Hambela"] });
+    const letter = async (template: string) =>
+      (await stage.given.mails({ to: dana.email })).find((m) => m.template === template)?.text;
+    expect(await letter("roast_moved")).toContain(
+      "Your Ethiopia Guji Hambela now roasts Thu, Apr 22, and your order is ready Fri, Apr 23, 10:00 am.",
+    );
+    const guji = (await dana.order()).items.find((i) => i.name.includes("Guji"));
+    await (await stage.team("jamie")).call(cannotMake, {
+      params: { ...params, number: dana.number },
+      body: { reason: "green_late", items: [guji?.id ?? ""] },
+    });
+    await dana.browser.call(answerChoice, { ...dana.at, body: { option: "refund" } });
+    await stage.settle();
+    // The other one stands in the shop already. It does not wait for the hour of a roast that makes nothing for it.
+    const { status, pickupFrom } = await dana.order();
+    expect([status, pickupFrom]).toEqual(["roasted", "2027-04-15T15:12:00.000Z"]);
+    expect(await letter("refund")).toContain("The rest of your order is ready Thu, Apr 15, 10:12 am.");
+    // And from then on the shop is late with it, as with every bag from the shelf.
+    await to("15", "10:20");
+    expect((await dana.order()).late).toBe("late");
+  });
+
+  it("a bag from the shelf is not there: nobody says that the shop could not make it", async () => {
+    const dana = await buys({ coffees: [MARCALA] });
+    await stage.given.cannotMake({ number: dana.number });
+    await dana.browser.call(answerChoice, { ...dana.at, body: { option: "refund" } });
+    await stage.settle();
+    const mail = (await stage.given.mails({ to: dana.email })).find((m) => m.template === "refund");
+    expect(mail?.text).toContain("Your bag was not there anymore at Blue Door Roasters.");
+  });
+
+  it("a coffee in a set is stopped: the warning names what they bought", async () => {
+    const { coffee, size } = await stage.given.aSet();
+    const dana = await stage.customer();
+    const { number } = await stage.given.order({ email: dana.email, lines: [{ coffee, size }] });
+    await stage.given.until({ number, status: "handed_over" });
+    await stage.given.stopBatch({
+      shop: params.shop,
+      coffee: "honduras-marcala",
+      roastedOn: "2027-04-13",
+      kind: "safety",
+      message: "A piece of metal may be in it.",
+    });
+    await stage.settle();
+    const mail = (await stage.given.mails({ to: dana.email })).find((m) => m.template === "do_not_drink");
+    expect(mail?.subject).toBe("Please do not drink your Two from the hills");
+    expect(mail?.text).toContain("It is in your Two from the hills.");
+    expect((await dana.browser.call(getOrder, { params: { number } })).stops).toMatchObject([
+      { kind: "safety", coffee: "Two from the hills" },
+    ]);
   });
 
   it("the door was closed: the shop reads that the customer chooses, and not that it pays already", async () => {

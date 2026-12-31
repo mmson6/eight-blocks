@@ -1,4 +1,4 @@
-import { day, daysBetween, firstName, numberWord, sentence } from "./base";
+import { day, dayAndTime, days, daysBetween, firstName, list, numberWord, sentence } from "./base";
 
 // Words about an order that a page and an email both say. docs/WORDS.md holds the rules behind them.
 
@@ -179,6 +179,32 @@ export const stays = (o: MayBeStopped): { readonly title: string; readonly text:
       : "We look at this roast first. Please wait for our email."
   }${o.stops.some((s) => s.kind === "safety" && !s.fineAgain) ? ` ${IF_THEY_HAVE_IT}.` : ""}`,
 });
+
+/**
+ * "Your Guji now roasts Thu, Apr 22 and is ready Fri, Apr 23, 10:00 am." Another bag of the same order can come from the shelf, or from another roast:
+ * then the order waits for this one.
+ */
+export function roastsNow(d: {
+  /** The coffees whose roast has moved, or the gift. */
+  readonly moved: readonly string[];
+  /** There is nothing else in the order. */
+  readonly isAll: boolean;
+  readonly on: string;
+  readonly today: string;
+  readonly timeZone: string;
+  readonly ready: string | Date | null;
+  readonly arrives: { readonly from: string; readonly until: string } | null;
+}): string {
+  const many = d.moved.length > 1;
+  const says = (one: string, more: string) =>
+    d.isAll ? ` and ${many ? more : one}` : `, and your order ${one}`;
+  const then = d.ready
+    ? `${says("is", "are")} ready ${dayAndTime(d.ready, d.timeZone, d.today)}`
+    : d.arrives
+      ? `${says("arrives", "arrive")} ${days(d.arrives.from, d.arrives.until)}`
+      : "";
+  return `Your ${list(d.moved)} now ${many ? "roast" : "roasts"} ${day(d.on, d.today)}${then}.`;
+}
 
 /** "please tell Min not to drink it": a gift is in somebody else's kitchen. */
 export const notToDrink = (friend: string | null): string =>

@@ -406,8 +406,14 @@ export function stepsOf(o: Order): readonly Step[] {
       state: o.status === "ready" ? "next" : "done",
     });
   } else {
-    const due = o.pickupFrom ? moment(o.pickupFrom) : "We email you";
-    steps.push(next({ name: "Ready", detail: o.late === "on_time" ? due : `Due ${due}` }));
+    const isLate = o.late !== "on_time";
+    // A bag from the shelf has no hour of its own.
+    const due = o.pickupFrom
+      ? `${isLate ? "Due " : ""}${moment(o.pickupFrom)}`
+      : isLate
+        ? `We asked ${w.shortShop(o.shop.name)}`
+        : "We email you";
+    steps.push(next({ name: "Ready", detail: due }));
   }
   steps.push(
     o.gotItAt

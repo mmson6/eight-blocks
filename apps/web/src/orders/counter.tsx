@@ -413,6 +413,7 @@ export function FriendCounter({
             ))}
             <P size={17}>
               Paid. {p.shop.name}, {p.shop.address}. {until}{" "}
+              {p.holdUntil && p.holdUntil >= today ? `It waits until ${w.day(p.holdUntil, today)}. ` : ""}
               {p.shop.pickupNote ? w.closeSentence(p.shop.pickupNote) : ""}
             </P>
             {w.singleDayLines(p.shop.otherDays, today).map((line) => (

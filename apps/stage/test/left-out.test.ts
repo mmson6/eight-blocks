@@ -139,7 +139,7 @@ describe.skipIf(!adminUrl)("an order that goes on without one of its bags", () =
     const mails = await stage.given.mails({ to: owen.email });
     const refund = mails.find((m) => m.template === "refund")?.text ?? "";
     expect(refund).toContain(
-      "could not make your Rwanda Nyamasheke. The rest of your order comes as planned.",
+      "could not make your Rwanda Nyamasheke. The rest of your order is ready Wed, Apr 21, 10:00 am.",
     );
   });
 

@@ -142,6 +142,8 @@ function Regular({ order: o }: { readonly order: RegularOrderPage }) {
       <Rows title="Next roasts">
         {o.turns.map((t) => {
           const isSkipped = t.state === "skipped";
+          // Nobody has to skip what does not come.
+          const isAway = !isSkipped && w.isAwayOn(o, t.on);
           const day = w.day(t.on, today);
           return (
             <Row
@@ -151,16 +153,18 @@ function Regular({ order: o }: { readonly order: RegularOrderPage }) {
               {...(t.state === "card_failed" ? { subTone: "danger" as const } : {})}
               hasWords
               control={
-                <Button
-                  small
-                  narrow
-                  kind="soft"
-                  label={isSkipped ? `Undo, take ${day} after all` : `Skip ${day}`}
-                  busy={busy && pressed === t.day}
-                  onPress={() => (isSkipped ? keep(t) : skip(t))}
-                >
-                  {isSkipped ? "Undo" : "Skip"}
-                </Button>
+                isAway ? null : (
+                  <Button
+                    small
+                    narrow
+                    kind="soft"
+                    label={isSkipped ? `Undo, take ${day} after all` : `Skip ${day}`}
+                    busy={busy && pressed === t.day}
+                    onPress={() => (isSkipped ? keep(t) : skip(t))}
+                  >
+                    {isSkipped ? "Undo" : "Skip"}
+                  </Button>
+                )
               }
             />
           );

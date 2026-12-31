@@ -5,6 +5,7 @@ import {
   answerBy,
   arrivesAt,
   bestDays,
+  boughtAs,
   type Cents,
   type Clock,
   canReadAtCounter,
@@ -12,6 +13,7 @@ import {
   type FlavorFamily,
   holdLonger,
   isAllHeld,
+  isAwaited,
   isComingBack,
   isGivenUp,
   KEEP_AFTER_HOLD_DAYS,
@@ -692,7 +694,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     stops: stops.map((s) => ({
       id: s.id,
       kind: s.kind,
-      coffee: s.name,
+      coffee: boughtAs(order, { productId: s.product_id, roastedOn: s.roasted_on }, s.name),
       roastedOn: s.roasted_on,
       choice: s.choice,
       chooseBy: s.choose_by,
@@ -755,13 +757,15 @@ async function choiceOnPage(tx: Tx, order: OrderRecord, c: OpenChoice, today: Pl
   const ids = c.offers.items?.split(",") ?? order.items.map((i) => i.id);
   const items = order.items.filter((i) => ids.includes(i.id));
   const back = await moneyForCoffee(tx, order, priceOfBags(openLines(items)));
+  // A bag from the shelf, or from another roast, waits for them. It does not roast on the new day.
+  const moved = c.kind === "moved" ? items.filter((i) => isAwaited(i) && i.roastOn === c.offers.roastOn) : [];
   const plan = c.options.includes("new_bag")
     ? await newBagFor(tx, order, { item: null, bags: 1 }, now)
     : null;
   const ships = c.options.includes("ship");
   return {
     ...c,
-    coffees: items.map((i) => i.name),
+    coffees: (moved.length > 0 ? moved : items).map((i) => i.name),
     isPart: items.length < openLines(order.items).length,
     isGone: c.offers.gone === "yes" || order.roastOn === null,
     refundCents: back.amount,

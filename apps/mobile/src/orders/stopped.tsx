@@ -111,9 +111,12 @@ function MyStopPage({
   const isOpen = s.choice === null;
   const mine = o.stops.find((x) => x.id === s.id);
   const where = w.whereItStayed(o, { stayed: mine?.stayed ?? false });
+  // A set has another name than the coffee in it.
+  const bought = mine?.coffee ?? s.coffee;
+  const inSet = bought === s.coffee ? "" : `It is about the ${s.coffee} in it. `;
   return (
     <Page
-      title={w.stopTitle(s, where)}
+      title={w.stopTitle({ ...s, coffee: bought }, where)}
       sub={`Roasted ${w.day(s.roastedOn, o.today)} by ${shop}`}
       home={paths.order(o.number)}
       onRefresh={again}
@@ -122,8 +125,8 @@ function MyStopPage({
         {isFalseAlarm
           ? "We looked into these bags, and nothing is wrong with them. Sorry for the scare!"
           : isSafety
-            ? `${s.message} Every other coffee is fine.`
-            : `“${s.message}”`}
+            ? `${inSet}${s.message} Every other coffee is fine.`
+            : `${inSet}“${s.message}”`}
       </T>
       <Card>
         <Box row gap={14}>

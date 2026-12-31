@@ -35,7 +35,7 @@ export const theirs = ({ bags }: Pick<OrderForMail, "bags">) =>
 
 export function inMail(
   o: OrderForMail,
-  { photo, config }: MailContext,
+  { photo, config, now }: MailContext,
   /** `all`: those of a stopped roast, too. */
   which: "theirs" | "all" = "theirs",
 ): OrderInMail {
@@ -56,7 +56,8 @@ export function inMail(
     closedDays: o.closedDays,
     otherDays: o.otherDays,
     arrives: o.arrives,
-    changeUntil: o.changeUntil?.toISOString() ?? null,
+    // A regular order is charged in the minute in which its roast closes, and a receipt can be sent once more weeks later.
+    changeUntil: o.changeUntil && o.changeUntil > now ? o.changeUntil.toISOString() : null,
     holdUntil: o.holdUntil,
     name: o.name,
     code: o.code,
@@ -370,6 +371,7 @@ const roastMoved = toCustomer(
         shopSays: c.shop_says ?? "",
         answerBy: c.answer_by.toISOString(),
         second: c.default_option === "refund",
+        moved: inMail({ ...raw, bags: raw.bags.filter((b) => b.isAwaited) }, context).bags,
       }),
       app: { words: w.notices.roast_moved(o) },
     };

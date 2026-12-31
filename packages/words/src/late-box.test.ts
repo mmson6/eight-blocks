@@ -67,3 +67,33 @@ describe("a box on its way", () => {
     );
   });
 });
+
+describe("a roast that moved", () => {
+  const d = {
+    moved: ["Guji Hambela"],
+    isAll: true,
+    on: "2027-04-22",
+    today: "2027-04-15",
+    timeZone: "America/Chicago",
+    ready: "2027-04-23T15:00:00.000Z",
+    arrives: null,
+  };
+  it("names its bags, and when they are there", () => {
+    expect(w.roastsNow(d)).toBe(
+      "Your Guji Hambela now roasts Thu, Apr 22 and is ready Fri, Apr 23, 10:00 am.",
+    );
+    expect(w.roastsNow({ ...d, moved: ["Guji Hambela", "House Espresso"] })).toContain(
+      "Your Guji Hambela and House Espresso now roast Thu, Apr 22 and are ready",
+    );
+    const arrives = { from: "2027-04-26", until: "2027-04-27" };
+    expect(w.roastsNow({ ...d, ready: null, arrives })).toBe(
+      "Your Guji Hambela now roasts Thu, Apr 22 and arrives Apr 26 to 27.",
+    );
+    expect(w.roastsNow({ ...d, ready: null })).toBe("Your Guji Hambela now roasts Thu, Apr 22.");
+  });
+  it("does not say of a bag from the shelf that it roasts", () => {
+    expect(w.roastsNow({ ...d, isAll: false })).toBe(
+      "Your Guji Hambela now roasts Thu, Apr 22, and your order is ready Fri, Apr 23, 10:00 am.",
+    );
+  });
+});

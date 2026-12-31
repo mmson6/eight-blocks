@@ -1,5 +1,6 @@
 import { loadMenu, makeTx, type OrderForMail } from "@eightblocks/adapters";
 import {
+  boughtAs,
   localTime,
   type MenuCoffee,
   moneyForCoffee,
@@ -30,6 +31,19 @@ const reportOf = ({ trx }: MailContext, id: string | undefined) =>
     .executeTakeFirst();
 
 const STILL_COMES = ["placed", "scheduled", "roasted", "ready", "expired"];
+/** Without the other bag it can be there sooner than we had said. */
+function restComes(o: OrderForMail): string {
+  if (o.get === "pickup") {
+    if (o.status === "ready" || o.status === "expired") return "is on the shelf for you";
+    const { pickupFrom } = o;
+    return pickupFrom && w.dayAt(pickupFrom, o.timeZone) >= o.today
+      ? `is ready ${w.dayAndTime(pickupFrom, o.timeZone, o.today)}`
+      : "comes as planned";
+  }
+  return o.arrives && o.arrives.until >= o.today
+    ? `arrives ${w.days(o.arrives.from, o.arrives.until)}`
+    : "comes as planned";
+}
 /** Tells why the money goes back, in one sentence. If it is only for some of the bags, it names them, and says that the others still come. */
 function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
   const shop = w.shortShop(o.shop);
@@ -37,18 +51,15 @@ function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
   const some = [...o.without, ...o.bags].filter((b) => items.includes(b.id)).map((b) => b.name);
   const isPart = some.length > 0;
   const coffee = isPart ? w.list([...new Set(some)]) : "coffee";
-  const rest =
-    isPart && STILL_COMES.includes(o.status)
-      ? o.get === "pickup" && (o.status === "ready" || o.status === "expired")
-        ? " The rest of your order is on the shelf for you."
-        : " The rest of your order comes as planned."
-      : "";
+  const rest = isPart && STILL_COMES.includes(o.status) ? ` The rest of your order ${restComes(o)}.` : "";
   const friend = o.gift ? w.firstName(o.gift.to) || "your friend" : null;
   if (about.stopId)
     return `${o.shop} called ${isPart ? `the roast of your ${coffee}` : "this roast"} back.${rest}`;
   switch (kind ?? about.because) {
     case "cannot_make":
       return `${o.shop} could not make your ${coffee}.${rest}`;
+    case "gone":
+      return `Your ${isPart ? coffee : "bag"} was not there anymore at ${o.shop}.${rest}`;
     case "moved":
       return `The roast at ${o.shop} moved to another day.`;
     case "not_ready":
@@ -318,6 +329,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     stopId: s.id,
     kind: s.kind,
     coffee: s.coffee,
+    bought: boughtAs(record, { productId: s.product_id, roastedOn: s.roasted_on }, s.coffee),
     productId: s.product_id,
     roastedOn: s.roasted_on,
     message: s.message,
@@ -393,7 +405,7 @@ const doNotDrinkForGiver = toCustomer(
     return {
       mail: mails.doNotDrink(o, { ...s, moneyOn: s.chooseBy, friendKnows: friendWithGift(raw) !== null }),
       app: {
-        words: w.notices.do_not_drink(o, s.coffee, s.isInShop),
+        words: w.notices.do_not_drink(o, s.bought, s.isInShop),
         opens: stopPage(raw, about),
         productId: s.productId,
         urgent: true,
@@ -429,7 +441,7 @@ const leftForGiver = toCustomer(
           came: isPart ? "maybe" : "yes",
         }),
         app: {
-          words: w.notices.do_not_drink(o, s.coffee, false),
+          words: w.notices.do_not_drink(o, s.bought, false),
           opens: stopPage(raw, about),
           productId: s.productId,
           urgent: true,
@@ -438,7 +450,7 @@ const leftForGiver = toCustomer(
     return {
       mail: mails.leftAllTheSame(o, s),
       app: {
-        words: w.notices.left_all_the_same(o, s.coffee),
+        words: w.notices.left_all_the_same(o, s.bought),
         opens: stopPage(raw, about),
         productId: s.productId,
       },
@@ -468,7 +480,7 @@ const falseAlarmForGiver = toCustomer(
         moneyOn: s.chooseBy,
       }),
       app: {
-        words: w.notices.false_alarm(o, s.coffee, s.isInShop),
+        words: w.notices.false_alarm(o, s.bought, s.isInShop),
         opens: stopPage(raw, about),
         productId: s.productId,
       },
@@ -491,7 +503,7 @@ const batchNotRight = toCustomer(
     return {
       mail: mails.batchNotRight(o, s),
       app: {
-        words: w.notices.batch_not_right(o, s.coffee),
+        words: w.notices.batch_not_right(o, s.bought),
         opens: stopPage(raw, about),
         productId: s.productId,
       },

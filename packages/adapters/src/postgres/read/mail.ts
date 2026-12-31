@@ -100,6 +100,8 @@ interface BagForMail {
   readonly productId: string;
   /** It was one of the ready bags. */
   readonly fromShelf: boolean;
+  /** The roast of the order still has to make it. */
+  readonly isAwaited: boolean;
   /** Its roast was stopped, so it stays in the shop when the others go. */
   readonly stays: boolean;
   /** Nobody should drink it, wherever it is. */
@@ -199,6 +201,7 @@ export async function ordersForMail(
       id: b.id,
       productId: b.product_id,
       fromShelf: stoodReady(b),
+      isAwaited: b.roasted_on === null && b.roast_id === o.roast_id,
       stays: b.stays,
       unsafe: b.unsafe,
       roastedOn: b.roasted_on,

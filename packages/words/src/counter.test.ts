@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type AtCounter, counterWords } from "./counter";
+import { type AtCounter, counterWords, friendWaits } from "./counter";
 
 const about = {
   shop: "Blue Door Coffee Roasters",
@@ -60,5 +60,33 @@ describe("the page at the counter", () => {
     expect(counterWords(here("say_name"), { ...about, note: null, inOtherLetters: true }).line).toBe(
       "It is on the bag just as you see it here.",
     );
+  });
+});
+
+describe("the page of a friend who picks it up", () => {
+  const p = {
+    state: "waits" as const,
+    from: "Dana",
+    shop: "Blue Door Coffee Roasters",
+    pickupFrom: "2027-04-21T15:00:00.000Z",
+    newTime: false,
+    now: "2027-04-20T14:00:00.000Z",
+    timeZone: "America/Chicago",
+  };
+  const text = (more: Partial<Parameters<typeof friendWaits>[0]>) => friendWaits({ ...p, ...more }).text;
+  it("says when it is there, and never an hour that is over", () => {
+    expect(text({})).toContain("It is not ready yet. We expect it Wed, Apr 21, 10:00 am.");
+    expect(text({ newTime: true })).toContain("Blue Door needs a little longer. We expect it Wed,");
+    expect(text({ now: "2027-04-21T15:40:00.000Z" })).toContain(
+      "It is not ready yet. We expected it at 10:00 am, and have asked Blue Door.",
+    );
+    expect(text({ now: "2027-04-22T15:40:00.000Z", newTime: true })).toContain(
+      "It is not ready yet. We expected it on Wed, Apr 21, and have asked Blue Door.",
+    );
+  });
+  it("sends nobody there for a bag that cannot be made, or that stays in the shop", () => {
+    expect(friendWaits({ ...p, state: "asks" }).title).toBe("Please do not go there yet");
+    expect(text({ state: "asks" })).not.toContain("10:00");
+    expect(friendWaits({ ...p, state: "stays" }).title).toBe("Please do not go there today");
   });
 });

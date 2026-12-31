@@ -64,7 +64,7 @@ export function RegularOrder({
   const [pressed, setPressed] = useState("");
   const { today, timeZone: zone, id } = o;
   const shop = w.shortShop(o.coffee.shop.name);
-  const next = o.turns.find((t) => t.state !== "skipped");
+  const next = o.turns.find((t) => t.state !== "skipped" && !w.isAwayOn(o, t.on));
   const toCoffee = paths.coffee(o.coffee.market, o.coffee.shop.slug, o.coffee.slug);
   const until = (t: Turn) => (t.changeUntil ? w.until(t.changeUntil, zone, today) : null);
 
@@ -126,13 +126,15 @@ export function RegularOrder({
               sub={
                 t.state === "skipped" ? (
                   "Skipped"
+                ) : w.isAwayOn(o, t.on) ? (
+                  "They are away"
                 ) : t.state === "card_failed" ? (
                   <span className="t--error">
                     {nameOf(o.card)} did not work. Use another one until {until(t)}
                   </span>
-                ) : until(t) ? (
-                  `Change until ${until(t)}`
-                ) : undefined
+                ) : (
+                  (w.onlyIf(o) ?? (until(t) ? `Change until ${until(t)}` : undefined))
+                )
               }
             >
               {t.state === "skipped" ? (
@@ -145,7 +147,7 @@ export function RegularOrder({
                 >
                   Undo
                 </Button>
-              ) : (
+              ) : w.isAwayOn(o, t.on) ? null : (
                 <Button
                   look="second"
                   small
@@ -315,7 +317,7 @@ function HowItStands({
             : o.notNow === "sold_out"
               ? ["Sold out right now", `When ${shop} roasts it again, it goes on by itself.`]
               : o.notNow === "shop_away"
-                ? [`${shop} takes a break`, "When they are back, it goes on by itself."]
+                ? [w.awaySays(shop, o), "When they are back, it goes on by itself."]
                 : null;
   if (!says) return null;
   return (

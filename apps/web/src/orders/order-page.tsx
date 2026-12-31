@@ -609,15 +609,16 @@ function Moved({ order: o, answer }: { readonly order: Order; readonly answer?: 
   const zone = o.shop.timeZone;
   const shop = w.shortShop(o.shop.name);
   const day = c.roastOn ?? o.roastOn ?? o.today;
-  const names = w.list(o.items.map((i) => i.name));
-  const ready =
-    o.get === "pickup"
-      ? c.pickupFrom
-        ? `Your ${names} is ready ${w.dayAndTime(c.pickupFrom, zone, o.today)}.`
-        : ""
-      : o.arrives
-        ? `Your ${names} arrives ${w.days(o.arrives.from, o.arrives.until)}.`
-        : "";
+  const moved = o.items.filter((i) => c.coffees.includes(i.name));
+  const says = w.roastsNow({
+    moved: moved.map((i) => i.name),
+    isAll: moved.length === o.items.length,
+    on: day,
+    today: o.today,
+    timeZone: zone,
+    ready: o.get === "pickup" ? c.pickupFrom : null,
+    arrives: o.get === "shipping" ? o.arrives : null,
+  });
   const second = c.withoutAnswer === "refund";
   const until = w.dayAndTime(c.answerBy, zone, o.today);
   return (
@@ -630,7 +631,7 @@ function Moved({ order: o, answer }: { readonly order: Order; readonly answer?: 
           day,
           text: [
             c.shopSays,
-            ready,
+            says,
             second ? "It moved for the second time, so please tell us." : "You do not have to do anything.",
           ]
             .filter(Boolean)

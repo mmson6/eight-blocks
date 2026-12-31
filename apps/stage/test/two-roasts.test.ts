@@ -254,6 +254,9 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
       (m) => m.template === "did_you_roast",
     );
     expect(asked?.text).toContain(`/roasts/${TUE}`);
+    // Her page says Thursday, and that is still true on Wednesday.
+    await stage.given.clock({ to: `${WED}T15:00:00Z` });
+    expect(await hers()).toMatchObject({ roastOn: THU, late: "on_time" });
     // Thursday is done, and Tuesday is still open. On the morning of the pickup it stands there as late, with the day that is missing.
     await stage.given.clock(morningOf(THU));
     expect(await roasted(THU)).toEqual({ orders: 0 });

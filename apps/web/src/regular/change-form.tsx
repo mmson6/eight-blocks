@@ -122,7 +122,7 @@ export function ChangeRegular({
   }
   const known = each?.for === key ? each.cents : null;
   const change = (c: Partial<RegularWish>) => setWish((was) => ({ ...was, ...c }));
-  const next = o.turns.find((t) => t.state !== "skipped");
+  const next = o.turns.find((t) => t.state !== "skipped" && !w.isAwayOn(o, t.on));
 
   const save = () => {
     if (known === null) return;

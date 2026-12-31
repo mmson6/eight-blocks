@@ -124,6 +124,7 @@ export function regularRoutes(open: Open, app: App) {
       state: r.status,
       paused: r.paused,
       notNow: why,
+      backOn: why === "shop_away" ? coffee.shop.pausedUntil : null,
       turns: turns.map((t) => ({
         day: t.plannedOn,
         on: t.on,

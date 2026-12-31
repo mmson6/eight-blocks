@@ -121,10 +121,10 @@ export const endFriendLink = endpoint({
 
 export const FriendPickup = z.object({
   /**
-   * waits: it is not ready yet. ready: go there. stays: its roast was stopped, so nobody hands it over. picked_up: somebody has it. over: the
-   * link has ended, and everything below is empty.
+   * waits: it is not ready yet. ready: go there. stays: its roast was stopped, so nobody hands it over. asks: nobody can make it, and whoever
+   * bought it says what they want instead. picked_up: somebody has it. over: the link has ended, and everything below is empty.
    */
-  state: z.enum(["waits", "ready", "stays", "picked_up", "over"]),
+  state: z.enum(["waits", "ready", "stays", "asks", "picked_up", "over"]),
   pickup: z
     .object({
       /** "Dana", who asked for the favor. */

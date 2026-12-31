@@ -33,38 +33,32 @@ export default async function Page({ params }: { readonly params: Promise<{ toke
     );
   const today = w.dayAt(p.here.now, p.shop.timeZone);
   if (found.state === "ready") return <FriendCounter token={token} pickup={p} today={today} />;
-  // Its roast was stopped. What was wrong with it is for the friend to tell.
-  if (found.state === "stays")
-    return (
-      <SitePage max={620}>
-        <Stack gap={14}>
-          <ToolTitle>Please do not go there today</ToolTitle>
-          <P>
-            {w.shortShop(p.shop.name)} keeps the coffee that {p.from} asked you to pick up. {p.from} knows
-            more.
-          </P>
-        </Stack>
-      </SitePage>
-    );
+  const says = w.friendWaits({
+    ...p,
+    state: found.state === "stays" || found.state === "asks" ? found.state : "waits",
+    shop: p.shop.name,
+    now: p.here.now,
+    timeZone: p.shop.timeZone,
+  });
   return (
     <SitePage max={620}>
       <Stack gap={20}>
         <Stack gap={14}>
-          <ToolTitle>{p.from} asks you to pick up a coffee</ToolTitle>
-          <P>
-            {p.newTime ? `${w.shortShop(p.shop.name)} needs a little longer. ` : "It is not ready yet. "}
-            {p.pickupFrom ? `We expect it ${w.dayAndTime(p.pickupFrom, p.shop.timeZone, today)}. ` : ""}
-            This page says when it is there. Please look at it before you go.
-          </P>
-          <P>
-            {p.shop.name}, {p.shop.address}
-          </P>
+          <ToolTitle>{says.title}</ToolTitle>
+          <P>{says.text}</P>
+          {found.state === "waits" ? (
+            <P>
+              {p.shop.name}, {p.shop.address}
+            </P>
+          ) : null}
         </Stack>
-        <div>
-          <ButtonLink look="second" outside to={directionsTo(p.shop)}>
-            Directions
-          </ButtonLink>
-        </div>
+        {found.state === "waits" ? (
+          <div>
+            <ButtonLink look="second" outside to={directionsTo(p.shop)}>
+              Directions
+            </ButtonLink>
+          </div>
+        ) : null}
       </Stack>
     </SitePage>
   );
