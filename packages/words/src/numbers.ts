@@ -109,8 +109,9 @@ export function period(from: Day, until: Day): string {
   if (from.slice(5, 7) === "01" && until.slice(5, 7) === "12") return `all of ${year}`;
   return `${monthName(from)} to ${monthName(until)} ${year}`;
 }
-/** The same without the year: "January to March". */
-export const periodShort = (from: Day, until: Day): string => period(from, until).replace(/ \d{4}$/, "");
+/** The same without the year: "January to March". Whoever files once a year reads which one: "all of 2026". */
+export const periodShort = (from: Day, until: Day): string =>
+  period(from, until).replace(/^(?!all of )(.*) \d{4}$/, "$1");
 
 /** "by Monday" for the next six days, else "by Apr 28". Never a day that has passed. */
 export function by(on: Day, today: Day): string {

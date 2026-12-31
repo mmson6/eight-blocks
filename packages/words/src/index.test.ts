@@ -286,6 +286,10 @@ describe("amounts and lists", () => {
     expect(w.stopSays("quality", "It tastes of smoke.")).toEqual(["It tastes of smoke."]);
     expect(w.stopSays("safety", "It smells odd.")).toEqual(["Please do not drink it.", "It smells odd."]);
     expect(w.stopSays("safety", w.stopText("safety", "Guji", "April 20"))).toHaveLength(1);
+    // A small shop files its sales tax once a year.
+    expect(w.periodShort("2027-01-01", "2027-03-31")).toBe("January to March");
+    expect(w.periodShort("2027-04-01", "2027-04-30")).toBe("April");
+    expect(w.periodShort("2027-01-01", "2027-12-31")).toBe("all of 2027");
     // Words that came after this version of an app.
     expect(w.grind("cold_brew")).toBe("cold brew");
     expect(w.taste("wild_funky")).toBe("Wild funky");

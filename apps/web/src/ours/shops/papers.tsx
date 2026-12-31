@@ -33,7 +33,11 @@ export function Papers({ page: p }: { readonly page: OurShopPage }) {
                   {x.status === "approved" ? stand(x, p.today) : "Not taken"}
                 </State>
               </Text>
-              {x.note ? <Muted size={14}>We told them: “{x.note}”</Muted> : null}
+              {x.note ? (
+                <Muted as="p" size={14}>
+                  We told them: “{x.note}”
+                </Muted>
+              ) : null}
             </li>
           ))}
         </ul>

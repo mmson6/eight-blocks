@@ -198,7 +198,7 @@ test("orders, one of them, a line to the customer, and one that cannot be made",
 
   await press(page, "I cannot make this order");
   await page.getByLabel("Why? Dana reads this").selectOption("repair");
-  await expect(page.getByText("$19.33 go back")).toBeVisible();
+  await expect(page.getByText("$19.33 goes back")).toBeVisible();
   await see("7.9");
   await press(page, "Send to Dana");
   await expect(page.getByText("We asked Dana what to do")).toBeVisible();

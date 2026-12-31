@@ -73,7 +73,7 @@ export function CannotMake({
                     ? "For the first bag"
                     : o.items.some((i) => i.roastedOn !== null)
                       ? "For what you cannot make. The rest still comes"
-                      : `${w.usd(o.totalCents)} go back`,
+                      : `${w.usd(o.totalCents)} goes back`,
                 ],
               ]}
             />
