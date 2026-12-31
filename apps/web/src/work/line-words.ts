@@ -35,7 +35,8 @@ export function standOf(
     case "placed":
     case "scheduled":
       if (o.roastOn === null) return { words: o.get === "pickup" ? "Set it aside" : "To ship", tone: "look" };
-      return o.roastOn <= today
+      if (o.roastOn < today) return { words: "Not roasted yet", tone: "bad" };
+      return o.roastOn === today
         ? { words: "Roasting today", tone: "look" }
         : { words: `In ${w.day(o.roastOn, today)} roast`, tone: "good" };
     case "roasted":

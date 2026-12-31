@@ -160,7 +160,9 @@ export function starOf(o: Order, isComing = false): Star {
       const over = isLast
         ? "Last day"
         : otherHours(o)?.isDifferent
-          ? "Other hours today"
+          ? w.isShut(otherHours(o) ?? { windows: [] })
+            ? "Closed today"
+            : "Other hours today"
           : o.readyAt
             ? `Ready since ${on(o, o.readyAt) === today ? at(o, o.readyAt) : w.day(on(o, o.readyAt), today)}`
             : "Ready for pickup";
@@ -498,16 +500,18 @@ export function cardOfOrder(o: OrderBrief): {
   const pickup = o.pickupFrom ? `Pick up from ${w.deadline(o.pickupFrom, zone, today)}` : "";
   const arrives = o.arrives ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}` : "";
   const how = o.get === "pickup" ? pickup : arrives;
+  const comes = w.comesOn(o);
   if (o.doNotDrink)
     return {
-      day: w.dayNumber(w.comesOn(o) ?? today),
+      day: w.dayNumber(comes && comes > today ? comes : today),
       title: w.sentence(w.notToDrink(o.giftFor ? friendOf({ to: o.giftFor }) : null)),
       text: "It is on its way. Open this first",
       part: 0.8,
     };
   if (o.asks)
     return {
-      day: w.dayNumber(o.roastOn ?? today),
+      // With the roast that this is about still ahead, that day. A day that is over would only raise a question.
+      day: w.dayNumber(o.roastOn && o.roastOn > today ? o.roastOn : today),
       title: "Please choose",
       text: "Something changed",
       part: 0.3,

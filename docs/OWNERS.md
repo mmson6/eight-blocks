@@ -202,6 +202,8 @@ Customers read “Ready on Wednesday, 10:00 am”, and that is only true if some
 
 A bag that waits for pickup when the shop closes (8.10) waits as many days longer as the shop is closed, and its customer gets one email with the new last day. The same goes for new hours or a new address.
 
+A single closed day (8.16, 8.26) needs no moved roast. What would be ready on that day is ready on the next open one, at the same hour (`roast.pickup_from`, and the hour that was planned stays in `roast.pickup_was`). If the day is as usual after all, the planned hour counts again.
+
 ### A bag nobody came for
 
 After 7 days the order closes and the shop is paid. It keeps the bag for 7 more days (5.78): the customer may still come, or pay to have it mailed, and then a new order line “to ship” appears on Today. After that the bag belongs to the shop.

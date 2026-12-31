@@ -13,6 +13,7 @@ import {
   getRegularOrder,
   getRoast,
   getShopOrder,
+  giveNotice,
   keepCard,
   keepTurn,
   listAddresses,
@@ -489,6 +490,55 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     await browser.call(changeRegular, { params: { id }, body: { ...body, eachCents } });
     expect((await page(browser, id)).state).toBe("active");
   });
+
+  it("ends with the last day of a shop that leaves, and says so before", async () => {
+    const { email, browser } = await stage.customer();
+    const { id, v } = await begin(browser);
+    const theo = await stage.team("theo");
+    const body = { removePage: false, sendFiles: false, feedback: null };
+    await theo.call(giveNotice, { params: { shop: "cedar-and-sons" }, body });
+
+    // Their last day is Saturday, May 15. Two more turns close before that, and no other day is promised.
+    const before = await page(browser, id);
+    expect(before.lastDay).toBe("2027-05-15");
+    expect(before.turns.map((t) => t.day)).toEqual(["2027-04-30", "2027-05-14"]);
+    // Nobody begins a new one there, not even from a page that was open before.
+    const coffee = { shop: "cedar-and-sons", coffee: "colombia-pink-bourbon" };
+    expect((await browser.call(getCoffee, { params: coffee, query: {} })).regularly).toBe(false);
+    expect((await browser.ask(lookAtRegular, { query: { variantId: v.id, quantity: 1 } })).code).toBe(
+      "sold_out",
+    );
+    const late = await (await stage.customer()).browser.ask(startCheckout, {
+      body: {
+        lines: [{ variantId: v.id, grind: "drip", quantity: 1, from: "roast", saw: null }],
+        shops: [{ roasteryId: v.shop, get: "pickup" }],
+        name: "Lee Park",
+        address: null,
+        everyWeeks: 2,
+      },
+    });
+    expect(late).toMatchObject({ code: "sold_out", details: { why: "leaves" } });
+
+    // The letter before the last one says that it is the last one. The one before does not.
+    await at(TELL);
+    expect((await mail(email, "regular_soon")).text).not.toContain("This is the last one");
+    await at(CLOSE);
+    await at("2027-05-12T13:01:00Z");
+    const last = (await mail(email, "regular_soon")).text;
+    expect(last).toContain("This is the last one");
+    expect(last).toContain("Cedar & Sons sells here until Sat, May 15");
+    await at("2027-05-13T23:01:00Z");
+    expect((await orders(email)).map((o) => o.roast_date)).toEqual([
+      "2027-04-16",
+      "2027-04-30",
+      "2027-05-14",
+    ]);
+    expect((await page(browser, id)).turns).toEqual([]);
+
+    await at("2027-05-16T15:00:00Z");
+    expect((await mail(email, "regular_stopped")).text).toContain("does not sell here anymore");
+    expect(await page(browser, id)).toMatchObject({ state: "stopped", lastDay: "2027-05-15", turns: [] });
+  }, 60_000);
 
   it("keeps its place in a roast that fills up", async () => {
     const { browser } = await stage.customer();

@@ -1171,10 +1171,14 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
                or (r.status = 'paused' and r.paused_until <= ${addDays(today, 4)}::date)
             order by r.created_at`),
           roastChanged: await ids(sql`
-            select o.id from wholesale_order o left join roast r on r.id = o.roast_id
+            select o.id from wholesale_order o join roastery s on s.id = o.roastery_id
+            left join roast r on r.id = o.roast_id
             where o.status in ('asked', 'placed')
               and (r.id is null or r.status = 'cancelled' or r.roast_on is distinct from o.roast_on
-                   or r.cutoff_at is distinct from o.open_until)
+                   or r.cutoff_at is distinct from o.open_until
+                   -- The door is closed on that day, or open after all.
+                   or (o.gets_there = 'pickup'
+                       and (r.pickup_from at time zone s.timezone)::date is distinct from o.goes_out_on))
             order by o.created_at`),
           unanswered: await ids(sql`
             select o.id from wholesale_order o where o.status = 'asked' and o.open_until <= ${at} order by o.created_at`),

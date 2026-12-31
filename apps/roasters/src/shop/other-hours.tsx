@@ -202,7 +202,8 @@ export function OtherHoursSheet() {
         options={[
           { key: "closes", name: "Close at" },
           { key: "opens", name: "Open at" },
-          { key: "closed", name: "Closed" },
+          // Nobody closes a door that is closed anyway.
+          ...(isExtra && !now ? [] : [{ key: "closed" as const, name: "Closed" }]),
           { key: "note", name: "A note" },
         ]}
       />

@@ -1,4 +1,5 @@
-import { plainDate } from "@eightblocks/core";
+import { makeTx } from "@eightblocks/adapters";
+import { plainDate, SYSTEM, windowsOn } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import type { MailContext, WriteMail } from "./mail-room";
@@ -30,6 +31,7 @@ const newTime = toCustomer(
   { atOnce: true },
 );
 
+const isOnTheShelf = (o: { readonly status: string }): boolean => ["ready", "expired"].includes(o.status);
 const otherHours = toCustomer(
   (about, o) => `other_hours:${o.id}:${about.on}:${about.at}${about.after ? ":back" : ""}`,
   (context, about) => async (o, raw) => {
@@ -45,16 +47,26 @@ const otherHours = toCustomer(
     const isBack = about.after === "all";
     // Changed once more in between: the newer message says it.
     if (isBack !== (row === undefined)) return null;
-    const how = isBack ? "as_usual" : row?.is_closed ? "closed" : row?.closes != null ? "earlier" : "later";
-    const day = {
-      on,
-      how,
-      at: how === "earlier" ? (row?.closes ?? null) : how === "later" ? (row?.opens ?? null) : null,
-    } as const;
+    const tx = makeTx(context.trx, SYSTEM, context.clock, context.secrets);
+    const [shop] = await tx.shopping.shops([raw.shopId]);
+    const windows = shop ? windowsOn(shop, on) : [];
+    const how = isBack
+      ? windows.length > 0
+        ? "as_usual"
+        : "closed_after_all"
+      : row?.is_closed
+        ? "closed"
+        : row?.opens != null && row.closes != null
+          ? "extra"
+          : row?.closes != null
+            ? "earlier"
+            : "later";
+    const day = { on, how, windows } as const;
     const withFriend = await hasFriend(context, raw.id);
+    const readyFrom = isOnTheShelf(raw) ? null : o.pickupFrom;
     return {
-      mail: mails.otherHours(o, { ...day, note: row?.note ?? null, hasFriend: withFriend }),
-      app: { words: w.notices.other_hours(o, { ...day, withFriend }) },
+      mail: mails.otherHours(o, { ...day, note: row?.note ?? null, readyFrom, hasFriend: withFriend }),
+      app: { words: w.notices.other_hours(o, { ...day, readyFrom, withFriend }) },
     };
   },
   // Somebody may be on the way already.

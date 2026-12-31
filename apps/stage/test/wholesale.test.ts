@@ -41,6 +41,7 @@ import {
   placeBusinessOrder,
   priceSheet,
   removeColleague,
+  removeOtherDay,
   saidBillSent,
   savePlace,
   saveWholesaleOffer,
@@ -49,6 +50,7 @@ import {
   sendTaps,
   setBusinessRegular,
   setExtra,
+  setOtherDay,
   setWholesaleBill,
   suggestForEvent,
   takeOffWholesale,
@@ -827,6 +829,39 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const moved = await mail(SAM, "business_moved");
       expect(moved.subject).toBe("Your coffee from Blue Door comes Fri, Apr 30");
       expect(moved.text).toContain("planned for Fri, Apr 23");
+    });
+
+    it("a closed door: whoever fetches it comes on the next open day, and on the first one if it opens after all", async () => {
+      await stage.given.suppliers();
+      const ana = await stage.team("ana");
+      const fetched = { deliversMiles: null, ships: false, pickup: true, takesNew: true, samples: true };
+      await ana.call(saveWholesaleOffer, {
+        params: shop,
+        body: { ...fetched, howToPay: "A check to Blue Door Roasters LLC.", agreesTo: null },
+      });
+      await stage.given.company({ email: SAM, name: "Fullerton Studio", at: ["blue-door"] });
+      const sam = await signIn(SAM);
+      const number = (await order(sam, { [HOUSE]: 1 })).orders[0]?.number ?? "";
+      expect(await look(sam, number)).toMatchObject({ getsThere: "pickup", goesOutOn: "2027-04-23" });
+
+      const friday = { params: { ...shop, day: "2027-04-23" } };
+      await ana.call(setOtherDay, {
+        ...friday,
+        body: { isClosed: true, opens: null, closes: null, note: "The power is out." },
+      });
+      await stage.given.clock({ minutes: 11 });
+      expect(await look(sam, number)).toMatchObject({ roastOn: "2027-04-22", goesOutOn: "2027-04-24" });
+      const later = await mail(SAM, "business_moved");
+      expect(later.subject).toBe("Your coffee from Blue Door is ready Sat, Apr 24");
+      expect(later.text).toContain("Blue Door is closed on the day on which you wanted to come.");
+      expect(later.text).toContain("planned for Fri, Apr 23");
+
+      await ana.call(removeOtherDay, friday);
+      await stage.given.clock({ minutes: 11 });
+      expect(await look(sam, number)).toMatchObject({ goesOutOn: "2027-04-23" });
+      expect((await mail(SAM, "business_moved")).text).toContain(
+        "Blue Door is open on Fri, Apr 23 after all.",
+      );
     });
 
     it("hears nothing when the roaster only changes the opening hours, and what the shop typed for itself stays", async () => {

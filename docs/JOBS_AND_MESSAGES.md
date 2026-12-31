@@ -211,7 +211,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.6 | Still waiting for you | Day 5 of the hold, 8:00 am | No | – |
 | 5.36 | Last day for pickup | Last day, 8:00 am | No | “Last day to pick up” |
 | – | A new time (`new_time`) | The shop needs longer, and says when it is ready. At once, because somebody may be on the way | No | “Ready at 1:00 pm, not at 10:00” |
-| – | Other hours on one day (`other_hours`) | The shop closes earlier, opens later or stays closed on a day on which a bag waits there. Again when that day is as usual after all | No | “Blue Door closes at 1:00 pm today” |
+| – | Other hours on one day (`other_hours`) | The shop closes earlier, opens later, stays closed or opens on an extra day, and a bag waits there on that day or would be ready then. It names the new hour of what is not ready yet. Again when that day is as usual after all. Nothing if the door is as it was | No | “Blue Door closes at 1:00 pm today” |
 | – | The shop has moved (`shop_moved`) | Its address is another one, and a bag waits there | No | “Blue Door has moved” |
 | 5.5 | Picked up, not you? | “Hand over” was pressed. It names the bags that they got, without one that was stopped | No | “Picked up” |
 | 5.7 | Shipped | First scan by the carrier. It names the day if it goes out later than on that day. Not for a box that nobody waits for: “The first box comes all the same” goes instead | No | “On its way” |
@@ -252,7 +252,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | – | Your points will be worth less (`points_change`) | We decided it on 10.14, at least 30 days before. Only to somebody who has some | No | – |
 | – | Your points stay as they are (`points_stay`) | We took that back. Only to whoever had the letter | No | – |
 | 5.49 | Regular order started | A regular order starts. With price, rhythm and how to stop, word for word what stood beside the button | No | – |
-| 5.50 | Before a regular charge | 8:00 am the day before each charge, with the exact amount. A higher price from the next turn on stands in it | No | “A regular order is about to charge” |
+| 5.50 | Before a regular charge | 8:00 am the day before each charge, with the exact amount. A higher price from the next turn on stands in it, or that this is the last one because the shop leaves | No | “A regular order is about to charge” |
 | 5.51 | The card did not work | The bank said no the day before. The bag is kept until the order-by time | No | – |
 | – | It did not come this time (`regular_skipped`) | No card worked, sold out, no roast, a full roast, a break, or we were too late. Not when they skipped it themselves | No | – |
 | – | It waits for you (`regular_waits`) | Three turns without a card, or the coffee is over | No | – |
@@ -275,7 +275,7 @@ They go to the email of the company, also when nobody of it has an account. All 
 | Ordered, changed, or written down after a call (`business_ordered`) | They placed or changed an order, or the roaster typed one in. At once |
 | Blue Door says yes, or no (`business_account`) | The roaster answers a new business, closes its account, opens it again, or has stopped selling here |
 | Yes, yes with other bags, no, or no answer (`business_answer`) | An event, a sample, or a first order that nobody answered for 7 days |
-| Another day (`business_moved`) | The roast was moved, or the order went into the next one |
+| Another day (`business_moved`) | The roast was moved, the order went into the next one, or the door is closed on the day on which they wanted to fetch it |
 | It does not come (`business_called_off`) | The roaster calls it off, or nothing of it can be roasted anymore |
 | It is on its way (`business_out`) | Ten minutes after “It went out”, so a tap can be undone |
 | Your regular order is next (`business_soon`) | 8:00 am the day before orders close, with the price |
@@ -606,7 +606,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | `business_ordered` | What a roaster typed in for you, or what you ordered |
 | `business_account` | A roaster said yes, or closed the account |
 | `business_answer` | Yes or no to a first order, an event or a sample |
-| `business_moved` | Another roast day |
+| `business_moved` | Another roast day, or another day to fetch it |
 | `business_called_off` | It does not come |
 | `business_out` | It is on its way |
 | `business_soon` | The regular order is in the next roast |

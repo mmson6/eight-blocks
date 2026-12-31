@@ -3,7 +3,13 @@ import type { PaymentGateway } from "../../ports/payment-gateway";
 import type { Secrets } from "../../ports/secrets";
 import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { CARD_FAILS, goesOnAt, LATEST_CHARGE_MINUTES, priceOfTurn } from "../../regular/rhythm";
+import {
+  CARD_FAILS,
+  goesOnAt,
+  isAfterLastDay,
+  LATEST_CHARGE_MINUTES,
+  priceOfTurn,
+} from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
 import { type Cents, cents } from "../../shared/money";
 import { SYSTEM } from "../../shared/who";
@@ -129,9 +135,14 @@ export function makeRegularTurns(deps: RegularDeps) {
     }
     const coffee = await coffeeOf(tx, r);
     const { shop } = coffee;
+    const isTooLate = isAfterLastDay(
+      await tx.notices.lastOrderOn(shop.id),
+      { day: turn.plannedOn, closes: turn.chargeAt },
+      shop.timeZone,
+    );
     const over = (await tx.shopping.isStopped(r.person))
       ? "us"
-      : shop.status === "offboarded"
+      : shop.status === "offboarded" || isTooLate
         ? "shop_left"
         : null;
     if (over) {

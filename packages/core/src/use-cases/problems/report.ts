@@ -514,7 +514,7 @@ async function askWhatNow(
   now: Date,
 ): Promise<void> {
   const asked = await tx.choices.asked(order.id);
-  await withoutTheMissing(tx, order, now);
+  await withoutTheMissing(tx, order, now, false);
   await tx.choices.close(order.id, "outdated", now);
   const today = localTime(now, order.shop.timeZone).day;
   await tx.choices.open(order, {

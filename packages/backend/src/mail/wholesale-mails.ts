@@ -504,7 +504,12 @@ export const wholesaleMails = {
   business_moved: aboutOrder(
     (o, about) => `business_moved:${o.id}:${about.at}`,
     (b, about, { company, order }) =>
-      b.order.status === "placed" ? mails.businessMoved(company, order, { was: about.was || null }) : null,
+      b.order.status === "placed"
+        ? mails.businessMoved(company, order, {
+            was: about.was || null,
+            what: about.what === "pickup" ? "pickup" : "roast",
+          })
+        : null,
   ),
   business_called_off: aboutOrder(
     (o) => `business_called_off:${o.id}`,

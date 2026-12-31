@@ -59,6 +59,34 @@ export function otherDayStore(trx: Scoped, who: Who, now: () => Date): OtherDays
           order by o.placed_at, o.number`.execute(trx);
         return rows;
       }),
+    roastsReadyOn: (shopId, day) =>
+      asSystem(trx, async () => {
+        const { rows } = await sql<{ id: string; planned: Date; pickup_from: Date }>`
+          select x.id, coalesce(x.pickup_was, x.pickup_from) as planned, x.pickup_from
+          from roast x join roastery r on r.id = x.roastery_id
+          where x.roastery_id = ${shopId} and x.status <> 'cancelled'
+            and ${day}::date between (coalesce(x.pickup_was, x.pickup_from) at time zone r.timezone)::date
+              and (x.pickup_from at time zone r.timezone)::date
+          order by x.roast_on`.execute(trx);
+        return rows.map((r) => ({ id: r.id, planned: r.planned, pickupFrom: r.pickup_from }));
+      }),
+    readyFrom: (roastId, { at, planned }) =>
+      asSystem(trx, async () => {
+        await trx
+          .updateTable("roast")
+          .set({ pickup_from: at, pickup_was: at.getTime() === planned.getTime() ? null : planned })
+          .where("id", "=", roastId)
+          .execute();
+      }),
+    ownHoursOn: (shopId, day) =>
+      asSystem(trx, async () => {
+        const { rows } = await sql<{ id: string; ready_by: Date }>`
+          select o.id, o.ready_by from orders o join roastery r on r.id = o.roastery_id
+          where o.roastery_id = ${shopId} and o.fulfillment = 'pickup' and not o.is_test
+            and o.status in ('placed', 'scheduled', 'roasted')
+            and (o.ready_by at time zone r.timezone)::date = ${day}`.execute(trx);
+        return rows.map((r) => ({ id: r.id, readyBy: r.ready_by }));
+      }),
     boxesOn: (shopId, day) =>
       asSystem(trx, () =>
         counted(sql<{ n: number }>`

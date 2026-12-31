@@ -221,7 +221,8 @@ const didYouRoast: WriteMail = async (context, about) => {
       orders: waiting.length,
       on: about.on ?? one.today,
       today: localTime(now, one.timeZone).day,
-      nextAsk: one.pickupFrom ? w.deadline(one.pickupFrom, one.timeZone, one.today) : null,
+      pickups: waiting.some((r) => r.fulfillment === "pickup"),
+      pickupFrom: one.pickupFrom ? w.deadline(one.pickupFrom, one.timeZone, one.today) : null,
       url: shopUrl(context, one.shopSlug, asked ? plan : ""),
     }),
   }));

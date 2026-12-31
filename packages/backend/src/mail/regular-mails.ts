@@ -3,6 +3,7 @@ import {
   addDays,
   cents,
   daysOfRhythm,
+  isAfterLastDay,
   localTime,
   type RegularOrder,
   SYSTEM,
@@ -91,7 +92,10 @@ const soon: WriteMail = async (context, about) => {
   const turn = found?.turns.find((t) => t.id === about.turnId);
   if (!found || turn?.status !== "set_aside" || String(turn.round) !== about.round) return [];
   if (!turn.roastOn || !turn.chargeAt || !turn.checkoutId) return [];
-  const { total } = await txOf(context).checkouts.get(turn.checkoutId);
+  const tx = txOf(context);
+  const { total } = await tx.checkouts.get(turn.checkoutId);
+  const lastDay = await tx.notices.lastOrderOn(found.r.shopId);
+  const after = { day: addDays(turn.plannedOn, found.r.everyWeeks * 7), closes: null };
   const order = await context.trx
     .selectFrom("orders as o")
     .innerJoin("order_item as i", "i.order_id", "o.id")
@@ -113,6 +117,7 @@ const soon: WriteMail = async (context, about) => {
       chargeAt: turn.chargeAt.toISOString(),
       totalCents: total,
       laterCents,
+      lastDay: isAfterLastDay(lastDay, after, found.mail.timeZone) ? lastDay : null,
     }),
     {
       userId: found.r.person.userId,

@@ -459,6 +459,17 @@ export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
         return r ? recordOf(r) : null;
       }),
 
+    lastOrderOn: (shopId) =>
+      asSystem(trx, async () => {
+        const r = await trx
+          .selectFrom("roastery_notice")
+          .select("last_order_on")
+          .where("roastery_id", "=", shopId)
+          .where("withdrawn_at", "is", null)
+          .executeTakeFirst();
+        return r ? plainDate(r.last_order_on) : null;
+      }),
+
     give: (o) =>
       asOwner(o.shopId, async () => {
         const row = {

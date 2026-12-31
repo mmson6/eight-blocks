@@ -8,6 +8,7 @@ import {
   EVERY_WEEKS,
   giveUpOn,
   goesOnAt,
+  isAfterLastDay,
   priceOfTurn,
   type RoastToCome,
   rhythmsFor,
@@ -106,6 +107,21 @@ describe("when we say it", () => {
   it("gives up on a day without a roast two days before, and a pause ends four days before", () => {
     expect(giveUpOn(d("2027-04-30"), CHICAGO).toISOString()).toBe("2027-04-28T13:00:00.000Z");
     expect(goesOnAt(d("2027-05-28"), CHICAGO).toISOString()).toBe("2027-05-24T13:00:00.000Z");
+  });
+});
+
+describe("isAfterLastDay", () => {
+  const lastDay = d("2027-05-15");
+  const at = (day: string, closes: string | null) =>
+    isAfterLastDay(lastDay, { day: d(day), closes: closes ? new Date(closes) : null }, CHICAGO);
+  it("counts the day on which orders close, and without a roast the evening before", () => {
+    expect(isAfterLastDay(null, { day: d("2030-01-01"), closes: null }, CHICAGO)).toBe(false);
+    // Six in the evening of the last day itself. In London it is the day after.
+    expect(at("2027-05-16", "2027-05-15T23:00:00Z")).toBe(false);
+    expect(at("2027-05-16", null)).toBe(false);
+    expect(at("2027-05-17", null)).toBe(true);
+    // Orders close two days before that roast.
+    expect(at("2027-05-17", "2027-05-15T23:00:00Z")).toBe(false);
   });
 });
 

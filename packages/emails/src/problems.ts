@@ -586,9 +586,14 @@ export function didYouRoast(d: {
   readonly orders: number;
   readonly on: string;
   readonly today: string;
-  readonly nextAsk: string | null;
+  /** Some of them are picked up. We ask again when that begins, and about boxes on the morning after they should have left. */
+  readonly pickups: boolean;
+  readonly pickupFrom: string | null;
   readonly url: string;
 }): Mail {
+  const again = !d.pickups
+    ? `on the morning after ${d.orders === 1 ? "the box" : "the boxes"} should have left`
+    : `when pickup starts${d.pickupFrom ? `, ${d.pickupFrom}` : ""}`;
   const wait = `${w.count(d.orders, "customer")} ${d.orders === 1 ? "waits" : "wait"} for the word`;
   if (d.what !== "roast") {
     const ready = d.what === "ready";
@@ -617,7 +622,7 @@ export function didYouRoast(d: {
       { button: "Only some of it", to: `${d.url}?do=some`, quiet: true },
       { button: "Not today", to: `${d.url}?do=move`, quiet: true },
       {
-        small: `We ask once more when pickup starts${d.nextAsk ? `, ${d.nextAsk}` : ""}. A day after that, your customers can take their money back.`,
+        small: `We ask once more ${again}. A day after that, your customers can take their money back.`,
       },
     ],
   };

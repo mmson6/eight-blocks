@@ -85,6 +85,40 @@ describe("dates and times, as in DESIGN.md", () => {
       w.doorLines({ week: [{ weekday: 4, opens: 480, closes: 900 }], closedDays: closed }, today),
     ).toEqual(["Thu, 8:00 am to 3:00 pm", "Closed until Fri, Apr 16", "Closed Tue, Apr 20"]);
   });
+
+  it("the sentence of a closed day stands once, beside the word that it is closed", () => {
+    const shut = (day: string, note: string | null) => ({ day, note, isDifferent: true, windows: [] });
+    const closedDays = [{ from: "2027-04-20", until: "2027-04-21" }];
+    const lines = (...otherDays: w.SingleDay[]) => w.doorLines({ week: [], closedDays, otherDays }, today);
+    expect(lines(shut("2027-04-20", "Spring break"), shut("2027-04-21", "Spring break"))).toEqual([
+      "Closed Tue, Apr 20 to Wed, Apr 21. Spring break.",
+    ]);
+    // Two sentences: each beside its own day.
+    expect(lines(shut("2027-04-20", "Spring break"), shut("2027-04-21", "The power is out."))).toEqual([
+      "Closed Tue, Apr 20 to Wed, Apr 21",
+      "Tue, Apr 20: Spring break.",
+      "Wed, Apr 21: The power is out.",
+    ]);
+    // Only a sentence, and the door is open.
+    expect(lines({ day: today, note: "Use the side door", isDifferent: false, windows: [] })).toEqual([
+      "Closed Tue, Apr 20 to Wed, Apr 21",
+      "Today: Use the side door.",
+    ]);
+  });
+
+  it("says what is different on one day", () => {
+    const at = (how: w.DoorOfDay["how"], windows: w.DoorOfDay["windows"], on = "2027-04-25") =>
+      w.doorSays({ on, how, windows }, today);
+    const door = [{ opens: 540, closes: 840 }];
+    expect(at("closed", [])).toBe("is closed on Sunday, April 25");
+    expect(at("closed_after_all", [])).toBe("is closed on Sunday, April 25 after all");
+    expect(at("earlier", door, today)).toBe("closes at 2:00 pm today");
+    expect(at("later", door)).toBe("opens at 9:00 am on Sunday, April 25");
+    // A day on which it is closed in other weeks.
+    expect(at("extra", door)).toBe("is open on Sunday, April 25, from 9:00 am to 2:00 pm");
+    expect(at("extra", door, today)).toBe("is open today from 9:00 am to 2:00 pm");
+    expect(at("as_usual", door)).toBe("is open on Sunday, April 25 after all");
+  });
 });
 
 describe("amounts and lists", () => {

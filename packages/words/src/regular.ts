@@ -81,6 +81,22 @@ export const onlyIf = (o: Break): string | null =>
     : o.notNow === "shop_away" && o.backOn === null
       ? "If they are back by then"
       : null;
+/** It has stopped. `again`: how to begin once more, as long as the shop does not leave. */
+export const stoppedSays = (
+  shop: string,
+  o: { readonly lastDay: string | null; readonly today: string },
+  again: string,
+): string =>
+  o.lastDay === null
+    ? `Nothing more is charged. ${again}`
+    : o.lastDay < o.today
+      ? `${shop} does not sell here anymore. Nothing more is charged.`
+      : "Nothing more is charged.";
+/** They leave, and we know the day. Whoever counts on this coffee reads it before that. */
+export const sellsUntil = (shop: string, lastDay: string, today: string): readonly [string, string] => [
+  `${shop} sells here until ${day(lastDay, today)}`,
+  "After that this stops by itself, and nothing more is charged.",
+];
 /** "Cedar & Sons takes a break until Fri, Jun 4" */
 export const awaySays = (shop: string, o: Break & { readonly today: string }): string =>
   `${shop} takes a break${o.backOn && o.backOn > o.today ? ` until ${day(o.backOn, o.today)}` : ""}`;

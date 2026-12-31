@@ -268,16 +268,40 @@ export function openNext(
   return null;
 }
 
-/** ["Closed today", "Closed Mon, May 31"]: the days off of the next two weeks. They stand below the hours of a week. */
-export function closedLines(closed: readonly ClosedDays[], today: Day): string[] {
+/**
+ * ["Closed today", "Closed Mon, May 31. Memorial Day."]: the days off of the next two weeks. They stand below the hours of a week. `others`:
+ * single days. If all closed ones in a row have the same sentence, it stands here once.
+ */
+export function closedLines(
+  closed: readonly ClosedDays[],
+  today: Day,
+  others: readonly SingleDay[] = [],
+): string[] {
   const soon = new Date(utc(today).getTime() + 14 * 86_400_000).toISOString().slice(0, 10);
   return closed
     .filter((d) => d.until >= today && d.from <= soon)
     .sort((a, b) => a.from.localeCompare(b.from))
     .map((d) => {
-      if (d.from > today) return `Closed ${daysInFull(d.from, d.until)}`;
-      return d.until === today ? "Closed today" : `Closed until ${day(d.until, today)}`;
+      const note = noteOf(d, others);
+      const says =
+        d.from > today
+          ? `Closed ${daysInFull(d.from, d.until)}`
+          : d.until === today
+            ? "Closed today"
+            : `Closed until ${day(d.until, today)}`;
+      return note ? `${says}. ${closeSentence(note)}` : says;
     });
+}
+const isShutThen = (o: SingleDay): boolean => o.isDifferent && o.windows.length === 0;
+/** The one sentence of these days. null: there is none, or there are several, and each stands beside its own day. */
+function noteOf(d: ClosedDays, others: readonly SingleDay[]): string | null {
+  const notes = new Set(
+    others
+      .filter((o) => isShutThen(o) && d.from <= o.day && o.day <= d.until)
+      .map((o) => o.note?.trim() || null),
+  );
+  const [only] = notes;
+  return notes.size === 1 ? (only ?? null) : null;
 }
 
 /** One day that is not like the others (Web 8.4): other hours, none at all, or only a sentence for whoever comes. */
@@ -312,6 +336,26 @@ export function singleDayLines(days: readonly SingleDay[], today: Day): string[]
 export const closeSentence = (text: string): string =>
   /[.!?…]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;
 
+/** What is different on one day, for a letter or a notice about it. */
+export interface DoorOfDay {
+  readonly on: Day;
+  /** `extra`: both hours are its own. `as_usual` and `closed_after_all`: what was said about it is over. */
+  readonly how: "closed" | "earlier" | "later" | "extra" | "as_usual" | "closed_after_all";
+  /** The door on that day now. Empty: closed. */
+  readonly windows: readonly { readonly opens: number; readonly closes: number }[];
+}
+export const isShut = (d: Pick<DoorOfDay, "windows">): boolean => d.windows.length === 0;
+/** "closes at 1:00 pm today", "is closed on Wednesday, April 21", "is open on Sunday, April 25, from 9:00 am to 2:00 pm" */
+export function doorSays(d: DoorOfDay, today: Day): string {
+  const when = d.on === today ? "today" : `on ${longDay(d.on)}`;
+  const [first, last] = [d.windows[0], d.windows.at(-1)];
+  if (!first || !last) return `is closed ${when}${d.how === "closed_after_all" ? " after all" : ""}`;
+  if (d.how === "earlier") return `closes at ${clock(last.closes)} ${when}`;
+  if (d.how === "later") return `opens at ${clock(first.opens)} ${when}`;
+  if (d.how === "as_usual") return `is open ${when} after all`;
+  return `is open ${when}${d.on === today ? "" : ","} from ${clock(first.opens)} to ${clock(last.closes)}`;
+}
+
 /** What stands beside a door: the hours of every week, and below them the days that are different and come soon. */
 export const doorLines = (
   shop: {
@@ -322,8 +366,15 @@ export const doorLines = (
   today: Day,
 ): string[] => [
   ...openingHours(shop.week),
-  ...closedLines(shop.closedDays, today),
-  ...singleDayLines(shop.otherDays ?? [], today),
+  ...closedLines(shop.closedDays, today, shop.otherDays),
+  ...singleDayLines(
+    (shop.otherDays ?? []).filter(
+      (o) =>
+        !isShutThen(o) ||
+        !shop.closedDays.some((d) => d.from <= o.day && o.day <= d.until && noteOf(d, shop.otherDays ?? [])),
+    ),
+    today,
+  ),
 ];
 
 const grouped = (whole: number): string => String(whole).replace(/\B(?=(\d{3})+$)/g, ",");

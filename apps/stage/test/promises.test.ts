@@ -1,5 +1,6 @@
 import {
   askLater,
+  getCoffee,
   getOrder,
   getRoast,
   getShopProblem,
@@ -205,6 +206,117 @@ describe.skipIf(!adminUrl)("promises of a shop", () => {
     expect(after.holdUntil && holdUntil && after.holdUntil > holdUntil).toBe(true);
     await at(`${holdUntil}T23:30:00-05:00`);
     expect((await d.browser.call(getOrder, { params: d.params })).status).toBe("ready");
+  });
+
+  it("a day on which it is closed anyway: nobody hears of that, and an extra day says both hours", async () => {
+    const d = await dana();
+    await stage.given.until({ number: d.number, status: "ready" });
+    const ana = await stage.team("ana");
+    // Blue Door is open from Wednesday to Sunday.
+    const monday = { shop, day: "2027-04-26" };
+    const say = (o: { isClosed: boolean; opens: number | null; closes: number | null }) =>
+      ana.call(setOtherDay, { params: monday, body: { ...o, note: "Spring market" } });
+    const heard = async () => {
+      await stage.settle();
+      return (await stage.given.mails({ to: d.email }))
+        .filter((m) => m.template === "other_hours")
+        .map((m) => m.subject)
+        .reverse();
+    };
+    expect(await say({ isClosed: true, opens: null, closes: null })).toEqual({ people: 0 });
+    await ana.call(removeOtherDay, { params: monday });
+    expect(await heard()).toEqual([]);
+
+    const market = "Blue Door is open on Monday, April 26, from 9:00 am to 2:00 pm";
+    expect(await say({ isClosed: false, opens: 540, closes: 840 })).toEqual({ people: 1 });
+    expect(await heard()).toEqual([market]);
+    expect(on(DANAS)).toContain(market);
+    // The same once more, with nothing new in it.
+    await say({ isClosed: false, opens: 540, closes: 840 });
+    expect(await heard()).toEqual([market]);
+    await ana.call(removeOtherDay, { params: monday });
+    expect(await heard()).toEqual([market, "Blue Door is closed on Monday, April 26 after all"]);
+  });
+
+  it("closed on the day on which a roast would be ready: it is ready on the next one, and nobody is late", async () => {
+    const d = await dana();
+    const ana = await stage.team("ana");
+    const wednesday = { shop, day: "2027-04-21" };
+    const readyFrom = async () => (await d.browser.call(getOrder, { params: d.params })).pickupFrom;
+    const opens = (o: { isClosed?: true; opens?: number; closes?: number }) =>
+      ana.call(setOtherDay, {
+        params: wednesday,
+        body: { isClosed: false, opens: null, closes: null, note: null, ...o },
+      });
+    /** What somebody reads who has not bought it yet. */
+    const forANewOne = async () => {
+      const { roast } = await stage.browser().call(getCoffee, {
+        params: { shop, coffee: "ethiopia-guji-hambela" },
+        query: {},
+      });
+      return roast?.pickupFrom;
+    };
+    const [usual, thursday] = ["2027-04-21T15:00:00.000Z", "2027-04-22T15:00:00.000Z"];
+    expect(await readyFrom()).toBe(usual);
+
+    // The door opens at noon. So they stand on the shelf an hour later.
+    await opens({ opens: 720 });
+    expect(await readyFrom()).toBe("2027-04-21T18:00:00.000Z");
+    await opens({ isClosed: true });
+    await stage.settle();
+    expect(await readyFrom()).toBe(thursday);
+    expect(await forANewOne()).toBe(thursday);
+    const [mail] = await stage.given.mails({ to: d.email });
+    expect(mail).toMatchObject({
+      template: "other_hours",
+      subject: "Blue Door is closed on Wednesday, April 21",
+    });
+    expect(mail?.text).toContain("Your coffee is ready on Thursday, April 22, from 10:00 am.");
+    expect(stage.outside.notices.on(DANAS).map((n) => n.body)).toContain(
+      "Your Guji Hambela is ready Thu, Apr 22 from 10:00 am.",
+    );
+
+    // Open after all: everybody reads the hour that was planned.
+    await ana.call(removeOtherDay, { params: wednesday });
+    await stage.settle();
+    expect(await readyFrom()).toBe(usual);
+    expect(await forANewOne()).toBe(usual);
+    expect((await stage.given.mails({ to: d.email }))[0]?.subject).toBe(
+      "Blue Door is open on Wednesday, April 21 after all",
+    );
+
+    await opens({ isClosed: true });
+    await stage.given.until({ number: d.number, status: "roasted" });
+    // Nobody is there on Wednesday, and nobody asks them why it is not ready.
+    await at("2027-04-21T10:10:00-05:00");
+    await at("2027-04-22T08:04:00-05:00");
+    expect(await d.browser.call(getOrder, { params: d.params })).toMatchObject({
+      status: "roasted",
+      late: "on_time",
+      pickupFrom: thursday,
+    });
+    const asked = (await stage.given.mails({})).filter((m) => m.template === "did_you_roast");
+    expect(asked).toEqual([]);
+    await at("2027-04-22T10:10:00-05:00");
+    expect((await d.browser.call(getOrder, { params: d.params })).late).toBe("late");
+  });
+
+  it("closed on an hour that the shop has named itself: the next one at which the door is open", async () => {
+    const d = await dana();
+    await stage.given.until({ number: d.number, status: "roasted" });
+    const ana = await stage.team("ana");
+    await at("2027-04-21T10:15:00-05:00");
+    await ana.call(sayNewTime, {
+      params,
+      body: { roastOn: "2027-04-20", numbers: null, at: "2027-04-22T13:00:00.000Z" },
+    });
+    await ana.call(setOtherDay, {
+      params: { shop, day: "2027-04-22" },
+      body: { isClosed: true, opens: null, closes: null, note: null },
+    });
+    expect((await d.browser.call(getOrder, { params: d.params })).pickupFrom).toBe(
+      "2027-04-23T13:00:00.000Z",
+    );
   });
 
   it("a question to a shop waits until two hours after it opens again", async () => {

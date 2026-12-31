@@ -89,6 +89,17 @@ export const tellAt = (orderBy: Date, timeZone: string): Date =>
 export const giveUpOn = (day: PlainDate, timeZone: string): Date =>
   atLocal(addDays(day, -2), EIGHT, timeZone);
 
+/**
+ * A shop that leaves takes orders until its last day. Orders for a turn close with its roast. As long as nobody has named a roast, that
+ * is the evening before.
+ */
+export const isAfterLastDay = (
+  lastDay: PlainDate | null,
+  turn: { readonly day: PlainDate; readonly closes: Date | null },
+  timeZone: string,
+): boolean =>
+  lastDay !== null && (turn.closes ? localTime(turn.closes, timeZone).day : addDays(turn.day, -1)) > lastDay;
+
 /** A pause that has an end is over so many days before its first roast. Then we say that it goes on. */
 const SAY_IT_GOES_ON_DAYS = 4;
 export const goesOnAt = (firstDay: PlainDate, timeZone: string): Date =>

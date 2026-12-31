@@ -299,7 +299,7 @@ function HowItStands({
   const until = o.paused?.until ? w.day(o.paused.until, o.today) : null;
   const says: readonly [string, string] | null =
     o.state === "stopped"
-      ? ["It has stopped", "Nothing more is charged. You can start it again on the page of the coffee."]
+      ? ["It has stopped", w.stoppedSays(shop, o, "You can start it again on the page of the coffee.")]
       : o.paused?.because === "customer"
         ? until
           ? [`Paused until ${until}`, "Nothing is charged before that. We write to you when it goes on."]
@@ -318,7 +318,9 @@ function HowItStands({
               ? ["Sold out right now", `When ${shop} roasts it again, it goes on by itself.`]
               : o.notNow === "shop_away"
                 ? [w.awaySays(shop, o), "When they are back, it goes on by itself."]
-                : null;
+                : o.lastDay
+                  ? w.sellsUntil(shop, o.lastDay, o.today)
+                  : null;
   if (!says) return null;
   return (
     <Note kind="look" title={says[0]} live={false}>

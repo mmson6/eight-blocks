@@ -103,6 +103,7 @@ export function regularRoutes(open: Open, app: App) {
       why,
       pauses,
       turns,
+      lastDay,
       onItsWay,
     } = await regulars.page(signedIn(call).userId, call.params.id);
     return {
@@ -125,6 +126,7 @@ export function regularRoutes(open: Open, app: App) {
       paused: r.paused,
       notNow: why,
       backOn: why === "shop_away" ? coffee.shop.pausedUntil : null,
+      lastDay,
       turns: turns.map((t) => ({
         day: t.plannedOn,
         on: t.on,

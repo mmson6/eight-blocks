@@ -3,7 +3,14 @@ import { orWithout } from "../../ports/helper-silent";
 import type { SavedCards } from "../../ports/saved-cards";
 import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { daysOfRhythm, type EveryWeeks, KNOWN_DAYS, rhythmsFor, roastFor } from "../../regular/rhythm";
+import {
+  daysOfRhythm,
+  type EveryWeeks,
+  isAfterLastDay,
+  KNOWN_DAYS,
+  rhythmsFor,
+  roastFor,
+} from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
@@ -94,7 +101,9 @@ export function makeTheirRegulars({
         if (!coffee || !size) throw new NotFound("coffee");
         const { shop } = coffee;
         const today = localTime(now, shop.timeZone).day;
-        const fitting = rhythmsFor(coffee.roasts, addDays(today, KNOWN_DAYS));
+        // Somebody who leaves promises nothing for later.
+        const leaves = (await tx.notices.lastOrderOn(shop.id)) !== null;
+        const fitting = leaves ? [] : rhythmsFor(coffee.roasts, addDays(today, KNOWN_DAYS));
         const first = nextRoastOf(coffee);
         const no = whyNot(coffee, size);
         if (no || !first || fitting.length === 0) throw new Refused("sold_out", { why: no ?? "no_roast" });
@@ -133,6 +142,7 @@ export function makeTheirRegulars({
           /** On which day it would go on after a pause. */
           pauses: PAUSE_WEEKS.map((weeks) => ({ weeks, until: backOn(r, open, coffee, weeks, now) })),
           turns: r.status === "active" ? await comingTurns(tx, r, coffee, now) : [],
+          lastDay: await tx.notices.lastOrderOn(r.shopId),
           onItsWay: await tx.regulars.onItsWay(id),
         };
       }),
@@ -388,6 +398,7 @@ async function comingTurns(tx: Tx, r: RegularOrder, coffee: MenuCoffee, now: Dat
   const open = await tx.regulars.openTurn(r.id);
   const today = localTime(now, coffee.shop.timeZone).day;
   const rows = await tx.regulars.turnsFrom(r.id, today);
+  const lastDay = await tx.notices.lastOrderOn(r.shopId);
   const isCharged = (day: PlainDate) => rows.some((t) => t.plannedOn === day && t.status === "charged");
   const found: ComingTurn[] = [];
   for (const day of daysOfRhythm(r.anchor, r.everyWeeks, today, 2 * SHOWN + 8)) {
@@ -395,6 +406,9 @@ async function comingTurns(tx: Tx, r: RegularOrder, coffee: MenuCoffee, now: Dat
     if (isCharged(day)) continue;
     const row = rows.find((t) => t.plannedOn === day);
     const { roast } = roastFor(day, r.everyWeeks, coffee.roasts, { quantity: 1 });
+    const closes = (open?.plannedOn === day ? open.chargeAt : roast?.orderBy) ?? null;
+    // The shop does not sell here anymore by then.
+    if (isAfterLastDay(lastDay, { day, closes }, coffee.shop.timeZone)) break;
     if (open?.plannedOn === day) {
       const total = open.checkoutId ? (await tx.checkouts.get(open.checkoutId)).total : null;
       const state = open.status === "set_aside" || open.status === "card_failed" ? open.status : "planned";

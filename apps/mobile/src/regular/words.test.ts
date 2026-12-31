@@ -25,6 +25,7 @@ const stands = (more: object) =>
     paused: null,
     notNow: null,
     backOn: null,
+    lastDay: null,
     today: "2027-04-27",
     coffee,
     ...more,
@@ -56,6 +57,14 @@ describe("a regular order in words", () => {
     const open = { ...away, backOn: null };
     expect(turnSays(open, first)).toBe("If they are back by then");
     expect(stands(open)?.title).toBe("Cedar & Sons takes a break.");
+    // They leave, and everybody who counts on this coffee reads it before the last day.
+    const leaves = stands({ lastDay: "2027-05-15" });
+    expect(leaves?.title).toBe("Cedar & Sons sells here until Sat, May 15.");
+    expect(leaves?.text).toContain("nothing more is charged");
+    // Nobody can begin again at a shop that has left.
+    expect(stands({ state: "stopped" })?.text).toContain("You can start again any time.");
+    const left = stands({ state: "stopped", lastDay: "2027-04-20" });
+    expect(left?.text).toBe("Cedar & Sons does not sell here anymore. Nothing more is charged.");
     const soldOut = { ...order(turns), notNow: "sold_out" as const };
     expect(turnSays(soldOut, first)).toBe("If they have it by then");
   });

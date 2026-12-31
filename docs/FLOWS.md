@@ -188,7 +188,7 @@ What a point is worth is ours to pay, so the shop always gets its list price. Al
 
 **When a roastery owes us more than it earned.** A payout is never below zero. What is left is taken from the next one, and the statement says so (9.2).
 
-**When a shop leaves** (9.6, 10.8) **(proposed)**. New orders end on the day it named, and paid ones are finished. Its last payout waits two weeks longer than usual, because until then a customer can report a mistake (`market.report_days`). Sales tax that was set aside goes out as always. What comes later, such as a lost bank dispute or a stopped roast, is a bill to the shop, due in 14 days. If nobody pays it, we carry it (`dispute_costs`). The night after its last day whoever waits for it hears it: each regular order ends (“does not sell here anymore”, with the money that was set aside), and each business reads that its account is closed. The shop is done, and gets its last email, once every order is out, every invoice of ours to a business is paid, and its money has gone (`finishLeaving`).
+**When a shop leaves** (9.6, 10.8) **(proposed)**. New orders end on the day it named, and paid ones are finished. Its last payout waits two weeks longer than usual, because until then a customer can report a mistake (`market.report_days`). Sales tax that was set aside goes out as always. What comes later, such as a lost bank dispute or a stopped roast, is a bill to the shop, due in 14 days. If nobody pays it, we carry it (`dispute_costs`). The night after its last day whoever waits for it hears it: each regular order ends (“does not sell here anymore”, with the money that was set aside), and each business reads that its account is closed. From the notice on nobody begins a new regular order there. The page of one that goes on names the last day and plans nothing after it, and the letter before the last charge says that it is the last one. The shop is done, and gets its last email, once every order is out, every invoice of ours to a business is paid, and its money has gone (`finishLeaving`).
 
 **Money that nobody takes.** A shop never connects a bank, or a refund finds no card and no answer. The money is not ours. It stays on `roastery_payable` or `owed_to_customers`, we write after 30, 60 and 90 days, and then call. After three years it goes to the state of Illinois, which keeps it for the owner ([765 ILCS 1026/15-201](https://ilga.gov/legislation/ilcs/documents/076510260K15-201.htm)). The accountant confirms when and how.
 
@@ -204,7 +204,7 @@ Columns of `market` (migrations 0005, 0007, 0008), so changing one is not a rele
 
 **The shop closes while bags wait** (8.10). Days off, new hours or a new address: whoever has a bag there gets one email, and the hold gets as many days longer as the shop is closed.
 
-**How long a bag waits** (`packages/core/src/orders/hold.ts`). Seven days, days off not counted, and the last one is a day on which the shop is open. Some roasteries open only on Saturdays: there everybody has two chances to come. Pickup never starts on a closed day either, so 8.18 offers only days with hours.
+**How long a bag waits** (`packages/core/src/orders/hold.ts`). Seven days, days off not counted, and the last one is a day on which the shop is open. Some roasteries open only on Saturdays: there everybody has two chances to come. Pickup never starts on a closed day either, so 8.18 offers only days with hours, and a single day that is closed later on moves it (situation 117).
 
 ## 6. When somebody else's service does not answer
 
@@ -1097,7 +1097,7 @@ The power is out, or it is December 24.
 - **Website:** 8.26 Other hours on one day → 5.84 Other hours on the day of the pickup → 3.2 Order: ready for pickup
 - **App:** C.10 The shop closes earlier today
 - **Shop app:** 8.16 Other hours on one day, or closed
-- **Rule:** Closes or opens at another hour, stays closed, or only has a sentence. Everybody on the shift can say it for today, the owner and a manager also for later days. Whoever could pick up on that day hears of it, and nobody loses their last day.
+- **Rule:** Closes or opens at another hour, stays closed, or only has a sentence. Everybody on the shift can say it for today, the owner and a manager also for later days. Whoever could pick up on that day hears of it, and nobody loses their last day. What would be ready while the door is closed is ready at the same hour of the next open day, or an hour after the door opens (`readyWhenOpen`). Everybody who waits for it reads that hour, whoever orders into that roast from then on as well, and nobody counts as late before it. An order that a café fetches moves along. If the door is as it was, because it is closed on that day anyway, nobody hears anything.
 
 #### 118. Somebody stands at a closed door
 

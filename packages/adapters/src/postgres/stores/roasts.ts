@@ -149,6 +149,7 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
             roast_on: to.roastOn,
             cutoff_at: to.orderBy,
             pickup_from: to.pickupFrom,
+            pickup_was: null,
             boxes_leave_at: to.boxesLeaveAt,
             move_reason: to.reason,
             move_note: to.note,
@@ -160,7 +161,8 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
         const empty = {
           roast_on: was.roast_on,
           cutoff_at: was.cutoff_at,
-          pickup_from: was.pickup_from,
+          pickup_from: was.pickup_was ?? was.pickup_from,
+          pickup_was: null,
           boxes_leave_at: was.boxes_leave_at,
           moved_from: null,
           status: "cancelled" as const,

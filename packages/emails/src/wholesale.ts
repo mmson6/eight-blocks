@@ -217,15 +217,26 @@ export function businessAccount(
 export function businessMoved(
   c: CompanyInMail,
   o: BusinessOrderInMail,
-  d: { readonly was: string | null },
+  d: {
+    readonly was: string | null;
+    /** `pickup`: the roast stays, and the door is closed on that day, or open after all. */
+    readonly what: "roast" | "pickup";
+  },
 ): Mail {
   const shop = w.shortShop(o.shop);
+  const on = o.goesOutOn ? w.day(o.goesOutOn, o.today) : "on another day";
+  const reason =
+    d.what === "roast"
+      ? `${shop} moved its roast.`
+      : (o.goesOutOn ?? "") < (d.was ?? "")
+        ? `${shop} is open on ${on} after all.`
+        : `${shop} is closed on the day on which you wanted to come.`;
   return {
-    subject: `Your coffee from ${shop} comes ${o.goesOutOn ? w.day(o.goesOutOn, o.today) : "on another day"}`,
+    subject: `Your coffee from ${shop} ${d.what === "roast" ? "comes" : "is ready"} ${on}`,
     blocks: [
       { title: o.goesOutOn ? `${w.longDay(o.goesOutOn)} instead.` : "Another day." },
       ...texts(
-        `${shop} moved its roast.${d.was ? ` Your coffee was planned for ${w.day(d.was, o.today)}.` : ""} ${leaves(o)}`,
+        `${reason}${d.was ? ` Your coffee was planned for ${w.day(d.was, o.today)}.` : ""} ${leaves(o)}`,
         until(o),
       ),
       { facts: [["Order", `${o.number}, ${w.poundsList(o.lines)}`]] },

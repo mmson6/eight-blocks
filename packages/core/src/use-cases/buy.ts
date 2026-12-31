@@ -226,7 +226,13 @@ export function makeStartCheckout({
     return unit.run(SYSTEM, async (tx) => {
       if (await tx.shopping.isOff("take_orders")) throw new Refused("closed_for_a_moment");
       if (await tx.shopping.isStopped(person)) throw new Refused("not_yours", { why: "account_stopped" });
-      if (everyWeeks && person.userId) await refuseTwin(tx, secrets, person.userId, wish);
+      if (everyWeeks && person.userId) {
+        await refuseTwin(tx, secrets, person.userId, wish);
+        const shopId = shops[0]?.roasteryId;
+        // The page is older than the word of the shop that it leaves.
+        if (shopId && (await tx.notices.lastOrderOn(shopId)))
+          throw new Refused("sold_out", { why: "leaves" });
+      }
       const replaced = input.insteadOf ? await closeOne(tx, input.insteadOf, now) : null;
       // A window of their bank may still be open for it.
       if (replaced?.paymentId)

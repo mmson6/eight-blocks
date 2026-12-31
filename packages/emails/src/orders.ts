@@ -754,21 +754,20 @@ export function newTime(
 /** One day is not like the others: the shop closes earlier, opens later, or stays closed (App C.10). */
 export function otherHours(
   o: OrderInMail,
-  d: {
-    readonly on: string;
-    readonly how: "closed" | "earlier" | "later" | "as_usual";
-    readonly at: number | null;
+  d: w.DoorOfDay & {
     readonly note: string | null;
+    /** null: it is on the shelf already. */
+    readonly readyFrom: string | null;
     readonly hasFriend: boolean;
   },
 ): Mail {
-  const when = d.on === o.today ? "today" : `on ${w.longDay(d.on)}`;
-  const says =
-    d.how === "closed"
-      ? `is closed ${when}`
-      : d.how === "as_usual"
-        ? `is open ${when} after all`
-        : `${d.how === "earlier" ? "closes" : "opens"}${d.at === null ? "" : ` at ${w.clock(d.at)}`} ${when}`;
+  // Not on the shelf yet, and nobody can come while the door is closed. So it may have another hour now.
+  const day = d.readyFrom && w.dayAt(d.readyFrom, o.timeZone);
+  const ready =
+    d.readyFrom && day
+      ? `Your coffee is ready **${day === o.today ? "today" : `on ${w.longDay(day)}`}, from ${w.time(d.readyFrom, o.timeZone)}**.`
+      : null;
+  const says = w.doorSays(d, o.today);
   return {
     subject: `${shopShort(o)} ${says}`,
     blocks: [
@@ -776,9 +775,11 @@ export function otherHours(
       ...(d.note ? [{ text: `“${d.note}”` }] : []),
       {
         text:
-          d.how === "closed"
-            ? `Your bag waits longer${o.holdUntil ? `: until ${w.longDay(o.holdUntil)}` : ""}. You need not do anything.`
-            : "Your bag is there.",
+          ready !== null
+            ? `${ready} You need not do anything.`
+            : w.isShut(d)
+              ? `Your bag waits longer${o.holdUntil ? `: until ${w.longDay(o.holdUntil)}` : ""}. You need not do anything.`
+              : "Your bag is there.",
       },
       ...(d.hasFriend ? [{ text: "The page of your friend says it, too." }] : []),
       { facts: [["Open", w.doorLines(o, o.today).join("\n")]] },

@@ -155,7 +155,11 @@ export function starOf(o: Order): Star {
       // "Closes earlier today: the power is out" (App C.10).
       const special = o.shop.otherDays.find((d) => d.day === today);
       const says = special?.note ? `${shop} says: “${special.note}” ` : "";
-      const state = special?.isDifferent ? "Ready, and other hours today" : "Ready for pickup";
+      const state = !special?.isDifferent
+        ? "Ready for pickup"
+        : w.isShut(special)
+          ? "Ready, and closed today"
+          : "Ready, and other hours today";
       if (!open) return { state, title: "Ready for you", day: today, text: `${says}${where}` };
       const title = open.now
         ? `Come by until ${w.clock(open.closes)} today`

@@ -23,6 +23,8 @@ interface ItsStory {
   /** `waits`: nobody has said where it goes. */
   readonly gift?: { readonly to: string; readonly waits: boolean } | null;
   readonly items?: readonly { readonly stopped: boolean }[];
+  /** The stop that keeps its bags here, or that came when they had left. */
+  readonly stop?: { readonly choice: string | null } | null;
 }
 export interface HistoryStep {
   readonly name: string;
@@ -153,7 +155,7 @@ const OVER: readonly string[] = ["fulfilled", "expired", "cancelled", "refunded"
 const nextWord = (o: ItsStory, zone: string): HistoryStep | null => {
   if (o.gift?.waits)
     return { name: `${firstName(o.gift.to) || "The friend"} says where it goes`, state: "next" };
-  if (o.items && o.items.length > 0 && o.items.every((i) => i.stopped))
+  if (o.items && o.items.length > 0 && o.items.every((i) => i.stopped) && !o.stop?.choice)
     return { name: "They choose", detail: "a new bag or the money", state: "next" };
   return o.asks?.chosen === null && ["cannot_make", "returned"].includes(o.asks.kind)
     ? { name: "They choose", detail: `until ${deadline(o.asks.answerBy, zone, o.today)}`, state: "next" }

@@ -1994,6 +1994,7 @@ export interface RoastTable {
   move_note: string | null;
   off_because: "called_off" | "moved" | "not_planned" | null;
   ask_again_at: Date | null;
+  pickup_was: Date | null;
 }
 
 export interface RoastBatchTable {

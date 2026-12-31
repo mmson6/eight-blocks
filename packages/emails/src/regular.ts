@@ -66,6 +66,8 @@ export function regularSoon(
     readonly totalCents: number;
     /** A higher price, from the next one on. */
     readonly laterCents: number | null;
+    /** The shop leaves, and there is no turn after this one until its last day. */
+    readonly lastDay: string | null;
   },
 ): Mail {
   const at = w.until(d.chargeAt, r.timeZone, r.today).replace(/, (?=\d)/, " at ");
@@ -77,7 +79,15 @@ export function regularSoon(
       {
         text: `${bags(r)} into ${w.weekdayName(d.roastOn)}’s roast at ${w.shortShop(r.shop)}. We charge ${r.card} on ${at}. Your bank may show it as pending until then.`,
       },
-      ...(d.laterCents === null
+      ...(d.lastDay === null
+        ? []
+        : [
+            {
+              panel: "This is the last one",
+              text: `${w.shortShop(r.shop)} sells here until ${w.day(d.lastDay, r.today)}. After that this stops by itself, and nothing more is charged.`,
+            },
+          ]),
+      ...(d.laterCents === null || d.lastDay !== null
         ? []
         : [
             {

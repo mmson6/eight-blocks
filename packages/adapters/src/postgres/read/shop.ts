@@ -60,6 +60,7 @@ import type { DB } from "../schema";
 import { stepsFrom } from "../stores/catalog";
 import { loadOrders } from "../stores/orders";
 import { shoppingStore } from "../stores/shopping";
+import { makeTx } from "../unit";
 import { readHomeShelf } from "./home-shelf";
 import { tasteAnswers, tasteOf } from "./taste";
 
@@ -699,8 +700,10 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
             best: bestDays(c, roast.roastOn),
             insteadOf: full && full.roastOn < roast.roastOn ? full.roastOn : null,
           },
+          // Somebody who leaves in three weeks promises nothing for the weeks after that.
           regularly:
             shop.takesOrders &&
+            (await makeTx(trx, who, clock, secrets).notices.lastOrderOn(shop.id)) === null &&
             c.saleState !== "season_over" &&
             c.sizes.some((s) => s.available) &&
             rhythmsFor(c.roasts, addDays(today, KNOWN_DAYS)).length > 0,

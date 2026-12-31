@@ -104,23 +104,27 @@ async function followRoast(tx: Tx, order: WholesaleOrder, now: Date): Promise<vo
   if (!company) return;
   const [supplier] = await suppliersOf(tx, company, order.shopId);
   const roast = order.roastId ? await tx.roasts.get(order.roastId) : null;
-  const tell = async (was: PlainDate | null) => {
+  const tell = async (was: PlainDate | null, what: "roast" | "pickup" = "roast") => {
     if (order.status === "placed")
       await tellCompany(tx, "business_moved", {
         orderId: order.id,
         was: was ?? "",
+        what,
         at: now.toISOString(),
       });
   };
   const [shop] = await tx.shopping.shops([order.shopId]);
   const zone = shop?.timeZone ?? "UTC";
   if (roast && roast.status !== "cancelled") {
+    const out = goesOutOn(order.getsThere, daysOf(roast, zone));
     await tx.wholesale.saveOrder(order.id, {
       roastOn: roast.roastOn,
       openUntil: roast.orderBy,
-      goesOutOn: goesOutOn(order.getsThere, daysOf(roast, zone)),
+      goesOutOn: out,
     });
     if (roast.roastOn !== order.roastOn) await tell(order.goesOutOn);
+    // The roast stays, and the shop is closed on the day on which they wanted to come.
+    else if (out !== order.goesOutOn) await tell(order.goesOutOn, "pickup");
     return;
   }
   const coffees = (supplier?.list ?? []).filter((c) => order.lines.some((l) => l.rowId === c.rowId));

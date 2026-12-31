@@ -1,5 +1,6 @@
 import type { CHOICES, ChoiceOption } from "../../orders/choices";
 import type { Address, ShippingLabels } from "../../ports/shipping-labels";
+import { localTime } from "../../shared/local-time";
 import { Refused } from "../../shared/refused";
 import type { Who } from "../../shared/who";
 import { newBagOrMoney, reportOfLateBox } from "../problems/solve";
@@ -8,6 +9,7 @@ import { lookLater } from "./address-later";
 import { askWhatInstead } from "./asking";
 import { byCustomer, type OrderDeps, plainAddress, refuseUnclear } from "./customer";
 import { goesElsewhere } from "./goes-elsewhere";
+import { coffeesIn } from "./in-a-set";
 import { may } from "./may";
 import {
   endWithMoneyBack,
@@ -27,6 +29,7 @@ import {
   swapItems,
   waitAtTheShop,
 } from "./moving";
+import { isAwaited } from "./one-trip";
 import { missingIn } from "./questions";
 
 // A question was open, and somebody answers it: the customer, or the clock when nobody did.
@@ -108,13 +111,37 @@ const goesOnWithout = (order: OrderRecord, items: readonly string[]): boolean =>
  * They take what is there, or it goes in the mail. For a bag that nobody could make, and about which they have not decided yet, the money goes back,
  * as it would without an answer. Returns the order as it is then.
  */
-export async function withoutTheMissing(tx: Tx, order: OrderRecord, now: Date): Promise<OrderRecord> {
+export async function withoutTheMissing(
+  tx: Tx,
+  order: OrderRecord,
+  now: Date,
+  /** Somebody has it in their hands. false: they only say something about this order. */
+  isHere = true,
+): Promise<OrderRecord> {
   const open = await tx.choices.openOf(order.id);
   const missing = missingIn(open);
   if (!open || missing.length === 0) return order;
-  // All of it was missing, and here it is after all.
-  if (!goesOnWithout(order, missing)) return order;
+  if (!goesOnWithout(order, missing)) return isHere ? hereAfterAll(tx, order, missing, now) : order;
   await applyChoice(tx, order, open, "refund", { by: { kind: "system" }, now, address: null });
+  return tx.orders.get({ id: order.id });
+}
+
+/**
+ * All of it was missing, and somebody has it in their hands. So it has a roast day like every other bag: the newest one that this shop has of it, or
+ * today. Without one nobody would be late with it if the mail brought it back, and it would wait in the shop for ever.
+ */
+async function hereAfterAll(
+  tx: Tx,
+  order: OrderRecord,
+  missing: readonly string[],
+  now: Date,
+): Promise<OrderRecord> {
+  const today = localTime(now, order.shop.timeZone).day;
+  for (const item of order.items.filter((i) => missing.includes(i.id) && isAwaited(i)))
+    await tx.orders.changeItem(item.id, {
+      roastId: null,
+      roastedOn: (await tx.roasts.lastOf(item.productId, coffeesIn(item))) ?? today,
+    });
   return tx.orders.get({ id: order.id });
 }
 

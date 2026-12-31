@@ -131,7 +131,7 @@ export function standsAt(o: ShopOrder, zone: string): readonly StandLine[] {
           title: late
             ? late.now
               ? `Late. It arrives ${w.day(late.now, o.today)} now`
-              : `${w.daysLate(late.days)}.${instead ? "" : " We look for it"}`
+              : `${w.daysLate(late.days)}${instead ? "" : ". We look for it"}`
             : o.arrives
               ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}`
               : "On its way",

@@ -15,6 +15,7 @@ import {
   markReady,
   markRoasted,
   pay,
+  printLabels,
   sayNewTime,
   startCheckout,
 } from "@eightblocks/contracts";
@@ -246,5 +247,34 @@ describe.skipIf(!adminUrl)("a bag that nobody can make", () => {
     const mine = await owen.browser.call(getOrder, { params: { number: shelf } });
     expect(mine).toMatchObject({ status: "ready", choice: null });
     expect(mine.refunds).toHaveLength(1);
+  });
+
+  it("nobody can make it, and it goes in the mail all the same: it has a day like every other bag, and nobody forgets it when it comes back", {
+    timeout: 60_000,
+  }, async () => {
+    const dana = await stage.customer();
+    const lines = [{ coffee: GUJI }];
+    const o = { email: dana.email, name: "Dana Kim", lines, ship: [shop] };
+    const one = (await stage.given.order(o)).number;
+    const page = () => dana.browser.call(getOrder, { params: { number: one } });
+    await stage.given.clock(ROAST_MORNING);
+    await stage.given.cannotMake({ number: one });
+    expect(await page()).toMatchObject({ choice: { kind: "cannot_make" }, roastedOn: null });
+    // Somebody finds one before she has answered.
+    await ana.call(printLabels, { params: { shop }, body: { boxes: [{ number: one }] } });
+    await stage.settle();
+    await stage.given.box({ number: one, what: "scanned", note: "Left Chicago" });
+    expect(await page()).toMatchObject({ status: "shipped", choice: null });
+    expect((await page()).items[0]?.roastedOn).not.toBeNull();
+
+    await stage.given.box({ number: one, what: "returning", note: "Address not found" });
+    await stage.given.clock({ days: 1 });
+    await stage.given.box({ number: one, what: "returned", postalCode: "60647", note: "Back at the shop" });
+    // She says nothing, so it waits at the shop. Nobody there puts it on the shelf.
+    for (let day = 0; day < 4; day++) await stage.given.clock({ days: 1 });
+    expect(await page()).toMatchObject({ status: "roasted", get: "pickup" });
+    expect((await page()).late).not.toBe("on_time");
+    for (let day = 0; day < 12; day++) await stage.given.clock({ days: 1 });
+    expect(await page()).toMatchObject({ status: "refunded" });
   });
 });

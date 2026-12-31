@@ -111,6 +111,8 @@ export const getRegularOrder = endpoint({
     notNow: z.enum(["gone", "sold_out", "shop_away"]).nullable(),
     /** shop_away: the day on which they are back, if they have named one. */
     backOn: Day.nullable(),
+    /** The shop leaves: it sells here until this day, and then this stops by itself. null: it stays. */
+    lastDay: Day.nullable(),
     turns: z.array(
       z.object({
         /** The day of the rhythm: it stands for this turn when somebody skips it. */

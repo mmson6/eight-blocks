@@ -25,6 +25,8 @@ type Look = AnswerOf<typeof lookAtOtherDay>;
 type What = "closes" | "opens" | "closed" | "note";
 
 const DAY_MINUTES = 24 * 60;
+/** So many days ahead the server takes it. Further away are the days off. */
+const FURTHEST = 120;
 const everyQuarter = (from: number, until: number) =>
   Array.from({ length: Math.floor((until - from) / 15) + 1 }, (_, i) => from + i * 15).map((at) => ({
     value: String(at),
@@ -168,7 +170,7 @@ export function OtherDayForm({
             label="Which day?"
             type="date"
             min={today}
-            max={w.plusDays(today, 365)}
+            max={w.plusDays(today, FURTHEST)}
             value={day}
             onChange={(e) => {
               setDay(e.target.value);
@@ -197,7 +199,8 @@ export function OtherDayForm({
               detail:
                 usualOpens === null ? "Usually closed on this day" : `Usually at ${w.clock(usualOpens)}`,
             },
-            { value: "closed", title: "Closed all day" },
+            // Nobody closes a door that is closed anyway.
+            ...(isUsuallyClosed && !look.now ? [] : [{ value: "closed" as const, title: "Closed all day" }]),
             { value: "note", title: "The same hours, with a sentence", detail: "“Please use the side door”" },
           ]}
         />

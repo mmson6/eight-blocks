@@ -52,7 +52,7 @@ export function roastsOn(shop: string, days: readonly string[]): string {
 
 /** Why nothing comes now, if nothing does. */
 export function howItStands(
-  o: Pick<RegularOrderPage, "state" | "paused" | "notNow" | "backOn" | "today" | "coffee">,
+  o: Pick<RegularOrderPage, "state" | "paused" | "notNow" | "backOn" | "lastDay" | "today" | "coffee">,
 ): {
   readonly title: string;
   readonly text: string;
@@ -62,7 +62,7 @@ export function howItStands(
   if (o.state === "stopped")
     return {
       title: "It has stopped.",
-      text: "Nothing more is charged. You can start again any time.",
+      text: w.stoppedSays(shop, o, "You can start again any time."),
       does: null,
     };
   if (o.paused?.because === "customer")
@@ -97,6 +97,10 @@ export function howItStands(
       text: "When they are back, it goes on by itself.",
       does: null,
     };
+  if (o.lastDay) {
+    const [title, text] = w.sellsUntil(shop, o.lastDay, o.today);
+    return { title: `${title}.`, text, does: null };
+  }
   return null;
 }
 

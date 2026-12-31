@@ -2,11 +2,14 @@ import {
   type ClosedDays,
   clock,
   count,
+  type DoorOfDay,
   day,
   dayAt,
   days,
   deadline,
+  doorSays,
   firstName,
+  isShut,
   list,
   longDay,
   numberWord,
@@ -121,24 +124,16 @@ export const notices = {
   }),
   other_hours: (
     o: OrderInNotice,
-    d: {
-      readonly on: string;
-      readonly how: "closed" | "earlier" | "later" | "as_usual";
-      /** Minutes after midnight. */
-      readonly at: number | null;
+    d: DoorOfDay & {
+      /** null: it is on the shelf already. */
+      readonly readyFrom: string | null;
       readonly withFriend: boolean;
     },
   ): NoticeWords => {
-    const when = d.on === o.today ? "today" : `on ${longDay(d.on)}`;
-    const friend = d.withFriend ? ` ${FRIEND_TOO}` : "";
-    if (d.how === "closed")
-      return { title: `${shop(o)} is closed ${when}`, body: `Your ${coffee(o)} waits longer.${friend}` };
-    if (d.how === "as_usual")
-      return { title: `${shop(o)} is open ${when} after all`, body: `Your ${coffee(o)} is there.${friend}` };
-    const hour = d.at === null ? "" : ` at ${clock(d.at)}`;
+    const itself = d.readyFrom ? `is ready ${from(d.readyFrom, o)}` : isShut(d) ? "waits longer" : "is there";
     return {
-      title: `${shop(o)} ${d.how === "earlier" ? "closes" : "opens"}${hour} ${when}`,
-      body: `Your ${coffee(o)} is there.${friend}`,
+      title: `${shop(o)} ${doorSays(d, o.today)}`,
+      body: `Your ${coffee(o)} ${itself}.${d.withFriend ? ` ${FRIEND_TOO}` : ""}`,
     };
   },
   shop_moved: (o: OrderInNotice, withFriend: boolean): NoticeWords => ({

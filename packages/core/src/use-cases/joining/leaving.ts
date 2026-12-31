@@ -30,6 +30,8 @@ export interface NoticeRecord {
 export interface Notices {
   /** The one that counts. Null: they stay. */
   open(shopId: string): Promise<NoticeRecord | null>;
+  /** The same day for whoever has promised something for later, such as a regular order. Null: they stay. */
+  lastOrderOn(shopId: string): Promise<PlainDate | null>;
   give(o: {
     readonly shopId: string;
     readonly by: string;

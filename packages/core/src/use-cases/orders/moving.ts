@@ -2,6 +2,7 @@ import { closeInTaste } from "../../catalog/taste";
 import { arrival } from "../../orders/arrival";
 import { CHOICES, type ChoiceOption } from "../../orders/choices";
 import { holdLonger, nextOpenDay } from "../../orders/hold";
+import { readyWhenOpen } from "../../orders/ready-when-open";
 import type { Address } from "../../ports/shipping-labels";
 import { boxOf } from "../../pricing/parcel";
 import { atLocal, localTime } from "../../shared/local-time";
@@ -399,7 +400,7 @@ export async function offersFor(
 /** The evening of a day at a shop: until then a customer can answer. */
 export const eveningOf = (day: PlainDate, timeZone: string): Date => atLocal(day, 18 * 60, timeZone);
 
-/** When pickup starts and boxes leave after a roast went to another day: as many days later, on an open day. */
+/** When pickup starts and boxes leave after a roast went to another day: as many days later, on an open day, at an hour at which the door is open. */
 export function timesOn(
   roast: {
     readonly roastOn: PlainDate;
@@ -423,7 +424,7 @@ export function timesOn(
   };
   return {
     orderBy: shift(roast.orderBy, false),
-    pickupFrom: shift(roast.pickupFrom, true),
+    pickupFrom: readyWhenOpen(shop, shift(roast.pickupFrom, true)),
     boxesLeaveAt: shift(roast.boxesLeaveAt, false),
   };
 }
