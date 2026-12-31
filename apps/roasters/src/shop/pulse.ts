@@ -2,12 +2,13 @@ import { getPulse, type Pulse, whoAmI } from "@eightblocks/contracts";
 import { ApiError, ask } from "@eightblocks/phone/api/ask";
 import { forgetSeen, queries, renew } from "@eightblocks/phone/api/query";
 import { makeShared } from "@eightblocks/phone/api/shared";
+import { atMost } from "@eightblocks/phone/api/within";
 import { internetWorks } from "@eightblocks/phone/platform/internet";
 import { keep, keptValue } from "@eightblocks/phone/platform/kept-value";
 import { AppState } from "react-native";
 import { onTouch, untouchedFor } from "../counter/touch";
 import { PHONE, pauseFor } from "./pause-for";
-import { renewWork } from "./renew";
+import { renewWhatIsOld, renewWork } from "./renew";
 import { learnServerClock } from "./server-clock";
 
 export { serverNow } from "./server-clock";
@@ -95,7 +96,10 @@ export async function askPulse(shop: string): Promise<boolean> {
     if (before !== null && now === null) await forgetSeen();
     else if (before !== now) await queries.invalidateQueries();
     else if (last.shop !== shop || last.pulse?.stamp !== pulse.stamp || last.trouble) await renewWork();
-    else return false;
+    else {
+      await renewWhatIsOld();
+      return false;
+    }
     return true;
   } catch (error) {
     const began = Date.now();
@@ -111,6 +115,12 @@ export async function askPulse(shop: string): Promise<boolean> {
 /** When something was new the last time: then somebody works, on this device or on another one. */
 let newsAt = 0;
 
+/**
+ * The question itself ends after half a minute. The lists that it renews can wait for a signal much longer, and that must not keep the next
+ * question away: nobody would see that the signal is gone, and nothing would ring.
+ */
+const LONGEST = 35_000;
+
 /** Asks again and again, as long as the app is open. Returns what ends it. */
 export function keepAsking(shop: string): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -122,7 +132,7 @@ export function keepAsking(shop: string): () => void {
     if (isAsking) return;
     isAsking = true;
     askedAt = Date.now();
-    if (AppState.currentState !== "background") await askPulse(shop);
+    if (AppState.currentState !== "background") await atMost(LONGEST, () => askPulse(shop));
     isAsking = false;
     if (isOver) return;
     const { pulse } = beat.now();

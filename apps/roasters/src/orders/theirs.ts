@@ -1,10 +1,10 @@
 import type { LineItem, ShopOrder } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 import { useNow } from "../kit/clock";
-import { serverNow } from "../shop/pulse";
-import { useShop } from "../shop/shop";
+import { byServer, serverNow } from "../shop/server-clock";
 import type { LineHere } from "../taps/after";
-import { type KeptTap, useTaps } from "../taps/queue";
+import type { KeptTap } from "../taps/queue";
+import { UNDO_MS } from "../taps/undo-time";
 
 /** What a page at the counter has to know about somebody's bags. The list knows it, too, so the page opens without a signal. */
 export interface Theirs {
@@ -38,17 +38,29 @@ export const bagsOf = (items: readonly Pick<LineItem, "quantity">[]): number =>
   items.reduce((n, i) => n + i.quantity, 0);
 
 const handsOver = (t: KeptTap): readonly string[] => (t.tap.what === "hand_over" ? t.tap.numbers : []);
-/** Handed over on this device, and the lists do not know it yet. null: not, or it was taken back. */
-export function useHandedHere(number: string): { readonly at: number; readonly isSent: boolean } | null {
-  const { shop } = useShop();
-  const taps = useTaps();
-  let found: { at: number; isSent: boolean } | null = null;
-  for (const t of taps) {
-    if (t.shop !== shop) continue;
-    if (handsOver(t).includes(number)) found = { at: t.at, isSent: t.isDone };
-    if (t.tap.what === "undo_hand_over" && t.tap.number === number) found = null;
+/** Somebody has it since a moment, and so long a tap on the wrong name can be taken back (3.5). */
+export interface Out {
+  /** By the clock of our server. */
+  readonly at: number;
+  readonly until: number;
+  /** There was no signal, so nobody has heard of it yet. */
+  readonly waits: boolean;
+}
+/**
+ * Handed over in the last ten minutes: here, and the lists do not know it yet, or on any device, and our server says so. null: not, or it was taken
+ * back.
+ */
+export function outSince(number: string, taps: readonly KeptTap[], o: ShopOrder | undefined): Out | null {
+  const said = taps.findLast(
+    (t) => handsOver(t).includes(number) || (t.tap.what === "undo_hand_over" && t.tap.number === number),
+  );
+  if (said) {
+    const at = byServer(said.at);
+    return said.tap.what === "hand_over" ? { at, until: at + UNDO_MS, waits: !said.isDone } : null;
   }
-  return found;
+  const at = o?.history.findLast((h) => h.what === "handed_over")?.at;
+  const until = o?.status === "fulfilled" && o.undoUntil ? Date.parse(o.undoUntil) : 0;
+  return at && until > serverNow() ? { at: Date.parse(at), until, waits: false } : null;
 }
 
 /** "9:52": how long somebody can still take a tap back. null: it is over. */

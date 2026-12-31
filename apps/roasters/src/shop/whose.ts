@@ -8,6 +8,7 @@ import { forgetNotices } from "@eightblocks/phone/platform/notices";
 import { forgetTyped } from "@eightblocks/phone/platform/typed";
 import { forgetGoogle } from "@eightblocks/phone/platform/who";
 import { useEffect } from "react";
+import { beginAnew } from "../counter/anew";
 import { closeEverything } from "../kit/beside";
 import { clearOutside } from "../out/keep";
 import { numbersLock } from "../settings/numbers-lock";
@@ -32,6 +33,7 @@ let whose: string | null = null;
 
 const elsewhere = () => {
   closeEverything();
+  beginAnew();
   beat.reset();
   numbersLock.reset();
   forgetTaps();
@@ -67,6 +69,7 @@ export function workFor(shop: string): void {
   const now = keptValue<string>("shop") ?? beat.now().shop;
   if (now !== null && now !== shop) {
     closeEverything();
+    beginAnew();
     beat.reset();
   }
   keep("shop", shop);

@@ -94,6 +94,34 @@ test("an invite: who asks, as what, and one tap", { tag: ["@s71"] }, async ({ ph
   await expect(phone.title("You are on the team of Blue Door already.")).toBeVisible();
 });
 
+test("on the shop’s own tablet: an invite, and the code of another new tablet, belong on somebody’s own phone", {
+  tag: ["@s71", "@s125"],
+}, async ({ phone, given, browser }) => {
+  test.skip(!phone.isTablet, "It is about the tablet of the shop.");
+  const { url } = await byAnother<{ url: string }>(
+    phone,
+    browser,
+    given,
+    TEAM.ana,
+    "POST /roaster/blue-door/team/invites",
+    { email: "leo@bluedoorroasters.example", role: "staff" },
+  );
+  await shopTablet(phone, browser, given, { place: "counter" });
+  // The email came to the address of the shop, and somebody opens it right here.
+  await phone.open(`/start/invited?link=${encodeURIComponent(url.split("/join/")[1] ?? "")}`);
+  await expect(phone.title("This invite is for your own phone.")).toBeVisible();
+  await phone.isSound();
+  await phone.press("Go on");
+  // It still belongs to the shop, and stands where it stood.
+  await expect(phone.button("This tablet: Counter")).toBeVisible();
+  // Its camera has read the code of the next new one.
+  await phone.open("/add-tablet?code=K7M2QX");
+  await expect(phone.title("Only an owner or a manager adds a tablet.")).toBeVisible();
+  await phone.isSound();
+  await phone.press("It is me");
+  await expect(phone.page.getByRole("dialog", { name: "Who are you?" })).toBeVisible();
+});
+
 test("somebody works for two shops: which one, and the other one behind its name", { tag: ["@s71"] }, async ({
   phone,
   given,
@@ -365,4 +393,40 @@ test("a notice opens its page, and a button under it does what it says", { tag: 
   await expect(phone.page.getByRole("button", { name: "Hand over" }).first()).toBeVisible();
   await tap("hand_over");
   await expect(phone.text("Dana has the coffee.")).toBeVisible();
+});
+
+test("a shop wants the code each time: “Hand over” under a notice asks for it, too", {
+  tag: ["@s115", "@s127"],
+}, async ({ phone, given, browser }) => {
+  const { number } = await given.order({ ...DANA, lines: [{ coffee: GUJI }] });
+  await given.until(number, "ready");
+  await given.ask("change", {
+    table: "roastery",
+    where: { slug: "blue-door" },
+    set: { pickup_proof: "code" },
+  });
+  await workAs(phone, "jamie");
+  await expect(phone.page.getByRole("tab", { name: /^Today/ })).toBeVisible();
+  await phone.page.evaluate(
+    ([opens, orders]) =>
+      (globalThis as unknown as { tapNotice(t: object): void }).tapNotice({
+        id: "1:hand_over",
+        opens,
+        kind: "here",
+        button: "hand_over",
+        title: "Dana K. is at the counter",
+        body: "",
+        data: { arrival: "", orders },
+      }),
+    [`/roaster/blue-door/orders/${number}`, number] as const,
+  );
+  await expect(phone.button("Ask for the code")).toBeVisible();
+  const { status } = await byAnother<{ status: string }>(
+    phone,
+    browser,
+    given,
+    TEAM.mia,
+    `GET /roaster/blue-door/orders/${number}`,
+  );
+  expect(status).toBe("ready");
 });

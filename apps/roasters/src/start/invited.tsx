@@ -21,6 +21,7 @@ import { useState } from "react";
 import { Hint, Tile } from "../kit/parts";
 import { paths } from "../paths";
 import { initials } from "../settings/initials";
+import { useTablet } from "../shop/tablet";
 import { signOut } from "../shop/whose";
 import { Agrees, StartFrame } from "./frame";
 import { invited, useGoIn, useGoOn } from "./go-in";
@@ -53,8 +54,33 @@ const NOT: Readonly<Record<Role, string | null>> = {
   owner: null,
 };
 
+const WORDS = "Welcome to the team.";
+
 /** Behind the button of an invite (1.5): who asks, as what, and for which email. */
 export function InvitedPage() {
+  const tablet = useTablet();
+  return tablet ? <NotOnThisOne isPhone={tablet.kind === "phone"} /> : <Invite />;
+}
+
+/** Whoever joined here would sign the tablet of the shop out, and nobody could work with it anymore. */
+function NotOnThisOne({ isPhone }: { readonly isPhone: boolean }) {
+  const goOn = useGoOn();
+  const what = isPhone ? "phone" : byOs("iPad", "tablet");
+  return (
+    <StartFrame
+      words={WORDS}
+      title="This invite is for your own phone."
+      sub={`This ${what} belongs to the shop and works for everybody already. Open the email on your phone, and you are in there, too.`}
+      footer={
+        <Button large onPress={() => goOn(paths.today)}>
+          Go on
+        </Button>
+      }
+    />
+  );
+}
+
+function Invite() {
   const { link = "" } = useLocalSearchParams<{ link: string }>();
   const { c } = useLook();
   const me = useMe();
@@ -65,12 +91,11 @@ export function InvitedPage() {
   const [isAsked, setIsAsked] = useState(false);
   const of = useAsk(lookAtInvite, { params: { link } }, { fresh: 60 });
   const i = of.data;
-  const words = "Welcome to the team.";
   // Without a signal nobody knows whether the link is right, and then the page says that.
   const isWrong = of.error !== null && troubleOf(of.error) === "gone";
   if (!i)
     return (
-      <StartFrame words={words} {...(isWrong ? { title: "This link does not work." } : {})}>
+      <StartFrame words={WORDS} {...(isWrong ? { title: "This link does not work." } : {})}>
         {isWrong ? (
           <>
             <T k="body" tone="soft">
@@ -94,7 +119,7 @@ export function InvitedPage() {
     const onward = () => goOn(me ? paths.today : paths.start);
     return (
       <StartFrame
-        words={words}
+        words={WORDS}
         title={
           i.state === "used"
             ? `You are on the team of ${shop} already.`
@@ -148,7 +173,7 @@ export function InvitedPage() {
     );
   return (
     <StartFrame
-      words={words}
+      words={WORDS}
       gap={14}
       footer={
         <>

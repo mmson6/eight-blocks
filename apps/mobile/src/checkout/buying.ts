@@ -27,7 +27,7 @@ import { paths } from "../paths";
 import { usePaying } from "../platform/pay";
 import type { PayFor, Served } from "../platform/pay.types";
 import { addressDoubt } from "./doubt-sheet";
-import { type AddressTo, checkout, type TypedAddress } from "./state";
+import { type AddressTo, checkout, type TypedAddress, typedOf } from "./state";
 import { whyDeclined, whyMore } from "./why";
 
 /** They ask for a face or a finger themselves. */
@@ -44,6 +44,8 @@ export interface Purchase {
   readonly email: string;
   /** Null: nothing is sent, or a friend says later where it goes. `keep`: it becomes one of the addresses they keep. */
   readonly to: (AddressTo & { readonly keep: boolean }) | null;
+  /** `to` is one of the addresses that they keep. */
+  readonly keptId?: string | undefined;
   readonly usePoints: boolean;
   readonly everyWeeks?: EveryWeeks | undefined;
   readonly gift?: InputOf<typeof startCheckout>["body"]["gift"];
@@ -286,9 +288,14 @@ export function useBuying(p: Purchase) {
         return say("That took a while", "So we checked it once more. Please press the button again.");
       case "address_unclear":
         if (p.onDoubt) return p.onDoubt(error);
+        // The sheet shows it, and whoever changes it begins with what it was.
+        if (p.to) checkout.set({ address: typedOf(p.to) });
         addressDoubt.set({
+          keptId: p.keptId ?? null,
           says: String(details.says ?? "unknown"),
           spelled: (details.spelled as TypedAddress | undefined) ?? null,
+          // Somebody may have closed the same sheet on another page without an answer. That page must not hear this one.
+          answer: null,
         });
         return go(paths.addressDoubt);
       case "does_not_ship_there": {

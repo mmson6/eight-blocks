@@ -155,12 +155,12 @@ function Edit({ all, first }: { readonly all: readonly OpenWindow[]; readonly fi
       {h.isOpen ? (
         <Card>
           <Box gap={14}>
-            {step("Opens at", h.opens, (opens) => setH({ ...h, opens }), 0, h.closes - HALF_HOUR)}
-            {step("Closes at", h.closes, (closes) => setH({ ...h, closes }), h.opens + HALF_HOUR, 1440)}
+            {step("Opens at", h.opens, (opens) => setH({ ...h, opens }), 0, latestOpening(h))}
+            {step("Closes at", h.closes, (closes) => setH({ ...h, closes }), earliestClosing(h), 1440)}
           </Box>
         </Card>
       ) : null}
-      {h.isOpen ? (
+      {h.isOpen && (h.pause || h.closes - h.opens >= 3 * HALF_HOUR) ? (
         <Rows>
           <Row
             title="Closed for a while in between"
@@ -197,6 +197,9 @@ function Edit({ all, first }: { readonly all: readonly OpenWindow[]; readonly fi
     </Sheet>
   );
 }
+/** The door is open for half an hour at least, before the break as well as after it. */
+const latestOpening = (h: DayHours): number => (h.pause?.[0] ?? h.closes) - HALF_HOUR;
+const earliestClosing = (h: DayHours): number => (h.pause?.[1] ?? h.opens) + HALF_HOUR;
 /** An hour in the middle of the day, on the half hour. */
 function middleOf({ opens, closes }: DayHours): readonly [number, number] {
   const middle = Math.round((opens + closes) / 2 / HALF_HOUR) * HALF_HOUR;

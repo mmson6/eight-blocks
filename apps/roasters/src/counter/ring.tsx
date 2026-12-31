@@ -137,8 +137,8 @@ function useAnswer() {
       text: `${w.firstName(h.name)} has the coffee.`,
       action: {
         name: "Undo",
-        run: () => {
-          for (const number of numbers) void run({ what: "undo_hand_over", number });
+        run: async () => {
+          for (const number of numbers) if (!(await run({ what: "undo_hand_over", number }))) return;
         },
       },
     });

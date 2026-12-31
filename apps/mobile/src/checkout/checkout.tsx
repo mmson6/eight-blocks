@@ -94,7 +94,11 @@ function Form({
   const boxes = checked.shops.filter((s) => s.get === "shipping");
   const picksUp = checked.shops.some((s) => s.get === "pickup");
   const kept = saved.find((a) => a.id === state.addressId) ?? saved[0] ?? null;
-  const address: TypedAddress | null = kept ? typedOf(kept) : state.address;
+  const address: TypedAddress | null = !kept
+    ? state.address
+    : state.corrected?.id === kept.id
+      ? state.corrected.address
+      : typedOf(kept);
   const isKnown =
     name.trim() !== "" &&
     (me !== null || knownEmail(state.email) !== null) &&
@@ -122,6 +126,7 @@ function Form({
             overruled: kept?.overruled ?? false,
             keep: me !== null && !kept,
           },
+    keptId: kept?.id,
     usePoints: state.usePoints,
     isComplete: () => {
       const lacks = missing();

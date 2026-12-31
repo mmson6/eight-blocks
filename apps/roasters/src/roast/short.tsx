@@ -53,6 +53,7 @@ export function ShortPage({
   const parts = shareOut(c, short.outGrams);
   const shelf = parts.find((p) => p.who === "shelf");
   const website = parts.find((p) => p.who === "website");
+  const others = parts.find((p) => p.who === "wholesale");
   const people = parts.find((p) => p.who === "here");
   const waits = people ? people.getsGrams < people.wantsGrams : false;
   const like = () =>
@@ -62,6 +63,7 @@ export function ShortPage({
         body: {
           product: c.id,
           website: Math.round(website?.getsGrams ?? 0),
+          wholesale: Math.round(others?.getsGrams ?? 0),
           shelf: Math.round(shelf?.getsGrams ?? 0),
         },
       });
@@ -116,7 +118,9 @@ export function ShortPage({
                         ? `Your shelf gets ${w.count(gets, "bag")}, not ${wants}`
                         : p.who === "here"
                           ? "Not enough for everybody here"
-                          : `${WHO[p.who](gets)}, not ${wants}`
+                          : p.who === "website"
+                            ? `${WHO.website(gets)}, not ${wants}`
+                            : `${p.who === "business" ? "Cafés get" : "Your other cafés get"} ${inPounds(p.getsGrams)}, not ${inPounds(p.wantsGrams)}`
                   }
                   sub={
                     isAll

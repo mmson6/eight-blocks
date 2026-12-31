@@ -38,7 +38,10 @@ export const whatOf = (h: Waiting): string => {
   const [one] = all;
   if (all.length === 1 && one)
     return `${one.quantity > 1 ? `${one.quantity} × ` : ""}${w.shortCoffee(one.name)}, ${one.size}, ${w.grind(one.grind)}`;
-  return all.map((i) => `${i.quantity > 1 ? `${i.quantity} × ` : ""}${w.shortCoffee(i.name)}`).join(", ");
+  // Two orders of one person may have the same coffee in them.
+  const names = new Map<string, number>();
+  for (const { name, quantity } of all) names.set(name, (names.get(name) ?? 0) + quantity);
+  return [...names].map(([name, n]) => `${n > 1 ? `${n} × ` : ""}${w.shortCoffee(name)}`).join(", ");
 };
 export const lookOf = (h: Waiting) => h.orders[0]?.coffees[0]?.look ?? { color: "straw" as const, bag: null };
 /** Where all bags of somebody are handed over. */

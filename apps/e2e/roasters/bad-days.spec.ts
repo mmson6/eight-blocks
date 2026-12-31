@@ -74,6 +74,37 @@ test("no signal: the list stays, a tap waits, and it goes out by itself", { tag:
   await expect.poll(async () => JSON.stringify(await order())).toContain("handed_over");
 });
 
+test("the signal goes while the lists are on their way: the line at the top says so all the same", {
+  tag: ["@s133"],
+}, async ({ phone, given, browser }) => {
+  const { dana } = await twoOnTheShelf(given);
+  await workAs(phone, "ana", "/orders");
+  await expect(phone.text("Sam O.")).toBeVisible();
+  // Mia hands a bag over at the counter. So every list is asked anew here, and nothing of it arrives.
+  let asked = 0;
+  await phone.page.route(/\/v1\/roaster\/blue-door\/(today|orders|work)/, () => {
+    asked++;
+  });
+  await byAnother(phone, browser, given, TEAM.mia, "POST /roaster/blue-door/taps", {
+    taps: [
+      {
+        what: "hand_over",
+        numbers: [dana],
+        proof: "name",
+        code: null,
+        idSeen: false,
+        id: "5f0f8c1e-6f0a-4f7e-9d61-0d6f6f2f7a11",
+        ago: 0,
+      },
+    ],
+  });
+  await wait(phone, 25);
+  await expect.poll(() => asked).toBeGreaterThan(0);
+  await signal(phone, false);
+  await wait(phone, 60);
+  await expect(phone.text(/^No signal\. Last updated at/)).toBeVisible();
+});
+
 test("no signal: whoever has the coffee does not stand at the counter anymore", {
   tag: ["@s113", "@s133"],
 }, async ({ phone, given, browser }) => {

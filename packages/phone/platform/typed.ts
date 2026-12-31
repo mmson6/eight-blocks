@@ -61,3 +61,8 @@ export function useUnfinished(): readonly string[] {
 }
 /** Another shop, or somebody else at the same device. */
 export const forgetTyped = (): void => change({}, true);
+/** Somebody has finished it, perhaps on another page: nothing whose key begins like this waits anymore. */
+export function forgetTypedAt(start: string): void {
+  const rest = Object.fromEntries(Object.entries(all).filter(([key]) => !key.startsWith(start)));
+  if (Object.keys(rest).length < Object.keys(all).length) change(rest, true);
+}

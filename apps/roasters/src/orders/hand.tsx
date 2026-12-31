@@ -37,9 +37,10 @@ import { tap } from "../taps/queue";
 import { handOver, useTap } from "../taps/use-tap";
 import { theirPage } from "../today/stage";
 import { useShelf } from "./lists";
+import { lookFor } from "./looked-for";
 import { BagBehind, BagWords, BigName, LineOnField } from "./names";
 import { isSamePerson } from "./people";
-import { bagsOf, type Theirs, theirsOf, useLeftToUndo } from "./theirs";
+import { bagsOf, type Out, type Theirs, theirsOf, useLeftToUndo } from "./theirs";
 
 export const useHereOf = (numbers: readonly string[]): Waiting | null =>
   useHere().find((h) => h.orders.some((o) => numbers.includes(o.number))) ?? null;
@@ -47,7 +48,12 @@ export const useHereOf = (numbers: readonly string[]): Waiting | null =>
 export function useToTheShelf() {
   const go = useGo();
   const spot = useSpot();
-  return () => (spot ? closeAll("orders") : go(paths.orders));
+  return () => {
+    // Whoever comes next is somebody else.
+    lookFor("");
+    if (spot) closeAll("orders");
+    else go(paths.orders);
+  };
 }
 /** The letter of the shelf: bags stand by the first letter of the name. */
 export const letterOf = (name: string): string => (name.trim()[0] ?? "").toUpperCase();
@@ -268,21 +274,9 @@ export function HandOver({
 }
 
 /** They have the coffee. For ten minutes a tap on the wrong name can be taken back (3.5). */
-export function Handed({
-  theirs,
-  at,
-  until,
-  waits,
-}: {
-  readonly theirs: readonly Theirs[];
-  readonly at: string;
-  /** So long it can be taken back. */
-  readonly until: number;
-  /** There was no signal, so nobody has heard of it yet. */
-  readonly waits: boolean;
-}) {
+export function Handed({ theirs, out }: { readonly theirs: readonly Theirs[]; readonly out: Out }) {
   const { work } = useShop();
-  const left = useLeftToUndo(until);
+  const left = useLeftToUndo(out.until);
   const { busy, wrong, run } = useTap();
   const toTheShelf = useToTheShelf();
   const [t] = theirs;
@@ -326,9 +320,7 @@ export function Handed({
       <Done />
       <BigName most={0.68}>{`${t.first} has the coffee.`}</BigName>
       <T k="body" tone="soft">
-        {waits
-          ? `${w.time(at, work.timeZone)}. We write to ${t.first} as soon as there is a signal.`
-          : `${w.time(at, work.timeZone)}. We wrote to ${t.first}.`}
+        {`${w.time(new Date(out.at), work.timeZone)}. ${out.waits ? `We write to ${t.first} as soon as there is a signal.` : `We wrote to ${t.first}.`}`}
       </T>
       <Wrong>{wrong}</Wrong>
       {left ? (

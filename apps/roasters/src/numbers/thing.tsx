@@ -25,6 +25,7 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
+import { useRef } from "react";
 import { saysWorth, worthOf } from "../coffees/price-rules";
 import { Hint, Num } from "../kit/parts";
 import { toOurs } from "../links";
@@ -37,7 +38,11 @@ export function ThingSheet() {
   const { n = "0", of: week } = useLocalSearchParams<{ n: string; of?: string }>();
   const { shop } = useShop();
   const of = useAsk(getWeek, { params: { shop }, query: week ? { week } : {} }, { keep: true });
-  const step = of.data?.page?.steps[Number(n)];
+  const now = of.data?.page?.steps[Number(n)];
+  // After an answer the next one moves up to this place, and this sheet must not turn into another one while it closes.
+  const first = useRef(now);
+  first.current ??= now;
+  const step = first.current;
   if (!of.data)
     return (
       <Sheet title="For this week">

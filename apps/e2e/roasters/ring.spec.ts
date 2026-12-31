@@ -8,6 +8,7 @@ import {
   type PhoneAtWork,
   shopTablet,
   sixOrders,
+  TEAM,
   test,
   workAs,
 } from "../src/roasters";
@@ -108,6 +109,83 @@ test("three at once", { tag: ["@s113"] }, async ({ phone, given, browser }) => {
   await expect(phone.page.getByRole("alertdialog")).toBeHidden();
 });
 
+test("one person with two bags: one tap for both, and both can be taken back", { tag: ["@s113"] }, async ({
+  phone,
+  given,
+  browser,
+}) => {
+  test.skip(!phone.isTablet, "A phone rings with a notice.");
+  const n = await morning(phone, given);
+  const two = await given.order({ ...OWEN, lines: [{ coffee: "blue-door/rwanda-nyamasheke" }] });
+  await given.until(two.number, "ready");
+  await phone.clock({ to: AT.counter });
+  const both = async () => {
+    const at = (number = "") =>
+      byAnother<{ status: string }>(
+        phone,
+        browser,
+        given,
+        TEAM.mia,
+        `GET /roaster/blue-door/orders/${number}`,
+      );
+    return [(await at(n.Owen)).status, (await at(two.number)).status];
+  };
+  await shopTablet(phone, browser, given, { place: "counter", path: "/orders" });
+  await arrives(phone, browser, given, OWEN, n.Owen);
+  await wait(phone, 11);
+  await phone.press("Hand over");
+  await expect(phone.text("Owen has the coffee.")).toBeVisible();
+  expect(await both()).toEqual(["fulfilled", "fulfilled"]);
+  // Nothing of it is on the shelf anymore, and still it is known who got what.
+  await wait(phone, 11);
+  await expect(phone.text("Owen has the coffee.")).toBeVisible();
+  await phone.press(/^Undo, \d/);
+  await expect(phone.text("Owen’s bags are on the shelf again.")).toBeVisible();
+  await expect(phone.title("Owen has two orders.")).toBeVisible();
+  expect(await both()).toEqual(["ready", "ready"]);
+
+  // The same beside somebody else: then no page follows, and the line below has the button.
+  await phone.open("/orders");
+  await arrives(phone, browser, given, OWEN, n.Owen);
+  await arrives(phone, browser, given, DANA, n.Dana);
+  await wait(phone, 11);
+  const page = phone.page.getByRole("alertdialog", { name: "2 people are at the counter" });
+  await expect(page).toBeVisible();
+  await expect(page.getByText("3 bags: Guji Hambela, 2 × Rwanda Nyamasheke")).toBeVisible();
+  const button = phone.page.getByRole("button", { name: "Hand over" });
+  await phone.press("Hand over", page.locator("div", { hasText: "Owen" }).filter({ has: button }).last());
+  await expect(phone.text("Owen has the coffee.")).toBeVisible();
+  expect(await both()).toEqual(["fulfilled", "fulfilled"]);
+  await phone.press("Undo");
+  await expect.poll(both).toEqual(["ready", "ready"]);
+});
+
+test("ten minutes before closing the count comes by itself, also if nothing has happened for a while", {
+  tag: ["@s122", "@s125"],
+}, async ({ phone, given, browser }) => {
+  test.skip(!phone.isTablet, "Nobody leaves a phone open for so long.");
+  const n = await morning(phone, given);
+  // What was promised for today is there, so nothing else is urgent.
+  await given.until(n.Priya ?? "", "ready");
+  await phone.clock({ to: "2027-04-21T19:31:00Z" });
+  await shopTablet(phone, browser, given, { place: "all", path: "/" });
+  await expect(phone.text("Count the shelf before you close")).toBeVisible();
+  await expect(phone.button("Count the shelf")).toHaveCount(0);
+  let asked = 0;
+  await phone.page.route(/\/roaster\/blue-door\/today/, async (route) => {
+    asked += 1;
+    await route.fallback();
+  });
+  await phone.clock({ minutes: 20 });
+  await wait(phone, 31);
+  // Nobody has touched it in the meantime, so it is dark.
+  await phone.page.getByRole("dialog", { name: "The screen is dark" }).click();
+  await expect(phone.button("Count the shelf")).toBeVisible();
+  await expect(phone.text("You close at 3:00 pm")).toBeVisible();
+  // Its lists are twenty minutes old by then, so they were asked as well.
+  expect(asked).toBeGreaterThan(0);
+});
+
 test("whoever weighs goes on, and one line says who waits", { tag: ["@s113"] }, async ({
   phone,
   given,
@@ -155,6 +233,13 @@ test("a tablet stands at its place, and goes back there ten minutes after the la
   await wait(phone, 640);
   await phone.page.getByRole("dialog", { name: "The screen is dark" }).click();
   await expect(phone.page.getByRole("tab", { name: "Roast" })).toHaveAttribute("aria-selected", "true");
+  // Somebody looked under the bell and went away. Everything new would count as read for as long as that hangs there.
+  await phone.press(/^What happened/);
+  const list = phone.page.getByRole("dialog", { name: "What happened" });
+  await expect(list).toBeVisible();
+  await wait(phone, 640);
+  await phone.page.getByRole("dialog", { name: "The screen is dark" }).click();
+  await expect(list).toBeHidden();
   // What was begun is not lost, and the first page leads back to it.
   await phone.page.getByRole("tab", { name: "Today" }).click();
   await phone.press(/^Go on where you were/);

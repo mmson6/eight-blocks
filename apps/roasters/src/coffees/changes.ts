@@ -46,6 +46,14 @@ const notesOf = (text: string): string[] =>
     .filter(Boolean)
     .slice(0, MOST_NOTES);
 
+/** What was typed, without the fields that say again what stood there before. null: nothing is left. */
+export function onlyNew(before: Typed, typed: Partial<Typed>): Partial<Typed> | null {
+  const left = Object.entries(typed).filter(
+    ([key, value]) => JSON.stringify(value) !== JSON.stringify(before[key as keyof Typed]),
+  );
+  return left.length === 0 ? null : (Object.fromEntries(left) as Partial<Typed>);
+}
+
 /** Only what is different now, so that nobody overwrites what somebody else changes at the same time. */
 export function changesOf(before: Typed, now: Typed) {
   const is = <K extends keyof Typed>(key: K) => JSON.stringify(before[key]) !== JSON.stringify(now[key]);

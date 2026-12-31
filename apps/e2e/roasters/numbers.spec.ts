@@ -52,6 +52,36 @@ test("the week so far, the Monday review, and one thing to do about it", { tag: 
   await phone.see("6.5");
 });
 
+test("a shop with many coffees sees what each of them leaves, also the one that leaves the least", {
+  tag: ["@s130"],
+}, async ({ phone, given }) => {
+  await given.ask("business");
+  // Eleven coffees, and each leaves a little less than the one before it.
+  await phone.page.route(/\/numbers\/bags/, async (route) => {
+    const answer = await route.fetch();
+    const page = await answer.json();
+    const [one] = page.coffees;
+    await route.fulfill({
+      response: answer,
+      json: {
+        ...page,
+        coffees: Array.from({ length: 11 }, (_, i) => ({
+          ...one,
+          id: i === 0 ? one.id : `00000000-0000-4000-8000-0000000000${10 + i}`,
+          word: `Coffee ${i + 1}`,
+          ways: one.ways.map((way: object) => ({ ...way, left: 1100 - i * 100 })),
+        })),
+      },
+    });
+  });
+  await workAs(phone, "ana", "/bags");
+  await expect(phone.text(/a week pay for the shop\./)).toBeVisible();
+  for (const name of ["Coffee 1", "Coffee 8", "Coffee 9", "Coffee 11"])
+    await expect(phone.text(name)).toBeVisible();
+  await expect(phone.text("$1.00")).toBeVisible();
+  await phone.isSound();
+});
+
 test("whoever does the taxes sees every number, no customer, and no button that is not for them", {
   tag: ["@s90"],
 }, async ({ phone, given }) => {
@@ -203,7 +233,7 @@ test("a barista reads the Monday review that the owner shows, and nothing behind
   await phone.open("/shop");
   await phone.press("The Monday review");
   await expect(phone.text(/^You kept \$/)).toBeVisible();
-  await expect(phone.text(/^As it stood on /)).toBeVisible();
+  await expect(phone.text("As it stood today.")).toBeVisible();
   await phone.isSound();
   await expect(phone.button(/^Order |^Ask |^Sales tax/)).toHaveCount(0);
   await expect(phone.page.getByRole("tab", { name: "Numbers" })).toHaveCount(0);

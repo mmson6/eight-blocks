@@ -71,8 +71,9 @@ export function usePairing(onIn: (kind: KindOfDevice) => void): {
         });
         if (isOver) return;
         if (state === "added") {
-          isOver = true;
+          // Only then it is over: without an answer this time the next look tries it again.
           await signInAsDevice({ id: asked.id, secret: secret.current });
+          isOver = true;
           onIn(kind.current);
         } else if (state === "ended") {
           isOver = true;

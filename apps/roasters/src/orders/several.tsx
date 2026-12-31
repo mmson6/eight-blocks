@@ -1,8 +1,10 @@
-import type { LineItem } from "@eightblocks/contracts";
+import { getShopOrder, type LineItem } from "@eightblocks/contracts";
+import { useAsk, useAskAll } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
 import { Icon } from "@eightblocks/phone/kit/icon";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
@@ -10,16 +12,14 @@ import { Pane } from "../kit/pane";
 import { Hint } from "../kit/parts";
 import { PersonCard } from "../kit/person-card";
 import { paths } from "../paths";
-import { byServer } from "../shop/server-clock";
 import { useShop } from "../shop/shop";
 import type { LineHere } from "../taps/after";
-import { useTaps } from "../taps/queue";
-import { UNDO_MS } from "../taps/undo-time";
 import { handOver, useTap } from "../taps/use-tap";
 import { useWork } from "../today/work";
 import { colorsIn } from "./cards";
 import { Handed, letterOf, Stopped, useHereOf, useLoose, useSeen, WITH_THE_READY } from "./hand";
-import { theirsOf } from "./theirs";
+import { OrderPage } from "./order";
+import { outSince, theirsOf } from "./theirs";
 
 const bagsIn = (items: readonly LineItem[]) => items.reduce((n, i) => n + i.quantity, 0);
 /** "Tuesday’s roast", or that it was bought from the ready bags. */
@@ -49,7 +49,8 @@ export function BothPage({
 }) {
   const { shop, work } = useShop();
   const all = numbers.split(/[+ ]/).filter(Boolean);
-  const { day, toSetAside, pickups } = useWork();
+  const ask = (number: string) => ({ params: { shop, number } });
+  const { day, taps, toSetAside, pickups } = useWork();
   const isLoose = useLoose();
   const known: Parameters<typeof handOver>[1] | null = code
     ? { proof: proof === "qr" ? "qr" : "code", code }
@@ -61,34 +62,57 @@ export function BothPage({
   const { busy, wrong, run } = useTap();
   const here = useHereOf(all);
   useSeen(here);
-  const taps = useTaps().filter((t) => t.shop === shop);
   const lines = [...pickups, ...toSetAside].filter((l) => all.includes(l.number));
-  const handed = taps.findLast(
-    (t) => t.tap.what === "hand_over" && t.tap.numbers.some((n) => all.includes(n)),
-  );
   const [first] = lines;
-  const [given, setGiven] = useState<{ readonly at: number; readonly lines: readonly LineHere[] } | null>(
-    null,
-  );
-  if (given) {
-    const at = byServer(given.at);
-    const theirs = given.lines.map((l) => theirsOf(undefined, l)).filter((t) => t !== null);
-    const isBack = taps.some((t) => t.tap.what === "undo_hand_over" && all.includes(t.tap.number));
-    if (!isBack && Date.now() - given.at < UNDO_MS)
-      return (
-        <Handed
-          theirs={theirs}
-          at={new Date(at).toISOString()}
-          until={at + UNDO_MS}
-          waits={handed ? !handed.isDone : false}
-        />
-      );
-  }
+  // Lists forget a bag as soon as it is out of the shop. The orders know it for as long as it can be taken back.
+  const orders = useAskAll(getShopOrder, all.map(ask), { fresh: 10 });
+  const one = useAsk(getShopOrder, ask(all[0] ?? ""), { fresh: 10, when: all.length > 0 });
+  /** What they gave them here. null: this page came after that, from the screen that rang or from a notice. */
+  const [given, setGiven] = useState<readonly string[] | null>(null);
+  const gave = given ?? all;
+  const gone = gave.flatMap((number) => {
+    const o = orders.find((x) => x.number === number);
+    const out = outSince(number, taps, o);
+    const theirs = theirsOf(
+      o,
+      lines.find((l) => l.number === number),
+    );
+    return out && theirs ? [{ out, theirs }] : [];
+  });
+  if (gone.length > 0 && gone.length === gave.length)
+    return (
+      <Handed
+        theirs={gone.map((g) => g.theirs)}
+        out={{
+          at: Math.max(...gone.map((g) => g.out.at)),
+          until: Math.min(...gone.map((g) => g.out.until)),
+          waits: gone.some((g) => g.out.waits),
+        }}
+      />
+    );
+  if (!first && one.data === undefined)
+    return (
+      <Pane title="" home={paths.orders}>
+        <Loaded of={one} needs="These bags">
+          {() => null}
+        </Loaded>
+      </Pane>
+    );
   if (!first)
     return (
       <Pane title="These bags are gone." home={paths.orders}>
         <T tone="soft">Somebody has handed them over, or the orders were cancelled.</T>
       </Pane>
+    );
+  // Somebody else was faster with the others, or they were cancelled.
+  if (lines.length === 1)
+    return (
+      <OrderPage
+        number={first.number}
+        {...(code ? { code } : {})}
+        {...(proof ? { proof } : {})}
+        {...(id ? { id } : {})}
+      />
     );
   const name = w.firstName(first.called);
   const stopped = lines.find((l) => l.stays);
@@ -113,7 +137,7 @@ export function BothPage({
         ),
       )
     )
-      setGiven({ at: Date.now(), lines: chosen });
+      setGiven(chosen.map((l) => l.number));
   };
   return (
     <Pane

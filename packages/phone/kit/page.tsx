@@ -12,6 +12,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { atMost } from "../api/within";
 import type { Field } from "../look/colors";
 import { PAGE_WIDTH, useLook } from "../look/look";
 import { byOs, isBrowser, isIphone } from "../look/os";
@@ -36,6 +37,9 @@ const ON_LIGHT: Field = { field: "#FFFFFF", ink: "#15171A", soft: "#15171A" };
 const TAB_BAR = byOs(52, 76);
 /** So much the tabs at the bottom take, on both phones. A button that stays stands above them. */
 const ABOVE_THE_TABS = byOs(80, 87);
+
+/** Without a signal a list waits until there is one. The ring above it does not turn as long as that: a line says why nothing comes. */
+export const LONGEST_RING = 8_000;
 
 export interface PageProps {
   readonly title?: string | undefined;
@@ -134,11 +138,8 @@ export function Page({
 
   const refresh = async () => {
     setBusy(true);
-    try {
-      await onRefresh?.();
-    } finally {
-      setBusy(false);
-    }
+    await atMost(LONGEST_RING, async () => onRefresh?.());
+    setBusy(false);
   };
   const onScroll = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) => {
     setY(e.contentOffset.y);

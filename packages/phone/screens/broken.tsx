@@ -1,6 +1,7 @@
 import { Component, type ComponentType, type ReactNode, useCallback, useEffect, useState } from "react";
 import { tellMistakeOfOurs } from "../api/mistakes";
 import { askAnew } from "../api/query";
+import { atMost } from "../api/within";
 import { Box } from "../kit/box";
 import { TroubleCard } from "../kit/loaded";
 import { useLook } from "../look/look";
@@ -46,6 +47,8 @@ export const inATab = (Page: ComponentType) =>
 
 /** So long it waits before it tries again by itself. In front of a tablet on the wall stands nobody who would press. */
 const AGAIN_AFTER = 60_000;
+/** Without a signal nothing new comes. Then it begins again with what it has. */
+const PATIENCE = 10_000;
 
 function OurMistake({ alone, again }: { readonly alone: boolean; readonly again: () => void }) {
   const { c } = useLook();
@@ -53,7 +56,7 @@ function OurMistake({ alone, again }: { readonly alone: boolean; readonly again:
   // Perhaps it was an answer of ours that broke it. The one that lies on the phone would break it again.
   const anew = useCallback(async () => {
     setBusy(true);
-    await askAnew();
+    await atMost(PATIENCE, askAnew);
     again();
   }, [again]);
   useEffect(() => {

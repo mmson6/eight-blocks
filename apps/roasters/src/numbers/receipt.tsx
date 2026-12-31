@@ -23,7 +23,7 @@ import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { feel } from "@eightblocks/phone/platform/feel";
 import { asJpeg } from "@eightblocks/phone/platform/photo";
-import { useTyped } from "@eightblocks/phone/platform/typed";
+import { forgetTypedAt, useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
@@ -164,6 +164,7 @@ function Form({
   const cents = w.centsTyped(amount);
   const params = { shop, id: r.id };
   const done = async (says: string) => {
+    forgetTypedAt(`receipt/${r.id}/`);
     await renew(getCosts, getReceipt, getWeekSoFar);
     feel.done();
     say(says);

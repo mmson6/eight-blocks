@@ -69,7 +69,10 @@ export function GonePage() {
         }}
       >
         <Box gap={16} style={{ width: "100%", maxWidth: 660, flexGrow: isPhone ? 1 : 0 }}>
-          <Tile icon={was.device ? "tablet" : "person"} size={isPhone ? 60 : 100} />
+          <Tile
+            icon={was.device === "phone" ? "phone" : was.device ? "tablet" : "person"}
+            size={isPhone ? 60 : 100}
+          />
           <T k="h1" style={isPhone ? {} : { fontSize: 60, lineHeight: 66, letterSpacing: -1.8 }}>
             {title}
           </T>

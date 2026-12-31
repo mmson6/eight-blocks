@@ -34,10 +34,12 @@ export function usePrintsSold(shop: string): void {
     if (!isOn || !sold) return;
     for (const one of sold.split(",")) {
       const [number = "", ...items] = one.split(" ");
-      void printOnce(shop, number, items);
+      before = before.then(() => printOnce(shop, number, items));
     }
   }, [isOn, sold, shop]);
 }
+/** An iPad has one window for printing. Two bags that were sold at the same time come out one after the other. */
+let before: Promise<void> = Promise.resolve();
 
 async function printOnce(shop: string, number: string, items: readonly string[]): Promise<void> {
   const known = keptValue<readonly string[]>(KEPT) ?? [];

@@ -31,9 +31,13 @@ export async function sendReceiptLater(shop: string, bytes: Uint8Array): Promise
   return true;
 }
 
-/** Our server has it, or it can do nothing with it. */
+/** Our server can do nothing with it. Whoever is signed out keeps the picture, because the paper is in the bin. */
 const isOver = (error: unknown): boolean =>
-  error instanceof ApiError && error.status >= 400 && error.status < 500 && error.code !== "too_often";
+  error instanceof ApiError &&
+  error.status >= 400 &&
+  error.status < 500 &&
+  error.status !== 401 &&
+  error.code !== "too_often";
 
 let sending: Promise<void> | null = null;
 /** The oldest first. Called with each pulse that got through (shop/host.tsx). */

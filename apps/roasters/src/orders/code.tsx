@@ -46,7 +46,8 @@ export function useCode(asked: readonly string[] = []) {
         found = (await ask(lookAtCode, { params: { shop }, body: { code, ...(number ? { number } : {}) } }))
           .found;
       } catch (error) {
-        const only = number ?? (asked.length === 1 ? asked[0] : undefined);
+        // All that wait for one code are the bags of one person.
+        const only = number ?? asked.find((n) => here.some((l) => l.number === n));
         if (!only || !here.some((l) => l.number === only)) throw error;
         if (!(error instanceof ApiError) || error.status !== 0) throw error;
         return show(only, code, proof);

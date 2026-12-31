@@ -15,7 +15,9 @@ export const addressDoubt = makeShared<{
   readonly spelled: TypedAddress | null;
   /** The page of the address book. Without it, it is about paying. */
   readonly answer: ((what: "use" | "take") => void) | null;
-}>({ says: "", spelled: null, answer: null });
+  /** While they pay: which of the addresses that they keep it is. */
+  readonly keptId: string | null;
+}>({ says: "", spelled: null, answer: null, keptId: null });
 
 const line = (a: TypedAddress): string =>
   `${a.street}${a.unit ? `, ${a.unit}` : ""}, ${a.city}, ${a.region} ${a.postalCode}`;
@@ -24,7 +26,7 @@ const line = (a: TypedAddress): string =>
 export function DoubtSheet() {
   const router = useRouter();
   const goInstead = useGoInstead();
-  const { says, spelled, answer } = addressDoubt.useNow();
+  const { says, spelled, answer, keptId } = addressDoubt.useNow();
   const { address } = checkout.useNow();
   const use = () => {
     if (answer) answer("use");
@@ -33,7 +35,13 @@ export function DoubtSheet() {
   };
   const take = () => {
     if (answer) answer("take");
-    else if (spelled) checkout.set({ address: { ...spelled, unit: spelled.unit ?? "" }, overruled: false });
+    else if (spelled) {
+      const next = { ...spelled, unit: spelled.unit ?? "" };
+      checkout.set({
+        overruled: false,
+        ...(keptId ? { address: null, corrected: { id: keptId, address: next } } : { address: next }),
+      });
+    }
     router.back();
   };
   const change = () => {

@@ -21,7 +21,8 @@ const PAGES: readonly (readonly [RegExp, (found: Found) => Unfinished])[] = [
     ([, id = ""]) => ({ says: "A note about a stopped coffee is not saved yet", to: paths.stopped(id) }),
   ],
   [
-    /^weigh\/([\d-]+)\/([\w-]+)\/(\d+)\//,
+    // What went in stands there by itself, and is written anew when a scale shows other units.
+    /^weigh\/([\d-]+)\/([\w-]+)\/(\d+)\/out$/,
     ([, on = "", coffee = "", batch = "1"]) => ({
       says: `The weight of batch ${batch} is not saved yet`,
       to: paths.weigh(on, coffee, Number(batch)),
@@ -35,7 +36,8 @@ const PAGES: readonly (readonly [RegExp, (found: Found) => Unfinished])[] = [
     /^details\/([\w-]+)$/,
     ([, id = ""]) => ({ says: "Changes to a coffee are not saved yet", to: paths.details(id) }),
   ],
-  [/^price\/([\w-]+)/, ([, id = ""]) => ({ says: "A new price is not saved yet", to: paths.price(id) })],
+  // Which size somebody looked at last is no new price.
+  [/^price\/([\w-]+)$/, ([, id = ""]) => ({ says: "A new price is not saved yet", to: paths.price(id) })],
   [/^days-off\//, () => ({ says: "Days off are not saved yet", to: paths.shopAt("days-off") })],
   [/^pause$/, () => ({ says: "Orders are not paused yet", to: paths.shopAt("pause") })],
   [/^pause-again$/, () => ({ says: "Your break is not changed yet", to: paths.shopAt("pause") })],

@@ -131,6 +131,8 @@ export const roughly = (minutes: number): string => {
 
 /** So long before closing the count becomes the large thing. From the morning on it is a line. */
 const COUNT_FROM = 600_000;
+/** An answer of yesterday, on a device that has no signal in the morning: that evening is over. */
+const COUNT_UNTIL = 8 * 3_600_000;
 
 export function dayOf(o: {
   readonly work: Pick<Work, "today" | "timeZone" | "role">;
@@ -171,7 +173,8 @@ export function dayOf(o: {
   );
   const unpacked = toPack.filter((b) => !b.packed && !isOut.has(b.number)).length;
   const counts = t.closing !== null && t.closing.counted === null && comes.length > 0;
-  const closesSoon = t.closing !== null && Date.parse(t.closing.at) - Date.parse(t.now) <= COUNT_FROM;
+  const untilClosing = t.closing ? Date.parse(t.closing.at) - Date.parse(t.now) : Number.POSITIVE_INFINITY;
+  const closesSoon = untilClosing <= COUNT_FROM && untilClosing > -COUNT_UNTIL;
 
   const [keep, ...moreToKeep] = o.toKeep;
   const toTheKept = !keep ? null : moreToKeep.length === 0 ? paths.order(keep.number) : paths.shelf;

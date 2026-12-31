@@ -25,6 +25,8 @@ export const checkout = makeShared<{
   readonly addressId: string | null;
   /** Typed by somebody without an account. */
   readonly address: TypedAddress | null;
+  /** The mail writes one of the addresses they keep in another way, and they said yes to it. */
+  readonly corrected: { readonly id: string; readonly address: TypedAddress } | null;
   /** The mail does not know it, and they said that it is right. */
   readonly overruled: boolean;
   readonly usePoints: boolean;
@@ -38,6 +40,7 @@ export const checkout = makeShared<{
   name: null,
   addressId: null,
   address: null,
+  corrected: null,
   overruled: false,
   usePoints: false,
   begun: null,

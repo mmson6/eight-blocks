@@ -6,11 +6,13 @@ import {
   type EndpointSpec,
   type InputOf,
 } from "@eightblocks/contracts";
+import { onlineManager } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { isBrowser } from "../look/os";
 import { cookies } from "./cookies";
 import { APP, SITE, USER_AGENT } from "./site";
 import { tooOld } from "./too-old";
+import { within } from "./within";
 
 /** Our name, and who is signed in here. null: the phone has not been unlocked since it was switched on. */
 function ourHeaders(): Readonly<Record<string, string>> | null {
@@ -21,26 +23,25 @@ function ourHeaders(): Readonly<Record<string, string>> | null {
     ...(isBrowser ? {} : { "user-agent": USER_AGENT, ...(line ? { cookie: line } : {}) }),
   };
 }
-/** One call, with our cookies and our name on it. After so long nobody waits anymore: a button must not spin on for ever. */
+/** One call, with our cookies and our name on it. After so long nobody waits anymore, also not for the rest of an answer that has begun. */
 const fetchWithin =
   (patience: number): typeof fetch =>
   async (address, init = {}) => {
     const ours = ourHeaders();
     if (ours === null) throw new Error("The phone has not been unlocked yet");
-    const stop = new AbortController();
-    const timer = setTimeout(() => stop.abort(), patience);
-    try {
+    return within(patience, async (stop) => {
       const answer = await fetch(address, {
         ...init,
-        signal: stop.signal,
+        signal: stop,
         credentials: isBrowser ? "include" : "omit",
         headers: { ...(init.headers as Record<string, string>), ...ours },
       });
       if (!isBrowser) cookies.take(answer.headers.get("set-cookie"));
-      return answer;
-    } finally {
-      clearTimeout(timer);
-    }
+      const words = await answer.text();
+      // So there is a line, also if the phone has not noticed yet that it is back. Lists that wait for one go on.
+      onlineManager.setOnline(true);
+      return new Response(words || null, { status: answer.status });
+    });
   };
 export const ourFetch = fetchWithin(30_000);
 /** A photo over a slow line. */

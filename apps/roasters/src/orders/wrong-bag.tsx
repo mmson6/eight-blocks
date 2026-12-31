@@ -20,7 +20,7 @@ import { Tick } from "../kit/parts";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
 import { calls, useLeaves } from "../taps/leaves";
-import { useTap } from "../taps/use-tap";
+import { useTap, whyNot } from "../taps/use-tap";
 
 const WHY = [
   ["torn", () => "It is open or torn"],
@@ -62,10 +62,7 @@ export function WrongBagSheet() {
     if (!why) return;
     const done = await another.run(
       { what: "another_bag", number, item: chosen, because: why, fromReady },
-      (code) =>
-        code === "sold_out"
-          ? "No ready bag of it is left on your page."
-          : "Something did not work. Please try again.",
+      (code) => (code === "sold_out" ? "No ready bag of it is left on your page." : whyNot(code)),
     );
     if (!done) return;
     say(`Now hand it over to ${first}.`);

@@ -48,13 +48,21 @@ export function TakePicture({
   const camera = useRef<Camera>(null);
   const close = useBack(home);
   const [light, setLight] = useState(false);
-  const take = async (picture: Promise<string | null | undefined> | undefined) => {
-    const uri = await picture;
-    if (uri && !isReading) await onTaken(uri);
+  /** From the tap until it is sent. A slow camera invites a second tap, and that would be a second receipt. */
+  const isTaking = useRef(false);
+  const take = async (picture: () => Promise<string | null | undefined> | undefined) => {
+    if (isTaking.current || isReading) return;
+    isTaking.current = true;
+    try {
+      const uri = await picture();
+      if (uri) await onTaken(uri);
+    } finally {
+      isTaking.current = false;
+    }
   };
   const shoot = () => {
     feel.tick();
-    void take(camera.current?.take());
+    void take(() => camera.current?.take());
   };
   const shutter = (
     <Press
@@ -83,7 +91,7 @@ export function TakePicture({
         icon="photo"
         flex={!isWide}
         off={isReading}
-        onPress={() => void take(choosePhotos(1).then(([uri]) => uri))}
+        onPress={() => void take(() => choosePhotos(1).then(([uri]) => uri))}
       >
         Your pictures
       </Button>

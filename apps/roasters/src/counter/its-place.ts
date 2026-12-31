@@ -6,6 +6,7 @@ import { show } from "../orders/shown";
 import { paths } from "../paths";
 import { useTablet } from "../shop/tablet";
 import { useDay } from "../today/day";
+import { beginAnew } from "./anew";
 import { homeOf } from "./home-of";
 import { untouchedFor } from "./touch";
 
@@ -27,6 +28,7 @@ export function StandsAtItsPlace() {
   /** Where it went by itself the last time. */
   const went = useRef<string | null>(null);
   const isFirst = useRef(true);
+  const isAnew = useRef(false);
   const isKnown = day.data !== undefined;
   const { to, list } = homeOf({
     place,
@@ -37,13 +39,16 @@ export function StandsAtItsPlace() {
   // Time goes by without anybody drawing this again.
   useNow(20_000);
   useEffect(() => {
-    if (!isKnown || !place) return;
     const rest = untouchedFor();
+    const isLeft = rest >= TEN_MINUTES;
+    if (isLeft && !isAnew.current) beginAnew(list);
+    isAnew.current = isLeft;
+    if (!isKnown || !place) return;
     const isItsOwn = here === usual || here === went.current;
     // Somebody has just switched it on, and has not gone anywhere yet.
     const isNew = isFirst.current && here === String(paths.today);
     isFirst.current = false;
-    if (here === to || !(isNew || rest >= TEN_MINUTES || (isItsOwn && rest >= A_MINUTE))) return;
+    if (here === to || !(isNew || isLeft || (isItsOwn && rest >= A_MINUTE))) return;
     went.current = to;
     closeEverything();
     if (list) show(list);

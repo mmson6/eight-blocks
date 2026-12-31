@@ -1,26 +1,19 @@
-import { getShopOrder, type ShopOrder } from "@eightblocks/contracts";
+import { getShopOrder } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Loaded, TroubleCard } from "@eightblocks/phone/kit/loaded";
 import * as w from "@eightblocks/words";
 import { Pane } from "../kit/pane";
 import { paths } from "../paths";
 import { beat } from "../shop/pulse";
-import { byServer, serverNow } from "../shop/server-clock";
 import { useShop } from "../shop/shop";
 import type { LineHere } from "../taps/after";
-import { UNDO_MS } from "../taps/undo-time";
 import { useWork } from "../today/work";
 import { Details } from "./details";
 import { Handed, HandOver, Keep, NotFound, SetAside, Stopped, useHereOf } from "./hand";
 import { TakeOff } from "./off-shelf";
-import { theirsOf, useHandedHere } from "./theirs";
+import { outSince, theirsOf } from "./theirs";
 
 const IS_OVER = ["fulfilled", "shipped", "cancelled", "refunded"];
-const given = (o: ShopOrder | undefined) => {
-  const until = o?.status === "fulfilled" && o.undoUntil ? Date.parse(o.undoUntil) : 0;
-  const at = o?.history.findLast((h) => h.what === "handed_over")?.at;
-  return at && until > serverNow() ? { at, until } : null;
-};
 
 /**
  * One order. At the counter it is one question and one button. `more`: everything else about it. `found`: somebody looked for the bag, and here it
@@ -44,9 +37,8 @@ export function OrderPage({
 }) {
   const { shop } = useShop();
   const order = useAsk(getShopOrder, { params: { shop, number } }, { fresh: 10, when: number !== "" });
-  const { day, toSetAside, toKeep, pickups } = useWork();
+  const { day, taps, toSetAside, toKeep, pickups } = useWork();
   const { pulse } = beat.useNow();
-  const handed = useHandedHere(number);
   const here = useHereOf([number]);
   const line: LineHere | undefined = [
     ...toSetAside,
@@ -79,14 +71,8 @@ export function OrderPage({
     );
   if (more) return <Details theirs={t} of={order} line={line} />;
 
-  if (handed) {
-    const at = byServer(handed.at);
-    return (
-      <Handed theirs={[t]} at={new Date(at).toISOString()} until={at + UNDO_MS} waits={!handed.isSent} />
-    );
-  }
-  const was = given(o);
-  if (was) return <Handed theirs={[t]} at={was.at} until={was.until} waits={false} />;
+  const out = outSince(number, taps, o);
+  if (out) return <Handed theirs={[t]} out={out} />;
 
   const status = line?.here?.what === "ready" ? "ready" : (o?.status ?? line?.status ?? "");
   const off = day.data?.offShelf.find((x) => x.number === number);

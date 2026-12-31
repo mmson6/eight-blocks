@@ -64,7 +64,9 @@ function Pause({
   const leave = useLeave(paths.today);
   const { busy, wrong, run } = usePress();
   const [until, setUntil] = useState<Until>(was ? (was.until ? "day" : "open") : "tomorrow");
-  const [day, setDay] = useState(was?.until ?? w.plusDays(work.today, 7));
+  const [chosen, setDay] = useState(was?.until ?? w.plusDays(work.today, 7));
+  // The page may have been open since last week.
+  const day = chosen > work.today ? chosen : w.plusDays(work.today, 1);
   const [note, setNote, wasSent] = useTyped(was ? "pause-again" : "pause", was?.note ?? "");
   const bags = usePaidBags();
   const pause = () =>

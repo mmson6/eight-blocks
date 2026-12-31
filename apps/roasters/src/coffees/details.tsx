@@ -19,7 +19,7 @@ import { Pane } from "../kit/pane";
 import { Choice, Tile } from "../kit/parts";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
-import { changesOf, type Typed, typedOf } from "./changes";
+import { changesOf, onlyNew, type Typed, typedOf } from "./changes";
 import { renewCoffees, useCoffee } from "./coffees";
 
 /** Everything about a coffee that somebody changes on the way (5.9). The rest is on the website. */
@@ -44,17 +44,20 @@ const LEVELS = [
   { key: "dark", name: "Dark" },
 ] as const;
 const TASTES = Object.keys(w.TASTES) as readonly NonNullable<CoffeeSheet["taste"]>[];
+const NOTHING_YET: Partial<Typed> = {};
 
 function Form({ coffee: c }: { readonly coffee: CoffeeSheet }) {
   const { shop } = useShop();
   const leave = useLeave(paths.coffee(c.id));
   const { busy, wrong, run } = usePress();
   const [before] = useState(() => typedOf(c));
-  const [now, setNow, wasSent] = useTyped(`details/${c.id}`, before);
+  // Only what somebody has typed is kept while they are away. The rest may be another one when they come back.
+  const [typed, setTyped, wasSent] = useTyped<Partial<Typed>>(`details/${c.id}`, NOTHING_YET);
+  const now: Typed = { ...before, ...typed };
   const all: readonly Grind[] = [...new Set(c.sizes.flatMap((s) => s.grinds))];
   const [grinds, setGrinds] = useState(all);
   const [isOpen, setIsOpen] = useState(false);
-  const put = (some: Partial<Typed>) => setNow({ ...now, ...some });
+  const put = (some: Partial<Typed>) => setTyped(onlyNew(before, { ...typed, ...some }) ?? NOTHING_YET);
   const changes = changesOf(before, now);
   const grindsChange = c.sizes.length > 0 && [...grinds].sort().join() !== [...all].sort().join();
   const isNew = Object.keys(changes).length > 0 || grindsChange;

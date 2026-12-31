@@ -70,6 +70,15 @@ describe("bags of a stopped roast", () => {
     // Whoever looks at an order of which nothing goes sees all of it.
     expect(bagsIn([all])).toBe(1);
   });
+  it("the count comes ten minutes before closing, stays for the evening, and is not there the next morning", () => {
+    const at = (now: string) =>
+      day({ pickups: [line("Dana")], today: { now, closing: { at: "2027-04-21T22:45:00Z", counted: null } } })
+        .stage.is;
+    expect(at("2027-04-21T22:34:00Z")).toBe("calm");
+    expect(at("2027-04-21T22:36:00Z")).toBe("count");
+    expect(at("2027-04-22T01:00:00Z")).toBe("count");
+    expect(at("2027-04-22T12:30:00Z")).toBe("calm");
+  });
   it("nobody looks for them when the shelf is counted before closing", () => {
     expect(day({ pickups: [half, all] }).stage).toMatchObject({ is: "count", bags: 2, people: 1 });
     const only = day({ pickups: [all] });

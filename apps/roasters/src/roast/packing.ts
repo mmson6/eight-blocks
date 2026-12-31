@@ -146,5 +146,7 @@ export function ownOf(plan: RoastPlan): readonly OwnLine[] {
         ]
       : [],
   );
-  return [...extra("Your website", "website"), ...cafes, ...others, ...extra("Your shelf", "shelf")];
+  const all = [...extra("Your website", "website"), ...cafes, ...others, ...extra("Your shelf", "shelf")];
+  // A tick of Tuesday is none for the same coffee on Thursday, and a tablet runs for weeks.
+  return all.map((l) => ({ ...l, key: `${plan.id} ${l.key}` }));
 }

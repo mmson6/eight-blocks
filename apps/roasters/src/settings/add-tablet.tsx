@@ -20,6 +20,7 @@ import { Tile } from "../kit/parts";
 import { paths } from "../paths";
 import { usePersonPress } from "../shop/person-press";
 import { useShop } from "../shop/shop";
+import { useTablet } from "../shop/tablet";
 import { tabletCode } from "./tablet-code";
 
 const LENGTH = 6;
@@ -36,7 +37,26 @@ const isOver = (error: unknown): boolean => error instanceof ApiError && error.c
 export function AddTabletPage() {
   const { code = "" } = useLocalSearchParams<{ code?: string }>();
   const [found, setFound] = useState<string | null>(codeIn(code).length === LENGTH ? codeIn(code) : null);
+  const { leads } = useShop();
+  if (!leads) return <NotYou />;
   return found ? <LetItIn code={found} onOther={() => setFound(null)} /> : <Find onFound={setFound} />;
+}
+
+/** Its camera has read the code of the new one, and this tablet belongs to the shop. Or somebody of the staff was the first to try. */
+function NotYou() {
+  const isShops = useTablet() !== null;
+  return (
+    <Page title="Only an owner or a manager adds a tablet." leave="close" home={paths.today} gap={16}>
+      <T k="body" tone="soft">
+        {`They hold their own phone in front of the code, and say yes there. ${isShops ? "Or they press “It is me” here first." : "Call one of them."}`}
+      </T>
+      {isShops ? (
+        <Button large to={paths.itsMe}>
+          It is me
+        </Button>
+      ) : null}
+    </Page>
+  );
 }
 
 function Find({ onFound }: { readonly onFound: (code: string) => void }) {

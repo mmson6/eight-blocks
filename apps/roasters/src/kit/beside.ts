@@ -26,6 +26,9 @@ export function clearTabAt(address: string): void {
 export const closeEverything = (): void =>
   open.set((now) => Object.fromEntries(Object.keys(now).map((tab) => [tab, []])));
 
+/** What hangs under the bar of a tablet, over the page: what happened, or what this tablet does. */
+export const hangs = makeShared<{ readonly card: "notices" | "tablet" | null }>({ card: null });
+
 /** Where a page stands on a tablet, and what "back" does there. null: on a phone, where it is a page of its own. */
 export interface Spot {
   readonly how: "beside" | "full";

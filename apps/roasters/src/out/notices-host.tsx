@@ -1,4 +1,4 @@
-import { getRoast } from "@eightblocks/contracts";
+import { getRoast, getToday } from "@eightblocks/contracts";
 import { answerOf } from "@eightblocks/phone/api/query";
 import { OpensItself, useGo } from "@eightblocks/phone/kit/go";
 import { say } from "@eightblocks/phone/kit/say";
@@ -61,9 +61,13 @@ async function follow(t: Tapped, go: (to: Href) => void): Promise<void> {
   switch (t.button) {
     case "hand_over": {
       if (!first) break;
+      const page = numbers.length > 1 ? paths.both(numbers) : paths.order(first);
+      // Some shops want the code each time. Then nobody has shown one yet, and their page asks for it.
+      const day = await answerOf(getToday, { params: { shop } }, 600).catch(() => null);
+      if (day?.needsCode) return go(page);
       const says = await tap(shop, handOver(numbers));
       if (says.is === "no") say(whyNot(says.code));
-      return go(paths.order(first));
+      return go(page);
     }
     case "closed_today":
       return go(paths.otherHours(undefined, "closed"));

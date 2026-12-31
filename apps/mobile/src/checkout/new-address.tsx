@@ -37,7 +37,7 @@ export function NewAddressScreen() {
           body: { ...asInput(address, state.name ?? me?.name ?? ""), id: null, isDefault: false, overruled },
         });
         await renew(listAddresses);
-        checkout.set({ addressId: id, address: null });
+        checkout.set({ addressId: id, address: null, overruled: false });
         back();
       },
       (error) => {

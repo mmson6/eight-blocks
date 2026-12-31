@@ -33,7 +33,9 @@ export function Found({ words }: { readonly words: string }) {
     { params: { shop }, query: { show: "open", q } },
     { when: q.length > 0, last: true, fresh: 30 },
   );
-  const here = shelf.filter((l) => l.called.toLowerCase().includes(q.toLowerCase()));
+  const here = shelf.filter((l) =>
+    [l.called, l.number].some((x) => x.toLowerCase().includes(q.toLowerCase())),
+  );
   if (found.isError || (found.fetchStatus === "paused" && !found.data))
     return (
       <>
@@ -43,6 +45,11 @@ export function Found({ words }: { readonly words: string }) {
         {byPerson(here).map((p) => (
           <PersonOf key={p.key} person={p} today={work.today} on={p.lines.some((l) => isOn(l.number))} />
         ))}
+        {here.length === 0 ? (
+          <Empty title={`“${q}” has no bag on the shelf.`}>
+            Everything else can be looked for once there is a signal.
+          </Empty>
+        ) : null}
       </>
     );
   return (

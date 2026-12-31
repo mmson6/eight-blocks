@@ -19,6 +19,9 @@ import { useShop } from "../shop/shop";
 
 type Bags = AnswerOf<typeof getBags>;
 
+/** So many bags stand beside each other on a tablet that lies. Whatever leaves less than these stands below them in lines. */
+const MOST_BARS = 8;
+
 /** Which coffee leaves how much, side by side (6.5). */
 export function BagsPage() {
   const { shop, leads } = useShop();
@@ -70,14 +73,15 @@ function Shown({ page: p }: { readonly page: Bags }) {
     })
     .sort((a, b) => b.left - a.left);
   const priceOf = (id: string) => (leads ? { to: paths.price(id) } : {});
+  const [bars, lines] = isWide ? [all.slice(0, MOST_BARS), all.slice(MOST_BARS)] : [[], all];
   const most = Math.max(1, ...all.map((x) => x.left));
   const u = p.usual;
   const high = 250 * scale;
   return (
     <>
-      {isWide ? (
+      {bars.length > 0 ? (
         <Box row at="end" gap={12} pt={12}>
-          {all.slice(0, 8).map((x) => (
+          {bars.map((x) => (
             <Press key={x.id} {...priceOf(x.id)} feel="card" style={{ flex: 1, gap: 8 }}>
               <T center w={500} style={{ fontSize: 24 * scale, lineHeight: 30 * scale }}>
                 {w.usd(x.left)}
@@ -105,9 +109,10 @@ function Shown({ page: p }: { readonly page: Bags }) {
             </Press>
           ))}
         </Box>
-      ) : (
+      ) : null}
+      {lines.length > 0 ? (
         <Rows inset={80}>
-          {all.map((x) => (
+          {lines.map((x) => (
             <Row
               key={x.id}
               title={x.name}
@@ -118,7 +123,7 @@ function Shown({ page: p }: { readonly page: Bags }) {
             />
           ))}
         </Rows>
-      )}
+      ) : null}
       {u?.bagsForShop ? (
         <Card gap={10}>
           <Box gap={2}>

@@ -70,6 +70,14 @@ test("when they are open, and what people see before they come", { tag: ["@s47"]
   await phone.press("Closes at half an hour later");
   await phone.press("Save for two days");
   await expect(phone.text("7:30 am to 3:30 pm")).toBeVisible();
+  // With a break in the middle the door opens before it, and closes after it.
+  await phone.press(/^Saturday, Sunday/);
+  await phone.page.getByRole("switch", { name: "Closed for a while in between" }).click();
+  await expect(phone.text("Open again from")).toBeVisible();
+  for (let i = 0; i < 6; i++) await phone.press("Opens at half an hour later");
+  await expect(phone.button("Opens at half an hour later")).toBeDisabled();
+  await phone.press("Save for two days");
+  await expect(phone.text("10:30 am to 11:00 am and 12:00 pm to 3:30 pm")).toBeVisible();
 });
 
 test("the team, and somebody new", { tag: ["@s71"] }, async ({ phone, given }) => {

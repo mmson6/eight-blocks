@@ -9,7 +9,7 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { type ScrollViewInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BelowTheScan, PhoneSigns, ShopPill } from "../kit/bars";
@@ -21,6 +21,7 @@ import { SaysNoSignal } from "../shop/no-signal";
 import { renewWork } from "../shop/renew";
 import { Letters } from "./letters";
 import { Lists, useBoxes, useShelf } from "./lists";
+import { lookFor, useWords } from "./looked-for";
 import { OrderPage } from "./order";
 import { BoxAboveTheList, Found } from "./search";
 import { BothPage } from "./several";
@@ -91,7 +92,7 @@ function OnPhone() {
 }
 
 function OnTablet() {
-  const [words, setWords] = useState("");
+  const words = useWords();
   const shown = useShown();
   const room = useRoom();
   const isWide = useShape() === "wide";
@@ -99,7 +100,7 @@ function OnTablet() {
   const list = (
     <View style={{ flex: 1 }}>
       <ListColumn scroll={scroll} foot={shown === "ship" && !words ? <PrintAll /> : undefined}>
-        <BoxAboveTheList words={words} onChange={setWords} />
+        <BoxAboveTheList words={words} onChange={lookFor} />
         {words.trim() ? <Found words={words} /> : <Lists />}
       </ListColumn>
       {words.trim() ? null : <Letters scroll={scroll} top={isWide ? room.top : 12} bottom={room.bottom} />}

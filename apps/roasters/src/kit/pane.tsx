@@ -1,9 +1,10 @@
+import { atMost } from "@eightblocks/phone/api/within";
 import { Box, share } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
 import { useBack } from "@eightblocks/phone/kit/go";
 import { KeepInSight, useKeepInSight } from "@eightblocks/phone/kit/in-sight";
-import { Page, TOP_ROUND, transparent } from "@eightblocks/phone/kit/page";
+import { LONGEST_RING, Page, TOP_ROUND, transparent } from "@eightblocks/phone/kit/page";
 import { Round } from "@eightblocks/phone/kit/round";
 import { On, T } from "@eightblocks/phone/kit/text";
 import type { Field } from "@eightblocks/phone/look/colors";
@@ -217,7 +218,7 @@ function OnTablet({
     ) : null;
   const refresh = async () => {
     setIsBusy(true);
-    await onRefresh?.().catch(() => undefined);
+    await atMost(LONGEST_RING, async () => onRefresh?.());
     setIsBusy(false);
   };
   return (

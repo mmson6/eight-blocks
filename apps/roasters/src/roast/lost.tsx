@@ -7,6 +7,7 @@ import { say } from "@eightblocks/phone/kit/say";
 import { Sheet } from "@eightblocks/phone/kit/sheet";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
+import { forgetTypedAt } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
@@ -54,6 +55,8 @@ export function LostSheet() {
       note: null,
     });
     if (!done) return;
+    // It was typed on the page below this one.
+    forgetTypedAt(`weigh/${plan.on}/${coffee.id}/${number}/`);
     back();
     if (isPhone) back();
     else closeLast("roast");

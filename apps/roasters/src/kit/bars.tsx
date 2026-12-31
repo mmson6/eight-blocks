@@ -8,7 +8,6 @@ import { byOs, isIphone } from "@eightblocks/phone/look/os";
 import { Glass } from "@eightblocks/phone/platform/glass";
 import * as w from "@eightblocks/words";
 import { type Href, usePathname, useRouter } from "expo-router";
-import { useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useShown } from "../orders/shown";
@@ -20,7 +19,7 @@ import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
 import { placeWord, ThisTablet } from "../team/this-tablet";
 import { pageAt } from "../where";
-import { closeAll, useOpenIn } from "./beside";
+import { closeAll, hangs, useOpenIn } from "./beside";
 import { Popover } from "./popover";
 import { RAIL, TOP_BAR, useShape } from "./shape";
 import { addressOf, type TabInfo, tabsOf } from "./tabs";
@@ -344,8 +343,6 @@ function PhoneBar() {
   );
 }
 
-type Opened = "notices" | "tablet" | null;
-
 function TabletBars() {
   const { c, width } = useLook();
   const insets = useSafeAreaInsets();
@@ -354,7 +351,8 @@ function TabletBars() {
   const mayScan = useScans();
   const tablet = useTablet();
   const { news } = useMarks();
-  const [open, setOpen] = useState<Opened>(null);
+  const open = hangs.useNow().card;
+  const setOpen = (card: typeof open) => hangs.set({ card });
   const acts = tablet?.acts ?? null;
   const isNarrow = width < 1000;
   // Whoever looks at the numbers for ten minutes has one tab more, and a clock at the right.
