@@ -56,7 +56,8 @@ export function ShopDevices({
                   d.version ? `version ${d.version}` : null,
                   bad.length > 0 ? `It may not ring: ${w.list(bad)}` : null,
                 ]
-                  .filter(Boolean)
+                  .filter((x) => x !== null)
+                  .map(w.sentence)
                   .join(". ")}
               >
                 <Ring slug={slug} id={d.id} name={d.name} />

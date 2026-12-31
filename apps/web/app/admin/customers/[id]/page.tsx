@@ -38,7 +38,8 @@ export default async function Page({
         <Stack gap={[28, 40]}>
           {c.stop ? (
             <Note kind="bad" title="Stopped: no new orders from this email" live={false}>
-              {w.sentence(c.stop.because)}. {c.stop.by}, {w.lately(c.stop.at, c.timeZone, c.today)}
+              {w.withDot(w.sentence(c.stop.because.trim()))} {c.stop.by},{" "}
+              {w.latelyInText(c.stop.at, c.timeZone, c.today)}
             </Note>
           ) : null}
           <Known customer={c} />

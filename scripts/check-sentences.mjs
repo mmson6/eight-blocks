@@ -153,7 +153,7 @@ const RULES = [
     "10",
     {
       [`${WEB}/work/roast-plan.tsx`]: ["here ten minutes later"],
-      [`${WEB}/work/roasted.tsx`]: ["The customers get their email ten minutes later."],
+      [`${WEB}/work/roasted.tsx`]: ["email ten minutes later. Until then you can undo it."],
       [`${WEB}/ours/rules/cities.tsx`]: ["10 minutes to undo"],
       [`${TABLET}/taps/undo-time.ts`]: ["UNDO_MS = 10 * 60_000"],
       [`${TABLET}/roast/all-roasted.tsx`]: [

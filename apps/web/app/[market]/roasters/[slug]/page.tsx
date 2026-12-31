@@ -313,8 +313,8 @@ function Away({ roaster: r, email }: { readonly roaster: RoasterPage; readonly e
             live={false}
             title={r.away?.until ? `Back on ${w.longDay(r.away.until)}` : "They take a break"}
           >
-            {r.away?.why ? `${w.sentence(r.away.why)}. ` : ""}You can order again when they are back. Orders
-            you already placed are not affected.
+            {r.away?.why ? `${w.withDot(w.sentence(r.away.why.trim()))} ` : ""}You can order again when they
+            are back. Orders you already placed are not affected.
           </Note>
         </div>
         {r.id ? (

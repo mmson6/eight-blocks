@@ -232,7 +232,7 @@ export function OtherDayForm({
           }}
         />
         {look?.now ? (
-          <Note live={false} title={`Something is set for ${on} already`}>
+          <Note live={false} title={`Something is set for ${on.replace(/^on /, "")} already`}>
             <div className="note__act">
               <Button look="second" small busy={busy} onClick={remove}>
                 As usual after all

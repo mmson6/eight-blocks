@@ -116,7 +116,7 @@ export function CityTable({ page: p, mayAll }: { readonly page: OurCitiesPage; r
               title: c.name,
               sub: (
                 <>
-                  {w.count(c.listed, "roaster")} listed, {w.numberWord(c.open)} taking orders
+                  {w.count(c.listed, "roaster")} listed, {c.open === 0 ? "none" : c.open} taking orders
                   <br />
                   Ships to {shipsTo(c)}. Sales tax: {whoFiles(c).toLowerCase()}
                 </>

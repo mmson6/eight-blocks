@@ -196,7 +196,7 @@ export function starOf(o: Order): Star {
           state: "Coming back",
           title: "Your box is going back",
           day: null,
-          text: `${news}${news ? " " : ""}${
+          text: `${o.box?.news ? `USPS says: ${dot(o.box.news)} ` : ""}${
             o.planned === "ship"
               ? `${shop} sends it out again the day it is there. We email you.`
               : o.planned === "pick_up"

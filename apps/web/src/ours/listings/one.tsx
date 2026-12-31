@@ -33,8 +33,9 @@ export function ListingPage({ page: p }: { readonly page: OurListingPage }) {
             title={`Taken down ${w.latelyInText(p.down.at, p.timeZone, p.today)}`}
             live={false}
           >
-            {p.down.because} {p.down.by === "owner" ? "" : `By ${p.down.by.split("@")[0]}. `}Nobody sees it,
-            and it is not brought in again.
+            {w.withDot(w.sentence(p.down.because.trim()))}{" "}
+            {p.down.by === "owner" ? "" : `By ${p.down.by.split("@")[0]}. `}Nobody sees it, and it is not
+            brought in again.
           </Note>
         ) : null}
         <ListingAsks page={p} />

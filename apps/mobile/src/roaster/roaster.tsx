@@ -246,7 +246,7 @@ function Away({ roaster: r }: { readonly roaster: RoasterPage }) {
       <Box bg={c.card} round={byOs(28, 24)} p={18} gap={12}>
         <T k="card">{until ? `Back on ${w.longDay(until)}` : "On a break"}</T>
         <T tone="soft">
-          {`${why ? `${why.replace(/\.?$/, ".")} ` : ""}You can order again when they are back. Orders you already placed are not affected.`}
+          {`${why ? `${w.withDot(why)} ` : ""}You can order again when they are back. Orders you already placed are not affected.`}
         </T>
         {r.id ? <follow.TellMeBack id={r.id} /> : null}
       </Box>

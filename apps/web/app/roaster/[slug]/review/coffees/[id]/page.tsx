@@ -47,7 +47,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
       title={sold ? c.title : c.name}
       sub={
         sold
-          ? `${c.name}. Average of the last ${w.count(c.weeks, "week")}, after its beans, bags, and fees`
+          ? `${c.name}. ${c.weeks === 1 ? "Last week" : `Average of the last ${c.weeks} weeks`}, after its beans, bags, and fees`
           : "Nothing sold of it yet, as far as we know"
       }
     >

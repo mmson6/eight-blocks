@@ -64,7 +64,7 @@ function LossChart({
       }
     >
       <Dots
-        label={`Weight lost in each of the last ${p.dots.length} batches of ${coffee.name}`}
+        label={`Weight lost in ${p.dots.length === 1 ? "the last batch" : `each of the last ${p.dots.length} batches`} of ${coffee.name}`}
         height={260}
         unit="points"
         low={range.lowBps / 100}

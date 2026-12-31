@@ -288,7 +288,8 @@ function Here({
               <ButtonLink to={order(good[0]?.number ?? "")}>Hand over</ButtonLink>
             ) : (
               <Button busy={busy} onClick={() => (needsCode ? setAsksForCode(true) : void give())}>
-                Hand over{good.length > 1 ? ` all ${w.numberWord(good.length)}` : ""}
+                Hand over
+                {good.length > 2 ? ` all ${w.numberWord(good.length)}` : good.length === 2 ? " both" : ""}
               </Button>
             )}
             {h.kind === "not_found" && h.orders[0] ? (

@@ -143,7 +143,7 @@ function KeptBars({ p }: { readonly p: WeekPage }) {
       }
     >
       <Columns
-        label={`What was kept in each of the last ${w.count(p.bars.length, "week")}`}
+        label={`What was kept in ${p.bars.length === 1 ? "the only week so far" : `each of the last ${p.bars.length} weeks`}`}
         unit="dollars"
         height={270}
         data={p.bars.map((b, i) => ({

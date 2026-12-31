@@ -308,10 +308,26 @@ async function leadsSomewhere(program: APIRequestContext, mail: SentMail): Promi
   expect(wrong, `everything in the email "${mail.subject}" is there`).toEqual([]);
 }
 
-/** It fits the screen, and nobody with a screen reader or a keyboard finds a barrier. */
+/** It fits the screen, its sentences are whole, and nobody with a screen reader or a keyboard finds a barrier. */
 export async function isSound(page: Page, without: readonly string[] = []): Promise<void> {
   await fits(page);
+  await isWhole(page);
   await noBarrier(page, without);
+}
+
+/**
+ * What no page says: a word that is missing, a sentence with a hole in it, two ends, "for on Sunday", "1 bags". The letters have the same check
+ * (apps/stage/test/harness.ts).
+ */
+const NONSENSE =
+  /undefined|\bNaN\b|Invalid Date|\[object|“”|, ,|\w [.,?!](?![\w.])|[\w!?]\.\.(?!\.)|[!?]\.(?=\s|$)|\b(for|since|until|from|by) on\b|\bon (today|tomorrow)\b|\b([Oo]ne|1) (bags|boxes|coffees|customers|days|hours|months|orders|points|weeks|roasters|cups|labels|stickers|batches|minutes)\b/;
+async function isWhole(page: Page): Promise<void> {
+  // There stands what a program has said, word for word.
+  if (new URL(page.url()).pathname.startsWith("/admin/mistakes")) return;
+  const says = (await page.locator("body").innerText()).replaceAll("\u00a0", " ");
+  const at = NONSENSE.exec(says)?.index;
+  const there = at === undefined ? "" : says.slice(Math.max(0, at - 40), at + 40);
+  expect.soft(there, `${page.url()} says whole sentences`).toBe("");
 }
 
 /** What somebody has who makes everything four times as large on a computer, or uses a very small phone (WCAG 2.2, 1.4.10). */

@@ -159,5 +159,6 @@ describe("days for a line that stands alone", () => {
   it("puts one dot behind a short name", () => {
     expect(w.withDot("Dana K.")).toBe("Dana K.");
     expect(w.withDot("Min")).toBe("Min.");
+    expect(w.withDot("Back on Monday!")).toBe("Back on Monday!");
   });
 });

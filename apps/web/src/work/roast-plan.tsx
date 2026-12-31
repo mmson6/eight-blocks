@@ -155,7 +155,9 @@ export function RoastPlanPage({
                       ? plan.businesses.length > 0
                         ? "Only cafés and offices wait for it. Press the button, then pack their bags below."
                         : "No order from here waits for it. Press the button, and the bags for your shelf count as roasted today."
-                      : `We email the ${w.count(plan.orders, "customer")} here ten minutes later and move their orders to “ready to pack”.`}
+                      : plan.orders === 1
+                        ? "We email the customer here ten minutes later and move their order to “ready to pack”."
+                        : `We email the ${plan.orders} customers here ten minutes later and move their orders to “ready to pack”.`}
                   </P>
                   <AllRoasted shop={work.slug} plan={plan} today={work.today} open={ask ?? false} />
                   {plan.coffees.length > 1 && plan.orders > 0 ? (

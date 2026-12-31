@@ -210,7 +210,7 @@ export function Batches({ all, size = 26 }: { readonly all: readonly BatchState[
       gap={6}
       wrap
       accessible
-      accessibilityLabel={`${done} of ${all.length} batches roasted${inside ? `, ${inside} in the roaster` : ""}`}
+      accessibilityLabel={`${done} of ${w.count(all.length, "batch", "batches")} roasted${inside ? `, ${inside} in the roaster` : ""}`}
     >
       {[...all.entries()].map(([at, state]) => (
         <Box

@@ -104,7 +104,7 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
           big: next.name,
           says: [
             { title: next.line, sub: its.grinds.find((x) => x.cards.includes(next))?.grind ?? "" },
-            { title: `${done} of ${of}`, sub: "bags are packed" },
+            { title: `${done} of ${of}`, sub: of === 1 ? "bag is packed" : "bags are packed" },
           ],
         }
       : null,
@@ -255,7 +255,7 @@ function Bar({ done, of }: { readonly done: number; readonly of: number }) {
   return (
     <View
       role="progressbar"
-      aria-label={`${done} of ${of} bags are packed`}
+      aria-label={`${done} of ${w.count(of, "bag")} ${of === 1 ? "is" : "are"} packed`}
       aria-valuenow={done}
       aria-valuemin={0}
       aria-valuemax={Math.max(1, of)}

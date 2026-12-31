@@ -290,9 +290,13 @@ export function LookAtFile({
                 ? "Look once. Then the rest comes in by itself"
                 : "Say what it is, and they come in"
               : look.fresh === look.found
-                ? `All ${thing(look.found)} are new`
+                ? look.found === 1
+                  ? "It is new"
+                  : `All ${thing(look.found)} are new`
                 : look.fresh === 0
-                  ? `All ${thing(look.found)} were here already`
+                  ? look.found === 1
+                    ? "It was here already"
+                    : `All ${thing(look.found)} were here already`
                   : `${look.fresh} ${look.fresh === 1 ? "is" : "are"} new, ${look.found - look.fresh} ${look.found - look.fresh === 1 ? "was" : "were"} already here`
           }
         >

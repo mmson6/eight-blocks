@@ -171,7 +171,7 @@ function Next({ p, slug }: { readonly p: WeekSoFar; readonly slug: string }) {
     },
     p.costs && {
       key: "costs",
-      title: `Costs in ${p.costs.month}`,
+      title: `Costs in ${w.monthName(`${p.costs.month}-01`)}`,
       sub: `${whole(p.costs.cents)} so far`,
       to: to("costs"),
     },

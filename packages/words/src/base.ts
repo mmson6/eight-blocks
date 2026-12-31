@@ -87,8 +87,8 @@ export const nearDay = (on: Day, today: Day): string =>
 /** "Tuesday’s roast", or "the roast on Tue, May 4" */
 export const roastOf = (on: Day, today: Day): string =>
   isNear(on, today) ? `${weekdayName(on)}’s roast` : `the roast on ${day(on, today)}`;
-/** "Dana K." has its dot already, and "Min" gets one. */
-export const withDot = (text: string): string => (text.endsWith(".") ? text : `${text}.`);
+/** "Min" gets a dot. "Dana K." has one already, and what somebody typed may have another end: "Back on Monday!" */
+export const withDot = (text: string): string => (/[.!?…]["”’)]?$/.test(text) ? text : `${text}.`);
 /** "today", "tomorrow, Apr 20", "Tuesday, Apr 20", and from a week on "Tue, Apr 27". For a line that stands alone. */
 export function whenAndDate(on: Day, today: Day): string {
   const word = when(on, today);

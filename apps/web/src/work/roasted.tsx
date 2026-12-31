@@ -78,8 +78,8 @@ export function AllRoasted({
           plan.pack.reduce((n, p) => n + p.quantity, 0),
           "bag",
         )}{" "}
-        in {w.count(plan.orders, "order")}. The customers get their email ten minutes later. Until then you
-        can undo it.
+        in {w.count(plan.orders, "order")}. {plan.orders === 1 ? "The customer gets" : "The customers get"} an
+        email ten minutes later. Until then you can undo it.
         {later > 0
           ? ` ${w.sentence(w.count(later, "order"))} ${later === 1 ? "is" : "are"} not complete yet, and ${later === 1 ? "hears" : "hear"} of it once the rest is there.`
           : ""}

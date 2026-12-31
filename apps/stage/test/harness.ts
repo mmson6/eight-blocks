@@ -76,7 +76,7 @@ const IN_THE_APP = /^\/shelf\/(again\/[\w-]+\/[\w-]+|[\w:-]+)$/;
 
 /** What nobody should read in a letter or a notice: a word of a program, a hole where something belongs, or one of something that is called many. */
 const NONSENSE =
-  /undefined|\bnull\b|NaN|Invalid Date|\[object|“”|\(\s*\)|, ,|\w [.,?!](?!\d)|\w\.\.(?!\.)|\b([Oo]ne|1) (bags|boxes|coffees|customers|days|hours|months|orders|people|points|weeks)\b|\b(0|[Zz]ero) (bags|boxes|customers|days|orders|people)\b/;
+  /undefined|\bnull\b|NaN|Invalid Date|\[object|“”|\(\s*\)|, ,|\w [.,?!](?!\d)|[\w!?]\.\.(?!\.)|[!?]\.(?=\s|$)|\b([Oo]ne|1) (bags|boxes|coffees|customers|days|hours|months|orders|people|points|weeks)\b|\b(0|[Zz]ero) (bags|boxes|customers|days|orders|people)\b/;
 
 /** The city of the designs with everything in it, and what a test can say about how it came to be (`stage.given`). */
 export async function startStage(

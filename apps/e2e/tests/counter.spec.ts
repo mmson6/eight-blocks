@@ -68,7 +68,7 @@ test("two orders in a shop that asks for the code every time: the code of one of
   await her.goto(`/orders/${one.number}`);
   await press(her, "I am here");
   await workAs(page, given, stand.url, "jamie");
-  await counter(page).getByRole("button", { name: "Hand over all two" }).click();
+  await counter(page).getByRole("button", { name: "Hand over both" }).click();
   await expect(page.getByText("Dana has two orders. The code of one of them is enough.")).toBeVisible();
   await isSound(page);
   await page.getByLabel("Character 1").pressSequentially("0000");
