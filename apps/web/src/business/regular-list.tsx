@@ -104,9 +104,14 @@ export function RegularOfBusiness({
                   : "Orders for this roast have closed. Changes count from the one after it."}
               </Muted>
             </>
-          ) : (
+          ) : r.sellsUntil ? null : (
             <Muted size={14}>The next one is planned as soon as its roast is known.</Muted>
           )}
+          {r.sellsUntil ? (
+            <Text strong size={15}>
+              {r.shop.name} sells here until {w.day(r.sellsUntil, today)}. After that this stops by itself.
+            </Text>
+          ) : null}
           {missing && !isOver ? <Muted size={14}>{missing}</Muted> : null}
         </Stack>
         <Row gap={8} wrap>

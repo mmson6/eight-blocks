@@ -151,6 +151,13 @@ export const PAID_WITH: Readonly<Record<string, string>> = {
 export const bankFeeSays = (b: { readonly rateBps: number; readonly mostCents: number }): string =>
   `${percentShort(b.rateBps)}, $${b.mostCents / 100} at most`;
 
+/** What the button says when the bags leave the shop. */
+export const WENT_OUT: Readonly<Record<"delivery" | "shipping" | "pickup", string>> = {
+  delivery: "It went out",
+  shipping: "It is shipped",
+  pickup: "They have it",
+};
+
 /** Why an order ended, when nobody wrote words of their own. */
 const ENDED: Readonly<Record<string, string>> = {
   no_answer: "The roaster did not answer in time.",
@@ -159,6 +166,7 @@ const ENDED: Readonly<Record<string, string>> = {
   sold_out: "The coffee is sold out.",
   gone: "The coffee is not for sale anymore.",
   batch_stopped: "Its roast was stopped, and the coffee stays there.",
+  closed: "The account at this roaster is closed.",
 };
 export const whyEnded = (because: string | null): string | null =>
   because === null ? null : (ENDED[because] ?? `“${because}”`);

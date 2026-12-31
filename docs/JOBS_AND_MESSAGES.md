@@ -278,7 +278,7 @@ They go to the email of the company, also when nobody of it has an account. All 
 | Another day (`business_moved`) | The roast was moved, the order went into the next one, or the door is closed on the day on which they wanted to fetch it |
 | It does not come (`business_called_off`) | The roaster calls it off, or nothing of it can be roasted anymore. For a regular one the reason is named: sold out, a break, no roast, or the coffee is over, and then the regular order waits for another one |
 | It is on its way (`business_out`) | Ten minutes after “It went out”, so a tap can be undone. Without a coffee whose roast was stopped in these minutes, and not at all if nothing else is in it |
-| Your regular order is next (`business_soon`) | 8:00 am the day before orders close, with the price, and with the name of a coffee that is missing this time |
+| Your regular order is next (`business_soon`) | 8:00 am the day before orders close, with the price, and with the name of a coffee that is missing this time. “This is the last one”, when the roaster stops selling here before the next turn **(proposed)** |
 | It did not come this time (`business_skipped`) | No roast fits a turn of the regular order, none of its coffees is on sale, or the roaster takes a break. If its coffees are over for good, once, and the regular order waits **(proposed)** |
 | Do not serve this coffee, or: it is not as it should be (`business_stopped`) | The roaster stopped a roast that is in an order of theirs, at once, with the roaster's own words. If they have it, it comes off the bill by itself, and the letter says how much. If it was still in the shop, it says that it does not come (`WHOLESALE.md`, part 5) |
 | It is fine after all (`business_fine_again`) **(proposed)** | The stop is taken back, by the roaster or by us, after they had heard of it. At once |
@@ -295,7 +295,7 @@ To the roaster, for owners and managers:
 | A resale certificate to look at (`wholesale_certificate`) | A café has sent one | No |
 | A resale certificate runs out (`wholesale_certificate_ends`) **(proposed)** | 30 days before, once. It says whether a new one is there already | No, sales tax is on their invoices from that day on |
 | They say it is paid (`wholesale_money`) | A business pressed “I sent it” | No |
-| Did it go out? (`wholesale_forgotten`) **(proposed)** | 10:00 am on the day after the coffee of a business should have left, and nobody pressed “It went out”. Once for each order, all of a shop in one email | No, it is about their money |
+| Did it go out? (`wholesale_forgotten`) **(proposed)** | 10:00 am on the day after the coffee of a business should have left, and nobody pressed “It went out”. Once for each order, all of a shop in one email. It names the button that these bags have: “They have it” for what is fetched | No, it is about their money |
 
 ### To an owner: the page and the opening
 

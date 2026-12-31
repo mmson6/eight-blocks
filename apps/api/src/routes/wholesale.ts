@@ -395,7 +395,7 @@ export function wholesaleRoutes(open: Open, app: App) {
     const p = await pages.regulars(signedIn(call).userId, call.params.company);
     return {
       today: p.today,
-      regular: p.regulars.map(({ regular: r, shop, next, mayChangeNext, soldOut, over }) => ({
+      regular: p.regulars.map(({ regular: r, shop, next, mayChangeNext, soldOut, over, sellsUntil }) => ({
         id: r.id,
         shop: shopName(shop),
         everyWeeks: r.everyWeeks,
@@ -411,6 +411,7 @@ export function wholesaleRoutes(open: Open, app: App) {
         paused: r.status === "paused" ? { until: r.pausedUntil } : null,
         next: next && orderView(next, shop.timeZone),
         mayChangeNext,
+        sellsUntil,
       })),
       roasters: p.suppliers.map((s) => ({ shop: shopName(s.shop), coffees: s.list.map(listView) })),
       unpaid: p.unpaid,

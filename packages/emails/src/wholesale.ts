@@ -429,6 +429,8 @@ export function businessSoon(
   d: {
     /** In their regular order, and not in this one. */
     readonly missing: readonly { readonly name: string; readonly isOver: boolean }[];
+    /** The roaster sells here until this day, and no other turn fits before it. */
+    readonly lastDay: string | null;
   },
 ): Mail {
   const shop = w.shortShop(o.shop);
@@ -452,6 +454,14 @@ export function businessSoon(
           ? `Skip it or change it until ${w.dayAndTime(o.openUntil, o.timeZone, o.today)}. Without a word it comes.`
           : null,
       ),
+      ...(d.lastDay === null
+        ? []
+        : [
+            {
+              panel: "This is the last one",
+              text: `${shop} sells here until ${w.day(d.lastDay, o.today)}. After that this stops by itself. Other roasters near you can take over.`,
+            },
+          ]),
       { button: "Skip or change", to: c.url, quiet: true },
     ],
     why: why(c.name),
@@ -735,12 +745,19 @@ export function wholesaleForgotten(d: {
 }): Mail {
   const [one] = d.orders;
   const alone = d.orders.length === 1 ? one : undefined;
+  // The button says something else for each way.
+  const [way, other] = [...new Set(d.orders.map((o) => o.getsThere))];
+  const button =
+    w.WENT_OUT[other === undefined && (way === "pickup" || way === "shipping") ? way : "delivery"];
+  const isFetched = alone?.getsThere === "pickup";
   return {
-    subject: alone
-      ? `Did the coffee for ${alone.company} go out?`
-      : `Did the coffee for ${d.orders.length} businesses go out?`,
+    subject: isFetched
+      ? `Did ${alone.company} pick up its coffee?`
+      : alone
+        ? `Did the coffee for ${alone.company} go out?`
+        : `Did the coffee for ${d.orders.length} businesses go out?`,
     blocks: [
-      { title: alone ? "Did it go out?" : "Did they go out?" },
+      { title: isFetched ? "Do they have it?" : alone ? "Did it go out?" : "Did they go out?" },
       {
         facts: d.orders.map((o): [string, string] => [
           o.company,
@@ -748,11 +765,13 @@ export function wholesaleForgotten(d: {
         ]),
       },
       ...texts(
-        `Nobody has pressed “It went out”. Until somebody does, ${alone ? "it stands" : "they stand"} on no invoice, and nobody pays you for ${alone ? "it" : "them"}.`,
+        `Nobody has pressed “${button}”. Until somebody does, ${alone ? "it stands" : "they stand"} on no invoice, and nobody pays you for ${alone ? "it" : "them"}.`,
       ),
       { button: "Say it now", to: d.url },
       {
-        small: `${alone ? "It" : "One"} never left? Open ${alone ? "the order" : "its order"} and call it off, so they know.`,
+        small: isFetched
+          ? "They never came? Call them, or open the order and call it off, so they know."
+          : `${alone ? "It" : "One"} never left? Open ${alone ? "the order" : "its order"} and call it off, so they know.`,
       },
     ],
   };

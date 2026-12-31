@@ -7,6 +7,7 @@ import {
   getShopStop,
   getToday,
   getWholesaleOrder,
+  giveNotice,
   listBusinessBills,
   listBusinessRegulars,
   lookAtBatch,
@@ -439,15 +440,15 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
   });
 
   describe("a regular order", () => {
-    const begin = async (wanted: Record<string, number>, firstOn = THURSDAY) => {
+    const begin = async (wanted: Record<string, number>, everyWeeks: 1 | 2 | 4 = 1) => {
       const { roasters } = await sam.call(listBusinessRegulars, { params: studio });
       await sam.call(beginBusinessRegular, {
         params: studio,
         body: {
           shopId: roasters[0]?.shop.id ?? "",
           lines: await lines(wanted),
-          everyWeeks: 1,
-          firstOn,
+          everyWeeks,
+          firstOn: THURSDAY,
         },
       });
     };
@@ -492,6 +493,32 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
         next: { roastOn: "2027-05-06" },
         lines: [{ name: BRAZIL, state: "here" }],
       });
+    });
+
+    it("the roaster stops selling here: the last one says so, and nothing is promised for after it", async () => {
+      await begin({ [HOUSE]: 1 }, 2);
+      const { lastOrderOn } = await ana.call(giveNotice, {
+        params: shop,
+        body: { removePage: false, sendFiles: false, feedback: null },
+      });
+      expect(lastOrderOn).toBe("2027-05-15");
+      const soon = async () => (await letters("business_soon"))[0]?.text ?? "";
+      await at("2027-04-20T14:00:00Z");
+      expect(await soon()).toContain("Your regular order is next.");
+      expect(await soon()).not.toContain("This is the last one");
+      await at(FRIDAY);
+      await out((await regular()).next?.number ?? "");
+      expect(await regular()).toMatchObject({ next: { roastOn: "2027-05-06" }, sellsUntil: "2027-05-15" });
+      await at("2027-05-04T14:00:00Z");
+      expect(await soon()).toMatch(/This is the last one\s+Blue Door sells here until Sat, May 15\./);
+      await at("2027-05-07T14:00:00Z");
+      await out((await regular()).next?.number ?? "");
+      expect(await regular()).toMatchObject({ next: null, paused: null, sellsUntil: "2027-05-15" });
+      // The night after the last day the account closes, and nothing has to be called off.
+      for (const day of ["2027-05-12", "2027-05-15", "2027-05-16"]) await at(`${day}T14:00:00Z`);
+      expect((await sam.call(listBusinessRegulars, { params: studio })).regular).toEqual([]);
+      expect(await letters("business_account")).toHaveLength(1);
+      expect(await letters("business_called_off")).toEqual([]);
     });
 
     it("somebody has paused it: a change does not let it go on", async () => {

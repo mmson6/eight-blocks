@@ -93,11 +93,11 @@ export async function closeAccount(tx: Tx, account: WholesaleAccount, now: Date)
     await tx.wholesale.saveRegular(r.id, { status: "stopped", pausedUntil: null, stoppedAt: now });
     const { open } = await tx.wholesale.turns(r.id);
     if (open?.openUntil && open.openUntil > now)
-      await endOrder(tx, open, { by: "roastery", because: null, now });
+      await endOrder(tx, open, { by: "roastery", because: "closed", now });
   }
   // An event or a sample that nobody has said yes to.
   for (const order of await tx.wholesale.orders({ accountId: account.id, statuses: ["asked"] }))
-    await endOrder(tx, order, { by: "roastery", because: null, now });
+    await endOrder(tx, order, { by: "roastery", because: "closed", now });
   await tellCompany(tx, "business_account", { accountId: account.id });
 }
 

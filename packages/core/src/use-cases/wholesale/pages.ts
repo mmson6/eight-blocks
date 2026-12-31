@@ -247,6 +247,8 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
                 .map((l) => l.rowId)
                 .filter((id) => !over.includes(id) && !there.some((c) => c.rowId === id)),
               over,
+              /** It has given notice, and sells here until this day. */
+              sellsUntil: await tx.notices.lastOrderOn(regular.shopId),
               shop,
               next: open,
               mayChangeNext: open !== null && (open.openUntil === null || now < open.openUntil),

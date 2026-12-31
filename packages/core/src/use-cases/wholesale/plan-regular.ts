@@ -1,4 +1,4 @@
-import { daysOfRhythm, giveUpOn, roastFor } from "../../regular/rhythm";
+import { daysOfRhythm, giveUpOn, isAfterLastDay, roastFor } from "../../regular/rhythm";
 import { localTime } from "../../shared/local-time";
 import { cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
@@ -45,6 +45,7 @@ export async function planRegular(
   const isGone = !isAway && (await isAllOver(tx, r));
   const roasts = roastsWithAll(coffees).map((x) => ({ ...x, room: null }));
   const facts = await factsFor(tx, company, [supplier], now);
+  const lastDay = await tx.notices.lastOrderOn(r.shopId);
   const base = {
     accountId: r.accountId,
     shopId: r.shopId,
@@ -67,6 +68,8 @@ export async function planRegular(
   for (const day of daysOfRhythm(r.anchor, r.everyWeeks, from, TRIES)) {
     if (known.includes(day)) continue;
     const { roast } = roastFor(day, r.everyWeeks, roasts, { quantity: 1, after: last?.roastOn ?? null });
+    // It stops selling here before that. The letter about the last one has said so.
+    if (isAfterLastDay(lastDay, { day, closes: roast?.orderBy ?? null }, timeZone)) return;
     if (!roast) {
       // Its shop can still add a roast that fits. After that this turn has none, and we say so.
       if (giveUpOn(day, timeZone) > now) return;

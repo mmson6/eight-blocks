@@ -494,6 +494,8 @@ const RegularBusiness = z.object({
   next: BusinessOrder.nullable(),
   /** Orders for the roast of the next one are open, so it can be changed or skipped. */
   mayChangeNext: z.boolean(),
+  /** The roaster stops selling here after this day, and the regular order ends with it. */
+  sellsUntil: Day.nullable(),
 });
 export type RegularBusiness = z.infer<typeof RegularBusiness>;
 export const listBusinessRegulars = endpoint({

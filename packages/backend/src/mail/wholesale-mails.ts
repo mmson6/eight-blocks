@@ -1,5 +1,6 @@
 import { makeTx, shopPeople } from "@eightblocks/adapters";
 import {
+  addDays,
   type BillWhole,
   billNow,
   type Company,
@@ -8,6 +9,7 @@ import {
   companyInviteWord,
   daysLate,
   hasNewerCertificate,
+  isAfterLastDay,
   leftOutOf,
   localTime,
   type MenuShop,
@@ -558,8 +560,12 @@ export const wholesaleMails = {
     async (b, _, { company, order }) => {
       if (b.order.status !== "placed") return null;
       const regular = b.order.regularId ? await b.tx.wholesale.regular(b.order.regularId) : null;
+      const lastDay = await b.tx.notices.lastOrderOn(b.order.shopId);
+      const after = b.order.plannedOn && regular && addDays(b.order.plannedOn, 7 * regular.everyWeeks);
+      const isLast = after && isAfterLastDay(lastDay, { day: after, closes: null }, b.shop.timeZone);
       return mails.businessSoon(company, order, {
         missing: regular ? await leftOutOf(b.tx, regular, b.order) : [],
+        lastDay: isLast ? lastDay : null,
       });
     },
     { page: "/regular" },

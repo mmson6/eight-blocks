@@ -31,7 +31,7 @@ import { useLeftToUndo } from "./theirs";
 
 /** Title and text in one card. */
 const sentencesOf = (s: { readonly title: string; readonly text: string }) => `${s.title}. ${s.text}`;
-const OUT = { delivery: "It went out", shipping: "It is shipped", pickup: "They have it" } as const;
+const OUT = w.WENT_OUT;
 
 /** 5 lb bags for a café or an office: where they go, whom to call, and "It went out" (3.17). */
 export function BusinessPage({ number = "" }: { readonly number?: string }) {
