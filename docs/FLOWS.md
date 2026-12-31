@@ -70,6 +70,10 @@ A page must not say “Ready on Wednesday, 10:00 am” when nobody knows whether
 
 The customer may still get the bag at the counter at any time: “Hand over” works without “Ready” before it.
 
+**A box that came back makes nobody late.** Its roast was days ago, and the shop has done its part. So while its customer chooses, nobody is asked “Did it leave?”, and nobody gets their money back for a delay. When it waits at the shop after all, it gets a new hour: the first open one, as a bag from the shelf (`shelfPromise`). When it goes out again, its days count from that evening.
+
+**A box says how late it is.** The mail often says nothing for days. Then the page does not repeat a day that is over: “It should have been here on Friday”, then “3 days late” (`lateBox` in `packages/words`). It is late in the lists, in the widget and in what Siri says, too.
+
 ### When the customer chooses
 
 Six things can happen after paying that the customer decides. `CHOICES` in `packages/core/src/orders/choices.ts` holds what is offered and what no answer means. The database keeps the same six in `order_choice.kind`, and a test compares the two.
@@ -114,6 +118,8 @@ Fourteen of the 23 reports, and every stopped roast, can end with a new bag. It 
 | Something is wrong with it too | A person looks, also under $25 (`secondTime`). A third bag would point at the first order as well |
 | Something else is wrong with the first order, too | **A bag is settled once**: whoever has got money or another bag for it gets nothing more for it, whatever happens to the order it was in (`openBags`, `whatIsLeft`). The box with the other coffee is lost: the money for the other coffee only. The same bag is reported for something else: a person looks |
 | It never leaves the shop, or gets lost, and the money goes back | Then it is over like any order, and nobody is told that a bag waits for them |
+| The first box was only late, and they took a new bag | Nobody waits for it anymore: no “late”, no second question, no second bag. It moves to the older orders. If it comes after all, 5.46 says so, and they can keep it. If it comes back to the shop, it belongs to nobody and stands in that list |
+| The mail had the first box before the shop could keep it | A label was printed, and then the roast was stopped. The first scan tells us. They get a letter at once: “The first box comes all the same”, or once more “Please do not drink it” (`left_all_the_same`). The pages say it until the box is there, so nobody takes it for the new one |
 | What about the first bag? | Wrong, torn or too light: keep it. Unsafe: close it and throw it away. Lost and found again: keep it. Stopped before they had it: it stays in the shop, and the letter says so |
 | The first bag never left the shop | Its order is over all the same, and it says so (`neverLeft`): nowhere “Picked up”, nobody hands it over or takes a hand-over back, the card on the lock screen goes, and the link of a friend ends. The bag stands in the list of those that belong to nobody. Both orders have the same four numbers, so a picture of the first one finds the new bag |
 | Does it count? | Not as an order, a sale to a customer, a first order, points, or a line on the state's form. In the shop's week its beans count, and what the shop gets for it (`app_order_amounts`, `new_bag`) |
@@ -580,7 +586,7 @@ Version 1.2.
 - **Where it goes:** The giver types the address, or lets the friend say where it goes and how it is ground (5.53, 12.12). The link in the email is signed and says no name. Only the one in the newest letter works. Until orders close the friend can say it anew. The giver reads the city, never the street, and cannot change it anymore. If the giver types the address after all, the link ends.
 - **While nobody has said it:** The bag keeps its place in the roast, and the shop sees it on the roast plan, in no amount. Orders for the roast close: it moves to the next roast with room, and we ask once more (`whenGiftWaits`). No such roast, or 14 days after paying (`GIFT_DAYS`): the giver gets all the money and the points back, and it counts against nobody. The giver can write again, also to another email: 3 times a day, 8 letters in all. If the letter comes back, we tell the giver.
 - **The box:** The shop prints a card with the note (`/roaster/{shop}/cards`). Nothing in the box shows a price. The note stands on the page of the friend and on the card, never in our email, so that nobody sends words of their own through our mail.
-- **When something goes wrong:** Like every order, and the giver decides. A new bag is a gift for the same person. A box that came back because of the address: the giver asks the friend and types the whole one.
+- **When something goes wrong:** Like every order, and the giver decides. A new bag is a gift for the same person. A box that came back because of the address: the giver asks the friend and types the whole one. The page of the friend (12.12) says the same as the one of the giver, without a price: that the box is late, that the mail brings it back, that nobody knows a day while the giver decides, that the giver picks it up, and why another bag comes. What we write to the giver never speaks as if the bag were in their own kitchen.
 
 
 ### Help, trouble, goodbye

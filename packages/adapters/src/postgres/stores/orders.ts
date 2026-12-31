@@ -19,7 +19,7 @@ import {
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
-import { NEVER_CAME, SOMETHING_IS_OPEN } from "../open-matters";
+import { CAME_BACK, NAMED_NEW_TIME, NEVER_CAME, SOMETHING_IS_OPEN } from "../open-matters";
 import { asSystem } from "../roles";
 import { bookStore } from "./books";
 import { giftFrom } from "./gifts";
@@ -88,17 +88,14 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
               else array['placed'] end)),
           o.placed_at, o.created_at)`.as("status_since"),
       )
-      .select(
-        sql<boolean>`coalesce((select s.status = 'returned' and s.settled_at is null from shipment s where s.order_id = o.id
-                               order by s.created_at desc limit 1), false)`.as("came_back"),
-      )
+      .select(CAME_BACK.as("came_back"))
       .select(
         sql<boolean>`o.status = 'fulfilled' and coalesce((select e.kind = 'got_it' from order_event e
           where e.order_id = o.id and e.kind in ('handed_over', 'got_it') order by e.occurred_at desc, e.id desc limit 1), false)`.as(
           "said_so",
         ),
       )
-      .select(NEVER_CAME.as("never_came"))
+      .select([NEVER_CAME.as("never_came"), NAMED_NEW_TIME.as("named_new_time")])
       .where("o.id", "in", [...ids])
       .orderBy("o.number")
       .execute();
@@ -177,7 +174,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         roastId: o.roast_id,
         roastOn: o.roast_date,
         pickupFrom: o.ready_by ?? o.pickup_from,
-        newTime: o.ready_by !== null,
+        newTime: o.named_new_time,
         boxesLeaveAt: o.boxes_leave_at,
         askAgainAt: mine.find((i) => i.roast_on === askedOn)?.ask_again_at ?? null,
         leavesOn: o.leaves_on,

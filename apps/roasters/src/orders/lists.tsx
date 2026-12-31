@@ -212,7 +212,7 @@ function Shelf() {
             <PersonCard
               key={o.number}
               name={o.name}
-              lines={[o.stopped ? "Its roast was stopped" : w.WHY_NOBODYS[o.because]]}
+              lines={[w.whyNobodys(o)]}
               colors={colorsIn([o])}
               badge={{ says: "Take it off", shade: "amber" }}
               to={paths.order(o.number)}
@@ -379,9 +379,11 @@ function ToRoast() {
 
 const PROOF = { name: "by name", code: "with the code", qr: "with the code", count: "by the count" } as const;
 /** "1:32 pm, by name": when it left, and how. */
-export function doneSays(l: WorkLine, timeZone: string): string {
+export function doneSays(l: WorkLine, timeZone: string, today: string): string {
   if (l.status === "cancelled") return "Cancelled";
   if (l.status === "refunded") return "The money went back";
+  if (l.status === "shipped" && w.comesBack(l)) return "On its way back to you";
+  if (l.status === "shipped" && w.lateBox({ ...l, today })) return "Late in the mail. We look for it";
   if (l.status === "shipped")
     return `On its way${l.town ? ` to ${l.town}` : ""}${l.arrives ? `. It arrives ${w.days(l.arrives.from, l.arrives.until)}` : ""}`;
   if (l.status === "expired") return "Nobody came";
@@ -404,7 +406,7 @@ function Done() {
       key={l.number}
       name={l.name}
       size={23}
-      lines={[doneSays(l, work.timeZone)]}
+      lines={[doneSays(l, work.timeZone, work.today)]}
       colors={colorsIn([l])}
       to={paths.order(l.number)}
       on={isOn(l.number)}

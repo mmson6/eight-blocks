@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { AddressInput, BagWish, DeclineReason } from "./buying";
 import {
+  BoxInList,
+  BoxStatus,
   Cents,
   CityPromises,
   CoffeeLook,
@@ -247,7 +249,7 @@ export const Order = z.object({
   box: z
     .object({
       tracking: z.string().nullable(),
-      status: z.enum(["label", "in_transit", "late", "delivered", "returning", "returned"]),
+      status: BoxStatus,
       /** What the mail said last, and when. */
       news: z.string().nullable(),
       newsAt: Moment.nullable(),
@@ -354,6 +356,10 @@ export const OrderBrief = z.object({
   /** It is ready, and waits so long. */
   holdUntil: Day.nullable(),
   arrives: DayRange.nullable(),
+  /** Where its box is, and the day that USPS names for it. */
+  box: BoxInList.nullable(),
+  /** Its roast was stopped for safety, and they have a bag of it, or it is on its way to them. */
+  doNotDrink: z.boolean(),
   /** "Colombia Pink Bourbon, 2 bags" */
   coffees: z.array(z.object({ name: z.string(), quantity: z.number() })),
   photo: Photo.nullable(),

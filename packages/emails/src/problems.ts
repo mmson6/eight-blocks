@@ -68,8 +68,10 @@ export function problemSolved(
       ? ` You can pick it up from ${w.dayAndTime(bag.pickupFrom, o.timeZone, o.today)}.`
       : "";
   const first = {
-    keep: " Keep the first bag.",
-    throw_away: " Close the first bag and throw it away.",
+    keep: o.gift ? ` ${o.gift.to} can keep the first bag.` : " Keep the first bag.",
+    throw_away: o.gift
+      ? ` Please tell ${o.gift.to} to close the first bag and throw it away.`
+      : " Close the first bag and throw it away.",
     in_shop: " The first one stays in the shop.",
     none: "",
   };
@@ -184,9 +186,16 @@ export function doNotDrink(
     readonly had?: "money" | "new_bag" | null;
     /** The friend who has the gift hears it from us, too. */
     readonly friendKnows?: boolean;
+    /** The mail had the box before the shop could keep it. `maybe`: with two coffees the shop may have taken this one out. */
+    readonly came?: "yes" | "maybe";
     readonly url: string;
   },
 ): Mail {
+  const came = {
+    yes: "The mail had it before the shop could keep it, so it comes all the same. ",
+    maybe: "The mail has your box, and the bag may be in it. ",
+    no: "",
+  }[d.came ?? "no"];
   const money = {
     money: "You have had it back already",
     new_bag: "You got a new bag for it already",
@@ -200,12 +209,12 @@ export function doNotDrink(
           : "If you have it already, please do not drink it. Close it and throw it away."
       }`
     : friend
-      ? `Your gift for ${friend} is one of them. The bag has to be closed and thrown away. ${
+      ? `Your gift for ${friend} is one of them. ${came}The bag has to be closed and thrown away. ${
           d.friendKnows
             ? "We wrote to them, too, but a call from you is faster."
             : "We cannot write to them, so please call."
         }`
-      : "Your bag is one of them. Close it and throw it away.";
+      : `Your bag is one of them. ${came}Close it and throw it away.`;
   return {
     subject: friend
       ? `Please tell ${friend} not to drink it`
@@ -230,6 +239,33 @@ export function doNotDrink(
         ],
       },
       { button: "Read more", to: d.url },
+    ],
+  };
+}
+
+/** The same for a roast that was only not right. It is safe to drink, and it may not be what they expect at the door. */
+export function leftAllTheSame(
+  o: OrderInMail,
+  d: StoppedBag & {
+    /** What they got for it before. */
+    readonly had?: "money" | "new_bag" | null;
+    readonly url: string;
+  },
+): Mail {
+  const who = o.gift ? o.gift.to : null;
+  const then = {
+    new_bag: " Your new bag comes as well.",
+    money: " The money for it stays yours.",
+    none: ` You can still [choose](${d.url}): a new bag, or your money back.`,
+  };
+  return {
+    subject: who ? `The first box for ${who} comes all the same` : "The first box comes all the same",
+    blocks: [
+      { title: "The first box comes all the same." },
+      {
+        text: `The mail had it before ${o.shop} could keep it. In it is the ${d.coffee} from ${w.day(d.roastedOn, o.today)} that did not turn out right. It is safe to drink, so ${who ? `${who} can keep it` : "keep it, or give it away"}.${then[d.had ?? "none"]}`,
+      },
+      { button: "See the order", to: o.url, quiet: true },
     ],
   };
 }
@@ -327,7 +363,7 @@ export function batchNotRight(
   },
 ): Mail {
   return {
-    subject: `About your ${d.coffee} from ${o.shop}`,
+    subject: `About your ${o.gift ? `gift for ${o.gift.to}` : d.coffee} from ${o.shop}`,
     blocks: [
       { title: "This one was not right." },
       { panel: d.signed, text: `“${d.message}”` },
@@ -340,7 +376,7 @@ export function batchNotRight(
           }
         : { button: `${w.usd(d.refundCents)} back`, to: `${d.url}?want=refund` },
       {
-        small: `${d.isInShop ? "The bag stays in the shop." : "It is safe to drink."} No answer by ${w.day(d.chooseBy, o.today)} means money back.`,
+        small: `${d.isInShop ? "The bag stays in the shop." : o.gift ? `It is safe to drink, so ${o.gift.to} can keep it.` : "It is safe to drink."} No answer by ${w.day(d.chooseBy, o.today)} means money back.`,
       },
     ],
   };

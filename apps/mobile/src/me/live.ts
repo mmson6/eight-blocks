@@ -37,6 +37,8 @@ export function liveOf(o: OrderBrief): Live | null {
     pickupFrom: o.pickupFrom,
     holdUntil: o.holdUntil,
     arrives: o.arrives,
+    box: o.box,
+    today: o.today,
   };
 }
 

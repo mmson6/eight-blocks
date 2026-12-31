@@ -22,8 +22,24 @@ export function liveWords(o: Live): { readonly title: string; readonly sub: stri
         sub: `${w.shortShop(o.shop)}${o.holdUntil ? `, until ${w.day(o.holdUntil)}` : ""}`,
         part: 1,
       };
-    case "on_the_way":
-      return { title: `${coffee} is on its way`, sub: arrives, part: 0.8 };
+    case "on_the_way": {
+      const late = w.lateBox(o);
+      if (w.comesBack(o))
+        return { title: `${coffee} is going back`, sub: `To ${w.shortShop(o.shop)}`, part: 0.5 };
+      if (late)
+        return {
+          title: `${coffee} is late`,
+          sub: late.now
+            ? `USPS brings it ${late.now === o.today ? "today" : `on ${w.onDay(late.now, o.today)}`}`
+            : `It was to come by ${w.day(late.was, o.today)}`,
+          part: 0.8,
+        };
+      return {
+        title: `${coffee} is on its way`,
+        sub: o.box?.expectedOn ? `Arrives ${w.day(w.comesOn(o) ?? o.today, o.today)}` : arrives,
+        part: 0.8,
+      };
+    }
     case "roasted":
       return { title: `${coffee} is roasted`, sub: how, part: 0.6 };
     default:

@@ -32,12 +32,38 @@ describe("a bag that nobody should drink", () => {
 
   it("says why an order is over that nobody has picked up", () => {
     const over = (o: Partial<Parameters<typeof w.overWithout>[0]>) =>
-      w.overWithout({ isReplaced: true, gotItAt: null, get: "pickup", items: [{ stopped: false }], ...o });
+      w.overWithout({
+        isReplaced: true,
+        gotItAt: null,
+        shippedAt: null,
+        get: "pickup",
+        items: [{ stopped: false }],
+        stops: [],
+        gift: null,
+        ...o,
+      });
     expect(over({ items: [{ stopped: true }] })?.state).toBe("Stopped");
     expect(over({})).toMatchObject({ state: "Replaced", text: "This one never left the shop." });
     const gotItAt = "2027-04-21T16:02:00Z";
     expect(over({ gotItAt })?.state).toBe("Somebody else has it");
     expect(over({ gotItAt, get: "shipping" })?.state).toBe("It was not there");
+    // The mail had it before the shop could keep it. Whoever finds a box at the door must not take it for the new one.
+    const left = { get: "shipping", shippedAt: "2027-04-21T22:02:00Z", items: [{ stopped: true }] } as const;
+    expect(over({ ...left, stops: [{ kind: "safety", fineAgain: false }] })).toMatchObject({
+      state: "The first box comes all the same",
+      title: "Please do not drink what is in it",
+    });
+    expect(over({ ...left, stops: [{ kind: "quality", fineAgain: false }] })?.title).toBe(
+      "Keep it, or give it away",
+    );
+    // A gift is at the door of somebody else.
+    const gift = { to: "Min Park" };
+    expect(over({ ...left, gift, stops: [{ kind: "safety", fineAgain: false }] })?.title).toBe(
+      "Please tell Min not to drink it",
+    );
+    expect(over({ ...left, gift, stops: [{ kind: "quality", fineAgain: false }] })?.title).toBe(
+      "Min can keep it",
+    );
     // They told us how it tasted, and the shop had forgotten to press.
     expect(over({ isReplaced: false })?.title).toBe("Your money for it went back");
     expect(over({ isReplaced: false, gotItAt })).toBeNull();

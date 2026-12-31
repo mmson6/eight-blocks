@@ -49,6 +49,7 @@ const giftShipped: WriteMail = async (context, about) => {
       mail: mails.giftShipped(inMail(order, context), {
         from: w.firstName(order.gift.from) || "a friend",
         url: friendUrl(context, order),
+        isNewBag: order.isNewBag,
       }),
     },
   ];

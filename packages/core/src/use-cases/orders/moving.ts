@@ -9,6 +9,7 @@ import { cents } from "../../shared/money";
 import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { boxPrice, forLists, type MenuCoffee, type MenuShop, openDaysOf } from "../menu";
+import { shelfPromise } from "../price-bag";
 import type { By, OrderChange, OrderItem, OrderRecord, Tx } from "../tx";
 import type { OpenChoice } from "./choose";
 import { may } from "./may";
@@ -55,7 +56,11 @@ export async function becomeParcel(
   await tx.outbox.add({
     kind: "email",
     email: "order_changed",
-    about: { orderId: order.id, what: "ship", at: now.toISOString() },
+    about: {
+      orderId: order.id,
+      what: because === "send_again" ? "ship,again" : "ship",
+      at: now.toISOString(),
+    },
   });
   await tx.outbox.add({
     kind: "email",
@@ -120,7 +125,8 @@ export async function waitAtTheShop(tx: Tx, order: OrderRecord, by: By, now: Dat
     at: now,
     by,
     note: "pickup_instead",
-    change: { fulfillment: "pickup", shipTo: null, arrives: null },
+    // The hour of its roast is long over. If it counted, the shop would be late in the minute in which the mail brings the box back, and pay for it.
+    change: { fulfillment: "pickup", shipTo: null, arrives: null, readyBy: shelfPromise(order.shop, now) },
   });
   await tx.boxes.close(order.id);
 }

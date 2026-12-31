@@ -2,8 +2,7 @@ import { describe, expect, it } from "vitest";
 import { plainDate } from "../shared/plain-date";
 import { openToday } from "./lists";
 import { closedDaysOf, type MenuShop } from "./menu";
-import { shelfPromise } from "./orders/clock";
-import { opensNext } from "./price-bag";
+import { opensNext, shelfPromise } from "./price-bag";
 
 // When somebody can get a bag that stands on the shelf. The shop has an hour to put it aside, and somebody has to be there in that hour.
 

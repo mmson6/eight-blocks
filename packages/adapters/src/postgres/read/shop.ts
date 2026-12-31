@@ -30,6 +30,7 @@ import {
   OUR_TIME_ZONE,
   oneFromEach,
   openDaysOf,
+  openLines,
   opensNext,
   openToday,
   type Place,
@@ -53,7 +54,7 @@ import type { Database } from "../database";
 import { loadShelf } from "../home-shelf";
 import { looksOf, PLAIN } from "../looks";
 import { listingHours, loadMenu, loadShops, minutesOf } from "../menu";
-import { CUSTOMER_CHOOSES, heldBackIn, missingNow } from "../open-matters";
+import { boxesOf, CUSTOMER_CHOOSES, heldBackIn, missingNow } from "../open-matters";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
 import { stepsFrom } from "../stores/catalog";
@@ -1150,7 +1151,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
   }
 
   async function liveOrder(trx: Scoped, userId: string) {
-    const o = await trx
+    const nearest = await trx
       .selectFrom("orders as o")
       .innerJoin("roastery as r", "r.id", "o.roastery_id")
       .leftJoin("roast as x", "x.id", "o.roast_id")
@@ -1177,8 +1178,12 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
       .orderBy(sql`case when ${CUSTOMER_CHOOSES} then 0 when o.status = 'ready' then 1 else 2 end`)
       .orderBy(sql`coalesce(o.arrives_from, o.roast_date)`)
       .orderBy("o.created_at")
-      .limit(1)
-      .executeTakeFirst();
+      .limit(5)
+      .execute();
+    const boxed = nearest.filter((x) => x.status === "shipped").map((x) => x.id);
+    // They have another bag for it, or their money, so nobody waits for this box.
+    const settled = (await loadOrders(trx, now(), boxed)).filter((x) => openLines(x.items).length === 0);
+    const o = nearest.find((x) => x.asks || !settled.some((s) => s.id === x.id));
     if (!o) return null;
     const items = await trx
       .selectFrom("order_item as i")
@@ -1212,6 +1217,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
     const [whole] = isDue && !o.asks ? await loadOrders(trx, now(), [o.id]) : [];
     const isLate =
       whole !== undefined && latenessOf(whole, now()) !== "on_time" && !isAllHeld(whole.items, held);
+    const box = o.status === "shipped" ? ((await boxesOf(trx, [o.id])).get(o.id) ?? null) : null;
     const looks = await looksOf(trx, first ? [first.product_id] : []);
     const { color, cut } = looks.get(first?.product_id ?? "") ?? PLAIN;
     return {
@@ -1239,6 +1245,8 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
       pickupFrom: o.fulfillment === "pickup" ? o.pickup_from && iso(o.pickup_from) : null,
       holdUntil: o.hold_until,
       arrives: o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
+      box,
+      today: localTime(now(), o.timezone).day,
     };
   }
 

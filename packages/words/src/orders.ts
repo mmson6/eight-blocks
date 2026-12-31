@@ -1,4 +1,4 @@
-import { firstName, sentence } from "./base";
+import { day, daysBetween, firstName, numberWord, sentence } from "./base";
 
 // Words about an order that a page and an email both say. docs/WORDS.md holds the rules behind them.
 
@@ -127,6 +127,16 @@ export const WHY_NOBODYS = {
   nobody_came: "Nobody came for it",
 } as const;
 
+/** The same for one bag, with where it comes from. */
+export const whyNobodys = (o: {
+  readonly because: keyof typeof WHY_NOBODYS;
+  readonly stopped: boolean;
+  readonly cameBack: boolean;
+}): string =>
+  o.stopped
+    ? "Its roast was stopped"
+    : `${o.cameBack ? "The mail brought it back. " : ""}${WHY_NOBODYS[o.because]}`;
+
 /** An order as far as it matters whether its bags leave the shop (`Order` in packages/contracts). */
 interface MayBeStopped {
   readonly status: string;
@@ -170,12 +180,20 @@ export const stays = (o: MayBeStopped): { readonly title: string; readonly text:
   }${o.stops.some((s) => s.kind === "safety" && !s.fineAgain) ? ` ${IF_THEY_HAVE_IT}.` : ""}`,
 });
 
+/** "please tell Min not to drink it": a gift is in somebody else's kitchen. */
+export const notToDrink = (friend: string | null): string =>
+  friend ? `please tell ${friend} not to drink it` : "please do not drink it";
+
 /** An order that is over, and they never had its bag. Or they do, and nobody at the shop has pressed "Hand over". null: it is simply theirs. */
 export function overWithout(o: {
   readonly isReplaced: boolean;
   readonly gotItAt: string | Date | null;
+  readonly shippedAt: string | Date | null;
   readonly get: "pickup" | "shipping";
   readonly items: readonly { readonly stopped: boolean }[];
+  readonly stops: readonly { readonly kind: "quality" | "safety"; readonly fineAgain: boolean }[];
+  /** It is with somebody else. */
+  readonly gift: { readonly to: string } | null;
 }): { readonly state: string; readonly title: string; readonly text: string } | null {
   if (!o.isReplaced)
     // They have told us how it tasted, so they have it.
@@ -183,6 +201,21 @@ export function overWithout(o: {
   const title = "A new bag comes instead";
   if (o.gotItAt)
     return { state: o.get === "pickup" ? "Somebody else has it" : "It was not there", title, text: "" };
+  // The mail had the box before the shop could keep it.
+  if (o.shippedAt) {
+    const friend = o.gift ? firstName(o.gift.to) || "your friend" : null;
+    return {
+      state: "The first box comes all the same",
+      title: o.stops.some((s) => s.kind === "safety" && !s.fineAgain)
+        ? friend
+          ? sentence(notToDrink(friend))
+          : "Please do not drink what is in it"
+        : friend
+          ? `${sentence(friend)} can keep it`
+          : "Keep it, or give it away",
+      text: "Another bag comes as well.",
+    };
+  }
   const state = o.items.some((i) => i.stopped) ? "Stopped" : "Replaced";
   return { state, title, text: "This one never left the shop." };
 }
@@ -280,3 +313,59 @@ export const MESSAGE_STARTS = [
     text: "How do you brew it at home? We want to get the grind right.",
   },
 ] as const;
+
+// ---- A box on its way ---------------------------------------------------------------------------------
+
+/** How far a box is behind the last day that we had promised. */
+export interface LateBox {
+  readonly days: number;
+  /** The day that USPS names now. null: it has named none, or that one is over, too. */
+  readonly now: string | null;
+  /** The last day that we had promised. */
+  readonly was: string;
+}
+interface BoxOnItsWay {
+  readonly today: string;
+  readonly arrives: { readonly from: string; readonly until: string } | null;
+  readonly box: { readonly status: string; readonly expectedOn: string | null } | null;
+}
+/** The day on which it comes: the one that USPS names, or the first of our days that is not over. null: nobody has named one. */
+export function comesOn({ today, arrives, box }: BoxOnItsWay): string | null {
+  const named = box?.expectedOn ?? null;
+  if (named && named >= today) return named;
+  if (!arrives) return named;
+  return arrives.from >= today ? arrives.from : arrives.until;
+}
+/** null: it is in time, it is back on its way to the shop, or it is there. USPS never says "late", and it can be silent for days. */
+export function lateBox(o: BoxOnItsWay): LateBox | null {
+  if (!o.arrives || !o.box || !["in_transit", "late"].includes(o.box.status)) return null;
+  const was = o.arrives.until;
+  const named = o.box.expectedOn;
+  const now = named && named >= o.today ? named : null;
+  const days = Math.max(daysBetween(was, o.today), now ? daysBetween(was, now) : 0);
+  return days > 0 ? { days, now, was } : null;
+}
+/** "One day late", "Four days late" */
+export const daysLate = (n: number): string => `${sentence(numberWord(n))} ${n === 1 ? "day" : "days"} late`;
+/**
+ * What comes after a late box. `asks` is the day from which they can choose. USPS may name one behind it, and then nobody has to wait for that.
+ * `url` makes a link of it, for a letter.
+ */
+export function lateThen(d: {
+  readonly now: string | null;
+  readonly asks: string;
+  readonly today: string;
+  readonly bags: number;
+  readonly url?: string;
+}): string {
+  if (d.asks <= d.today) return "If it does not come, we ask you once more what you want.";
+  const from = day(d.asks, d.today);
+  const link = (says: string) => (d.url ? `[${says}](${d.url})` : says);
+  const what = `${d.bags > 1 ? "new bags" : "a new bag"} or your money back`;
+  return d.now && d.now > d.asks
+    ? `You do not have to wait for that: from ${from} on ${link("you can choose")} ${what}.`
+    : `If it is not here by ${from}, ${link("you choose")}: ${what}.`;
+}
+/** It goes back to the shop, or is there again. */
+export const comesBack = (o: { readonly box: { readonly status: string } | null }): boolean =>
+  o.box?.status === "returning" || o.box?.status === "returned";

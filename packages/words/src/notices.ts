@@ -190,6 +190,11 @@ export const notices = {
       ? `Your ${coffee(o)} is still on its way. ${choose}`
       : `Your ${coffee(o)} arrives ${d.on ? onDay(d.on, o.today) : "a little later"}.`,
   }),
+  /** A roast that was not right, and the mail had the box already. */
+  left_all_the_same: (o: OrderInNotice, name: string): NoticeWords => ({
+    title: "The first box comes all the same",
+    body: `In it is the ${shortCoffee(name)} from ${shop(o)} that was not right. It is safe to drink.`,
+  }),
   delivered: (o: OrderInNotice): NoticeWords => ({
     title: "Delivered",
     body: `Your ${coffee(o)} is there. Tell us if you cannot find it.`,

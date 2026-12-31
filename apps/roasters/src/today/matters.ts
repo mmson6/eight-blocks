@@ -305,8 +305,10 @@ export function dayOf(o: {
     rows.push({
       key: `off ${o.number}`,
       icon: "orders",
-      title: `Take ${w.firstName(o.called)}’s ${o.bags === 1 ? "bag" : "bags"} off the shelf`,
-      sub: o.stopped ? "Its roast was stopped" : w.WHY_NOBODYS[o.because],
+      title: o.cameBack
+        ? `${w.firstName(o.called)}’s box is back, and nobody waits for it`
+        : `Take ${w.firstName(o.called)}’s ${o.bags === 1 ? "bag" : "bags"} off the shelf`,
+      sub: w.whyNobodys(o),
       to: paths.order(o.number),
     });
   add(!isLarge("roast", "late_roast") && roast !== null && !isRoasted && roast.grams > 0, {

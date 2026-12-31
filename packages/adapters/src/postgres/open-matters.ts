@@ -1,3 +1,4 @@
+import type { PlainDate } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "./actor";
 
@@ -36,14 +37,32 @@ const HELD = sql<boolean>`exists (
          or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', s.product_id::text)))
     and (s.reopened_at is null or (b.order_id is not null and ${STOP_COUNTS})))`;
 
+/** The same line, and it was stopped for safety, and nobody has said that it is fine after all. So nobody should drink it. */
+export const UNSAFE = sql<boolean>`exists (
+  select 1 from batch_stop s where s.kind = 'safety' and s.reopened_at is null and s.roasted_on = i.roasted_on
+    and (v.product_id = s.product_id
+         or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', s.product_id::text))))`;
+
+/** The last thing that the mail did with the order `o` was to bring its box back to the shop. */
+export const CAME_BACK = sql<boolean>`coalesce((
+  select s.status = 'returned' and s.settled_at is null from shipment s where s.order_id = o.id
+  order by s.created_at desc limit 1), false)`;
+
 /**
- * Nothing of the order `o` can leave the shop now: every bag of it is from a stopped roast (`isAllHeld`), or nobody can make one and the customer has
- * not said what they want instead.
+ * Nothing of the order `o` can leave the shop now: every bag of it is from a stopped roast (`isAllHeld`), nobody can make one, or the mail brought the
+ * box back, and the customer has not said what they want instead.
  */
 export const CANNOT_LEAVE = sql<boolean>`(
   not exists (select 1 from order_item i join product_variant v on v.id = i.product_variant_id
               where i.order_id = o.id and i.quantity > 0 and not ${HELD})
-  or exists (select 1 from order_choice c where c.order_id = o.id and c.chosen is null and c.kind = 'cannot_make'))`;
+  or exists (select 1 from order_choice c where c.order_id = o.id and c.chosen is null and c.kind in ('cannot_make', 'returned')))`;
+
+/**
+ * The shop has said another hour for the order `o`. `ready_by` alone does not tell: a box that came back has an hour of its own, too
+ * (`waitAtTheShop`).
+ */
+export const NAMED_NEW_TIME = sql<boolean>`(o.ready_by is not null and exists (
+  select 1 from order_event e where e.order_id = o.id and e.kind = 'new_time'))`;
 
 /** They did not get this bag when they came for the others, or it cannot leave now. `o` is the order, `i` the line, `v` its size. */
 export const NOT_FOR_THEM = sql<boolean>`(case when o.fulfillment = 'pickup' and o.fulfilled_at is not null
@@ -63,6 +82,47 @@ export async function heldBackIn(
     where i.order_id = any(${orderIds}::uuid[]) and i.quantity > 0 and ${HELD}`.execute(trx);
   for (const r of rows) held.set(r.order_id, [...(held.get(r.order_id) ?? []), r.id]);
   return held;
+}
+
+type BoxStatus = "label" | "in_transit" | "late" | "delivered" | "returning" | "returned";
+/** The last box of an order. */
+export interface BoxNow {
+  readonly status: BoxStatus;
+  readonly expectedOn: PlainDate | null;
+}
+/** The last box of each of these orders, with the day that the mail names for it. */
+export async function boxesOf(
+  trx: Scoped,
+  orderIds: readonly string[],
+): Promise<ReadonlyMap<string, BoxNow>> {
+  if (orderIds.length === 0) return new Map();
+  const { rows } = await sql<{ order_id: string; status: BoxStatus; expected_on: PlainDate | null }>`
+    select distinct on (order_id) order_id, status, expected_on from shipment
+    where order_id = any(${orderIds}::uuid[]) and status not in ('buying', 'cancelled')
+    order by order_id, created_at desc`.execute(trx);
+  return new Map(rows.map((r) => [r.order_id, { status: r.status, expectedOn: r.expected_on }]));
+}
+
+/** So long somebody can still have a bag of it at home. */
+const WARNED_DAYS = 60;
+/** Which of these orders brought somebody a bag that nobody should drink, or have it on its way to them. */
+export async function unsafeWith(
+  trx: Scoped,
+  orderIds: readonly string[],
+  now: Date,
+): Promise<ReadonlySet<string>> {
+  if (orderIds.length === 0) return new Set();
+  const since = new Date(now.getTime() - WARNED_DAYS * 86_400_000);
+  const { rows } = await sql<{ id: string }>`
+    select distinct o.id from orders o
+    join order_item i on i.order_id = o.id
+    join product_variant v on v.id = i.product_variant_id
+    where o.id = any(${orderIds}::uuid[]) and i.quantity > 0 and ${UNSAFE} and not ${STAYED_IN_THE_SHOP}
+      and i.roasted_on >= ${since}::date
+      and (o.fulfilled_at is not null or exists (
+        select 1 from shipment b where b.order_id = o.id and b.first_scan_at is not null
+          and b.status in ('in_transit', 'late', 'delivered')))`.execute(trx);
+  return new Set(rows.map((r) => r.id));
 }
 
 /** Bags of this order that nobody can make, and the customer has not said what they want instead. */

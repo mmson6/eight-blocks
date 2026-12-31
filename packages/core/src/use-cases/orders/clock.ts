@@ -11,7 +11,7 @@ import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { MenuShop } from "../menu";
 import { oneByOne } from "../one-by-one";
-import { ASIDE_MINUTES, opensNext } from "../price-bag";
+import { shelfPromise } from "../price-bag";
 import { isOwnTest } from "../sample/shop";
 import type { OrderRecord, Tx } from "../tx";
 import { applyChoice, withoutTheStopped } from "./choose";
@@ -82,6 +82,8 @@ export function promiseOf(
 }
 
 export function planOf(order: OrderRecord, now: Date): OrderPlan | null {
+  // The mail brought it back, and its customer says first where it goes now. Until then the shop has nothing to do, and nobody is late.
+  if (order.cameBack && order.fulfillment === "shipping") return null;
   const promisedAt = promiseOf(order, order.shop, now);
   if (!promisedAt) return null;
   // Nobody makes anything for it before the customer has said what they want instead.
@@ -110,10 +112,6 @@ export function latenessOf(order: OrderRecord, now: Date): Overdue {
     ? "on_time"
     : state;
 }
-
-/** A bag from the shelf is set aside within the first open hour. */
-export const shelfPromise = (shop: MenuShop, placedAt: Date): Date =>
-  new Date(opensNext(shop, placedAt).getTime() + ASIDE_MINUTES * 60_000);
 
 const TWICE_AFTER_DAYS = 4;
 

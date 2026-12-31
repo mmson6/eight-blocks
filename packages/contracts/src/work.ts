@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  BoxInList,
   Cents,
   CityPromises,
   CoffeeLook,
@@ -159,6 +160,8 @@ export const WorkLine = z.object({
   town: z.string().nullable(),
   /** Its label is printed, and the mail has not scanned it. */
   label: z.boolean(),
+  /** Where its box is, once the mail has it. */
+  box: BoxInList.nullable(),
   /** A box that came back stands in the shop. */
   cameBack: z.boolean(),
   /** The customer has to answer a question first. */
@@ -827,6 +830,7 @@ export const ShopOrder = z.object({
       labelUrl: z.string().nullable(),
       printedAt: Moment.nullable(),
       news: z.string().nullable(),
+      expectedOn: Day.nullable(),
       grams: z.number(),
     })
     .nullable(),

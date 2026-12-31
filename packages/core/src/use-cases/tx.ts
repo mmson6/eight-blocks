@@ -1140,9 +1140,13 @@ export interface Stops {
   /** The lines of this order whose bags must not leave the shop. */
   heldBack(orderId: string): Promise<readonly string[]>;
   /** The stop that keeps a bag of this order in the shop. null: none does. */
-  whyHeldBack(
-    orderId: string,
-  ): Promise<{ readonly stopId: string; readonly kind: "safety" | "quality" } | null>;
+  whyHeldBack(orderId: string): Promise<{
+    readonly stopId: string;
+    readonly kind: "safety" | "quality";
+    readonly stoppedAt: Date;
+    /** It was a false alarm, and somebody has not chosen yet. */
+    readonly isFineAgain: boolean;
+  } | null>;
   /** One line of what is left to do. */
   tick(
     stop: Pick<StopRecord, "id" | "shopId">,

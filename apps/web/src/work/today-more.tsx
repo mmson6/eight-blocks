@@ -164,7 +164,7 @@ export function OffTheShelf({ work, today: t }: { readonly work: Work; readonly 
           <Line
             key={o.number}
             title={o.name}
-            sub={`${o.coffees}. ${w.WHY_NOBODYS[o.because]}${o.stopped ? ". Its roast was stopped, so nobody else gets it" : ""}`}
+            sub={`${o.coffees}. ${w.whyNobodys(o)}${o.stopped ? ", so nobody else gets it" : ""}`}
             to={paths.shop(work.slug, `orders/${o.number}`)}
             below={o.sellable > 0}
           >

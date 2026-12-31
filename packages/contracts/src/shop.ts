@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  BoxInList,
   Cents,
   CityPromises,
   CoffeeLook,
@@ -123,6 +124,8 @@ export const home = endpoint({
         pickupFrom: Moment.nullable(),
         holdUntil: Day.nullable(),
         arrives: DayRange.nullable(),
+        box: BoxInList.nullable(),
+        today: Day,
       })
       .nullable(),
     roasts: z.array(RoastLine),

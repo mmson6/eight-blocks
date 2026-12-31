@@ -141,6 +141,7 @@ const lineOf =
     readyAt: l.order.status === "ready" || l.order.status === "expired" ? isoOrNull(l.readyAt) : null,
     town: l.order.fulfillment === "shipping" ? townOf(l.order.shipTo) : null,
     label: l.label,
+    box: l.box,
     cameBack: l.order.cameBack ?? false,
     asks: l.asks,
     isTest: isOwnTest(l.order),

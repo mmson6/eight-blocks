@@ -43,6 +43,7 @@ function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
         ? " The rest of your order is on the shelf for you."
         : " The rest of your order comes as planned."
       : "";
+  const friend = o.gift ? w.firstName(o.gift.to) || "your friend" : null;
   if (about.stopId)
     return `${o.shop} called ${isPart ? `the roast of your ${coffee}` : "this roast"} back.${rest}`;
   switch (kind ?? about.because) {
@@ -55,11 +56,13 @@ function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
     case "shop_closed":
       return `${shop} was closed, or your bag was not ready. Sorry about the way for nothing.`;
     case "returned":
-      return "USPS sent your box back by mistake.";
+      return `USPS sent your ${friend ? `gift for ${friend}` : "box"} back by mistake.`;
     case "late":
-      return "Your box did not arrive in time. If it still turns up, it is yours.";
+      return friend
+        ? `Your gift for ${friend} did not arrive in time. If it still turns up, ${friend} can keep it.`
+        : "Your box did not arrive in time. If it still turns up, it is yours.";
     case "not_here":
-      return "Your box did not reach you.";
+      return friend ? `Your gift did not reach ${friend}.` : "Your box did not reach you.";
     case "not_my_taste":
       return "It was not your taste, and we pay for that once. Keep the coffee, or give it to someone who likes it.";
     // One of us sent it back by hand (Web 10.4).
@@ -298,9 +301,11 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
   if (!s?.choose_by || !mine) return null;
   const shipped = await trx
     .selectFrom("order_event")
-    .select("occurred_at")
+    .select(["kind", "occurred_at"])
     .where("order_id", "=", order.id)
-    .where("kind", "=", "shipped")
+    .where("kind", "in", ["shipped", "returned"])
+    .orderBy("occurred_at", "desc")
+    .orderBy("id", "desc")
     .limit(1)
     .executeTakeFirst();
   const tx = makeTx(trx, SYSTEM, clock, secrets);
@@ -331,7 +336,8 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
       w.neverLeft({
         status: record.status,
         gotItAt: order.gotItAt,
-        shippedAt: shipped?.occurred_at ?? null,
+        // What came back is in the shop again.
+        shippedAt: shipped?.kind === "shipped" ? shipped.occurred_at : null,
       }) || stayedThere(order, { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at }),
     /** They have got something for every bag of it before. */
     had:
@@ -401,6 +407,51 @@ const doNotDrink = both(
   doNotDrinkForGiver,
   toFriend("do_not_drink", (o, s, { config }) =>
     s.isOver ? null : mails.doNotDrinkGift(o, { ...s, url: `${config.webUrl}/stopped/${s.stopId}` }),
+  ),
+);
+
+/**
+ * The mail had the box before the shop could keep it, so the bag comes to them all the same. They have read that it stays in the shop, or that another
+ * one comes, so they would take this one for the good one.
+ */
+const leftForGiver = toCustomer(
+  (about, o) => `left_all_the_same:${about.stopId}:${o.id}`,
+  (context, about) => async (o, raw) => {
+    const s = await stoppedFor(context, about, raw);
+    if (!s || s.isFineAgain) return null;
+    const isPart = raw.bags.some((b) => !b.stays);
+    if (s.kind === "safety")
+      return {
+        mail: mails.doNotDrink(o, {
+          ...s,
+          moneyOn: s.chooseBy,
+          friendKnows: friendWithGift(raw) !== null,
+          came: isPart ? "maybe" : "yes",
+        }),
+        app: {
+          words: w.notices.do_not_drink(o, s.coffee, false),
+          opens: stopPage(raw, about),
+          productId: s.productId,
+          urgent: true,
+        },
+      };
+    return {
+      mail: mails.leftAllTheSame(o, s),
+      app: {
+        words: w.notices.left_all_the_same(o, s.coffee),
+        opens: stopPage(raw, about),
+        productId: s.productId,
+      },
+    };
+  },
+  { atOnce: true },
+);
+const leftAllTheSame = both(
+  leftForGiver,
+  toFriend("left_all_the_same", (o, s, { config }) =>
+    s.kind === "safety" && !s.isFineAgain
+      ? mails.doNotDrinkGift(o, { ...s, url: `${config.webUrl}/stopped/${s.stopId}` })
+      : null,
   ),
 );
 
@@ -560,6 +611,7 @@ export const problemMails = {
   said_no: saidNo,
   bag_found: bagFound,
   do_not_drink: doNotDrink,
+  left_all_the_same: leftAllTheSame,
   false_alarm: falseAlarm,
   batch_not_right: batchNotRight,
   our_answer: talkMail("us"),

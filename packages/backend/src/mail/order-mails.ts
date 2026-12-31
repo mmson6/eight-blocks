@@ -33,14 +33,19 @@ export async function orderLink(
 export const theirs = ({ bags }: Pick<OrderForMail, "bags">) =>
   bags.every((b) => b.stays) ? bags : bags.filter((b) => !b.stays);
 
-export function inMail(o: OrderForMail, { photo, config }: MailContext): OrderInMail {
+export function inMail(
+  o: OrderForMail,
+  { photo, config }: MailContext,
+  /** `all`: those of a stopped roast, too. */
+  which: "theirs" | "all" = "theirs",
+): OrderInMail {
   return {
     number: o.number,
     shop: o.shop,
     timeZone: o.timeZone,
     today: o.today,
     get: o.get,
-    bags: theirs(o).map((b) => ({ ...b, photo: photo(b.photoKey) })),
+    bags: (which === "all" ? o.bags : theirs(o)).map((b) => ({ ...b, photo: photo(b.photoKey) })),
     roastOn: o.roastOn,
     roastedOn: o.roastedOn,
     pickupFrom: o.pickupFrom?.toISOString() ?? null,
@@ -471,13 +476,16 @@ const delivered = toCustomer(
   (context) => async (o, raw) => {
     const box = await boxOf(context, raw.id);
     if (!box?.delivered_at) return null;
+    const unsafe = raw.bags.filter((b) => b.unsafe).map((b) => b.name);
     return {
-      mail: mails.delivered(o, {
+      mail: mails.delivered(unsafe.length > 0 ? { ...o, bags: inMail(raw, context, "all").bags } : o, {
         at: box.delivered_at.toISOString(),
         note: box.last_news,
         missingUrl: await linkTo(context, raw, "/problem/missing"),
+        unsafe,
+        notRight: raw.bags.every((b) => b.stays),
       }),
-      app: { words: w.notices.delivered(o) },
+      app: { words: unsafe[0] ? w.notices.do_not_drink(o, unsafe[0], false) : w.notices.delivered(o) },
     };
   },
 );

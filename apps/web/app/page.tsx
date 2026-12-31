@@ -254,6 +254,8 @@ function LiveOrder({
   // What was planned is not true anymore.
   const asks = live.state === "asks";
   const isLate = live.state === "late";
+  const lateBox = live.state === "on_the_way" ? w.lateBox(live) : null;
+  const isBack = live.state === "on_the_way" && w.comesBack(live);
   const isOff = asks || isLate;
   const title = {
     asks: `Something changed with your ${coffee}.`,
@@ -263,19 +265,23 @@ function LiveOrder({
       : `Your ${coffee} is next.`,
     roasted: `Your ${coffee} is roasted.`,
     ready: `Your ${coffee} is ready.`,
-    on_the_way: `Your ${coffee} is on its way.`,
+    on_the_way: `Your ${coffee} is ${lateBox ? "late" : isBack ? `on its way back to ${short}` : "on its way"}.`,
   }[live.state];
   const detail = asks
     ? `${live.shop}. You choose how it goes on.`
     : isLate
       ? `We asked ${short}, and we email you the moment it ${pickup ? "stands on the shelf" : "leaves"}.`
-      : live.state === "ready" && live.holdUntil
-        ? `${live.shop}. It waits for you until ${w.day(live.holdUntil, today)}.`
-        : pickup && live.pickupFrom
-          ? `${live.shop}. Ready to pick up from ${w.dayAndTime(live.pickupFrom, live.timeZone, today)}.`
-          : live.arrives
-            ? `${live.shop}. Arrives ${w.days(live.arrives.from, live.arrives.until)}.`
-            : `${short} tells you when it is ready.`;
+      : lateBox
+        ? `${live.shop}. ${lateBox.now ? `USPS brings it ${w.onWhen(lateBox.now, today)}` : `It was to come by ${w.day(lateBox.was, today)}, and we watch it`}.`
+        : isBack
+          ? "USPS could not deliver it. We email you the day it is there."
+          : live.state === "ready" && live.holdUntil
+            ? `${live.shop}. It waits for you until ${w.day(live.holdUntil, today)}.`
+            : pickup && live.pickupFrom
+              ? `${live.shop}. Ready to pick up from ${w.dayAndTime(live.pickupFrom, live.timeZone, today)}.`
+              : live.arrives
+                ? `${live.shop}. Arrives ${w.days(live.arrives.from, live.arrives.until)}.`
+                : `${short} tells you when it is ready.`;
   return (
     <section className="live">
       <Link href={paths.order(live.number)} aria-hidden="true" tabIndex={-1}>

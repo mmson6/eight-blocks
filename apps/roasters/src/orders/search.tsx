@@ -68,7 +68,7 @@ export function Found({ words }: { readonly words: string }) {
                 lines={[
                   l.handed
                     ? `Picked up ${w.when(w.dayAt(l.handed.at, work.timeZone), work.today)}`
-                    : doneSays(l, work.timeZone),
+                    : doneSays(l, work.timeZone, work.today),
                 ]}
                 colors={colorsIn([l])}
                 to={paths.order(l.number)}

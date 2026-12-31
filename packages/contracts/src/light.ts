@@ -21,6 +21,7 @@ const words = (...options: readonly string[]) => {
 export const Acquisition = words("platform", "roastery");
 export const AlertTopic = words("new_order_each", "new_orders_daily", "browser_sound", "pickup_waiting", "problem", "monday_review", "order_green", "bank_low", "batch_loss", "tax_date", "regular_quiet", "green_price", "season_dates");
 export const BatchBecause = words("darker", "scale", "got_away");
+export const BoxStatus = words("label", "in_transit", "late", "delivered", "returning", "returned");
 export const BrewMethod = words("v60", "chemex", "french_press", "aeropress", "espresso", "drip", "cold_brew");
 export const BrewVerdict = words("sour", "right", "bitter");
 export const BrewWay = words("pour_over", "espresso", "french_press", "cold_brew");

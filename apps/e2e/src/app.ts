@@ -212,6 +212,8 @@ export class Phone<Id extends string = ScreenId> {
     // Letter by letter, as people do: a page may ask about half of an address.
     const box = this.page.getByLabel(field, { exact: true }).filter({ visible: true }).last();
     await box.fill("");
+    // A field that marks its text when somebody taps it does so a moment later in a browser. The mark would take the first letter with it.
+    await this.page.waitForTimeout(30);
     await box.pressSequentially(words);
   }
   async tab(

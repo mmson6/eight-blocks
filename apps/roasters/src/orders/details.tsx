@@ -201,19 +201,24 @@ function standsAt(o: ShopOrder, zone: string): readonly Line[] {
           sub: o.readyAt ? `Since ${at(o.readyAt)}` : undefined,
         },
       ];
-    case "shipped":
+    case "shipped": {
+      const late = w.lateBox(o);
       return [
         {
           icon: "truck",
-          title:
-            o.box?.status === "returning"
-              ? "On its way back to you"
+          title: w.comesBack(o)
+            ? "On its way back to you"
+            : late
+              ? late.now
+                ? `Late. It arrives ${w.day(late.now, o.today)} now`
+                : `${w.daysLate(late.days)}. We look for it`
               : o.arrives
                 ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}`
                 : "On its way",
           sub: o.box?.news ? `USPS: ${o.box.news}` : "USPS has it",
         },
       ];
+    }
     case "fulfilled": {
       const last = o.history.findLast((h) => ["handed_over", "got_it", "delivered"].includes(h.what));
       return [

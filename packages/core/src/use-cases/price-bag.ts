@@ -333,3 +333,7 @@ export function opensNext(shop: MenuShop, now: Date): Date {
     }
   }
 }
+
+/** A bag that is in the shop already is set aside within the first open hour: one from the shelf, or one that the mail brought back. */
+export const shelfPromise = (shop: MenuShop, since: Date): Date =>
+  new Date(opensNext(shop, since).getTime() + ASIDE_MINUTES * 60_000);

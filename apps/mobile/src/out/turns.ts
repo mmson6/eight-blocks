@@ -117,8 +117,11 @@ function orderAt(o: Order, at: Date): Omit<CardSays, "opens"> | null {
     return { ...says(today, title, line, 1), day: "" };
   }
   if (o.get === "shipping") {
-    const due = o.box?.expectedOn ?? o.arrives?.from ?? null;
+    // The day of this moment, and not the one on which the phone heard of it.
+    const due = w.comesOn({ ...o, today });
     if (!due) return says(today, "Being packed", `From ${shop}`, 2);
+    if (o.status === "shipped" && w.comesBack(o))
+      return { ...says(today, "On its way back", `To ${shop}`, 2), day: "" };
     if (o.status !== "shipped" && o.roastOn && today <= o.roastOn)
       return says(o.roastOn, `Roasts ${on(o.roastOn)}`, `Arrives ${w.day(due, today)}`, 1);
     // The mail decides about the day, and we hear of it only in the app.

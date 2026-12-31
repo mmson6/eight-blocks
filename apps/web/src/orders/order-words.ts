@@ -83,9 +83,11 @@ const isUnsafe = (o: Order): boolean => o.stops.some((s) => s.kind === "safety" 
 export function starOf(o: Order): Star {
   const { today } = o;
   const shop = w.shortShop(o.shop.name);
-  if (isUnsafe(o) && o.gotItAt && !o.isReplaced)
+  if (isUnsafe(o) && (o.status === "shipped" || (o.gotItAt && !o.isReplaced)))
     return {
-      state: `${o.get === "pickup" ? "Picked up" : "Delivered"} ${w.day(on(o, o.gotItAt), today)}`,
+      state: o.gotItAt
+        ? `${o.get === "pickup" ? "Picked up" : "Delivered"} ${w.day(on(o, o.gotItAt), today)}`
+        : "On its way",
       title: o.gift ? `Please tell ${friendOf(o.gift)} not to drink it` : "Please do not drink this one",
       day: null,
       text: "",
@@ -163,16 +165,29 @@ export function starOf(o: Order): Star {
 
     case "shipped": {
       const news = o.box?.news ? sentenceOf(o, o.box.news, o.box.newsAt) : "";
-      const due = o.box?.expectedOn ?? o.arrives?.from ?? null;
-      if (o.box?.status === "late") {
+      const due = w.comesOn(o);
+      const late = w.lateBox(o);
+      if (o.isReplaced)
         return {
-          state: "Later than planned",
-          title: "Your box is late",
-          day: o.arrives?.until ?? due,
-          text: `${news}${news ? " " : ""}We watch it, and ask you what you want if it does not move.`,
+          state: late ? w.daysLate(late.days) : "It did not come",
+          title: "A new bag comes instead",
+          day: null,
+          text: "If this one still turns up, it is yours.",
+        };
+      if (late) {
+        const asks = w.plusDays(late.was, o.promises.lateDays);
+        const bags = o.items.reduce((n, i) => n + i.quantity, 0);
+        const then = w.lateThen({ ...late, asks, today, bags });
+        return {
+          state: w.daysLate(late.days),
+          title: late.now ? `Now it arrives ${w.longDay(late.now)}` : "Your box is late",
+          day: late.now,
+          text: late.now
+            ? `USPS moved it from ${w.day(late.was, today)}. The coffee is fine, it rests for a week after roasting anyway. ${then}`
+            : `${news}${news ? " " : ""}${then}`,
         };
       }
-      if (o.box?.status === "returning" || o.box?.status === "returned") {
+      if (w.comesBack(o)) {
         return {
           state: "Coming back",
           title: "Your box is going back",
@@ -183,7 +198,7 @@ export function starOf(o: Order): Star {
               : o.planned === "pick_up"
                 ? "It waits for you at the shop. We email you the day it is there."
                 : ""
-          }`,
+          }`.trim(),
         };
       }
       return {
@@ -198,7 +213,7 @@ export function starOf(o: Order): Star {
       const without = w.overWithout(o);
       if (without || !o.gotItAt) return { state: "", title: "", text: "", ...without, day: null };
       const day = on(o, o.gotItAt);
-      const when = day === today ? "today" : w.weekdayName(day);
+      const when = day === today ? "today" : w.day(day, today);
       if (o.get === "shipping") {
         return {
           state: "Delivered",
@@ -348,15 +363,27 @@ export function stepsOf(o: Order): readonly Step[] {
   });
 
   if (o.get === "shipping") {
+    // The way back is no way to them. After it the box is packed once more.
+    if (w.comesBack(o) && (o.status === "shipped" || o.choice?.kind === "returned"))
+      return [
+        ...steps,
+        ...(o.shippedAt ? [{ name: "Shipped", detail: moment(o.shippedAt), state: "done" as const }] : []),
+        next({
+          name: o.box?.status === "returned" ? "Back at the shop" : "Going back",
+          detail: o.choice ? "You choose" : w.shortShop(o.shop.name),
+        }),
+      ];
     if (o.shippedAt) steps.push({ name: "Shipped", detail: moment(o.shippedAt), state: "done" });
     else steps.push(next({ name: "Leaves", detail: "We email you" }));
     if (o.gotItAt) steps.push({ name: "Delivered", detail: moment(o.gotItAt), state: "done" });
     else {
-      const due = o.box?.expectedOn ?? null;
+      const due = o.box?.expectedOn ? w.comesOn(o) : null;
+      const late = w.lateBox(o);
+      const planned = o.arrives ? w.days(o.arrives.from, o.arrives.until) : "";
       steps.push(
         next({
           name: "Arrives",
-          detail: due ? day(due) : o.arrives ? w.days(o.arrives.from, o.arrives.until) : "",
+          detail: late && !late.now ? w.daysLate(late.days) : due ? day(due) : planned,
         }),
       );
     }
@@ -396,21 +423,31 @@ export interface Pill {
 }
 /** One order in the list (Web 3.7). */
 export function pillOf(o: OrderBrief): Pill {
+  if (o.doNotDrink)
+    return { text: w.sentence(w.notToDrink(o.giftFor ? friendOf({ to: o.giftFor }) : null)), tone: "bad" };
   if (o.asks) return { text: "Please choose", tone: "look" };
+  if (o.isReplaced) return { text: "A new bag comes instead" };
   if (o.isLate) return { text: o.get === "pickup" ? "Not ready yet" : "It has not left yet", tone: "look" };
-  if (o.giftWaits && o.giftFor) return { text: `Waits for ${friendOf({ to: o.giftFor })}`, tone: "look" };
+  if (o.giftWaits && o.giftFor && o.status === "placed")
+    return { text: `Waits for ${friendOf({ to: o.giftFor })}`, tone: "look" };
   switch (o.status) {
     case "ready":
       return { text: "Ready for pickup", tone: "on" };
     case "roasted":
       return { text: o.get === "pickup" ? "Roasted, almost ready" : "Roasted, being packed", tone: "on" };
-    case "shipped":
-      return {
-        text: o.arrives ? `On its way, ${w.days(o.arrives.from, o.arrives.until)}` : "On its way",
-        tone: "on",
-      };
+    case "shipped": {
+      if (w.comesBack(o)) return { text: "Going back to the shop", tone: "look" };
+      const late = w.lateBox(o);
+      if (late)
+        return {
+          text: late.now ? `Late, now ${w.day(late.now, o.today)}` : "Your box is late",
+          tone: "look",
+        };
+      const due = o.box?.expectedOn ? w.comesOn(o) : null;
+      const days = due ? w.day(due, o.today) : o.arrives && w.days(o.arrives.from, o.arrives.until);
+      return { text: days ? `On its way, ${days}` : "On its way", tone: "on" };
+    }
     case "fulfilled": {
-      if (o.isReplaced) return { text: "A new bag comes instead" };
       if (o.get === "pickup") return { text: "Picked up" };
       const day = o.gotItAt ? w.dayAt(o.gotItAt, o.shop.timeZone) : null;
       return {

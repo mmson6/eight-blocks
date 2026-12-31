@@ -13,6 +13,7 @@ import {
   holdLonger,
   isAllHeld,
   isComingBack,
+  isGivenUp,
   KEEP_AFTER_HOLD_DAYS,
   latenessOf,
   leavesNext,
@@ -56,7 +57,7 @@ import { type Scoped, withActor, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
-import { heldBackIn, STOP_COUNTS } from "../open-matters";
+import { boxesOf, heldBackIn, STOP_COUNTS, unsafeWith } from "../open-matters";
 import { asSystem } from "../roles";
 import { loadOrders, setAsideOf } from "../stores/orders";
 import { makeTx } from "../unit";
@@ -235,6 +236,8 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
               where b.order_id = any(${ids}) and s.told_at is not null and ${STOP_COUNTS}`.execute(trx);
           const asks = new Set(waiting.map((r) => r.id));
           const held = await heldBackIn(trx, ids);
+          const boxes = await boxesOf(trx, ids);
+          const unsafe = await unsafeWith(trx, ids, now);
           const menu = await loadMenu(trx, now, {
             variantIds: orders.flatMap((o) => o.items.map((i) => i.variantId)),
           });
@@ -250,12 +253,17 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
                 asks: asks.has(id),
                 isLate: latenessOf(order, now) !== "on_time" && !isAllHeld(order.items, held.get(id) ?? []),
                 again: onceMore(order, menu),
+                box: boxes.get(id) ?? null,
+                doNotDrink: unsafe.has(id),
               },
             ];
           };
+          // Another bag comes for a box that is lost, so it stands with those that are over.
+          const isLost = (id: string) => orders.some((o) => o.id === id && isGivenUp(o, now));
+          const current = before ? [] : open;
           return {
-            now: (before ? [] : open).flatMap((r) => brief(r.id)),
-            earlier: page.flatMap((r) => brief(r.id)),
+            now: current.filter((r) => !isLost(r.id)).flatMap((r) => brief(r.id)),
+            earlier: [...current.filter((r) => isLost(r.id)), ...page].flatMap((r) => brief(r.id)),
             next: over.length > start + PAGE ? (page.at(-1)?.number ?? null) : null,
           };
         });
@@ -499,6 +507,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .select(["kind", "occurred_at", "note"])
     .where("order_id", "=", id)
     .orderBy("occurred_at")
+    .orderBy("id")
     .execute();
   const lastOf = (kind: string): Date | null => events.findLast((e) => e.kind === kind)?.occurred_at ?? null;
   // The hour before the newest one: another new hour, or that of the roast.
@@ -617,7 +626,11 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     code: row.pickup_code ?? "",
     roastedAt: lastOf("roasted"),
     readyAt: order.status === "placed" || order.status === "scheduled" ? null : row.ready_at,
-    shippedAt: lastOf("shipped"),
+    // After the mail brought it back it has not left yet, whatever was before.
+    shippedAt:
+      events.findLast((e) => e.kind === "shipped" || e.kind === "returned")?.kind === "returned"
+        ? null
+        : lastOf("shipped"),
     gotItAt,
     keptUntil:
       order.status === "expired"

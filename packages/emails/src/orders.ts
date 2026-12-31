@@ -302,6 +302,9 @@ export function shipped(
       ? `Arrives ${w.day(arrives.from, o.today)}.`
       : `Arrives ${w.day(arrives.from, o.today)} or ${w.day(arrives.until, o.today)}.`
     : "On its way.";
+  // USPS scans it late in the evening, and the letter comes in the morning.
+  const scanned = w.dayAt(d.at, o.timeZone);
+  const handedOn = scanned === o.today ? "" : `on ${w.day(scanned, o.today)} `;
   const roasted = o.roastedOn
     ? o.roastedOn === o.today
       ? "roasted it today"
@@ -312,7 +315,7 @@ export function shipped(
     blocks: [
       ...picture(o),
       { title },
-      { text: `${o.shop} ${roasted} and handed it to USPS at ${w.time(d.at, o.timeZone)}.` },
+      { text: `${o.shop} ${roasted} and handed it to USPS ${handedOn}at ${w.time(d.at, o.timeZone)}.` },
       { button: "Track the package", to: o.url },
     ],
   };
@@ -321,20 +324,49 @@ export function shipped(
 /** 5.46 */
 export function delivered(
   o: OrderInMail,
-  d: { readonly at: string; readonly note: string | null; readonly missingUrl: string },
+  d: {
+    readonly at: string;
+    readonly note: string | null;
+    readonly missingUrl: string;
+    /** Coffees of it that nobody should drink: their roast was stopped while the box was on its way. */
+    readonly unsafe?: readonly string[];
+    /** All of it is from a roast that was not right. */
+    readonly notRight?: boolean;
+  },
 ): Mail {
   const on = w.dayAt(d.at, o.timeZone);
+  // At night nobody gets a letter. The next morning "at 9:02 pm" would not be true yet.
+  const when = `Delivered ${on === o.today ? "" : `on ${w.day(on, o.today)} `}at ${w.time(d.at, o.timeZone)}.`;
+  const bad = d.unsafe ?? [];
+  if (bad.length > 0) {
+    const them = w.list(bad.map(w.shortCoffee));
+    const fine = o.bags.filter((b) => !bad.includes(b.name)).map((b) => w.shortCoffee(b.name));
+    return {
+      subject: o.gift
+        ? `Please tell ${o.gift.to} not to drink it`
+        : `Please do not drink your ${w.list(bad)}`,
+      blocks: [
+        { title: o.gift ? `Please tell ${o.gift.to} not to drink it.` : "Please do not drink it." },
+        {
+          text: `${when} We wrote to you about the ${them} in this box: something went wrong in that roast. ${o.gift ? "The bag has to be closed and thrown away." : "Close it and throw it away. You do not have to bring it back."}${fine.length > 0 ? ` The ${w.list(fine)} in the same box ${fine.length > 1 ? "are" : "is"} fine.` : ""}`,
+        },
+        { button: "See what happened", to: o.url },
+      ],
+    };
+  }
   const wait = o.best ? Math.round((Date.parse(o.best.from) - Date.parse(on)) / 86_400_000) : 0;
   return {
     subject: o.gift ? `${o.gift.to} has your gift` : `Your ${names(o)} ${isAre(o)} at your door`,
     blocks: [
       ...picture(o),
-      { title: `Delivered at ${w.time(d.at, o.timeZone)}.` },
+      { title: when },
       {
         text: `${d.note ? `${w.sentence(d.note)}. ` : ""}${
-          o.best && wait > 0
-            ? `It tastes best from ${w.monthDay(o.best.from)}, so give it ${wait === 1 ? "a day" : `${w.numberWord(wait)} days`}.`
-            : "It is ready to brew."
+          d.notRight
+            ? `It is the one that did not turn out right. It is safe to drink, so ${o.gift ? `${o.gift.to} can keep it` : "keep it, or give it away"}.`
+            : o.best && wait > 0
+              ? `It tastes best from ${w.monthDay(o.best.from)}, so give it ${wait === 1 ? "a day" : `${w.numberWord(wait)} days`}.`
+              : "It is ready to brew."
         }`,
       },
       { button: o.gift ? `${o.gift.to} does not have it` : "It is not here", to: d.missingUrl, quiet: true },
@@ -347,9 +379,11 @@ export function boxLate(
   o: OrderInMail,
   d: { readonly on: string | null; readonly chooseFrom: string; readonly choose: boolean },
 ): Mail {
+  /** Behind the last day that we had promised. They are asked more than once, so it is not always the same number. */
+  const behind = (day: string): number => (o.arrives ? Math.max(1, w.daysBetween(o.arrives.until, day)) : 1);
   if (d.choose) {
     return {
-      subject: `Your ${names(o)} ${isAre(o)} ${w.daysLong(o.promises.lateDays)} late`,
+      subject: `Your ${names(o)} ${isAre(o)} ${w.daysLong(behind(o.today))} late`,
       blocks: [
         { title: "You do not have to wait any longer." },
         {
@@ -359,14 +393,25 @@ export function boxLate(
       ],
     };
   }
-  const late =
-    d.on && o.arrives ? Math.round((Date.parse(d.on) - Date.parse(o.arrives.until)) / 86_400_000) : 1;
+  const comes = d.on ? w.onDay(d.on, o.today) : null;
   return {
-    subject: `Your ${names(o)} ${isAre(o)} ${late === 1 ? "a day" : `${w.numberWord(late)} days`} late`,
+    subject: `Your ${names(o)} ${isAre(o)} ${w.daysLong(behind(d.on ?? o.today))} late`,
     blocks: [
-      { title: d.on ? `It comes on ${w.weekdayName(d.on)} now.` : "It takes a little longer." },
       {
-        text: `USPS moved it from ${w.weekdayName(o.arrives?.until ?? o.today)}. The coffee is fine, it rests for a week after roasting anyway. If it is not here by ${w.day(d.chooseFrom, o.today)}, [you choose](${o.url}): new bags or your money back.`,
+        title: comes
+          ? `It comes ${comes === "today" ? comes : `on ${comes}`} now.`
+          : "It takes a little longer.",
+      },
+      {
+        text: `USPS moved it from ${w.onDay(o.arrives?.until ?? o.today, o.today)}. The coffee is fine, it rests for a week after roasting anyway. ${w.lateThen(
+          {
+            now: d.on,
+            asks: d.chooseFrom,
+            today: o.today,
+            bags: o.bags.reduce((n, b) => n + b.quantity, 0),
+            url: o.url,
+          },
+        )}`,
       },
       { button: "See where it is", to: o.url },
     ],
@@ -619,6 +664,8 @@ export function orderChanged(
         ? w.days(o.arrives.from, o.arrives.until)
         : "Soon";
   const ships = d.what.includes("ship");
+  /** The mail brought it back, and it goes out once more. */
+  const resent = d.what.includes("again") || d.what.includes("later");
   /** The box is still on its way back to the shop. */
   const later = d.what.includes("later");
   const again = d.what.includes("next_roast") || d.what.includes("swap");
@@ -627,20 +674,24 @@ export function orderChanged(
   return {
     subject: friend
       ? `${friend} said where your gift goes`
-      : ships
-        ? `Your ${shopShort(o)} order comes by mail`
-        : d.what.includes("pickup")
-          ? `Your ${shopShort(o)} order is a pickup now`
-          : `Your ${shopShort(o)} order is changed`,
+      : resent
+        ? `Your ${shopShort(o)} box goes out again`
+        : ships
+          ? `Your ${shopShort(o)} order comes by mail`
+          : d.what.includes("pickup")
+            ? `Your ${shopShort(o)} order is a pickup now`
+            : `Your ${shopShort(o)} order is changed`,
     blocks: [
       {
         title: friend
           ? `${friend} has answered.`
-          : ships
-            ? "It comes to you."
-            : again
-              ? "The next roast has it."
-              : "Changed.",
+          : resent
+            ? "It goes out again."
+            : ships
+              ? "It comes to you."
+              : again
+                ? "The next roast has it."
+                : "Changed.",
       },
       {
         facts: [

@@ -118,3 +118,7 @@ export const CityPromises = z.object({
   answerHours: z.number(),
 });
 export type CityPromises = z.infer<typeof CityPromises>;
+
+export const BoxStatus = z.enum(["label", "in_transit", "late", "delivered", "returning", "returned"]);
+/** A box in a list, or in the bar at home. `lateBox` of our words says from it whether it is late. */
+export const BoxInList = z.object({ status: BoxStatus, expectedOn: Day.nullable() });

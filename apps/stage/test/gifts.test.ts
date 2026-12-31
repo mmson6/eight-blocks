@@ -1,4 +1,5 @@
 import {
+  answerChoice,
   answerGift,
   askFriendAgain,
   buyItAgain,
@@ -296,6 +297,9 @@ describe.skipIf(!adminUrl)("a gift", () => {
       expect(await stage.mailsTo(dana.email)).toEqual(["receipt", "gift_over"]);
       expect(await look(t)).toMatchObject({ state: "over" });
       expect((await answer(t)).code).toBe("too_late");
+      // Nobody waits for an address anymore, in no list.
+      const { earlier } = await dana.browser.call(listOrders, { query: {} });
+      expect(earlier[0]).toMatchObject({ number, status: "cancelled", giftWaits: false });
       // The books are even, and the shop has cancelled nothing.
       const books = await stage.books(number);
       expect(books).toEqual({});
@@ -592,8 +596,94 @@ describe.skipIf(!adminUrl)("a gift", () => {
       await stage.settle();
       expect(await letter(dana.email, "do_not_drink")).toContain("It stays in the shop");
       expect(await stage.mailsTo(MIN)).toEqual(["gift_ask"]);
-      expect(await look(t)).toMatchObject({ state: "answered", doNotDrink: null });
+      // It does not come on that day, and Dana says what happens now.
+      expect(await look(t)).toMatchObject({ state: "held", doNotDrink: null });
     });
+
+    it("the mail had it before the shop could keep it: the page warns until another bag is there", async () => {
+      const dana = await stage.customer();
+      const { number } = await give(dana.email, { ask: MIN });
+      const t = await token();
+      await answer(t);
+      await stage.given.until({ number, status: "label" });
+      const { stopId } = await stop((await mine(dana.browser, number)).roastedOn ?? "");
+      await dana.browser.call(chooseAfterStop, {
+        params: { number, id: stopId },
+        body: { option: "new_bag" },
+      });
+      expect(await look(t)).toMatchObject({ first: { why: "roast", state: "over" }, doNotDrink: null });
+      await stage.given.box({ number, what: "scanned", note: "Left Chicago" });
+      expect(await stage.mailsTo(MIN)).toContain("left_all_the_same");
+      expect(await look(t)).toMatchObject({ isNewBag: true, doNotDrink: stopId });
+      const { orders } = await dana.browser.call(listOrders, { query: {} }).then(({ now, earlier }) => ({
+        orders: [...now, ...earlier],
+      }));
+      expect(orders.find((o) => o.number === number)).toMatchObject({
+        doNotDrink: true,
+        giftFor: "Min Park",
+      });
+    });
+  });
+
+  describe("and its box", () => {
+    /** Dana gives it, and Min has said where it goes. */
+    const onItsWay = async () => {
+      const dana = await stage.customer();
+      const { number } = await give(dana.email, { ask: MIN });
+      const t = await token();
+      await answer(t);
+      await stage.given.until({ number, status: "shipped" });
+      return { dana, number, t };
+    };
+
+    it("is late: the friend reads it, too, and what another bag comes for", async () => {
+      const { dana, number, t } = await onItsWay();
+      expect(await look(t)).toMatchObject({
+        state: "on_the_way",
+        box: { status: "in_transit" },
+        first: null,
+      });
+      await stage.given.box({ number, what: "late", expectedOn: "2027-04-28", note: "Delayed" });
+      expect(await look(t)).toMatchObject({
+        state: "on_the_way",
+        box: { status: "late", expectedOn: "2027-04-28" },
+      });
+      await at("2027-04-27T13:10:00Z");
+      await dana.browser.call(answerChoice, { params: { number }, body: { option: "new_bag" } });
+      expect(await look(t)).toMatchObject({ state: "answered", first: { why: "late", state: "on_the_way" } });
+      // It turns up after all, and nobody should think that something is wrong with it.
+      await stage.given.box({ number, what: "delivered", note: "Left at the front door" });
+      expect(await look(t)).toMatchObject({ state: "answered", first: { why: "late", state: "there" } });
+      const { newBags } = await mine(dana.browser, number);
+      await stage.given.until({ number: newBags[0]?.number ?? "", status: "shipped" });
+      await stage.settle();
+      const letter = (await stage.given.mails({ to: MIN })).find((m) => m.template === "gift_shipped");
+      expect(letter?.subject).toBe("Another bag from Dana is on its way");
+    });
+
+    it("goes back to the shop: Dana says what happens now, and may pick it up", async () => {
+      const { dana, number, t } = await onItsWay();
+      await stage.given.box({ number, what: "returning", note: "Address not found" });
+      expect(await look(t)).toMatchObject({ state: "back", box: { status: "returning" } });
+      await stage.given.box({ number, what: "returned", postalCode: "60647", note: "Back at the shop" });
+      expect(await look(t)).toMatchObject({ state: "back", box: { status: "returned" } });
+      await dana.browser.call(answerChoice, { params: { number }, body: { option: "pick_up" } });
+      expect(await look(t)).toMatchObject({ state: "answered", byHand: true });
+      await stage.given.until({ number, status: "ready" });
+      await stage.given.handOver({ number });
+      expect(await look(t)).toMatchObject({ state: "there", byHand: true });
+    });
+  });
+
+  it("nobody can make it: no day stands on the page while Dana chooses", async () => {
+    const dana = await stage.customer();
+    const { number } = await give(dana.email, { ask: MIN });
+    const t = await token();
+    await answer(t);
+    await stage.given.cannotMake({ number });
+    expect(await look(t)).toMatchObject({ state: "held" });
+    await dana.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
+    expect(await look(t)).toMatchObject({ state: "over" });
   });
 
   it("stays a gift when a new bag goes out, and when two accounts become one", async () => {

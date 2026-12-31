@@ -329,7 +329,8 @@ test("the box is three days late", { tag: "@s24" }, async ({ page, given, see, s
   await given.ask("box", { number, what: "late", expectedOn: "2027-04-21" });
   await seeMail("5.47", DANA, "box_late");
   await page.goto(`/orders/${number}`);
-  await expect(title(page)).toHaveText("Your box is late");
+  await expect(title(page)).toHaveText("Now it arrives Wednesday, April 21");
+  await expect(page.getByText("One day late")).toBeVisible();
   await given.clock({ to: "2027-04-23T15:00:00Z" });
   await page.reload();
   await expect(title(page)).toHaveText("Your box is three days late");

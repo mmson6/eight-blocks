@@ -135,7 +135,9 @@ describe("my next pickup", () => {
     });
     const turns = pickupTurns([box], [], at("21T10:12"), true);
     expect(line(turns, at("21T10:12"))).toBe("23 Arrives Friday. From Blue Door");
-    expect(line(turns, at("24T10:00"))).toBe("23 On its way. It was due Fri, Apr 23");
+    // We had promised Friday or Saturday.
+    expect(line(turns, at("24T10:00"))).toBe("24 Arrives today. From Blue Door");
+    expect(line(turns, at("25T10:00"))).toBe("24 On its way. It was due Sat, Apr 24");
   });
 
   it("what is ready goes before what comes, and a gift that waits for an address is not there", () => {

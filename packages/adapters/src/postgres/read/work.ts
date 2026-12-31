@@ -60,7 +60,7 @@ import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
-import { heldBackIn, STOP_COUNTS } from "../open-matters";
+import { boxesOf, CAME_BACK, heldBackIn, STOP_COUNTS } from "../open-matters";
 import type { Role } from "../people";
 import {
   GRAMS_PER_POUND,
@@ -109,6 +109,10 @@ export const NOT_TOLD_YET = ["tip_given", "waits_for_photo"] as const;
 export interface LineOnPage {
   readonly order: OrderRecord;
   readonly label: boolean;
+  /** Where its box is, once the mail has it. */
+  readonly box: Awaited<ReturnType<typeof boxesOf>> extends ReadonlyMap<string, infer Box>
+    ? Box | null
+    : never;
   readonly asks: boolean;
   readonly stopped: boolean;
   /** Every bag of it is from a stopped roast. So nobody can call it ready, and it is not late. */
@@ -209,6 +213,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         .where(sql<boolean>`(s.reopened_at is null or ${STOP_COUNTS})`)
         .execute();
       const held = await heldBackIn(trx, ids);
+      const boxes = await boxesOf(trx, ids);
       const ready = await trx
         .selectFrom("orders")
         .select(["id", "ready_at"])
@@ -252,6 +257,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         .map((order) => ({
           order,
           label: labels.some((l) => l.order_id === order.id && l.status === "label"),
+          box: order.status === "shipped" ? (boxes.get(order.id) ?? null) : null,
           wasBoxed: order.fulfillment === "pickup" && labels.some((l) => l.order_id === order.id),
           asks: choices.some((c) => c.order_id === order.id),
           stopped: stopped.some((s) => s.order_id === order.id),
@@ -641,6 +647,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           .where((e) =>
             e.or([
               e("o.ready_at", "is not", null).and("o.fulfillment", "=", "pickup"),
+              e("o.fulfillment", "=", "shipping").and(CAME_BACK),
               e.exists(
                 e
                   .selectFrom("order_item as i")
@@ -1897,6 +1904,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
           labelUrl: box.label_url,
           printedAt: box.label_ref ? box.created_at : null,
           news: box.last_news,
+          expectedOn: box.expected_on,
           grams: box.grams ?? 0,
         }
       : null,

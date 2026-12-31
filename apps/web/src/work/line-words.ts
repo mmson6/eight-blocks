@@ -17,6 +17,8 @@ export function standOf(
     | "isTest"
     | "gift"
     | "neverLeft"
+    | "box"
+    | "arrives"
   >,
   today: string,
 ): { readonly words: string; readonly tone?: "look" | "good" | "bad" } {
@@ -41,7 +43,10 @@ export function standOf(
     case "ready":
       return { words: "Waiting for pickup" };
     case "shipped":
-      return { words: "On its way" };
+      if (w.comesBack(o)) return { words: "On its way back to you", tone: "look" };
+      return w.lateBox({ ...o, today })
+        ? { words: "Late in the mail", tone: "look" }
+        : { words: "On its way" };
     case "fulfilled":
       return { words: o.get === "pickup" ? "Picked up" : "Delivered" };
     case "expired":

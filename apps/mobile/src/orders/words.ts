@@ -81,9 +81,11 @@ export const isUnsafe = (o: Order): boolean =>
 export function starOf(o: Order, isComing = false): Star {
   const { today } = o;
   const shop = w.shortShop(o.shop.name);
-  if (isUnsafe(o) && o.gotItAt && !o.isReplaced)
+  if (isUnsafe(o) && (o.status === "shipped" || (o.gotItAt && !o.isReplaced)))
     return {
-      over: `${o.get === "pickup" ? "Picked up" : "Delivered"} ${w.day(on(o, o.gotItAt), today)}`,
+      over: o.gotItAt
+        ? `${o.get === "pickup" ? "Picked up" : "Delivered"} ${w.day(on(o, o.gotItAt), today)}`
+        : "On its way",
       title: o.gift ? `Please tell ${friendOf(o.gift)} not to drink it.` : "Please do not drink this one.",
     };
   if (w.staysInTheShop(o)) {
@@ -146,7 +148,7 @@ export function starOf(o: Order, isComing = false): Star {
         aside: {
           title: `Ready ${dayInWords(ready, today)}`,
           text: o.pickupFrom
-            ? `${ready === today ? "" : "It rests overnight. "}Pick up from ${at(o, o.pickupFrom)}`
+            ? `${ready !== today && o.roastedOn === today ? "It rests overnight. " : ""}Pick up from ${at(o, o.pickupFrom)}`
             : "You get a notice when it is ready",
         },
       };
@@ -192,8 +194,8 @@ export function starOf(o: Order, isComing = false): Star {
 
     case "shipped": {
       const { box } = o;
-      const due = box?.expectedOn ?? o.arrives?.from ?? null;
-      if (box?.status === "returning" || box?.status === "returned") {
+      const due = w.comesOn(o);
+      if (box && w.comesBack(o)) {
         const plan =
           o.planned === "ship"
             ? `${shop} sends it out again the day it is there. You get a notice.`
@@ -207,22 +209,29 @@ export function starOf(o: Order, isComing = false): Star {
           text: plan,
         };
       }
-      if (box?.status === "late") {
-        const was = o.arrives?.until ?? due;
-        const n = was ? Math.max(1, w.daysBetween(was, today)) : 0;
-        const moved = box.expectedOn && was && box.expectedOn > was;
+      const late = w.lateBox(o);
+      if (o.isReplaced)
         return {
-          over:
-            n > 0 ? `${w.sentence(w.numberWord(n))} ${n === 1 ? "day" : "days"} late` : "Later than planned",
-          day: w.dayNumber(box.expectedOn ?? today),
-          aside: {
-            title: moved && box.expectedOn ? `Now ${dayInWords(box.expectedOn, today)}` : "It is late",
-            text: moved && was ? `USPS moved it from ${w.weekdayName(was)}` : (box.news ?? ""),
-          },
-          text: `The coffee is fine. It rests for a week after roasting anyway. If it is not here ${
-            was ? `by ${w.day(w.plusDays(was, o.promises.lateDays), today)}` : "soon"
-          }, you choose: a new bag or your money back.`,
+          over: late ? w.daysLate(late.days) : "It did not come",
+          title: "A new bag comes instead.",
+          text: "If this one still turns up, it is yours.",
         };
+      if (late) {
+        // From this day on they choose. Whoever waits all the same is asked again a few days later.
+        const asks = w.plusDays(late.was, o.promises.lateDays);
+        const bags = o.items.reduce((n, i) => n + i.quantity, 0);
+        const then = `${today < asks ? "The coffee is fine. It rests for a week after roasting anyway. " : ""}${w.lateThen({ ...late, asks, today, bags })}`;
+        if (late.now)
+          return {
+            over: w.daysLate(late.days),
+            day: w.dayNumber(late.now),
+            aside: {
+              title: `Now ${dayInWords(late.now, today)}`,
+              text: `USPS moved it from ${w.onDay(late.was, today)}`,
+            },
+            text: then,
+          };
+        return { over: w.daysLate(late.days), title: "Your box is late.", text: `${lastSeen(o)}${then}` };
       }
       return {
         over: "On its way",
@@ -322,6 +331,11 @@ export const isLastDay = (o: Order): boolean => o.holdUntil !== null && o.holdUn
 export const isBetween = (o: Order): boolean =>
   o.status === "ready" && !isLastDay(o) && o.readyAt !== null && on(o, o.readyAt) < o.today;
 
+const lastSeen = (o: Order): string =>
+  o.box?.newsAt
+    ? `USPS last saw it on ${w.day(w.dayAt(o.box.newsAt, zoneOf(o)), o.today)}${o.box.news ? `: ${o.box.news.replace(/[.]$/, "")}` : ""}. `
+    : "USPS has not told us where it is. ";
+
 /** The shop did not press its button in time. The page says so, so nobody drives there for nothing (App 5.45). */
 function notReady(o: Order): Star {
   const shop = w.shortShop(o.shop.name);
@@ -419,12 +433,24 @@ export function stepsOf(o: Order): readonly Step[] {
   });
 
   if (o.get === "shipping") {
+    // The way back is no way to them. After it the box is packed once more.
+    if (w.comesBack(o) && (o.status === "shipped" || o.choice?.kind === "returned"))
+      return [
+        ...steps,
+        ...(o.shippedAt ? [{ name: "Shipped", detail: moment(o.shippedAt), state: "done" as const }] : []),
+        next({
+          name: o.box?.status === "returned" ? "Back at the shop" : "Going back",
+          detail: o.choice ? "You choose" : w.shortShop(o.shop.name),
+        }),
+      ];
     if (o.shippedAt) steps.push({ name: "Shipped", detail: moment(o.shippedAt), state: "done" });
     else steps.push(next({ name: "Leaves", detail: "You get a notice" }));
     if (o.gotItAt) steps.push({ name: "Delivered", detail: moment(o.gotItAt), state: "done" });
     else {
-      const due = o.box?.expectedOn ?? null;
-      const detail = due ? day(due) : o.arrives ? w.days(o.arrives.from, o.arrives.until) : "";
+      const due = o.box?.expectedOn ? w.comesOn(o) : null;
+      const late = w.lateBox(o);
+      const planned = o.arrives ? w.days(o.arrives.from, o.arrives.until) : "";
+      const detail = late && !late.now ? w.daysLate(late.days) : due ? day(due) : planned;
       steps.push(next({ name: "Arrives", detail }));
     }
     return steps;
@@ -464,6 +490,13 @@ export function cardOfOrder(o: OrderBrief): {
   const pickup = o.pickupFrom ? `Pick up from ${w.deadline(o.pickupFrom, zone, today)}` : "";
   const arrives = o.arrives ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}` : "";
   const how = o.get === "pickup" ? pickup : arrives;
+  if (o.doNotDrink)
+    return {
+      day: w.dayNumber(w.comesOn(o) ?? today),
+      title: w.sentence(w.notToDrink(o.giftFor ? friendOf({ to: o.giftFor }) : null)),
+      text: "It is on its way. Open this first",
+      part: 0.8,
+    };
   if (o.asks)
     return {
       day: w.dayNumber(o.roastOn ?? today),
@@ -505,13 +538,29 @@ export function cardOfOrder(o: OrderBrief): {
         part: 0.65,
       };
     }
-    case "shipped":
+    case "shipped": {
+      const late = w.lateBox(o);
+      if (w.comesBack(o))
+        return {
+          day: w.dayNumber(today),
+          title: "Your box is going back",
+          text: `To ${w.shortShop(o.shop.name)}`,
+          part: 0.5,
+        };
+      if (late)
+        return {
+          day: w.dayNumber(late.now ?? today),
+          title: "Your box is late",
+          text: late.now ? `Now ${w.onDay(late.now, today)}` : `It was to come by ${w.day(late.was, today)}`,
+          part: 0.8,
+        };
       return {
-        day: w.dayNumber(o.arrives?.from ?? today),
+        day: w.dayNumber(w.comesOn(o) ?? today),
         title: "On its way",
-        text: arrives,
+        text: o.box?.expectedOn ? `Arrives ${w.day(w.comesOn(o) ?? today, today)}` : arrives,
         part: 0.8,
       };
+    }
     case "expired":
       return { day: w.dayNumber(today), title: "Not picked up", text: "It is still yours", part: 1 };
     default: {
@@ -548,6 +597,7 @@ export const asksForRefund = (o: OrderBrief): boolean =>
 export function earlierSays(o: OrderBrief): string {
   const day = w.day(w.dayAt(o.placedAt, o.shop.timeZone)).split(", ")[1] ?? "";
   if (o.isTest) return `${day}, test order`;
+  if (o.doNotDrink) return `${day}, ${w.notToDrink(o.giftFor ? friendOf({ to: o.giftFor }) : null)}`;
   if (o.status === "cancelled")
     return asksForRefund(o) ? "Cancelled. Where is my refund?" : `${day}, cancelled`;
   if (o.status === "refunded") return `${day}, refunded`;
@@ -630,7 +680,9 @@ export function choiceStar(o: Order): Star {
     case "returned": {
       const says = c.note ? `USPS says: ${c.note.replace(/[.]$/, "")}. ` : "";
       return {
-        ...starOf(o),
+        over: "USPS could not deliver it",
+        title: o.box?.status === "returned" ? "Your box is back." : "Your box is going back.",
+        aside: { title: `At ${shop}`, text: "" },
         text: `${says}Your coffee is fine. ${
           c.fault === "carrier"
             ? "The address was right, so this was USPS and not you."
@@ -640,13 +692,9 @@ export function choiceStar(o: Order): Star {
     }
     case "late":
       return {
-        over: `${w.sentence(w.daysLong(o.promises.lateDays))} late`,
+        over: w.daysLate(w.lateBox(o)?.days ?? o.promises.lateDays),
         title: "Your box is late.",
-        text: `${
-          o.box?.newsAt
-            ? `USPS last saw it on ${w.day(w.dayAt(o.box.newsAt, zoneOf(o)), today)}${o.box.news ? `: ${o.box.news.replace(/[.]$/, "")}` : ""}. `
-            : "USPS has not told us where it is. "
-        }We are looking for it, and you do not have to wait for that.`,
+        text: `${lastSeen(o)}We are looking for it, and you do not have to wait for that.`,
       };
     case "shop_closed":
       return {

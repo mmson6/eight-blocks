@@ -18,7 +18,7 @@ export type NobodysBecause = "money_back" | "new_bag" | "nobody_came";
 export function nobodysBags(
   order: Pick<
     OrderRecord,
-    "fulfillment" | "status" | "statusSince" | "readyAt" | "neverLeft" | "isTest" | "items"
+    "fulfillment" | "status" | "statusSince" | "readyAt" | "neverLeft" | "cameBack" | "isTest" | "items"
   >,
   /** The lines of which a bag was set aside before all of the order was there (`toKeep`). */
   setAside: readonly string[],
@@ -27,6 +27,9 @@ export function nobodysBags(
   if (order.isTest) return null;
   const isPickup = order.fulfillment === "pickup";
   const moneyIsBack = order.status === "cancelled" || order.status === "refunded";
+  // The mail brought a box back to the shop, and its customer has their money or another bag by now.
+  if (!isPickup && order.cameBack && (moneyIsBack || order.neverLeft))
+    return { because: moneyIsBack ? "money_back" : "new_bag", items: order.items };
   if (!order.readyAt) {
     // A box with it may have left before the money went back. Nobody cancels after that.
     const neverLeft = moneyIsBack && (isPickup || order.status === "cancelled");

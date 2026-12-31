@@ -22,7 +22,7 @@ import {
 } from "@eightblocks/core";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
-import { NOT_FOR_THEM } from "../open-matters";
+import { NAMED_NEW_TIME, NOT_FOR_THEM, UNSAFE } from "../open-matters";
 import { giftFrom } from "../stores/gifts";
 import { counterNameOf } from "../stores/orders";
 import { isPerson } from "../team-role";
@@ -37,6 +37,8 @@ export interface OrderForMail {
   readonly checkoutId: string;
   readonly number: string;
   readonly status: string;
+  /** Something was wrong with another one, and this comes for it. */
+  readonly isNewBag: boolean;
   readonly userId: string | null;
   readonly email: string | null;
   readonly name: string;
@@ -100,6 +102,8 @@ interface BagForMail {
   readonly fromShelf: boolean;
   /** Its roast was stopped, so it stays in the shop when the others go. */
   readonly stays: boolean;
+  /** Nobody should drink it, wherever it is. */
+  readonly unsafe: boolean;
   readonly roastedOn: PlainDate | null;
   /** Counted from its roast. */
   readonly best: { readonly from: PlainDate; readonly until: PlainDate } | null;
@@ -130,6 +134,7 @@ export async function ordersForMail(
       "u.email as user_email",
       "r.pickup_from",
       "t.amount_cents as shop_gets",
+      NAMED_NEW_TIME.as("named_new_time"),
     ]);
   query =
     "orderId" in which
@@ -164,6 +169,7 @@ export async function ordersForMail(
       "c.best_until_day",
       "p.file_key",
       NOT_FOR_THEM.as("stays"),
+      UNSAFE.as("unsafe"),
     ])
     .where(
       "i.order_id",
@@ -194,6 +200,7 @@ export async function ordersForMail(
       productId: b.product_id,
       fromShelf: stoodReady(b),
       stays: b.stays,
+      unsafe: b.unsafe,
       roastedOn: b.roasted_on,
       best: bestOf(b.roasted_on ?? o.roast_date, b.best_from_day, b.best_until_day),
       name: b.name_snapshot,
@@ -209,6 +216,7 @@ export async function ordersForMail(
         checkoutId: o.checkout_id,
         number: o.number,
         status: o.status,
+        isNewBag: o.replaces_order_id !== null,
         userId: o.user_id,
         email: o.user_email ?? o.guest_email,
         name: o.pickup_name ?? "",
@@ -224,7 +232,7 @@ export async function ordersForMail(
         roastOn: o.roast_date,
         roastedOn: roastedOnOf(bags.map((b) => ({ roastedOn: b.roasted_on }))),
         pickupFrom: o.ready_by ?? o.pickup_from,
-        newTime: o.ready_by !== null,
+        newTime: o.named_new_time,
         changeUntil: o.change_until,
         holdUntil: o.hold_until,
         arrives: o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,

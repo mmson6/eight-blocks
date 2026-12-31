@@ -432,11 +432,20 @@ function Where({
           {bagIsWrong}
         </Card>
       );
-    case "shipped":
+    case "shipped": {
+      const late = w.lateBox(o);
       return (
         <Card
-          state={o.box?.status === "returning" ? "On its way back to you" : "On its way"}
-          day={o.arrives ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}` : "With USPS"}
+          state={w.comesBack(o) ? "On its way back to you" : "On its way"}
+          day={
+            late
+              ? late.now
+                ? `Late. It arrives ${w.day(late.now, o.today)} now`
+                : `${w.daysLate(late.days)}. We look for it`
+              : o.arrives && !w.comesBack(o)
+                ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}`
+                : "With USPS"
+          }
           text={o.box?.news}
         >
           {o.box?.tracking ? (
@@ -446,6 +455,7 @@ function Where({
           ) : null}
         </Card>
       );
+    }
     case "fulfilled": {
       const given = o.history.findLast((h) => ["handed_over", "got_it", "delivered"].includes(h.what));
       const replaced = o.newBags.length > 0 && !given;
