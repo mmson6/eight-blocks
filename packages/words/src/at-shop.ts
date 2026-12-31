@@ -12,6 +12,8 @@ const ASKED = {
   not_ready: "They wait, or take the money back",
   late: "The box is late. They wait, or pick a new bag or the money",
 } as const;
+/** A box that comes back to a shop where nobody can pick anything up. */
+const RETURNED_TO_NO_COUNTER = "They say whether it goes out again, or take the money back";
 /** What happens if they say nothing. When a shop is late for the second time it is the money (`whenSilent` in packages/core). */
 const SILENT: Readonly<Record<string, string>> = {
   new_day: "the new day counts",
@@ -23,7 +25,8 @@ export interface AskedThem {
   readonly kind: keyof typeof ASKED;
   readonly withoutAnswer: string;
 }
-export const askedThem = (a: AskedThem): string => ASKED[a.kind];
+export const askedThem = (a: AskedThem): string =>
+  a.kind === "returned" && a.withoutAnswer !== "pick_up" ? RETURNED_TO_NO_COUNTER : ASKED[a.kind];
 /** "Without an answer the new day counts" */
 export const ifSilent = (a: Pick<AskedThem, "withoutAnswer">): string =>
   `Without an answer ${SILENT[a.withoutAnswer] ?? "nothing changes"}`;

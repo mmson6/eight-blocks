@@ -478,13 +478,23 @@ export async function readNumbersShop(
     .select(["largest_batch_lb", "smallest_batch_lb", "batches_a_day"])
     .where("roastery_id", "=", shopId)
     .executeTakeFirst();
-  const payouts = await trx
-    .selectFrom("payout")
-    .select(["arrives_on", "amount_cents", "kind"])
-    .where("roastery_id", "=", shopId)
-    .where("status", "in", ["planned", "sent"])
-    .where("arrives_on", ">=", today)
-    .execute();
+  // Which bank it goes to is read with our own rights: whoever has sold the roastery gets theirs at another one.
+  const payouts = await asSystem(trx, () =>
+    trx
+      .selectFrom("payout as p")
+      .innerJoin("roastery as r", "r.id", "p.roastery_id")
+      .select(["p.arrives_on", "p.amount_cents", "p.kind"])
+      .where("p.roastery_id", "=", shopId)
+      .where("p.status", "in", ["planned", "sent"])
+      .where("p.arrives_on", ">=", today)
+      .where((e) =>
+        e.or([
+          e("p.stripe_account_id", "is", null),
+          e("p.stripe_account_id", "=", e.ref("r.stripe_account_id")),
+        ]),
+      )
+      .execute(),
+  );
   const papers = await trx
     .selectFrom("roastery_license")
     .select(["kind", "status", "valid_until"])

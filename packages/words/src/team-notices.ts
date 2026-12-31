@@ -201,8 +201,8 @@ export const teamNotices = {
   // ---- Something happened to a bag, a box or a batch --------------------------------------------
 
   box_is_back: (o: { readonly name: string }): NoticeWords => ({
-    title: `${firstName(o.name)}’s box is back`,
-    body: "The address did not work. We asked for a new one.",
+    title: `${firstName(o.name)}’s box comes back`,
+    body: "USPS could not deliver it. We asked where it goes now.",
   }),
   something_is_wrong: (o: { readonly name: string; readonly what: string }): NoticeWords => ({
     title: `${firstName(o.name)} ${o.what}`,

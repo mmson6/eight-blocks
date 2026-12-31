@@ -327,6 +327,24 @@ test("the box came back by mistake: the address was right", async ({ page, given
   await expect(title(page)).toHaveText("$45.13 is on its way back");
 });
 
+test("the box comes back to a roaster without a counter: again, or the money for the coffee", async ({
+  page,
+  given,
+}) => {
+  await given.ask("onlySends", { shop: "cedar-and-sons" });
+  const { number } = await given.order(box);
+  await given.until(number, "shipped");
+  await given.ask("box", { number, what: "returning", note: "The address is not complete" });
+  await page.goto(`/orders/${number}`);
+  await expect(page.getByText("No answer until two days after it is back?")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /^Pick it up/ })).toHaveCount(0);
+  await page.getByRole("radio", { name: /back For the coffee, without the postage/ }).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(title(page)).toHaveText(/^\$\d+\.\d\d is on its way back$/);
+  const mail = await given.mail(DANA, "refund");
+  expect(mail.text).toContain("The postage is used up.");
+});
+
 test("the box is three days late", { tag: "@s24" }, async ({ page, given, see, seeMail }) => {
   const { number } = await given.order(box);
   await given.until(number, "shipped");

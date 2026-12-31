@@ -178,10 +178,11 @@ export async function askCustomer(
   } = {},
 ): Promise<void> {
   const asked = await tx.choices.asked(order.id);
+  const options = o.options ?? CHOICES[kind].options;
   await tx.choices.open(order, {
     kind,
-    options: o.options ?? CHOICES[kind].options,
-    withoutAnswer: whenSilent(kind, { asked }),
+    options,
+    withoutAnswer: whenSilent(kind, { asked, options }),
     answerBy: o.answerBy ?? new Date(now.getTime() + ANSWER_HOURS * 3_600_000),
     offers: o.offers ?? {},
     at: now,
@@ -250,7 +251,10 @@ export const makeCloseChoices =
           return 0;
         }
         try {
-          await applyChoice(tx, order, open, open.withoutAnswer, { by: system, now, address: null });
+          // It has given up its counter since we asked, so nothing can wait there.
+          const isShut = open.kind === "returned" && !order.shop.pickup;
+          const silence = isShut ? "refund" : open.withoutAnswer;
+          await applyChoice(tx, order, open, silence, { by: system, now, address: null });
         } catch (error) {
           // Picked up meanwhile, or the like: the question has no meaning anymore.
           if (!(error instanceof Refused)) throw error;

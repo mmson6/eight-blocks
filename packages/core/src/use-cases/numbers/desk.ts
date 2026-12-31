@@ -323,6 +323,44 @@ export interface StartedShop {
   readonly changedAt: Date | null;
 }
 /** One line of the shop's own list of customers. */
+/** What an owner takes along from here, when they sell the roastery or stop. No customer is in it. */
+export interface SellsHere {
+  readonly orders: readonly {
+    readonly number: string;
+    readonly orderedOn: PlainDate;
+    /** Picked up, or given to the mail. */
+    readonly outOn: PlainDate | null;
+    readonly get: "pickup" | "shipping";
+    readonly status: string;
+    readonly coffee: string;
+    readonly price: Cents;
+    readonly commission: Cents;
+    readonly cardFee: Cents;
+    readonly tax: Cents;
+    /** The day on which its money was at the bank. */
+    readonly paidOn: PlainDate | null;
+  }[];
+  readonly payouts: readonly {
+    readonly kind: "sales" | "sales_tax";
+    readonly from: PlainDate;
+    readonly until: PlainDate;
+    readonly amount: Cents;
+    readonly arrivesOn: PlainDate;
+    readonly status: "planned" | "sent" | "paid" | "failed";
+  }[];
+  readonly coffees: readonly {
+    readonly name: string;
+    readonly size: string;
+    readonly price: Cents;
+    readonly isOnSale: boolean;
+    readonly notes: readonly string[];
+    readonly origin: string | null;
+    readonly producer: string | null;
+    readonly process: string | null;
+    readonly variety: string | null;
+  }[];
+}
+
 export interface OwnCustomerLine {
   readonly name: string | null;
   readonly email: string;
@@ -805,6 +843,8 @@ export interface Numbers {
 
   /** The shop's own list, as it came in its files. */
   ownCustomers(shopId: string, timeZone: string): Promise<readonly OwnCustomerLine[]>;
+  /** For the file with everything: each order, each payout, and what stands on the shelf of the page. */
+  sellsHere(shopId: string, timeZone: string): Promise<SellsHere>;
   /** What stands behind a line of the list of regulars. Null: this person never allowed a message. */
   regular(shopId: string, person: string): Promise<RegularAddress | null>;
   /** The row that allows it. The database refuses somebody who said stop, and a second message within 90 days. */

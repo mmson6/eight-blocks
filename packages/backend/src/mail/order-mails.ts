@@ -361,6 +361,9 @@ const choiceOf = (
     .where("kind", "=", kind)
     .where("chosen", "is", null)
     .executeTakeFirst();
+/** The ways that the customer can choose from. */
+const waysOf = (options: unknown): readonly string[] =>
+  (options as { options?: readonly string[] } | null)?.options ?? [];
 export const offersOf = (options: unknown): Record<string, string | undefined> =>
   (options as { offers?: Record<string, string> }).offers ?? {};
 
@@ -520,6 +523,8 @@ const boxBack = toCustomer(
         note: offers.note || null,
         theirMistake: offers.fault === "carrier",
         answerBy: c.answer_by.toISOString(),
+        mayPickUp: waysOf(c.options).includes("pick_up"),
+        maySend: waysOf(c.options).includes("ship"),
       }),
       app: { words: w.notices.box_back(o) },
     };

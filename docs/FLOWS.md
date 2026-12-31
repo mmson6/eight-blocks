@@ -82,7 +82,7 @@ Six things can happen after paying that the customer decides. `CHOICES` in `pack
 | --- | --- | --- | --- |
 | The roast moved | The new day, or a refund | The new day. **The second time, or for a wait of more than 30 days: a refund** | 3.19 |
 | It cannot be made | Next roast, a similar coffee, or a refund | A refund | 3.15 |
-| The box came back | Sent again, or picked up. If it was a USPS mistake, also a refund | It waits at the shop | 3.20 |
+| The box came back | Sent again, or picked up. If it was a USPS mistake, also a refund. A shop without a counter: sent again, or the money, without the postage if the address was wrong **(proposed)** (`returnOptions`) | It waits at the shop. Without a counter the money goes back | 3.20 |
 | The shop was closed, or the bag was not ready when we had said so | Another day, sent for free, or a refund | Two more days | 3.21 |
 | The shop did not press “Ready” for a day | Wait, or a refund | Wait. Asked once more after 4 days, then a refund **(proposed)** | 3.43, 3.19 |
 | The box is three days late | A refund, a new bag, or wait | Wait. Asked once more after 4 days, then a refund **(proposed)** | 3.37 |
@@ -112,6 +112,7 @@ Fourteen of the 23 reports, and every stopped roast, can end with a new bag. It 
 | Who can start it? | The customer, when a report or a late box ends with it. Everybody in a stopped roast. The shop, when a box came back and the bags in it are damaged (7.20): its tap writes the report `damaged_box` |
 | From which roast? | The next one that still takes orders, also when it is full: the bag limit is for new customers (`roastForNewBag`). If the shop has a good one on the shelf, it says so on 7.13, and it goes out the same day (`from_shelf`) |
 | No roast of it within 14 days, or the coffee is gone | We offer only the money |
+| The shop has given up the way in which it went out: the counter, or its boxes | The same. Nobody can fetch it, or nobody packs it |
 | Who carries it? | The shop's mistake: the shop pays beans, bag and label, and our commission on the first bag goes back to it. Not its mistake: we buy the second bag from it, at its full price, without commission or card fee, and pay the label **(proposed)** (`newBagMoney`). If the shop disagreed and was right (7.15), `new_bag_on` changes and the next payout makes up for it |
 | The customer wants the money after all | “Cancel” until the order-by time. The money comes back from the first order, because it was paid there (`refund.new_bag_id` says for which bag). The postage comes back once no bag of all of them is left |
 | It cannot be made, or it is late too | The same choices as for any order. “Refund” again means the first order |
@@ -817,6 +818,7 @@ Five minutes of screen time.
 - **Website:** 9.4 Team and alerts → 5.21 Staff invite → 6.15 A team member accepts the invite → 9.7 One person on the team → 5.65 To the accountant: you are invited → 9.8 Which shop? → 5.75 The roastery changes hands → 9.6 Stop selling here
 - **Shop app:** 8.5 Team → 8.6 Invite somebody → 1.5 Invited to the team → 1.3 Which shop? → 10.3 Not on the team anymore
 - **Rule:** Staff never see prices or money unless the owner switches it on. An accountant sees the books and no customers.
+- **It is sold** (`makeAcceptWelcome`, `payUntilNow`): In that minute the old owner gets what was handed over until then, and the sales tax on it, because the last form is theirs. Both letters go to them alone (5.13), and the pages of money show only what belongs to the new owner. Orders that are still open, invoices of cafés, and refunds that come later are the new owner’s. In that week there are two payouts, one for each bank.
 
 
 ### A problem, seen by the roastery

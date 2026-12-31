@@ -106,7 +106,8 @@ test("pick up or ship, one trip or two, and a roaster that does not ship", async
 
 test("a guest pays by card, corrects the email, and keeps it in an account", async ({ phone, given }) => {
   await take(phone, GUJI);
-  await phone.open("/bag");
+  // They said yes to notices when they began.
+  await phone.open("/bag?notices=yes");
   await phone.press("Check out");
   await expect(phone.title("Check out")).toBeVisible();
   await phone.press("Continue to payment");
@@ -122,8 +123,13 @@ test("a guest pays by card, corrects the email, and keeps it in an account", asy
   await phone.press("Add a card");
   await phone.type("Number", "4242424242426411");
   await phone.see("4.11");
+  // Without an account their phone hears about this payment, and about nothing else.
+  const isKept = phone.page.waitForResponse(
+    (r) => r.request().method() === "PUT" && /\/checkouts\/[^/]+\/phone$/.test(r.url()),
+  );
   await phone.press("Save card");
   await expect(phone.title("You are in the next roast.")).toBeVisible();
+  expect((await isKept).ok()).toBe(true);
   await expect(phone.text("Pick up from Wed, 10:00 am")).toBeVisible();
   await phone.see("4.22");
 

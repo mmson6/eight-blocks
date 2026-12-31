@@ -253,7 +253,15 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     expect(paid).toMatchObject({ accountId: "acct_blue-door" });
     const money = await newOwner.call(getPayouts, { params, query: {} });
     expect(money).toMatchObject({ bankReady: false, bankLast4: null, next: { cents: 0 } });
-    expect(money.payouts).toMatchObject([{ cents: paid?.amount, status: "sent", orders: 1 }]);
+    // Her statement comes to her by email, and is no money of the new owner. The sales tax goes with it: she is the one who files it.
+    expect(money.payouts).toEqual([]);
+    const letters = (await stage.given.mails({ to: ANA })).filter((m) => m.template === "payout_sent");
+    expect(letters.map((m) => m.subject).sort()).toEqual([
+      expect.stringMatching(/^\$\d+\.\d\d is on its way to your bank$/),
+      expect.stringMatching(/^Your sales tax for Apr 1 to 2\d: \$0\.\d\d is on its way$/),
+    ]);
+    expect(letters.every((m) => m.text.includes("Please keep this email"))).toBe(true);
+    for (const to of [lee, MIA]) expect(await stage.mailsTo(to)).not.toContain("payout_sent");
     expect((await newOwner.call(getAgreement, { params })).signed).toBeNull();
     expect(await newOwner.call(getBank, { params })).toMatchObject({ ready: false, last4: null });
     expect(await stage.mailsTo(lee)).toContain("handed_over_roastery");
@@ -275,6 +283,35 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     expect(secret).not.toContain("acct_blue-door");
     await stage.given.shopBank({ shop, last4: "9911" });
     expect(await newOwner.call(getBank, { params })).toMatchObject({ ready: true, last4: "9911" });
+  });
+
+  it("in the week in which it is sold both owners are paid, each at their own bank", async () => {
+    const buy = async () => {
+      const { number } = await stage.given.order({ email: "dana@example.com", lines: [{ coffee: GUJI }] });
+      return number;
+    };
+    await stage.given.until({ number: await buy(), status: "handed_over" });
+    // Wednesday morning: her usual payout for the week before leaves.
+    await stage.given.clock({ to: "2027-04-28T12:00:00Z" });
+    const [second, third] = [await buy(), await buy()];
+    await stage.given.until({ number: second, status: "roasted" });
+    await stage.given.clock({ to: "2027-05-05T12:00:00Z" });
+    await stage.given.until({ number: second, status: "handed_over" });
+    const ana = await as(ANA);
+    await ana.call(handOverRoastery, { params, body: { email: "lee@example.com" } });
+    await ana.call(confirmHandOver, { params });
+    const link = await linkIn("lee@example.com", "new_owner_invite");
+    const lee = await as("lee@example.com", "Lee Park");
+    await lee.call(acceptInvite, { params: { link }, body: {} });
+    await lee.call(openBankForm, { params });
+    await stage.given.shopBank({ shop, last4: "9911" });
+    await stage.given.until({ number: third, status: "handed_over" });
+    await stage.given.clock({ to: "2027-05-12T12:00:00Z" });
+    await stage.settle();
+    const sales = stage.outside.payouts.sent.filter((p) => p.amount > 500);
+    expect(sales.map((p) => p.accountId === "acct_blue-door")).toEqual([true, true, false]);
+    const money = await lee.call(getPayouts, { params, query: {} });
+    expect(money.payouts).toMatchObject([{ status: "sent", orders: 1, arrivesOn: "2027-05-14" }]);
   });
 
   it("a hand-over can be taken back until the other one has said yes", async () => {

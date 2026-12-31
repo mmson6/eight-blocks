@@ -137,9 +137,12 @@ export const notices = {
       body: `Your ${coffee(o)} ${itself}.${d.withFriend ? ` ${FRIEND_TOO}` : ""}`,
     };
   },
-  shop_moved: (o: OrderInNotice, withFriend: boolean): NoticeWords => ({
+  shop_moved: (
+    o: OrderInNotice,
+    d: { readonly withFriend: boolean; readonly isThere: boolean },
+  ): NoticeWords => ({
     title: `${shop(o)} has moved`,
-    body: `Your ${coffee(o)} waits at the new address.${withFriend ? ` ${FRIEND_TOO}` : ""}`,
+    body: `${d.isThere ? `Your ${coffee(o)} waits` : `You pick up your ${coffee(o)}`} at the new address.${d.withFriend ? ` ${FRIEND_TOO}` : ""}`,
   }),
   opens_soon: (o: OrderInNotice, at: string): NoticeWords => ({
     title: `${shop(o)} opens in 5 minutes`,

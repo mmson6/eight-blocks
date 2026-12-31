@@ -73,7 +73,13 @@ interface ShopRow {
   readonly payouts_enabled: boolean;
   readonly every: FilesEvery | null;
   readonly filed_by: "roastery" | "eightblocks";
+  /** The present owner has it since then. Null: nobody has sold it. */
+  readonly since: Date | null;
 }
+
+/** The money of whoever has the roastery now. An owner before that got theirs at another bank, and the statement by email. */
+const isTheirs = sql`(p.stripe_account_id is null or p.stripe_account_id is not distinct from
+  (select r.stripe_account_id from roastery r where r.id = p.roastery_id))`;
 
 export function makeMoneyPages({ database, clock }: WorkPageDeps) {
   /** Owner, manager and accountant. The books themselves are read with our own rights, and only for this shop. */
@@ -83,7 +89,8 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
       return asSystem(trx, async () => {
         const { rows } = await sql<ShopRow>`
           select r.timezone, r.name, r.legal_name, r.bank_last4, r.payouts_enabled, files_sales_tax_every(r.id) as every,
-                 m.tax_filed_by as filed_by
+                 m.tax_filed_by as filed_by,
+                 (select max(h.accepted_at) from ownership_transfer h where h.roastery_id = r.id) as since
           from roastery r join market m on m.id = r.market_id
           where r.id = ${at.shopId}::uuid`.execute(trx);
         if (!rows[0]) throw new NotFound("roastery");
@@ -124,7 +131,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
         join order_transfer t on t.order_id = o.id
         where l.payout_id = p.id
       ) o on true
-      where p.roastery_id = ${shopId}::uuid and ${where}
+      where p.roastery_id = ${shopId}::uuid and ${isTheirs} and ${where}
       order by p.period_start desc, p.created_at desc
       limit ${limit}`.execute(trx);
     return rows.map((r) => ({
@@ -298,7 +305,9 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
     year: (at: At, year: number) =>
       read(at, async (trx, shop, now) => {
         const { shopId } = at;
-        const from = atLocal(plainDate(`${year}-01-01`), 0, shop.timezone);
+        const newYear = atLocal(plainDate(`${year}-01-01`), 0, shop.timezone);
+        // What was sold before is on the form of the owner before.
+        const from = shop.since && shop.since > newYear ? shop.since : newYear;
         const until = atLocal(plainDate(`${year + 1}-01-01`), 0, shop.timezone);
         const paid = await payouts(
           trx,
@@ -307,9 +316,9 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
           60,
         );
         const { rows: tax } = await sql<{ month: string; amount: number }>`
-          select to_char(arrives_on, 'YYYY-MM') as month, sum(amount_cents)::int as amount from payout
-          where roastery_id = ${shopId}::uuid and kind = 'sales_tax' and status <> 'planned'
-            and extract(year from arrives_on) = ${year} group by 1`.execute(trx);
+          select to_char(p.arrives_on, 'YYYY-MM') as month, sum(p.amount_cents)::int as amount from payout p
+          where p.roastery_id = ${shopId}::uuid and ${isTheirs} and p.kind = 'sales_tax' and p.status <> 'planned'
+            and extract(year from p.arrives_on) = ${year} group by 1`.execute(trx);
         const gross = await customersPaid(trx, sql`r.id = ${shopId}::uuid`, { from, until });
         const months = Array.from({ length: 12 }, (_, n) => `${year}-${String(n + 1).padStart(2, "0")}`);
         return {

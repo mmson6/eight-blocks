@@ -291,6 +291,23 @@ test("the box comes back, and goes out again", async ({ phone, given }) => {
   await expect(phone.text(/sends it out again the day it is there/)).toBeVisible();
 });
 
+test("the box comes back to a roaster without a counter: again, or the money for the coffee", async ({
+  phone,
+  given,
+}) => {
+  await phone.signIn();
+  await given.ask("onlySends", { shop: "cedar-and-sons" });
+  const { number } = await given.order(box);
+  await given.until(number, "shipped");
+  await given.ask("box", { number, what: "returning", note: "The address is not complete" });
+  await phone.open(`/order/${number}`);
+  await expect(phone.text(/^No answer until two days after it is back\? Then \$/)).toBeVisible();
+  await expect(phone.text(/^Pick it up in/)).toHaveCount(0);
+  await phone.pick(/^\$\d+\.\d\d back/);
+  await phone.press("Continue");
+  await expect(phone.title(/^\$\d+\.\d\d is on its way back$/)).toBeVisible();
+});
+
 test("the roast moves, and saying nothing is a yes", async ({ phone, given }) => {
   await phone.signIn();
   const { number } = await given.order(pickup);

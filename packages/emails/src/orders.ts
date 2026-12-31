@@ -426,10 +426,25 @@ export function boxLate(
 /** 5.48 */
 export function boxBack(
   o: OrderInMail,
-  d: { readonly note: string | null; readonly theirMistake: boolean; readonly answerBy: string },
+  d: {
+    readonly note: string | null;
+    readonly theirMistake: boolean;
+    readonly answerBy: string;
+    /** false: the shop has no counter, so nothing can wait there. */
+    readonly mayPickUp: boolean;
+    /** false: it does not mail anything anymore. */
+    readonly maySend: boolean;
+  },
 ): Mail {
   const until = w.day(w.dayAt(d.answerBy, o.timeZone), o.today);
-  const held = w.count(o.promises.holdDays, "day");
+  const silent = d.mayPickUp
+    ? `it waits for you ${d.theirMistake ? "at the shop" : "there"} for ${w.count(o.promises.holdDays, "day")}`
+    : d.theirMistake
+      ? "your money goes back by itself"
+      : "you get the money for the coffee back, without the postage";
+  const missing = o.gift
+    ? `Ask ${o.gift.to} what is missing. Then give us the whole address and`
+    : "Maybe the apartment number is missing. Fix the address and";
   return {
     subject: o.gift
       ? `USPS could not deliver your gift for ${o.gift.to}`
@@ -438,10 +453,16 @@ export function boxBack(
       { title: "Your box is going back." },
       {
         text: d.theirMistake
-          ? `USPS is sending it back to ${shopShort(o)}, and the address was not the reason. We send it again for free, or you get your money back. If we do not hear from you by ${until}, it waits for you at the shop for ${held}.`
-          : o.gift
-            ? `USPS says: ${w.sentence(d.note ?? "the address is not complete")}. Ask ${o.gift.to} what is missing. Then give us the whole address and we send it again, or pick it up for free. If we do not hear from you by ${until}, it waits for you there for ${held}.`
-            : `USPS says: ${w.sentence(d.note ?? "the address is not complete")}. Maybe the apartment number is missing. Fix the address and we send it again, or pick it up for free. If we do not hear from you by ${until}, it waits for you there for ${held}.`,
+          ? `USPS is sending it back to ${shopShort(o)}, and the address was not the reason. ${
+              d.maySend
+                ? "We send it again for free, or you get your money back."
+                : "Pick it up there, or you get your money back."
+            } If we do not hear from you by ${until}, ${silent}.`
+          : `USPS says: ${w.sentence(d.note ?? "the address is not complete")}. ${
+              d.maySend
+                ? `${missing} we send it again${d.mayPickUp ? ", or pick it up for free" : ""}.`
+                : "You can pick it up for free."
+            } If we do not hear from you by ${until}, ${silent}.`,
       },
       { button: "Choose", to: o.url },
     ],
@@ -788,21 +809,32 @@ export function otherHours(
   };
 }
 
-/** Bags wait there, and the shop is somewhere else now. */
+/** Bags wait there, or will, and the shop is somewhere else now. */
 export function shopMoved(
   o: OrderInMail,
-  d: { readonly directionsUrl: string; readonly hasFriend: boolean },
+  d: {
+    readonly directionsUrl: string;
+    readonly hasFriend: boolean;
+    /** null: it is on the shelf already. */
+    readonly readyFrom: string | null;
+  },
 ): Mail {
+  const one = w.bagsIn(o.bags) === 1;
   return {
     subject: `${shopShort(o)} has moved`,
     blocks: [
       { title: `${o.shop} has moved.` },
-      { text: "Your bag waits for you at the new address." },
+      {
+        text: d.readyFrom
+          ? `You pick up your ${one ? "bag" : "bags"} at the new address.`
+          : `Your ${one ? "bag waits" : "bags wait"} for you at the new address.`,
+      },
       ...(d.hasFriend ? [{ text: "The page of your friend says it, too." }] : []),
       {
         facts: [
           ["Where", [o.address, o.neighborhood].filter(Boolean).join(", ")],
           ["Open", w.doorLines(o, o.today).join("\n")],
+          ...(d.readyFrom ? ([["Ready", w.dayAndTime(d.readyFrom, o.timeZone, o.today)]] as const) : []),
           ...(o.holdUntil ? ([["Held until", w.day(o.holdUntil, o.today)]] as const) : []),
         ],
       },

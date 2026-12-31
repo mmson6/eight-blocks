@@ -83,6 +83,10 @@ const WHY: Readonly<Record<OpenChoice["kind"], RefundReason>> = {
   late: "not_arrived",
 };
 
+/** The postage comes back with the money, unless the address was wrong. Then the mail has carried the box twice for it. */
+export const hasPostageBack = (c: Pick<OpenChoice, "kind" | "offers">): boolean =>
+  c.kind !== "returned" || c.offers.fault === "carrier";
+
 /** If the first box still turns up, it is theirs too. */
 async function newBagForLateBox(tx: Tx, order: OrderRecord, by: By, now: Date): Promise<void> {
   const reportId = await reportOfLateBox(tx, order, "new_bag", by, now);
@@ -210,6 +214,7 @@ export async function applyChoice(
           by,
           reason,
           undoesSale,
+          postageToo: hasPostageBack(choice),
           now,
           note: choice.kind,
           ...(reportId ? { reportId } : {}),
@@ -224,7 +229,9 @@ export async function applyChoice(
           because:
             choice.kind === "cannot_make" && (choice.offers.gone === "yes" || order.roastOn === null)
               ? "gone"
-              : choice.kind,
+              : hasPostageBack(choice)
+                ? choice.kind
+                : "wrong_address",
           ...(some ? { items: items.join(",") } : {}),
         },
       });

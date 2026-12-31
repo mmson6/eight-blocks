@@ -1,5 +1,5 @@
 import * as w from "@eightblocks/words";
-import type { Mail } from "./render";
+import type { Block, Mail } from "./render";
 
 // From a page to a shop, its team and its money (Web 5.13, 5.19 to 5.21, 5.26, 5.33, 5.34, 5.40, 5.43, 5.54, 5.55, 5.65,
 // 5.74, 5.75, 5.77, 5.80). An amount is only ever in an email to an owner or a manager.
@@ -236,7 +236,7 @@ export const newOwnerInvite = (d: {
   blocks: [
     { title: `${d.shop} is about to be yours` },
     {
-      text: `${d.by} said yes. When you accept, the page, the coffees, and the orders that are still open are yours. Then you sign the agreement and connect your own bank. New orders wait until you have signed.`,
+      text: `${d.by} said yes. When you accept, the page, the coffees, and the orders that are still open are yours. If a customer gets money back for an older order, it comes off your payout. Then you sign the agreement and connect your own bank. New orders wait until you have signed.`,
     },
     { button: "Accept", to: d.url },
     { small: "The button works for 7 days. You sign in with this email address." },
@@ -262,7 +262,7 @@ export const handedOver = (d: {
     : [
         { title: "It is done." },
         {
-          text: `${d.newOwner} has accepted. What you earned until today is on its way to your bank. Thank you for roasting with us.`,
+          text: `${d.newOwner} has accepted. What you earned until today, and the sales tax on it, is on its way to your bank. We write to you when it leaves. Thank you for roasting with us.`,
         },
       ],
 });
@@ -500,8 +500,17 @@ export function payoutSent(d: {
   readonly otherCents: number;
   readonly arrives: string;
   readonly again: boolean;
-  readonly url: string;
+  /** null: they have sold the roastery, and cannot open its pages anymore. */
+  readonly url: string | null;
 }): Mail {
+  const end = (button: string): Block[] =>
+    d.url
+      ? [{ button, to: d.url }]
+      : [
+          {
+            text: "It is from the time before you handed the roastery over. Please keep this email: its page is not open to you anymore.",
+          },
+        ];
   if (d.kind === "sales_tax") {
     return {
       subject: `Your sales tax for ${d.period}: ${w.usd(d.cents)} is on its way`,
@@ -510,7 +519,7 @@ export function payoutSent(d: {
         {
           text: `Customers paid it on top of the coffee, and we kept it for you. ${w.usd(d.cents)} arrives on ${d.arrives}. You send it to the state together with your own.`,
         },
-        { button: "See the orders", to: d.url },
+        ...end("See the orders"),
       ],
     };
   }
@@ -528,7 +537,7 @@ export function payoutSent(d: {
           ["To your bank", `${w.usd(d.cents)} on ${d.arrives}`],
         ],
       },
-      { button: "See every order", to: d.url },
+      ...end("See every order"),
     ],
   };
 }
@@ -550,7 +559,8 @@ export const payoutFailed = (d: {
   readonly cents: number;
   readonly last4: string | null;
   readonly bankSays: string | null;
-  readonly url: string;
+  /** null: they have sold the roastery, so its bank is another one now. */
+  readonly url: string | null;
 }): Mail => ({
   subject: "Your bank returned your payout",
   blocks: [
@@ -558,9 +568,13 @@ export const payoutFailed = (d: {
     {
       text: `${w.usd(d.cents)} came back${d.last4 ? ` from the account ending ${d.last4}` : ""}.${
         d.bankSays ? ` The bank says: “${d.bankSays}”` : ""
-      } Check the account, or add a new one, and we send it the next working day. The money is safe.`,
+      } ${
+        d.url
+          ? "Check the account, or add a new one, and we send it the next working day."
+          : "It is from the time before you handed the roastery over. Answer this email, and one of us sends it another way."
+      } The money is safe.`,
     },
-    { button: "Change my account", to: d.url },
+    ...(d.url ? [{ button: "Change my account", to: d.url }] : []),
   ],
 });
 

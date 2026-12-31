@@ -1,4 +1,4 @@
-import { choiceOptions } from "../../orders/choices";
+import { returnOptions } from "../../orders/choices";
 import { orWithout } from "../../ports/helper-silent";
 import type { Secrets } from "../../ports/secrets";
 import type { ShippingLabels } from "../../ports/shipping-labels";
@@ -118,7 +118,7 @@ export function makeAddressWasRight({
       const open = await tx.choices.openOf(again.id);
       if (open?.kind !== "returned") throw new Refused("too_late");
       await tx.choices.change(open.id, {
-        options: choiceOptions("returned", true),
+        options: returnOptions(again.shop, true),
         offers: { ...open.offers, fault: "carrier" },
       });
     });

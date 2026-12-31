@@ -1,4 +1,4 @@
-import { choiceOptions, whenSilent } from "../../orders/choices";
+import { CHOICES, whenSilent } from "../../orders/choices";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { firstOrderDiscount } from "../../pricing/first-order";
 import { answerBy } from "../../problems/answer-by";
@@ -519,7 +519,7 @@ async function askWhatNow(
   const today = localTime(now, order.shop.timeZone).day;
   await tx.choices.open(order, {
     kind: "shop_closed",
-    options: choiceOptions("shop_closed").filter((o) => o !== "ship" || order.shop.ships),
+    options: CHOICES.shop_closed.options.filter((o) => o !== "ship" || order.shop.ships),
     withoutAnswer: whenSilent("shop_closed", { asked }),
     answerBy: eveningOf(addDays(today, 1), order.shop.timeZone),
     offers: { reportId, what: kind },

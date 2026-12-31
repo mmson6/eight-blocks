@@ -274,14 +274,13 @@ function pageFor(o: Order, c: Choice): ChoicePage | null {
             title: `Pick it up in ${where}, free`,
             detail: `Within ${w.count(o.promises.holdDays, "day")}. Say your name at the counter`,
           },
+          {
+            value: "refund",
+            title: `${back} back`,
+            detail: `${carrier ? "All of it, postage too" : "For the coffee, without the postage"}. ${w.sentence(card)} in 5 to 10 days`,
+          },
           ...(carrier
-            ? [
-                {
-                  value: "refund" as const,
-                  title: `${back} back`,
-                  detail: `All of it, postage too. ${w.sentence(card)} in 5 to 10 days`,
-                },
-              ]
+            ? []
             : [
                 {
                   value: "address_was_right" as const,
@@ -292,9 +291,11 @@ function pageFor(o: Order, c: Choice): ChoicePage | null {
               ]),
         ]),
         button: "Continue",
-        below: isBack
-          ? `No answer by ${w.day(w.dayAt(c.answerBy, zone), o.today)}? Then it waits for you in ${where} for ${w.count(o.promises.holdDays, "day")}.`
-          : `No answer until two days after it is back? Then it waits for you in ${where} for ${w.count(o.promises.holdDays, "day")}.`,
+        below: `No answer ${isBack ? `by ${w.day(w.dayAt(c.answerBy, zone), o.today)}` : "until two days after it is back"}? Then ${
+          c.withoutAnswer === "refund"
+            ? `${back} goes back ${card}`
+            : `it waits for you in ${where} for ${w.count(o.promises.holdDays, "day")}`
+        }.`,
       };
     }
 

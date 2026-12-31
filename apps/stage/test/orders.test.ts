@@ -490,6 +490,70 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(await page(browser, number)).toMatchObject({ status: "shipped" });
   });
 
+  describe("a box that comes back to a shop without a counter", () => {
+    const back = async (note: string) => {
+      const { email, browser } = await stage.customer();
+      const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }], ship: ["blue-door"] });
+      await stage.given.until({ number, status: "shipped" });
+      const { money } = await page(browser, number);
+      await stage.given.box({ number, what: "returning", note });
+      return { number, email, browser, money };
+    };
+    const letter = async (email: string, template: string) =>
+      (await stage.given.mails({ to: email })).find((m) => m.template === template)?.text ?? "";
+    beforeEach(async () => {
+      await stage.given.onlySends();
+    });
+
+    it("cannot be picked up there. Nobody says anything: the money for the coffee goes back, and the shop keeps its own", async () => {
+      const { number, email, browser, money } = await back("The address is not complete");
+      const coffee = money.totalCents - money.shippingCents;
+      expect(await page(browser, number)).toMatchObject({
+        choice: {
+          options: ["ship", "refund"],
+          fault: "address",
+          withoutAnswer: "refund",
+          refundCents: coffee,
+        },
+      });
+      const asked = await letter(email, "box_back");
+      expect(asked).toContain("you get the money for the coffee back, without the postage");
+      expect(asked).not.toContain("pick it up");
+      const before = (await stage.books(number)).roastery_payable;
+      await stage.given.clock({ days: 1 });
+      await stage.given.box({ number, what: "returned" });
+      await stage.given.clock({ days: 3 });
+      expect(await page(browser, number)).toMatchObject({
+        status: "refunded",
+        refunds: [{ amountCents: coffee }],
+      });
+      expect(await letter(email, "refund")).toContain("The postage is used up.");
+      expect((await stage.books(number)).roastery_payable).toBe(before);
+    });
+
+    it("goes out again with a whole address, and nobody asks them for a walk", async () => {
+      const { number, browser } = await back("The address is not complete");
+      await stage.given.box({ number, what: "returned" });
+      const no = await browser.ask(answerChoice, { params: { number }, body: { option: "pick_up" } });
+      expect(no.code).toBe("changed_meanwhile");
+      expect((await page(browser, number)).shipInstead?.cents).toBeGreaterThan(0);
+    });
+
+    it("was the mistake of the mail: all of the money, with the postage", async () => {
+      const { number, email, browser, money } = await back("Missent");
+      expect(await page(browser, number)).toMatchObject({
+        choice: { options: ["ship", "refund"], fault: "carrier", refundCents: money.totalCents },
+      });
+      expect(await letter(email, "box_back")).toContain("your money goes back by itself");
+      await stage.given.box({ number, what: "returned" });
+      await stage.given.clock({ days: 3 });
+      expect(await page(browser, number)).toMatchObject({
+        status: "refunded",
+        refunds: [{ amountCents: money.totalCents }],
+      });
+    });
+  });
+
   it("the box is still on its way back, and the answer is there already", async () => {
     const { email, browser } = await stage.customer();
     const sent = async () => {

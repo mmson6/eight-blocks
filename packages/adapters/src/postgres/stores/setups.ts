@@ -547,7 +547,11 @@ export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
             select 1 from posting p join account a on a.id = p.account_id
             where a.roastery_id = ${shopId}::uuid and p.payout_id is null
             group by a.code having sum(p.amount_cents) < 0
-          ) or exists (select 1 from payout where roastery_id = ${shopId}::uuid and status in ('planned', 'failed')) as open`.execute(
+          ) or exists (
+            select 1 from payout p join roastery r on r.id = p.roastery_id
+            where r.id = ${shopId}::uuid and p.status in ('planned', 'failed')
+              -- What came back from the bank of an owner before is not theirs.
+              and (p.stripe_account_id is null or p.stripe_account_id = r.stripe_account_id)) as open`.execute(
           trx,
         );
         return rows[0]?.open !== true;

@@ -1,5 +1,12 @@
 import { payoutSent, taxPayoutSent } from "../../books/entries";
-import { lastPayoutDay, lastTaxPeriod, leavesNow, type PaidPeriod, weekPaidIn } from "../../books/payout-day";
+import {
+  lastPayoutDay,
+  lastTaxPeriod,
+  leavesNow,
+  type PaidPeriod,
+  taxPeriodOf,
+  weekPaidIn,
+} from "../../books/payout-day";
 import type { PaymentNews } from "../../ports/payment-gateway";
 import type { MoneySent, MoneyToSend, PayoutGateway } from "../../ports/payout-gateway";
 import type { UnitOfWork } from "../../ports/unit-of-work";
@@ -58,13 +65,19 @@ export interface PayoutRecord {
 export interface Payouts {
   /** Every shop with a bank, also one that does not sell anymore. */
   shopsToPay(only?: string): Promise<ShopToPay[]>;
-  has(shopId: string, kind: PayoutKind, from: PlainDate): Promise<boolean>;
+  /** At this bank. In the week in which a roastery is sold, the old owner gets one and the new owner another one. */
+  has(shopId: string, kind: PayoutKind, from: PlainDate, accountId: string): Promise<boolean>;
   /** Since when it waits to be sent. "gone": it has left. Null: nobody has planned one for this period. */
-  waitsSince(shopId: string, kind: PayoutKind, from: PlainDate): Promise<Date | "gone" | null>;
+  waitsSince(
+    shopId: string,
+    kind: PayoutKind,
+    from: PlainDate,
+    accountId: string,
+  ): Promise<Date | "gone" | null>;
   /** The coffee money of orders that the customers had before this moment, or that ended before anybody had them. */
   openSales(shopId: string, before: Date): Promise<OpenLines>;
-  /** The sales tax we set aside, booked before this moment. */
-  openTax(shopId: string, before: Date): Promise<OpenLines>;
+  /** The sales tax we set aside, booked before this moment. `doneBefore`: only of orders that the customers had by then, or that had ended. */
+  openTax(shopId: string, before: Date, doneBefore?: Date): Promise<OpenLines>;
   plan(o: {
     readonly shopId: string;
     readonly accountId: string;
@@ -118,7 +131,7 @@ export const makePlanPayouts =
       const now = localTime(at, shop.timeZone);
       const plan = (kind: PayoutKind, period: PaidPeriod): Promise<number> =>
         unit.run(SYSTEM, async (tx) => {
-          if (await tx.payouts.has(shop.id, kind, period.from)) return 0;
+          if (await tx.payouts.has(shop.id, kind, period.from, shop.accountId)) return 0;
           const before = atLocal(addDays(period.until, 1), 0, shop.timeZone);
           const lines =
             kind === "sales"
@@ -164,7 +177,7 @@ export const makeTellLatePayouts =
       const week = weekPaidIn(now.day);
       if (now.day !== week.arrives || now.minutes < LATE_FROM || waitsForTheLast(shop, now)) return 0;
       return unit.run(SYSTEM, async (tx) => {
-        const waits = await tx.payouts.waitsSince(shop.id, "sales", week.from);
+        const waits = await tx.payouts.waitsSince(shop.id, "sales", week.from, shop.accountId);
         if (waits === "gone" || (waits && at.getTime() - waits.getTime() < LEAVING_MS)) return 0;
         const before = atLocal(addDays(week.until, 1), 0, shop.timeZone);
         if (!waits && (await tx.payouts.openSales(shop.id, before)).owed <= 0) return 0;
@@ -190,28 +203,43 @@ function waitsForTheLast(
 
 /**
  * A roastery changes hands (Web 9.7). What the old owner earned until this moment goes to the old bank now, and does not
- * wait for Friday. Orders that are still open belong to whoever makes them.
+ * wait for Friday. So does the sales tax on it: the state wants it with the last form of whoever has sold the coffee. Orders that are still open
+ * belong to whoever makes them.
  */
 export async function payUntilNow(tx: Tx, shopId: string, at: Date): Promise<void> {
   const [shop] = await tx.payouts.shopsToPay(shopId);
   if (!shop) return;
   const { day } = localTime(at, shop.timeZone);
-  const week = weekPaidIn(day);
-  // One payout for each week: if the usual one has gone out, this is the one of the week that runs.
-  const from = (await tx.payouts.has(shopId, "sales", week.from)) ? addDays(week.until, 1) : week.from;
-  const period = { from, until: day, arrives: addDays(day, 3) };
   // "Until now" takes this very moment in.
-  const lines = await tx.payouts.openSales(shopId, new Date(at.getTime() + 1));
-  if (lines.owed <= 0 || (await tx.payouts.has(shopId, "sales", from))) return;
-  const { id } = await tx.payouts.plan({
-    shopId,
-    accountId: shop.accountId,
-    kind: "sales",
-    period,
-    lines,
-    at,
-  });
-  await tx.outbox.add({ kind: "payout", about: { payoutId: id } });
+  const now = new Date(at.getTime() + 1);
+  const has = (kind: PayoutKind, from: PlainDate) => tx.payouts.has(shopId, kind, from, shop.accountId);
+  const pay = async (
+    kind: PayoutKind,
+    o: { readonly from: PlainDate; readonly until: PlainDate },
+    lines: OpenLines,
+  ): Promise<void> => {
+    if (lines.owed <= 0 || (await has(kind, o.from))) return;
+    const { id } = await tx.payouts.plan({
+      shopId,
+      accountId: shop.accountId,
+      kind,
+      period: { from: o.from, until: o.until, arrives: addDays(day, 3) },
+      lines,
+      at,
+    });
+    await tx.outbox.add({ kind: "payout", about: { payoutId: id } });
+  };
+  // One payout for each week: if the usual one has gone out, this is the one of the week that runs.
+  const week = weekPaidIn(day);
+  const from = (await has("sales", week.from)) ? addDays(week.until, 1) : week.from;
+  await pay("sales", { from, until: day }, await tx.payouts.openSales(shopId, now));
+  // Each month, or each quarter, has a form of its own.
+  const every = shop.filesEvery ?? "month";
+  const last = lastTaxPeriod(every, day);
+  const lastEnds = atLocal(addDays(last.until, 1), 0, shop.timeZone);
+  await pay("sales_tax", last, await tx.payouts.openTax(shopId, lastEnds, now));
+  const running = { from: taxPeriodOf(every, day).from, until: day };
+  await pay("sales_tax", running, await tx.payouts.openTax(shopId, now, now));
 }
 
 const toSend = (p: PayoutRecord, attempt: number): MoneyToSend => ({

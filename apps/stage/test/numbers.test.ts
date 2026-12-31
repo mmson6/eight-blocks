@@ -198,6 +198,8 @@ describe.skipIf(!adminUrl)("a year of numbers, read", () => {
     expect(tables.map((t) => t.file).sort()).toEqual([...new Set(tables.map((t) => t.file))].sort());
     expect(text).toContain("Roaster Parts Co.");
     expect(tables.find((t) => t.file === "customers")?.rows.length).toBeGreaterThan(100);
+    // What docs/OWNERS.md promises to whoever sells the roastery or stops.
+    expect(tables.map((t) => t.file)).toEqual(expect.arrayContaining(["orders-here", "coffees"]));
     const { person } = await stage.given.signedIn({ email: "books@kimandortiz.example", name: "Lee Ortiz" });
     const { db } = stage.world;
     const shop = await db

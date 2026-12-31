@@ -118,8 +118,8 @@ const RULES = [
     "ANSWER_HOURS",
     "48",
     {
-      [`${WEB}/orders/choice-form.tsx`]: ["No answer until two days after it is back?"],
-      [`${PHONE}/orders/choice.tsx`]: ["No answer until two days after it is back?"],
+      [`${WEB}/orders/choice-form.tsx`]: ["until two days after it is back"],
+      [`${PHONE}/orders/choice.tsx`]: ["until two days after it is back"],
     },
   ],
   [

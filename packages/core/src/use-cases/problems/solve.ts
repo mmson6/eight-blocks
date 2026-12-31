@@ -105,6 +105,8 @@ export async function newBagsFor(
 ): Promise<NewBagPlan | null> {
   // Nobody has said where it goes.
   if (order.waitsForAddress) return null;
+  // The shop does not hand coffee over in this way anymore.
+  if (order.fulfillment === "shipping" ? !order.shop.ships : !order.shop.pickup) return null;
   const menu = await tx.shopping.menuOf(order.shop.id);
   const today = localTime(now, order.shop.timeZone).day;
   const items = wanted.flatMap(({ item, bags }) => {

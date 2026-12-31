@@ -36,6 +36,23 @@ export const CHOICES: Readonly<Record<ChoiceKind, Choice>> = {
   late: { options: ["refund", "new_bag", "wait"], withoutAnswer: "wait", askedTwice: true },
 };
 
+/** How coffee can leave a shop. */
+export interface WaysOut {
+  readonly pickup: boolean;
+  readonly ships: boolean;
+}
+
+/**
+ * A box that the mail brings back goes out again, or waits at the counter. Nobody can pick anything up at a shop without one, so there the money
+ * for the coffee is the other way. If USPS made the mistake, the money is always one of them, and the postage comes with it. A wrong address
+ * has used the postage up.
+ */
+export const returnOptions = (shop: WaysOut, isTheirMistake: boolean): readonly ChoiceOption[] => [
+  ...(shop.ships ? (["ship"] as const) : []),
+  ...(shop.pickup ? (["pick_up"] as const) : []),
+  ...(isTheirMistake || !shop.pickup ? (["refund"] as const) : []),
+];
+
 /** Silence can stand for "yes" to a new day this much later. For a longer wait it means the money back. */
 export const LONGEST_SILENT_DELAY_DAYS = 30;
 
@@ -45,22 +62,21 @@ const NOT_YET: readonly ChoiceKind[] = ["moved", "not_ready"];
 /**
  * What happens when nobody answers. Saying nothing is a "yes" only once. When the day moves again, the
  * bag is late again or the door is closed again, the money goes back. For delays this is the law (16 CFR
- * 435.2(b), orders by internet); we keep it for the other kinds too. A box with a wrong address waits.
+ * 435.2(b), orders by internet); we keep it for the other kinds too. A box with a wrong address waits at the counter, if the shop has one.
  */
 export function whenSilent(
   kind: ChoiceKind,
-  delay: { readonly asked: readonly ChoiceKind[]; readonly daysLater?: number } = { asked: [] },
+  delay: {
+    readonly asked: readonly ChoiceKind[];
+    readonly daysLater?: number;
+    /** What we offer, if it is not all that this kind can have. */
+    readonly options?: readonly ChoiceOption[];
+  } = { asked: [] },
 ): ChoiceOption {
-  if (kind === "returned") return CHOICES.returned.withoutAnswer;
+  if (kind === "returned") return delay.options?.includes("pick_up") === false ? "refund" : "pick_up";
   const before = delay.asked.some(
     (earlier) => earlier === kind || (NOT_YET.includes(kind) && NOT_YET.includes(earlier)),
   );
   const tooLong = kind === "moved" && (delay.daysLater ?? 0) > LONGEST_SILENT_DELAY_DAYS;
   return before || tooLong ? "refund" : CHOICES[kind].withoutAnswer;
-}
-
-/** A box that USPS sent back by mistake can also be given up for the money. A wrong address cannot. */
-export function choiceOptions(kind: ChoiceKind, carrierAtFault = false): readonly ChoiceOption[] {
-  const { options } = CHOICES[kind];
-  return kind === "returned" && carrierAtFault ? [...options, "refund"] : options;
 }

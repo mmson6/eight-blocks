@@ -642,8 +642,10 @@ const payoutRow = (context: MailContext, id: string | undefined) =>
     coffee: number;
     commission: number;
     card_fees: number;
+    /** It goes to the bank of somebody who has sold the roastery since then. The team has nothing to do with it. */
+    former: string | null;
   }>`
-    select p.id, r.id as shop, r.slug, r.timezone, r.bank_last4 as last4, p.kind, p.status, p.amount_cents as amount,
+    select p.id, f.email as former, r.id as shop, r.slug, r.timezone, r.bank_last4 as last4, p.kind, p.status, p.amount_cents as amount,
            p.period_start::text as "from", p.period_end::text as "until", p.arrives_on::text as arrives, p.tries,
            p.failure_note as note, coalesce(o.orders, 0)::int as orders, coalesce(o.coffee, 0)::int as coffee,
            coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees
@@ -655,31 +657,38 @@ const payoutRow = (context: MailContext, id: string | undefined) =>
       from posting l join journal_entry j on j.id = l.journal_entry_id and j.kind = 'order_paid'
       join orders o on o.id = j.order_id join order_transfer t on t.order_id = o.id
       where l.payout_id = p.id) o on true
+    left join lateral (
+      select u.email from ownership_transfer h join auth_user u on u.id = h.from_user
+      where h.roastery_id = p.roastery_id and h.accepted_at >= p.created_at
+        and r.stripe_account_id is distinct from p.stripe_account_id
+      order by h.accepted_at limit 1) f on true
     where p.id = ${id ?? null}::uuid`.execute(context.trx);
+/** To whoever has sold the roastery, about their own money. They cannot open its pages anymore. */
+const toFormer = (to: string, key: string, timeZone: string, mail: mails.Mail) => [
+  { to, key, timeZone, mail },
+];
 
 const payoutSent: WriteMail = async (context, about) => {
   const p = (await payoutRow(context, about.payoutId)).rows[0];
   if (!p || p.status === "failed") return [];
   const today = localTime(context.now, p.timezone).day;
-  return toTeam(
-    context,
-    { id: p.shop, timeZone: p.timezone },
-    TEAM,
-    `payout_sent:${p.id}:${p.tries}`,
-    mails.payoutSent({
-      kind: p.kind,
-      cents: p.amount,
-      period: w.days(p.from, p.until),
-      orders: p.orders,
-      coffeeCents: p.coffee,
-      commissionCents: p.commission,
-      cardFeesCents: p.card_fees,
-      otherCents: p.amount - (p.coffee - p.commission - p.card_fees),
-      arrives: w.day(p.arrives, today),
-      again: about.again === "yes",
-      url: page(context, p.slug, `/payouts/${p.id}`),
-    }),
-  );
+  const key = `payout_sent:${p.id}:${p.tries}`;
+  const mail = mails.payoutSent({
+    kind: p.kind,
+    cents: p.amount,
+    period: w.days(p.from, p.until),
+    orders: p.orders,
+    coffeeCents: p.coffee,
+    commissionCents: p.commission,
+    cardFeesCents: p.card_fees,
+    otherCents: p.amount - (p.coffee - p.commission - p.card_fees),
+    arrives: w.day(p.arrives, today),
+    again: about.again === "yes",
+    url: p.former ? null : page(context, p.slug, `/payouts/${p.id}`),
+  });
+  return p.former
+    ? toFormer(p.former, key, p.timezone, mail)
+    : toTeam(context, { id: p.shop, timeZone: p.timezone }, TEAM, key, mail);
 };
 
 const payoutLate: WriteMail = async (context, about) => {
@@ -687,7 +696,9 @@ const payoutLate: WriteMail = async (context, about) => {
   const { from = "", until = "" } = about;
   // It has left in the meantime. The usual letter says so.
   const tx = makeTx(context.trx, { kind: "system" }, context.clock, context.secrets);
-  if ((await tx.payouts.waitsSince(s.id, "sales", plainDate(from))) === "gone") return [];
+  const { accountId } = s.bank;
+  if (accountId && (await tx.payouts.waitsSince(s.id, "sales", plainDate(from), accountId)) === "gone")
+    return [];
   return toTeam(
     context,
     s,
@@ -700,18 +711,16 @@ const payoutLate: WriteMail = async (context, about) => {
 const payoutFailed: WriteMail = async (context, about) => {
   const p = (await payoutRow(context, about.payoutId)).rows[0];
   if (p?.status !== "failed") return [];
-  return toTeam(
-    context,
-    { id: p.shop, timeZone: p.timezone },
-    OWNERS,
-    `payout_failed:${p.id}:${p.tries}`,
-    mails.payoutFailed({
-      cents: p.amount,
-      last4: p.last4,
-      bankSays: p.note,
-      url: page(context, p.slug, "/open/bank"),
-    }),
-  );
+  const key = `payout_failed:${p.id}:${p.tries}`;
+  const mail = mails.payoutFailed({
+    cents: p.amount,
+    last4: p.former ? null : p.last4,
+    bankSays: p.note,
+    url: p.former ? null : page(context, p.slug, "/open/bank"),
+  });
+  return p.former
+    ? toFormer(p.former, key, p.timezone, mail)
+    : toTeam(context, { id: p.shop, timeZone: p.timezone }, OWNERS, key, mail);
 };
 
 const noticeGiven: WriteMail = async (context, about) => {

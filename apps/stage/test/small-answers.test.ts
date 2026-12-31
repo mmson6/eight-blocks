@@ -110,14 +110,22 @@ describe.skipIf(!adminUrl)("small answers for a shop", () => {
     expect(JSON.stringify(orders)).not.toContain("example.com");
   });
 
-  it("whoever has a bag in a shop that moves hears where it is now", async () => {
+  it("whoever has a bag in a shop that moves, or gets one from its next roast, hears where it is now", async () => {
     const number = await buy();
     await stage.given.until({ number, status: "ready" });
+    await buy({ email: "lee@example.com", name: "Lee Park" });
     await stage.settle();
     const ana = await stage.team("ana");
-    const { waits } = await ana.call(savePlace, { params, body: { street: "2100 W Roscoe St" } });
+    // Its new place has no counter. What is paid is picked up there all the same.
+    const { waits } = await ana.call(savePlace, {
+      params,
+      body: { street: "2100 W Roscoe St", pickup: false },
+    });
     await stage.settle();
     expect(waits).toBe(false);
+    const [later] = await stage.given.mails({ to: "lee@example.com" });
+    expect(later?.template).toBe("shop_moved");
+    expect(later?.text).toContain("You pick up your bag at the new address.");
     const [mail] = await stage.given.mails({ to: dana.email });
     expect(mail).toMatchObject({ template: "shop_moved", subject: "Blue Door has moved" });
     expect(mail?.text).toContain("2100 W Roscoe St");

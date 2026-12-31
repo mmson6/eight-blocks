@@ -221,7 +221,8 @@ function text(block: Block): string {
   if ("code" in block) return block.code;
   if ("photo" in block) return "";
   if ("coffees" in block) {
-    const lines = block.coffees.map((c) => `- ${c.name}, ${c.detail}${c.price ? `, ${c.price}` : ""}`);
+    // A new coffee can be without tasting notes.
+    const lines = block.coffees.map((c) => `- ${[c.name, c.detail, c.price].filter(Boolean).join(", ")}`);
     return [block.at, ...lines, block.note && plain(block.note)].filter(Boolean).join("\n");
   }
   if ("facts" in block)

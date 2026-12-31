@@ -812,9 +812,12 @@ const payout =
   (words: () => w.NoticeWords, isStill: (status: string) => boolean): WriteTeam =>
   async (context, a) => {
     const p = await context.trx
-      .selectFrom("payout")
-      .select(["id", "roastery_id", "status", "tries"])
-      .where("id", "=", a.payoutId ?? "")
+      .selectFrom("payout as p")
+      .innerJoin("roastery as r", "r.id", "p.roastery_id")
+      .select(["p.id", "p.roastery_id", "p.status", "p.tries"])
+      // The money of somebody who has sold the roastery goes to their bank. The team has nothing to do with it.
+      .whereRef("r.stripe_account_id", "=", "p.stripe_account_id")
+      .where("p.id", "=", a.payoutId ?? "")
       .executeTakeFirst();
     const shop = p && isStill(p.status) ? await shopRow(context, p.roastery_id) : null;
     return p && shop

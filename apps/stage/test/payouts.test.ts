@@ -1,6 +1,7 @@
 import {
   answerChoice,
   getBank,
+  getEverything,
   getPayouts,
   getPayoutYear,
   getStatement,
@@ -103,6 +104,17 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
         status: "sent",
         arrivesOn: "2027-04-30",
       },
+    ]);
+    // The same stands in the file that she takes along when she sells the roastery, or stops.
+    const { tables } = await ana.call(getEverything, { params });
+    const inFile = (file: string) => tables.find((t) => t.file === file)?.rows ?? [];
+    expect(inFile("payouts")).toEqual([
+      ["coffee", "2027-04-19", "2027-04-25", sent?.amount, "2027-04-30", "sent"],
+    ]);
+    expect(inFile("orders-here").map((r) => [r[0], r[4], r[10]])).toEqual([
+      [first, "done", "2027-04-30"],
+      [own, "done", "2027-04-30"],
+      [again, "open", null],
     ]);
     const id = after.payouts[0]?.id ?? "";
     const s = await ana.call(getStatement, { params: { ...params, id } });

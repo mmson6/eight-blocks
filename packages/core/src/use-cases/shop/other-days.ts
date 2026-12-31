@@ -33,6 +33,8 @@ export interface OtherDays {
   remove(shopId: string, day: PlainDate): Promise<boolean>;
   /** Bags that somebody could pick up on this day: on the shelf, or from a roast that is ready by then. */
   bagsOn(shopId: string, day: PlainDate): Promise<readonly { readonly id: string }[]>;
+  /** Every bag that somebody picks up there from this day on, also from roasts to come. */
+  allBags(shopId: string, day: PlainDate): Promise<readonly { readonly id: string }[]>;
   /** Boxes that should leave on this day. */
   boxesOn(shopId: string, day: PlainDate): Promise<number>;
   /** Roasts that would be ready on this day, or that wait for the door since then. `planned`: their hour if every day were like the others. */

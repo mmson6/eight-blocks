@@ -1,7 +1,7 @@
 import { labelBought } from "../../books/entries";
 import { mailTakesIt, mayChooseFrom } from "../../orders/arrival";
 import { type BoxMeans, whatItMeans } from "../../orders/box-news";
-import { choiceOptions } from "../../orders/choices";
+import { returnOptions } from "../../orders/choices";
 import type { BoxNews, ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { type BoxSize, boxOf, boxSize, type OwnBox, sizeFor, USUAL_BOXES } from "../../pricing/parcel";
@@ -335,7 +335,7 @@ export const makeBoxNews =
           const inTwoDays = localTime(new Date(now.getTime() + 2 * 86_400_000), order.shop.timeZone).day;
           await askCustomer(tx, again, "returned", now, {
             offers: { fault: theirs ? "carrier" : "address", note: news.note ?? "" },
-            options: choiceOptions("returned", theirs),
+            options: returnOptions(order.shop, theirs),
             answerBy: eveningOf(inTwoDays, order.shop.timeZone),
           });
           await mail("box_back");

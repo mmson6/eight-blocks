@@ -549,7 +549,9 @@ function CameBack({
             ? `${first} chose that, and the new postage is paid.`
             : chosen === "pick_up" || o.get === "pickup"
               ? "Set it aside at the counter, then say that it is ready."
-              : "We asked whether it goes out again or waits at your counter. Please keep it."}{" "}
+              : o.asks?.withoutAnswer === "pick_up"
+                ? "We asked whether it goes out again or waits at your counter. Please keep it."
+                : "We asked whether it goes out again. Please keep it."}{" "}
           It costs you nothing.
         </>
       }

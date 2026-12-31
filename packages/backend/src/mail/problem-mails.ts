@@ -68,6 +68,8 @@ function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
       return `${shop} was closed, or your bag was not ready. Sorry about the way for nothing.`;
     case "returned":
       return `USPS sent your ${friend ? `gift for ${friend}` : "box"} back by mistake.`;
+    case "wrong_address":
+      return `USPS could not deliver your ${friend ? `gift for ${friend}` : "box"} to that address. This is the money for the coffee. The postage is used up.`;
     case "late":
       return friend
         ? `Your gift for ${friend} did not arrive in time. If it still turns up, ${friend} can keep it.`

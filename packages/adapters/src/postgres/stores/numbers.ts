@@ -1207,6 +1207,100 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
         cents: cents(r.cents),
       }));
     },
+    async sellsHere(shopId, timeZone) {
+      await mustWorkAt(trx, who, shopId, "numbers");
+      return asSystem(trx, async () => {
+        const { rows: orders } = await sql<{
+          number: string;
+          ordered_on: PlainDate;
+          out_on: PlainDate | null;
+          get: "pickup" | "shipping";
+          status: string;
+          coffee: string | null;
+          price: number;
+          commission: number;
+          card_fee: number;
+          tax: number;
+          paid_on: PlainDate | null;
+        }>`
+          select o.number, (o.placed_at at time zone ${timeZone})::date as ordered_on,
+                 (t.released_at at time zone ${timeZone})::date as out_on, o.fulfillment as get, o.status,
+                 (select string_agg(i.name_snapshot || ', ' || i.size_snapshot
+                                    || case when i.quantity + i.left_out_bags > 1 then ' × ' || i.quantity + i.left_out_bags else '' end,
+                                    '; ' order by i.id)
+                    from order_item i where i.order_id = o.id) as coffee,
+                 o.subtotal_cents as price, o.fee_cents as commission, coalesce(t.card_fee_cents, 0) as card_fee,
+                 o.tax_cents as tax, p.arrives_on as paid_on
+          from orders o
+          left join order_transfer t on t.order_id = o.id
+          left join payout p on p.id = t.payout_id and p.status in ('sent', 'paid')
+          where o.roastery_id = ${shopId} and not o.is_test and o.placed_at is not null
+          order by o.placed_at, o.number`.execute(trx);
+        const { rows: payouts } = await sql<{
+          kind: "sales" | "sales_tax";
+          from: PlainDate;
+          until: PlainDate;
+          amount: number;
+          arrives_on: PlainDate;
+          status: "planned" | "sent" | "paid" | "failed";
+        }>`
+          select p.kind, p.period_start as "from", p.period_end as "until", p.amount_cents as amount, p.arrives_on, p.status
+          from payout p join roastery r on r.id = p.roastery_id
+          where r.id = ${shopId} and (p.stripe_account_id is null or p.stripe_account_id = r.stripe_account_id)
+          order by p.period_start, p.kind, p.created_at`.execute(trx);
+        const { rows: coffees } = await sql<{
+          name: string;
+          size: string;
+          price: number;
+          on_sale: boolean;
+          notes: string[];
+          origin: string | null;
+          producer: string | null;
+          process: string | null;
+          variety: string | null;
+        }>`
+          select c.name, v.size_label as size, v.price_cents as price,
+                 (c.status = 'published' and c.sale_state <> 'season_over' and v.available) as on_sale,
+                 c.tasting_notes as notes, c.origin, c.producer, c.process, c.variety
+          from product c join product_variant v on v.product_id = c.id
+          where c.roastery_id = ${shopId}
+          order by c.sort_order, c.name, v.sort_order`.execute(trx);
+        return {
+          orders: orders.map((o) => ({
+            number: o.number,
+            orderedOn: o.ordered_on,
+            outOn: o.out_on,
+            get: o.get,
+            status: o.status,
+            coffee: o.coffee ?? "",
+            price: cents(o.price),
+            commission: cents(o.commission),
+            cardFee: cents(o.card_fee),
+            tax: cents(o.tax),
+            paidOn: o.paid_on,
+          })),
+          payouts: payouts.map((p) => ({
+            kind: p.kind,
+            from: p.from,
+            until: p.until,
+            amount: cents(p.amount),
+            arrivesOn: p.arrives_on,
+            status: p.status,
+          })),
+          coffees: coffees.map((c) => ({
+            name: c.name,
+            size: c.size,
+            price: cents(c.price),
+            isOnSale: c.on_sale,
+            notes: c.notes,
+            origin: c.origin,
+            producer: c.producer,
+            process: c.process,
+            variety: c.variety,
+          })),
+        };
+      });
+    },
     async regular(shopId, person) {
       const { rows } = await sql<{
         own_customer_id: string | null;

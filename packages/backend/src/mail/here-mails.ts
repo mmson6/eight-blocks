@@ -78,12 +78,14 @@ const shopMoved = toCustomer(
   (context) => async (o, raw) => {
     if (!["placed", "scheduled", "roasted", "ready", "expired"].includes(raw.status)) return null;
     const withFriend = await hasFriend(context, raw.id);
+    const readyFrom = isOnTheShelf(raw) ? null : o.pickupFrom;
     return {
       mail: mails.shopMoved(o, {
         directionsUrl: w.directions(`${o.shop}, ${o.address}`),
         hasFriend: withFriend,
+        readyFrom,
       }),
-      app: { words: w.notices.shop_moved(o, withFriend) },
+      app: { words: w.notices.shop_moved(o, { withFriend, isThere: readyFrom === null }) },
     };
   },
   { atOnce: true },

@@ -229,14 +229,13 @@ function linesFor(
             title: `Pick it up in ${where}, free`,
             sub: `Within ${hold}. Say your name at the counter`,
           },
+          {
+            value: "refund",
+            title: `${back} back`,
+            sub: `${isCarrier ? "All of it, postage too" : "For the coffee, without the postage"}. ${w.sentence(card)} in 5 to 10 days`,
+          },
           ...(isCarrier
-            ? [
-                {
-                  value: "refund" as const,
-                  title: `${back} back`,
-                  sub: `All of it, postage too. ${w.sentence(card)} in 5 to 10 days`,
-                },
-              ]
+            ? []
             : [
                 {
                   value: "address_was_right" as const,
@@ -246,9 +245,11 @@ function linesFor(
               ]),
         ]),
         button: "Continue",
-        below: isBack
-          ? `No answer by ${w.day(w.dayAt(c.answerBy, zone), today)}? Then it waits for you in ${where} for ${hold}.`
-          : `No answer until two days after it is back? Then it waits for you in ${where} for ${hold}.`,
+        below: `No answer ${isBack ? `by ${w.day(w.dayAt(c.answerBy, zone), today)}` : "until two days after it is back"}? Then ${
+          c.withoutAnswer === "refund"
+            ? `${back} goes back ${card}`
+            : `it waits for you in ${where} for ${hold}`
+        }.`,
       };
     }
     case "shop_closed":

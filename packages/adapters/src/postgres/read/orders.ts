@@ -11,6 +11,7 @@ import {
   canReadAtCounter,
   cents,
   type FlavorFamily,
+  hasPostageBack,
   holdLonger,
   isAllHeld,
   isAwaited,
@@ -790,7 +791,7 @@ async function givenAfterStop(trx: Scoped, orderId: string, stoppedAt: Date): Pr
 async function choiceOnPage(tx: Tx, order: OrderRecord, c: OpenChoice, today: PlainDate, now: Date) {
   const ids = c.offers.items?.split(",") ?? order.items.map((i) => i.id);
   const items = order.items.filter((i) => ids.includes(i.id));
-  const back = await moneyForCoffee(tx, order, priceOfBags(openLines(items)));
+  const back = await moneyForCoffee(tx, order, priceOfBags(openLines(items)), hasPostageBack(c));
   // A bag from the shelf, or from another roast, waits for them. It does not roast on the new day.
   const moved = c.kind === "moved" ? items.filter((i) => isAwaited(i) && i.roastOn === c.offers.roastOn) : [];
   const plan = c.options.includes("new_bag")
