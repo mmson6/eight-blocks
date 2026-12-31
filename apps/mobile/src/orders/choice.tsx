@@ -289,7 +289,7 @@ function linesFor(
           },
           {
             value: "new_bag",
-            title: bags === 1 ? "A new bag" : `${w.sentence(w.numberWord(bags))} new bags`,
+            title: w.sentence(w.newBags(bags)),
             sub: c.roastOn
               ? `${bags === 1 ? "Roasts" : "Roast"} ${w.day(c.roastOn, today)}${arrives ? `, ${bags === 1 ? "arrives" : "arrive"} ${arrives}` : ""}`
               : "From the next roast",

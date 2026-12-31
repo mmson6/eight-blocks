@@ -20,6 +20,7 @@ import {
   shortShop,
   time,
 } from "./base";
+import { ifTheyHaveIt } from "./orders";
 
 // What a phone shows on its lock screen (App 0.8), and what stands in the list of notices (App 2.7). Everybody who walks past can
 // read it. So it never says an amount, an address or a note. And many read it later than it comes, so it names the day: "today" only for
@@ -216,7 +217,7 @@ export const notices = {
     if (isInShop)
       return {
         title: "This one stays in the shop",
-        body: `${what} was stopped. If you have it already, please do not drink it.`,
+        body: `${what} was stopped. ${ifTheyHaveIt(o.gift)}.`,
       };
     return {
       title: o.gift

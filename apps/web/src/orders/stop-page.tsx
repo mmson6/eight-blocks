@@ -63,18 +63,13 @@ export function MyStopPage({
             : ""
       }`
     : null;
-  const SETTLED = {
-    new_bag: "You asked for a new bag. It is on its way",
-    refund: `${back} goes back ${card}, in 5 to 10 days`,
-    had_money: "You have had it back already, so there is nothing to choose",
-    had_new_bag: "You got a new bag for it already, so there is nothing to choose",
-  };
+  const mine = o.stops.find((x) => x.id === s.id);
+  const bags = mine?.bags ?? 1;
   const money = s.choice
-    ? SETTLED[s.choice]
+    ? w.hasChosenSays(s.choice, { bags, money: `${back} goes back ${card}` })
     : s.chooseBy
       ? `${back} goes back ${card} on ${w.day(s.chooseBy, o.today)}, postage and all, if you choose nothing else`
       : `${back} goes back ${card}`;
-  const mine = o.stops.find((x) => x.id === s.id);
   const where = w.whereItStayed(o, { stayed: mine?.stayed ?? false });
   const isOut = safety && !falseAlarm && !where.isInShop;
   // A set has another name than the coffee in it.
@@ -82,7 +77,7 @@ export function MyStopPage({
   const inSet = bought === s.coffee ? "" : `It is about the ${s.coffee} in it. `;
   const rows: Fact[] = [
     safety ? null : ["Is it safe?", "Yes. It only does not taste the way it should"],
-    ["The bag", w.stoppedBag(s, where)],
+    [bags === 1 ? "The bag" : "The bags", w.stoppedBag({ ...s, bags }, where)],
     isOut
       ? [
           where.friend ? "Not feeling well?" : "Already drank some?",
@@ -97,7 +92,7 @@ export function MyStopPage({
     s.newBag
       ? {
           option: "new_bag" as const,
-          label: safety ? `Send ${o.gift ? friendOf(o.gift) : "me"} a new one instead` : "A new bag",
+          label: w.wantsNew(s.newBag.bags, safety ? (o.gift ? friendOf(o.gift) : "me") : null),
         }
       : null,
     { option: "refund" as const, label: `${back} back` },
@@ -108,7 +103,7 @@ export function MyStopPage({
     <Stack gap={[24, 36]}>
       <Top
         small={`From ${s.shop.name}, your order ${o.number}`}
-        title={w.stopTitle({ ...s, coffee: bought }, where)}
+        title={w.stopTitle({ ...s, coffee: bought, bags }, where)}
       >
         {falseAlarm
           ? `We looked into the bags roasted on ${w.day(s.roastedOn, o.today)}, and nothing is wrong with them. Sorry for the scare!`

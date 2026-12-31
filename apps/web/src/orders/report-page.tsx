@@ -262,7 +262,7 @@ export function ReportPage({
         title={shopFirst ? `We asked ${shop}` : second ? "We look at it again" : "A person is looking at it"}
       >
         {shopFirst
-          ? `They have until ${until ? at(until) : "tomorrow"} to answer. If they do not, you get a new bag.`
+          ? `They have until ${until ? at(until) : "tomorrow"} to answer. If they do not, you get ${w.newBags(r.bags)}.`
           : second
             ? "Somebody reads all of it again, with what you added. We email you the answer."
             : "Larger amounts, and a second or third report, are read by a person first. We email you the answer."}
@@ -281,7 +281,10 @@ export function ReportPage({
           },
           {
             name: "We write to you",
-            detail: r.amountCents > 0 ? `A new bag, or ${w.usd(r.amountCents)} back` : "With the answer",
+            detail:
+              r.amountCents > 0
+                ? `${w.sentence(w.newBags(r.bags))}, or ${w.usd(r.amountCents)} back`
+                : "With the answer",
             state: "later",
           },
         ]}

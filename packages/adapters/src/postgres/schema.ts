@@ -2522,7 +2522,7 @@ export interface SubscriptionTable {
   anchor_on: PlainDate;
   unit_cents: number;
   shipping_cents: Generated<number>;
-  paused_because: "customer" | "card" | "coffee_gone" | null;
+  paused_because: "customer" | "card" | "coffee_gone" | "way_gone" | null;
   stopped_because: "customer" | "us" | "shop_left" | "coffee_gone" | null;
 }
 

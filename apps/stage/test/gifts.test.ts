@@ -569,7 +569,7 @@ describe.skipIf(!adminUrl)("a gift", () => {
       const mike = await stage.us("mike");
       await mike.call(reopenOurStop, { params: { id: stopId }, body: { because: "It was in another bag" } });
       await stage.settle();
-      expect(await letter(MIN, "false_alarm")).toContain("If you still have the bag, you can drink it.");
+      expect(await letter(MIN, "false_alarm")).toContain("If you still have it, you can drink it.");
       expect(await letter(dana.email, "false_alarm")).toContain("We asked you to warn Min");
     });
 

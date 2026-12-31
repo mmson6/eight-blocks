@@ -55,10 +55,11 @@ export const lookAtRegular = endpoint({
 export type RegularOrderLook = z.infer<typeof lookAtRegular.answer>;
 
 const PauseWeeks = z.union([z.literal(4), z.literal(8)]);
-export const PausedBecause = z.enum(["customer", "card", "coffee_gone"]);
+/** way_gone: the shop does not ship anymore, or nobody can pick up there. */
+export const PausedBecause = z.enum(["customer", "card", "coffee_gone", "way_gone"]);
 const TurnState = z.enum(["planned", "set_aside", "card_failed", "skipped"]);
 
-const NotNow = z.enum(["gone", "sold_out", "shop_away"]).nullable();
+const NotNow = z.enum(["gone", "way_gone", "sold_out", "shop_away"]).nullable();
 
 export const listRegularOrders = endpoint({
   id: "listRegularOrders",
@@ -74,6 +75,7 @@ export const listRegularOrders = endpoint({
         coffee: CoffeeInIt,
         quantity: z.number(),
         everyWeeks: EveryWeeks,
+        get: Get,
         paused: z.object({ because: PausedBecause, until: Day.nullable() }).nullable(),
         /** The first one that can come, as far as we know. */
         next: z

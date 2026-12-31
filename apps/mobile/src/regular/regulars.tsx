@@ -85,19 +85,25 @@ function RegularCard({
   const field = fieldOf(r.coffee.look.color);
   const { paused } = r;
   // Sold out, or over: nobody knows a day. The one whose money is set aside still comes.
-  const isOff = (r.notNow === "gone" || r.notNow === "sold_out") && r.next?.state !== "set_aside";
+  const isOff =
+    (r.notNow === "gone" || r.notNow === "way_gone" || r.notNow === "sold_out") &&
+    r.next?.state !== "set_aside";
   const next = isOff ? null : r.next;
   const often = w.sentence(w.everyWeeks(r.everyWeeks));
   const over = paused
     ? paused.because === "card"
       ? "It waits for a card"
-      : paused.because === "coffee_gone"
+      : r.notNow === "gone"
         ? "This coffee is over"
-        : "Paused"
+        : r.notNow === "way_gone"
+          ? "It waits for you"
+          : "Paused"
     : isOff
       ? r.notNow === "gone"
         ? "This coffee is over"
-        : "Sold out right now"
+        : r.notNow === "way_gone"
+          ? "It waits for you"
+          : "Sold out right now"
       : r.notNow === "shop_away" && !next
         ? "They are away"
         : next?.state === "card_failed"

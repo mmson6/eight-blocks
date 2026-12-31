@@ -131,6 +131,9 @@ export function PlaceForm({
                     on={f.ships}
                     onChange={(ships) => set({ ships })}
                   />
+                  {p.ships && !f.ships && p.regular.shipping > 0 ? (
+                    <Muted as="p">{w.regularsStop("shipping", p.regular.shipping)}</Muted>
+                  ) : null}
                   {f.ships ? (
                     <>
                       <Rule />
@@ -178,6 +181,9 @@ export function PlaceForm({
               onChange={(pickup) => set({ pickup })}
             />
           )}
+          {p.pickup && !f.pickup && p.regular.pickup > 0 ? (
+            <Muted as="p">{w.regularsStop("pickup", p.regular.pickup)}</Muted>
+          ) : null}
           {p.addressWaits ? (
             <Note title="A new address waits for our look" live={false}>
               {p.addressWaits}. In the first week we check it, so nobody can send your customers somewhere

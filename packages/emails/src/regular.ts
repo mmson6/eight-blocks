@@ -188,7 +188,24 @@ export function regularSkipped(
 }
 
 /** It cannot go on by itself. Nothing is charged while it waits. */
-export function regularWaits(r: RegularInMail, d: { readonly because: "card" | "coffee_gone" }): Mail {
+export function regularWaits(
+  r: RegularInMail,
+  d: { readonly because: "card" | "coffee_gone" | "way_gone" },
+): Mail {
+  if (d.because === "way_gone") {
+    const { title, button } = w.wayIsOver(r.shop, r.get);
+    return {
+      subject: title,
+      blocks: [
+        { title: r.get === "shipping" ? "Pick it up there, or leave it." : "Have it mailed, or leave it." },
+        {
+          text: `${title}, so your regular order for ${r.coffee} waits. Nothing is charged while it does.`,
+        },
+        { button, to: `${r.url}/change` },
+      ],
+      why,
+    };
+  }
   return d.because === "coffee_gone"
     ? {
         subject: `${r.coffee} is over`,

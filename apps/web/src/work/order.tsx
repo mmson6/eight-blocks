@@ -143,6 +143,7 @@ export function ShopOrderPage({
                 <strong>{i.name}</strong>
                 <Muted>
                   {i.size}, {w.grind(i.grind)}, {w.count(i.quantity, "bag")}
+                  {w.fromRoast(o.items, i)}
                 </Muted>
                 {i.stopped ? <State tone="bad">{w.whyStopped(o)}</State> : null}
               </Stack>

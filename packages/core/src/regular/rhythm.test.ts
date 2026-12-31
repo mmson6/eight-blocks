@@ -4,11 +4,15 @@ import { cents } from "../shared/money";
 import { addDays, daysBetween, type PlainDate, plainDate } from "../shared/plain-date";
 import { holds } from "../testing/holds";
 import {
+  canComeOn,
   daysOfRhythm,
   EVERY_WEEKS,
+  firstAfterBreak,
   giveUpOn,
   goesOnAt,
   isAfterLastDay,
+  knownUntil,
+  likelyDay,
   priceOfTurn,
   type RoastToCome,
   rhythmsFor,
@@ -75,11 +79,82 @@ describe("roastFor", () => {
       because: "roast_full",
     });
   });
+  it("waits for a closer one, as long as nobody knows the roasts of those days yet", () => {
+    // Thursday evening, and the plan of the shop reaches until May 13. Four weeks after Friday is one day later.
+    const until = knownUntil(d("2027-04-15"));
+    expect(until).toBe("2027-05-12");
+    const known = [...fridays.slice(0, 3)];
+    expect(roastFor(d("2027-05-14"), 4, known)).toMatchObject({ roast: { id: "2027-05-07" } });
+    expect(roastFor(d("2027-05-14"), 4, known, { quantity: 1, until }).roast).toBeNull();
+    // The one of that very day is right, however far away it is.
+    expect(roastFor(d("2027-05-14"), 4, fridays, { quantity: 1, until })).toMatchObject({
+      roast: { id: "2027-05-14" },
+    });
+    // The shop roasts on Saturdays since then. The day before is far away, and the day after is not in the plan yet.
+    const saturdays = [roast("2027-05-01"), roast("2027-05-08")];
+    const on = (until: string) => roastFor(d("2027-05-14"), 4, saturdays, { quantity: 1, until: d(until) });
+    expect(on("2027-05-14").roast).toBeNull();
+    expect(on("2027-05-19")).toMatchObject({ roast: { id: "2027-05-08" } });
+  });
   it("never gives two bags of one roast", () => {
     expect(roastFor(d("2027-04-30"), 2, fridays, { quantity: 1, after: d("2027-04-30") })).toEqual({
       roast: null,
       because: "no_roast",
     });
+  });
+});
+
+describe("canComeOn", () => {
+  // Orders for Friday close on Thursday, 6:00 pm in Chicago.
+  const friday = { day: d("2027-04-30"), closes: new Date("2027-04-29T23:00:00Z") };
+  const away = (backOn: string | null) => ({ why: "shop_away" as const, backOn: backOn ? d(backOn) : null });
+  it("a shop that is back before orders close can bring it", () => {
+    expect(canComeOn(friday, away("2027-04-28"), CHICAGO)).toBe(true);
+    expect(canComeOn(friday, away("2027-04-29"), CHICAGO)).toBe(true);
+    expect(canComeOn(friday, away("2027-04-30"), CHICAGO)).toBe(false);
+    expect(canComeOn(friday, away(null), CHICAGO)).toBe(false);
+    // Orders close at six in the morning of the roast, and they are back at eight.
+    const early = { day: friday.day, closes: new Date("2027-04-30T11:00:00Z") };
+    expect(canComeOn(early, away("2027-04-30"), CHICAGO)).toBe(false);
+    // Nobody knows the roast yet.
+    const later = { day: d("2027-05-28"), closes: null };
+    expect(canComeOn(later, away("2027-05-27"), CHICAGO)).toBe(true);
+    expect(canComeOn(later, away("2027-05-28"), CHICAGO)).toBe(false);
+  });
+  it("what is set aside comes if they are back for the roast, and nothing comes from a coffee that is over", () => {
+    const two = { day: d("2027-05-01"), closes: friday.closes };
+    expect(canComeOn(two, away("2027-04-30"), CHICAGO)).toBe(false);
+    expect(canComeOn(two, away("2027-04-30"), CHICAGO, true)).toBe(true);
+    for (const why of ["gone", "way_gone"] as const) {
+      expect(canComeOn(friday, { why, backOn: null }, CHICAGO)).toBe(false);
+      expect(canComeOn(friday, { why, backOn: null }, CHICAGO, true)).toBe(true);
+    }
+    expect(canComeOn(friday, { why: "sold_out", backOn: null }, CHICAGO)).toBe(true);
+  });
+});
+
+describe("likelyDay", () => {
+  const tuesdays = [roast("2027-04-27"), roast("2027-05-04"), roast("2027-05-11"), roast("2027-05-18")];
+  it("is a day on which this shop roasts now, and the closest one", () => {
+    // They began on a Friday, and since then it roasts on Tuesdays.
+    for (const every of EVERY_WEEKS) expect(likelyDay(d("2027-05-28"), every, tuesdays)).toBe("2027-05-25");
+    // Next week is still on the old day.
+    expect(likelyDay(d("2027-05-28"), 2, [roast("2027-04-23"), ...tuesdays.slice(1)])).toBe("2027-05-25");
+    // Two that are equally far: the earlier one.
+    expect(likelyDay(d("2027-05-28"), 2, [roast("2027-05-03"), roast("2027-05-08")])).toBe("2027-05-29");
+    expect(likelyDay(d("2027-05-28"), 2, [roast("2027-05-05"), roast("2027-05-09")])).toBe("2027-05-26");
+    // One roast was moved to a Thursday. The others are on Fridays.
+    const fridays = [roast("2027-04-23"), roast("2027-04-29"), roast("2027-05-07")];
+    expect(likelyDay(d("2027-05-28"), 2, fridays)).toBe("2027-05-28");
+    expect(likelyDay(d("2027-05-28"), 2, [])).toBe("2027-05-28");
+  });
+  it("after a break of the shop it is one, too", () => {
+    const r = { anchor: d("2027-04-16"), everyWeeks: 2 as const };
+    const away = { why: "shop_away" as const, backOn: d("2027-05-20") };
+    expect(firstAfterBreak(r, away, tuesdays)).toBe("2027-05-25");
+    // But never one that falls into the break.
+    expect(firstAfterBreak(r, { ...away, backOn: d("2027-05-26") }, tuesdays)).toBe("2027-05-28");
+    expect(firstAfterBreak(r, { why: null, backOn: null }, tuesdays)).toBeNull();
   });
 });
 

@@ -85,6 +85,7 @@ export function regularRoutes(open: Open, app: App) {
         coffee: coffeeIn(coffee),
         quantity: r.quantity,
         everyWeeks: r.everyWeeks,
+        get: r.get,
         paused: r.paused,
         next: next && {
           on: next.on,

@@ -71,14 +71,35 @@ describe("what we asked them", () => {
   });
 });
 
+describe("bags from two roasts in one order", () => {
+  it("each coffee names its own day, and one roast is named only once", () => {
+    const [guji, brazil] = [{ roastedOn: "2027-04-20" }, { roastedOn: "2027-04-22" }];
+    expect(w.fromRoast([guji, brazil], guji)).toBe(", from the Apr 20 roast");
+    expect(w.fromRoast([guji, brazil], brazil)).toBe(", from the Apr 22 roast");
+    expect(w.fromRoast([guji, guji], guji)).toBe("");
+    // From the shelf, and nobody knows from when it is.
+    expect(w.fromRoast([guji, { roastedOn: null }], { roastedOn: null })).toBe("");
+  });
+});
+
 describe("what they want for a bag that stays", () => {
-  const o = { called: "Dana Kim", customer: { name: "Dana Kim" }, gift: null };
+  const bad = { quantity: 1, stopped: true };
+  const o = { called: "Dana Kim", customer: { name: "Dana Kim" }, gift: null, items: [bad] };
   const stop = { told: true, choice: null } as const;
   it("nobody has told them yet, they choose, or they have chosen", () => {
     expect(w.wantsForIt({ ...o, stop: { ...stop, told: false } })).toMatch(/^We look at this roast first/);
     expect(w.wantsForIt({ ...o, stop })).toBe("Dana knows it, and chooses: a new bag or the money");
     expect(w.wantsForIt({ ...o, stop: { ...stop, choice: "refund" } })).toBe("Dana took the money for it");
     expect(w.wantsForIt({ ...o, stop: { ...stop, choice: "new_bag" } })).toBe("Dana gets a new bag for it");
+    // Two bags of it, and a third one of another roast.
+    const items = [
+      { ...bad, quantity: 2 },
+      { quantity: 1, stopped: false },
+    ];
+    expect(w.wantsForIt({ ...o, items, stop })).toBe("Dana knows it, and chooses: new bags or the money");
+    expect(w.wantsForIt({ ...o, items, stop: { ...stop, choice: "new_bag" } })).toBe(
+      "Dana gets two new bags for it",
+    );
   });
   it("beside one of two coffees, and not twice if it is the only one", () => {
     const refund = { ...stop, choice: "refund" } as const;

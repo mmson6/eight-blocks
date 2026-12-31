@@ -183,6 +183,41 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     expect(text).toContain("Fri, Apr 30 and Fri, May 14");
   });
 
+  it("every four weeks is four weeks, although nobody knows the roast of that day when the one before is charged", async () => {
+    const v = await sizeOf(PINK);
+    const query = { variantId: v.id, everyWeeks: 4 as const, get: "shipping" as const };
+    expect(await stage.browser().call(lookAtRegular, { query })).toMatchObject({
+      after: ["2027-05-14", "2027-06-11"],
+    });
+    const { email, browser } = await stage.customer();
+    const { id } = await begin(browser, { every: 4 });
+    expect((await mail(email, "regular_started")).text).toContain("Fri, May 14 and Fri, Jun 11");
+    const turns = async () => (await page(browser, id)).turns.map((t) => [t.day, t.on, t.changeUntil]);
+    expect((await turns())[0]).toEqual(["2027-05-14", "2027-05-14", null]);
+    // The plan of the shop grows by a day every morning, and after that the turn finds its roast.
+    const morning = async (day: string) => {
+      await at(`${day}T14:00:00Z`);
+      await at(`${day}T15:00:00Z`);
+    };
+    await morning("2027-04-18");
+    expect((await turns())[0]).toEqual(["2027-05-14", "2027-05-14", "2027-05-13T23:00:00.000Z"]);
+    await morning("2027-05-12");
+    expect((await mail(email, "regular_soon")).text).toContain("We charge Visa ending 6411 on Thu, May 13");
+    await at("2027-05-13T23:01:00Z");
+    expect((await orders(email)).at(-1)).toMatchObject({ roast_date: "2027-05-14" });
+    // The roast of June 11 is not in the plan yet. The one of June 4 is, and it would be a week too early.
+    expect((await turns())[0]).toEqual(["2027-06-11", "2027-06-11", null]);
+    await morning("2027-05-16");
+    expect((await turns())[0]).toEqual(["2027-06-11", "2027-06-11", "2027-06-10T23:00:00.000Z"]);
+    await morning("2027-06-09");
+    await at("2027-06-10T23:01:00Z");
+    expect((await orders(email)).map((o) => o.roast_date)).toEqual([
+      "2027-04-16",
+      "2027-05-14",
+      "2027-06-11",
+    ]);
+  });
+
   it("needs an account, one coffee, and a roast", async () => {
     const v = await sizeOf(PINK);
     const body = {
@@ -493,6 +528,88 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     expect((await page(browser, id)).state).toBe("active");
   });
 
+  it("the shop stops mailing: a regular box waits for a word, and does not become a bag at the counter", async () => {
+    const { email, browser } = await stage.customer();
+    const { id, v } = await begin(browser);
+    const theo = await stage.team("theo");
+    const there = { params: { shop: "cedar-and-sons" } };
+    expect((await theo.call(getPlace, there)).regular).toEqual({ pickup: 0, shipping: 1 });
+
+    // We have named the amount for Friday, so this box still leaves. The one after it cannot.
+    await at(TELL);
+    await theo.call(savePlace, { ...there, body: { ships: false } });
+    expect(await page(browser, id)).toMatchObject({
+      notNow: "way_gone",
+      turns: [{ state: "set_aside" }, {}, {}],
+    });
+    await at(CLOSE);
+    expect((await orders(email)).map((o) => [o.roast_date, o.total])).toEqual([
+      ["2027-04-16", 4513],
+      ["2027-04-30", 4813],
+    ]);
+    await stage.given.clock({ minutes: 11 });
+    await at("2027-05-12T13:01:00Z");
+    const waits = await mail(email, "regular_waits");
+    expect(waits.subject).toBe("Cedar & Sons Coffee does not mail coffee anymore");
+    expect(waits.text).toContain("Nothing is charged while it does.");
+    expect(waits.text).toContain("Pick it up instead");
+    expect(stage.outside.payments.setAsideNow).toHaveLength(0);
+    expect(await page(browser, id)).toMatchObject({
+      state: "paused",
+      paused: { because: "way_gone" },
+      notNow: "way_gone",
+      turns: [],
+    });
+    expect((await browser.call(listRegularOrders, {})).regular).toMatchObject([
+      { get: "shipping", notNow: "way_gone", next: null },
+    ]);
+    expect((await theo.call(getPlace, there)).regular).toEqual({ pickup: 0, shipping: 0 });
+    await at("2027-05-13T23:01:00Z");
+    expect(await orders(email)).toHaveLength(2);
+
+    // It cannot simply go on. They pick it up from now on, and with that it does.
+    expect(await browser.ask(resumeRegular, { params: { id } })).toMatchObject({ code: "changed_meanwhile" });
+    expect((await browser.call(getRegularChoices, { params: { id } })).ways).toEqual(["pickup"]);
+    const wish = { variantId: v.id, grind: "drip", quantity: 2, everyWeeks: 2 as const, addressId: null };
+    const [address] = (await browser.call(listAddresses, {})).addresses;
+    const boxed = { ...wish, get: "shipping" as const, addressId: address?.id ?? null };
+    expect(await browser.ask(lookAtRegularChange, { params: { id }, body: boxed })).toMatchObject({
+      code: "changed_meanwhile",
+    });
+    const body = { ...wish, get: "pickup" as const };
+    const { eachCents } = await browser.call(lookAtRegularChange, { params: { id }, body });
+    expect(eachCents).toBe(4200);
+    await browser.call(changeRegular, { params: { id }, body: { ...body, eachCents } });
+    expect(await page(browser, id)).toMatchObject({
+      state: "active",
+      get: "pickup",
+      notNow: null,
+      turns: [{ day: "2027-05-28", state: "planned" }, {}, {}],
+    });
+  });
+
+  it("nobody can pick up there anymore: it waits, and goes on by hand once the counter is open again", async () => {
+    const { email, browser } = await stage.customer();
+    const { id } = await begin(browser, { ship: false });
+    const theo = await stage.team("theo");
+    const there = { params: { shop: "cedar-and-sons" } };
+    await theo.call(savePlace, { ...there, body: { pickup: false } });
+    await at(TELL);
+    const waits = await mail(email, "regular_waits");
+    expect(waits.subject).toBe("Nobody can pick up at Cedar & Sons Coffee anymore");
+    expect(waits.text).toContain("Have it mailed instead");
+    expect(await page(browser, id)).toMatchObject({ state: "paused", notNow: "way_gone" });
+    await theo.call(savePlace, { ...there, body: { pickup: true } });
+    // Nobody is charged for something that they have not looked at for weeks.
+    await at("2027-05-12T13:01:00Z");
+    expect(await page(browser, id)).toMatchObject({ state: "paused", notNow: null });
+    await browser.call(resumeRegular, { params: { id } });
+    expect(await page(browser, id)).toMatchObject({
+      state: "active",
+      turns: [{ day: "2027-05-14" }, {}, {}],
+    });
+  });
+
   it("a break after the money was set aside: nothing is charged, and the next one is named after it", async () => {
     const { email, browser } = await stage.customer();
     const { id } = await begin(browser);
@@ -511,6 +628,52 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     expect(letter).toContain("Cedar & Sons takes a break");
     // Fri, May 14 lies in the break, too.
     expect(letter).toContain("The next one roasts Fri, May 28.");
+  });
+
+  it("a break that is over before orders close: it comes, and we say so the day before, like always", async () => {
+    const { email, browser } = await stage.customer();
+    const { id } = await begin(browser);
+    // They are back on Thursday morning. Orders for Friday close on that evening, and our letter goes out on Wednesday.
+    const away = (until: string) => stage.given.pause({ shop: "cedar-and-sons", until, why: "vacation" });
+    await away("2027-04-29");
+    expect(await page(browser, id)).toMatchObject({
+      notNow: "shop_away",
+      turns: [{ on: "2027-04-30", changeUntil: "2027-04-29T23:00:00.000Z" }, {}, {}],
+    });
+    expect((await browser.call(listRegularOrders, {})).regular[0]?.next?.on).toBe("2027-04-30");
+    await at(TELL);
+    expect((await mail(email, "regular_soon")).text).toContain("on Thu, Apr 29 at 6:00 pm.");
+    expect((await page(browser, id)).turns[0]).toMatchObject({ state: "set_aside" });
+    await at("2027-04-29T13:11:00Z");
+    expect(await page(browser, id)).toMatchObject({ notNow: null });
+    await at(CLOSE);
+    expect((await orders(email)).map((o) => o.roast_date)).toEqual(["2027-04-16", "2027-04-30"]);
+    expect(await stage.mailsTo(email)).not.toContain("regular_skipped");
+
+    // The next time they stay away longer than they had said. Nothing is charged, and that is said.
+    await away("2027-05-13");
+    await at("2027-05-12T13:01:00Z");
+    expect((await page(browser, id)).turns[0]).toMatchObject({ on: "2027-05-14", state: "set_aside" });
+    await away("2027-05-20");
+    await at("2027-05-13T23:01:00Z");
+    expect(await orders(email)).toHaveLength(2);
+    expect((await mail(email, "regular_skipped")).text).toContain("Cedar & Sons takes a break");
+  });
+
+  it("a shop that roasts on another weekday now: also the days far away are such days", async () => {
+    const { browser } = await stage.customer();
+    const { id, v } = await begin(browser);
+    // From next week on it is Tuesday. The roasts of four weeks are there, and the turns after that are only a rhythm.
+    await sql`update roast set roast_on = roast_on - 3, cutoff_at = cutoff_at - interval '3 days',
+        pickup_from = pickup_from - interval '3 days', boxes_leave_at = boxes_leave_at - interval '3 days'
+      where roastery_id = ${v.shop} and roast_on > '2027-04-16'`.execute(stage.world.db);
+    await stage.given.clock({ minutes: 11 });
+    const { turns } = await page(browser, id);
+    expect(turns.map((t) => [t.day, t.on])).toEqual([
+      ["2027-04-30", "2027-04-27"],
+      ["2027-05-14", "2027-05-11"],
+      ["2027-05-28", "2027-05-25"],
+    ]);
   });
 
   it("a coffee that is over since the money was set aside: this one still comes, and no other", async () => {

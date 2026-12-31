@@ -97,7 +97,7 @@ export function RegularOrder({
       </Stack>
 
       <HowItStands order={o} shop={shop}>
-        {o.paused?.because === "customer" ? (
+        {o.paused?.because === "customer" || w.isBack(o, shop) ? (
           <Button
             look="second"
             small
@@ -110,9 +110,13 @@ export function RegularOrder({
           <Button look="second" small onClick={() => setSheet("card")}>
             Use another card
           </Button>
-        ) : o.paused?.because === "coffee_gone" || (o.notNow === "gone" && o.state !== "stopped") ? (
+        ) : o.notNow === "gone" && o.state !== "stopped" ? (
           <ButtonLink look="second" small to={paths.regular(id, "change")}>
             Pick another coffee
+          </ButtonLink>
+        ) : o.notNow === "way_gone" && o.state !== "stopped" ? (
+          <ButtonLink look="second" small to={paths.regular(id, "change")}>
+            {w.wayIsOver(shop, o.get).button}
           </ButtonLink>
         ) : null}
       </HowItStands>
@@ -126,7 +130,7 @@ export function RegularOrder({
               sub={
                 t.state === "skipped" ? (
                   "Skipped"
-                ) : w.isAwayOn(o, t.on) ? (
+                ) : w.isAwayOn(o, t) ? (
                   "They are away"
                 ) : t.state === "card_failed" ? (
                   <span className="t--error">
@@ -147,7 +151,7 @@ export function RegularOrder({
                 >
                   Undo
                 </Button>
-              ) : w.isAwayOn(o, t.on) ? null : (
+              ) : w.isAwayOn(o, t) ? null : (
                 <Button
                   look="second"
                   small
@@ -297,6 +301,9 @@ function HowItStands({
   readonly children: React.ReactNode;
 }) {
   const until = o.paused?.until ? w.day(o.paused.until, o.today) : null;
+  const yours = w.stillComes(o);
+  const back = w.isBack(o, shop);
+  const way = w.wayIsOver(shop, o.get, yours);
   const says: readonly [string, string] | null =
     o.state === "stopped"
       ? ["It has stopped", w.stoppedSays(shop, o, "You can start it again on the page of the coffee.")]
@@ -309,18 +316,22 @@ function HowItStands({
               "It waits for a card that works",
               "No card worked three times in a row, so we do not try again until you pick one.",
             ]
-          : o.paused?.because === "coffee_gone" || o.notNow === "gone"
-            ? [
-                `${shop} does not have this coffee anymore`,
-                `${w.stillComes(o)}Nothing is charged${w.stillComes(o) ? " after that" : ""}. Pick another one, and it goes on.`,
-              ]
-            : o.notNow === "sold_out"
-              ? ["Sold out right now", w.soldOutSays(shop, w.stillComes(o))]
-              : o.notNow === "shop_away"
-                ? [w.awaySays(shop, o), "When they are back, it goes on by itself."]
-                : o.lastDay
-                  ? w.sellsUntil(shop, o.lastDay, o.today)
-                  : null;
+          : back
+            ? back
+            : o.notNow === "gone"
+              ? [
+                  `${shop} does not have this coffee anymore`,
+                  `${yours}Nothing is charged${yours ? " after that" : ""}. Pick another one, and it goes on.`,
+                ]
+              : o.notNow === "way_gone"
+                ? [way.title, way.text]
+                : o.notNow === "sold_out"
+                  ? ["Sold out right now", w.soldOutSays(shop, yours)]
+                  : o.notNow === "shop_away"
+                    ? [w.awaySays(shop, o), "When they are back, it goes on by itself."]
+                    : o.lastDay
+                      ? w.sellsUntil(shop, o.lastDay, o.today)
+                      : null;
   if (!says) return null;
   return (
     <Note kind="look" title={says[0]} live={false}>

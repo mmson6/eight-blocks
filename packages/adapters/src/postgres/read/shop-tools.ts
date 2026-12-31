@@ -47,6 +47,8 @@ export interface PlaceOnPage {
     readonly now: string;
     readonly after: string;
   }[];
+  /** So many regular orders go on, by how they are had. */
+  readonly regular: { readonly pickup: number; readonly shipping: number };
 }
 
 /** What happened on the public page last month. Counted without names, so it says how many times, not who. */
@@ -153,11 +155,22 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
           .select(["pickup_note", "pickup_proof"])
           .where("id", "=", at.shopId)
           .executeTakeFirstOrThrow();
+        const regular = await asSystem(trx, () =>
+          trx
+            .selectFrom("subscription")
+            .select(["fulfillment", (e) => e.fn.countAll<string>().as("n")])
+            .where("roastery_id", "=", at.shopId)
+            .where("status", "=", "active")
+            .groupBy("fulfillment")
+            .execute(),
+        );
+        const by = (get: "pickup" | "shipping") => Number(regular.find((x) => x.fulfillment === get)?.n ?? 0);
         return {
           shop: await shopOf(trx, now, at.shopId),
           note: r.pickup_note,
           proof: r.pickup_proof,
           waits: await waitsOf(trx, page.listingId),
+          regular: { pickup: by("pickup"), shipping: by("shipping") },
         };
       }),
 

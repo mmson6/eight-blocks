@@ -345,7 +345,7 @@ function pageFor(o: Order, c: Choice): ChoicePage | null {
           },
           {
             value: "new_bag",
-            title: bags === 1 ? "A new bag" : `${w.sentence(w.numberWord(bags))} new bags`,
+            title: w.sentence(w.newBags(bags)),
             detail: c.roastOn
               ? `${bags === 1 ? "Roasts" : "Roast"} ${w.day(c.roastOn, o.today)}, ${arrive(bags > 1)}`
               : "From the next roast",

@@ -144,7 +144,7 @@ export function placeRoutes(open: Open, app: App) {
   });
 
   open(getPlace, async (call) => {
-    const { shop, note, proof, waits } = await shopTools.place(atWork(call).at);
+    const { shop, note, proof, waits, regular } = await shopTools.place(atWork(call).at);
     return {
       pickup: shop.pickup,
       street: shop.street,
@@ -159,6 +159,7 @@ export function placeRoutes(open: Open, app: App) {
       shipsTo: [...shop.market.shipsTo],
       freeFromCents: shop.freeShippingFrom,
       addressWaits: waits.find((c) => c.field === "address")?.after ?? null,
+      regular,
     };
   });
   open(savePlace, async (call) => {

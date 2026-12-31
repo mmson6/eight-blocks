@@ -10,6 +10,7 @@ import type { Address } from "../ports/shipping-labels";
 import type { TaxFiler } from "../pricing/order-tax";
 import { type OwnBox, type Parcel, sizeFor } from "../pricing/parcel";
 import type { Stands } from "../quality/scorecard";
+import { canComeOn } from "../regular/rhythm";
 import type { Cents } from "../shared/money";
 import { addDays, type PlainDate } from "../shared/plain-date";
 
@@ -189,6 +190,18 @@ export const isLastRoastOf = (coffee: MenuCoffee, roastId: string, today: PlainD
   coffee.lastDay !== null &&
   coffee.lastDay <= addDays(today, WEEKS_AHEAD * 7) &&
   coffee.roasts.at(-1)?.id === roastId;
+
+/** They take orders, or they are back from their break before orders for this roast close. */
+export const isThereFor = (
+  shop: Pick<MenuShop, "takesOrders" | "pausedUntil" | "timeZone">,
+  roast: { readonly roastOn: PlainDate; readonly orderBy: Date },
+): boolean =>
+  shop.takesOrders ||
+  canComeOn(
+    { day: roast.roastOn, closes: roast.orderBy },
+    { why: "shop_away", backOn: shop.pausedUntil },
+    shop.timeZone,
+  );
 
 /** The size that stands in a list: the first one that can be bought. */
 export const mainSize = (coffee: MenuCoffee): MenuSize | null =>

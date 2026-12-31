@@ -17,6 +17,7 @@ const order = (turns: Turn[]) => ({
   timeZone: "America/Chicago",
   notNow: null,
   backOn: null,
+  get: "shipping" as const,
 });
 const coffee = { shop: { name: "Cedar & Sons Coffee" } } as Parameters<typeof howItStands>[0]["coffee"];
 const stands = (more: object) =>
@@ -25,9 +26,11 @@ const stands = (more: object) =>
     paused: null,
     notNow: null,
     backOn: null,
+    get: "shipping",
     lastDay: null,
     turns: [],
     today: "2027-04-27",
+    timeZone: "America/Chicago",
     coffee,
     ...more,
   });
@@ -54,6 +57,11 @@ describe("a regular order in words", () => {
     expect(turns.map((t) => turnSays(away, t))).toEqual(["They are away", "They are away", undefined]);
     expect(nextTurn(away)?.on).toBe("2027-05-28");
     expect(stands(away)?.title).toBe("Cedar & Sons takes a break until Fri, May 14.");
+    // They are back in the morning of the day on which orders close, so this one comes.
+    const back = { ...away, backOn: "2027-04-29" };
+    expect(turnSays(back, first)).toBe("Change until Thu, 6:00 pm");
+    expect(nextTurn(back)?.on).toBe("2027-04-30");
+    expect(turnSays({ ...away, backOn: "2027-04-30" }, first)).toBe("They are away");
     // They have not said when they are back.
     const open = { ...away, backOn: null };
     expect(turnSays(open, first)).toBe("If they are back by then");
@@ -101,7 +109,32 @@ describe("a regular order in words", () => {
     });
     expect(stands({ state: "paused", paused: { because: "customer", until: null } })?.title).toBe("Paused.");
     expect(stands({ state: "paused", paused: { because: "card", until: null } })?.does).toBe("card");
-    expect(stands({ state: "paused", paused: { because: "coffee_gone", until: null } })?.does).toBe("coffee");
+    const gone = { state: "paused", paused: { because: "coffee_gone", until: null } };
+    expect(stands({ ...gone, notNow: "gone" })?.does).toBe("coffee");
+    // They have it again. Nobody is charged for it before they say so.
+    expect(stands(gone)).toMatchObject({ title: "Cedar & Sons has this coffee again.", does: "resume" });
     expect(stands({ notNow: "sold_out" })?.title).toBe("Sold out right now.");
+  });
+
+  it("the roaster does not mail anymore, or nobody can pick up there: it waits, and does not come in another way", () => {
+    const turns = [first, turn("2027-05-14")];
+    const o = { ...order(turns), notNow: "way_gone" as const };
+    expect(nextTurn(o)).toBeUndefined();
+    expect(turnSays(o, first)).toBe("Only if you pick it up");
+    expect(turnSays({ ...o, get: "pickup" }, first)).toBe("Only if it is mailed");
+    expect(stands(o)).toMatchObject({
+      title: "Cedar & Sons does not mail coffee anymore.",
+      text: "Nothing is charged. Pick it up there instead, and it goes on.",
+      does: "way",
+    });
+    expect(stands({ ...o, get: "pickup" })?.title).toBe("Nobody can pick up at Cedar & Sons anymore.");
+    // Its money is set aside, so this box still leaves.
+    const sure = turn("2027-04-30", { state: "set_aside", changeUntil: "2027-04-29T23:00:00Z" });
+    expect(stands({ ...order([sure]), notNow: "way_gone" })?.text).toContain(
+      "Yours for Fri, Apr 30 still comes.",
+    );
+    const waits = { state: "paused", paused: { because: "way_gone", until: null } };
+    expect(stands({ ...waits, notNow: "way_gone" })?.does).toBe("way");
+    expect(stands(waits)).toMatchObject({ title: "Cedar & Sons mails coffee again.", does: "resume" });
   });
 });

@@ -392,7 +392,7 @@ export function boxLate(
       blocks: [
         { title: "You do not have to wait any longer." },
         {
-          text: "USPS has not brought your box yet. We are looking for it. You choose: your money back, a new bag, or a few more days. If the box still turns up, it is yours.",
+          text: `USPS has not brought your box yet. We are looking for it. You choose: your money back, ${w.newBags(w.bagsIn(o.bags))}, or a few more days. If the box still turns up, it is yours.`,
         },
         { button: "Choose", to: o.url },
       ],

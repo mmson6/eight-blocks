@@ -150,12 +150,20 @@ export function makeRegularTurns(deps: RegularDeps) {
       await endRegular(tx, r, over, now);
       return null;
     }
-    const no = whyNot(coffee, sizeOf(coffee, r));
-    if (no === "gone") {
-      await waitFor(tx, r, turn, "coffee_gone", now);
+    const no = whyNot(coffee, sizeOf(coffee, r), r.get);
+    if (no === "gone" || no === "way_gone") {
+      await waitFor(tx, r, turn, no === "gone" ? "coffee_gone" : no, now);
       return null;
     }
-    if (no) {
+    // They are back before orders for this roast close, so it comes. We say it today, because everybody hears it the day before.
+    const isBackInTime =
+      no === "shop_away" &&
+      canComeOn(
+        { day: turn.roastOn ?? turn.plannedOn, closes: turn.chargeAt },
+        { why: no, backOn: shop.pausedUntil },
+        shop.timeZone,
+      );
+    if (no && !isBackInTime) {
       await skipTurn(tx, r, turn, no, now);
       await planNext(tx, r, now);
       return null;
@@ -237,8 +245,9 @@ export function makeRegularTurns(deps: RegularDeps) {
       if (await tx.shopping.isOff("take_payments")) return null;
       // They take a break since we have told it. A new order is the last thing they want now, and the page says that they are away.
       const coffee = await coffeeOf(tx, r);
-      const stands = { why: whyNot(coffee, sizeOf(coffee, r)), backOn: coffee.shop.pausedUntil };
-      if (!canComeOn(turn.roastOn ?? turn.plannedOn, stands, true)) {
+      const stands = { why: whyNot(coffee, sizeOf(coffee, r), r.get), backOn: coffee.shop.pausedUntil };
+      const at = { day: turn.roastOn ?? turn.plannedOn, closes: turn.chargeAt };
+      if (!canComeOn(at, stands, coffee.shop.timeZone, true)) {
         await skipTurn(tx, r, turn, "shop_away", now);
         await planNext(tx, r, now);
         return null;
@@ -336,10 +345,11 @@ export function costNow(
   return { unit, shipping: exact !== null && exact < page ? exact : page };
 }
 
-/** The coffee with the price they said yes to, and only the roast of this turn, in which their place is kept. */
+/** The coffee with the price they said yes to, and only the roast of this turn, in which their place is kept. The shop is there, or back in time. */
 function asAgreed(coffee: MenuCoffee, r: RegularOrder, unit: Cents, roastId: string): MenuCoffee {
   return {
     ...coffee,
+    shop: { ...coffee.shop, takesOrders: true },
     sizes: coffee.sizes.map((s) => (s.variantId === r.variantId ? { ...s, price: unit } : s)),
     roasts: coffee.roasts.filter((x) => x.id === roastId).map((x) => ({ ...x, room: null })),
   };
@@ -360,7 +370,7 @@ async function waitFor(
   tx: Tx,
   r: RegularOrder,
   turn: Turn | null,
-  because: "card" | "coffee_gone",
+  because: "card" | "coffee_gone" | "way_gone",
   now: Date,
 ): Promise<void> {
   if (turn) {

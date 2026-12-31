@@ -48,7 +48,7 @@ export function MoneyBack({
         {warning}
         <T k="body" tone="soft">
           {o.replaces
-            ? `It was a new bag for ${o.replaces}. The money for the first one goes back to your card.`
+            ? `It was for ${o.replaces}, and free. The money for that one goes back to your card.`
             : closed.length > 0
               ? closed.join(" ")
               : "There is nothing to pay."}

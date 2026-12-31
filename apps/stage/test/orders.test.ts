@@ -565,7 +565,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     await browser.call(answerChoice, { params: { number }, body: { option: "new_bag" } });
     const order = await page(browser, number);
     expect(order.newBags).toEqual([
-      { number: number.replace(/(-A)?$/, "-B"), roastOn: "2027-04-30", state: "comes" },
+      { number: number.replace(/(-A)?$/, "-B"), roastOn: "2027-04-30", state: "comes", bags: 1 },
     ]);
     const bag = await page(browser, order.newBags[0]?.number ?? "");
     expect(bag).toMatchObject({

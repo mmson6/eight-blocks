@@ -122,6 +122,8 @@ function Regular({ order: o }: { readonly order: RegularOrderPage }) {
             </Button>
           ) : stands.does === "card" ? (
             <Button to={paths.regularCard(id)}>Use another card</Button>
+          ) : stands.does === "way" ? (
+            <Button to={paths.regularChange(id)}>{w.wayIsOver("", o.get).button}</Button>
           ) : null}
         </Card>
       ) : null}
@@ -143,7 +145,7 @@ function Regular({ order: o }: { readonly order: RegularOrderPage }) {
         {o.turns.map((t) => {
           const isSkipped = t.state === "skipped";
           // Nobody has to skip what does not come.
-          const isAway = !isSkipped && w.isAwayOn(o, t.on);
+          const isAway = !isSkipped && w.isAwayOn(o, t);
           const day = w.day(t.on, today);
           return (
             <Row

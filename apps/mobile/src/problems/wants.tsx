@@ -12,8 +12,6 @@ interface WantsLine {
   readonly sub: string;
 }
 
-export const newBags = (n: number): string => (n === 1 ? "a new bag" : `${w.numberWord(n)} new bags`);
-
 /** What we can do about it, with the day and the amount. */
 export function wantsLines(o: Order, page: ProblemPage, bags: number): readonly WantsLine[] {
   const back = page.refunds[bags - 1] ?? page.refunds.at(-1) ?? 0;

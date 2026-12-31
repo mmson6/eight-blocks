@@ -123,8 +123,8 @@ export function CancelOrder({ order: o, open: first }: { readonly order: Order; 
             </Panel>
           ) : (
             <Muted as="p">
-              This is a new bag, so there is nothing to pay. The money for the first one, {w.usd(paidFor(o))},
-              goes back to {cardOf(o.payment.card)}.
+              This one is free, because it comes for another order. The money for that one,{" "}
+              {w.usd(paidFor(o))}, goes back to {cardOf(o.payment.card)}.
             </Muted>
           )}
           {o.regular ? (

@@ -139,8 +139,12 @@ test("ready, the code, a friend, and picked up", { tag: ["@s20", "@s21"] }, asyn
       when: { says: "Ready" },
     });
   } else {
-    const [going] = await Promise.all([page.waitForRequest(/^https:\/\/pay\.google\.com\//), wallet.click()]);
-    expect(going.url()).toContain("/gp/v/save/pretend.");
+    // The test answers in Google's place. A page that nobody answers fails a moment later, and can cut off the next one.
+    await page.route("https://pay.google.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<title>Google Wallet</title>" }),
+    );
+    await wallet.click();
+    await page.waitForURL("https://pay.google.com/gp/v/save/pretend.**");
     await page.goto(`/orders/${number}`);
   }
 
@@ -337,10 +341,10 @@ test("the box is three days late", { tag: "@s24" }, async ({ page, given, see, s
   await see("3.37");
   await page.getByRole("radio", { name: /^Two new bags/ }).check();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("A new bag is on its way")).toBeVisible();
+  await expect(page.getByText("Two new bags are on their way")).toBeVisible();
   await page.getByRole("link", { name: /^EB-1001-B, roasts/ }).click();
-  await expect(page.getByText("This is your new bag")).toBeVisible();
-  await expect(page.getByText("Nothing to pay. It is a new bag")).toBeVisible();
+  await expect(page.getByText("These are your new bags")).toBeVisible();
+  await expect(page.getByText("Nothing to pay. It comes for an order that went wrong.")).toBeVisible();
 });
 
 test("a guest finds the order by email", { tag: "@s39" }, async ({ page, given, see, seeMail }) => {

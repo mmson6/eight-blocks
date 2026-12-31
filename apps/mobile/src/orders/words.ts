@@ -215,7 +215,7 @@ export function starOf(o: Order, isComing = false): Star {
       if (o.isReplaced)
         return {
           over: late ? w.daysLate(late.days) : "It did not come",
-          title: "A new bag comes instead.",
+          title: `${w.comesInstead(w.lastNewBag(o.newBags)?.bags ?? 1)}.`,
           text: "If this one still turns up, it is yours.",
         };
       if (late) {
@@ -428,7 +428,11 @@ export function stepsOf(o: Order): readonly Step[] {
       ...(o.shippedAt ? [{ name: "Shipped", detail: moment(o.shippedAt), state: "done" as const }] : []),
       o.moneyInstead
         ? { name: "Money back", detail: "", state: "done" }
-        : { name: "A new bag instead", detail: w.lastNewBag(o.newBags)?.number ?? "", state: "done" },
+        : {
+            name: `${w.sentence(w.newBags(w.lastNewBag(o.newBags)?.bags ?? 1))} instead`,
+            detail: w.lastNewBag(o.newBags)?.number ?? "",
+            state: "done",
+          },
     ];
 
   const next = (step: Omit<Step, "state">): Step => ({
@@ -614,10 +618,12 @@ export function earlierSays(o: OrderBrief): string {
     return asksForRefund(o) ? "Cancelled. Where is my refund?" : `${day}, cancelled`;
   if (o.status === "refunded") return `${day}, refunded`;
   if (o.status === "expired") return `${day}, not picked up`;
-  if (o.isReplaced) return o.moneyInstead ? `${day}, refunded` : `${day}, a new bag comes instead`;
+  const bags = w.bagsIn(o.coffees);
+  if (o.isReplaced)
+    return `${day}, ${o.moneyInstead ? "refunded" : `${w.newBags(bags)} ${bags === 1 ? "comes" : "come"} instead`}`;
   // A roast was stopped after they had it.
   if (o.asks) return `${day}, please choose`;
-  if (o.isNewBag) return `${day}, a new bag`;
+  if (o.isNewBag) return `${day}, ${w.newBags(bags)}`;
   return o.giftFor ? `${day}, a gift for ${friendOf({ to: o.giftFor })}` : `${day}, ${w.usd(o.totalCents)}`;
 }
 

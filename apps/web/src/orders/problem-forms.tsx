@@ -94,8 +94,6 @@ export function useReport(o: Order) {
   return { ...call, send };
 }
 
-const bagsOf = (n: number) => (n === 1 ? "a new bag" : `${w.numberWord(n)} new bags`);
-
 function wantsOptions(o: Order, page: ProblemPage, bags: number) {
   const back = page.refunds[bags - 1] ?? page.refunds.at(-1) ?? 0;
   const { newBag } = page;
@@ -262,7 +260,7 @@ export function NotHere({
   const [looked, setLooked] = useState<readonly number[]>([]);
   const bags = o.items.reduce((n, i) => n + i.quantity, 0);
   const options = wantsOptions(o, page, 1).map((x) =>
-    x.value === "new_bag" ? { ...x, title: `Send ${bagsOf(bags)}` } : x,
+    x.value === "new_bag" ? { ...x, title: `Send ${w.newBags(bags)}` } : x,
   );
   const [wants, setWants] = useState<"new_bag" | "refund">(page.newBag ? "new_bag" : "refund");
   const { busy, wrong, send } = useReport(o);
@@ -642,7 +640,7 @@ export function Counter({ order: o, first }: { readonly order: Order; readonly f
           {
             value: "given_to_someone_else" as const,
             title: "It says “picked up”, but that was not me",
-            detail: `${shop} has ${w.count(o.promises.shopHours, "hour")} to answer. If they do not, you get a new bag`,
+            detail: `${shop} has ${w.count(o.promises.shopHours, "hour")} to answer. If they do not, you get ${w.newBags(w.bagsIn(o.items))}`,
           },
         ]
       : []),

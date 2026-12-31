@@ -26,7 +26,7 @@ type MyStop = AnswerOf<typeof getMyStop>;
 export function stopRow(o: Order, s: Order["stops"][number]) {
   const where = w.whereItStayed(o, s);
   const isDanger = s.kind === "safety" && !s.fineAgain;
-  const then = isDanger ? "Read what to do" : "A new bag, or your money back";
+  const then = isDanger ? "Read what to do" : `${w.sentence(w.newBags(s.bags))}, or your money back`;
   // They still come for the rest of the order.
   const stayed = s.kind === "quality" && where.isInShop && !w.staysInTheShop(o);
   return (
@@ -95,13 +95,10 @@ function MyStopPage({
             : ""
       }`
     : undefined;
+  const mine = o.stops.find((x) => x.id === s.id);
+  const bags = mine?.bags ?? 1;
   const money: readonly [title: string, sub: string] = s.choice
-    ? {
-        new_bag: ["You asked for a new bag", "It is on its way"] as const,
-        refund: [`${back} goes back ${card}`, "In 5 to 10 days"] as const,
-        had_money: ["You have had it back already", "So there is nothing to choose"] as const,
-        had_new_bag: ["You got a new bag for it already", "So there is nothing to choose"] as const,
-      }[s.choice]
+    ? w.hasChosen(s.choice, { bags, money: `${back} goes back ${card}` })
     : s.chooseBy
       ? [
           `${back} goes back ${w.when(s.chooseBy, o.today)}`,
@@ -109,14 +106,13 @@ function MyStopPage({
         ]
       : [`${back} goes back`, `${w.sentence(card)}. You do not have to do anything`];
   const isOpen = s.choice === null;
-  const mine = o.stops.find((x) => x.id === s.id);
   const where = w.whereItStayed(o, { stayed: mine?.stayed ?? false });
   // A set has another name than the coffee in it.
   const bought = mine?.coffee ?? s.coffee;
   const inSet = bought === s.coffee ? "" : `It is about the ${s.coffee} in it. `;
   return (
     <Page
-      title={w.stopTitle({ ...s, coffee: bought }, where)}
+      title={w.stopTitle({ ...s, coffee: bought, bags }, where)}
       sub={`Roasted ${w.day(s.roastedOn, o.today)} by ${shop}`}
       home={paths.order(o.number)}
       onRefresh={again}
@@ -142,7 +138,7 @@ function MyStopPage({
         </Box>
       </Card>
       <Rows>
-        <Row title="The bag" sub={w.stoppedBag(s, where)} />
+        <Row title={bags === 1 ? "The bag" : "The bags"} sub={w.stoppedBag({ ...s, bags }, where)} />
         {isSafety ? (
           isFalseAlarm || where.isInShop ? null : (
             <Row title={where.friend ? "Not feeling well?" : "Already drank some?"} sub={DRANK} />
@@ -157,7 +153,7 @@ function MyStopPage({
         {isOpen && s.newBag ? (
           <>
             <Button onPress={() => choose("new_bag")} busy={busy}>
-              {isSafety ? `Send ${o.gift ? friendOf(o.gift) : "me"} a new one instead` : "A new bag"}
+              {w.wantsNew(s.newBag.bags, isSafety ? (o.gift ? friendOf(o.gift) : "me") : null)}
             </Button>
             {bag ? (
               <T k="note" tone="soft" center>

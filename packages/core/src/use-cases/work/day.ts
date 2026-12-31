@@ -1,5 +1,6 @@
 import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
+import { BACK_AT_MINUTES } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
@@ -22,8 +23,6 @@ export interface WorkDeps {
 }
 const asMember = (m: Member): Who => ({ kind: "user", userId: m.userId });
 
-/** At this hour of the shop a pause ends. */
-export const RESUME_AT_MINUTES = 8 * 60;
 const LONGEST_PAUSE_DAYS = 180;
 /** A pause without a last day: after so many days we ask once whether it is meant. */
 export const REMIND_PAUSED_AFTER_DAYS = 3;
@@ -89,7 +88,7 @@ export const makePauses =
     const paused = await unit.run(SYSTEM, (tx) => tx.shops.paused());
     return oneByOne(paused, async (p) => {
       const { day, minutes } = localTime(now, p.timeZone);
-      const over = p.until !== null && (p.until < day || (p.until === day && minutes >= RESUME_AT_MINUTES));
+      const over = p.until !== null && (p.until < day || (p.until === day && minutes >= BACK_AT_MINUTES));
       const remind =
         p.until === null &&
         p.remindedAt === null &&

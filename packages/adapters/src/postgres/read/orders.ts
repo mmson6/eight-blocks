@@ -151,6 +151,7 @@ export interface OrderOnPage {
     readonly number: string;
     readonly roastOn: PlainDate | null;
     readonly state: "comes" | "there" | "off";
+    readonly bags: number;
   }[];
   readonly replaces: string | null;
   readonly regular: RegularBehind | null;
@@ -167,6 +168,7 @@ export interface OrderOnPage {
     readonly roastedOn: PlainDate;
     /** "settled": they had their money, or a new bag, before. */
     readonly choice: "new_bag" | "refund" | "settled" | null;
+    readonly bags: number;
     readonly chooseBy: PlainDate | null;
     readonly fineAgain: boolean;
     /** They picked up the rest, and this bag stayed in the shop. */
@@ -369,6 +371,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
               roastOn: plan.roast.roastOn,
               pickupFrom: plan.roast.pickupFrom,
               arrives: plan.arrives,
+              bags: bad.reduce((n, b) => n + b.bags, 0),
             },
             choice: !isSettled
               ? (row.choice as "new_bag" | "refund" | null)
@@ -541,7 +544,16 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .execute();
   const newBags = await trx
     .selectFrom("orders as n")
-    .select(["n.number", "n.roast_date", NEW_BAG_STATE.as("state")])
+    .select((eb) => [
+      "n.number",
+      "n.roast_date",
+      NEW_BAG_STATE.as("state"),
+      eb
+        .selectFrom("order_item as i")
+        .select((i) => i.fn.sum<string>("i.quantity").as("bags"))
+        .whereRef("i.order_id", "=", "n.id")
+        .as("bags"),
+    ])
     .where("n.replaces_order_id", "=", id)
     .where("n.status", "!=", "draft")
     .orderBy("n.number")
@@ -705,7 +717,12 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       at: r.created_at,
       itemName: [...order.items, ...order.gone].find((i) => i.id === r.order_item_id)?.name ?? null,
     })),
-    newBags: newBags.map((n) => ({ number: n.number, roastOn: n.roast_date, state: n.state })),
+    newBags: newBags.map((n) => ({
+      number: n.number,
+      roastOn: n.roast_date,
+      state: n.state,
+      bags: Number(n.bags ?? 1),
+    })),
     replaces: row.first_number,
     regular: await regularBehind(trx, { orderId: id }),
     shipInstead,
@@ -716,6 +733,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       coffee: boughtAs(order, { productId: s.product_id, roastedOn: s.roasted_on }, s.name),
       roastedOn: s.roasted_on,
       choice: s.choice,
+      bags: ofStop(s).reduce((n, i) => n + i.quantity, 0),
       chooseBy: s.choose_by,
       fineAgain: s.reopened_at !== null,
       stayed: stayed(s),

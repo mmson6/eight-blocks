@@ -1,8 +1,9 @@
-import { daysOfRhythm, giveUpOn, isAfterLastDay, roastFor } from "../../regular/rhythm";
+import { daysOfRhythm, giveUpOn, isAfterLastDay, knownUntil, roastFor } from "../../regular/rhythm";
 import { localTime } from "../../shared/local-time";
 import { cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { goesOutOn } from "../../wholesale/on-its-way";
+import { isThereFor } from "../menu";
 import type { Tx } from "../tx";
 import type { NewWholesaleOrder, WholesaleRegular } from "./book";
 import { isAllOver } from "./over";
@@ -36,12 +37,13 @@ export async function planRegular(
   const [supplier] = await suppliersOf(tx, company, r.shopId, { alsoAway: true });
   if (!supplier?.way) return;
   const { way } = supplier;
-  // On a break nothing of it can be ordered. A turn that falls into it is left out, and the company hears it in time.
+  // On a break nothing of it can be ordered. A turn that falls into it is left out, and the company hears it in time. If they are back before orders
+  // for its roast close, it comes.
   const isAway = !supplier.shop.takesOrders;
   const { timeZone } = supplier.shop;
   const today = localTime(now, timeZone).day;
   // What is sold out is left out this time. If nothing is left, there is no turn.
-  const coffees = isAway ? [] : supplier.list.filter((c) => r.lines.some((l) => l.rowId === c.rowId));
+  const coffees = supplier.list.filter((c) => r.lines.some((l) => l.rowId === c.rowId));
   const isGone = !isAway && (await isAllOver(tx, r));
   const roasts = roastsWithAll(coffees).map((x) => ({ ...x, room: null }));
   const facts = await factsFor(tx, company, [supplier], now);
@@ -67,7 +69,12 @@ export async function planRegular(
   const from: PlainDate = last && last.plannedOn >= soonest ? addDays(last.plannedOn, 1) : soonest;
   for (const day of daysOfRhythm(r.anchor, r.everyWeeks, from, TRIES)) {
     if (known.includes(day)) continue;
-    const { roast } = roastFor(day, r.everyWeeks, roasts, { quantity: 1, after: last?.roastOn ?? null });
+    const found = roastFor(day, r.everyWeeks, roasts, {
+      quantity: 1,
+      after: last?.roastOn ?? null,
+      until: knownUntil(today),
+    });
+    const roast = found.roast && isThereFor(supplier.shop, found.roast) ? found.roast : null;
     // It stops selling here before that. The letter about the last one has said so.
     if (isAfterLastDay(lastDay, { day, closes: roast?.orderBy ?? null }, timeZone)) return;
     if (!roast) {

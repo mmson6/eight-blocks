@@ -71,7 +71,7 @@ function Ask({ order: o }: { readonly order: Order }) {
         />
       ) : (
         <T k="small" tone="soft">
-          {`This is a new bag, so there is nothing to pay. The money for the first one, ${w.usd(paid)}, goes back to ${cardOf(o.payment.card)}.`}
+          {`This one is free, because it comes for another order. The money for that one, ${w.usd(paid)}, goes back to ${cardOf(o.payment.card)}.`}
         </T>
       )}
       {o.regular ? (

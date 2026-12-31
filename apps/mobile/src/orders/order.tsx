@@ -638,6 +638,7 @@ const roastsOn = (b: Order["newBags"][number], today: string): string =>
 function Notes({ order: o }: { readonly order: Order }): ReactNode {
   const stops = o.stops.filter((s) => s.choice === null || s.kind === "safety");
   const newBag = w.lastNewBag(o.newBags);
+  const isOne = w.bagsIn(o.items) === 1;
   const lost = o.gift?.waits && o.gift.asked?.bounced ? o.gift : null;
   return (
     <Rows>
@@ -662,7 +663,7 @@ function Notes({ order: o }: { readonly order: Order }): ReactNode {
       {newBag ? (
         <Row
           icon="bag"
-          title={w.NEW_BAG_IS[newBag.state]}
+          title={w.newBagIs(newBag)}
           sub={`${newBag.number}${roastsOn(newBag, o.today)}`}
           to={paths.order(newBag.number)}
         />
@@ -670,8 +671,8 @@ function Notes({ order: o }: { readonly order: Order }): ReactNode {
       {o.replaces ? (
         <Row
           icon="bag"
-          title="This is your new bag"
-          sub={`Nothing to pay. It is for ${o.replaces}`}
+          title={isOne ? "This is your new bag" : "These are your new bags"}
+          sub={`Nothing to pay. ${isOne ? "It is" : "They are"} for ${o.replaces}`}
           to={paths.order(o.replaces)}
         />
       ) : null}

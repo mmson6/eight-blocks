@@ -273,7 +273,15 @@ export const Order = z.object({
     }),
   ),
   /** New bags for this order, and the order that this new bag belongs to. */
-  newBags: z.array(z.object({ number: z.string(), roastOn: Day.nullable(), state: NewBagState })),
+  newBags: z.array(
+    z.object({
+      number: z.string(),
+      roastOn: Day.nullable(),
+      state: NewBagState,
+      /** So many bags are in it. */
+      bags: z.number(),
+    }),
+  ),
   replaces: z.string().nullable(),
   regular: RegularBehind.nullable(),
   /** Coffee for somebody else (12.9). The address holds no street when the friend has typed it. */
@@ -316,6 +324,8 @@ export const Order = z.object({
       roastedOn: Day,
       /** "settled": they had their money, or a new bag, before it was stopped. */
       choice: z.enum(["new_bag", "refund", "settled"]).nullable(),
+      /** So many bags of that roast are in this order. */
+      bags: z.number(),
       /** The rest of the order has left the shop, and this bag stayed there, because its roast was stopped before. */
       stayed: z.boolean(),
       chooseBy: Day.nullable(),
@@ -717,7 +727,9 @@ export const getMyStop = endpoint({
   answer: Stop.extend({
     refundCents: Cents,
     card: z.string().nullable(),
-    newBag: z.object({ roastOn: Day, pickupFrom: Moment, arrives: DayRange.nullable() }).nullable(),
+    newBag: z
+      .object({ roastOn: Day, pickupFrom: Moment, arrives: DayRange.nullable(), bags: z.number() })
+      .nullable(),
     /** "had_…": they got it before this roast was stopped, so there is nothing to choose. */
     choice: z.enum(["new_bag", "refund", "had_new_bag", "had_money"]).nullable(),
   }),

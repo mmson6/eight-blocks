@@ -1,5 +1,5 @@
-import { dateName, day, firstName, list, shortCoffee } from "./base";
-import { NEW_BAG_FOR_THEM, WHY_NOBODYS } from "./orders";
+import { dateName, day, firstName, list, monthDay, shortCoffee } from "./base";
+import { bagsIn, NEW_BAG_FOR_THEM, newBags, WHY_NOBODYS } from "./orders";
 
 // What a shop reads about one of its orders, on the website and in its app. The customer reads other words about the same thing (orders.ts).
 
@@ -135,21 +135,30 @@ export function wantsForIt(
       readonly told: boolean;
       readonly choice: "new_bag" | "refund" | "settled" | null;
     } | null;
+    readonly items: readonly { readonly quantity: number; readonly stopped: boolean }[];
   },
 ): string {
   const first = decides(o);
   if (o.stop && !o.stop.told) return `We look at this roast first, and then we write to ${first}`;
+  const bags = bagsIn(o.items.filter((i) => i.stopped));
   return {
-    new_bag: `${first} gets a new bag for it`,
+    new_bag: `${first} gets ${newBags(Math.max(1, bags))} for it`,
     refund: `${first} took the money for it`,
     settled: `${first} got something for it before`,
-    open: `${first} knows it, and chooses: a new bag or the money`,
+    open: `${first} knows it, and chooses: ${bags > 1 ? "new bags" : "a new bag"} or the money`,
   }[o.stop?.choice ?? "open"];
 }
+/** Beside a coffee of an order with bags from two roasts: the line above names only the last day. "": all of it is from one roast. */
+export const fromRoast = (
+  items: readonly { readonly roastedOn: string | null }[],
+  { roastedOn }: { readonly roastedOn: string | null },
+): string =>
+  roastedOn && new Set(items.map((i) => i.roastedOn)).size > 1
+    ? `, from the ${monthDay(roastedOn)} roast`
+    : "";
 /** Beside a coffee that was stopped. If all of it was, the page has said the rest above. */
-export const whyStopped = (
-  o: Parameters<typeof wantsForIt>[0] & { readonly items: readonly { readonly stopped: boolean }[] },
-): string => `Its roast was stopped${o.items.every((i) => i.stopped) ? "" : `. ${wantsForIt(o)}`}`;
+export const whyStopped = (o: Parameters<typeof wantsForIt>[0]): string =>
+  `Its roast was stopped${o.items.every((i) => i.stopped) ? "" : `. ${wantsForIt(o)}`}`;
 /** "The box leaves Tue, Apr 20", or that it should have. */
 export const boxLeaves = (on: string, today: string): string =>
   `The box ${on < today ? "should have left" : "leaves"} ${day(on, today)}`;

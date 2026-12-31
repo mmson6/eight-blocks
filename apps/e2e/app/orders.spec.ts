@@ -265,7 +265,7 @@ test("the box is late, and then it is too late", async ({ phone, given }) => {
   await expect(phone.text("Your box is late.")).toBeVisible();
   await phone.pick(/^Two new bags/);
   await phone.press("Continue");
-  await expect(phone.text("A new bag is on its way")).toBeVisible();
+  await expect(phone.text("Two new bags are on their way")).toBeVisible();
 });
 
 test("the box comes back, and goes out again", async ({ phone, given }) => {

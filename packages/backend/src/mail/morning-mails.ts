@@ -309,7 +309,7 @@ const wasItAllRight: WriteMail = async (context, about) => {
   const order = await oneOrder(context, about.orderId);
   const report = await trx
     .selectFrom("problem_report")
-    .select(["id", "reason", "status"])
+    .select(["id", "reason", "status", "bags"])
     .where("id", "=", about.reportId ?? "")
     .where("order_id", "=", about.orderId ?? "")
     .executeTakeFirst();
@@ -349,6 +349,7 @@ const wasItAllRight: WriteMail = async (context, about) => {
           }
         : {}),
       mail: mails.wasItRight(inMail(order, context), {
+        bags: report.bags,
         kind: report.reason,
         ...(bag?.fulfilled_at
           ? { how: "new_bag", on: localTime(bag.fulfilled_at, order.timeZone).day }

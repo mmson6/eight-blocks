@@ -1,4 +1,4 @@
-import { daysOfRhythm, giveUpOn, roastFor, tellAt } from "../../regular/rhythm";
+import { daysOfRhythm, giveUpOn, knownUntil, roastFor, tellAt } from "../../regular/rhythm";
 import { localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { closeOne } from "../close-checkout";
@@ -62,11 +62,13 @@ export async function planNext(tx: Tx, r: RegularOrder, now: Date): Promise<void
   if (r.status !== "active") return;
   const coffee = await coffeeOf(tx, r);
   const { timeZone } = coffee.shop;
+  const today = localTime(now, timeZone).day;
   const before = await tx.regulars.lastRoast(r.id);
   const find = (day: PlainDate) =>
     roastFor(day, r.everyWeeks, coffee.roasts, {
       quantity: r.quantity,
       after: before?.roastOn ?? null,
+      until: knownUntil(today),
     });
   const withRoast = (roast: { id: string; roastOn: PlainDate; orderBy: Date } | null) => ({
     roastId: roast?.id ?? null,
@@ -94,7 +96,6 @@ export async function planNext(tx: Tx, r: RegularOrder, now: Date): Promise<void
     await skipTurn(tx, r, open, found.because, now);
   }
 
-  const today = localTime(now, timeZone).day;
   const last = before?.plannedOn ?? addDays(r.anchor, -1);
   const from = last >= today ? addDays(last, 1) : today;
   const days = daysOfRhythm(r.anchor, r.everyWeeks, from, TRIES);

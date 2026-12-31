@@ -5,6 +5,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { BAG_GRAMS } from "../../wholesale/bags";
 import type { Pays } from "../../wholesale/terms";
 import { hasLeft } from "../joining/notice";
+import { isThereFor } from "../menu";
 import type { Tx } from "../tx";
 import type { Company, EndedBy, WholesaleAccount, WholesaleLine, WholesaleOrder } from "./book";
 import {
@@ -153,8 +154,14 @@ export async function placeAsked(
 ): Promise<void> {
   const company = await tx.wholesale.company({ id: order.companyId });
   if (!company) throw new NotFound("company");
-  const [supplier] = await suppliersOf(tx, company, order.shopId);
-  if (!supplier) throw new Refused("shop_paused");
+  const [supplier] = await suppliersOf(tx, company, order.shopId, { alsoAway: true });
+  // On a break it can still be placed for a roast after it, if they are back before orders for that one close.
+  const isThere =
+    supplier &&
+    (order.roastOn && order.openUntil
+      ? isThereFor(supplier.shop, { roastOn: order.roastOn, orderBy: order.openUntil })
+      : supplier.shop.takesOrders);
+  if (!supplier || !isThere) throw new Refused("shop_paused");
   const facts = await factsFor(tx, company, [supplier], o.now);
   const wanted =
     o.bags?.filter((b) => b.bags > 0) ?? order.lines.map((l) => ({ rowId: l.rowId, bags: l.bags }));

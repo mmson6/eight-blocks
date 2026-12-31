@@ -6,15 +6,19 @@ import { paths } from "../paths";
 type Regulars = AnswerOf<typeof listRegularOrders>;
 
 const comes = (r: RegularOrderLine, today: string): string => {
+  const shop = w.shortShop(r.coffee.shop.name);
+  const back = w.isBack(r, shop);
+  if (back) return `Paused. ${back[0]}.`;
   if (r.paused) {
     if (r.paused.because === "card") return "Paused. No card worked, pick another one.";
     if (r.paused.because === "coffee_gone") return "Paused. The roaster does not have it anymore.";
+    if (r.paused.because === "way_gone") return `Paused. ${w.wayIsOver(shop, r.get).title}.`;
     return r.paused.until ? `Paused until ${w.day(r.paused.until, today)}.` : "Paused until you turn it on.";
   }
-  const shop = w.shortShop(r.coffee.shop.name);
   // The one whose money is set aside still comes.
   if (r.next?.state !== "set_aside") {
     if (r.notNow === "gone") return w.coffeeIsOver(shop);
+    if (r.notNow === "way_gone") return `${w.wayIsOver(shop, r.get).title}. Nothing is charged.`;
     if (r.notNow === "sold_out") return `Sold out right now. ${w.soldOutSays(shop)}`;
   }
   if (r.notNow === "shop_away" && !r.next)

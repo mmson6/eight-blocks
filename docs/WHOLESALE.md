@@ -94,7 +94,7 @@ Two very different kinds of business use it, and we treat them differently on pu
 - **One of two coffees is sold out:** the other one comes, and the email of the day before says which one is missing. It stays in the regular order, also when somebody changes the rest, and comes again by itself.
 - **The coffee is over for good**, for the season or off the price list, and nothing else is in the order **(proposed)**: it waits, and one email says so (`isAllOver`). It goes on as soon as somebody picks another coffee. Before, the same email would have come with every turn.
 - Only at roasters that have said yes.
-- **The roaster takes a break**, or may not sell for a while: what was ordered before still goes out. A turn that falls into the break is left out, and the business hears it two days before (`business_skipped`). It goes on by itself.
+- **The roaster takes a break**, or may not sell for a while: what was ordered before still goes out. A turn that falls into the break is left out, and the business hears it two days before (`business_skipped`). If the roaster is back before orders for a roast close, that turn comes (`isThereFor`). It goes on by itself.
 - **The roaster stops selling here**: no turn is planned for a roast that closes after its last day. The page of the regular orders names that day from the start, and the email about the last turn says “This is the last one” **(proposed)**. The night after its last day every account closes, like with “Close this account” (13.16), and each business hears it. An account that only asked gets a no.
 
 ## 7. An event (13.13)

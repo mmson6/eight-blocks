@@ -15,16 +15,17 @@ export const regularSays = (o: {
   `${w.regularState({ everyWeeks: o.everyWeeks, status: o.state ?? "active" })}, ${w.count(o.quantity, "bag")}`;
 
 /** The one that comes next, whatever happened to those before it. */
-export const nextTurn = (o: Pick<RegularOrderPage, "turns" | "notNow" | "backOn">): Turn | undefined =>
-  w.comesNext(o);
+export const nextTurn = (
+  o: Pick<RegularOrderPage, "turns" | "timeZone" | "notNow" | "backOn" | "get">,
+): Turn | undefined => w.comesNext(o);
 
 /** Below the day of a roast: "Change until Thu, 6:00 pm", "Skipped", "Next one" */
 export function turnSays(
-  o: Pick<RegularOrderPage, "turns" | "today" | "timeZone" | "notNow" | "backOn">,
+  o: Pick<RegularOrderPage, "turns" | "today" | "timeZone" | "notNow" | "backOn" | "get">,
   t: Turn,
 ): string | undefined {
   if (t.state === "skipped") return "Skipped";
-  if (w.isAwayOn(o, t.on)) return "They are away";
+  if (w.isAwayOn(o, t)) return "They are away";
   if (t.state === "card_failed") return "The card did not work";
   const doubt = w.onlyIf(o, t);
   if (doubt) return doubt;
@@ -54,12 +55,12 @@ export function roastsOn(shop: string, days: readonly string[]): string {
 export function howItStands(
   o: Pick<
     RegularOrderPage,
-    "state" | "paused" | "notNow" | "backOn" | "lastDay" | "today" | "coffee" | "turns"
+    "state" | "paused" | "notNow" | "backOn" | "get" | "lastDay" | "today" | "timeZone" | "coffee" | "turns"
   >,
 ): {
   readonly title: string;
   readonly text: string;
-  readonly does: "resume" | "card" | "coffee" | null;
+  readonly does: "resume" | "card" | "coffee" | "way" | null;
 } | null {
   const shop = w.shortShop(o.coffee.shop.name);
   if (o.state === "stopped")
@@ -82,7 +83,13 @@ export function howItStands(
       text: "No card worked three times in a row, so we do not try again until you pick one.",
       does: "card",
     };
-  if (o.paused?.because === "coffee_gone" || o.notNow === "gone")
+  const back = w.isBack(o, shop);
+  if (back) return { title: `${back[0]}.`, text: back[1], does: "resume" };
+  if (o.notNow === "way_gone") {
+    const { title, text } = w.wayIsOver(shop, o.get, w.stillComes(o));
+    return { title: `${title}.`, text, does: "way" };
+  }
+  if (o.notNow === "gone")
     return {
       title: "This coffee is over.",
       text: `${w.coffeeIsOver(shop, w.stillComes(o))} We never swap it without asking.`,

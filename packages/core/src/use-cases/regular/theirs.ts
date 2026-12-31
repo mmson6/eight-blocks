@@ -10,6 +10,8 @@ import {
   firstAfterBreak,
   isAfterLastDay,
   KNOWN_DAYS,
+  knownUntil,
+  likelyDay,
   rhythmsFor,
   roastFor,
 } from "../../regular/rhythm";
@@ -107,7 +109,7 @@ export function makeTheirRegulars({
         const leaves = (await tx.notices.lastOrderOn(shop.id)) !== null;
         const fitting = leaves ? [] : rhythmsFor(coffee.roasts, addDays(today, KNOWN_DAYS));
         const first = nextRoastOf(coffee);
-        const no = whyNot(coffee, size);
+        const no = whyNot(coffee, size, null);
         if (no || !first || fitting.length === 0) throw new Refused("sold_out", { why: no ?? "no_roast" });
         const get = howToGetIt(shop, o.get ?? undefined);
         const everyWeeks =
@@ -120,7 +122,7 @@ export function makeTheirRegulars({
           everyWeeks,
           get,
           first: { on: first.roastOn, orderBy: first.orderBy },
-          after: comingDays(first.roastOn, everyWeeks, coffee, addDays(first.roastOn, 1), 2),
+          after: comingDays(first.roastOn, everyWeeks, coffee, addDays(first.roastOn, 1), 2, today),
           coffeeCents: cents(each.unit * o.quantity),
           shippingCents: each.shipping,
         };
@@ -140,7 +142,7 @@ export function makeTheirRegulars({
           regular: r,
           coffee,
           address,
-          why: whyNot(coffee, sizeOf(coffee, r)),
+          why: whyNot(coffee, sizeOf(coffee, r), r.get),
           /** On which day it would go on after a pause. */
           pauses: PAUSE_WEEKS.map((weeks) => ({ weeks, until: backOn(r, open, coffee, weeks, now) })),
           turns: r.status === "active" ? await comingTurns(tx, r, coffee, now) : [],
@@ -187,13 +189,20 @@ export function makeTheirRegulars({
           const r = await tx.regulars.get(id);
           if (!r) continue;
           const coffee = await coffeeOf(tx, r);
-          const why = whyNot(coffee, sizeOf(coffee, r));
+          const why = whyNot(coffee, sizeOf(coffee, r), r.get);
           const stands = { why, backOn: coffee.shop.pausedUntil };
           const turns = r.status === "active" ? await comingTurns(tx, r, coffee, now) : [];
           const known = turns.find(
-            (t) => t.state !== "skipped" && canComeOn(t.on, stands, t.state === "set_aside"),
+            (t) =>
+              t.state !== "skipped" &&
+              canComeOn(
+                { day: t.on, closes: t.changeUntil },
+                stands,
+                coffee.shop.timeZone,
+                t.state === "set_aside",
+              ),
           );
-          const later = turns.length > 0 ? firstAfterBreak(r, stands) : null;
+          const later = turns.length > 0 ? firstAfterBreak(r, stands, coffee.roasts) : null;
           const next: Pick<ComingTurn, "on" | "state" | "changeUntil"> | null =
             known ?? (later && { on: later, state: "planned", changeUntil: null });
           all.push({ regular: r, coffee, next, why });
@@ -241,9 +250,11 @@ export function makeTheirRegulars({
         if (turn?.status !== "skipped") return;
         if (turn.because !== "customer") throw new Refused("too_late");
         const coffee = await coffeeOf(tx, r);
-        const isNear = day <= addDays(localTime(now, coffee.shop.timeZone).day, KNOWN_DAYS - 7);
+        const today = localTime(now, coffee.shop.timeZone).day;
+        const isNear = day <= addDays(today, KNOWN_DAYS - 7);
+        const until = knownUntil(today);
         // Far away we do not know the roasts yet. Near, one has to be there that still takes orders.
-        if (isNear && !roastFor(day, r.everyWeeks, coffee.roasts, { quantity: r.quantity }).roast)
+        if (isNear && !roastFor(day, r.everyWeeks, coffee.roasts, { quantity: r.quantity, until }).roast)
           throw new Refused("too_late");
         await tx.regulars.dropTurn(turn.id);
         const open = await tx.regulars.openTurn(id);
@@ -270,7 +281,7 @@ export function makeTheirRegulars({
         if (twin) throw new Refused("invalid_request", { why: "goes_on_already", regularId: twin });
         const open = await openUntilNow(tx, r, now);
         if (open) await askAnew(tx, open, now);
-        const goesOn = r.paused?.because === "coffee_gone";
+        const goesOn = r.paused?.because === "coffee_gone" || r.paused?.because === "way_gone";
         const offer: RegularOffer = {
           everyWeeks: w.everyWeeks,
           get: w.get,
@@ -327,13 +338,17 @@ export function makeTheirRegulars({
         }
         await tx.regulars.change(id, { paused: { because: "customer", until } });
       }),
-    /** On again, from the next roast that fits. */
+    /** On again, from the next roast that fits. What it waited for can be there again: the coffee, or a shop that ships. */
     goOn: (userId: string, id: string): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {
         const r = await own(tx, userId, id);
         if (r.status !== "paused") return;
-        if (r.paused?.because !== "customer")
-          throw new Refused("changed_meanwhile", { why: r.paused?.because });
+        const because = r.paused?.because;
+        const coffee = await coffeeOf(tx, r);
+        const isThere =
+          (because === "coffee_gone" || because === "way_gone") &&
+          !["gone", "way_gone"].includes(whyNot(coffee, sizeOf(coffee, r), r.get) ?? "");
+        if (because !== "customer" && !isThere) throw new Refused("changed_meanwhile", { why: because });
         await tx.regulars.change(id, { status: "active" });
         await planNext(tx, { ...r, status: "active", paused: null }, clock.now());
       }),
@@ -356,7 +371,7 @@ export function makeTheirRegulars({
       const [found] = await tx.shopping.menu([w.variantId], { withoutRegular: id });
       const size = found && sizeOf(found, w);
       if (!found || !size || found.shop.id !== r.shopId) throw new NotFound("coffee");
-      if (whyNot(found, size) === "gone") throw new Refused("sold_out");
+      if (whyNot(found, size, null) === "gone") throw new Refused("sold_out");
       if (!size.grinds.includes(w.grind)) throw new Refused("changed_meanwhile", { field: "grind" });
       const { shop } = found;
       const fits = rhythmsFor(
@@ -396,9 +411,12 @@ function comingDays(
   coffee: MenuCoffee,
   from: PlainDate,
   count: number,
+  today: PlainDate,
 ): PlainDate[] {
   return daysOfRhythm(anchor, every, from, count).map(
-    (day) => roastFor(day, every, coffee.roasts).roast?.roastOn ?? day,
+    (day) =>
+      roastFor(day, every, coffee.roasts, { quantity: 1, until: knownUntil(today) }).roast?.roastOn ??
+      likelyDay(day, every, coffee.roasts),
   );
 }
 
@@ -415,7 +433,8 @@ async function comingTurns(tx: Tx, r: RegularOrder, coffee: MenuCoffee, now: Dat
     if (found.length === SHOWN) break;
     if (isCharged(day)) continue;
     const row = rows.find((t) => t.plannedOn === day);
-    const { roast } = roastFor(day, r.everyWeeks, coffee.roasts, { quantity: 1 });
+    const { roast } = roastFor(day, r.everyWeeks, coffee.roasts, { quantity: 1, until: knownUntil(today) });
+    const likely = likelyDay(day, r.everyWeeks, coffee.roasts);
     const closes = (open?.plannedOn === day ? open.chargeAt : roast?.orderBy) ?? null;
     // The shop does not sell here anymore by then.
     if (isAfterLastDay(lastDay, { day, closes }, coffee.shop.timeZone)) break;
@@ -424,7 +443,7 @@ async function comingTurns(tx: Tx, r: RegularOrder, coffee: MenuCoffee, now: Dat
       const state = open.status === "set_aside" || open.status === "card_failed" ? open.status : "planned";
       found.push({
         plannedOn: day,
-        on: open.roastOn ?? day,
+        on: open.roastOn ?? likely,
         state,
         changeUntil: open.chargeAt,
         total: state === "planned" ? null : total,
@@ -436,7 +455,7 @@ async function comingTurns(tx: Tx, r: RegularOrder, coffee: MenuCoffee, now: Dat
       if (canUndo)
         found.push({
           plannedOn: day,
-          on: roast?.roastOn ?? day,
+          on: roast?.roastOn ?? likely,
           state: "skipped",
           changeUntil: roast?.orderBy ?? null,
           total: null,
@@ -444,7 +463,7 @@ async function comingTurns(tx: Tx, r: RegularOrder, coffee: MenuCoffee, now: Dat
     } else if (open && day > open.plannedOn) {
       found.push({
         plannedOn: day,
-        on: roast?.roastOn ?? day,
+        on: roast?.roastOn ?? likely,
         state: "planned",
         changeUntil: null,
         total: null,

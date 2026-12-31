@@ -42,7 +42,7 @@ export function Counter({ order: o, first }: { readonly order: Order; readonly f
           {
             value: "given_to_someone_else",
             title: "It says picked up, but that was not me",
-            sub: `They have ${w.count(o.promises.shopHours, "hour")} to answer. If they do not, you get a new bag`,
+            sub: `They have ${w.count(o.promises.shopHours, "hour")} to answer. If they do not, you get ${w.newBags(w.bagsIn(o.items))}`,
           } as const,
         ]
       : []),

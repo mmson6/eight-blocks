@@ -353,7 +353,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **stripe_day**: **day** date, lines int4, fees_cents int4, to_bank_cents int8, differences= jsonb, checked_at timestamptz, settled_at? timestamptz, settled_by? text, note? text
 
-**subscription**: **id**= uuid, user_id →auth_user, roastery_id →roastery, product_variant_id →product_variant, quantity int4, grind= text, every_weeks int4, fulfillment pickup/shipping, address_id? →saved_address, payment_method_ref text, status= active/paused/stopped, paused_until? date, agreed_terms jsonb, agreed_at= timestamptz, stopped_at? timestamptz, name text, card_brand text, card_last4 text, anchor_on date, unit_cents int4, shipping_cents= int4, paused_because? customer/card/coffee_gone, stopped_because? customer/us/shop_left/coffee_gone
+**subscription**: **id**= uuid, user_id →auth_user, roastery_id →roastery, product_variant_id →product_variant, quantity int4, grind= text, every_weeks int4, fulfillment pickup/shipping, address_id? →saved_address, payment_method_ref text, status= active/paused/stopped, paused_until? date, agreed_terms jsonb, agreed_at= timestamptz, stopped_at? timestamptz, name text, card_brand text, card_last4 text, anchor_on date, unit_cents int4, shipping_cents= int4, paused_because? customer/card/coffee_gone/way_gone, stopped_because? customer/us/shop_left/coffee_gone
 
 **subscription_turn**: **id**= uuid, subscription_id →subscription, roast_on? date, charge_at? timestamptz, status= planned/set_aside/card_failed/charged/skipped, told_at? timestamptz, order_id? →orders, planned_on date, roast_id? →roast, tell_at? timestamptz, checkout_id? →checkout, round= int4, because? customer/card/sold_out/no_roast/roast_full/shop_away/too_late/paused/stopped
 

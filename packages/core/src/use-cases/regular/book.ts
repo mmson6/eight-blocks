@@ -27,7 +27,8 @@ export interface RegularOrder {
   readonly paused: { readonly because: PausedBecause; readonly until: PlainDate | null } | null;
   readonly startedAt: Date;
 }
-export type PausedBecause = "customer" | "card" | "coffee_gone";
+/** `way_gone`: the shop does not ship anymore, or nobody can pick up there. */
+export type PausedBecause = "customer" | "card" | "coffee_gone" | "way_gone";
 export type StoppedBecause = "customer" | "us" | "shop_left" | "coffee_gone";
 
 export type SkippedBecause =

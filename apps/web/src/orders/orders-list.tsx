@@ -26,7 +26,8 @@ function OrderRow({ order: o, now }: { readonly order: OrderBrief; readonly now?
             {o.giftFor ? `${o.shop.name}, a gift for ${friendOf({ to: o.giftFor })}` : o.shop.name}
           </Muted>
           <Muted size={16}>
-            {placed}, {o.isTest ? "test order" : o.isNewBag ? "a new bag" : w.usd(o.totalCents)}
+            {placed},{" "}
+            {o.isTest ? "test order" : o.isNewBag ? w.newBags(w.bagsIn(o.coffees)) : w.usd(o.totalCents)}
           </Muted>
         </Stack>
         <span className="order-row__state">

@@ -16,6 +16,7 @@ export function reportGot(
     readonly second: boolean;
     /** The shop has to answer first, until then. */
     readonly shopUntil: string | null;
+    readonly bags: number;
   },
 ): Mail {
   return {
@@ -26,7 +27,7 @@ export function reportGot(
         text: d.second
           ? `You asked us to look again at ${o.number}: ${w.problemInText(d.kind)}. A person reads all of it once more and answers within 2 working days.`
           : d.shopUntil
-            ? `You told us about ${o.number}: ${w.problemInText(d.kind)}. We asked ${o.shop}, and they have until ${w.dayAndTime(d.shopUntil, o.timeZone, o.today)} to answer. If they do not, you get a new bag or your money back.`
+            ? `You told us about ${o.number}: ${w.problemInText(d.kind)}. We asked ${o.shop}, and they have until ${w.dayAndTime(d.shopUntil, o.timeZone, o.today)} to answer. If they do not, you get ${w.newBags(d.bags)} or your money back.`
             : `You told us about ${o.number}: ${w.problemInText(d.kind)}. A person answers within ${w.workingHours(o.promises.answerHours)}, Monday to Friday, 9:00 am to 5:00 pm.`,
       },
       { button: "See the report", to: d.url, quiet: true },
@@ -43,6 +44,7 @@ export function problemSolved(
       readonly roastOn: string | null;
       readonly pickupFrom: string | null;
       readonly arrives: { readonly from: string; readonly until: string } | null;
+      readonly bags: number;
       readonly url: string;
     } | null;
     /** What one of us wrote. */
@@ -62,26 +64,29 @@ export function problemSolved(
       ],
     };
   }
+  const isOne = bag.bags === 1;
+  const [it, they] = isOne ? ["it", "It"] : ["them", "They"];
   const when = bag.arrives
-    ? ` It arrives ${w.days(bag.arrives.from, bag.arrives.until)}.`
+    ? ` ${they} ${isOne ? "arrives" : "arrive"} ${w.days(bag.arrives.from, bag.arrives.until)}.`
     : bag.pickupFrom
-      ? ` You can pick it up from ${w.dayAndTime(bag.pickupFrom, o.timeZone, o.today)}.`
+      ? ` You can pick ${it} up from ${w.dayAndTime(bag.pickupFrom, o.timeZone, o.today)}.`
       : "";
+  const firstOnes = isOne ? "the first bag" : "the first ones";
   const first = {
-    keep: o.gift ? ` ${o.gift.to} can keep the first bag.` : " Keep the first bag.",
+    keep: o.gift ? ` ${o.gift.to} can keep ${firstOnes}.` : ` Keep ${firstOnes}.`,
     throw_away: o.gift
-      ? ` Please tell ${o.gift.to} to close the first bag and throw it away.`
-      : " Close the first bag and throw it away.",
-    in_shop: " The first one stays in the shop.",
+      ? ` Please tell ${o.gift.to} to close ${firstOnes} and throw ${it} away.`
+      : ` Close ${firstOnes} and throw ${it} away.`,
+    in_shop: isOne ? " The first one stays in the shop." : " The first ones stay in the shop.",
     none: "",
   };
   return {
-    subject: "A new bag is on its way",
+    subject: w.newBagIs({ state: "comes", bags: bag.bags }),
     blocks: [
-      { title: "Sorted. A new bag is coming." },
+      { title: `Sorted. ${w.sentence(w.newBags(bag.bags))} ${isOne ? "is" : "are"} coming.` },
       ...(d.answer ? [{ text: d.answer }] : []),
       {
-        text: `${w.shortShop(o.shop)} ${bag.roastOn ? `roasts it on ${w.day(bag.roastOn, o.today)}` : "sends it"}.${when}${first[d.firstBag]}`,
+        text: `${w.shortShop(o.shop)} ${bag.roastOn ? `roasts ${it} on ${w.day(bag.roastOn, o.today)}` : `sends ${it}`}.${when}${first[d.firstBag]}`,
       },
       { small: `Order ${bag.number} · nothing to pay` },
       { button: "See the order", to: bag.url, quiet: true },
@@ -141,6 +146,7 @@ export function wasItRight(
   d: {
     readonly kind: string;
     readonly how: "new_bag" | "refund";
+    readonly bags: number;
     readonly on: string;
     readonly yesUrl: string;
     readonly noUrl: string;
@@ -151,7 +157,7 @@ export function wasItRight(
     blocks: [
       { title: "Did we get it right?" },
       {
-        text: `You told us about ${o.number}: ${w.problemInText(d.kind)}, and ${d.how === "new_bag" ? `a new bag came on ${w.monthDay(d.on)}` : `your money went back on ${w.monthDay(d.on)}`}.`,
+        text: `You told us about ${o.number}: ${w.problemInText(d.kind)}, and ${d.how === "new_bag" ? `${w.newBags(d.bags)} came on ${w.monthDay(d.on)}` : `your money went back on ${w.monthDay(d.on)}`}.`,
       },
       {
         buttons: [
@@ -170,6 +176,8 @@ interface StoppedBag {
   /** What stands on their receipt: this coffee, or the set that it is in. */
   readonly bought: string;
   readonly roastedOn: string;
+  /** So many bags of it are in their order. */
+  readonly bags: number;
   /** They have not picked it up yet, or its box has not left. */
   readonly isInShop?: boolean;
 }
@@ -193,34 +201,40 @@ export function doNotDrink(
     readonly url: string;
   },
 ): Mail {
+  const isOne = d.bags === 1;
+  const [it, theBag] = isOne ? ["it", "The bag"] : ["them", "The bags"];
   const came = {
-    yes: "The mail had it before the shop could keep it, so it comes all the same. ",
-    maybe: "The mail has your box, and the bag may be in it. ",
+    yes: isOne
+      ? "The mail had it before the shop could keep it, so it comes all the same. "
+      : "The mail had them before the shop could keep them, so they come all the same. ",
+    maybe: `The mail has your box, and ${isOne ? "the bag" : "the bags"} may be in it. `,
     no: "",
   }[d.came ?? "no"];
   const money = {
     money: "You have had it back already",
-    new_bag: "You got a new bag for it already",
+    new_bag: isOne ? "You got a new bag for it already" : "You got new bags for them already",
     none: `${w.usd(d.refundCents)} goes back ${w.when(d.moneyOn, o.today)}`,
   };
   const friend = o.gift && !d.isInShop ? o.gift.to : null;
   const mine =
-    d.bought === d.coffee
-      ? `Your ${o.gift ? `gift for ${o.gift.to}` : "bag"} is one of them.`
-      : `It is in your ${d.bought}.`;
+    d.bought !== d.coffee
+      ? `It is in your ${d.bought}.`
+      : o.gift
+        ? `Your gift for ${o.gift.to} is one of them.`
+        : isOne
+          ? "Your bag is one of them."
+          : `Your ${w.numberWord(d.bags)} bags are from it.`;
   const bag = d.isInShop
-    ? `${mine} It stays in the shop, so you have nothing to do. ${
-        o.gift
-          ? `If ${o.gift.to} has it already, please tell them not to drink it.`
-          : "If you have it already, please do not drink it. Close it and throw it away."
+    ? `${mine} ${isOne ? "It stays" : "They stay"} in the shop, so you have nothing to do. ${w.ifTheyHaveIt(o.gift, d.bags)}.${
+        o.gift ? "" : ` Close ${it} and throw ${it} away.`
       }`
     : friend
-      ? `Your gift for ${friend} is one of them. ${came}The bag has to be closed and thrown away. ${
+      ? `Your gift for ${friend} is one of them. ${came}${theBag} ${isOne ? "has" : "have"} to be closed and thrown away. ${
           d.friendKnows
             ? "We wrote to them, too, but a call from you is faster."
             : "We cannot write to them, so please call."
         }`
-      : `${mine} ${came}Close it and throw it away.`;
+      : `${mine} ${came}Close ${it} and throw ${it} away.`;
   return {
     subject: friend
       ? `Please tell ${friend} not to drink it`
@@ -232,7 +246,9 @@ export function doNotDrink(
         title: friend
           ? `Please tell ${friend} not to drink it.`
           : d.isInShop
-            ? "It stays in the shop."
+            ? isOne
+              ? "It stays in the shop."
+              : "They stay in the shop."
             : "Please do not drink it.",
       },
       { text: `${batchOf(o, d)} ${bag}` },
@@ -240,7 +256,9 @@ export function doNotDrink(
       {
         facts: [
           ["Your money", money[d.had ?? "none"]],
-          ...(d.canHaveNewBag ? ([["Want a new bag instead?", `[Say yes here](${d.url})`]] as const) : []),
+          ...(d.canHaveNewBag
+            ? ([[`Want ${w.newBags(d.bags)} instead?`, `[Say yes here](${d.url})`]] as const)
+            : []),
           ...(d.isInShop ? [] : ([["Not feeling well?", "Call a doctor, then tell us"]] as const)),
         ],
       },
@@ -260,9 +278,9 @@ export function leftAllTheSame(
 ): Mail {
   const who = o.gift ? o.gift.to : null;
   const then = {
-    new_bag: " Your new bag comes as well.",
+    new_bag: ` ${who ? "The" : "Your"} ${d.bags === 1 ? "new bag comes" : "new bags come"} as well.`,
     money: " The money for it stays yours.",
-    none: ` You can still [choose](${d.url}): a new bag, or your money back.`,
+    none: ` You can still [choose](${d.url}): ${w.newBags(d.bags)}, or your money back.`,
   };
   return {
     subject: who ? `The first box for ${who} comes all the same` : "The first box comes all the same",
@@ -286,7 +304,11 @@ export function doNotDrinkGift(
     blocks: [
       { title: "Please do not drink it." },
       {
-        text: `${batchOf(o, d)} The bag that ${d.from} sent you is one of them. Close it and throw it away.`,
+        text: `${batchOf(o, d)} ${
+          d.bags === 1
+            ? `The bag that ${d.from} sent you is one of them. Close it and throw it away.`
+            : `The ${w.numberWord(d.bags)} bags that ${d.from} sent you are from it. Close them and throw them away.`
+        }`,
       },
       { text: d.message },
       {
@@ -313,17 +335,17 @@ export function falseAlarm(
   },
 ): Mail {
   const stays = {
-    new_bag: "What we promised stays: your new bag comes as planned.",
+    new_bag: `What we promised stays: your ${d.bags === 1 ? "new bag comes" : "new bags come"} as planned.`,
     // It went out when they chose it, or this morning.
     refund: "What we promised stays: the money for it is yours.",
-    settled: "You had your money or a new bag for it before, and that stays so.",
-    none: `What we promised stays: ${w.usd(d.refundCents)} goes back on ${w.day(d.moneyOn, o.today)}. Until then you can [choose a new bag](${d.url}) instead.`,
+    settled: `You had your money or ${w.newBags(d.bags)} for it before, and that stays so.`,
+    none: `What we promised stays: ${w.usd(d.refundCents)} goes back on ${w.day(d.moneyOn, o.today)}. Until then you can [choose ${w.newBags(d.bags)}](${d.url}) instead.`,
   };
   const [asked, bag] = d.isInShop
     ? ["We stopped", ""]
     : o.gift
-      ? [`We asked you to warn ${o.gift.to} about`, ` Whoever still has the bag can drink it.`]
-      : ["We asked you not to drink", " If you still have the bag, you can drink it."];
+      ? [`We asked you to warn ${o.gift.to} about`, " Whoever still has it can drink it."]
+      : ["We asked you not to drink", " If you still have it, you can drink it."];
   return {
     subject: o.gift ? `Good news about your gift for ${o.gift.to}` : `Good news about your ${d.bought}`,
     blocks: [
@@ -345,7 +367,7 @@ export function falseAlarmGift(d: { readonly coffee: string; readonly from: stri
     blocks: [
       { title: "It was a false alarm." },
       {
-        text: `We asked you not to drink the ${d.coffee} that ${d.from} sent you. We looked into it, and nothing is wrong with it. If you still have the bag, you can drink it.`,
+        text: `We asked you not to drink the ${d.coffee} that ${d.from} sent you. We looked into it, and nothing is wrong with it. If you still have it, you can drink it.`,
       },
       { text: "Sorry for the scare!" },
     ],
@@ -364,6 +386,7 @@ export function batchNotRight(
     readonly refundCents: number;
     readonly chooseBy: string;
     readonly canHaveNewBag: boolean;
+    readonly bags: number;
     /** They have not picked it up yet, and may be on their way there. */
     readonly isInShop?: boolean;
     readonly url: string;
@@ -377,13 +400,13 @@ export function batchNotRight(
       d.canHaveNewBag
         ? {
             buttons: [
-              { label: "New bag", to: `${d.url}?want=new_bag` },
+              { label: d.bags === 1 ? "New bag" : "New bags", to: `${d.url}?want=new_bag` },
               { label: `${w.usd(d.refundCents)} back`, to: `${d.url}?want=refund` },
             ],
           }
         : { button: `${w.usd(d.refundCents)} back`, to: `${d.url}?want=refund` },
       {
-        small: `${d.isInShop ? "The bag stays in the shop." : o.gift ? `It is safe to drink, so ${o.gift.to} can keep it.` : "It is safe to drink."} No answer by ${w.day(d.chooseBy, o.today)} means money back.`,
+        small: `${d.isInShop ? (d.bags === 1 ? "The bag stays in the shop." : "The bags stay in the shop.") : o.gift ? `It is safe to drink, so ${o.gift.to} can keep it.` : "It is safe to drink."} No answer by ${w.day(d.chooseBy, o.today)} means money back.`,
       },
     ],
   };

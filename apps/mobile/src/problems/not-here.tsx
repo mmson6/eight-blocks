@@ -13,7 +13,7 @@ import { paths } from "../paths";
 import { CannotNow } from "./cannot";
 import { useLookAt } from "./look-at";
 import { useReport } from "./use-report";
-import { newBags, PersonFirst, type Wants, WantsRows, wantsLines, wantsNow } from "./wants";
+import { PersonFirst, type Wants, WantsRows, wantsLines, wantsNow } from "./wants";
 
 const PLACES = [
   "The side door or the mail room",
@@ -32,7 +32,7 @@ export function NotHere({ order: o }: { readonly order: Order }) {
   const bags = o.items.reduce((n, i) => n + i.quantity, 0);
   const lines = page
     ? wantsLines(o, page, 1).map((l) =>
-        l.value === "new_bag" ? { ...l, title: `Send ${newBags(bags)}` } : l,
+        l.value === "new_bag" ? { ...l, title: `Send ${w.newBags(bags)}` } : l,
       )
     : [];
   const now = wantsNow(lines, wants);

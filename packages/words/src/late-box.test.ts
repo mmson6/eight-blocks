@@ -56,7 +56,7 @@ describe("a box on its way", () => {
       "If it is not here by Tue, Apr 27, you choose: a new bag or your money back.",
     );
     expect(w.lateThen({ ...late, now: "2027-04-26", bags: 2 })).toBe(
-      "If it is not here by Tue, Apr 27, you choose: new bags or your money back.",
+      "If it is not here by Tue, Apr 27, you choose: two new bags or your money back.",
     );
     expect(w.lateThen({ ...late, now: "2027-04-28", url: "https://x.example/o" })).toBe(
       "You do not have to wait for that: from Tue, Apr 27 on [you can choose](https://x.example/o) a new bag or your money back.",

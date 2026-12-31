@@ -150,9 +150,29 @@ interface MayBeStopped {
     readonly choice: string | null;
     readonly fineAgain: boolean;
   }[];
+  readonly gift?: { readonly to: string } | null;
 }
+/** Whoever drinks it, if that is not the one who bought it. */
+const friendOf = (gift: { readonly to: string } | null | undefined): string | null =>
+  gift ? firstName(gift.to) || "your friend" : null;
 /** We only know what the shop has told us, and somebody can forget to press "Hand over". This is not the matter to be wrong about. */
-const IF_THEY_HAVE_IT = "If you have it already, please do not drink it";
+export const ifTheyHaveIt = (gift: { readonly to: string } | null | undefined, bags = 1): string => {
+  const friend = friendOf(gift);
+  if (bags > 1)
+    return friend
+      ? `If ${friend} has them already, please ask ${friend} not to drink them`
+      : "If you have them already, please do not drink them";
+  return friend
+    ? `If ${friend} has it already, please tell them not to drink it`
+    : "If you have it already, please do not drink it";
+};
+/** "a new bag", "two new bags" */
+export const newBags = (n: number): string => (n === 1 ? "a new bag" : `${numberWord(n)} new bags`);
+/** "A new bag comes instead", "Two new bags come instead" */
+export const comesInstead = (n: number): string =>
+  `${sentence(newBags(n))} ${n === 1 ? "comes" : "come"} instead`;
+export const bagsIn = (items: readonly { readonly quantity: number }[]): number =>
+  items.reduce((n, i) => n + i.quantity, 0);
 const IN_THE_SHOP: readonly string[] = ["placed", "scheduled", "roasted", "ready", "expired"];
 /** Nobody has handed anything of it over, and the mail has not got it. */
 export const isInTheShop = (status: string): boolean => IN_THE_SHOP.includes(status);
@@ -187,17 +207,17 @@ export const besideStopped = (i: MayHaveStayed): string | null =>
 /** The stop about which they have to choose. null: nobody has told them yet what is wrong. */
 export const openStop = (o: Pick<MayBeStopped, "stops">): MayBeStopped["stops"][number] | null =>
   o.stops.find((s) => s.choice === null) ?? null;
-export const stays = (o: MayBeStopped): { readonly title: string; readonly text: string } => ({
-  title:
-    o.items.reduce((n, i) => n + i.quantity, 0) === 1
-      ? "This bag stays in the shop"
-      : "These bags stay in the shop",
-  text: `${
-    openStop(o)
-      ? "You choose: a new bag, or your money back."
-      : "We look at this roast first. Please wait for our email."
-  }${o.stops.some((s) => s.kind === "safety" && !s.fineAgain) ? ` ${IF_THEY_HAVE_IT}.` : ""}`,
-});
+export const stays = (o: MayBeStopped): { readonly title: string; readonly text: string } => {
+  const bags = bagsIn(o.items);
+  return {
+    title: bags === 1 ? "This bag stays in the shop" : "These bags stay in the shop",
+    text: `${
+      openStop(o)
+        ? `You choose: ${newBags(bags)}, or your money back.`
+        : "We look at this roast first. Please wait for our email."
+    }${o.stops.some((s) => s.kind === "safety" && !s.fineAgain) ? ` ${ifTheyHaveIt(o.gift, bags)}.` : ""}`,
+  };
+};
 
 /**
  * "Your Guji now roasts Thu, Apr 22 and is ready Fri, Apr 23, 10:00 am." Another bag of the same order can come from the shelf, or from another roast:
@@ -231,18 +251,19 @@ export const notToDrink = (friend: string | null): string =>
 
 const MONEY_WENT_BACK = "Your money for it went back";
 /** How the other bag stands, for one that went wrong (`NewBagState` in packages/contracts). For its customer, and for the shop. */
-export const NEW_BAG_IS = {
-  comes: "A new bag is on its way",
-  there: "You got a new bag for it",
-  off: MONEY_WENT_BACK,
-} as const;
+export const newBagIs = (b: { readonly state: "comes" | "there" | "off"; readonly bags: number }): string =>
+  ({
+    comes: `${sentence(newBags(b.bags))} ${b.bags === 1 ? "is on its" : "are on their"} way`,
+    there: `You got ${newBags(b.bags)} for it`,
+    off: MONEY_WENT_BACK,
+  })[b.state];
 export const NEW_BAG_FOR_THEM = {
   comes: "They get another bag for it",
   there: "They got another bag for it",
   off: "The money for it went back",
 } as const;
 /** The one that counts: if the last one was stopped as well, the next one comes, and if somebody took the money, none does. */
-export const lastNewBag = <B extends { readonly state: keyof typeof NEW_BAG_IS }>(
+export const lastNewBag = <B extends { readonly state: keyof typeof NEW_BAG_FOR_THEM }>(
   bags: readonly B[],
 ): B | undefined => bags.findLast((b) => b.state !== "off") ?? bags.at(-1);
 
@@ -251,6 +272,7 @@ export function overWithout(o: {
   readonly isReplaced: boolean;
   /** The other bag does not come either. */
   readonly moneyInstead: boolean;
+  readonly newBags: readonly Parameters<typeof newBagIs>[0][];
   readonly gotItAt: string | Date | null;
   readonly shippedAt: string | Date | null;
   readonly get: "pickup" | "shipping";
@@ -262,12 +284,13 @@ export function overWithout(o: {
   if (!o.isReplaced)
     // They have told us how it tasted, so they have it.
     return o.gotItAt ? null : { state: "Picked up", title: MONEY_WENT_BACK, text: "" };
-  const title = o.moneyInstead ? MONEY_WENT_BACK : "A new bag comes instead";
+  const others = lastNewBag(o.newBags)?.bags ?? 1;
+  const title = o.moneyInstead ? MONEY_WENT_BACK : comesInstead(others);
   if (o.gotItAt)
     return { state: o.get === "pickup" ? "Somebody else has it" : "It was not there", title, text: "" };
   // The mail had the box before the shop could keep it.
   if (o.shippedAt) {
-    const friend = o.gift ? firstName(o.gift.to) || "your friend" : null;
+    const friend = friendOf(o.gift);
     return {
       state: "The first box comes all the same",
       title: o.stops.some((s) => s.kind === "safety" && !s.fineAgain)
@@ -277,7 +300,11 @@ export function overWithout(o: {
         : friend
           ? `${sentence(friend)} can keep it`
           : "Keep it, or give it away",
-      text: o.moneyInstead ? `${MONEY_WENT_BACK}.` : "Another bag comes as well.",
+      text: o.moneyInstead
+        ? `${MONEY_WENT_BACK}.`
+        : others === 1
+          ? "Another bag comes as well."
+          : "The new bags come as well.",
     };
   }
   const state = o.items.some((i) => i.stopped) ? "Stopped" : "Replaced";
@@ -290,6 +317,8 @@ export interface WhereItIs {
   readonly friend: string | null;
   /** They have told us where the gift goes, so our letter reaches them, too. */
   readonly friendKnows: boolean;
+  /** Whoever drinks it, also while it is in the shop. */
+  readonly gift: { readonly to: string } | null;
 }
 export function whereItIs(
   o: Parameters<typeof neverLeft>[0] & {
@@ -302,13 +331,19 @@ export function whereItIs(
   },
 ): WhereItIs {
   const isInShop = neverLeft(o);
-  const friend = o.gift && !isInShop ? firstName(o.gift.to) || "your friend" : null;
-  return { isInShop, friend, friendKnows: o.gift?.answeredBy === "friend" && o.gift.asked !== null };
+  return {
+    isInShop,
+    friend: isInShop ? null : friendOf(o.gift),
+    friendKnows: o.gift?.answeredBy === "friend" && o.gift.asked !== null,
+    gift: o.gift,
+  };
 }
 interface StopOfOrder {
   readonly kind: "quality" | "safety";
   readonly coffee: string;
   readonly fineAgain: boolean;
+  /** So many bags of that roast are in their order. */
+  readonly bags: number;
 }
 /** The same for one stop: with two coffees they can have picked up the other one, and this one stayed. */
 export const whereItStayed = (
@@ -321,25 +356,54 @@ export function stopTitle(s: StopOfOrder, { isInShop, friend }: WhereItIs): stri
   if (isInShop) return `Your ${s.coffee} stays in the shop`;
   return friend ? `Please tell ${friend} not to drink it` : `Please do not drink your ${s.coffee}`;
 }
-/** What to do with the bag itself. */
-export function stoppedBag(s: StopOfOrder, { isInShop, friend, friendKnows }: WhereItIs): string {
-  if (isInShop)
-    return s.kind === "safety" && !s.fineAgain
-      ? `It stays in the shop. ${IF_THEY_HAVE_IT}`
-      : "It stays in the shop";
+/** What to do with the bag itself, or with the bags. */
+export function stoppedBag(s: StopOfOrder, { isInShop, friend, friendKnows, gift }: WhereItIs): string {
+  const it = s.bags === 1 ? "it" : "them";
+  if (isInShop) {
+    const stay = `${s.bags === 1 ? "It stays" : "They stay"} in the shop`;
+    return s.kind === "safety" && !s.fineAgain ? `${stay}. ${ifTheyHaveIt(gift, s.bags)}` : stay;
+  }
   if (s.kind === "quality")
     return friend
-      ? `${sentence(friend)} can keep it. Nothing to send back`
-      : "Keep it, or give it away. Nothing to send back";
+      ? `${sentence(friend)} can keep ${it}. Nothing to send back`
+      : `Keep ${it}, or give ${it} away. Nothing to send back`;
   if (s.fineAgain)
-    return friend ? `${sentence(friend)} can drink it` : "You can drink it, if you still have it";
-  if (!friend) return "Close it and throw it away. You do not have to bring it back";
-  return `It has to be closed and thrown away. ${
+    return friend ? `${sentence(friend)} can drink ${it}` : `You can drink ${it}, if you still have ${it}`;
+  if (!friend) return `Close ${it} and throw ${it} away. You do not have to bring ${it} back`;
+  return `${s.bags === 1 ? "It has" : "They have"} to be closed and thrown away. ${
     friendKnows
       ? `We wrote to ${friend}, too, but a call from you is faster`
       : `We cannot write to ${friend}, so please call`
   }`;
 }
+
+/** What they have chosen, or have had before, in two short sentences. */
+export const hasChosen = (
+  choice: "new_bag" | "refund" | "had_new_bag" | "had_money",
+  d: { readonly bags: number /** "$24.00 goes back to Visa ending 6411" */; readonly money: string },
+): readonly [title: string, sub: string] =>
+  ({
+    new_bag: [
+      `You asked for ${newBags(d.bags)}`,
+      d.bags === 1 ? "It is on its way" : "They are on their way",
+    ] as const,
+    refund: [d.money, "In 5 to 10 days"] as const,
+    had_money: ["You have had it back already", "So there is nothing to choose"] as const,
+    had_new_bag: [
+      d.bags === 1 ? "You got a new bag for it already" : "You got new bags for them already",
+      "So there is nothing to choose",
+    ] as const,
+  })[choice];
+/** The same in one line: "$24.00 goes back to Visa ending 6411, in 5 to 10 days" */
+export const hasChosenSays = (...of: Parameters<typeof hasChosen>): string => {
+  const [title, sub] = hasChosen(...of);
+  return of[0] === "new_bag" ? `${title}. ${sub}` : `${title}, ${sub.charAt(0).toLowerCase()}${sub.slice(1)}`;
+};
+/** The button for another bag. Whoever cannot drink the first one reads whom it goes to. */
+export const wantsNew = (bags: number, to: string | null): string =>
+  to
+    ? `Send ${to} ${bags === 1 ? "a new one" : `${numberWord(bags)} new ones`} instead`
+    : sentence(newBags(bags));
 
 /** Why a report stopped a whole roast by itself. */
 export type StopReason = "something_in_it" | "felt_ill" | "mold";
@@ -425,7 +489,7 @@ export function lateThen(d: {
   if (d.asks <= d.today) return "If it does not come, we ask you once more what you want.";
   const from = day(d.asks, d.today);
   const link = (says: string) => (d.url ? `[${says}](${d.url})` : says);
-  const what = `${d.bags > 1 ? "new bags" : "a new bag"} or your money back`;
+  const what = `${newBags(d.bags)} or your money back`;
   return d.now && d.now > d.asks
     ? `You do not have to wait for that: from ${from} on ${link("you can choose")} ${what}.`
     : `If it is not here by ${from}, ${link("you choose")}: ${what}.`;

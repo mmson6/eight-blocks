@@ -1,5 +1,6 @@
 import {
   beginBusinessRegular,
+  cancelBusinessOrder,
   changeBusinessRegular,
   getBusinessBill,
   getBusinessOrder,
@@ -10,6 +11,7 @@ import {
   giveNotice,
   listBusinessBills,
   listBusinessRegulars,
+  listOurBusinesses,
   lookAtBatch,
   markRoasted,
   payBusinessBill,
@@ -213,6 +215,10 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
       stopped: [{ coffee: HOUSE, roastedOn: THURSDAY, kind: "quality", message: expect.any(String) }],
     });
     expect((await bills())[0]).toMatchObject({ coffeeCents: 5800 });
+    expect(await (await stage.us()).call(listOurBusinesses, {})).toMatchObject({
+      month: { coffeeCents: 5800, feeCents: 580, orders: 1 },
+      businesses: [{ name: "Fullerton Studio", coffeeCents: 5800 }],
+    });
     const [letter] = await letters("business_stopped");
     expect(letter?.text).toContain("Please put it aside.");
     expect(letter?.text).toContain("You do not pay for it. $125.86 are off your invoice already.");
@@ -521,6 +527,17 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
       expect(await letters("business_called_off")).toEqual([]);
     });
 
+    it("every four weeks: whoever skips one gets the next after four weeks, and not after three", async () => {
+      await begin({ [HOUSE]: 1 }, 4);
+      const first = (await regular()).next;
+      expect(first).toMatchObject({ roastOn: THURSDAY });
+      await sam.call(cancelBusinessOrder, { params: { ...studio, number: first?.number ?? "" } });
+      // The roast of May 20 is not in the plan yet, and the one of May 13 is.
+      expect((await regular()).next).toBeNull();
+      for (const day of ["2027-04-20", "2027-04-22", "2027-04-24"]) await at(`${day}T14:00:00Z`);
+      expect((await regular()).next).toMatchObject({ roastOn: "2027-05-20" });
+    });
+
     it("somebody has paused it: a change does not let it go on", async () => {
       await begin({ [HOUSE]: 1 });
       const { id } = await regular();
@@ -540,6 +557,27 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
       expect(letter?.text).toContain("Blue Door takes a break.");
       expect(letter?.text).toContain("Your regular order goes on after it.");
       expect(letter?.text).not.toContain("sold out");
+    });
+
+    it("a break that is over before orders close takes nothing away", async () => {
+      const away = (until: string) => stage.given.pause({ shop: "blue-door", until, why: "vacation" });
+      await begin({ [HOUSE]: 1 });
+      // They are back on Wednesday morning, and orders for Thursday close on that evening.
+      await away("2027-04-21");
+      await at("2027-04-20T14:00:00Z");
+      expect(await letters("business_soon")).toHaveLength(1);
+      expect(await letters("business_called_off")).toEqual([]);
+      expect((await regular()).next).toMatchObject({ roastOn: THURSDAY, status: "placed" });
+      await at(FRIDAY);
+      expect((await out((await regular()).next?.number ?? "")).status).toBe(200);
+      // The next one is planned while they are away again.
+      await away("2027-04-28");
+      await stage.given.clock({ minutes: 11 });
+      expect((await regular()).next).toMatchObject({ roastOn: "2027-04-29" });
+      // Now they stay away until Thursday, which is too late for it.
+      await away("2027-04-29");
+      await at("2027-04-27T14:00:00Z");
+      expect((await letters("business_called_off"))[0]?.text).toContain("Blue Door takes a break.");
     });
 
     it("names what is missing this time, and keeps it when somebody changes the rest", async () => {

@@ -126,19 +126,21 @@ function About({ order: o }: { readonly order: ShopOrder }) {
           </Rows>
         ))}
       <Rows inset={84} note={o.without.length > 0 ? w.notInIt(o.without) : undefined}>
-        {o.lineItems.map((i) => (
-          <Row
-            key={i.item}
-            strong
-            title={`${i.quantity} × ${i.name}`}
-            sub={`${i.size}, ${w.grind(i.grind)}${i.stopped ? `. ${w.whyStopped(o)}` : ""}`}
-            subTone={i.stopped ? "danger" : "soft"}
-            picture={<Thumb look={i.look} />}
-            {...(seesMoney && !o.replaces
-              ? { end: w.usd(o.items.find((x) => x.id === i.item)?.cents ?? 0) }
-              : {})}
-          />
-        ))}
+        {o.lineItems.map((i) => {
+          const item = o.items.find((x) => x.id === i.item);
+          const roast = item ? w.fromRoast(o.items, item) : "";
+          return (
+            <Row
+              key={i.item}
+              strong
+              title={`${i.quantity} × ${i.name}`}
+              sub={`${i.size}, ${w.grind(i.grind)}${roast}${i.stopped ? `. ${w.whyStopped(o)}` : ""}`}
+              subTone={i.stopped ? "danger" : "soft"}
+              picture={<Thumb look={i.look} />}
+              {...(seesMoney && !o.replaces ? { end: w.usd(item?.cents ?? 0) } : {})}
+            />
+          );
+        })}
       </Rows>
       {o.gift ? (
         <Rows inset={62}>

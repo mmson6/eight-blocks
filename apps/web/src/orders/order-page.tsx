@@ -311,7 +311,7 @@ const Stops = ({ order: o, stops }: { readonly order: Order; readonly stops: Ord
               ? "That one stays in the shop. "
               : `It is about the bags roasted ${w.day(s.roastedOn, o.today)}. `}
             <Inline to={paths.order(o.number, `stopped/${s.id}`)}>
-              {danger ? "Read what to do" : "Choose a new bag or your money back"}
+              {danger ? "Read what to do" : `Choose ${w.newBags(s.bags)} or your money back`}
             </Inline>
           </span>
         </Note>
@@ -325,6 +325,7 @@ function Notes({ order: o }: { readonly order: Order }) {
   const open = openReports(o);
   const stops = o.stops.filter((s) => s.choice === null || s.kind === "safety");
   const newBag = w.lastNewBag(o.newBags);
+  const isOne = w.bagsIn(o.items) === 1;
   const lost = o.gift?.waits && o.gift.asked?.bounced ? { ...o.gift, email: o.gift.asked.email } : null;
   if (!o.isTest && !o.replaces && !newBag && !lost && open.length === 0 && stops.length === 0) return null;
   return (
@@ -341,7 +342,7 @@ function Notes({ order: o }: { readonly order: Order }) {
         </Note>
       ) : null}
       {newBag ? (
-        <Note title={w.NEW_BAG_IS[newBag.state]} icon="bag" live={false}>
+        <Note title={w.newBagIs(newBag)} icon="bag" live={false}>
           <Inline to={paths.order(newBag.number)}>
             {newBag.number}
             {newBag.state === "comes" && newBag.roastOn && newBag.roastOn >= o.today
@@ -351,9 +352,10 @@ function Notes({ order: o }: { readonly order: Order }) {
         </Note>
       ) : null}
       {o.replaces ? (
-        <Note title="This is your new bag" icon="bag" live={false}>
+        <Note title={isOne ? "This is your new bag" : "These are your new bags"} icon="bag" live={false}>
           <span>
-            There is nothing to pay. It is for <Inline to={paths.order(o.replaces)}>{o.replaces}</Inline>.
+            There is nothing to pay. {isOne ? "It is" : "They are"} for{" "}
+            <Inline to={paths.order(o.replaces)}>{o.replaces}</Inline>.
           </span>
         </Note>
       ) : null}
@@ -557,7 +559,7 @@ function Payment({ order: o }: { readonly order: Order }) {
       <Panel>
         <Stack gap={8}>
           <SmallTitle as="h2">Payment</SmallTitle>
-          <P>Nothing to pay. It is a new bag for one that went wrong.</P>
+          <P>Nothing to pay. It comes for an order that went wrong.</P>
         </Stack>
       </Panel>
     );
@@ -666,7 +668,7 @@ function MoneyBack({ order: o }: { readonly order: Order }) {
       <Stack gap={[28, 44]}>
         <Top small={nameOf(o)} title="This order was cancelled">
           {o.replaces
-            ? `It was a new bag for ${o.replaces}. The money for the first one goes back to your card.`
+            ? `It was for ${o.replaces}, and free. The money for that one goes back to your card.`
             : closed.length > 0
               ? closed.join(" ")
               : "There is nothing to pay."}

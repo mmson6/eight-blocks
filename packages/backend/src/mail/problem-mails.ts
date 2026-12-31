@@ -172,6 +172,7 @@ const reportGot = toCustomer(
       kind: r.reason,
       url: await linkTo(context, raw, `/report/${r.id}`),
       second: about.look === "2",
+      bags: r.bags,
       shopUntil: r.status === "waits_for_shop" ? (r.shop_answer_by?.toISOString() ?? null) : null,
     });
   },
@@ -191,7 +192,19 @@ const problemSolved = toCustomer(
     const bag = await context.trx
       .selectFrom("orders as n")
       .leftJoin("roast as x", "x.id", "n.roast_id")
-      .select(["n.id", "n.number", "n.roast_date", "x.pickup_from", "n.arrives_from", "n.arrives_until"])
+      .select((eb) => [
+        "n.id",
+        "n.number",
+        "n.roast_date",
+        "x.pickup_from",
+        "n.arrives_from",
+        "n.arrives_until",
+        eb
+          .selectFrom("order_item as i")
+          .select((i) => i.fn.sum<string>("i.quantity").as("bags"))
+          .whereRef("i.order_id", "=", "n.id")
+          .as("bags"),
+      ])
       .where(
         about.stopId ? "n.replaces_stop_id" : "n.replaces_report_id",
         "=",
@@ -223,6 +236,7 @@ const problemSolved = toCustomer(
                 bag.arrives_from && bag.arrives_until
                   ? { from: bag.arrives_from, until: bag.arrives_until }
                   : null,
+              bags: Number(bag.bags ?? 1),
               url: await linkTo(context, { ...raw, number: bag.number }),
             }
           : null,
@@ -332,6 +346,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     bought: boughtAs(record, { productId: s.product_id, roastedOn: s.roasted_on }, s.coffee),
     productId: s.product_id,
     roastedOn: s.roasted_on,
+    bags: stopped.reduce((n, i) => n + i.quantity, 0),
     message: s.message,
     signed: s.signed ? w.firstName(s.signed) : order.shop,
     refundCents: money.amount as number,

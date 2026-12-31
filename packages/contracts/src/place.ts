@@ -213,6 +213,8 @@ export const Place = z.object({
   freeFromCents: Cents.nullable(),
   /** In the first week a new address waits for our look. */
   addressWaits: z.string().nullable(),
+  /** So many regular orders go on in each way. If the shop gives one up, these people have to pick the other one. */
+  regular: z.object({ pickup: z.number(), shipping: z.number() }),
 });
 export type Place = z.infer<typeof Place>;
 

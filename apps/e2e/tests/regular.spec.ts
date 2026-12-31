@@ -1,3 +1,4 @@
+import { openLink } from "../src/letters";
 import { CEDAR, PINK as PINK_COFFEE, press, TEAM, title, workAs } from "../src/shop";
 import { addToBag, fillAddress, fillCard, GUJI, PINK } from "../src/shopping";
 import { DANA, expect, type Given, type Page, test } from "../src/test";
@@ -295,6 +296,32 @@ test("the address and the card of a regular order stay, and a card can be added"
   await expect(page.getByText(/Stripe does not answer right now/)).toBeVisible();
   await expect(page.getByText(/2718 W Palmer St/)).toBeVisible();
   await given.ask("silent", { who: "payments", on: false });
+});
+
+test("the shop stops mailing: it waits, and goes on as a pickup", { tag: "@s37" }, async ({
+  page,
+  given,
+  stand,
+}) => {
+  const here = await regular(page, given, stand.url);
+  // The owner reads whom it touches, before it counts.
+  await workAs(page, given, stand.url, "theo", "/pickup");
+  await page.getByRole("switch", { name: /^Ship within/ }).click();
+  await expect(page.getByText(/^One person gets coffee by mail regularly\./)).toBeVisible();
+  await press(page, "Save");
+  await expect(page.getByText("Saved. Your page has it now.")).toBeVisible();
+
+  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
+  await page.goto(here);
+  await expect(page.getByText("Cedar & Sons does not mail coffee anymore")).toBeVisible();
+  await expect(row(page, "Fri, Apr 30")).toContainText("Only if you pick it up");
+  await given.clock({ to: DAY_BEFORE });
+  const waits = await given.mail(DANA, "regular_waits");
+  await openLink(page, waits, "Pick it up instead");
+  await expect(page.getByText("From now on you pick it up there.")).toBeVisible();
+  await press(page, /^Save, \$42\.00 each time$/);
+  await expect(page.getByText("Cedar & Sons does not mail coffee anymore")).toHaveCount(0);
+  await expect(row(page, "Fri, Apr 30")).toContainText("Change until Thu, Apr 29, 6:00 pm");
 });
 
 test("the shop sees what regular orders bring before they are charged", async ({

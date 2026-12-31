@@ -28,10 +28,13 @@ export function makeOursBusinessPages({ database, clock }: OursPageDeps) {
           const at = clock.now();
           const today = localTime(at, OUR_TIME_ZONE).day;
           const since = addDays(today, -30);
+          // What was taken off an invoice later counts on that day, as in the numbers of the shops (`app_wholesale_out`).
           const { rows: month } = await sql<{ coffee: number; fee: number; orders: number }>`
-            select coalesce(sum(coffee_cents), 0)::int as coffee, coalesce(sum(fee_cents), 0)::int as fee,
-                   count(*)::int as orders
-            from wholesale_order where status = 'out' and kind <> 'sample' and out_at >= ${since}::date`.execute(
+            select coalesce(sum(coffee), 0)::int as coffee, coalesce(sum(fee), 0)::int as fee, sum(orders)::int as orders
+            from (select coffee_cents as coffee, fee_cents as fee, 1 as orders
+                    from wholesale_order where status = 'out' and kind <> 'sample' and out_at >= ${since}::date
+                  union all
+                  select -coffee_cents, -fee_cents, 0 from wholesale_credit where given_at >= ${since}::date) x`.execute(
             trx,
           );
           const { rows: bills } = await sql<{
@@ -74,8 +77,10 @@ export function makeOursBusinessPages({ database, clock }: OursPageDeps) {
               (select count(*)::int from wholesale_account a where a.company_id = c.id and a.status = 'asked') as asked,
               (select max((o.out_at at time zone m.timezone)::date)::text from wholesale_order o
                  where o.company_id = c.id and o.status = 'out') as last_out,
-              (select coalesce(sum(o.coffee_cents), 0)::int from wholesale_order o
-                 where o.company_id = c.id and o.status = 'out' and o.out_at >= ${since}::date) as coffee
+              ((select coalesce(sum(o.coffee_cents), 0) from wholesale_order o
+                  where o.company_id = c.id and o.status = 'out' and o.out_at >= ${since}::date)
+               - (select coalesce(sum(k.coffee_cents), 0) from wholesale_credit k
+                  where k.company_id = c.id and k.given_at >= ${since}::date))::int as coffee
             from company c join market m on m.id = c.market_id
             order by coffee desc, lower(c.name)`.execute(trx);
           return {
