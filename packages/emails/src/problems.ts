@@ -16,6 +16,8 @@ export function reportGot(
     readonly second: boolean;
     /** The shop has to answer first, until then. */
     readonly shopUntil: string | null;
+    /** Somebody could get ill. */
+    readonly isCalled: boolean;
     readonly bags: number;
   },
 ): Mail {
@@ -24,11 +26,13 @@ export function reportGot(
     blocks: [
       { title: "We are on it." },
       {
-        text: d.second
-          ? `You asked us to look again at ${o.number}: ${w.problemInText(d.kind)}. A person reads all of it once more and answers within 2 working days.`
-          : d.shopUntil
-            ? `You told us about ${o.number}: ${w.problemInText(d.kind)}. We asked ${o.shop}, and they have until ${w.dayAndTime(d.shopUntil, o.timeZone, o.today)} to answer. If they do not, you get ${w.newBags(d.bags)} or your money back.`
-            : `You told us about ${o.number}: ${w.problemInText(d.kind)}. A person answers within ${w.workingHours(o.promises.answerHours)}, Monday to Friday, 9:00 am to 5:00 pm.`,
+        text: d.isCalled
+          ? `You told us about ${o.number}: ${w.problemInText(d.kind)}. Please do not drink any more of it. A person calls you today.`
+          : d.second
+            ? `You asked us to look again at ${o.number}: ${w.problemInText(d.kind)}. A person reads all of it once more and answers within 2 working days.`
+            : d.shopUntil
+              ? `You told us about ${o.number}: ${w.problemInText(d.kind)}. We asked ${o.shop}, and they have until ${w.dayAndTime(d.shopUntil, o.timeZone, o.today)} to answer. If they do not, you get ${w.newBags(d.bags)} or your money back.`
+              : `You told us about ${o.number}: ${w.problemInText(d.kind)}. A person answers within ${w.workingHours(o.promises.answerHours)}, Monday to Friday, 9:00 am to 5:00 pm.`,
       },
       { button: "See the report", to: d.url, quiet: true },
     ],

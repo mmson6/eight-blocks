@@ -299,19 +299,23 @@ export function cardDispute(d: {
   readonly get: "pickup" | "shipping";
   /** It has not left the shop, so there is nothing that proves anything. */
   readonly isInShop: boolean;
+  /** All of it went back before the bank asked. */
+  readonly isPaidBack: boolean;
   readonly url: string;
 }): Mail {
   const isPickup = d.get === "pickup";
-  const we = d.isInShop
-    ? `It is still with you. We answer the bank. You can ${isPickup ? "hand it over" : "mail it"} like every other one, and your payout does not change.`
-    : `We send them ${isPickup ? "the time and the name of the pickup" : "what the mail says about the box"}. You do not need to do anything, and your payout does not change.`;
+  const we = d.isPaidBack
+    ? "All of the money had gone back before, and that is what we show them. You do not need to do anything, and your payout does not change."
+    : d.isInShop
+      ? `It is still with you. We answer the bank. You can ${isPickup ? "hand it over" : "mail it"} like every other one, and your payout does not change.`
+      : `We send them ${isPickup ? "the time and the name of the pickup" : "what the mail says about the box"}. You do not need to do anything, and your payout does not change.`;
   return {
     subject: "A customer disputed a payment with their bank",
     blocks: [
       { title: "A payment is disputed." },
       {
         text: `${
-          d.asksIfTheyGotIt
+          d.asksIfTheyGotIt && !d.isPaidBack
             ? `The bank asks for proof that order ${d.number} ${isPickup ? "was picked up" : "arrived"}.`
             : `The bank asks about the payment for order ${d.number}.`
         } ${we}`,

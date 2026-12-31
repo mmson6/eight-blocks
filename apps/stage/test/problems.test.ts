@@ -758,6 +758,20 @@ describe.skipIf(!adminUrl)("a problem", () => {
     expect((await c.browser.ask(lookAgain, look)).status).toBe(200);
   });
 
+  it("somebody felt ill after the money had gone back: a person calls, and does not answer within four hours", async () => {
+    const { browser, number, email } = await pickedUp();
+    const photos = [await photo(browser, number)];
+    expect((await report(browser, number, "wrong_grind", { wants: "refund", photos })).next).toBe("solved");
+    await stage.given.clock({ minutes: 1 });
+    expect((await report(browser, number, "felt_ill", { phone: "7735550118" })).next).toBe("calling");
+    const [letter] = await stage.given.mails({ to: email });
+    expect(letter?.template).toBe("report_got");
+    expect(letter?.text).toContain("Please do not drink any more of it. A person calls you today.");
+    expect(letter?.text).not.toContain("working hours");
+    const [theirs] = (await stage.given.mails({ to: ANA })).filter((m) => m.template === "shop_problem");
+    expect(theirs?.text).toContain("We call Dana K. today, too.");
+  });
+
   it("comes too late after 14 days, but never when somebody could get ill", async () => {
     const { browser, number } = await pickedUp();
     await stage.given.clock({ days: 15 });

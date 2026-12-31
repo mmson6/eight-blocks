@@ -1,3 +1,4 @@
+import { cancelOrder } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
@@ -81,6 +82,18 @@ describe.skipIf(!adminUrl)("our books and theirs", () => {
     const mail = (await stage.given.mails({ to: ANA })).find((m) => m.template === "card_dispute");
     expect(mail?.text).toContain("It is still with you. We answer the bank.");
     expect(mail?.text).not.toContain("the name of the pickup");
+  });
+
+  it("they had all of it back already, and ask their bank as well: nobody looks for proof of a pickup", async () => {
+    const { browser, email } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await browser.call(cancelOrder, { params: { number } });
+    await stage.given.dispute({ number });
+    const mail = (await stage.given.mails({ to: ANA })).find((m) => m.template === "card_dispute");
+    expect(mail?.text).toContain(
+      `The bank asks about the payment for order ${number}. All of the money had gone`,
+    );
+    expect(mail?.text).not.toContain("proof");
   });
 
   it("a dispute: the money is gone at once, the shop has nothing to do, and we hear when the bank's day comes", async () => {

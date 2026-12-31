@@ -178,6 +178,7 @@ const reportGot = toCustomer(
       kind: r.reason,
       url: await linkTo(context, raw, `/report/${r.id}`),
       second: about.look === "2",
+      isCalled: r.status === "calling",
       bags: r.bags,
       shopUntil: shopUntil?.toISOString() ?? null,
     });

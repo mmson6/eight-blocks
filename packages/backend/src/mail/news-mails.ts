@@ -296,6 +296,7 @@ const cardDispute: WriteMail = async (context, about) => {
       asksIfTheyGotIt: dispute.reason === "product_not_received",
       get: order.get,
       isInShop: w.isInTheShop(order.status),
+      isPaidBack: order.status === "refunded" || order.status === "cancelled",
       url: pageOf(context, order.shopSlug, `/orders/${order.number}`),
     }),
   }));
