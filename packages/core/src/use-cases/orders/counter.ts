@@ -126,6 +126,7 @@ async function backOnShelf(
   note: string,
 ): Promise<void> {
   const today = localTime(at, order.shop.timeZone).day;
+  await tx.friends.goesOn(order.id);
   await tx.orders.step(order, {
     to: may(order, "left_here", "roastery", at),
     event: "undone",

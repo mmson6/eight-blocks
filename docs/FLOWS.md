@@ -70,7 +70,7 @@ A page must not say “Ready on Wednesday, 10:00 am” when nobody knows whether
 
 The customer may still get the bag at the counter at any time: “Hand over” works without “Ready” before it.
 
-**A box on its way back can get lost, too.** Fourteen days after the mail had said that it goes back, it counts as lost **(proposed)** (`LOST_GOING_BACK_DAYS`): the customer chooses again, money, a new bag, or a few more days, and postage for the second way goes back at once. If it is there after all, we ask what now, as if it had just come. The same if the mail brings a box back and has never said so.
+**A box on its way back can get lost, too.** Fourteen days after the mail had said that it goes back, it counts as lost **(proposed)** (`LOST_GOING_BACK_DAYS`): the customer chooses again, money, a new bag, or a few more days, and postage for the second way goes back at once. A new bag goes where they wanted the first one to go, and not to the address that USPS could not find (`wayOfNewBag`). If the box is there after all, we ask what now, as if it had just come. The same if the mail brings a box back and has never said so.
 
 **A box that came back makes nobody late.** Its roast was days ago, and the shop has done its part. So while its customer chooses, nobody is asked “Did it leave?”, and nobody gets their money back for a delay. When it waits at the shop after all, it gets a new hour: the first open one, as a bag from the shelf (`shelfPromise`). When it goes out again, its days count from that evening.
 

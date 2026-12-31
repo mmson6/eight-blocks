@@ -13,8 +13,9 @@ import { boxPrice, forLists, type MenuCoffee, type MenuShop, openDaysOf } from "
 import { shelfPromise } from "../price-bag";
 import type { By, OrderChange, OrderItem, OrderRecord, Tx } from "../tx";
 import type { OpenChoice } from "./choose";
+import { mayLeaveTheShop } from "./held";
 import { may } from "./may";
-import { giveMoneyBack } from "./money-back";
+import { giveMoneyBack, givePostageBack } from "./money-back";
 import { dayOfTrip, isAwaited } from "./one-trip";
 import { closeOther } from "./questions";
 
@@ -35,6 +36,7 @@ export async function becomeParcel(
   labelOn: "roastery" | "platform" | null = null,
 ): Promise<void> {
   const to = may(order, because, "us", now);
+  await mayLeaveTheShop(tx, order);
   const leavesOn = leavesNext(order, localTime(now, order.shop.timeZone).day);
   await tx.orders.step(order, {
     to,
@@ -93,6 +95,40 @@ export function planFromOffers(offers: Readonly<Record<string, string>>): Return
 /** The box is on its way back to the shop, and nobody can touch it yet. */
 export const isComingBack = (order: Pick<OrderRecord, "status" | "cameBack">): boolean =>
   order.status === "shipped" && !order.cameBack;
+
+/** What stays true of such a plan when the box gets lost on its way back, or comes back too late: where they want their coffee. */
+export function wishIn(offers: Readonly<Record<string, string>>): Record<string, string> {
+  const plan = planFromOffers(offers);
+  return plan ? planInOffers({ ...plan, paid: false }) : {};
+}
+
+/**
+ * A new bag comes instead of a box that the mail was to bring back. It goes where they wanted that one to go, or the mail would not find their door a
+ * second time. null: the address was wrong, and they have not named another one yet.
+ */
+export async function wayOfNewBag(tx: Tx, order: OrderRecord): Promise<OrderRecord | null> {
+  const open = await tx.choices.openOf(order.id);
+  if (open?.kind === "returned") return open.offers.fault === "carrier" ? order : null;
+  if (!isComingBack(order) || (await tx.boxes.last(order.id))?.status !== "returning") return order;
+  const plan = planFromOffers((await tx.choices.last(order.id))?.offers ?? {});
+  if (!plan) return order;
+  return plan.shipTo ? { ...order, shipTo: plan.shipTo } : { ...order, fulfillment: "pickup", shipTo: null };
+}
+
+/** They had paid for a second way of their box, and it does not go out again. True: this money goes back now. */
+export async function secondPostageBack(
+  tx: Tx,
+  order: OrderRecord,
+  reason: "not_arrived" | "batch_stopped",
+  now: Date,
+): Promise<boolean> {
+  const last = await tx.choices.last(order.id);
+  if (last?.kind !== "returned" || !planFromOffers(last.offers)?.paid) return false;
+  const second = (await tx.postage.paidFor(order.id)).at(-1);
+  if (!second || second.left <= 0) return false;
+  await givePostageBack(tx, order, { reason, by: "rule", now, only: second.id });
+  return true;
+}
 
 /** Written down now, done the day the box is back (`boxNews`). */
 export async function planReturn(

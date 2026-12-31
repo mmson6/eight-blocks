@@ -18,9 +18,9 @@ import { type MenuShop, openDaysOf } from "../menu";
 import { oneByOne } from "../one-by-one";
 import { opensNext } from "../price-bag";
 import type { OrderRecord, Tx } from "../tx";
-import { withoutTheMissing } from "./choose";
+import { withoutTheMissing, withoutTheStopped } from "./choose";
 import { byCustomer } from "./customer";
-import { mayLeaveTheShop } from "./held";
+import { mayLeaveTheShop, staysInTheShop } from "./held";
 import { may } from "./may";
 import type { Member } from "./shop";
 
@@ -133,8 +133,28 @@ export async function hereNow(tx: Tx, order: OrderRecord, now: Date): Promise<He
     rings: shop.ringsHere,
     isOpen,
     left: Math.max(0, HERE.ringsInAnHour - used),
-    together: (await tx.arrivals.bagsOf(order)).filter((b) => b.id !== order.id).map((b) => b.number),
+    together: (await bagsHere(tx, order, now)).filter((b) => b.id !== order.id).map((b) => b.number),
   };
+}
+
+/**
+ * What this person can take along at this counter, with this bag. One of a stopped roast stays in the shop, and one that nobody could find is not
+ * there: neither of them rings, and nobody has it when they say "I have my coffee".
+ */
+async function bagsHere(
+  tx: Tx,
+  order: OrderRecord,
+  now: Date,
+): Promise<readonly { readonly id: string; readonly number: string }[]> {
+  const there: { readonly id: string; readonly number: string }[] = [];
+  for (const bag of await tx.arrivals.bagsOf(order)) {
+    if (bag.id !== order.id) {
+      const other = await tx.orders.get({ id: bag.id });
+      if (!isAtTheCounter(other, now) || (await staysInTheShop(tx, other))) continue;
+    }
+    there.push(bag);
+  }
+  return there;
 }
 
 /** What the page at the counter shows. Asked every few seconds while it is open. */
@@ -191,7 +211,7 @@ export async function ring(
   }
   const used = await tx.arrivals.ringsSince(order.id, new Date(now.getTime() - HOUR));
   if (used >= HERE.ringsInAnHour) return false;
-  const bags = isFriend ? [] : (await tx.arrivals.bagsOf(order)).map((b) => b.id);
+  const bags = isFriend ? [] : (await bagsHere(tx, order, now)).map((b) => b.id);
   const orderIds = bags.includes(order.id) ? bags : [order.id, ...bags];
   if (open && isNew) await tx.arrivals.end(open.id, "over", now);
   const mine =
@@ -285,9 +305,7 @@ export async function nobodyWaitsFor(tx: Tx, order: OrderRecord, now: Date, by: 
   const a = await tx.arrivals.openWith(order.id);
   if (!a) return;
   await answered(tx, a, now, by);
-  const left = (await tx.arrivals.bagsOf(order)).filter(
-    (b) => b.id !== order.id && a.orderIds.includes(b.id),
-  );
+  const left = (await bagsHere(tx, order, now)).filter((b) => b.id !== order.id && a.orderIds.includes(b.id));
   if (left.length === 0) await tx.arrivals.end(a.id, "done", now);
   else if (a.seenAt === null) await tx.arrivals.seen(a.id, { by, at: now });
 }
@@ -300,14 +318,17 @@ export const makeSayGotIt =
       const now = clock.now();
       const order = await tx.orders.get({ number });
       if (order.status === "fulfilled") return { numbers: [] };
+      await mayLeaveTheShop(tx, order);
       const a = await tx.arrivals.openWith(order.id);
       // All bags that rang together went over the counter together.
       const ids = a?.orderIds.includes(order.id) ? a.orderIds : [order.id];
       const numbers: string[] = [];
       for (const id of ids) {
         const whole = id === order.id ? order : await tx.orders.get({ id });
-        if (whole.id !== order.id && !isAtTheCounter(whole, now)) continue;
-        const one = await withoutTheMissing(tx, whole, now);
+        // Its roast can have been stopped since it rang.
+        if (whole.id !== order.id && (!isAtTheCounter(whole, now) || (await staysInTheShop(tx, whole))))
+          continue;
+        const one = await withoutTheStopped(tx, await withoutTheMissing(tx, whole, now), now);
         await tx.orders.step(one, {
           to: may(one, "say_got_it", "customer", now),
           event: "got_it",

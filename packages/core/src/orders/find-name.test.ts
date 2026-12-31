@@ -50,6 +50,12 @@ describe("finding somebody by what is heard at the counter", () => {
     expect(nameFits("dana w", "Dana Kim")).toBeNull();
     expect(nameFits("  ", "Dana Kim")).toBeNull();
   });
+  it("finds a name in other letters as it is written, and no other one", () => {
+    const shelf = ["박민수", "김정우", "Иван Петров", "Dana Kim"];
+    expect(findByName("김정", shelf, (x) => x)).toEqual(["김정우"]);
+    expect(findByName("иван", shelf, (x) => x)).toEqual(["Иван Петров"]);
+    expect(findByName("최영희", shelf, (x) => x)).toEqual([]);
+  });
   it("puts the best one first and keeps the order of the shelf", () => {
     const shelf = ["Dana Webb", "Daniel Ortiz", "Dan Hill", "Danielle Fox", "Omar Diaz"];
     expect(findByName("dan", shelf, (x) => x)).toEqual([

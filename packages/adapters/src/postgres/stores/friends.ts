@@ -1,5 +1,5 @@
 import type { FriendRecord, Friends } from "@eightblocks/core";
-import type { Selectable } from "kysely";
+import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 import type { FriendPickupTable } from "../schema";
@@ -53,6 +53,11 @@ export function friendStore(trx: Scoped): Friends {
           .where("ended_at", "is", null)
           .execute();
         await tellLockScreens(trx, theseOrders([orderId]), at);
+      }),
+    goesOn: (orderId) =>
+      asSystem(trx, async () => {
+        await sql`update friend_pickup f set ended_at = null from orders o
+                  where o.id = f.order_id and o.id = ${orderId} and f.ended_at = o.fulfilled_at`.execute(trx);
       }),
   };
 }

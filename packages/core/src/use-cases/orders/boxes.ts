@@ -20,8 +20,17 @@ import { askCustomer } from "./clock";
 import { mayLeaveTheShop, staysInTheShop } from "./held";
 import { aboutLabel, giveLabelBack } from "./label-back";
 import { may } from "./may";
-import { givePostageBack, openLines } from "./money-back";
-import { arrivesAt, becomeParcel, eveningOf, planFromOffers, waitAtTheShop } from "./moving";
+import { openLines } from "./money-back";
+import {
+  arrivesAt,
+  becomeParcel,
+  eveningOf,
+  planFromOffers,
+  secondPostageBack,
+  waitAtTheShop,
+  wishIn,
+} from "./moving";
+import { isAsked } from "./one-trip";
 import { type Member, orderAt } from "./shop";
 
 // Boxes: a label is bought, the mail scans it, brings it, or brings it back.
@@ -91,9 +100,11 @@ export const makePrintLabels =
           continue;
         }
         const paid = await postageLeftFor(tx, order.id);
-        // With two coffees the box goes without the stopped one.
+        // With two coffees the box goes without the stopped one, and without the one that nobody could make.
         const held = await tx.stops.heldBack(order.id);
-        const weight = grams ?? boxOf(order.items.filter((i) => !held.includes(i.id))).grams;
+        const goes = order.items.filter((i) => !held.includes(i.id));
+        const there = goes.filter((i) => !isAsked(i));
+        const weight = grams ?? boxOf(there.length > 0 ? there : goes).grams;
         const { id } = await tx.boxes.add({
           orderId: order.id,
           grams: weight,
@@ -480,7 +491,12 @@ async function goOnAfterReturn(
     if (await isWaitedFor(tx, order)) await askAboutReturn(tx, order, boxId, note, now, true);
     return;
   }
-  if (plan.option === "pick_up" || !plan.shipTo) await waitAtTheShop(tx, order, { kind: "system" }, now);
+  // Its roast was stopped since then. It stays in the shop whatever they had wished for it, and they choose about that stop.
+  const stays = await staysInTheShop(tx, order);
+  if (stays && (await secondPostageBack(tx, order, "batch_stopped", now)))
+    await tx.outbox.add({ kind: "email", email: "refund", about: { orderId, because: "postage" } });
+  if (stays || plan.option === "pick_up" || !plan.shipTo)
+    await waitAtTheShop(tx, order, { kind: "system" }, now);
   else {
     const labelOn = plan.paid ? null : "platform";
     await becomeParcel(tx, order, "send_again", plan.shipTo, { kind: "system" }, now, labelOn);
@@ -503,15 +519,12 @@ const LOST_GOING_BACK_DAYS = 14;
 async function lostGoingBack(
   tx: Tx,
   order: OrderRecord,
-  asked: { readonly askedAt: Date; readonly offers: Readonly<Record<string, string>> },
+  asked: { readonly askedAt: Date },
   now: Date,
 ): Promise<boolean> {
   if (now.getTime() - asked.askedAt.getTime() < LOST_GOING_BACK_DAYS * DAY_MS) return false;
   await tx.choices.close(order.id, "outdated", now);
-  if (planFromOffers(asked.offers)?.paid) {
-    const second = (await tx.postage.paidFor(order.id)).at(-1);
-    if (second) await givePostageBack(tx, order, { reason: "not_arrived", by: "rule", now, only: second.id });
-  }
+  await secondPostageBack(tx, order, "not_arrived", now);
   return true;
 }
 
@@ -536,7 +549,8 @@ export const makeAskAboutLateBoxes =
           return 0;
         if (!(await isWaitedFor(tx, order))) return 0;
         const goesBack = (await tx.boxes.last(order.id))?.status === "returning";
-        await askCustomer(tx, order, "late", now);
+        // A new bag goes to the address that they have named for the way back.
+        await askCustomer(tx, order, "late", now, { offers: wishIn(before?.offers ?? {}) });
         await tx.outbox.add({
           kind: "email",
           email: "box_late",

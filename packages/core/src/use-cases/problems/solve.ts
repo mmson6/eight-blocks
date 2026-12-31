@@ -24,6 +24,7 @@ import {
   type SomeBags,
   whatIsLeft,
 } from "../orders/money-back";
+import { wayOfNewBag } from "../orders/moving";
 import type { By, OrderItem, OrderRecord, Tx } from "../tx";
 
 // How a problem ends: a new bag, or the money. A report, a stopped batch and a late box all end here, and one of us
@@ -90,6 +91,8 @@ export interface NewBagPlan {
   readonly roast: OpenRoast;
   readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
   readonly leavesOn: PlainDate | null;
+  /** The order with the way that the new bag goes: mostly that of the first one (`wayOfNewBag`). */
+  readonly like: OrderRecord;
 }
 
 /** When a new bag could come. null: not soon enough, so only the money is offered. */
@@ -99,12 +102,13 @@ export const newBagFor = (tx: Tx, order: OrderRecord, a: Affected, now: Date): P
 /** The same for these bags. They come together, when the last of them is roasted. */
 export async function newBagsFor(
   tx: Tx,
-  order: OrderRecord,
+  first: OrderRecord,
   wanted: readonly SomeBags[],
   now: Date,
 ): Promise<NewBagPlan | null> {
+  const order = await wayOfNewBag(tx, first);
   // Nobody has said where it goes.
-  if (order.waitsForAddress) return null;
+  if (!order || order.waitsForAddress) return null;
   // The shop does not hand coffee over in this way anymore.
   if (order.fulfillment === "shipping" ? !order.shop.ships : !order.shop.pickup) return null;
   const menu = await tx.shopping.menuOf(order.shop.id);
@@ -125,6 +129,7 @@ export async function newBagsFor(
   const leavesOn = localTime(last.roast.boxesLeaveAt, order.shop.timeZone).day;
   return {
     items,
+    like: order,
     roast: last.roast,
     leavesOn: order.fulfillment === "shipping" ? leavesOn : null,
     arrives:
@@ -167,7 +172,7 @@ export async function makeNewBag(
   const number = nextOrderNumber(await tx.orders.numbersIn(order.checkoutId));
   const { id } = await tx.orders.addNewBag({
     for: paid,
-    like: order,
+    like: plan.like,
     number,
     because: o.because,
     on: o.on,

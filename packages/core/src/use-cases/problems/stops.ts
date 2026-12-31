@@ -11,6 +11,7 @@ import { stoppedItems } from "../orders/held";
 import { coffeesIn } from "../orders/in-a-set";
 import { may } from "../orders/may";
 import { endWithMoneyBack, giveMoneyBack, openBags, openLines, priceOfBags } from "../orders/money-back";
+import { isComingBack, secondPostageBack } from "../orders/moving";
 import type { Member } from "../orders/shop";
 import type { By, OrderItem, OrderRecord, Tx } from "../tx";
 import { stopForBusinesses } from "../wholesale/stopped";
@@ -259,6 +260,13 @@ async function afterStop(
     const plan = await newBagsFor(tx, order, bad, now);
     if (plan) {
       await makeNewBag(tx, { order, plan, because: { stopId }, on: "roastery", now });
+      // The shop pays the postage of the new one.
+      if (isComingBack(order) && (await secondPostageBack(tx, order, "batch_stopped", now)))
+        await tx.outbox.add({
+          kind: "email",
+          email: "refund",
+          about: { orderId: order.id, because: "postage" },
+        });
       await tx.stops.choose(stopId, order.id, "new_bag", who, now);
       await tx.orders.note(order.id, "batch_choice", now, by, "new_bag");
       await endIfSettled(tx, order, bad, "batch_choice", now);

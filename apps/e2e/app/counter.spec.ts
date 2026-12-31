@@ -139,6 +139,10 @@ test("a friend picks it up, and then this phone does not ring", { tag: ["@s115"]
   await phone.press("Your friend picks it up");
   await expect(phone.text(/^min@example\.com has the link since/)).toBeVisible();
   await phone.isSound();
+  // One order has one page for a friend, so a new link ends the one that Min has.
+  await phone.press("Send a new link");
+  await expect(phone.text("The page that they have now ends with it.")).toBeVisible();
+  await phone.press("Not now");
   await phone.press("I pick it up myself");
   await expect(phone.button("I am here")).toBeVisible();
   await phone.look(`/order/${number}`);

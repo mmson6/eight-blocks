@@ -506,7 +506,7 @@ async function handOverOne(
   if (!order.isTest) await tx.orders.release(order.id, at);
   await tx.choices.close(order.id, "outdated", now);
   await nobodyWaitsFor(tx, order, now, m.userId);
-  await tx.friends.end(order.id, now);
+  await tx.friends.end(order.id, at);
   if (isStopped && isLate)
     await tx.outbox.add({
       kind: "email",
@@ -530,6 +530,7 @@ export const makeUndoHandOver =
       const order = await orderAt(tx, m, number);
       const to = may(order, "undo_hand_over", "roastery", undoneAt(now, when));
       const today = localTime(now, order.shop.timeZone).day;
+      await tx.friends.goesOn(order.id);
       await tx.orders.step(order, {
         to,
         event: "undone",

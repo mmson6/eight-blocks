@@ -28,6 +28,7 @@ import {
   setOffToday,
   setThisDevice,
   undoGotIt,
+  undoHandOver,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -481,6 +482,33 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
       state: "over",
       pickup: null,
     });
+  });
+
+  it("the wrong name, or forgotten on the table: the link of the friend works again, unless the customer has ended it", async () => {
+    const dana = await ready();
+    const jamie = await stage.team("jamie");
+    const link = async () =>
+      (await dana.browser.call(makeFriendLink, { params: dana.params, body: {} })).url.split("/").at(-1) ??
+      "";
+    const token = await link();
+    const state = async () => (await stage.browser().call(getFriendPickup, { params: { token } })).state;
+    const at = { params: { shop, number: dana.number } };
+    const give = () => jamie.call(handOver, { ...at, body: { proof: "name" } });
+    await give();
+    expect(await state()).toBe("picked_up");
+    await jamie.call(undoHandOver, at);
+    expect(await state()).toBe("ready");
+    await give();
+    await stage.given.clock({ minutes: 5 });
+    await jamie.call(atCounter, { ...at, body: { what: "still_here", because: "forgot" } });
+    expect(await state()).toBe("ready");
+    expect((await dana.browser.call(getOrder, { params: dana.params })).friend).not.toBeNull();
+
+    await dana.browser.call(endFriendLink, { params: dana.params });
+    await stage.given.clock({ minutes: 1 });
+    await give();
+    await jamie.call(undoHandOver, at);
+    expect(await state()).toBe("over");
   });
 
   it("a friend is not sent there for a bag that nobody can make", async () => {

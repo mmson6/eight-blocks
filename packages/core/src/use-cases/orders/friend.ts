@@ -33,6 +33,11 @@ export interface Friends {
   byToken(tokenHash: string): Promise<FriendRecord | null>;
   of(orderId: string): Promise<FriendRecord | null>;
   end(orderId: string, at: Date): Promise<void>;
+  /**
+   * The bag is on the shelf again: a tap on the wrong name, or they have forgotten it. Whoever had the link until the hand-over has it again. Asked
+   * before the order forgets when that was. A link that the customer has ended stays over.
+   */
+  goesOn(orderId: string): Promise<void>;
 }
 
 /** stays: its roast was stopped, so nobody hands it over. asks: nobody can make it, and whoever bought it says what they want instead. */

@@ -174,7 +174,9 @@ export function nameFits(typed: string, name: string): NameHit | null {
       if (w.length < 2) return [];
       if (MEANS.get(w)?.has(n)) return [2];
       if (w.length < 3) return [];
-      return soundOf(n) === soundOf(w) ? [3] : [];
+      // We know the sound of our letters only. Without this every name in Korean would be like every other one.
+      const sound = soundOf(w);
+      return sound !== "" && soundOf(n) === sound ? [3] : [];
     });
     if (hits.length === 0) return null;
     worst = Math.max(worst, Math.min(...hits));
