@@ -53,7 +53,7 @@ export function Prove({
 
   if (!me && own.step !== "email") return <OwnCode email={email} own={own} busy={busy} wrong={wrong} />;
   const closed = ways.opensAt
-    ? ` They open again ${w.deadline(ways.opensAt, c.timeZone, w.dayAt(c.now, c.timeZone))}`
+    ? ` They open again ${w.atMoment(ways.opensAt, c.timeZone, w.dayAt(c.now, c.timeZone))}`
     : "";
   return (
     <form onSubmit={send} noValidate>

@@ -89,11 +89,11 @@ describe("dates and times, as in DESIGN.md", () => {
       { from: "2027-05-31", until: "2027-05-31" },
       { from: "2027-04-01", until: "2027-04-02" },
     ];
-    expect(w.closedLines(closed, today)).toEqual(["Closed until Fri, Apr 16", "Closed Tue, Apr 20"]);
+    expect(w.closedLines(closed, today)).toEqual(["Closed through Fri, Apr 16", "Closed Tue, Apr 20"]);
     expect(w.closedLines([{ from: today, until: today }], today)).toEqual(["Closed today"]);
     expect(
       w.doorLines({ week: [{ weekday: 4, opens: 480, closes: 900 }], closedDays: closed }, today),
-    ).toEqual(["Thu, 8:00 am to 3:00 pm", "Closed until Fri, Apr 16", "Closed Tue, Apr 20"]);
+    ).toEqual(["Thu, 8:00 am to 3:00 pm", "Closed through Fri, Apr 16", "Closed Tue, Apr 20"]);
   });
 
   it("the sentence of a closed day stands once, beside the word that it is closed", () => {
@@ -172,10 +172,29 @@ describe("amounts and lists", () => {
     expect(w.nameOnBag("dana kim", ["Dana Kang"])).toBe("Dana Kim");
     expect(w.nameOnBag("Dr. Dana Kim", ["Dana Kim Jr."])).toBe("Dana K.");
     expect(w.nameOnBag("Fullerton Studio", ["Dana Kim"])).toBe("Fullerton Studio");
+    expect(w.shortName("Kim, Dana")).toBe("Dana K.");
+    expect(w.shortName("Dana Kim, Jr.")).toBe("Dana K.");
+    expect(w.shortName("Dana K.")).toBe("Dana K.");
     expect(w.hiddenEmail("hello@halstedstreetcoffee.example")).toBe("h•••@halstedstreetcoffee.example");
     expect(w.hiddenPhone("+1 773-555-0187")).toBe("(773) •••-0187");
     expect(w.phoneNumber("773.555.0187")).toBe("(773) 555-0187");
     expect(w.firstName(" Dana Kim ")).toBe("Dana");
+    expect(["dana kim", "DANA KIM", "Dr. Dana Kim", "Kim, Dana", "Dana K."].map(w.firstName)).toEqual(
+      Array(5).fill("Dana"),
+    );
+    // "Mom sent you coffee" would be half of it, and "The says where it goes" is nobody.
+    for (const whole of [
+      "Mom and Dad",
+      "The Kims",
+      "My sister Ana",
+      "Aunt Rosa",
+      "Fullerton Studio",
+      "김 정은",
+    ])
+      expect([w.firstName(whole), w.shortName(whole)]).toEqual([whole, whole]);
+    // Two names from Vietnam.
+    expect(["My Nguyen", "The Hoang"].map(w.shortName)).toEqual(["My N.", "The H."]);
+    expect(w.firstName("")).toBe("");
     expect(w.sentence("jasmine, peach")).toBe("Jasmine, peach");
   });
 

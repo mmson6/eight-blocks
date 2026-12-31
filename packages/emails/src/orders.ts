@@ -644,7 +644,6 @@ export function cannotMake(
     ...(d.swap ? [`swap ${it} for ${d.swap}`] : []),
     d.isPart ? `take the money for ${it}` : "take a full refund",
   ];
-  const by = w.deadline(d.answerBy, o.timeZone, o.today).replace(/, (?=\d)/, " at ");
   // The green coffee is late, and the shop says so days before.
   const missed = d.isGone
     ? `${isOne ? "is" : "are"} not there anymore`
@@ -655,7 +654,7 @@ export function cannotMake(
       ...picture(o),
       { title: `${isOne ? "It" : "They"} ${missed}.${ways.length > 1 ? " Pick what works." : ""}` },
       {
-        text: `${d.shopSays ? `${d.shopSays} ` : ""}${w.sentence(w.list(ways, "or"))}. If you do nothing, we ${d.isPart ? `give you the money for ${it} back` : "refund you"} on ${by}.${d.isPart ? " The rest of your order comes as planned." : ""}`,
+        text: `${d.shopSays ? `${d.shopSays} ` : ""}${w.sentence(w.list(ways, "or"))}. If you do nothing, we ${d.isPart ? `give you the money for ${it} back` : "refund you"} ${w.atMoment(d.answerBy, o.timeZone, o.today)}.${d.isPart ? " The rest of your order comes as planned." : ""}`,
       },
       { button: "Choose", to: o.url },
     ],
@@ -705,7 +704,7 @@ export function roastMoved(
       { button: "Refund me", to: `${o.url}?answer=refund`, quiet: true },
       {
         small: d.second
-          ? `This is the second time, so we need your yes. Without it your money goes back by itself on ${until}.`
+          ? `This is the second time, so we need your yes. Without it your money goes back by itself ${w.atMoment(d.answerBy, o.timeZone, o.today)}.`
           : `If we hear nothing, ${w.nearDay(to, o.today)} it is. Should the day move a second time, we need your yes. Without it your money goes back by itself.`,
       },
     ],
@@ -723,7 +722,6 @@ export function notReady(
     readonly isRoasted: boolean;
   },
 ): Mail {
-  const until = w.deadline(d.answerBy, o.timeZone, o.today);
   const ships = o.get === "shipping";
   return {
     subject: `Your ${shopShort(o)} order is late. You choose`,
@@ -742,7 +740,7 @@ export function notReady(
       { button: "Refund me", to: `${o.url}?answer=refund`, quiet: true },
       {
         small: d.second
-          ? `Without an answer your money goes back by itself on ${until}.`
+          ? `Without an answer your money goes back by itself ${w.atMoment(d.answerBy, o.timeZone, o.today)}.`
           : "If we hear nothing, we ask you once more in four days.",
       },
     ],

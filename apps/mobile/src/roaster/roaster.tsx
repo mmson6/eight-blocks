@@ -89,10 +89,9 @@ export function RoasterScreen() {
 
 const underName = (r: RoasterPage): string => {
   const where = whereText(r.area?.name ?? r.town, r.miles);
+  // On a break they take no orders. Their door can be open all the same, and somebody may still have a bag there.
   const open = r.away
-    ? r.away.until
-      ? `Closed until ${w.day(r.away.until)}`
-      : "Closed for now"
+    ? `No new orders ${r.away.until ? `until ${w.day(r.away.until, r.market.today)}` : "right now"}`
     : openText(r);
   return [where, open].filter(Boolean).join(". ");
 };

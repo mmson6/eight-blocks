@@ -252,7 +252,7 @@ export function incomeTaxDate(d: {
     blocks: [
       { title: `Due ${w.weekdayName(d.due)}, ${w.monthDay(d.due)}.` },
       {
-        text: `For ${w.periodShort(d.from, d.until)} it comes to about ${w.roughly(d.needed)}, from the part of what you kept that you chose. ${d.aside > 0 ? `You have put ${w.whole(d.aside)} aside.` : "You have not marked anything as put aside yet."}`,
+        text: `You chose which part of what you keep goes to this tax. For ${w.periodShort(d.from, d.until)} that is about ${w.roughly(d.needed)}. ${d.aside > 0 ? `You have put ${w.whole(d.aside)} aside.` : "You have not marked anything as put aside yet."}`,
       },
       { button: "Look at it", to: d.url },
       { small: "This is a reminder, not tax advice. Your accountant knows what else changes the sum." },

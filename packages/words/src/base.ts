@@ -145,6 +145,12 @@ export function deadline(at: Date | string, timeZone: string, today: Day): strin
     : dayAndTime(at, timeZone, today);
 }
 
+/** When something happens, inside a sentence: "today at 6:00 pm", "on Monday at 6:00 pm", "on Mon, May 3 at 6:00 pm". After "by" and "until" it is `deadline`. */
+export function atMoment(at: Date | string, timeZone: string, today: Day): string {
+  const on = dayAt(at, timeZone);
+  return `${on === today ? "today" : `on ${nearDay(on, today)}`} at ${time(at, timeZone)}`;
+}
+
 /** Minutes after midnight as "8:00 am". */
 export function clock(minutes: number): string {
   const hour = Math.floor(minutes / 60) % 24;
@@ -298,7 +304,8 @@ export function closedLines(
           ? `Closed ${daysInFull(d.from, d.until)}`
           : d.until === today
             ? "Closed today"
-            : `Closed until ${day(d.until, today)}`;
+            : // Not "until": some people would come on that Friday.
+              `Closed through ${day(d.until, today)}`;
       return note ? `${says}. ${closeSentence(note)}` : says;
     });
 }
@@ -501,6 +508,9 @@ const AFTER_A_NAME = /^(jr|sr|ii|iii|iv|md|phd|esq)\.?,?$/i;
 /** Nobody shortens these: "Fullerton Studio", "Kim & Sons". */
 const A_COMPANY =
   /&|\d|\b(inc|llc|ltd|co|corp|company|studio|cafe|coffee|roasters?|office|hotel|church|school|college|university|bar|restaurant|bakery|market|shop|store|team|group|club|clinic|bank|library|salon)\b|café/i;
+/** And how people call their own: "Mom and Dad", "The Kims", "My sister Ana", "Aunt Rosa". */
+const AS_THEY_SAY =
+  /\sand\s|[+@]|^the\s.+s$|^(the|my|your|our)\s\S+\s|^(aunt|auntie|uncle|grandma|grandpa|granny|cousin|pastor|coach)\s/i;
 /** Korean, Chinese, Greek and others: which part is the last name is something else there. */
 const OTHER_LETTERS = /[^\u0020-\u024F\u1E00-\u1EFF\u2010-\u2019]/;
 /** "dana" and "DANA" are both "Dana", and "JP" stays. */
@@ -517,8 +527,11 @@ const capital = (word: string): string =>
 /** The words of a name, without "Dr." and "Jr.". A company, and a name in other letters, stays as it is. */
 function partsOf(name: string): readonly string[] {
   const typed = name.trim().replace(/\s+/g, " ");
-  if (OTHER_LETTERS.test(typed) || A_COMPANY.test(typed)) return [typed];
-  const parts = typed.replace(/,.*$/, "").split(" ");
+  if ([OTHER_LETTERS, A_COMPANY, AS_THEY_SAY].some((as) => as.test(typed))) return [typed];
+  // "Kim, Dana", but not "Dana Kim, Jr."
+  const [, last, first] = /^([^,]+), ?([^,]+)$/.exec(typed) ?? [];
+  const inOrder = last && first && !AFTER_A_NAME.test(first) ? `${first} ${last}` : typed.replace(/,.*$/, "");
+  const parts = inOrder.split(" ");
   while (parts.length > 1 && BEFORE_A_NAME.test(parts[0] ?? "")) parts.shift();
   while (parts.length > 1 && AFTER_A_NAME.test(parts.at(-1) ?? "")) parts.pop();
   return parts.map(capital);
@@ -596,7 +609,7 @@ export function notInIt(without: readonly { readonly name: string; readonly quan
   const bags = without.reduce((n, x) => n + x.quantity, 0);
   return `${list(names)} ${bags === 1 ? "is" : "are"} not in it anymore. The money went back.`;
 }
-export const firstName = (name: string): string => name.trim().split(/\s+/)[0] ?? "";
+export const firstName = (name: string): string => partsOf(name)[0] ?? "";
 
 /** "h•••@halstedstreetcoffee.example": enough to know which address it is, for somebody who knows it. */
 export function hiddenEmail(email: string): string {

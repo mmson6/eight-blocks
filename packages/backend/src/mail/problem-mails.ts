@@ -166,17 +166,20 @@ const refundMail: WriteMail = async (context, about) => {
   ];
 };
 
+const DECIDED: readonly string[] = ["approved", "declined", "closed"];
 const reportGot = toCustomer(
   (about) => `report_got:${about.reportId}:${about.look ?? "1"}`,
   (context, about) => async (o, raw) => {
     const r = await reportOf(context, about.reportId);
-    if (!r) return null;
+    const shopUntil = r?.status === "waits_for_shop" ? r.shop_answer_by : null;
+    // This letter has waited for a day, and by now it is decided. What was decided has a letter of its own.
+    if (!r || DECIDED.includes(r.status) || (shopUntil && shopUntil <= context.now)) return null;
     return mails.reportGot(o, {
       kind: r.reason,
       url: await linkTo(context, raw, `/report/${r.id}`),
       second: about.look === "2",
       bags: r.bags,
-      shopUntil: r.status === "waits_for_shop" ? (r.shop_answer_by?.toISOString() ?? null) : null,
+      shopUntil: shopUntil?.toISOString() ?? null,
     });
   },
   { atOnce: true },

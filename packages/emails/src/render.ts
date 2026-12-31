@@ -226,7 +226,7 @@ function text(block: Block): string {
     return [block.at, ...lines, block.note && plain(block.note)].filter(Boolean).join("\n");
   }
   if ("facts" in block)
-    return block.facts.map(([n, v]) => `${n}: ${plain(v).replace(/\n/g, ", ")}`).join("\n");
+    return block.facts.map(([n, v]) => `${n}: ${plain(v).replace(/\n/g, "; ")}`).join("\n");
   if ("money" in block) return block.money.map((m) => `${m.label}: ${m.amount}`).join("\n");
   if ("button" in block) return `${block.button}: ${block.to}`;
   if ("buttons" in block) return block.buttons.map((b) => `${b.label}: ${b.to}`).join("\n");

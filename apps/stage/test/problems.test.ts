@@ -374,6 +374,20 @@ describe.skipIf(!adminUrl)("a problem", () => {
     );
   });
 
+  it("no email leaves for a day: then nobody reads what was over before it came", async () => {
+    const { browser, number, email } = await pickedUp();
+    await stage.given.silent({ who: "mail", on: true });
+    expect((await report(browser, number, "given_to_someone_else")).next).toBe("asked_shop");
+    await stage.given.clock({ days: 1, minutes: 5 });
+    await stage.given.silent({ who: "mail", on: false });
+    await stage.given.clock({ minutes: 45 });
+    const [theirs, hers] = [await stage.mailsTo(email), await stage.mailsTo(ANA)];
+    expect(theirs).toContain("problem_solved");
+    expect(theirs).not.toContain("report_got");
+    expect(hers).toContain("shop_problem");
+    expect(hers).not.toContain("shop_question");
+  });
+
   it("somebody else took it, and then the bag is on the shelf after all", async () => {
     const { browser, number } = await pickedUp();
     await report(browser, number, "given_to_someone_else");

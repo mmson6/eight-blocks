@@ -135,7 +135,7 @@ describe.skipIf(!adminUrl)("a bag that waits", () => {
       });
       await stage.settle();
       const [favor] = await lettersTo("lee@example.com", "friend_picks_up");
-      expect(favor?.text).toContain("Closed until Fri, Apr 23");
+      expect(favor?.text).toContain("Closed through Fri, Apr 23");
       expect(favor?.text).toContain("It is paid.");
     });
   });

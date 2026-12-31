@@ -17,7 +17,7 @@ function nextOf(s: Shop, today: string): string {
     const { on, orderBy, timeZone } = s.nextRoast;
     return `Roasts ${w.when(on, today)}, order by ${w.deadline(orderBy, timeZone, today)}`;
   }
-  if (s.away) return s.away.until ? `Closed until ${w.day(s.away.until, today)}` : "Takes no orders now";
+  if (s.away) return s.away.until ? `Back on ${w.day(s.away.until, today)}` : "Takes a break";
   return "No roast is planned";
 }
 
