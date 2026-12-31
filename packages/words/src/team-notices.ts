@@ -105,7 +105,8 @@ export const teamNotices = {
   }),
   did_you_roast: (o: { readonly people: number }): NoticeWords => ({
     title: "Did you roast today?",
-    body: `${people(o.people)} still ${o.people === 1 ? "waits" : "wait"} to hear it.`,
+    // Not "wait to hear it": whoever has another bag in a later roast hears of both then.
+    body: `${people(o.people)} ${o.people === 1 ? "has" : "have"} a bag in it.`,
   }),
   are_they_ready: (o: { readonly people: number }): NoticeWords => ({
     title: `${people(o.people)} ${o.people === 1 ? "waits" : "wait"} for ${o.people === 1 ? "a bag" : "their coffee"}`,

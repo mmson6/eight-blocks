@@ -482,7 +482,8 @@ function hoursOf(o: {
     });
   if (roast && !isRoasted && roast.grams > 0) {
     const batches = roast.batches ?? 0;
-    const hear = plan ? heads(whoHears(plan, plan.coffees)) : roast.orders;
+    // How many is known with the plan, which comes a moment later. Until then no number stands here that changes right away.
+    const hear = plan ? heads(whoHears(plan, plan.coffees)) : null;
     hours.push(
       {
         key: "roast",
@@ -496,7 +497,11 @@ function hoursOf(o: {
         key: "say",
         at: "Then",
         title: "Say that everything is roasted",
-        ...(hear > 0 ? { sub: `${personCount(hear)} ${hear === 1 ? "is" : "are"} waiting to hear` } : {}),
+        ...((hear ?? roast.orders) > 0
+          ? {
+              sub: `${hear === null ? "People" : personCount(hear)} ${hear === 1 ? "is" : "are"} waiting to hear`,
+            }
+          : {}),
         to: paths.allRoasted(roast.on),
       },
     );

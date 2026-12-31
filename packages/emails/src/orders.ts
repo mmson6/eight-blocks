@@ -229,7 +229,7 @@ export function justRoasted(o: OrderInMail): Mail {
         ? ` It leaves with the mail and arrives ${w.days(o.arrives.from, o.arrives.until)}.`
         : ""
       : o.pickupFrom
-        ? ` It rests and is ready ${w.deadline(o.pickupFrom, o.timeZone, o.today).replace(/, (?=\d)/, " from ")}.`
+        ? ` It rests and is ready ${w.deadline(o.pickupFrom, o.timeZone, o.today).replace(/, (?=\d+:)/, " from ")}.`
         : "";
   return {
     subject: `Your ${names(now)} ${isMany(now) ? "were" : "was"} roasted ${on === o.today ? "today" : w.day(on, o.today)}`,
@@ -805,7 +805,7 @@ export function orderChanged(
               .map((b) => b.name)
               .join("\n"),
           ],
-          ["Grind", [...new Set(o.bags.map((b) => w.sentence(w.grind(b.grind))))].join(", ")],
+          ["Grind", w.sentence([...new Set(o.bags.map((b) => w.grind(b.grind)))].join(", "))],
           ...((again || friend) && o.roastOn ? ([["Roasts", w.day(o.roastOn, o.today)]] as const) : []),
           ...(o.get === "pickup" ? ([["Name", o.name]] as const) : []),
           ...(later

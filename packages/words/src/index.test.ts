@@ -8,6 +8,8 @@ describe("dates and times, as in DESIGN.md", () => {
   it("days", () => {
     expect(w.day(today)).toBe("Thu, Apr 15");
     expect(w.day("2028-01-13", today)).toBe("Thu, Jan 13, 2028");
+    expect(w.day("2028-01-04", "2027-12-28")).toBe("Tue, Jan 4");
+    expect(w.day("2027-12-30", "2028-01-03")).toBe("Thu, Dec 30");
     expect(w.longDay("2027-04-20")).toBe("Tuesday, April 20");
     expect(w.dayNumber("2027-04-02")).toBe("2");
     expect(w.when("2027-04-16", today)).toBe("tomorrow");

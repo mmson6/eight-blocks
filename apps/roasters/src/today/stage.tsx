@@ -205,7 +205,7 @@ function DidYouRoast({ on, people, Of }: { readonly on: string; readonly people:
       field={amber}
       sign={{
         icon: "clock",
-        says: `${personCount(people)} still ${people === 1 ? "waits" : "wait"} to hear it`,
+        says: `${personCount(people)} ${people === 1 ? "has" : "have"} a bag in it`,
       }}
       title={isToday ? "Did you roast today?" : `Did you roast on ${w.nearDay(on, work.today)}?`}
       buttons={

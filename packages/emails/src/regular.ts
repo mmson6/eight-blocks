@@ -70,7 +70,7 @@ export function regularSoon(
     readonly lastDay: string | null;
   },
 ): Mail {
-  const at = w.until(d.chargeAt, r.timeZone, r.today).replace(/, (?=\d)/, " at ");
+  const at = w.until(d.chargeAt, r.timeZone, r.today).replace(/, (?=\d+:)/, " at ");
   return {
     subject: `Your ${r.coffee} roasts on ${w.nearDay(d.roastOn, r.today)}`,
     blocks: [

@@ -131,13 +131,17 @@ test("ready, the code, a friend, and picked up", { tag: ["@s20", "@s21"] }, asyn
     { computer: "Google", android: "Google", iphone: "Apple" }[test.info().project.name] ?? "Google";
   const wallet = page.getByRole(name === "Apple" ? "link" : "button", { name: `Add to ${name} Wallet` });
   await expect(wallet).toBeVisible();
+  // Both are there for every browser. A page shows the button that fits the phone.
+  const file = await page.request.get(`/orders/${number}/wallet`);
+  expect(file.headers()["content-type"]).toBe("application/vnd.apple.pkpass");
+  expect(JSON.parse(await file.text()).card).toMatchObject({
+    about: "Pick up at Blue Door",
+    when: { says: "Ready" },
+  });
+  const forGoogle = await page.request.post(`/v1/shop/orders/${number}/google-pass`);
+  expect((await forGoogle.json()).opens).toContain("https://pay.google.com/gp/v/save/");
   if (name === "Apple") {
-    const file = await page.request.get((await wallet.getAttribute("href")) ?? "");
-    expect(file.headers()["content-type"]).toBe("application/vnd.apple.pkpass");
-    expect(JSON.parse(await file.text()).card).toMatchObject({
-      about: "Pick up at Blue Door",
-      when: { says: "Ready" },
-    });
+    await expect(wallet).toHaveAttribute("href", `/orders/${number}/wallet`);
   } else {
     // The test answers in Google's place. A page that nobody answers fails a moment later, and can cut off the next one.
     await page.route("https://pay.google.com/**", (route) =>
@@ -367,7 +371,7 @@ test("the roaster is late with a box: no page names a day that is over, and nobo
   await page.goto(`/orders/${number}`);
   await expect(title(page)).toHaveText("Now it arrives Thursday, April 22");
   await expect(
-    page.getByText(/^Cedar & Sons gave it to the mail later than planned. We had said tomorrow\./),
+    page.getByText(/^Cedar & Sons gave it to the mail later than planned. We had said Tuesday\./),
   ).toBeVisible();
 });
 

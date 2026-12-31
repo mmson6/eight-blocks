@@ -44,7 +44,7 @@ export const forCounter = (o: ShopOrder): BagsToHandOver => ({
   coffees: w.bagsOnList(w.thatGo(o.items)),
   staysHere: w.staysHere(o.items),
   detail: [
-    [...new Set(o.items.map((i) => w.sentence(w.grind(i.grind))))].join(" and "),
+    w.sentence(w.list([...new Set(o.items.map((i) => w.grind(i.grind)))])),
     o.roastedOn ? `roasted ${w.day(o.roastedOn, o.today)}` : null,
   ]
     .filter(Boolean)

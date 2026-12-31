@@ -34,9 +34,16 @@ const MONTH_YEAR = inUtc({ month: "long", year: "numeric" });
 
 const yearOf = (day: Day): string => day.slice(0, 4);
 
-/** "Thu, Apr 15". With the year only when it is another one than today's: "Thu, Jan 13, 2028". */
+const HALF_A_YEAR = 183;
+/**
+ * "Thu, Apr 15". With the year only when it is another one and far away: "Thu, Jan 13, 2028" in April, and "Tue, Jan 4" in the week before it. Nobody
+ * takes that for the January that is almost a year ago.
+ */
 export const day = (on: Day, today?: Day): string =>
-  (today && yearOf(on) !== yearOf(today) ? SHORT_WITH_YEAR : SHORT).format(utc(on));
+  (today && yearOf(on) !== yearOf(today) && Math.abs(daysBetween(today, on)) > HALF_A_YEAR
+    ? SHORT_WITH_YEAR
+    : SHORT
+  ).format(utc(on));
 
 /** "Thu, Apr 15, 2027", for receipts and papers. */
 export const dayWithYear = (on: Day): string => SHORT_WITH_YEAR.format(utc(on));

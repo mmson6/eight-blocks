@@ -167,14 +167,19 @@ export async function startControl(
       if (!options.workerMs && request.method !== "GET" && before === stage) void before.settle();
     });
     const path_ = url.pathname.split("/");
-    const spec = before.server.opened.find((e) => {
-      const parts = e.path.split("/");
-      return (
-        e.method === request.method &&
-        parts.length === path_.length &&
-        parts.every((p, i) => p.startsWith(":") || p === path_[i])
-      );
-    });
+    const named = (e: { readonly path: string }) =>
+      e.path.split("/").filter((p) => !p.startsWith(":")).length;
+    // "batches/next" fits "batches/:id", too. The one that names more is meant, as in the server itself.
+    const [spec] = before.server.opened
+      .filter((e) => {
+        const parts = e.path.split("/");
+        return (
+          e.method === request.method &&
+          parts.length === path_.length &&
+          parts.every((p, i) => p.startsWith(":") || p === path_[i])
+        );
+      })
+      .sort((a, b) => named(b) - named(a));
     if (spec) called.add(`${spec.method} ${spec.path}`);
     before.server.routing(request, response);
   }

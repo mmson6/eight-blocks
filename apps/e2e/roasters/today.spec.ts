@@ -33,7 +33,7 @@ test("a roast day begins, and in the evening nobody has pressed the button", {
   await phone.clock({ to: at("23:04") });
   await phone.open("/");
   await expect(phone.title("Did you roast today?")).toBeVisible();
-  await expect(phone.text("4 people still wait to hear it")).toBeVisible();
+  await expect(phone.text("4 people have a bag in it")).toBeVisible();
   await phone.see("2.4");
   await phone.press("Later tonight. Ask me again");
   await expect(phone.text(/^We ask you again at 9:00/)).toBeVisible();

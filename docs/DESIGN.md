@@ -120,7 +120,7 @@ Every page and screen writes them the same way, so they come from one helper, no
 
 | What | So | Not so |
 | --- | --- | --- |
-| A date | Thu, Apr 15. With the year only when it is another one: Thu, Jan 13, 2028 | 4/15, April 15th |
+| A date | Thu, Apr 15. With the year only when it is another one and more than half a year away: Thu, Jan 13, 2028 | 4/15, April 15th |
 | The one big date of a page | Tuesday, April 20 | |
 | A time | 10:00 am. In a sentence about hours of the day also 7 am | 10am, 10:00 AM, 22:00 |
 | The price of a coffee | $22. Cents only if it has some | $22.00 on the shelf |
