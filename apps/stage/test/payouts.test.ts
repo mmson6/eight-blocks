@@ -1,5 +1,6 @@
 import {
   answerChoice,
+  cancelOrder,
   getBank,
   getEverything,
   getPayouts,
@@ -174,6 +175,40 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
       toBankCents: s.payout.cents,
     });
     expect(year.months.find((m) => m.month === "2027-05")).toMatchObject({ orders: 0, toBankCents: 0 });
+  });
+
+  it("an order that was called off is no sale: no statement, no letter and no year speaks of it", async () => {
+    const number = await sold("Dana Kim");
+    const changed = await sold("Priya Shah");
+    const { person } = await stage.given.signedIn({ email: "priya@example.com" });
+    const priya = await stage.browser().signIn(person);
+    expect(await priya.call(cancelOrder, { params: { number: changed } })).toMatchObject({
+      refundCents: 1933,
+    });
+    // And one that the shop could not make.
+    const missed = await sold("Lena Ortiz");
+    await stage.given.cannotMake({ number: missed });
+    await stage.given.clock({ days: 2 });
+    await stage.given.until({ number, status: "handed_over" });
+    const ana = await as("ana");
+    expect((await ana.call(getPayouts, { params, query: {} })).next).toMatchObject({
+      orders: 1,
+      cents: 1674,
+    });
+
+    await stage.given.clock({ to: "2027-04-28T11:05:00Z" });
+    await stage.given.clock({ to: "2027-04-28T12:05:00Z" });
+    const letter = (await stage.given.mails({ to: ANA })).find((m) => m.template === "payout_sent");
+    expect(letter?.text).toContain("Orders: 1");
+    expect(letter?.text).toContain("Coffee sold: $22.00");
+    expect(letter?.text).not.toContain("refunds");
+    const { payouts } = await ana.call(getPayouts, { params, query: {} });
+    expect(payouts[0]).toMatchObject({ orders: 1, coffeeCents: 2200, otherCents: 0, cents: 1674 });
+    const s = await ana.call(getStatement, { params: { ...params, id: payouts[0]?.id ?? "" } });
+    expect(s.orders.map((o) => o.number)).toEqual([number]);
+    expect(s.others).toEqual([]);
+    const year = await ana.call(getPayoutYear, { params: { ...params, year: 2027 } });
+    expect(year.months.find((m) => m.month === "2027-04")).toMatchObject({ orders: 1, coffeeCents: 2200 });
   });
 
   it("a refund after the payout comes off the next one, and never below zero", async () => {

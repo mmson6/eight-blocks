@@ -1,4 +1,12 @@
-import { IS_INVOICE, loadMenu, loadShops, loadTypedIn, makeTx, shopPeople } from "@eightblocks/adapters";
+import {
+  cameToNothing,
+  IS_INVOICE,
+  loadMenu,
+  loadShops,
+  loadTypedIn,
+  makeTx,
+  shopPeople,
+} from "@eightblocks/adapters";
 import {
   addDays,
   atLocal,
@@ -659,7 +667,7 @@ const payoutRow = (context: MailContext, id: string | undefined) =>
              sum(t.card_fee_cents) as card_fees
       from posting l join journal_entry j on j.id = l.journal_entry_id and j.kind = 'order_paid'
       join orders o on o.id = j.order_id join order_transfer t on t.order_id = o.id
-      where l.payout_id = p.id) o on true
+      where l.payout_id = p.id and not ${cameToNothing(sql`p.id`)}) o on true
     left join lateral (
       select u.email from ownership_transfer h join auth_user u on u.id = h.from_user
       where h.roastery_id = p.roastery_id and h.accepted_at >= p.created_at

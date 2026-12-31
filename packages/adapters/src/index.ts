@@ -28,7 +28,7 @@ export { placesInRoast } from "./postgres/read/bench";
 export type { DeviceNow, PulseNow, WaitingPerson } from "./postgres/read/floor";
 export type { ClaimOnPage } from "./postgres/read/joining";
 export { type OrderForMail, ordersForMail, shopPeople, whoHears } from "./postgres/read/mail";
-export { IS_INVOICE, type PayoutOnPage } from "./postgres/read/money";
+export { cameToNothing, IS_INVOICE, type PayoutOnPage } from "./postgres/read/money";
 export type { OrderOnPage } from "./postgres/read/orders";
 export { loadTypedIn, type TypedIn } from "./postgres/read/prepared";
 export type { CoffeeOnPage, CoffeeOnShelf } from "./postgres/read/shelf";

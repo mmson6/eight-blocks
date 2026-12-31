@@ -11,7 +11,7 @@ import {
   taxPeriodOf,
   weekPaidIn,
 } from "@eightblocks/core";
-import { sql } from "kysely";
+import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { customersPaid } from "../customers-paid";
 import { asSystem } from "../roles";
@@ -82,6 +82,16 @@ interface ShopRow {
 /** A line "l" of the books with its entry "j": an invoice of a business, or one that its bank took back. Only a bill has a number like this. */
 export const IS_INVOICE = sql<boolean>`(j.kind = 'invoice_paid' or j.kind = 'dispute' and j.order_id is null and j.memo like 'W-%')`;
 
+/**
+ * An order "o" that was called off before anybody had it, and whose money went back whole. Its two lines of this payout are nothing together, so
+ * nobody has sold anything, and no statement speaks of it.
+ */
+export const cameToNothing = (
+  payoutId: RawBuilder<unknown>,
+) => sql<boolean>`(o.status in ('cancelled', 'refunded')
+  and (select coalesce(sum(x.amount_cents), 0) from posting x join journal_entry k on k.id = x.journal_entry_id
+       where x.payout_id = ${payoutId} and k.order_id = o.id) = 0)`;
+
 /** The money of whoever has the roastery now. An owner before that got theirs at another bank, and the statement by email. */
 const isTheirs = sql`(p.stripe_account_id is null or p.stripe_account_id is not distinct from
   (select r.stripe_account_id from roastery r where r.id = p.roastery_id))`;
@@ -137,7 +147,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
         join journal_entry j on j.id = l.journal_entry_id and j.kind = 'order_paid'
         join orders o on o.id = j.order_id
         join order_transfer t on t.order_id = o.id
-        where l.payout_id = p.id
+        where l.payout_id = p.id and not ${cameToNothing(sql`p.id`)}
       ) o on true
       where p.roastery_id = ${shopId}::uuid and ${isTheirs} and ${where}
       order by p.period_start desc, p.created_at desc
@@ -163,7 +173,8 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
   async function open(trx: Scoped, shopId: string, before: Date) {
     const { rows } = await sql<{ owed: number; orders: number }>`
       select coalesce(-sum(p.amount_cents), 0)::int as owed,
-             count(distinct j.order_id) filter (where j.kind = 'order_paid')::int as orders
+             count(distinct j.order_id) filter (where j.kind = 'order_paid' and o.status not in ('cancelled', 'refunded'))::int
+               as orders
       from posting p
       join account a on a.id = p.account_id and a.code = 'roastery_payable' and a.roastery_id = ${shopId}::uuid
       join journal_entry j on j.id = p.journal_entry_id
@@ -261,7 +272,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
           join journal_entry j on j.id = l.journal_entry_id and j.kind = 'order_paid'
           join orders o on o.id = j.order_id
           join order_transfer t on t.order_id = o.id
-          where l.payout_id = ${id}::uuid
+          where l.payout_id = ${id}::uuid and not ${cameToNothing(sql`l.payout_id`)}
           order by at, o.number`.execute(trx);
         const { rows: others } = await sql<{ kind: string; at: Date; number: string | null; amount: number }>`
           select j.kind, j.occurred_at as at, coalesce(o.number, case when j.order_id is null then j.memo end) as number,
@@ -272,6 +283,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
           -- A dearer coffee instead of theirs is in the price of the order.
           where l.payout_id = ${id}::uuid
             and j.kind not in ('order_paid', 'price_difference', 'payout', 'tax_payout')
+            and (o.id is null or not ${cameToNothing(sql`l.payout_id`)})
           order by j.occurred_at, j.id`.execute(trx);
         const dayOf = (moment: Date) => localTime(moment, shop.timezone).day;
         const sum = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((all, r) => all + pick(r), 0);
