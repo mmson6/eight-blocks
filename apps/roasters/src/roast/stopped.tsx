@@ -15,6 +15,7 @@ import { useTyped } from "@eightblocks/phone/platform/typed";
 import * as w from "@eightblocks/words";
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
+import { Linking } from "react-native";
 import { Pane } from "../kit/pane";
 import { Badge, Hint, Num, PartsBar, Tick, Tile } from "../kit/parts";
 import { useScale, useShape } from "../kit/shape";
@@ -118,36 +119,42 @@ function Stopped({ stop: s }: { readonly stop: Stop }) {
           Nobody has read anything yet. We call you first, and then we write to them.
         </Hint>
       ) : null}
-      <Card gap={12}>
-        <Box row at="end" gap={10}>
-          <Num size={isPhone ? 60 : 120 * scale}>{String(s.read)}</Num>
-          <T
-            w={600}
-            style={{ fontSize: 20, lineHeight: 26, paddingBottom: 8, flexShrink: 1 }}
-          >{`of ${s.people} ${s.people === 1 ? "has" : "have"} read it`}</T>
-        </Box>
-        <PartsBar
-          parts={[
-            { key: "read", part: s.read, color: c.blue },
-            { key: "not", part: Math.max(0, s.people - s.read) || (s.people === 0 ? 1 : 0), color: c.fill },
-          ]}
-        />
-      </Card>
-      {isPhone ? (
-        <Rows>
-          {facts.map((f) => (
-            <Row key={f.says} title={w.sentence(f.says)} end={String(f.n)} />
-          ))}
-        </Rows>
+      {s.people === 0 ? (
+        <T tone="soft">{s.cafes.length > 0 ? "Only cafés have it." : "Nobody has bought it here."}</T>
       ) : (
-        <Box row gap={12}>
-          {facts.map((f) => (
-            <Box key={f.says} flex px={18} py={14} round={24} bg={c.card}>
-              <Num size={50}>{String(f.n)}</Num>
-              <T tone="soft">{f.says}</T>
+        <>
+          <Card gap={12}>
+            <Box row at="end" gap={10}>
+              <Num size={isPhone ? 60 : 120 * scale}>{String(s.read)}</Num>
+              <T
+                w={600}
+                style={{ fontSize: 20, lineHeight: 26, paddingBottom: 8, flexShrink: 1 }}
+              >{`of ${s.people} ${s.people === 1 ? "has" : "have"} read it`}</T>
             </Box>
-          ))}
-        </Box>
+            <PartsBar
+              parts={[
+                { key: "read", part: s.read, color: c.blue },
+                { key: "not", part: Math.max(0, s.people - s.read), color: c.fill },
+              ]}
+            />
+          </Card>
+          {isPhone ? (
+            <Rows>
+              {facts.map((f) => (
+                <Row key={f.says} title={w.sentence(f.says)} end={String(f.n)} />
+              ))}
+            </Rows>
+          ) : (
+            <Box row gap={12}>
+              {facts.map((f) => (
+                <Box key={f.says} flex px={18} py={14} round={24} bg={c.card}>
+                  <Num size={50}>{String(f.n)}</Num>
+                  <T tone="soft">{f.says}</T>
+                </Box>
+              ))}
+            </Box>
+          )}
+        </>
       )}
       {s.undecided > 0 && s.chooseBy ? (
         <T k="small" tone="soft">{`Without an answer the money goes back on ${w.monthDay(s.chooseBy)}.`}</T>
@@ -171,7 +178,8 @@ function Steps({ stop: s }: { readonly stop: Stop }) {
       });
       if (says) setNote("");
       setWrites(false);
-      await renew(getShopStop);
+      // The Today page names it until the bags are off the shelf.
+      await Promise.all([renew(getShopStop), renewWork()]);
     });
   const help: Partial<Record<Step, { readonly name: string; readonly run: () => void }>> = {
     own_website: {
@@ -200,6 +208,36 @@ function Steps({ stop: s }: { readonly stop: Stop }) {
               sub={w.packedBefore(b.why)}
               picture={<Tile icon="truck" shade="red" />}
               to={paths.box(b.number)}
+            />
+          ))}
+        </Rows>
+      ) : null}
+      {s.cafes.length > 0 && s.reopenedAt === null ? (
+        <Rows title="Call them first: they pour it all day" inset={62}>
+          {s.cafes.map((x) => (
+            <Row
+              key={x.number}
+              strong
+              title={x.company}
+              sub={x.phone ? w.phoneNumber(x.phone) : "We have no number of theirs"}
+              picture={<Tile icon="cup" shade="red" />}
+              to={paths.business(x.number)}
+              hasWords
+              {...(x.phone
+                ? {
+                    control: (
+                      <Button
+                        small
+                        narrow
+                        kind="soft"
+                        onPress={() => void Linking.openURL(`tel:${x.phone?.replace(/[^\d+]/g, "")}`)}
+                        label={`Call ${x.company}`}
+                      >
+                        Call
+                      </Button>
+                    ),
+                  }
+                : {})}
             />
           ))}
         </Rows>

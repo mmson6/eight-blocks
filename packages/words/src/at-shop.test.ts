@@ -41,6 +41,16 @@ describe("a roast that was stopped", () => {
     for (const why of ["stopped", "part", "money_back", "new_bag"]) expect(w.mustStay(why)).toBe(true);
     for (const other of [null, "late", "not_scanned", "new_address"]) expect(w.mustStay(other)).toBe(false);
   });
+  it("a roast is stopped: what to do with its bags, and why", () => {
+    const of = (kind: "quality" | "safety") =>
+      w.offTheShelf({ kind, coffee: "Ethiopia Guji Hambela", roastedOn: "2027-04-20" });
+    expect(of("safety")).toEqual({
+      title: "Take the April 20 Guji Hambela off the shelf",
+      why: "Nobody should drink it",
+      text: "Nobody should drink it. Do not sell it, and do not hand it over",
+    });
+    expect(of("quality").text).toMatch(/^Its roast was stopped\. /);
+  });
   it("says where the bags of a roast are that nobody packs", () => {
     expect(w.stayHere(1)).toBe("Its bag stays here. Nobody packs it");
     expect(w.stayHere(3)).toBe("Its 3 bags stay here. Nobody packs them");

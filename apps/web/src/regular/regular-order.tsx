@@ -64,7 +64,7 @@ export function RegularOrder({
   const [pressed, setPressed] = useState("");
   const { today, timeZone: zone, id } = o;
   const shop = w.shortShop(o.coffee.shop.name);
-  const next = o.turns.find((t) => t.state !== "skipped" && !w.isAwayOn(o, t.on));
+  const next = w.comesNext(o);
   const toCoffee = paths.coffee(o.coffee.market, o.coffee.shop.slug, o.coffee.slug);
   const until = (t: Turn) => (t.changeUntil ? w.until(t.changeUntil, zone, today) : null);
 
@@ -110,7 +110,7 @@ export function RegularOrder({
           <Button look="second" small onClick={() => setSheet("card")}>
             Use another card
           </Button>
-        ) : o.paused?.because === "coffee_gone" ? (
+        ) : o.paused?.because === "coffee_gone" || (o.notNow === "gone" && o.state !== "stopped") ? (
           <ButtonLink look="second" small to={paths.regular(id, "change")}>
             Pick another coffee
           </ButtonLink>
@@ -133,7 +133,7 @@ export function RegularOrder({
                     {nameOf(o.card)} did not work. Use another one until {until(t)}
                   </span>
                 ) : (
-                  (w.onlyIf(o) ?? (until(t) ? `Change until ${until(t)}` : undefined))
+                  (w.onlyIf(o, t) ?? (until(t) ? `Change until ${until(t)}` : undefined))
                 )
               }
             >
@@ -309,13 +309,13 @@ function HowItStands({
               "It waits for a card that works",
               "No card worked three times in a row, so we do not try again until you pick one.",
             ]
-          : o.paused?.because === "coffee_gone"
+          : o.paused?.because === "coffee_gone" || o.notNow === "gone"
             ? [
                 `${shop} does not have this coffee anymore`,
-                "Nothing is charged. Pick another one, and it goes on.",
+                `${w.stillComes(o)}Nothing is charged${w.stillComes(o) ? " after that" : ""}. Pick another one, and it goes on.`,
               ]
             : o.notNow === "sold_out"
-              ? ["Sold out right now", `When ${shop} roasts it again, it goes on by itself.`]
+              ? ["Sold out right now", w.soldOutSays(shop, w.stillComes(o))]
               : o.notNow === "shop_away"
                 ? [w.awaySays(shop, o), "When they are back, it goes on by itself."]
                 : o.lastDay

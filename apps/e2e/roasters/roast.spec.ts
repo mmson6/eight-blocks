@@ -341,6 +341,12 @@ test("a roast is taken off sale", { tag: ["@s75"] }, async ({ phone, given, brow
   await phone.see("4.15");
   await phone.press("Stop it, and tell 4 people");
   await expect(phone.title("Guji Hambela from Apr 20")).toBeVisible();
-  await phone.press(/^Take the bags off the shelf/).catch(() => phone.tick(/^Take the bags off the shelf/));
+  // Whoever comes to the counter now reads it on the first page, until somebody has done it.
+  await phone.open("/");
+  await expect(phone.text("Take the April 20 Guji Hambela off the shelf.")).toBeVisible();
+  await phone.press("It is off the shelf");
+  await expect(phone.title("Guji Hambela from Apr 20")).toBeVisible();
   await phone.see("4.16");
+  await phone.open("/");
+  await expect(phone.text(/off the shelf/)).toHaveCount(0);
 });

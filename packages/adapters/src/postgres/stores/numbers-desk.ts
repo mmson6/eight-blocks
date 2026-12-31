@@ -553,6 +553,8 @@ export async function readNumbersShop(
     .select(["r.reason", "r.amount_cents"])
     .where("o.roastery_id", "=", shopId)
     .where("r.cost_on", "=", "roastery")
+    // Who would pay stands there from the first moment on. It costs something once somebody has decided.
+    .where("r.status", "=", "approved")
     .where("r.created_at", ">=", sql<Date>`${half}::date`)
     .execute();
   const mistakes = new Map<string, { count: number; sum: number }>();

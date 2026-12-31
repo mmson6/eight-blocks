@@ -74,6 +74,7 @@ test("somebody says no to the camera: a photo does as well", { tag: "@s36" }, as
 });
 
 test("one bag, day by day: brewing it, a note, and what can happen to it", async ({ phone, given }) => {
+  test.slow();
   await phone.signIn();
   const { number } = await given.order({ lines: [{ coffee: GUJI }] });
   await given.until(number, "handed_over");

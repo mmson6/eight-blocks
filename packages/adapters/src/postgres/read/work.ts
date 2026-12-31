@@ -106,6 +106,10 @@ export const SHOP_SEES = (Object.keys(HANDLING) as ProblemKind[]).filter(
 );
 /** The customer is not done telling it: a tip to try first, a photo that is missing. */
 export const NOT_TOLD_YET = ["tip_given", "waits_for_photo"] as const;
+/** A stopped roast stands on the Today page for so long, if nobody says that its bags are off the shelf. */
+const STOP_STANDS_DAYS = 14;
+/** They never came back to it (`closed_because`). */
+export const NEVER_TOLD = "unfinished" as const;
 
 export interface LineOnPage {
   readonly order: OrderRecord;
@@ -156,6 +160,8 @@ export interface BusinessBags {
   readonly getsThere: GetsThere;
   readonly goesOutOn: PlainDate | null;
   readonly isOut: boolean;
+  /** Coffees in it whose roast was stopped. */
+  readonly stopped: string[];
 }
 /** A coffee of the plan, with everything that has happened to it already. */
 export interface CoffeeAtWork extends PlannedCoffee {
@@ -318,10 +324,15 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
       .orderBy("o.number")
       .execute();
     const all = await trx
-      .selectFrom("wholesale_order_line")
-      .select(["order_id", "name", "bags"])
-      .where("order_id", "in", rows.length > 0 ? rows.map((r) => r.id) : [NOBODY])
-      .orderBy("id")
+      .selectFrom("wholesale_order_line as l")
+      .innerJoin("wholesale_order as o", "o.id", "l.order_id")
+      .select(["l.order_id", "l.name", "l.bags"])
+      .select(
+        sql<boolean>`exists (select 1 from batch_stop s where s.product_id = l.product_id
+          and s.roasted_on = coalesce(l.roasted_on, o.roast_on) and s.reopened_at is null)`.as("is_stopped"),
+      )
+      .where("l.order_id", "in", rows.length > 0 ? rows.map((r) => r.id) : [NOBODY])
+      .orderBy("l.id")
       .execute();
     return rows.map((r) => ({
       number: r.number,
@@ -331,6 +342,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
       getsThere: r.gets_there,
       goesOutOn: r.goes_out_on,
       isOut: r.status === "out",
+      stopped: all.filter((l) => l.order_id === r.id && l.is_stopped).map((l) => l.name),
     }));
   }
 
@@ -562,6 +574,28 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             .orderBy("q.answer_by")
             .execute(),
         );
+        const stops = await asSystem(trx, () =>
+          trx
+            .selectFrom("batch_stop as s")
+            .innerJoin("product as p", "p.id", "s.product_id")
+            .select(["s.id", "s.kind", "p.name as coffee", "s.roasted_on"])
+            .where("s.roastery_id", "=", at.shopId)
+            .where("s.reopened_at", "is", null)
+            .where("s.stopped_at", ">=", new Date(now.getTime() - STOP_STANDS_DAYS * 86_400_000))
+            .where((e) =>
+              e.not(
+                e.exists(
+                  e
+                    .selectFrom("batch_stop_step as x")
+                    .select("x.step")
+                    .whereRef("x.batch_stop_id", "=", "s.id")
+                    .where("x.step", "=", "shelf"),
+                ),
+              ),
+            )
+            .orderBy("s.stopped_at", "desc")
+            .execute(),
+        );
         const newest = await trx
           .selectFrom("orders")
           .select("number")
@@ -695,6 +729,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           testOrder: all.find((l) => !stands(l.order))?.order.number ?? (await lastTest(trx, at.shopId)),
           late,
           newTimes: late.some((l) => l.what === "ready") ? newTimes(shop, now) : [],
+          stops: stops.map((s) => ({ id: s.id, kind: s.kind, coffee: s.coffee, roastedOn: s.roasted_on })),
           questions: questions.map((q) => ({
             id: q.id,
             name: nameAtShop(q),
@@ -826,6 +861,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
               ...c,
               batches: batchesNow(c, bench.batches.get(c.id) ?? []),
               // What only cafés get has no order here that could say it.
+              // What only their own website or their shelf gets is roasted when the whole roast is.
               roasted: c.roasted || (c.bags === 0 && r.status === "roasted"),
               done: bench.batches.get(c.id) ?? [],
               range: bench.ranges.get(c.id) ?? null,
@@ -1762,9 +1798,20 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
   const isTheirs = (e: { readonly note: string | null }) =>
     e.note !== null && e.note in HANDLING && !SHOP_SEES.includes(e.note as ProblemKind);
   const hidden = new Set(events.filter(isTheirs).map((e) => e.occurred_at.getTime()));
+  /** Begun, and not told to the end. */
+  const unfinished = await trx
+    .selectFrom("problem_report")
+    .select(["reason", "created_at"])
+    .where("order_id", "=", order.id)
+    .where((e) => e.or([e("status", "in", [...NOT_TOLD_YET]), e("closed_because", "=", NEVER_TOLD)]))
+    .execute();
+  const isUnfinished = (e: (typeof events)[number]) =>
+    e.kind === "problem_reported" &&
+    unfinished.some((r) => r.reason === e.note && r.created_at.getTime() === e.occurred_at.getTime());
   const said = events.filter(
     (e) =>
       !isTheirs(e) &&
+      !isUnfinished(e) &&
       !(["problem_decided", "refunded"].includes(e.kind) && hidden.has(e.occurred_at.getTime())),
   );
   const box = await trx
@@ -1789,6 +1836,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     .where("order_id", "=", order.id)
     .where("reason", "in", SHOP_SEES)
     .where("status", "not in", [...NOT_TOLD_YET])
+    .where("closed_because", "is distinct from", NEVER_TOLD)
     .orderBy("created_at")
     .execute();
   const newBags = await trx

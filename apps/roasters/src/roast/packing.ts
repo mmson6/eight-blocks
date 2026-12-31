@@ -115,18 +115,21 @@ export function ownOf(plan: RoastPlan): readonly OwnLine[] {
           ]
         : [];
     });
+  // What was stopped stays here, and nobody packs it.
   const cafes = plan.businesses.flatMap((b) =>
-    b.lines.map(
-      (l): OwnLine => ({
-        key: `cafe ${b.number} ${l.name}`,
-        where: "Cafés",
-        name: `${l.bags} × ${w.shortCoffee(l.name)}`,
-        line: `5 lb, for ${b.company}`,
-        color: colorOf(l.name),
-        bags: l.bags,
-        product: null,
-      }),
-    ),
+    b.lines
+      .filter((l) => !b.stopped.includes(l.name))
+      .map(
+        (l): OwnLine => ({
+          key: `cafe ${b.number} ${l.name}`,
+          where: "Cafés",
+          name: `${l.bags} × ${w.shortCoffee(l.name)}`,
+          line: `5 lb, for ${b.company}`,
+          color: colorOf(l.name),
+          bags: l.bags,
+          product: null,
+        }),
+      ),
   );
   const others = plan.coffees.flatMap((c): OwnLine[] =>
     c.extra.wholesale > 0

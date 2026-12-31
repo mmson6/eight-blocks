@@ -238,6 +238,41 @@ test("regular orders: skipped, paused, changed, a new one, and stopped", { tag: 
   await expect(weekly).toContainText("Next: roasts Thu, May 13");
 });
 
+test("a regular order whose coffee is over waits, and goes on with another one", { tag: "@s103" }, async ({
+  page,
+  given,
+  stand,
+}) => {
+  await given.ask("wholesale");
+  const over = { table: "product", where: { slug: "house-espresso" } };
+  // Sold out this week: it stays in the order, and somebody can change the rest.
+  await given.ask("change", { ...over, set: { sale_state: "sold_out" } });
+  await asSam(page, given, stand.url, "/regular");
+  const card = page.getByRole("region", { name: "Every two weeks, on Thursday, Blue Door Roasters" });
+  await expect(card).toContainText(
+    "House Espresso is sold out at the moment, and left out until it comes back.",
+  );
+  await card.getByRole("link", { name: /^Change/ }).click();
+  await expect(page.getByText("Sold out at the moment. It comes again by itself")).toBeVisible();
+  await press(page, "Save");
+  await expect(
+    page.getByText("What is left in it is sold out now. Pick another coffee, or pause it."),
+  ).toBeVisible();
+
+  // Then its season is over. They hear it once, and not every two weeks.
+  await given.ask("change", { ...over, set: { sale_state: "season_over" } });
+  await given.clock({ to: "2027-04-20T14:00:00Z" });
+  const letter = await given.mail(SAM, "business_called_off");
+  expect(letter.text).toContain("Your regular order waits now.");
+  await openLink(page, letter, "Pick another coffee");
+  await expect(card).toContainText("Blue Door Roasters does not sell this coffee anymore.");
+  await card.getByRole("link", { name: /^Pick another coffee/ }).click();
+  await more(page, "Brazil Cerrado").click();
+  await press(page, "Save");
+  await expect(card).toContainText("5 lb Brazil Cerrado");
+  await expect(card).toContainText("Next: roasts");
+});
+
 test("coffee for an event: suggested, asked for, and a yes with other bags", { tag: "@s104" }, async ({
   page,
   given,

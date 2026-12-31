@@ -8,10 +8,13 @@ import {
   companyInviteWord,
   daysLate,
   hasNewerCertificate,
+  leftOutOf,
   localTime,
   type MenuShop,
   SYSTEM,
+  stoppedIn,
   type Tx,
+  type WholesaleLine,
   type WholesaleOrder,
 } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
@@ -98,12 +101,13 @@ const aboutOrder =
       about: Readonly<Record<string, string>>,
       o: { readonly company: mails.CompanyInMail; readonly order: mails.BusinessOrderInMail },
     ) => Promise<mails.Mail | null> | mails.Mail | null,
-    o: { readonly page?: string; readonly atOnce?: true } = {},
+    o: { readonly page?: string | ((o: WholesaleOrder) => string); readonly atOnce?: true } = {},
   ): WriteMail =>
   async (context, about): Promise<Outgoing[]> => {
     const b = await orderOf(context, about.orderId);
     if (!b) return [];
-    const company = await companyFor(context, b.tx, b.company, o.page ?? `/orders/${b.order.number}`);
+    const page = typeof o.page === "function" ? o.page(b.order) : o.page;
+    const company = await companyFor(context, b.tx, b.company, page ?? `/orders/${b.order.number}`);
     const mail = await write(b, about, { company, order: orderIn(context, b) });
     if (!mail) return [];
     return [
@@ -221,25 +225,51 @@ const businessOut: WriteMail = aboutOrder(
     // Taken back within ten minutes.
     if (b.order.status !== "out") return null;
     const bill = b.order.billId ? await b.tx.wholesale.bill({ id: b.order.billId }) : null;
-    return mails.businessOut(company, order, { tracking: b.order.tracking, bill: bill?.number ?? null });
+    // A roast can be stopped in these minutes, and then "Do not serve it" is what they have to read.
+    const bad = (await stoppedIn(b.tx, b.order)).map((s) => s.line);
+    const lines = b.order.lines.filter((l) => !bad.includes(l));
+    if (lines.length === 0) return null;
+    const off = await b.tx.wholesale.credits({ orderId: b.order.id });
+    const less = (what: "coffee" | "tax") => off.reduce((n, k) => n + k[what], 0);
+    return mails.businessOut(
+      company,
+      {
+        ...order,
+        lines: order.lines.filter((_l, i) => !bad.includes(b.order.lines[i] as WholesaleLine)),
+        coffeeCents: order.coffeeCents - less("coffee"),
+        taxCents: order.taxCents - less("tax"),
+      },
+      { tracking: b.order.tracking, bill: bill?.number ?? null, without: bad.map((l) => l.name) },
+    );
   },
 );
 
 /** At once, day and night: they may be serving it this minute. */
 const businessStopped: WriteMail = aboutOrder(
-  (o, about) => `business_stopped:${o.id}:${about.stopId}`,
+  // They can have it after all, though they have read that it does not come.
+  (o, about) => `business_stopped:${o.id}:${about.stopId}${about.what === "out" ? "" : ":stays"}`,
   async (b, about, { company, order }) => {
     const stop = await b.tx.stops.get(about.stopId ?? "");
-    const line = b.order.lines.find((l) => l.productId === stop.productId);
-    if (!line || stop.reopenedAt) return null;
+    if (stop.reopenedAt) return null;
+    // It had left before the stop, and another letter says so.
+    if (about.what !== "out" && b.order.status === "out" && b.order.takenOut.length === 0) return null;
     return mails.businessStopped(company, order, {
-      coffee: line.name,
+      coffee: about.coffee ?? "",
       roastedOn: stop.roastedOn,
       safety: stop.kind === "safety",
       message: stop.message,
+      // Everything else in it can be stopped as well by the time of this letter.
+      what:
+        about.what === "all" || (about.what === "part" && b.order.ended)
+          ? "all"
+          : about.what === "part"
+            ? "part"
+            : "out",
+      offCents: Number(about.cents ?? 0),
+      next: about.next === "yes",
     });
   },
-  { atOnce: true },
+  { atOnce: true, page: (o) => (o.ended ? "/order" : `/orders/${o.number}`) },
 );
 
 /** The roast is fine after all, and they have put it aside. */
@@ -520,12 +550,18 @@ export const wholesaleMails = {
             byShop: b.order.ended.by === "roastery",
           })
         : null,
-    { page: "/order" },
+    { page: (o) => (o.ended?.because === "gone" ? "/regular" : "/order") },
   ),
   business_out: businessOut,
   business_soon: aboutOrder(
     (o) => `business_soon:${o.id}`,
-    (b, _, { company, order }) => (b.order.status === "placed" ? mails.businessSoon(company, order) : null),
+    async (b, _, { company, order }) => {
+      if (b.order.status !== "placed") return null;
+      const regular = b.order.regularId ? await b.tx.wholesale.regular(b.order.regularId) : null;
+      return mails.businessSoon(company, order, {
+        missing: regular ? await leftOutOf(b.tx, regular, b.order) : [],
+      });
+    },
     { page: "/regular" },
   ),
   business_skipped: aboutOrder(
@@ -535,7 +571,7 @@ export const wholesaleMails = {
         plannedOn: b.order.plannedOn ?? order.today,
         because: b.order.ended?.because ?? null,
       }),
-    { page: "/order" },
+    { page: (o) => (o.ended?.because === "gone" ? "/regular" : "/order") },
   ),
   business_stopped: businessStopped,
   business_fine_again: businessFineAgain,

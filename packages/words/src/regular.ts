@@ -74,13 +74,41 @@ interface Break {
 /** Nothing comes from a roast on this day. Its orders close before it, so the day on which they are back is still too early. */
 export const isAwayOn = (o: Break, on: string): boolean =>
   o.notNow === "shop_away" && o.backOn !== null && on <= o.backOn;
+/** Its money is set aside, so it has its place and comes, also if the coffee is sold out or over since then. Not if the shop is away. */
+const hasItsPlace = (o: Break, t: ATurn): boolean =>
+  t.state === "set_aside" && (o.notNow !== "shop_away" || !(o.backOn === null || isAwayOn(o, t.on)));
+interface ATurn {
+  readonly on: string;
+  readonly state: string;
+}
+/** The one that comes next, as far as anybody knows. */
+export const comesNext = <T extends ATurn>(o: Break & { readonly turns: readonly T[] }): T | undefined =>
+  o.turns.find(
+    (t) => t.state !== "skipped" && (hasItsPlace(o, t) || (o.notNow !== "gone" && !isAwayOn(o, t.on))),
+  );
+/** Sold out, or over, and still one comes: "Yours for Fri, Apr 30 still comes." */
+export const stillComes = (
+  o: Break & { readonly turns: readonly ATurn[]; readonly today: string },
+): string => {
+  const t = o.turns.find((x) => hasItsPlace(o, x));
+  return t ? `Yours for ${day(t.on, o.today)} still comes. ` : "";
+};
 /** Below the day of a roast, as long as nobody knows whether it comes. null: nothing speaks against it. */
-export const onlyIf = (o: Break): string | null =>
-  o.notNow === "sold_out"
-    ? "If they have it by then"
-    : o.notNow === "shop_away" && o.backOn === null
-      ? "If they are back by then"
-      : null;
+export const onlyIf = (o: Break, t: ATurn): string | null =>
+  hasItsPlace(o, t)
+    ? null
+    : o.notNow === "gone"
+      ? "Only with another coffee"
+      : o.notNow === "sold_out"
+        ? "If they have it by then"
+        : o.notNow === "shop_away" && o.backOn === null
+          ? "If they are back by then"
+          : null;
+/** The coffee does not come back, and nothing more is charged for it, also before the regular order waits by itself. `yours`: `stillComes`. */
+export const coffeeIsOver = (shop: string, yours = ""): string =>
+  `${shop} does not have it anymore. ${yours}Nothing ${yours ? "more " : ""}is charged. Pick another one, and it goes on.`;
+export const soldOutSays = (shop: string, yours = ""): string =>
+  `${yours}When ${shop} roasts it again, it goes on by itself.`;
 /** It has stopped. `again`: how to begin once more, as long as the shop does not leave. */
 export const stoppedSays = (
   shop: string,

@@ -211,7 +211,7 @@ export const makeEndHolds =
           await longerHold(tx, order, system, now);
           return 1;
         }
-        const left = await withoutTheStopped(tx, order);
+        const left = await withoutTheStopped(tx, order, now);
         await tx.orders.step(left, {
           to: may(left, "expire_hold", "clock", now),
           event: "expired",

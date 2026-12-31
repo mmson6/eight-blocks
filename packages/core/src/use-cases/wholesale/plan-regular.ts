@@ -5,8 +5,13 @@ import { addDays, type PlainDate } from "../../shared/plain-date";
 import { goesOutOn } from "../../wholesale/on-its-way";
 import type { Tx } from "../tx";
 import type { NewWholesaleOrder, WholesaleRegular } from "./book";
+import { isAllOver } from "./over";
 import { daysOf, priced, roastsWithAll, shipToOf, suppliersOf } from "./sheet";
 import { factsFor, lineFrom, tellCompany } from "./steps";
+
+/** Nothing in it comes back. It would be the same letter every week, so it waits until they have picked another coffee. */
+export const waitForAnother = (tx: Tx, r: Pick<WholesaleRegular, "id">): Promise<void> =>
+  tx.wholesale.saveRegular(r.id, { status: "paused", pausedUntil: null });
 
 /** So many days of the rhythm we look ahead for one that has a roast. */
 const TRIES = 26;
@@ -37,6 +42,7 @@ export async function planRegular(
   const today = localTime(now, timeZone).day;
   // What is sold out is left out this time. If nothing is left, there is no turn.
   const coffees = isAway ? [] : supplier.list.filter((c) => r.lines.some((l) => l.rowId === c.rowId));
+  const isGone = !isAway && (await isAllOver(tx, r));
   const roasts = roastsWithAll(coffees).map((x) => ({ ...x, room: null }));
   const facts = await factsFor(tx, company, [supplier], now);
   const base = {
@@ -85,10 +91,11 @@ export async function planRegular(
         ended: {
           at: now,
           by: "clock",
-          because: isAway ? "shop_away" : coffees.length === 0 ? "sold_out" : "no_roast",
+          because: isAway ? "shop_away" : isGone ? "gone" : coffees.length === 0 ? "sold_out" : "no_roast",
         },
       });
       await tellCompany(tx, "business_skipped", { orderId: id });
+      if (isGone) return waitForAnother(tx, r);
       continue;
     }
     const lines = coffees.map((c) => ({

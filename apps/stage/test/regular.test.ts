@@ -4,6 +4,8 @@ import {
   deleteAccount,
   deleteAddress,
   doForCustomer,
+  follow,
+  followByEmail,
   getCheckout,
   getCoffee,
   getCustomer,
@@ -489,6 +491,52 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     const { eachCents } = await browser.call(lookAtRegularChange, { params: { id }, body });
     await browser.call(changeRegular, { params: { id }, body: { ...body, eachCents } });
     expect((await page(browser, id)).state).toBe("active");
+  });
+
+  it("a break after the money was set aside: nothing is charged, and the next one is named after it", async () => {
+    const { email, browser } = await stage.customer();
+    const { id } = await begin(browser);
+    const list = async () => (await browser.call(listRegularOrders, {})).regular[0];
+    await at(TELL);
+    expect((await page(browser, id)).turns[0]).toMatchObject({ day: "2027-04-30", state: "set_aside" });
+    await stage.given.pause({ shop: "cedar-and-sons", until: "2027-05-20", why: "vacation" });
+    expect(await list()).toMatchObject({
+      notNow: "shop_away",
+      backOn: "2027-05-20",
+      next: { on: "2027-05-28", state: "planned" },
+    });
+    await at(CLOSE);
+    expect((await orders(email)).map((o) => o.roast_date)).toEqual(["2027-04-16"]);
+    const letter = (await mail(email, "regular_skipped")).text;
+    expect(letter).toContain("Cedar & Sons takes a break");
+    // Fri, May 14 lies in the break, too.
+    expect(letter).toContain("The next one roasts Fri, May 28.");
+  });
+
+  it("a coffee that is over since the money was set aside: this one still comes, and no other", async () => {
+    const { email, browser } = await stage.customer();
+    const { id, v } = await begin(browser);
+    // Two people follow the shop, and one of them has a bag in that roast already.
+    const cedar = { params: { shop: "cedar-and-sons" } };
+    await browser.call(follow, cedar);
+    await stage.browser().call(followByEmail, { ...cedar, body: { email: "sam@example.com" } });
+    await at(TELL);
+    await sql`update product set sale_state = 'season_over' where id = ${v.product}`.execute(stage.world.db);
+    expect(await page(browser, id)).toMatchObject({
+      notNow: "gone",
+      turns: [{ state: "set_aside" }, {}, {}],
+    });
+    expect((await browser.call(listRegularOrders, {})).regular[0]?.next).toMatchObject({ on: "2027-04-30" });
+    await at("2027-04-29T13:05:00Z");
+    expect(await stage.mailsTo("sam@example.com")).toContain("roast_day");
+    expect(await stage.mailsTo(email)).not.toContain("roast_day");
+    await at(CLOSE);
+    expect((await orders(email)).map((o) => o.roast_date)).toEqual(["2027-04-16", "2027-04-30"]);
+    // From now on there is none that can come.
+    expect((await browser.call(listRegularOrders, {})).regular[0]).toMatchObject({
+      next: null,
+      notNow: "gone",
+    });
   });
 
   it("ends with the last day of a shop that leaves, and says so before", async () => {

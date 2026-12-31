@@ -12,7 +12,7 @@ import { goesOutOn } from "../../wholesale/on-its-way";
 import { paysNoTax } from "../../wholesale/terms";
 import type { MenuShop } from "../menu";
 import type { Tx } from "../tx";
-import { billNow, UNDO_OUT_MINUTES } from "./bills";
+import { isRoasted, UNDO_OUT_MINUTES } from "./bills";
 import type {
   BillPart,
   Company,
@@ -22,8 +22,11 @@ import type {
   WholesaleOrder,
   WholesaleRegular,
 } from "./book";
+import { billNow } from "./on-a-bill";
+import { whichAreOver } from "./over";
 import { companyOf, daysOf, planOrders, type Supplier, suppliersOf, unpaidBill, type Wanted } from "./sheet";
 import { factsFor, hasNewerCertificate } from "./steps";
+import { stoppedIn } from "./stopped";
 
 // What stands on the pages of businesses and of the roasters who supply them (Web 13.4 to 13.14).
 
@@ -202,6 +205,7 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
           ...seen,
           bill: bill?.number ?? null,
           credits: await tx.wholesale.credits({ orderId: order.id }),
+          stopped: (await stoppedIn(tx, order)).filter((s) => s.stop.toldAt !== null),
           mayCancel:
             (order.status === "asked" && (order.kind === "event" || isOpen)) ||
             (order.status === "placed" && isOpen),
@@ -229,9 +233,20 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
         for (const regular of rows) {
           const shop = shops.get(regular.shopId);
           const { open, last } = await tx.wholesale.turns(regular.id);
+          const over = await whichAreOver(
+            tx,
+            regular.shopId,
+            regular.lines.map((l) => l.rowId),
+          );
+          const there = suppliers.find((s) => s.shop.id === regular.shopId)?.list ?? [];
           if (shop)
             all.push({
               regular,
+              /** What comes back by itself, and what does not. Everything else can be ordered now. */
+              soldOut: regular.lines
+                .map((l) => l.rowId)
+                .filter((id) => !over.includes(id) && !there.some((c) => c.rowId === id)),
+              over,
               shop,
               next: open,
               mayChangeNext: open !== null && (open.openUntil === null || now < open.openUntil),
@@ -432,6 +447,7 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
         const [supplier] = await suppliersOf(tx, seen.company, shopId);
         const today = localTime(now, shop.timeZone).day;
         const undoUntil = order.outAt && new Date(order.outAt.getTime() + UNDO_OUT_MINUTES * 60_000);
+        const stopped = await stoppedIn(tx, order);
         return {
           ...seen,
           shop,
@@ -439,7 +455,8 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
           account,
           bill,
           credits: await tx.wholesale.credits({ orderId: order.id }),
-          mayGoOut: order.status === "placed" && order.roastOn !== null && order.roastOn <= today,
+          stopped,
+          mayGoOut: order.status === "placed" && isRoasted(order, today) && stopped.length === 0,
           undoUntil: undoUntil && undoUntil > now ? undoUntil : null,
           list: supplier?.list ?? [],
         };

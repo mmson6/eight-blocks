@@ -217,7 +217,7 @@ export function DayOnTablet() {
   return isOpen ? <Day /> : <Setup />;
 }
 
-const URGENT: readonly Stage["is"][] = ["here", "door", "late_roast", "late_ready"];
+const URGENT: readonly Stage["is"][] = ["here", "door", "stop", "late_roast", "late_ready"];
 function Day() {
   const { work } = useShop();
   const held = heldOf(work);
@@ -303,9 +303,9 @@ function Rest({ shown, isHeld }: { readonly shown: DayShown; readonly isHeld: bo
   if (isAtCounter)
     return (
       <>
-        <DayRows rows={rows.filter((r) => r.shade === "amber" || r.shade === "blue")} />
+        <DayRows rows={rows.filter((r) => r.shade)} />
         <OnTheShelf shelf={shelf} />
-        <DayRows rows={rows.filter((r) => r.key !== "shelf" && r.shade !== "amber" && r.shade !== "blue")} />
+        <DayRows rows={rows.filter((r) => r.key !== "shelf" && !r.shade)} />
       </>
     );
   // What stands in the hours of the day does not stand there twice.

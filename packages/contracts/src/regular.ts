@@ -58,6 +58,8 @@ const PauseWeeks = z.union([z.literal(4), z.literal(8)]);
 export const PausedBecause = z.enum(["customer", "card", "coffee_gone"]);
 const TurnState = z.enum(["planned", "set_aside", "card_failed", "skipped"]);
 
+const NotNow = z.enum(["gone", "sold_out", "shop_away"]).nullable();
+
 export const listRegularOrders = endpoint({
   id: "listRegularOrders",
   method: "GET",
@@ -73,9 +75,13 @@ export const listRegularOrders = endpoint({
         quantity: z.number(),
         everyWeeks: EveryWeeks,
         paused: z.object({ because: PausedBecause, until: Day.nullable() }).nullable(),
+        /** The first one that can come, as far as we know. */
         next: z
           .object({ on: Day, state: TurnState, changeUntil: Moment.nullable(), timeZone: z.string() })
           .nullable(),
+        /** Why the coffee cannot be had now, and the day on which the shop is back, if it has named one. */
+        notNow: NotNow,
+        backOn: Day.nullable(),
       }),
     ),
   }),
@@ -108,7 +114,7 @@ export const getRegularOrder = endpoint({
     state: z.enum(["active", "paused", "stopped"]),
     paused: z.object({ because: PausedBecause, until: Day.nullable() }).nullable(),
     /** Why the coffee cannot be had now. */
-    notNow: z.enum(["gone", "sold_out", "shop_away"]).nullable(),
+    notNow: NotNow,
     /** shop_away: the day on which they are back, if they have named one. */
     backOn: Day.nullable(),
     /** The shop leaves: it sells here until this day, and then this stops by itself. null: it stays. */

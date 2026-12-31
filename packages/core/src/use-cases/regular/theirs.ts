@@ -4,8 +4,10 @@ import type { SavedCards } from "../../ports/saved-cards";
 import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import {
+  canComeOn,
   daysOfRhythm,
   type EveryWeeks,
+  firstAfterBreak,
   isAfterLastDay,
   KNOWN_DAYS,
   rhythmsFor,
@@ -185,8 +187,16 @@ export function makeTheirRegulars({
           const r = await tx.regulars.get(id);
           if (!r) continue;
           const coffee = await coffeeOf(tx, r);
-          const [next] = r.status === "active" ? await comingTurns(tx, r, coffee, now) : [];
-          all.push({ regular: r, coffee, next: next ?? null });
+          const why = whyNot(coffee, sizeOf(coffee, r));
+          const stands = { why, backOn: coffee.shop.pausedUntil };
+          const turns = r.status === "active" ? await comingTurns(tx, r, coffee, now) : [];
+          const known = turns.find(
+            (t) => t.state !== "skipped" && canComeOn(t.on, stands, t.state === "set_aside"),
+          );
+          const later = turns.length > 0 ? firstAfterBreak(r, stands) : null;
+          const next: Pick<ComingTurn, "on" | "state" | "changeUntil"> | null =
+            known ?? (later && { on: later, state: "planned", changeUntil: null });
+          all.push({ regular: r, coffee, next, why });
         }
         return all;
       }),

@@ -22,6 +22,21 @@ import { leads, seesMoney } from "../server/work";
 import { AnswerAsk, CallOff, TakeOff } from "./order-steps";
 import { TakeBack, WentOut } from "./went-out";
 
+/** Its roast was stopped before it left. */
+function Keep({ company, order: o }: { readonly company: string; readonly order: WholesaleOrderPage }) {
+  const says = w.keepItHere({
+    stopped: o.stopped,
+    company,
+    hasRest: o.lines.length > o.stopped.length,
+    today: o.today,
+  });
+  return (
+    <Note kind="look" title={says.title} live={false}>
+      <span>{says.text}</span>
+    </Note>
+  );
+}
+
 /** One order of a business, for whoever answers, packs or brings it. */
 export function ShopOrderPage({
   work,
@@ -42,7 +57,13 @@ export function ShopOrderPage({
         ? `You ship it${day ? ` ${day}` : ""}`
         : `They pick it up${day ? ` from ${day} on` : ""}`;
   const packs =
-    o.status === "asked" ? "What they ask for" : o.status === "placed" ? "What to pack" : "What was in it";
+    o.status === "asked"
+      ? "What they ask for"
+      : o.status !== "placed"
+        ? "What was in it"
+        : o.stopped.length > 0
+          ? "What is in it"
+          : "What to pack";
   const credits = o.credits.reduce((n, c) => n + c.coffeeCents, 0);
   const why = o.ended ? w.whyEnded(o.ended.because) : null;
   return (
@@ -141,22 +162,37 @@ export function ShopOrderPage({
             {why ? <span>{why}</span> : null}
           </Note>
         ) : o.status === "out" && o.outAt ? (
-          <Note
-            kind="calm"
-            title={w.wentOutSays(o.getsThere, o.outAt, o.timeZone, o.today)}
-            live={o.undoUntil !== null}
-          >
-            {o.undoUntil ? (
-              <>
+          <>
+            {o.stopped.length > 0 ? (
+              <Note kind="look" title={`${w.list(o.stopped.map((s) => s.coffee))} was stopped`} live={false}>
                 <span>
-                  They hear it at {w.time(o.undoUntil, o.timeZone)}. Until then you can take it back.
+                  {o.stopped.some((s) => s.kind === "safety") ? "Nobody should drink it. " : ""}
+                  Call {o.company.name}: they pour it all day.{" "}
+                  {o.stopped.every((s) => s.message !== null)
+                    ? "We have told them, and it is off their invoice."
+                    : "We tell them, and then it comes off their invoice."}
                 </span>
-                <div className="note__act">
-                  <TakeBack shop={slug} number={o.number} />
-                </div>
-              </>
+              </Note>
             ) : null}
-          </Note>
+            <Note
+              kind="calm"
+              title={w.wentOutSays(o.getsThere, o.outAt, o.timeZone, o.today)}
+              live={o.undoUntil !== null}
+            >
+              {o.undoUntil ? (
+                <>
+                  <span>
+                    They hear it at {w.time(o.undoUntil, o.timeZone)}. Until then you can take it back.
+                  </span>
+                  <div className="note__act">
+                    <TakeBack shop={slug} number={o.number} />
+                  </div>
+                </>
+              ) : null}
+            </Note>
+          </>
+        ) : o.stopped.length > 0 ? (
+          <Keep company={o.company.name} order={o} />
         ) : (
           <Stack gap={12}>
             <Text as="p" strong size={20}>
@@ -178,6 +214,11 @@ export function ShopOrderPage({
             ) : null}
           </Stack>
         )}
+        {o.takenOut.length > 0 && !isOver ? (
+          <Muted as="p">
+            {o.takenOut.map((t) => w.takenOut(t, o.today)).join(" ")} We have told {o.company.name}.
+          </Muted>
+        ) : null}
         <Stack gap={8} as="section">
           <SmallTitle as="h2">{packs}</SmallTitle>
           <Lines label={packs} className="rows--lined">

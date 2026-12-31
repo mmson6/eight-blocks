@@ -433,6 +433,29 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
           .execute();
       }),
 
+    notCounted: () =>
+      asSystem(trx, async () => {
+        const { rows } = await sql<{ stopId: string; orderId: string; bags: number; open: number }>`
+          select s.id as "stopId", o.id as "orderId", sum(i.quantity)::int as bags,
+            sum(greatest(0, i.quantity - i.money_back_bags - coalesce(
+              (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0)))::int as open
+          from batch_stop s
+          join order_item i on i.roasted_on = s.roasted_on and i.quantity > 0
+          join product_variant v on v.id = i.product_variant_id
+          join orders o on o.id = i.order_id
+          where s.reopened_at is null and not o.is_test
+            and (v.product_id = s.product_id
+                 or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', s.product_id::text)))
+            and o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped', 'fulfilled', 'expired')
+            and not exists (select 1 from batch_stop_order b where b.batch_stop_id = s.id and b.order_id = o.id)
+          group by s.id, o.id
+          -- Safe to drink, and settled before the stop: then nobody has to hear of it ("stopBatch").
+          having s.kind = 'safety' or sum(greatest(0, i.quantity - i.money_back_bags - coalesce(
+              (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0))) > 0
+          order by s.stopped_at, o.id`.execute(trx);
+        return rows;
+      }),
+
     told: (id, o) =>
       asSystem(trx, async () => {
         await trx

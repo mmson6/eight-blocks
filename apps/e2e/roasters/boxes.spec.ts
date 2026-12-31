@@ -101,6 +101,30 @@ test("bags for a café go out, and can be taken back for ten minutes", { tag: ["
   await expect(phone.button(/^Take it back/)).toBeVisible();
 });
 
+test("the roast of a café’s bags was stopped: they stay here, and no button lets them go", {
+  tag: ["@s106"],
+}, async ({ phone, given }) => {
+  await given.ask("wholesale");
+  const { number } = await given.ask<{ number: string }>("order", {
+    email: "mei@example.com",
+    name: "Mei Chen",
+    lines: [{ coffee: "blue-door/house-espresso" }],
+  });
+  await given.ask("until", { number, status: "handed_over" });
+  await given.ask("report", { number, kind: "foreign_object", note: "A tin tie", phone: "+13125550142" });
+  await phone.clock({ minutes: 1 });
+  await workAs(phone, "jamie");
+  await expect(phone.text("Keep the 5 lb for Fullerton Studio here")).toBeVisible();
+  await phone.open("/orders?show=ship");
+  await expect(phone.text("Keep it here. House Espresso was stopped").first()).toBeVisible();
+  await phone.press(/^Fullerton Studio/);
+  await expect(phone.title("Fullerton Studio")).toBeVisible();
+  await expect(
+    phone.text(/^Keep it here\. The House Espresso roasted .* was stopped\. Nobody should drink it\./),
+  ).toBeVisible();
+  await expect(phone.button(/^It went out/)).toHaveCount(0);
+});
+
 test("a box for a café goes by mail, and the camera reads its number", { tag: ["@s106"] }, async ({
   phone,
   given,

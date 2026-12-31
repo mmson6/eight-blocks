@@ -16,6 +16,8 @@ import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 import { OrderSteps } from "./order-steps";
 
+/** Somebody at the roaster can forget to press "It went out". */
+const NOT_SERVE = "If you have it already, please do not serve it.";
 const TITLES: Readonly<Record<string, string>> = {
   asked: "It waits for their yes",
   declined: "They said no",
@@ -86,9 +88,23 @@ export function OrderOfBusiness({
       }
     >
       <Stack gap={[24, 32]}>
+        {o.status === "out"
+          ? o.stopped.map((s) => {
+              const says = w.stopServing(s, o.today);
+              return (
+                <Note key={`${s.coffee} ${s.roastedOn}`} kind="look" title={says.title} live={false}>
+                  <span>
+                    {says.text} {s.message ? `${shop} writes: “${s.message}” ` : ""}
+                    {isSample ? "" : "You do not pay for it."}
+                  </span>
+                </Note>
+              );
+            })
+          : null}
         {isOver ? (
           <Note kind="info" icon="x" title={title} live={false}>
             {why ? <span>{why}</span> : null}
+            {o.takenOut.length > 0 ? <span>{NOT_SERVE}</span> : null}
           </Note>
         ) : (
           <Stack gap={14}>
@@ -133,6 +149,13 @@ export function OrderOfBusiness({
             />
           </Stack>
         )}
+        {!isOver && o.takenOut.length > 0 ? (
+          <Note kind="look" title="Something of it does not come" live={false}>
+            <span>
+              {o.takenOut.map((t) => w.takenOut(t, o.today)).join(" ")} {NOT_SERVE}
+            </span>
+          </Note>
+        ) : null}
         <OrderSteps company={company} order={o} />
         <Facts
           rows={[

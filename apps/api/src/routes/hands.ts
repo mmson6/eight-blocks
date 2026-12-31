@@ -235,7 +235,7 @@ export function handRoutes(open: Open, app: App) {
         await green.isHere(m, { purchaseId: t.purchase, lotId: t.lot, name: t.name, pounds: t.pounds }, at);
         return;
       case "went_out":
-        return app.wholesaleBills.wentOut(m, t.numbers, t.tracking || null);
+        return app.wholesaleBills.wentOut(m, t.numbers, t.tracking || null, at);
       case "sold_out":
         if (t.on) await hands.soldOutOnce(m, t.coffee, plainDate(t.on));
         else await app.setCoffeeState(m, t.coffee, "sold_out");

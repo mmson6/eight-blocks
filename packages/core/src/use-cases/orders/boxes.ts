@@ -282,7 +282,7 @@ export const makeBoxNews =
 
       const scanned = async () => {
         if (order.status === "shipped" || order.status === "fulfilled") return;
-        const sent = await withoutTheStopped(tx, await withoutTheMissing(tx, order, now), box.askedAt);
+        const sent = await withoutTheStopped(tx, await withoutTheMissing(tx, order, now), now, box.askedAt);
         const to = may(sent, "scan", "clock", now);
         await tx.orders.step(sent, { to, event: "shipped", at: news.at, by: system });
         if (!order.isTest) await tx.orders.release(order.id, news.at);

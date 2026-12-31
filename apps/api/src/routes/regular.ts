@@ -80,7 +80,7 @@ export function regularRoutes(open: Open, app: App) {
     const all = await regulars.list(signedIn(call).userId);
     return {
       today: todayAt(all[0]?.coffee.shop.timeZone ?? OUR_TIME_ZONE),
-      regular: all.map(({ regular: r, coffee, next }) => ({
+      regular: all.map(({ regular: r, coffee, next, why }) => ({
         id: r.id,
         coffee: coffeeIn(coffee),
         quantity: r.quantity,
@@ -92,6 +92,8 @@ export function regularRoutes(open: Open, app: App) {
           changeUntil: isoOrNull(next.changeUntil),
           timeZone: coffee.shop.timeZone,
         },
+        notNow: why,
+        backOn: why === "shop_away" ? coffee.shop.pausedUntil : null,
       })),
     };
   });

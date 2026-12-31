@@ -169,12 +169,17 @@ export function CafeCard({
       name={b.company}
       size={23}
       lines={[
-        b.lines.map((l) => `${l.bags > 1 ? `${l.bags} × ` : ""}${w.shortCoffee(l.name)}, 5 lb`).join(", "),
-        b.getsThere === "delivery"
-          ? "You deliver it"
-          : b.getsThere === "pickup"
-            ? "They pick it up"
-            : "It goes by mail",
+        // No line ends between a number and its unit.
+        b.lines
+          .map((l) => `${l.bags > 1 ? `${l.bags} × ` : ""}${w.shortCoffee(l.name)}, 5\u00a0lb`)
+          .join(", "),
+        !b.isOut && b.stopped.length > 0
+          ? w.keepHere(b.stopped)
+          : b.getsThere === "delivery"
+            ? "You deliver it"
+            : b.getsThere === "pickup"
+              ? "They pick it up"
+              : "It goes by mail",
       ]}
       colors={[]}
       to={paths.business(b.number)}

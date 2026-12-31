@@ -2,10 +2,12 @@ import { makeTx, ownStoreStore, shopPeople, whoHears } from "@eightblocks/adapte
 import {
   ALL_GOALS,
   addDays,
+  coffeesIn,
   GOALS,
   KEEP_AFTER_HOLD_DAYS,
   localTime,
   OFTEN_WRONG,
+  type PlainDate,
   payoutDay,
   type StoreDifference,
   SYSTEM,
@@ -22,6 +24,61 @@ const TEAM = ["owner", "manager"] as const;
 
 const shopUrl = ({ config }: MailContext, slug: string, page = ""): string =>
   `${config.webUrl}/roaster/${slug}${page}`;
+
+const EVERYBODY = ["owner", "manager", "staff"] as const;
+/** The roast leaves the shelf in the same minute (`safety` in packages/core). */
+const UNSAFE: readonly string[] = ["bad_smell_or_mold", "foreign_object", "felt_ill"];
+
+/** What was stopped because of this report. A set has several coffees, and nobody knows yet which of them it was. */
+async function stopsOf(
+  context: MailContext,
+  orderId: string,
+  r: { readonly order_item_id: string | null; readonly roasted_on: PlainDate | null },
+) {
+  const order = await makeTx(context.trx, SYSTEM, context.clock, context.secrets).orders.get({ id: orderId });
+  const item = [...order.items, ...order.gone].find((i) => i.id === r.order_item_id);
+  const coffees = item ? coffeesIn(item) : [];
+  if (coffees.length === 0 || !r.roasted_on) return [];
+  return context.trx
+    .selectFrom("batch_stop as s")
+    .innerJoin("product as p", "p.id", "s.product_id")
+    .select(["s.id", "s.roasted_on", "p.name"])
+    .where("s.product_id", "in", coffees)
+    .where("s.roasted_on", "=", r.roasted_on)
+    .where("s.kind", "=", "safety")
+    .where("s.reopened_at", "is", null)
+    .orderBy("p.name")
+    .execute();
+}
+
+/** One of us has stopped a roast. After a report `shop_problem` says it, and a shop that stops its own knows it. */
+const doNotHandOver: WriteMail = async (context, about) => {
+  const s = await context.trx
+    .selectFrom("batch_stop as s")
+    .innerJoin("product as p", "p.id", "s.product_id")
+    .innerJoin("roastery as r", "r.id", "s.roastery_id")
+    .select(["s.id", "s.roastery_id", "s.roasted_on", "s.reopened_at", "s.kind", "s.stopped_by", "s.message"])
+    .select(["p.name", "r.slug", "r.timezone"])
+    .where("s.id", "=", about.stopId ?? "")
+    .executeTakeFirst();
+  if (s?.stopped_by !== "us" || s.reopened_at) return [];
+  const people = await shopPeople(context.trx, s.roastery_id, EVERYBODY);
+  return people.map((p) => ({
+    to: p.email,
+    key: `do_not_hand_over:${s.id}`,
+    timeZone: s.timezone,
+    atOnce: true as const,
+    mail: mails.roastStopped({
+      stop: {
+        coffee: s.name,
+        roastedOn: s.roasted_on,
+        url: shopUrl(context, s.slug, `/problems/stopped/${s.id}`),
+      },
+      kind: s.kind,
+      because: s.message,
+    }),
+  }));
+};
 
 const shopProblem: WriteMail = async (context, about) => {
   const { trx } = context;
@@ -59,16 +116,19 @@ const shopProblem: WriteMail = async (context, about) => {
     .where("kind", "=", "shop_closed")
     .where("chosen", "is", null)
     .executeTakeFirst();
-  const people = await whoHears(trx, order.shopId, "problem");
+  const isUnsafe = UNSAFE.includes(r.reason);
+  const stops = isUnsafe && r.product_id && r.roasted_on ? await stopsOf(context, order.id, r) : [];
+  // Nobody can say that they do not want to hear this.
+  const people = isUnsafe
+    ? await shopPeople(trx, order.shopId, EVERYBODY)
+    : await whoHears(trx, order.shopId, "problem");
   return people.map((p) => ({
     to: p.email,
     key: `shop_problem:${r.id}:${about.silent ? "silent" : "first"}`,
     orderId: order.id,
     timeZone: order.timeZone,
     // Somebody could get ill, so nobody waits for the morning.
-    ...(["bad_smell_or_mold", "foreign_object", "felt_ill"].includes(r.reason)
-      ? { atOnce: true as const }
-      : {}),
+    ...(isUnsafe ? { atOnce: true as const } : {}),
     mail: mails.shopProblem(inMail(order, context), {
       kind: r.reason,
       coffee: r.coffee,
@@ -81,7 +141,12 @@ const shopProblem: WriteMail = async (context, about) => {
           ? { ships: order.shipCents !== null }
           : null,
       silent: about.silent === "yes",
-      batch: about.batch === "yes" && !["bad_smell_or_mold", "foreign_object", "felt_ill"].includes(r.reason),
+      batch: about.batch === "yes" && !isUnsafe,
+      stopped: stops.map((s) => ({
+        coffee: s.name,
+        roastedOn: s.roasted_on,
+        url: shopUrl(context, order.shopSlug, `/problems/stopped/${s.id}`),
+      })),
       shippedOn: box?.first_scan_at ? localTime(box.first_scan_at, order.timeZone).day : null,
       url: shopUrl(context, order.shopSlug, `/problems/${r.id}`),
     }),
@@ -451,6 +516,7 @@ export const shopMails = {
   store_changed: storeChanged,
   orders_paused: ordersPaused,
   shop_problem: shopProblem,
+  do_not_hand_over: doNotHandOver,
   both_sides_read: bothSidesRead,
   shop_question: shopQuestion,
   nobody_came: nobodyCame,

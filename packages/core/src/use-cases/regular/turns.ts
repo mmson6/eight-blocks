@@ -5,6 +5,7 @@ import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import {
   CARD_FAILS,
+  canComeOn,
   goesOnAt,
   isAfterLastDay,
   LATEST_CHARGE_MINUTES,
@@ -234,6 +235,14 @@ export function makeRegularTurns(deps: RegularDeps) {
         return null;
       }
       if (await tx.shopping.isOff("take_payments")) return null;
+      // They take a break since we have told it. A new order is the last thing they want now, and the page says that they are away.
+      const coffee = await coffeeOf(tx, r);
+      const stands = { why: whyNot(coffee, sizeOf(coffee, r)), backOn: coffee.shop.pausedUntil };
+      if (!canComeOn(turn.roastOn ?? turn.plannedOn, stands, true)) {
+        await skipTurn(tx, r, turn, "shop_away", now);
+        await planNext(tx, r, now);
+        return null;
+      }
       const roast = turn.roastId ? await tx.roasts.get(turn.roastId) : null;
       const isThere =
         roast?.roastOn === turn.roastOn && (roast?.status === "open" || roast?.status === "closed");

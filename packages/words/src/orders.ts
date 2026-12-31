@@ -63,7 +63,9 @@ export const problemAtShop = (status: string): string =>
     ? "This waits for your answer"
     : status === "approved"
       ? "The customer has an answer already"
-      : "We look at it, and you have nothing to do now";
+      : status === "closed" || status === "declined"
+        ? "Nothing to pay"
+        : "We look at it, and you have nothing to do now";
 
 /** What a tip says (Web 3.30, App 5.40). `best` is its first good day, already written out. */
 export const tip = (

@@ -105,6 +105,17 @@ export interface WholesaleLine {
   readonly bags: number;
   readonly grams: number;
   readonly price: Cents;
+  /** "All roasted" said this day. Until then it is the day of its roast. */
+  readonly roasted?: { readonly on: PlainDate; readonly at: Date } | null;
+  /** It came off the invoice, because this roast was stopped. */
+  readonly stopId?: string | null;
+}
+/** Its roast was stopped before it left, so it is not in the order anymore. */
+export interface TakenOut {
+  readonly stopId: string;
+  readonly kind: "quality" | "safety";
+  readonly roastedOn: PlainDate;
+  readonly line: WholesaleLine;
 }
 export type WholesaleKind = "order" | "regular" | "event" | "sample";
 export type WholesaleStatus = "asked" | "placed" | "out" | "cancelled" | "declined";
@@ -128,6 +139,7 @@ export interface WholesaleOrder {
   readonly event: { readonly on: PlainDate; readonly people: number | null } | null;
   readonly words: string | null;
   readonly lines: readonly WholesaleLine[];
+  readonly takenOut: readonly TakenOut[];
   readonly coffee: Cents;
   readonly taxBps: number;
   readonly tax: Cents;
@@ -148,7 +160,7 @@ export interface WholesaleOrder {
 export type EndedBy = "company" | "roastery" | "clock";
 export type NewWholesaleOrder = Omit<
   WholesaleOrder,
-  "id" | "number" | "fee" | "toldAt" | "askedOutAt" | "outAt" | "tracking" | "ended" | "billId"
+  "id" | "number" | "fee" | "toldAt" | "askedOutAt" | "outAt" | "tracking" | "ended" | "billId" | "takenOut"
 >;
 export type WholesaleOrderChange = Partial<
   Pick<
@@ -173,6 +185,7 @@ export type WholesaleOrderChange = Partial<
     | "ended"
     | "billId"
     | "lines"
+    | "takenOut"
   >
 >;
 
@@ -357,12 +370,25 @@ export interface WholesaleBook {
     /** The last ones first, so many at most. */
     readonly last?: number;
   }): Promise<WholesaleOrder[]>;
-  /** Who has this coffee of this roast, or gets it still. For a batch that is stopped. */
+  /** Who has this coffee of this day, or gets it still. For a batch that is stopped. */
   withCoffee(o: {
     readonly shopId: string;
     readonly productId: string;
-    readonly roastOn: PlainDate;
+    readonly roastedOn: PlainDate;
   }): Promise<WholesaleOrder[]>;
+  /**
+   * "All roasted", or only some coffees, for the bags of cafés: this day stands on them. Holds the companies. `left`: so many lines of this roast
+   * wait for another word.
+   */
+  sayRoasted(o: {
+    readonly roastId: string;
+    /** Coffees, or rows of the price list for a blend. Null: everything that is left. */
+    readonly of: readonly string[] | null;
+    readonly on: PlainDate;
+    readonly at: Date;
+  }): Promise<{ readonly coffees: readonly string[]; readonly left: number }>;
+  /** Said since then, and taken back. What was stopped meanwhile keeps its day. Returns how many lines. */
+  takeRoastedBack(o: { readonly roastId: string; readonly since: Date }): Promise<number>;
   addOrder(o: NewWholesaleOrder): Promise<{ readonly id: string; readonly number: string }>;
   saveOrder(id: string, change: WholesaleOrderChange): Promise<void>;
 

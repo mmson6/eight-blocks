@@ -276,11 +276,11 @@ They go to the email of the company, also when nobody of it has an account. All 
 | Blue Door says yes, or no (`business_account`) | The roaster answers a new business, closes its account, opens it again, or has stopped selling here |
 | Yes, yes with other bags, no, or no answer (`business_answer`) | An event, a sample, or a first order that nobody answered for 7 days |
 | Another day (`business_moved`) | The roast was moved, the order went into the next one, or the door is closed on the day on which they wanted to fetch it |
-| It does not come (`business_called_off`) | The roaster calls it off, or nothing of it can be roasted anymore |
-| It is on its way (`business_out`) | Ten minutes after “It went out”, so a tap can be undone |
-| Your regular order is next (`business_soon`) | 8:00 am the day before orders close, with the price |
-| It did not come this time (`business_skipped`) | No roast fits a turn of the regular order, none of its coffees is on sale, or the roaster takes a break |
-| Do not serve this coffee, or: it is not as it should be (`business_stopped`) | The roaster stopped a roast that is in an order of theirs, at once, with the roaster's own words. The roaster takes it off the bill |
+| It does not come (`business_called_off`) | The roaster calls it off, or nothing of it can be roasted anymore. For a regular one the reason is named: sold out, a break, no roast, or the coffee is over, and then the regular order waits for another one |
+| It is on its way (`business_out`) | Ten minutes after “It went out”, so a tap can be undone. Without a coffee whose roast was stopped in these minutes, and not at all if nothing else is in it |
+| Your regular order is next (`business_soon`) | 8:00 am the day before orders close, with the price, and with the name of a coffee that is missing this time |
+| It did not come this time (`business_skipped`) | No roast fits a turn of the regular order, none of its coffees is on sale, or the roaster takes a break. If its coffees are over for good, once, and the regular order waits **(proposed)** |
+| Do not serve this coffee, or: it is not as it should be (`business_stopped`) | The roaster stopped a roast that is in an order of theirs, at once, with the roaster's own words. If they have it, it comes off the bill by itself, and the letter says how much. If it was still in the shop, it says that it does not come (`WHOLESALE.md`, part 5) |
 | It is fine after all (`business_fine_again`) **(proposed)** | The stop is taken back, by the roaster or by us, after they had heard of it. At once |
 | Something came off (`business_taken_off`) | The roaster takes money off for a delivery |
 | Your invoice, a reminder, it is paid, or the bank said no (`business_bill`) | The first of the month, 3 and 10 days late, when the roaster asks for it, and when the money is there |
@@ -324,7 +324,8 @@ To the roaster, for owners and managers:
 | – | Pickups are still waiting (`pickups_wait`) **(proposed)** | 8:00 am on the third day of a hold, one email for all bags that wait since the same day, with names and without amounts | Yes: Pickup waiting 3 days. On for owners and managers, off for staff until they want it | – |
 | 5.79 | To the roastery: did you roast today? | 6:00 pm on the roast day without “All roasted”. Again when pickup starts, or the morning after a box should have left, with the words “Is it ready?” or “Did it leave?” | No | – |
 | 5.78 | To the roastery: nobody came for a bag | A hold ended | No | – |
-| 5.15 | To the roastery: a problem was reported | A customer reported something that concerns the shop. After a closed door it says that the customer chooses first | Yes: Problems. The page shows it anyway | – |
+| 5.15 | To the roastery: a problem was reported | A customer reported something that concerns the shop. After a closed door it says that the customer chooses first. If somebody could get ill, it goes to everybody who works there, at once, and says first what to do with the bags of that roast | Yes: Problems. The page shows it anyway. Not if somebody could get ill | – |
+| – | To the roastery: take a roast off the shelf (`do_not_hand_over`) **(proposed)** | One of us has stopped a roast. To everybody who works there, at once, day or night. Not after a report (5.15 says it), and not to a shop that stops its own | No | – |
 | 5.57 | To the roastery: please answer | We need an answer in 24 hours | No | – |
 | 5.29 | Orders paused | They paused their orders. To all owners. Once more after 3 days, if the pause has no last day | No | – |
 | 5.13 | To the roastery: weekly payout | A payout is on its way | No | – |
@@ -590,6 +591,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | `roaster_near_you` | A new roaster near you |
 | `orders_of_the_day` | Every order of the day in one email |
 | `pickups_wait` | To the roastery: bags that nobody has picked up on the third day |
+| `do_not_hand_over` | To the roastery: one of us has stopped a roast. Take it off the shelf |
 | `left_all_the_same` | The first box comes all the same: the mail had it before the shop could keep it, and its roast is stopped |
 | `false_alarm` | It was a false alarm: nothing was wrong with the roast that we had warned of |
 | `fees_stay` | The new fee does not come |

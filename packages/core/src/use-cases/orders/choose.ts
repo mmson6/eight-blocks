@@ -9,6 +9,7 @@ import { lookLater } from "./address-later";
 import { askWhatInstead } from "./asking";
 import { byCustomer, type OrderDeps, plainAddress, refuseUnclear } from "./customer";
 import { goesElsewhere } from "./goes-elsewhere";
+import { settleStops } from "./held";
 import { coffeesIn } from "./in-a-set";
 import { may } from "./may";
 import {
@@ -152,6 +153,7 @@ async function hereAfterAll(
 export async function withoutTheStopped(
   tx: Tx,
   order: OrderRecord,
+  now: Date,
   /** When the label for the box was printed. Whoever did that knew of every stop before it. */
   packedAt?: Date,
 ): Promise<OrderRecord> {
@@ -161,6 +163,8 @@ export async function withoutTheStopped(
   const some = paidBack.filter((i) => held.includes(i.id)).map((item) => ({ item, bags: item.moneyBack }));
   if (some.length === 0) return order;
   await tx.orders.leaveOut(order.id, some, { werePaidBack: true });
+  // Its money can have come for another reason, before they chose anything.
+  await settleStops(tx, order.id, now);
   return tx.orders.get({ id: order.id });
 }
 

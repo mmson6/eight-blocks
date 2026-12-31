@@ -290,6 +290,7 @@ export function workRoutes(open: Open, app: App) {
       },
       mailAt: isoOrNull(t.mailAt),
       late: t.late.map((l) => ({ ...lineView(l), roastOn: l.roastOn, what: l.what, since: iso(l.since) })),
+      stops: t.stops,
       questions: t.questions.map((q) => ({
         ...q,
         name: w.shortName(q.name),
@@ -941,6 +942,8 @@ export function workRoutes(open: Open, app: App) {
         website: b.chosen.website,
         wholesale: b.chosen.wholesale,
         businesses: b.chosen.businesses,
+        cafesHave: b.chosen.cafesHave,
+        cafesCents: mayMoney(at) ? b.chosen.cafesCents : null,
         counter: b.chosen.counter,
       },
     };

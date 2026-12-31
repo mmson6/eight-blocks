@@ -668,7 +668,8 @@ export const makeCloseQuietReports =
     const quiet = await unit.run(SYSTEM, (tx) => tx.problems.quietSince(since));
     return oneByOne(quiet, (id) =>
       unit.run(SYSTEM, async (tx) => {
-        await tx.problems.close(id, "no_answer", now);
+        const { status } = await tx.problems.get(id);
+        await tx.problems.close(id, status === "waits_for_customer" ? "no_answer" : "unfinished", now);
         return 1;
       }),
     );

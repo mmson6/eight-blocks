@@ -1,9 +1,7 @@
 import { boxOf } from "../../pricing/parcel";
+import type { NotNow } from "../../regular/rhythm";
 import type { MenuCoffee, MenuSize } from "../menu";
 import type { RegularOrder } from "./book";
-
-/** Why this coffee cannot be had now. `gone`: it does not come back by itself. */
-export type NotNow = "gone" | "sold_out" | "shop_away" | null;
 
 export function whyNot(coffee: MenuCoffee, size: MenuSize | undefined): NotNow {
   if (coffee.status !== "published" || coffee.saleState === "season_over" || !size?.available) return "gone";

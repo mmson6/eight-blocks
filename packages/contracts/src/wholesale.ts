@@ -349,6 +349,23 @@ export const placeBusinessOrder = endpoint({
   answer: z.object({ orders: z.array(z.object({ number: z.string(), asks: z.boolean() })) }),
 });
 
+/** A roast that was stopped, and this order has bags of it. */
+const StoppedInOrder = z.object({
+  coffee: z.string(),
+  roastedOn: Day,
+  kind: z.enum(["quality", "safety"]),
+  /** Null: nobody has been told yet. */
+  message: z.string().nullable(),
+});
+
+/** Its roast was stopped before it left, so it is not in this order anymore. */
+const TakenOut = z.object({
+  coffee: z.string(),
+  bags: z.number(),
+  roastedOn: Day,
+  kind: z.enum(["quality", "safety"]),
+});
+
 export const getBusinessOrder = endpoint({
   id: "getBusinessOrder",
   method: "GET",
@@ -360,6 +377,9 @@ export const getBusinessOrder = endpoint({
     today: Day,
     bill: z.string().nullable(),
     credits: z.array(z.object({ coffeeCents: Cents, taxCents: Cents, because: z.string() })),
+    /** Bags in it that nobody should serve. */
+    stopped: z.array(StoppedInOrder),
+    takenOut: z.array(TakenOut),
     mayCancel: z.boolean(),
     mayChange: z.boolean(),
     /** What can be in the same roast. */
@@ -455,7 +475,13 @@ export const askForEvent = endpoint({
 
 // ---- regular orders --------------------------------------------------------------------------------
 
-const RegularLine = z.object({ rowId: z.string(), name: z.string(), bags: z.number() });
+const RegularLine = z.object({
+  rowId: z.string(),
+  name: z.string(),
+  bags: z.number(),
+  /** `sold_out`: it comes back by itself. `over`: it does not. */
+  state: z.enum(["here", "sold_out", "over"]),
+});
 const RegularBusiness = z.object({
   id: z.string(),
   shop: Shop,
@@ -759,7 +785,13 @@ export const getBusinessAccount = endpoint({
     }),
     note: z.string().nullable(),
     usual: Usual,
-    regular: z.array(z.object({ everyWeeks: EveryWeeks, paused: z.boolean(), lines: z.array(RegularLine) })),
+    regular: z.array(
+      z.object({
+        everyWeeks: EveryWeeks,
+        paused: z.boolean(),
+        lines: z.array(RegularLine.omit({ state: true })),
+      }),
+    ),
     list: z.array(OnList),
     orders: z.array(BusinessOrder),
     bills: z.array(BillLine.extend({ payHere: z.boolean() })),
@@ -925,6 +957,9 @@ export const getWholesaleOrder = endpoint({
     typed: z.boolean(),
     bill: z.string().nullable(),
     credits: z.array(z.object({ coffeeCents: Cents, taxCents: Cents, because: z.string() })),
+    /** Bags in it from a stopped roast. As long as it is here, all of it stays. */
+    stopped: z.array(StoppedInOrder),
+    takenOut: z.array(TakenOut),
     mayGoOut: z.boolean(),
     undoUntil: Moment.nullable(),
     list: z.array(OnList),

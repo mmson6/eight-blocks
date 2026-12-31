@@ -299,6 +299,7 @@ export {
   type QuoteCommissionResult,
 } from "./use-cases/quote-commission";
 export * from "./use-cases/regular/book";
+export { sizeOf, whyNot } from "./use-cases/regular/terms";
 export {
   type ComingTurn,
   makeTheirRegulars,
@@ -343,9 +344,7 @@ export {
 } from "./use-cases/wholesale/accounts";
 export {
   type BillAnswer,
-  billNow,
   makeWholesaleBills,
-  totalOfParts,
   UNDO_OUT_MINUTES,
   type WholesaleBills,
 } from "./use-cases/wholesale/bills";
@@ -356,7 +355,9 @@ export {
   companyInviteWord,
   makeCompanies,
 } from "./use-cases/wholesale/companies";
+export { billNow, totalOfParts } from "./use-cases/wholesale/on-a-bill";
 export { makeWholesaleOrders } from "./use-cases/wholesale/orders";
+export { leftOutOf } from "./use-cases/wholesale/over";
 export { type BillWhole, makeWholesalePages } from "./use-cases/wholesale/pages";
 export {
   makeBusinessRegulars,
@@ -364,6 +365,7 @@ export {
 } from "./use-cases/wholesale/regulars";
 export type { PlannedOrder, Supplier, Wanted } from "./use-cases/wholesale/sheet";
 export { hasNewerCertificate } from "./use-cases/wholesale/steps";
+export { dayOfLine, stoppedIn } from "./use-cases/wholesale/stopped";
 export * from "./use-cases/work/day";
 export * from "./use-cases/work/hands";
 export * from "./use-cases/work/watch";

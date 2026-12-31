@@ -75,7 +75,15 @@ Two very different kinds of business use it, and we treat them differently on pu
 - The most of one coffee is 200 bags. More is a call.
 - "Same as last time" puts the last order into the sheet.
 
-**Something happens to the roast.** It moves: the order goes along, and the business gets an email. It is called off, or a coffee is sold out for good: the order goes into the next roast that has all of its coffees. There is none: the order ends, and nothing is owed. A batch is stopped (`PROBLEMS.md`): businesses that got it are written to at once, like everybody else.
+**Something happens to the roast.** It moves: the order goes along, and the business gets an email. It is called off, or a coffee is sold out for good: the order goes into the next roast that has all of its coffees. There is none: the order ends, and nothing is owed.
+
+**A roast is stopped** (`PROBLEMS.md`, part 4) **(proposed)**. A café pours it all day, so it has to know first, and nobody pays for it (`stopForBusinesses`):
+
+- **It is still in the shop:** nothing of the order leaves. Every list says “Keep it here”, “It went out” is refused, and nobody asks why it did not go out. As soon as people are told, the coffee is taken out of the order, and the rest goes as planned. If nothing is left in it, the order ends, and a regular one goes on with its next turn. The business reads “This coffee stays there”.
+- **They have it:** the business reads “Please stop serving it now”, at once, day and night, and it stands at the top of the page of the order. All of it comes off the invoice by itself, off the next one if this one is paid already. The roaster does not have to think of it, because our letter has said it.
+- “It is on its way to you” (ten minutes after the button) names only what may be served.
+- If it is fine after all, what came off stays off, like with everybody else. Whoever serves it anyway talks with the roaster.
+- **The day on the bag** is the day for which somebody has said “All roasted”, also when that was the evening before, or a day late (`wholesale_order_line.roasted_on`). By that day the stop finds them. If somebody says it only after the stop, they hear it in that moment.
 
 ## 6. Regular orders (13.12, 13.24)
 
@@ -83,6 +91,8 @@ Two very different kinds of business use it, and we treat them differently on pu
 - The next turn is an order from the start, so it can be seen, changed and skipped. "Skip next" calls it off, and the one after it stands there.
 - **The day before orders close, at 8:00 am**, the business gets an email with what comes and what it costs. From then on the price stands. Without a word the coffee comes.
 - Paused until a day, or for good until somebody says "Go on". Stopped: nothing comes anymore, and what is placed stays.
+- **One of two coffees is sold out:** the other one comes, and the email of the day before says which one is missing. It stays in the regular order, also when somebody changes the rest, and comes again by itself.
+- **The coffee is over for good**, for the season or off the price list, and nothing else is in the order **(proposed)**: it waits, and one email says so (`isAllOver`). It goes on as soon as somebody picks another coffee. Before, the same email would have come with every turn.
 - Only at roasters that have said yes.
 - **The roaster takes a break**, or may not sell for a while: what was ordered before still goes out. A turn that falls into the break is left out, and the business hears it two days before (`business_skipped`). It goes on by itself.
 - **The roaster stops selling here**: the night after its last day every account closes, like with “Close this account” (13.16), and each business hears it. An account that only asked gets a no.
@@ -98,9 +108,9 @@ A business says the day and how many people come. We suggest: **two cups for eac
 
 ## 8. It goes out, and stands on an invoice (13.6, 13.18)
 
-The list of a day shows what cafés and offices get, on **Today**, in the roast plan and in the week. Staff may press "It went out" (or "It is shipped", "They have it"). From that moment the order stands on an invoice, and never before.
+The list of a day shows what cafés and offices get, on **Today**, in the roast plan and in the week. Staff may press "It went out" (or "It is shipped", "They have it"), from the day of the roast on, or as soon as somebody has said that all of it is roasted. From that moment the order stands on an invoice, and never before.
 
-- Ten minutes long it can be taken back, and nobody has heard of it. After that the business gets the email.
+- Ten minutes long it can be taken back, and nobody has heard of it. After that the business gets the email. If something came off its invoice meanwhile, it cannot be taken back anymore: the money would come off an invoice on which it never stood.
 - **Nobody pressed it** **(proposed)**. Until somebody does, it stands on no invoice. So at 10:00 am on the next day the owners and managers get one email with all of these, and they stay on Today. We never put something on an invoice by ourselves, because nobody but the shop knows. The next turn of a regular order is planned meanwhile, as if it had gone out.
 - Something was wrong: the roaster takes money off, with words that stand on the invoice. The sales tax and our share go along. If the invoice is paid already, it comes off the next one.
 - **Somebody is paying it right now** **(proposed)**. From the press on “Pay” until their bank has answered the invoice stands still, so nobody pays for something else than what stands on it: what comes off now comes off the next one, and an order on it cannot be taken back. Whoever leaves in front of the bank's question has half an hour. After that the payment has ended, and the invoice can change again. Two colleagues who press at the same moment make one payment.

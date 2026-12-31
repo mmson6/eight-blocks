@@ -44,10 +44,10 @@ The database holds the same list (`problem_report.reason`, migration 0008), and 
 
 In this order:
 
-1. **Safety first.** Mold, something in the bag, or somebody ill: the batch leaves the shop by itself, a phone rings, and nothing waits for a photo, a limit or a deadline (3.31, 10.25).
+1. **Safety first.** Mold, something in the bag, or somebody ill: the batch leaves the shop by itself, a phone rings, and nothing waits for a photo, a limit or a deadline (3.31, 10.25). Everybody who works in the shop reads at once what to do with the bags (5.15), also whoever has switched off letters about problems, and the Today page says it until somebody has ticked “Take the bags off the shelf” (14.4, roasters 4.16), for two weeks at most. In the app it takes the large place there, in red, unless somebody stands at the counter.
 2. More than 14 days after it arrived: too late, with a way to write to us.
 3. Taste was refunded once already: no, with a coffee that may suit better (5.42).
-4. A photo is needed and missing: we ask for it (`waits_for_photo`). After 7 days without one the report is closed, and can be sent again until the 14 days are over **(proposed)**.
+4. A photo is needed and missing: we ask for it (`waits_for_photo`). After 7 days without one the report is closed, and can be sent again until the 14 days are over **(proposed)**. The shop hears of it when the photo is there, and of a report that nobody finished never (`closed_because` = `unfinished`).
 5. Over $25 (`market.auto_approve_cents`), the third report in 90 days (`market.person_from_reports`), or something is wrong with the new bag too, or with a bag that they have got money or a new one for: a person decides (3.26, 10.6).
 6. Everything else is solved in the same minute (3.13).
 
@@ -92,7 +92,8 @@ If a tip does not fit how they brew (nobody can grind finer when the bag came gr
 - Everybody who bought it here gets one email, and a second one the next day if they did not open it. They choose a new bag or their money. After `choose_by` whoever said nothing gets the refund: seven days after a quality stop, one day after a safety stop. Not at once, because a refund that has left cannot be called back, and some want a new bag.
 - Whoever had their money or a new bag for it before has nothing to choose, and gets nothing twice. After a quality stop they hear nothing. After a safety stop they get the same warning as everybody, also when their whole order was refunded long ago: the bag may still stand in their kitchen.
 - We take no commission on these orders. The roastery pays the refund or the bag, and our commission on the first bag goes back to it (`refund.fee_back_cents`, or with the new bag: FLOWS.md, “A new bag for one that went wrong”).
-- Cafés come first: they pour the coffee all day. The page lists what went to whom and says “call them”.
+- Cafés come first: they pour the coffee all day. The page lists what went to whom and says “call them”. Whoever ordered here hears it from us, too: what is still in the shop is taken out of the order, and what they have comes off their invoice by itself (`WHOLESALE.md`, part 5) **(proposed)**.
+- **“Just roasted”, “It is ready” and “It still waits” wait a few minutes or until the morning.** If the roast is stopped in between, and nothing else is in the order, they do not go out.
 - For their own website the roastery gets the text and the list. For the counter, a sign to print.
 - Bags carry the roast date, not a batch number. With several batches on one day the roastery stops the whole day, unless it knows which bags a batch went into.
 - A quality stop is known to its buyers. A safety stop is public (`bought_or_unsafe` policy) and has its own page (3.36), for bags that were bought at the counter or given away. It stands at the top of the roastery's page for 30 days (`WARNING_DAYS`), and at the top of the page of the coffee.

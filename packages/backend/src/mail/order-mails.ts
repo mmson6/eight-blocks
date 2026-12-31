@@ -232,10 +232,13 @@ const receiptMail: WriteMail = async (context, about) => {
   ];
 };
 
+/** Its roast was stopped after somebody pressed the button, and another letter says so. "It is ready" would bring them here for it. */
+const allStays = (o: OrderForMail): boolean => o.bags.every((b) => b.stays);
+
 const justRoasted = toCustomer(
   (_, o) => `just_roasted:${o.id}:${o.roastedOn}`,
   () => (o, raw) =>
-    raw.status === "roasted"
+    raw.status === "roasted" && !allStays(raw)
       ? { mail: mails.justRoasted(o), app: { words: w.notices.just_roasted(o) } }
       : null,
 );
@@ -244,7 +247,7 @@ const readyMail = toCustomer(
   (about, o) => `ready:${o.id}:${about.at}`,
   ({ now }, about) =>
     (o, raw) => {
-      if (raw.status !== "ready") return null;
+      if (raw.status !== "ready" || allStays(raw)) return null;
       // The wrong name was tapped and taken back, and a minute later it was the right one: only the second tap has a letter.
       if (!about.again && raw.readyAt && raw.readyAt.toISOString() !== about.at) return null;
       const why = (["longer", "wrong_tap", "forgot", "somebody_else"] as const).find(
@@ -275,7 +278,7 @@ const pickedUp = toCustomer(
 const stillWaiting = toCustomer(
   (_, o) => `still_waiting:${o.id}`,
   () => (o, raw) =>
-    raw.status === "ready" && raw.readyAt
+    raw.status === "ready" && raw.readyAt && !allStays(raw)
       ? mails.stillWaiting(o, { readyOn: localTime(raw.readyAt, raw.timeZone).day, shipCents: raw.shipCents })
       : null,
 );
@@ -283,7 +286,7 @@ const stillWaiting = toCustomer(
 const lastDay = toCustomer(
   (_, o) => `last_day:${o.id}:${o.holdUntil}`,
   () => (o, raw) => {
-    if (raw.status !== "ready" || !raw.readyAt) return null;
+    if (raw.status !== "ready" || !raw.readyAt || allStays(raw)) return null;
     const weekday = new Date(`${raw.today}T00:00:00Z`).getUTCDay();
     const closes = Math.max(0, ...raw.hours.filter((h) => h.weekday === weekday).map((h) => h.closes));
     return {
@@ -486,7 +489,7 @@ const delivered = toCustomer(
         note: box.last_news,
         missingUrl: await linkTo(context, raw, "/problem/missing"),
         unsafe,
-        notRight: raw.bags.every((b) => b.stays),
+        notRight: allStays(raw),
       }),
       app: { words: unsafe[0] ? w.notices.do_not_drink(o, unsafe[0], false) : w.notices.delivered(o) },
     };

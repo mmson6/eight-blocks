@@ -1,4 +1,4 @@
-import { answerHere, askLater, getRoast, type Waiting } from "@eightblocks/contracts";
+import { answerHere, askLater, getRoast, tickStopStep, type Waiting } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -19,7 +19,7 @@ import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { calls, useClock, useLeaves } from "../taps/leaves";
 import { handOver, useTap } from "../taps/use-tap";
-import { type Big, useAmber, useNowField } from "./big";
+import { type Big, useAmber, useNowField, useRed } from "./big";
 import { bagsIn, personCount, type Stage } from "./matters";
 
 type Of = ComponentType<Big>;
@@ -133,6 +133,47 @@ function Door({ who: h, Of }: { readonly who: Waiting; readonly Of: Of }) {
               {`We are open. Write to ${first}`}
             </Button>
           ) : null}
+        </>
+      }
+    />
+  );
+}
+
+/** A roast was stopped, and its bags may still stand on the shelf (4.16). */
+function OffTheShelf({
+  stage: s,
+  Of,
+}: {
+  readonly stage: Extract<Stage, { readonly is: "stop" }>;
+  readonly Of: Of;
+}) {
+  const { shop } = useShop();
+  const red = useRed();
+  const go = useGo();
+  const { busy, wrong, run } = usePress();
+  const done = () =>
+    run(async () => {
+      await ask(tickStopStep, { params: { shop, id: s.id, step: "shelf" }, body: { done: true } });
+      await renewWork();
+      // What is left: the cafés, the sign, their own website.
+      go(paths.stopped(s.id));
+    });
+  return (
+    <Of
+      field={red}
+      sign={{ icon: "warning", says: s.why }}
+      title={`${s.title}.`}
+      sub={`${w.NOT_HAND_OVER}.`}
+      isBeside
+      buttons={
+        <>
+          <Wrong>{wrong}</Wrong>
+          <Button large busy={busy} onPress={done}>
+            It is off the shelf
+          </Button>
+          <Button kind="soft" large to={paths.stopped(s.id)}>
+            What else is to do
+          </Button>
         </>
       }
     />
@@ -287,6 +328,8 @@ export function StageShown({
       return <Here key={stage.who.id} who={stage.who} Of={Of} needsCode={needsCode} />;
     case "door":
       return <Door key={stage.who.id} who={stage.who} Of={Of} />;
+    case "stop":
+      return <OffTheShelf key={stage.id} stage={stage} Of={Of} />;
     case "late_roast":
       return <DidYouRoast on={stage.on} people={stage.people} Of={Of} />;
     case "late_ready":

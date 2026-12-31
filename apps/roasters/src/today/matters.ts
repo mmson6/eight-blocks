@@ -34,6 +34,13 @@ export interface CoffeeCount {
 export type Stage =
   | { readonly is: "here"; readonly who: Waiting }
   | { readonly is: "door"; readonly who: Waiting }
+  | {
+      /** A roast was stopped, and nobody has said that its bags are off the shelf. The next one at the counter may be asking for it. */
+      readonly is: "stop";
+      readonly id: string;
+      readonly title: string;
+      readonly why: string;
+    }
   | { readonly is: "late_roast"; readonly on: string; readonly people: number }
   | {
       readonly is: "late_ready";
@@ -172,6 +179,8 @@ export function dayOf(o: {
   const stage = ((): Stage => {
     const [first] = here;
     if (first) return { is: first.kind === "door" ? "door" : "here", who: first };
+    const [stop] = t.stops;
+    if (stop) return { is: "stop", id: stop.id, ...w.offTheShelf(stop) };
     const [notRoasted] = lateRoast;
     if (notRoasted?.roastOn) return { is: "late_roast", on: notRoasted.roastOn, people: heads(lateRoast) };
     if (lateReady.length > 0) {
@@ -211,6 +220,11 @@ export function dayOf(o: {
   const add = (when: boolean, row: DayRow) => {
     if (when) rows.push(row);
   };
+  for (const s of t.stops) {
+    if (isLarge("stop") && stage.is === "stop" && stage.id === s.id) continue;
+    const { title, text } = w.offTheShelf(s);
+    rows.push({ key: s.id, icon: "warning", shade: "red", title, sub: text, to: paths.stopped(s.id) });
+  }
   const others = here.slice(1);
   add(others.length > 0, {
     key: "others",
@@ -305,7 +319,13 @@ export function dayOf(o: {
     to: paths.ship,
   });
   for (const b of t.forBusinesses.filter((x) => !x.isOut))
-    rows.push({ key: b.number, icon: "store", ...forBusiness(b), to: paths.business(b.number) });
+    rows.push({
+      key: b.number,
+      icon: "store",
+      ...(b.stopped.length > 0 ? { shade: "red" as const } : {}),
+      ...forBusiness(b),
+      to: paths.business(b.number),
+    });
   for (const o of t.cameBack)
     rows.push({
       key: `back ${o.number}`,
@@ -422,6 +442,11 @@ function mailSays(t: Pick<Today, "mailAt" | "closing" | "toShip">, zone: string)
 export function forBusiness(b: BusinessBags): { readonly title: string; readonly sub: string } {
   const pounds = b.lines.reduce((n, l) => n + l.bags, 0) * 5;
   const what = w.list(b.lines.map((l) => w.shortCoffee(l.name)));
+  if (b.stopped.length > 0)
+    return {
+      title: `Keep the ${pounds} lb for ${b.company} here`,
+      sub: `${w.list(b.stopped.map(w.shortCoffee))} ${b.stopped.length === 1 ? "was" : "were"} stopped`,
+    };
   return b.getsThere === "delivery"
     ? { title: `Take ${b.company} its ${pounds} lb`, sub: what }
     : b.getsThere === "pickup"
@@ -477,7 +502,14 @@ function hoursOf(o: {
     );
   }
   for (const b of t.forBusinesses.filter((x) => !x.isOut))
-    hours.push({ key: b.number, at: "Today", title: forBusiness(b).title, to: paths.business(b.number) });
+    hours.push({
+      key: b.number,
+      at: "Today",
+      title: forBusiness(b).title,
+      // Why it stays here. What is in it is on its page.
+      ...(b.stopped.length > 0 ? { sub: forBusiness(b).sub } : {}),
+      to: paths.business(b.number),
+    });
   if (t.toShip.length > 0)
     hours.push({
       key: "boxes",

@@ -5,6 +5,7 @@ import {
   chooseAfterStop,
   fromShelf,
   getOrder,
+  getPayment,
   getPulse,
   getRoast,
   getShelf,
@@ -15,10 +16,12 @@ import {
   handOver,
   listBoxes,
   listShopOrders,
+  lookAtHandRefund,
   markReady,
   markRoasted,
   moveRoast,
   printLabels,
+  refundByHand,
   reportProblem,
   sayHere,
 } from "@eightblocks/contracts";
@@ -79,6 +82,49 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     ).stopId;
   const chooses = (number: string, id: string, option: "refund" | "new_bag") =>
     owen.browser.call(chooseAfterStop, { params: { number, id }, body: { option } });
+
+  it("stopped before somebody said that it was roasted: whoever has it hears it in that moment, and chooses", async () => {
+    const number = await order();
+    await stage.given.clock({ to: `${TUE}T13:20:00Z` });
+    const stopId = await smoke();
+    const people = async () => (await ana.call(getShopStop, { params: { shop, id: stopId } })).people;
+    expect(await people()).toBe(0);
+    await roasted();
+    await stage.settle();
+    expect(await people()).toBe(1);
+    expect(await stage.mailsTo(owen.email)).toContain("batch_not_right");
+    expect((await page(number)).stop).toMatchObject({ id: stopId, choice: null });
+    await chooses(number, stopId, "refund");
+    expect((await owen.browser.call(getOrder, { params: { number } })).refunds).toHaveLength(1);
+    // Once, however often the clock looks.
+    await stage.given.clock({ minutes: 61 });
+    expect((await stage.mailsTo(owen.email)).filter((t) => t === "batch_not_right")).toHaveLength(1);
+  });
+
+  it("one of us gives the money for it, and then they come for the other one: nothing is left to choose, and no clock looks for it", async () => {
+    const number = await order({ lines: [{ coffee: GUJI }, { coffee: RWANDA }] });
+    await roasted();
+    const stopId = await smoke();
+    const mike = await stage.us("mike");
+    const bag = (await mike.call(getPayment, { params: { number } })).orders[0]?.items.find((i) =>
+      i.name.startsWith("Rwanda"),
+    );
+    const one = { why: "other" as const, bags: [{ item: bag?.id ?? "", bags: 1 }] };
+    const { amountCents } = await mike.call(lookAtHandRefund, { params: { number }, body: one });
+    await mike.call(refundByHand, { params: { number }, body: { ...one, amountCents } });
+    await stage.given.clock({ to: `${WED}T15:00:00Z` });
+    await ana.call(markReady, { params, body: { numbers: [number] } });
+    await ana.call(handOver, { params: { shop, number }, body: { proof: "name" } });
+    expect((await his(number)).items).toMatchObject([{ name: "Ethiopia Guji Hambela" }]);
+    // A week later silence would mean the money. They have it.
+    await stage.given.clock({ to: "2027-04-29T14:00:00Z" });
+    expect(await ana.call(getShopStop, { params: { shop, id: stopId } })).toMatchObject({
+      people: 1,
+      undecided: 0,
+      refunds: 0,
+    });
+    expect((await his(number)).refunds).toHaveLength(1);
+  });
 
   it("nobody packs it, and the other one goes on the shelf and over the counter", async () => {
     const number = await order();

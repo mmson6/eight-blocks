@@ -1,3 +1,4 @@
+import { openLink } from "../src/letters";
 import { workAsUs } from "../src/ours";
 import { CEDAR, countPrints, DOOR, open, press, title, workAs } from "../src/shop";
 import { fillAddress } from "../src/shopping";
@@ -222,6 +223,93 @@ test("Friday morning: what goes out, and what comes back within ten minutes", { 
   const mail = await given.mail(SAM, "business_out");
   expect(mail.text).toContain("House Espresso");
   await given.signedIn(page.context(), stand.url, { email: SAM });
+});
+
+test("a roast is stopped: what is still here stays, and a café that has some reads it and does not pay for it", {
+  tag: ["@s106", "@s108"],
+}, async ({ page, given, stand }) => {
+  await given.ask("wholesale");
+  // The studio gets two coffees of that roast besides its usual one.
+  await given.ask("regular", {
+    account: await given.ask<string>("accountOf", { company: "fullerton-studio" }),
+    everyWeeks: 4,
+    firstOn: "2027-04-22",
+    lines: { "House Espresso": 2, "Brazil Cerrado": 1 },
+  });
+  const { number } = await given.ask<{ number: string }>("order", {
+    email: "mei@example.com",
+    name: "Mei Chen",
+    lines: [{ coffee: "blue-door/house-espresso" }],
+  });
+  await given.ask("until", { number, status: "handed_over" });
+  // She finds something in it. Our rule stops the roast, and one of us calls before anybody writes.
+  await given.ask("report", { number, kind: "foreign_object", note: "A tin tie", phone: "+13125550142" });
+  await workAs(page, given, stand.url, "jamie");
+  const today = page.getByRole("list", { name: "For cafés and offices" });
+  await expect(today.getByText("Keep it here", { exact: true })).toHaveCount(4);
+  // The Guji of Tuesday for Oak Table is from another roast, and can go.
+  await expect(today.getByRole("button", { name: /^It went out/ })).toHaveCount(1);
+  await today.getByRole("link").filter({ hasText: "Corner Table Cafe" }).click();
+  await expect(title(page)).toHaveText("Corner Table Cafe");
+  await expect(page.getByText("Keep it here", { exact: true })).toBeVisible();
+  await expect(
+    page.getByText(/^The House Espresso roasted .* was stopped\. Nobody should drink it\./),
+  ).toContainText("We tell Corner Table Cafe, and take it out of this order. Then the rest can go.");
+  await expect(page.getByRole("button", { name: /^It went out/ })).toHaveCount(0);
+
+  // The shop tells people itself. What is left of the order can go, and one with nothing else in it is over.
+  await given.ask("stopBatch", {
+    shop: "blue-door",
+    coffee: "house-espresso",
+    roastedOn: "2027-04-22",
+    kind: "quality",
+    message: "There may be a tin tie in it. We are sorry.",
+  });
+  await page.reload();
+  await expect(
+    page.getByText(
+      /^25 lb of House Espresso is not in it: the roast of .* was stopped\. We have told Corner Table Cafe\./,
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "It went out: Corner Table Cafe" })).toBeVisible();
+  await given.signedIn(page.context(), stand.url, { email: SAM });
+  const letters = (await given.mails(SAM)).filter((m) => m.template === "business_stopped");
+  const [all, part] = ["You owe nothing for it.", "you pay only for that: 5 lb Brazil Cerrado."].map(
+    (words) => letters.find((m) => m.text.includes(words)),
+  );
+  if (!all || !part) throw new Error("Two letters: one order is over, and the other one goes on");
+  await openLink(page, part, "See the order");
+  await expect(page.getByText("Something of it does not come")).toBeVisible();
+  await expect(
+    page.getByText(
+      /^10 lb of House Espresso is not in it: .* If you have it already, please do not serve it\.$/,
+    ),
+  ).toBeVisible();
+  await page.goto(`/business/fullerton-studio/orders/${/order (B-\d+)/.exec(all.text)?.[1]}`);
+  await expect(page.getByText("It was called off").first()).toBeVisible();
+  await expect(page.getByText("If you have it already, please do not serve it.")).toBeVisible();
+
+  // Two weeks ago they got some of another roast, and that one is stopped as well.
+  await given.ask("stopBatch", {
+    shop: "blue-door",
+    coffee: "house-espresso",
+    roastedOn: "2027-04-08",
+    kind: "safety",
+    message: "A piece of metal may be in one of the bags.",
+  });
+  await given.signedIn(page.context(), stand.url, { email: SAM });
+  const letter = await given.mail(SAM, "business_stopped");
+  expect(letter.subject).toBe("Do not serve the House Espresso from Blue Door");
+  await openLink(page, letter, "See the order");
+  await expect(page.getByText("Do not serve the House Espresso")).toBeVisible();
+  await expect(
+    page.getByText(/A piece of metal may be in one of the bags\..*You do not pay for it\./),
+  ).toBeVisible();
+  await expect(page.getByText("Taken off: Its roast was stopped: House Espresso")).toBeVisible();
+  const at = new URL(page.url()).pathname.split("/").at(-1);
+  await workAs(page, given, stand.url, "ana", `/wholesale/orders/${at}`);
+  await expect(page.getByText("House Espresso was stopped")).toBeVisible();
+  await expect(page.getByText(/We have told them, and it is off their invoice\./)).toBeVisible();
 });
 
 test("invoices: a reminder, money that arrived, and a bag that was wrong", {

@@ -1059,7 +1059,8 @@ export interface Problems {
   ): Promise<void>;
   /** This report has brought money in this look, or a new bag. */
   hasGiven(id: string, look: 1 | 2): Promise<boolean>;
-  close(id: string, why: "turned_up" | "no_answer", at: Date): Promise<void>;
+  /** `unfinished`: the shop has never heard of it. */
+  close(id: string, why: "turned_up" | "no_answer" | "unfinished", at: Date): Promise<void>;
   quietSince(since: Date): Promise<string[]>;
   askShop(o: {
     readonly reportId: string;
@@ -1109,6 +1110,15 @@ export interface Stops {
     o: { readonly alsoRefunded: boolean },
   ): Promise<{ readonly orderId: string; readonly bags: number; readonly open: number }[]>;
   addOrder(stopId: string, orderId: string, bags: number): Promise<void>;
+  /** Orders with bags of a stopped roast that were not known to be from it when it was stopped. The same numbers as in `whoHasIt`. */
+  notCounted(): Promise<
+    {
+      readonly stopId: string;
+      readonly orderId: string;
+      readonly bags: number;
+      readonly open: number;
+    }[]
+  >;
   told(
     id: string,
     o: { readonly message: string; readonly at: Date; readonly chooseBy: PlainDate },

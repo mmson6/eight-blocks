@@ -1,13 +1,19 @@
 import { makeTx } from "@eightblocks/adapters";
 import {
   addDays,
+  canComeOn,
   cents,
   daysOfRhythm,
+  firstAfterBreak,
   isAfterLastDay,
   localTime,
+  type NotNow,
+  type PlainDate,
   type RegularOrder,
   SYSTEM,
+  sizeOf,
   type Turn,
+  whyNot,
 } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
@@ -20,6 +26,8 @@ import type { MailContext, Outgoing, WriteMail } from "./mail-room";
 const txOf = (context: MailContext) => makeTx(context.trx, SYSTEM, context.clock, context.secrets);
 
 interface Found {
+  /** Whether the coffee can be had now, and when the shop is back. */
+  readonly stands: { readonly why: NotNow; readonly backOn: PlainDate | null };
   readonly r: RegularOrder;
   readonly mail: mails.RegularInMail;
   readonly coffeeId: string;
@@ -34,6 +42,7 @@ async function read(context: MailContext, regularId: string | undefined): Promis
   const { timeZone } = coffee.shop;
   return {
     r,
+    stands: { why: whyNot(coffee, sizeOf(coffee, r)), backOn: coffee.shop.pausedUntil },
     coffeeId: coffee.id,
     turns: await tx.regulars.turnsFrom(r.id, r.anchor),
     mail: {
@@ -63,10 +72,15 @@ const send = ({ r, mail }: Found, key: string, content: mails.Mail, app?: ForThe
     ...(app ? { app } : {}),
   },
 ];
-const nextOf = (turns: readonly Turn[]): string | null => {
+
+/** The next one that can come: not while the shop is away, and not after its last day. */
+async function comesNext(context: MailContext, { r, stands, turns, mail }: Found): Promise<PlainDate | null> {
   const open = turns.find((t) => t.status !== "charged" && t.status !== "skipped");
-  return open ? (open.roastOn ?? open.plannedOn) : null;
-};
+  const on = open && (open.roastOn ?? open.plannedOn);
+  const day = on && canComeOn(on, stands, open.status === "set_aside") ? on : firstAfterBreak(r, stands);
+  const lastDay = await txOf(context).notices.lastOrderOn(r.shopId);
+  return day && !isAfterLastDay(lastDay, { day, closes: null }, mail.timeZone) ? day : null;
+}
 
 /** 5.49 */
 const started: WriteMail = async (context, about) => {
@@ -161,7 +175,8 @@ const skipped: WriteMail = async (context, about) => {
     mails.regularSkipped(found.mail, {
       because,
       on: turn.roastOn ?? turn.plannedOn,
-      next: nextOf(found.turns),
+      next: await comesNext(context, found),
+      ifThere: found.stands.why === "sold_out",
       waits: found.r.status === "paused",
     }),
   );
@@ -184,7 +199,7 @@ const goesOn: WriteMail = async (context, about) => {
   return send(
     found,
     `regular_goes_on:${about.day}`,
-    mails.regularGoesOn(found.mail, { on: nextOf(found.turns) ?? about.day }),
+    mails.regularGoesOn(found.mail, { on: (await comesNext(context, found)) ?? about.day }),
   );
 };
 

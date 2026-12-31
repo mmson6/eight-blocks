@@ -68,7 +68,11 @@ export function StopBatchSheet() {
     );
   const kind = isBad ? "safety" : "quality";
   const message = typed ?? w.stopText(kind, c.coffee, dayOnly(c.roastedOn));
-  const people = c.people + c.businesses.length;
+  const tells = w.list([
+    ...(c.people > 0 ? [w.count(c.people, "person", "people")] : []),
+    ...(c.businesses.length > 0 ? [w.count(c.businesses.length, "café")] : []),
+  ]);
+  const cafes = c.businesses.length > 0 ? w.cafesBefore({ has: c.cafesHave, all: c.businesses }) : null;
   const stop = () =>
     run(async (key) => {
       const { stopId } = await ask(
@@ -90,7 +94,7 @@ export function StopBatchSheet() {
         <>
           <Wrong>{wrong}</Wrong>
           <Button large kind="dangerSoft" busy={busy} off={message.trim().length < 3} onPress={stop}>
-            {people > 0 ? `Stop it, and tell ${w.count(people, "person", "people")}` : "Stop it"}
+            {tells ? `Stop it, and tell ${tells}` : "Stop it"}
           </Button>
           <Button kind="plain" onPress={back}>
             Not now
@@ -107,16 +111,13 @@ export function StopBatchSheet() {
         <Row
           strong
           title={
-            c.businesses.length > 0
-              ? `${w.list(c.businesses)} ${c.businesses.length === 1 ? "has" : "have"} it`
-              : c.wholesale > 0
-                ? `${inPounds(c.wholesale)} went to cafés`
-                : "No café has it"
+            cafes?.title ?? (c.wholesale > 0 ? `${inPounds(c.wholesale)} went to cafés` : "No café has it")
           }
           sub={
-            c.businesses.length + c.wholesale > 0
+            cafes?.text ??
+            (c.wholesale > 0
               ? "Call them first: they pour it all day"
-              : "They would come first: they pour it all day"
+              : "They would come first: they pour it all day")
           }
           picture={<Tile icon="cup" shade={c.businesses.length + c.wholesale > 0 ? "amber" : "gray"} />}
         />

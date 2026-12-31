@@ -1,4 +1,4 @@
-import { batchesFor, LOSS_OF_LEVEL_BPS, type MenuCoffee } from "@eightblocks/core";
+import { batchesFor, LOSS_OF_LEVEL_BPS, type MenuCoffee, type PlainDate } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "./actor";
 import { loadMenu } from "./menu";
@@ -68,6 +68,10 @@ const placesOf = (rows: readonly { place: string; grams: number }[]): Places => 
     : { website: of("website"), wholesale: of("wholesale"), shelf: of("shelf") };
 };
 
+/** Somebody has said it for every bag of it. */
+const isRoasted = (bags: readonly { readonly roasted_on: PlainDate | null }[]): boolean =>
+  bags.length > 0 && bags.every((b) => b.roasted_on !== null);
+
 /** Batches in the weights of a plan. What is left over is roasted by then. */
 export const inGrams = (
   b: ReturnType<typeof batchesFor>,
@@ -123,7 +127,7 @@ export async function planned(
     const business = await trx
       .selectFrom("wholesale_order_line as l")
       .innerJoin("wholesale_order as o", "o.id", "l.order_id")
-      .select(["l.product_id", "l.coffee_id", "l.name", "l.bags", "l.grams"])
+      .select(["l.product_id", "l.coffee_id", "l.name", "l.bags", "l.grams", "l.roasted_on"])
       .where("o.roast_id", "=", roastId)
       .where("o.status", "in", ["placed", "out"])
       .execute();
@@ -166,9 +170,10 @@ export async function planned(
     };
     const coffees = menu.map((c): PlannedCoffee => {
       const mine = items.filter((i) => i.product_id === c.id);
+      const theirs = business.filter((l) => l.product_id === c.id);
       const places = placesOf(extra.filter((x) => x.product_id === c.id));
       const hereGrams = mine.reduce((n, i) => n + (i.grams ?? 0) * i.quantity, 0);
-      const businessGrams = gramsOf(business.filter((l) => l.product_id === c.id));
+      const businessGrams = gramsOf(theirs);
       const grams = hereGrams + businessGrams + places.website + places.wholesale + places.shelf;
       const known = losses.find((l) => l.product_id === c.id)?.loss_bps;
       const lossBps = known ?? LOSS_OF_LEVEL_BPS[c.roastLevel ?? "medium"];
@@ -189,14 +194,15 @@ export async function planned(
         madeOf: made
           .filter((m) => m.product_id === c.id)
           .map((m) => ({ name: m.name, shareBps: m.share_bps })),
-        roasted: mine.length > 0 && mine.every((i) => i.roasted_on !== null),
+        roasted: isRoasted([...mine, ...theirs]),
         stepGrams: smallestBag(c),
         coffee: c,
       };
     });
     const blends = new Map(business.filter((l) => l.product_id === null).map((l) => [l.coffee_id, l.name]));
     for (const [id, name] of blends) {
-      const grams = gramsOf(business.filter((l) => l.coffee_id === id));
+      const theirs = business.filter((l) => l.coffee_id === id);
+      const grams = gramsOf(theirs);
       coffees.push({
         id,
         name,
@@ -212,7 +218,7 @@ export async function planned(
         lossKnown: false,
         ...greenFor(grams, LOSS_OF_LEVEL_BPS.medium),
         madeOf: [],
-        roasted: false,
+        roasted: isRoasted(theirs),
         stepGrams: 454,
         coffee: null,
       });

@@ -10,8 +10,10 @@ import { NotFound, Refused } from "../../shared/refused";
 import type { Who } from "../../shared/who";
 import { openDaysOf } from "../menu";
 import { shelfPromise } from "../price-bag";
+import { joinStops } from "../problems/join-stops";
 import { leaveOut } from "../regular/leave-out";
 import type { By, OrderRecord, Tx } from "../tx";
+import { joinStopsOfBusinesses } from "../wholesale/stopped";
 import { nobodyWaitsFor, personOf } from "./arrivals";
 import { askWhatInstead } from "./asking";
 import { changed } from "./changed";
@@ -128,7 +130,11 @@ export const makeRoasted =
         );
         done += 1;
       }
-      if (left === 0)
+      const forCafes = await tx.wholesale.sayRoasted({ roastId: roast.id, of: productIds, on: today, at });
+      // It was stopped before somebody pressed this.
+      await joinStops(tx, now);
+      await joinStopsOfBusinesses(tx, forCafes.coffees, today, now);
+      if (left === 0 && forCafes.left === 0)
         await tx.roasts.set(roast.id, { status: "roasted", roastedAt: at, roastedBy: m.userId });
       if (done > 0) {
         const about = { roastId: roast.id, at: at.toISOString() };
@@ -165,6 +171,7 @@ export const makeUndoRoasted =
         const to = may(order, "undo_roast", "roastery", pressed);
         await tx.orders.step(order, { to, event: "undone", at: now, by: byMember(m) });
       }
+      back += await tx.wholesale.takeRoastedBack({ roastId, since: new Date(since) });
       if (back === 0 && (stopped || (roast.roastedAt?.getTime() ?? 0) < since)) throw new Refused("too_late");
       if (roast.status === "roasted")
         await tx.roasts.set(roast.id, {
@@ -441,6 +448,8 @@ export const makeHandOverMany =
 
 /** It has waited for a signal for longer than this. What the tablet did not know then is nobody's fault. */
 const WAITED_SECONDS = 60;
+export const hasWaited = (now: Date, at: Date): boolean =>
+  now.getTime() - at.getTime() > WAITED_SECONDS * 1000;
 
 async function handOverOne(
   tx: Tx,
@@ -451,10 +460,10 @@ async function handOverOne(
   at: Date,
   now: Date,
 ): Promise<"done" | "twice"> {
-  const hasWaited = now.getTime() - at.getTime() > WAITED_SECONDS * 1000;
+  const isLate = hasWaited(now, at);
   if (whole.neverLeft) {
     // Another bag comes for this one, so it stays here. Unless it was gone before somebody asked for a new one.
-    if (!hasWaited) throw new Refused("too_late", { why: "replaced" });
+    if (!isLate) throw new Refused("too_late", { why: "replaced" });
     await tx.orders.step(whole, {
       to: may(whole, "gave_before", "roastery", now),
       event: "handed_over",
@@ -465,10 +474,10 @@ async function handOverOne(
     });
     return "done";
   }
-  if (whole.status === "fulfilled") return hasWaited ? "twice" : "done";
+  if (whole.status === "fulfilled") return isLate ? "twice" : "done";
   // The bag is gone, and its coffee was stopped in the meantime. Then the customer hears once more what is wrong with it.
   const isStopped = await tx.stops.whyHeldBack(whole.id);
-  if (isStopped && !hasWaited) await mayLeaveTheShop(tx, whole);
+  if (isStopped && !isLate) await mayLeaveTheShop(tx, whole);
   const isWrong = o.code !== null && !(await tx.orders.codeIs(whole.id, o.code));
   if (isWrong && !o.unchecked) throw new Refused("code_wrong");
   if (
@@ -482,7 +491,7 @@ async function handOverOne(
     throw new Refused("code_wrong", { needs: "code" });
   const all = await withoutTheMissing(tx, whole, now);
   // Whoever hears of the stop only now may have given both bags away.
-  const order = isStopped && hasWaited ? all : await withoutTheStopped(tx, all);
+  const order = isStopped && isLate ? all : await withoutTheStopped(tx, all, now);
   const to = may(order, "hand_over", "roastery", now);
   await tx.orders.step(order, {
     to,
@@ -498,7 +507,7 @@ async function handOverOne(
   await tx.choices.close(order.id, "outdated", now);
   await nobodyWaitsFor(tx, order, now, m.userId);
   await tx.friends.end(order.id, now);
-  if (isStopped && hasWaited)
+  if (isStopped && isLate)
     await tx.outbox.add({
       kind: "email",
       email: isStopped.kind === "safety" ? "do_not_drink" : "batch_not_right",

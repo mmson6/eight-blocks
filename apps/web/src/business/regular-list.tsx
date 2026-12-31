@@ -39,6 +39,9 @@ export function RegularOfBusiness({
   const { next } = r;
   const params = { company, id: r.id };
   const what = w.poundsList(r.lines);
+  const named = (state: "sold_out" | "over") => r.lines.filter((l) => l.state === state).map((l) => l.name);
+  const isOver = r.lines.every((l) => l.state === "over");
+  const missing = w.missingNow({ soldOut: named("sold_out"), over: named("over") });
   const about = `${w.rhythmOn(r.everyWeeks, r.weekday)}, ${r.shop.name}`;
   const done = () => {
     setOpen(null);
@@ -81,7 +84,11 @@ export function RegularOfBusiness({
           <Muted>
             {what}, {r.shop.name}
           </Muted>
-          {r.paused ? (
+          {isOver && r.paused ? (
+            <Text strong size={15}>
+              {r.shop.name} does not sell this coffee anymore. Pick another one, and it goes on.
+            </Text>
+          ) : r.paused ? (
             <Text strong size={15}>
               {r.paused.until ? `Paused until ${w.day(r.paused.until, today)}` : "Paused"}
             </Text>
@@ -100,9 +107,19 @@ export function RegularOfBusiness({
           ) : (
             <Muted size={14}>The next one is planned as soon as its roast is known.</Muted>
           )}
+          {missing && !isOver ? <Muted size={14}>{missing}</Muted> : null}
         </Stack>
         <Row gap={8} wrap>
-          {r.paused ? (
+          {isOver && r.paused ? (
+            <ButtonLink
+              look="second"
+              small
+              to={paths.business(company, `regular/${r.id}`)}
+              label={`Pick another coffee: ${about}`}
+            >
+              Pick another coffee
+            </ButtonLink>
+          ) : r.paused ? (
             <Button look="second" small busy={busy} onClick={goOn} aria-label={`Go on: ${about}`}>
               Go on
             </Button>

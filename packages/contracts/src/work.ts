@@ -230,6 +230,8 @@ export const BusinessBags = z.object({
   goesOutOn: Day.nullable(),
   /** It left the shop. */
   isOut: z.boolean(),
+  /** Coffees in it whose roast was stopped. As long as it is here, all of it stays. */
+  stopped: z.array(z.string()),
 });
 export type BusinessBags = z.infer<typeof BusinessBags>;
 
@@ -416,6 +418,10 @@ export const Today = z.object({
   /** The shop asks for the pickup code every time. */
   needsCode: z.boolean(),
   late: z.array(WorkLine.extend({ what: z.enum(["roast", "ready", "box"]), since: Moment })),
+  /** Roasts that are stopped, until somebody says that their bags are off the shelf. For two weeks at most. */
+  stops: z.array(
+    z.object({ id: z.string(), kind: z.enum(["quality", "safety"]), coffee: z.string(), roastedOn: Day }),
+  ),
   questions: z.array(z.object({ id: z.string(), name: z.string(), kind: ProblemKind, answerBy: Moment })),
   roast: RoastBrief.extend({
     coffees: z.array(
@@ -1575,6 +1581,10 @@ export const lookAtBatch = endpoint({
         counter: z.number(),
         /** Cafés and offices that ordered it here. They hear it from us. */
         businesses: z.array(z.string()),
+        /** Those of them that have it already. For the others it stays in the shop. */
+        cafesHave: z.array(z.string()),
+        /** So much comes off the invoices of those. */
+        cafesCents: Cents.nullable(),
       })
       .nullable(),
   }),
@@ -1627,6 +1637,8 @@ export const getShopStop = endpoint({
     undecided: z.number(),
     /** They have a label already, and one of its bags may be in there. */
     boxes: z.array(z.object({ number: z.string(), name: z.string(), why: WhyItStays })),
+    /** Cafés and offices that got some of it here. Somebody calls them first. */
+    cafes: z.array(z.object({ number: z.string(), company: z.string(), phone: z.string().nullable() })),
     reportsBefore: z.number(),
     steps: z.array(
       z.object({

@@ -24,7 +24,7 @@ import { boxesThatStay } from "../open-matters";
 import { asSystem } from "../roles";
 import { counterNameOf, loadOrders, nameAtShop, partsFrom } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
-import { type At, costOnShop, costsOnShop, firstNamesOf, NOT_TOLD_YET, SHOP_SEES } from "./work";
+import { type At, costOnShop, costsOnShop, firstNamesOf, NEVER_TOLD, NOT_TOLD_YET, SHOP_SEES } from "./work";
 
 // Problems as the shop sees them (Web group 14, 7.13, 7.15). Taste reaches it as a total, never as a name.
 
@@ -89,6 +89,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
       .where("r.reason", "in", SHOP_SEES)
       .where("r.created_at", ">=", since)
       .where("r.status", "not in", [...NOT_TOLD_YET])
+      .where("r.closed_because", "is distinct from", NEVER_TOLD)
       .orderBy("r.created_at", "desc");
 
   /** What each of these problems cost the shop: the money that went back, and the label of a new bag. */
@@ -278,6 +279,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .where("o.roastery_id", "=", at.shopId)
             .where("r.reason", "in", SHOP_SEES)
             .where("r.status", "not in", [...NOT_TOLD_YET])
+            .where("r.closed_because", "is distinct from", NEVER_TOLD)
             .executeTakeFirst();
           if (!r) throw new NotFound("problem");
           const [order] = await loadOrders(trx, now, [r.order_id]);
@@ -547,14 +549,30 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .innerJoin("wholesale_order_line as l", "l.order_id", "o.id")
             .innerJoin("company as c", "c.id", "o.company_id")
             .leftJoin("roast as r", "r.id", "o.roast_id")
-            .select(["c.name as company", "l.product_id", "o.roast_on", "l.bags", "l.grams"])
+            .select([
+              "c.name as company",
+              "l.product_id",
+              "l.bags",
+              "l.grams",
+              "l.price_cents",
+              "l.stop_id",
+              "o.status",
+            ])
+            // The day on the bags. It can be another one than the day that was planned.
+            .select(sql<PlainDate | null>`coalesce(l.roasted_on, o.roast_on)`.as("day"))
             .where("o.roastery_id", "=", at.shopId)
             .where("o.status", "in", ["placed", "out"])
-            .where("o.roast_on", ">=", from)
-            .where((e) => e.or([e("o.status", "=", "out"), e("r.roasted_at", "is not", null)]))
+            .where(sql<boolean>`coalesce(l.roasted_on, o.roast_on) >= ${from}`)
+            .where((e) =>
+              e.or([
+                e("o.status", "=", "out"),
+                e("r.roasted_at", "is not", null),
+                e("l.roasted_on", "is not", null),
+              ]),
+            )
             .orderBy("c.name")
             .execute();
-          for (const l of wholesale) if (l.product_id && l.roast_on) add(l.product_id, l.roast_on, l.bags);
+          for (const l of wholesale) if (l.product_id && l.day) add(l.product_id, l.day, l.bags);
           // Bags for their website or a market count, too, when nobody bought that coffee here.
           for (const x of extra)
             if (x.roasted_at && x.grams > 0 && x.roast_on >= from) add(x.product_id, x.roast_on, 0);
@@ -582,7 +600,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             ? sold.filter((s) => s.product_id === pick.product && s.roasted_on === pick.roastedOn)
             : [];
           const business = wholesale.filter(
-            (l) => l.product_id === pick?.product && l.roast_on === pick?.roastedOn,
+            (l) => l.product_id === pick?.product && l.day === pick?.roastedOn,
           );
           const theirs = (place: string) =>
             extra
@@ -608,6 +626,11 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
               wholesale: theirs("wholesale") + business.reduce((n, l) => n + l.bags * l.grams, 0),
               /** They hear it from us, too. */
               businesses: [...new Set(business.map((l) => l.company))],
+              /** Those who have it already. What is still here for the others stays here, and was never on an invoice. */
+              cafesHave: [...new Set(business.filter((l) => l.status === "out").map((l) => l.company))],
+              cafesCents: business
+                .filter((l) => l.status === "out" && l.stop_id === null)
+                .reduce((n, l) => n + l.bags * l.price_cents, 0),
               counter: theirs("shelf"),
             },
           };
@@ -663,6 +686,18 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             .where("id", "in", stay.size > 0 ? [...stay.keys()] : [NOBODY])
             .orderBy("number")
             .execute();
+          const cafes = await trx
+            .selectFrom("wholesale_order_line as l")
+            .innerJoin("wholesale_order as o", "o.id", "l.order_id")
+            .innerJoin("company as c", "c.id", "o.company_id")
+            .select(["o.number", "c.name as company", "c.phone"])
+            .where("o.roastery_id", "=", at.shopId)
+            .where("o.status", "=", "out")
+            .where("l.product_id", "=", s.product_id)
+            .where(sql<boolean>`coalesce(l.roasted_on, o.roast_on) = ${s.roasted_on}`)
+            .orderBy("c.name")
+            .orderBy("o.number")
+            .execute();
           return {
             id: s.id,
             kind: s.kind,
@@ -684,6 +719,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
               const why = stay.get(o.id);
               return why ? [{ number: o.number, name: nameAtShop(o), why }] : [];
             }),
+            cafes,
             refunded: Number(refunded?.n ?? 0),
             reportsBefore: Number(reports.n),
             steps: (["shelf", "cafes", "own_website", "counter_sign", "written_down"] as const).map(

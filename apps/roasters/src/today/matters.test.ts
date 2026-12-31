@@ -35,6 +35,7 @@ const today = (more: Partial<Today> = {}): Today =>
     late: [],
     questions: [],
     keepBack: [],
+    stops: [],
     toShip: [],
     forBusinesses: [],
     cameBack: [],
@@ -88,6 +89,31 @@ describe("bags of a stopped roast", () => {
       ["Take the Guji out of Rosa’s box", "red"],
     ]);
     expect(rows[0]?.to).toMatch(/EB-Rosa/);
+  });
+});
+
+describe("a roast that is stopped", () => {
+  it("stands above everything else until its bags are off the shelf", () => {
+    const stop = {
+      id: "s1",
+      kind: "safety" as const,
+      coffee: "Ethiopia Guji Hambela",
+      roastedOn: "2027-04-20",
+    };
+    const why = { ...line("Rosa Diaz", [item("Guji", true)]), why: "stopped" };
+    const both = { closing: null, stops: [stop, { ...stop, id: "s2" }], keepBack: [why] as never };
+    const { stage, rows } = day({ pickups: [], today: both });
+    expect(stage).toMatchObject({
+      is: "stop",
+      id: "s1",
+      title: "Take the April 20 Guji Hambela off the shelf",
+      why: "Nobody should drink it",
+    });
+    expect(rows.map((r) => [r.title, r.shade])).toEqual([
+      ["Take the April 20 Guji Hambela off the shelf", "red"],
+      ["Do not send Rosa’s box", "red"],
+    ]);
+    expect(rows[0]?.to).toMatch(/s2/);
   });
 });
 

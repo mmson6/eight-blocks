@@ -83,7 +83,10 @@ function RegularCard({
 }) {
   const { text } = useLook();
   const field = fieldOf(r.coffee.look.color);
-  const { next, paused } = r;
+  const { paused } = r;
+  // Sold out, or over: nobody knows a day. The one whose money is set aside still comes.
+  const isOff = (r.notNow === "gone" || r.notNow === "sold_out") && r.next?.state !== "set_aside";
+  const next = isOff ? null : r.next;
   const often = w.sentence(w.everyWeeks(r.everyWeeks));
   const over = paused
     ? paused.because === "card"
@@ -91,9 +94,15 @@ function RegularCard({
       : paused.because === "coffee_gone"
         ? "This coffee is over"
         : "Paused"
-    : next?.state === "card_failed"
-      ? "The card did not work"
-      : "Next one roasts";
+    : isOff
+      ? r.notNow === "gone"
+        ? "This coffee is over"
+        : "Sold out right now"
+      : r.notNow === "shop_away" && !next
+        ? "They are away"
+        : next?.state === "card_failed"
+          ? "The card did not work"
+          : "Next one roasts";
   const until =
     next?.changeUntil && !paused
       ? `${next.state === "card_failed" ? "Use another card" : "Change it"} until ${w.until(next.changeUntil, next.timeZone, today)}`

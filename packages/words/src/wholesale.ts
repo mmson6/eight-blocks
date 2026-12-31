@@ -157,9 +157,89 @@ const ENDED: Readonly<Record<string, string>> = {
   no_roast: "There is no roast for it.",
   shop_away: "The roaster takes a break.",
   sold_out: "The coffee is sold out.",
+  gone: "The coffee is not for sale anymore.",
+  batch_stopped: "Its roast was stopped, and the coffee stays there.",
 };
 export const whyEnded = (because: string | null): string | null =>
   because === null ? null : (ENDED[because] ?? `“${because}”`);
+
+/** A roast was stopped, as far as an order of a café has bags of it. */
+interface StoppedBags {
+  readonly kind: "quality" | "safety";
+  readonly coffee: string;
+  readonly roastedOn: Day;
+}
+/** A café has it, and would sell it on by the cup. */
+export const stopServing = (
+  s: StoppedBags,
+  today: Day,
+): { readonly title: string; readonly text: string } => ({
+  title: s.kind === "safety" ? `Do not serve the ${s.coffee}` : `Please put the ${s.coffee} aside`,
+  text: `It is about the one roasted ${day(s.roastedOn, today)}. The date is on the bag.`,
+});
+/** The bags are still in the shop, and nobody has told the café yet. */
+export function keepItHere(o: {
+  readonly stopped: readonly StoppedBags[];
+  readonly company: string;
+  /** Something else is in this order. */
+  readonly hasRest: boolean;
+  readonly today: Day;
+}): { readonly title: string; readonly text: string } {
+  const what = sentence(list(o.stopped.map((s) => `the ${s.coffee} roasted ${day(s.roastedOn, o.today)}`)));
+  return {
+    title: "Keep it here",
+    text: [
+      `${what} ${o.stopped.length === 1 ? "was" : "were"} stopped.`,
+      ...(o.stopped.some((s) => s.kind === "safety") ? ["Nobody should drink it."] : []),
+      `We tell ${o.company}, and take it out of this order.`,
+      ...(o.hasRest ? ["Then the rest can go."] : []),
+    ].join(" "),
+  };
+}
+/** "10 lb of House Espresso is not in it: the roast of Thu, Apr 22 was stopped." */
+export const takenOut = (
+  t: { readonly coffee: string; readonly bags: number; readonly roastedOn: Day },
+  today: Day,
+): string =>
+  `${inPounds(t.bags)} of ${t.coffee} is not in it: the roast of ${day(t.roastedOn, today)} was stopped.`;
+
+/** Before somebody stops a roast: who has it, and who still waits for it. */
+export function cafesBefore(o: { readonly has: readonly string[]; readonly all: readonly string[] }): {
+  readonly title: string;
+  readonly text: string;
+} {
+  const waits = o.all.filter((name) => !o.has.includes(name));
+  const what = `What ${list(waits)} ${waits.length === 1 ? "has" : "have"} ordered stays here, and we tell them.`;
+  return o.has.length > 0
+    ? {
+        title: `${list(o.has)} ${o.has.length === 1 ? "has" : "have"} it`,
+        text: `Call them first: they pour it all day. It comes off their invoice by itself.${waits.length > 0 ? ` ${what}` : ""}`,
+      }
+    : {
+        title: `${list(waits)} ${waits.length === 1 ? "waits" : "wait"} for it`,
+        text: "It stays here, and comes out of their order. We tell them.",
+      };
+}
+
+/** The same on a list: "House Espresso was stopped" */
+export const wasStopped = (coffees: readonly string[]): string =>
+  `${sentence(list([...new Set(coffees)]))} ${new Set(coffees).size === 1 ? "was" : "were"} stopped`;
+export const keepHere = (coffees: readonly string[]): string => `Keep it here. ${wasStopped(coffees)}`;
+
+/** What is in a regular order and cannot be ordered now. Null: everything can. */
+export function missingNow(o: {
+  readonly soldOut: readonly string[];
+  readonly over: readonly string[];
+}): string | null {
+  const is = (names: readonly string[]) => (names.length === 1 ? "is" : "are");
+  const says = [
+    ...(o.soldOut.length > 0
+      ? [`${list(o.soldOut)} ${is(o.soldOut)} sold out at the moment, and left out until it comes back.`]
+      : []),
+    ...(o.over.length > 0 ? [`${list(o.over)} ${is(o.over)} not for sale anymore.`] : []),
+  ];
+  return says.length > 0 ? says.join(" ") : null;
+}
 
 /** What stands beside an order, for the company. */
 export function businessOrderState(o: {

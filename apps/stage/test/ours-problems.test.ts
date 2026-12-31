@@ -12,15 +12,18 @@ import {
   getOurStop,
   getShopProblem,
   getShopStop,
+  getToday,
   listDisputes,
   listLostBoxes,
   listOurProblems,
   lookAtHandRefund,
   noteCall,
   putDisputeOn,
+  reopenBatch,
   reopenOurStop,
   reportProblem,
   settleDisagreement,
+  stopForReport,
   tellAboutStop,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
@@ -333,6 +336,32 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     // Nobody is reminded of what is settled.
     await stage.given.clock({ days: 6 });
     expect((await stage.given.alarms()).filter((a) => a.key.includes("dispute"))).toHaveLength(1);
+  });
+
+  it("one of us takes a roast off sale, and everybody in the shop reads what to do now", async () => {
+    const { number } = await pickedUp("rae@example.com", GUJI, 2);
+    await stage.given.report({
+      number,
+      kind: "torn_bag",
+      note: "Both bags were open, and one smelled of soap",
+    });
+    const mike = await stage.us();
+    const [open] = (await mike.call(listOurProblems, { query: {} })).problems;
+    const message = "Something is wrong with the bags of this roast. You get new coffee or your money back.";
+    await mike.call(stopForReport, { params: { id: open?.id ?? "" }, body: { kind: "quality", message } });
+    await stage.settle();
+    for (const to of ["ana@bluedoorroasters.example", "jamie@bluedoorroasters.example"]) {
+      const letter = (await stage.given.mails({ to })).find((m) => m.template === "do_not_hand_over");
+      expect(letter?.subject).toBe("Take the April 20 Guji Hambela off the shelf now");
+      expect(letter?.text).toContain(message);
+      expect(letter?.text).not.toContain("Nobody should drink it");
+    }
+    const ana = await stage.team("ana");
+    const { stops } = await ana.call(getToday, { params: { shop: "blue-door" } });
+    expect(stops.map((s) => [s.kind, s.coffee])).toEqual([["quality", "Ethiopia Guji Hambela"]]);
+    // Fine again: nobody looks for bags anymore.
+    await ana.call(reopenBatch, { params: { shop: "blue-door", id: stops[0]?.id ?? "" } });
+    expect((await ana.call(getToday, { params: { shop: "blue-door" } })).stops).toEqual([]);
   });
 
   it("a roast that nobody should drink: calls, the email, and the end of it", async () => {

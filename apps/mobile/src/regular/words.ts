@@ -16,7 +16,7 @@ export const regularSays = (o: {
 
 /** The one that comes next, whatever happened to those before it. */
 export const nextTurn = (o: Pick<RegularOrderPage, "turns" | "notNow" | "backOn">): Turn | undefined =>
-  o.turns.find((t) => t.state !== "skipped" && !w.isAwayOn(o, t.on));
+  w.comesNext(o);
 
 /** Below the day of a roast: "Change until Thu, 6:00 pm", "Skipped", "Next one" */
 export function turnSays(
@@ -26,7 +26,7 @@ export function turnSays(
   if (t.state === "skipped") return "Skipped";
   if (w.isAwayOn(o, t.on)) return "They are away";
   if (t.state === "card_failed") return "The card did not work";
-  const doubt = w.onlyIf(o);
+  const doubt = w.onlyIf(o, t);
   if (doubt) return doubt;
   if (t.changeUntil) return `Change until ${w.deadline(t.changeUntil, o.timeZone, o.today)}`;
   return o.turns[0]?.state === "skipped" && t === nextTurn(o) ? "Next one" : undefined;
@@ -52,7 +52,10 @@ export function roastsOn(shop: string, days: readonly string[]): string {
 
 /** Why nothing comes now, if nothing does. */
 export function howItStands(
-  o: Pick<RegularOrderPage, "state" | "paused" | "notNow" | "backOn" | "lastDay" | "today" | "coffee">,
+  o: Pick<
+    RegularOrderPage,
+    "state" | "paused" | "notNow" | "backOn" | "lastDay" | "today" | "coffee" | "turns"
+  >,
 ): {
   readonly title: string;
   readonly text: string;
@@ -79,16 +82,16 @@ export function howItStands(
       text: "No card worked three times in a row, so we do not try again until you pick one.",
       does: "card",
     };
-  if (o.paused?.because === "coffee_gone")
+  if (o.paused?.because === "coffee_gone" || o.notNow === "gone")
     return {
       title: "This coffee is over.",
-      text: `${shop} does not have it anymore. Nothing is charged. Pick another one, and it goes on. We never swap it without asking.`,
+      text: `${w.coffeeIsOver(shop, w.stillComes(o))} We never swap it without asking.`,
       does: "coffee",
     };
   if (o.notNow === "sold_out")
     return {
       title: "Sold out right now.",
-      text: `When ${shop} roasts it again, it goes on by itself.`,
+      text: w.soldOutSays(shop, w.stillComes(o)),
       does: null,
     };
   if (o.notNow === "shop_away")

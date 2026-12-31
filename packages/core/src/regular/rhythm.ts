@@ -89,6 +89,28 @@ export const tellAt = (orderBy: Date, timeZone: string): Date =>
 export const giveUpOn = (day: PlainDate, timeZone: string): Date =>
   atLocal(addDays(day, -2), EIGHT, timeZone);
 
+/** Why a coffee cannot be had now. `gone`: it does not come back by itself. */
+export type NotNow = "gone" | "sold_out" | "shop_away" | null;
+
+/**
+ * Whether a roast on this day can bring it, as far as anybody knows. Its orders close before it, so the day on which a shop is back is too early.
+ * `isSetAside`: we have named the amount and the bank keeps it ready, so it has its place, also when the coffee is over since then.
+ */
+export const canComeOn = (
+  day: PlainDate,
+  o: { readonly why: NotNow; readonly backOn: PlainDate | null },
+  isSetAside = false,
+): boolean => (o.why === "shop_away" ? o.backOn !== null && day > o.backOn : isSetAside || o.why !== "gone");
+
+/** The day of the rhythm on which it goes on after a break of the shop. null: nobody knows when they are back. */
+export const firstAfterBreak = (
+  r: { readonly anchor: PlainDate; readonly everyWeeks: EveryWeeks },
+  o: { readonly why: NotNow; readonly backOn: PlainDate | null },
+): PlainDate | null =>
+  o.why === "shop_away" && o.backOn
+    ? (daysOfRhythm(r.anchor, r.everyWeeks, addDays(o.backOn, 1), 1)[0] ?? null)
+    : null;
+
 /**
  * A shop that leaves takes orders until its last day. Orders for a turn close with its roast. As long as nobody has named a roast, that
  * is the evening before.

@@ -11,7 +11,9 @@ import {
   OUR_TIME_ZONE,
   type Place,
   type PriceRow,
+  plainDate,
   type ShopOffer,
+  type TakenOut,
   type WholesaleAccount,
   type WholesaleBill,
   type WholesaleBook,
@@ -113,6 +115,49 @@ const lineOf = (l: Selectable<WholesaleOrderLineTable>): WholesaleLine => ({
   bags: l.bags,
   grams: l.grams,
   price: cents(l.price_cents),
+  roasted: l.roasted_on && l.said_roasted_at && { on: l.roasted_on, at: l.said_roasted_at },
+  stopId: l.stop_id,
+});
+
+/** As it lies in the table: a line, and the stop that has taken it out. */
+interface TakenOutRow {
+  readonly stop: string;
+  readonly kind: TakenOut["kind"];
+  readonly day: string;
+  readonly row: string;
+  readonly product: string | null;
+  readonly name: string;
+  readonly bags: number;
+  readonly grams: number;
+  readonly cents: number;
+  readonly said: string | null;
+}
+const takenOutFrom = (json: unknown): TakenOut[] =>
+  (json as readonly TakenOutRow[]).map((t) => ({
+    stopId: t.stop,
+    kind: t.kind,
+    roastedOn: plainDate(t.day),
+    line: {
+      rowId: t.row,
+      productId: t.product,
+      name: t.name,
+      bags: t.bags,
+      grams: t.grams,
+      price: cents(t.cents),
+      roasted: t.said === null ? null : { on: plainDate(t.day), at: new Date(t.said) },
+    },
+  }));
+const takenOutRow = ({ stopId, kind, roastedOn, line: l }: TakenOut): TakenOutRow => ({
+  stop: stopId,
+  kind,
+  day: roastedOn,
+  row: l.rowId,
+  product: l.productId,
+  name: l.name,
+  bags: l.bags,
+  grams: l.grams,
+  cents: l.price,
+  said: l.roasted?.at.toISOString() ?? null,
 });
 
 const orderFrom = (
@@ -138,6 +183,7 @@ const orderFrom = (
   event: o.event_on && { on: o.event_on, people: o.people },
   words: o.words,
   lines: lines.filter((l) => l.order_id === o.id).map(lineOf),
+  takenOut: takenOutFrom(o.taken_out),
   coffee: cents(o.coffee_cents),
   taxBps: o.tax_bps,
   tax: cents(o.tax_cents),
@@ -208,6 +254,9 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           bags: l.bags,
           grams: l.grams,
           price_cents: l.price,
+          roasted_on: l.roasted?.on ?? null,
+          said_roasted_at: l.roasted?.at ?? null,
+          stop_id: l.stopId ?? null,
         })),
       )
       .execute();
@@ -768,7 +817,6 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           .selectFrom("wholesale_order as o")
           .selectAll("o")
           .where("o.roastery_id", "=", o.shopId)
-          .where("o.roast_on", "=", o.roastOn)
           .where("o.status", "in", ["placed", "out"])
           .where((e) =>
             e.exists(
@@ -776,12 +824,41 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
                 .selectFrom("wholesale_order_line as l")
                 .select("l.id")
                 .whereRef("l.order_id", "=", "o.id")
-                .where("l.product_id", "=", o.productId),
+                .where("l.product_id", "=", o.productId)
+                .where(sql<boolean>`coalesce(l.roasted_on, o.roast_on) = ${o.roastedOn}`),
             ),
           )
           .orderBy("o.number")
           .execute();
         return withLines(rows);
+      }),
+    sayRoasted: ({ roastId, of, on, at }) =>
+      asSystem(trx, async () => {
+        await sql`select id from company where id in (select company_id from wholesale_order where roast_id = ${roastId})
+          order by id for no key update`.execute(trx);
+        const waits = sql`l.roasted_on is null and o.id = l.order_id and o.roast_id = ${roastId} and o.status in ('placed', 'out')`;
+        const { rows } = await sql<{ product: string | null }>`
+          update wholesale_order_line l set roasted_on = ${on}, said_roasted_at = ${at} from wholesale_order o
+          where ${waits} and (${of === null} or coalesce(l.product_id, l.coffee_id) = any (${[...(of ?? [])]}::uuid[]))
+          returning l.product_id as product`.execute(trx);
+        const left = await sql<{ n: number }>`
+          select count(*)::int as n from wholesale_order_line l, wholesale_order o where ${waits}`.execute(
+          trx,
+        );
+        return {
+          coffees: [...new Set(rows.flatMap((r) => r.product ?? []))],
+          left: left.rows[0]?.n ?? 0,
+        };
+      }),
+    takeRoastedBack: ({ roastId, since }) =>
+      asSystem(trx, async () => {
+        const { rows } = await sql`
+          update wholesale_order_line l set roasted_on = null, said_roasted_at = null from wholesale_order o
+          where o.id = l.order_id and o.roast_id = ${roastId} and l.said_roasted_at >= ${since}
+            and not exists (select 1 from batch_stop s
+              where s.product_id = l.product_id and s.roasted_on = l.roasted_on and s.reopened_at is null)
+          returning l.id`.execute(trx);
+        return rows.length;
       }),
     addOrder: (o) =>
       asSystem(trx, async () => {
@@ -843,6 +920,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           ended_at: o.ended === undefined ? undefined : (o.ended?.at ?? null),
           ended_by: o.ended === undefined ? undefined : (o.ended?.by ?? null),
           because: o.ended === undefined ? undefined : (o.ended?.because ?? null),
+          taken_out: o.takenOut && JSON.stringify(o.takenOut.map(takenOutRow)),
         });
         if (Object.keys(set).length > 0)
           await trx.updateTable("wholesale_order").set(set).where("id", "=", id).execute();

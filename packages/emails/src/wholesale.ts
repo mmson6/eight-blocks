@@ -53,6 +53,9 @@ const until = (o: BusinessOrderInMail): string | null =>
   o.openUntil ? `Change it until ${w.dayAndTime(o.openUntil, o.timeZone, o.today)}.` : null;
 const texts = (...all: readonly (string | null)[]): Block[] =>
   all.flatMap((text): Block[] => (text ? [{ text }] : []));
+/** When each of them leaves. With several, everybody has to know which bags the day belongs to. */
+const eachLeaves = (orders: readonly BusinessOrderInMail[]): string[] =>
+  orders.length === 1 ? orders.map(leaves) : orders.map((o) => `${w.poundsList(o.lines)}: ${leaves(o)}`);
 
 /** A roaster has typed them in, or a colleague asks. */
 export function businessInvite(d: {
@@ -106,7 +109,13 @@ export function businessOrdered(
     subject: d.changed ? `Order ${first?.number ?? ""} is changed` : `Your coffee order at ${w.list(shops)}`,
     blocks: [
       { title },
-      ...texts(...orders.map(leaves)),
+      ...texts(
+        ...(orders.length === 1
+          ? orders.map(leaves)
+          : orders.map((o) =>
+              [`${w.poundsList(o.lines)}: ${leaves(o)}`, until(o)].filter(Boolean).join(" "),
+            )),
+      ),
       { money: [...orders.flatMap(bagLines), ...sums(orders)] },
       ...(d.asks.length > 0
         ? [
@@ -116,7 +125,7 @@ export function businessOrdered(
             },
           ]
         : []),
-      ...texts(...new Set(orders.map(until))),
+      ...texts(...(orders.length === 1 ? orders.map(until) : [])),
       {
         button: c.joined ? (orders.length > 1 ? "See the orders" : "See the order") : "Open your account",
         to: c.url,
@@ -189,7 +198,7 @@ export function businessAccount(
             : d.pays === "month"
               ? `You pay ${shop} once a month.`
               : `You pay ${shop} ${w.howTheyPay(d.pays, d.payDays)}.`,
-          ...d.orders.map(leaves),
+          ...eachLeaves(d.orders),
         ),
         ...(d.orders.some((o) => o.coffeeCents > 0)
           ? [{ money: [...d.orders.flatMap(bagLines), ...sums(d.orders)] }]
@@ -246,6 +255,9 @@ export function businessMoved(
   };
 }
 
+/** Nothing in it comes back. */
+const WAITS = "Your regular order waits now. Pick another coffee for it, and it goes on. Or stop it.";
+
 export function businessCalledOff(
   c: CompanyInMail,
   o: BusinessOrderInMail,
@@ -253,17 +265,28 @@ export function businessCalledOff(
 ): Mail {
   const shop = w.shortShop(o.shop);
   const reason = w.whyEnded(d.because);
+  const isOver = d.because === "gone";
   return {
     subject: `Order ${o.number} from ${shop} is called off`,
     blocks: [
       { title: "This coffee does not come." },
       ...texts(
-        d.byShop ? `${o.shop} cannot make it.${reason ? ` They write: ${reason}` : ""}` : reason,
+        d.byShop
+          ? `${o.shop} cannot make it.${reason ? ` They write: ${reason}` : ""}`
+          : d.because === "shop_away"
+            ? `${shop} takes a break.`
+            : reason,
         "You owe nothing for it.",
-        o.kind === "regular" ? "Your regular order goes on with the next roast." : null,
+        o.kind !== "regular"
+          ? null
+          : isOver
+            ? WAITS
+            : d.because === "shop_away"
+              ? "Your regular order goes on after it."
+              : "Your regular order goes on with the next roast.",
       ),
       { facts: [["Order", `${o.number}, ${w.poundsList(o.lines)}`]] },
-      { button: "Order something else", to: c.url },
+      { button: isOver ? "Pick another coffee" : "Order something else", to: c.url },
     ],
     why: why(c.name),
   };
@@ -273,7 +296,12 @@ export function businessCalledOff(
 export function businessOut(
   c: CompanyInMail,
   o: BusinessOrderInMail,
-  d: { readonly tracking: string | null; readonly bill: string | null },
+  d: {
+    readonly tracking: string | null;
+    readonly bill: string | null;
+    /** Its roast was stopped in these minutes, and another email says that nobody should serve it. */
+    readonly without: readonly string[];
+  },
 ): Mail {
   const shop = w.shortShop(o.shop);
   const title =
@@ -288,6 +316,9 @@ export function businessOut(
       { title },
       ...texts(
         `${w.poundsList(o.lines)}${o.roastOn ? `, roasted ${w.day(o.roastOn, o.today)}` : ""}.`,
+        d.without.length > 0
+          ? `The ${w.list(d.without)} in it ${d.without.length === 1 ? "is" : "are"} from a roast that was stopped. Please do not serve ${d.without.length === 1 ? "it" : "them"}.`
+          : null,
         d.tracking ? `Tracking number: ${d.tracking}` : null,
       ),
       ...(o.coffeeCents > 0
@@ -309,21 +340,58 @@ export function businessStopped(
     readonly roastedOn: string;
     readonly safety: boolean;
     readonly message: string;
+    /** They have it. Or it was still in the shop, and nothing of the order comes, or everything else. */
+    readonly what: "out" | "all" | "part";
+    /** So much came off for it with this, sales tax and all. */
+    readonly offCents: number;
+    /** Its invoice is closed, so it comes off the next one. */
+    readonly next: boolean;
   },
 ): Mail {
   const shop = w.shortShop(o.shop);
+  const writes = `${shop} writes: “${d.message}”`;
+  if (d.what === "out")
+    return {
+      subject: d.safety
+        ? `Do not serve the ${d.coffee} from ${shop}`
+        : `The ${d.coffee} from ${shop} is not right`,
+      blocks: [
+        { title: d.safety ? "Please stop serving it now." : "Please put it aside." },
+        ...texts(
+          `It is about ${d.coffee} roasted ${w.day(d.roastedOn, o.today)}, in your order ${o.number}. The roast date is on the bag.`,
+          writes,
+          o.coffeeCents === 0
+            ? null
+            : `You do not pay for it. ${
+                d.offCents === 0
+                  ? "It is off your invoice already."
+                  : d.next
+                    ? `Its invoice is closed, so ${w.usd(d.offCents)} come off the next one with coffee from ${shop}.`
+                    : `${w.usd(d.offCents)} are off your invoice already.`
+              } If you need other coffee soon, order it, or call them.`,
+        ),
+        { button: "See the order", to: c.url },
+      ],
+      why: why(c.name),
+    };
   return {
-    subject: d.safety
-      ? `Do not serve the ${d.coffee} from ${shop}`
-      : `The ${d.coffee} from ${shop} is not right`,
+    subject: `The ${d.coffee} from ${shop} does not come`,
     blocks: [
-      { title: d.safety ? "Please stop serving it now." : "Please put it aside." },
+      { title: "This coffee stays there." },
       ...texts(
-        `It is about ${d.coffee} roasted ${w.day(d.roastedOn, o.today)}, in your order ${o.number}. The roast date is on the bag.`,
-        `${shop} writes: “${d.message}”`,
-        "Keep the bags, also open ones. They take it off your invoice, and you talk about new coffee with them.",
+        `${shop} stopped its roast of ${w.day(d.roastedOn, o.today)} before your ${d.coffee} left. It was for order ${o.number}.`,
+        writes,
+        // Somebody can forget to press "It went out".
+        `If you have it already, please do not serve it, and tell ${shop}.`,
+        d.what === "part"
+          ? `Everything else in this order comes as planned, and you pay only for that: ${w.poundsList(o.lines)}.`
+          : "You owe nothing for it.",
+        d.what === "all" && o.kind === "regular" ? "Your regular order goes on with the next roast." : null,
+        o.event
+          ? `Your event ${w.day(o.event.on, o.today)} needs other coffee now. Please call ${shop}, or order from another roaster.`
+          : null,
       ),
-      { button: "See the order", to: c.url },
+      { button: d.what === "part" ? "See the order" : "Order something else", to: c.url },
     ],
     why: why(c.name),
   };
@@ -346,7 +414,7 @@ export function businessFineAgain(
             ? "We looked into it, and nothing is wrong with it. You can serve it."
             : `${shop} says that it is as it should be.`
         }`,
-        `Did they take it off your invoice already, or did you throw it away? Then talk with ${shop} about it.`,
+        `It came off your invoice, and that stays so. If you serve it after all, talk with ${shop} about it.`,
       ),
       { button: "See the order", to: c.url },
     ],
@@ -355,13 +423,29 @@ export function businessFineAgain(
 }
 
 /** Eight in the morning of the day before orders close. */
-export function businessSoon(c: CompanyInMail, o: BusinessOrderInMail): Mail {
+export function businessSoon(
+  c: CompanyInMail,
+  o: BusinessOrderInMail,
+  d: {
+    /** In their regular order, and not in this one. */
+    readonly missing: readonly { readonly name: string; readonly isOver: boolean }[];
+  },
+): Mail {
   const shop = w.shortShop(o.shop);
+  const soldOut = d.missing.filter((m) => !m.isOver).map((m) => m.name);
+  const over = d.missing.filter((m) => m.isOver).map((m) => m.name);
+  const is = (names: readonly string[]) => (names.length === 1 ? "is" : "are");
   return {
     subject: `${w.poundsAll(o.lines)} from ${shop} ${o.goesOutOn ? w.day(o.goesOutOn, o.today) : "soon"}, as always`,
     blocks: [
       { title: "Your regular order is next." },
       ...texts(`${o.roastOn ? `${shop} roasts it ${w.day(o.roastOn, o.today)}. ` : ""}${leaves(o)}`),
+      ...texts(
+        soldOut.length > 0 ? `${w.list(soldOut)} ${is(soldOut)} sold out, and not in it this time.` : null,
+        over.length > 0
+          ? `${w.list(over)} ${is(over)} not for sale anymore, so it comes without. You can pick another coffee.`
+          : null,
+      ),
       { money: [...bagLines(o), ...sums([o])] },
       ...texts(
         o.openUntil
@@ -380,6 +464,16 @@ export function businessSkipped(
   d: { readonly plannedOn: string; readonly because: string | null },
 ): Mail {
   const shop = w.shortShop(o.shop);
+  if (d.because === "gone")
+    return {
+      subject: `The coffee in your regular order at ${shop} is over`,
+      blocks: [
+        { title: "It is not for sale anymore." },
+        ...texts(`${shop} does not sell what is in your regular order anymore.`, WAITS),
+        { button: "Pick another coffee", to: c.url },
+      ],
+      why: why(c.name),
+    };
   return {
     subject: `No coffee from ${shop} around ${w.day(d.plannedOn, o.today)}`,
     blocks: [

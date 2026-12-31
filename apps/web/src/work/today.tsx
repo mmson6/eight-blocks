@@ -79,7 +79,7 @@ export function TodayPage({
     t.offShelf.length + t.toKeep.length === 0 &&
     t.pickups.length + t.toShip.length + t.toSetAside.length + t.forBusinesses.length + t.fresher.length ===
       0;
-  const calm = nothing && t.late.length === 0 && t.questions.length === 0;
+  const calm = nothing && t.late.length + t.questions.length + t.stops.length + t.keepBack.length === 0;
   // A bag that was ready when somebody bought it belongs to no roast here.
   const packAt = t.toSetAside.find((o) => o.roastOn && !o.fromReady)?.roastOn;
   // Its roast days may go on for its own bags, but here nobody orders for them anymore.
@@ -268,6 +268,19 @@ function Urgent({ work, today: t }: { readonly work: Work; readonly today: Today
   const to = (page: string) => paths.shop(work.slug, page);
   return (
     <>
+      {t.stops.map((s) => {
+        const { title, text } = w.offTheShelf(s);
+        return (
+          <Note key={s.id} kind="bad" title={title}>
+            <span>{text}.</span>
+            <div className="note__act">
+              <ButtonLink small to={to(`problems/stopped/${s.id}`)}>
+                What to do now
+              </ButtonLink>
+            </div>
+          </Note>
+        );
+      })}
       {t.questions.map((q) => (
         <Note key={q.id} kind="look" title={`${w.shortName(q.name)}: ${w.problemInText(q.kind)}`}>
           <span>

@@ -13,6 +13,8 @@ import { may } from "../orders/may";
 import { endWithMoneyBack, giveMoneyBack, openBags, openLines, priceOfBags } from "../orders/money-back";
 import type { Member } from "../orders/shop";
 import type { By, OrderItem, OrderRecord, Tx } from "../tx";
+import { stopForBusinesses } from "../wholesale/stopped";
+import { joinStops } from "./join-stops";
 import { endIfSettled, makeNewBag, newBagsFor } from "./solve";
 
 // A whole roast of one coffee is not right (docs/PROBLEMS.md, part 4; Web 14.3, 14.4, 10.25, 3.34, 3.36). The bags leave
@@ -138,14 +140,8 @@ export async function tellPeople(
       about: { orderId, stopId: stop.id },
     });
   }
-  // A café would sell it on by the cup, so it hears the same, and its roaster takes it off the bill.
-  for (const { id } of await tx.wholesale.withCoffee({ ...stop, roastOn: stop.roastedOn })) {
-    await tx.outbox.add({
-      kind: "email",
-      email: "business_stopped",
-      about: { orderId: id, stopId: stop.id },
-    });
-  }
+  // A café would sell it on by the cup, so it hears the same.
+  await stopForBusinesses(tx, stop, now);
   return { ...stop, message, toldAt: now, chooseBy };
 }
 
@@ -203,7 +199,7 @@ export async function takeStopBack(tx: Tx, stop: StopRecord, now: Date): Promise
     for (const orderId of await tx.stops.whoWasTold(stop.id))
       await tx.outbox.add({ kind: "email", email: "false_alarm", about: { orderId, stopId: stop.id } });
   }
-  for (const { id } of await tx.wholesale.withCoffee({ ...stop, roastOn: stop.roastedOn }))
+  for (const { id } of await tx.wholesale.withCoffee(stop))
     await tx.outbox.add({
       kind: "email",
       email: "business_fine_again",
@@ -247,11 +243,11 @@ async function afterStop(
   const stop = await tx.stops.get(stopId);
   const who = by.kind === "system" ? "time" : "customer";
   const stopped = stoppedItems(order, stop);
-  if (stopped.length === 0) throw new NotFound("stop");
+  if (stopped.length === 0 && by.kind !== "system") throw new NotFound("stop");
   if (await tx.stops.choiceOf(stopId, order.id)) throw new Refused("too_late");
   const bad = openLines(stopped);
   if (bad.length === 0) {
-    // They have told us themselves meanwhile, and got their money or a new bag for it.
+    // They have told us themselves meanwhile, and got their money or a new bag for it. Or their order goes on without it.
     if (by.kind !== "system") throw new Refused("too_late", { why: "nothing_left" });
     await tx.stops.choose(stopId, order.id, "settled", "time", now);
     return "settled";
@@ -301,11 +297,15 @@ async function afterStop(
   return "refund";
 }
 
-/** 8:00 am. Who did not open the email gets it once more, and whoever said nothing in time gets the money. */
+/**
+ * Whoever has a bag of a stopped roast that nobody knew of hears it. And at 8:00 am: who did not open the email gets it once more, and whoever said
+ * nothing in time gets the money.
+ */
 export const makeFollowUpStops =
   ({ unit, clock }: StopDeps) =>
   async (): Promise<number> => {
     const now = clock.now();
+    await unit.run(SYSTEM, (tx) => joinStops(tx, now));
     const waiting = await unit.run(SYSTEM, (tx) => tx.stops.waiting());
     return oneByOne(waiting, async (w) => {
       const { day, minutes } = localTime(now, w.timeZone);

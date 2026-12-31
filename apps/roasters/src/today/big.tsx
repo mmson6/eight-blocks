@@ -17,7 +17,8 @@ import type { CoffeeCount } from "./matters";
 
 /**
  * The one thing to do now, as large as there is room. On a phone it is a card, on a tablet a half of the screen, and both say the same. The color
- * says what it is from the other side of the shop: dark is work, amber waits for an answer, and a coffee's own color is somebody at the counter.
+ * says what it is from the other side of the shop: dark is work, amber waits for an answer, red must not go out, and a coffee's own color is somebody
+ * at the counter.
  */
 export interface Big {
   readonly field: Field;
@@ -41,6 +42,11 @@ export interface Big {
 export function useAmber(): Field {
   const { c } = useLook();
   return { field: c.amber, ink: c.onAmber, soft: c.onAmber };
+}
+/** Something that could make somebody ill, or that nobody should sell. */
+export function useRed(): Field {
+  const { c } = useLook();
+  return { field: c.paleDanger, ink: c.onPaleDanger, soft: c.onPaleDanger };
 }
 /** The dark one. */
 export function useNowField(): Field {

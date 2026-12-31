@@ -11,6 +11,14 @@ const comes = (r: RegularOrderLine, today: string): string => {
     if (r.paused.because === "coffee_gone") return "Paused. The roaster does not have it anymore.";
     return r.paused.until ? `Paused until ${w.day(r.paused.until, today)}.` : "Paused until you turn it on.";
   }
+  const shop = w.shortShop(r.coffee.shop.name);
+  // The one whose money is set aside still comes.
+  if (r.next?.state !== "set_aside") {
+    if (r.notNow === "gone") return w.coffeeIsOver(shop);
+    if (r.notNow === "sold_out") return `Sold out right now. ${w.soldOutSays(shop)}`;
+  }
+  if (r.notNow === "shop_away" && !r.next)
+    return `${w.awaySays(shop, { ...r, today })}. When they are back, it goes on by itself.`;
   if (!r.next) return "We look for the next roast.";
   const on = `Next one roasts ${w.day(r.next.on, today)}.`;
   switch (r.next.state) {

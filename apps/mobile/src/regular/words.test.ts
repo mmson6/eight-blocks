@@ -26,6 +26,7 @@ const stands = (more: object) =>
     notNow: null,
     backOn: null,
     lastDay: null,
+    turns: [],
     today: "2027-04-27",
     coffee,
     ...more,
@@ -67,6 +68,22 @@ describe("a regular order in words", () => {
     expect(left?.text).toBe("Cedar & Sons does not sell here anymore. Nothing more is charged.");
     const soldOut = { ...order(turns), notNow: "sold_out" as const };
     expect(turnSays(soldOut, first)).toBe("If they have it by then");
+    // Its money is set aside, so this one comes, whatever the shop does with the coffee now.
+    const sure = turn("2027-04-30", { state: "set_aside", changeUntil: "2027-04-29T23:00:00Z" });
+    for (const notNow of ["sold_out", "gone"] as const) {
+      const o = { ...order([sure, turn("2027-05-14")]), notNow };
+      expect(nextTurn(o)?.on).toBe("2027-04-30");
+      expect(turnSays(o, sure)).toBe("Change until Thu, 6:00 pm");
+      expect(turnSays(o, o.turns[1] as Turn)).toMatch(/^(If they have it by then|Only with another coffee)$/);
+      expect(stands(o)?.text).toContain("Yours for Fri, Apr 30 still comes.");
+    }
+    const over = { ...order(turns), notNow: "gone" as const };
+    expect(nextTurn(over)).toBeUndefined();
+    expect(stands(over)?.does).toBe("coffee");
+    expect(stands(over)?.text).toMatch(/Nothing is charged\. Pick another one/);
+    // But nobody roasts it while they are away.
+    const gone = { ...order([sure]), notNow: "shop_away" as const, backOn: "2027-05-14" };
+    expect(turnSays(gone, sure)).toBe("They are away");
   });
 
   it("names the days of the roasts", () => {

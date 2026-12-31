@@ -13,12 +13,15 @@ import {
   getShopOrder,
   getStop,
   getTalk,
+  getToday,
+  listShopProblems,
   lookAgain,
   lookAtProblem,
   type ProblemKind,
   pathOf,
   reportProblem,
   sendPhoto,
+  tickStopStep,
   wasItAllRight,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
@@ -223,6 +226,37 @@ describe.skipIf(!adminUrl)("a problem", () => {
     );
   });
 
+  it("a photo that never comes: the shop hears of it at no time, and with the photo at once", async () => {
+    const { browser, number } = await pickedUp();
+    const ana = await stage.team("ana");
+    const at = { params: { shop: "blue-door", number } };
+    const atShop = async () => {
+      const { history, problems } = await ana.call(getShopOrder, at);
+      const all = await ana.call(listShopProblems, { params: { shop: "blue-door" } });
+      return [
+        history.filter((e) => e.what === "problem_reported").length,
+        problems.length,
+        all.problems.length,
+      ];
+    };
+    expect((await report(browser, number, "wrong_coffee", { wants: "refund" })).next).toBe("photo");
+    expect(await atShop()).toEqual([0, 0, 0]);
+    // A week later we close it.
+    await stage.given.clock({ days: 8 });
+    const { rows } = await sql<{ closed_because: string }>`select closed_because from problem_report`.execute(
+      stage.world.db,
+    );
+    expect(rows).toEqual([{ closed_because: "unfinished" }]);
+    expect(await atShop()).toEqual([0, 0, 0]);
+    // They tell it once more, and this time there is a picture.
+    const again = await report(browser, number, "wrong_coffee", {
+      wants: "refund",
+      photos: [await photo(browser, number)],
+    });
+    expect(again.next).toBe("solved");
+    expect(await atShop()).toEqual([1, 1, 1]);
+  });
+
   it("the door was closed: two more days, a free box, or the money", async () => {
     const c = await stage.customer();
     const { number } = await stage.given.order({ email: c.email, lines: [{ coffee: GUJI }] });
@@ -384,6 +418,24 @@ describe.skipIf(!adminUrl)("a problem", () => {
     expect((await stage.browser().ask(getStop, { params: { id: stop.id } })).status).toBe(404);
     // The bag that is still in the shop does not leave it.
     await expect(stage.given.handOver({ number: waiting.number })).rejects.toThrow();
+    // The whole team reads at once what to do, and the Today page says it until somebody has done it.
+    for (const email of [ANA, "jamie@bluedoorroasters.example"]) {
+      const [letter] = await stage.given.mails({ to: email });
+      expect(letter).toMatchObject({ template: "shop_problem" });
+      expect(letter?.subject).toBe("Take the April 20 Guji Hambela off the shelf now");
+      expect(letter?.text).toContain("do not hand any over");
+      expect(letter?.html).toContain(`/problems/stopped/${stop.id}`);
+    }
+    const jamie = await stage.team("jamie");
+    const atShop = { params: { shop: "blue-door" } };
+    expect((await jamie.call(getToday, atShop)).stops).toEqual([
+      { id: stop.id, kind: "safety", coffee: "Ethiopia Guji Hambela", roastedOn: "2027-04-20" },
+    ]);
+    await jamie.call(tickStopStep, {
+      params: { ...atShop.params, id: stop.id, step: "shelf" },
+      body: { done: true },
+    });
+    expect((await jamie.call(getToday, atShop)).stops).toEqual([]);
 
     await stage.app.ourStops.tell(
       { email: "mike@eightblocks.example" },

@@ -9,9 +9,11 @@ import { goesOutOn } from "../../wholesale/on-its-way";
 import { allOf, oneByOne } from "../one-by-one";
 import type { Tx } from "../tx";
 import type { WholesaleOrder } from "./book";
-import { planRegular } from "./plan-regular";
+import { isAllOver } from "./over";
+import { planRegular, waitForAnother } from "./plan-regular";
 import { daysOf, roastsWithAll, suppliersOf } from "./sheet";
 import { ANSWER_DAYS, endOrder, placeAsked, tellCompany, tellShopAsked } from "./steps";
+import { stoppedIn } from "./stopped";
 
 // What happens to orders of businesses without anybody pressing a button (docs/JOBS_AND_MESSAGES.md): the next turn of regular
 // ones, roasts that are moved or called off, and questions that nobody answers.
@@ -67,7 +69,11 @@ export function makeWholesaleClock({ unit, clock }: WholesaleClockDeps) {
 /** The bags of a day were promised, and nobody has said that they left. Without that word nothing stands on an invoice. */
 async function askWhetherOut(tx: Tx, shopId: string, orderIds: readonly string[], now: Date): Promise<void> {
   const still = await tx.wholesale.orders({ shopId, statuses: ["placed"] });
-  const asked = still.filter((o) => orderIds.includes(o.id) && o.askedOutAt === null);
+  const asked: WholesaleOrder[] = [];
+  // What was stopped stays here, so nobody asks whether it went out.
+  for (const o of still)
+    if (orderIds.includes(o.id) && o.askedOutAt === null && (await stoppedIn(tx, o)).length === 0)
+      asked.push(o);
   if (asked.length === 0) return;
   for (const order of asked) await tx.wholesale.saveOrder(order.id, { askedOutAt: now });
   await tx.outbox.add({
@@ -172,6 +178,12 @@ async function waitedTooLong(tx: Tx, order: WholesaleOrder, now: Date): Promise<
   await tellShopAsked(tx, order.id, true);
 }
 
+/** Why there is nothing this time (`placeAsked`), in the words of an order that ended. */
+const WHY_NOT: Readonly<Partial<Record<Refused["code"], string>>> = {
+  shop_paused: "shop_away",
+  roast_closed: "no_roast",
+};
+
 /** "We email you the day before each cutoff" (Web 13.12), with what it costs. From now on the price stands. */
 async function tellBefore(tx: Tx, order: WholesaleOrder, now: Date): Promise<void> {
   const [shop] = await tx.shopping.shops([order.shopId]);
@@ -183,10 +195,13 @@ async function tellBefore(tx: Tx, order: WholesaleOrder, now: Date): Promise<voi
     await placeAsked(tx, order, { now });
   } catch (error) {
     if (!(error instanceof Refused)) throw error;
-    await endOrder(tx, order, { by: "clock", because: "sold_out", now });
-    await tellCompany(tx, "business_called_off", { orderId: order.id });
     const regular = order.regularId ? await tx.wholesale.regular(order.regularId) : null;
-    if (regular) await planRegular(tx, regular, now);
+    const isGone = error.code === "sold_out" && regular !== null && (await isAllOver(tx, regular));
+    const because = isGone ? "gone" : (WHY_NOT[error.code] ?? "sold_out");
+    await endOrder(tx, order, { by: "clock", because, now });
+    await tellCompany(tx, "business_called_off", { orderId: order.id });
+    if (regular && isGone) await waitForAnother(tx, regular);
+    else if (regular) await planRegular(tx, regular, now);
     return;
   }
   await tx.wholesale.saveOrder(order.id, { toldAt: now });

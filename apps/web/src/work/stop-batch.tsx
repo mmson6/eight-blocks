@@ -66,6 +66,7 @@ export function StopBatch({
       router.push(paths.shop(shop, `problems/stopped/${stopId}`));
     });
   };
+  const cafes = c.businesses.length > 0 ? w.cafesBefore({ has: c.cafesHave, all: c.businesses }) : null;
   const tell = [
     ...(c.people > 0 ? [w.count(c.people, "person", "people")] : []),
     ...(c.businesses.length > 0 ? [w.count(c.businesses.length, "business", "businesses")] : []),
@@ -83,9 +84,7 @@ export function StopBatch({
         [
           "Cafés",
           c.wholesale,
-          c.businesses.length > 0
-            ? `We write to ${w.list(c.businesses)}. Call them, too: they pour it all day`
-            : "Call them first. They pour it all day",
+          cafes ? `${cafes.title}. ${cafes.text}` : "Call them first. They pour it all day",
         ],
         ["Sold at the counter", c.counter, "Nobody knows who. Print a sign for the door"],
       ] as const
@@ -111,8 +110,13 @@ export function StopBatch({
               <SmallTitle as="h2">What it costs</SmallTitle>
               <Muted as="p">
                 {c.cents === null
-                  ? "The new bags or the money come out of the next payout."
-                  : `For the orders here: up to ${w.dollars(Math.round(c.cents / 100))} if all want their money. New bags cost you the beans and the bag. `}
+                  ? "The new bags or the money come out of the next payout. "
+                  : c.cents > 0
+                    ? `For the orders here: up to ${w.dollars(Math.round(c.cents / 100))} if all want their money. New bags cost you the beans and the bag. `
+                    : c.cafesCents
+                      ? ""
+                      : "Nothing goes back: nobody has paid for it here. "}
+                {c.cafesCents ? `${w.usd(c.cafesCents)} come off the invoices of cafés. ` : ""}
                 We take no commission on them.
               </Muted>
             </Stack>

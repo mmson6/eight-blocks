@@ -64,14 +64,19 @@ export function RegularForm({
   const back = paths.business(company, "regular");
   const coffees = roasters.find((x) => x.shop.id === shopId)?.coffees ?? [];
   const chosen = coffees.filter((c) => (bags[c.rowId] ?? 0) > 0);
-  const lines = chosen.map((c) => ({ rowId: c.rowId, bags: bags[c.rowId] ?? 0 }));
+  // It is in the order, and sold out this week. It stays in it, and comes again by itself.
+  const away = (r?.lines ?? []).filter((l) => l.state === "sold_out");
+  const lines = [...chosen, ...away.filter((l) => (bags[l.rowId] ?? 0) > 0)].map((c) => ({
+    rowId: c.rowId,
+    bags: bags[c.rowId] ?? 0,
+  }));
   // Everything in it is roasted on the same day, so only days count that all of them have.
   const days = (chosen[0]?.roasts ?? [])
     .map((x) => x.on)
     .filter((on) => chosen.every((c) => c.roasts.some((x) => x.on === on)));
   const firstOn = days.includes(first) ? first : days[0];
 
-  const wish = JSON.stringify(lines);
+  const wish = JSON.stringify(chosen.map((c) => ({ rowId: c.rowId, bags: bags[c.rowId] ?? 0 })));
   useEffect(() => {
     const now = JSON.parse(wish) as { rowId: string; bags: number }[];
     if (now.length === 0) return setEach(null);
@@ -91,7 +96,12 @@ export function RegularForm({
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (lines.length === 0) return setWrong("Pick at least one bag.");
+    if (chosen.length === 0)
+      return setWrong(
+        lines.length === 0
+          ? "Pick at least one bag."
+          : "What is left in it is sold out now. Pick another coffee, or pause it.",
+      );
     if (!firstOn)
       return setWrong("These coffees are never roasted on the same day. Make two regular orders.");
     const body = { lines, everyWeeks: Number(weeks) as 1 | 2 | 4, firstOn };
@@ -169,6 +179,20 @@ export function RegularForm({
                     value={bags[c.rowId] ?? 0}
                     onChange={(n) => {
                       setBags({ ...bags, [c.rowId]: n });
+                      setWrong("");
+                    }}
+                  />
+                </Line>
+              ))}
+              {away.map((l) => (
+                <Line key={l.rowId} title={l.name} sub="Sold out at the moment. It comes again by itself">
+                  <Stepper
+                    label={l.name}
+                    min={0}
+                    max={200}
+                    value={bags[l.rowId] ?? 0}
+                    onChange={(n) => {
+                      setBags({ ...bags, [l.rowId]: n });
                       setWrong("");
                     }}
                   />

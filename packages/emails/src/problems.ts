@@ -1,7 +1,7 @@
 import * as w from "@eightblocks/words";
 import { whyYou } from "./gifts";
 import type { OrderInMail } from "./orders";
-import type { Mail } from "./render";
+import type { Block, Mail } from "./render";
 
 // Emails about something that went wrong (Web 5.15, 5.22, 5.41, 5.42, 5.57, 5.58, 5.66, 5.67, 5.73).
 
@@ -439,6 +439,8 @@ export function shopProblem(
     readonly asks: { readonly ships: boolean } | null;
     readonly silent: boolean;
     readonly batch: boolean;
+    /** Somebody could get ill, so these roasts are stopped since this minute. */
+    readonly stopped: readonly StoppedInMail[];
     readonly shippedOn: string | null;
     readonly url: string;
   },
@@ -458,10 +460,12 @@ export function shopProblem(
       : d.shopPays
         ? `${solved} It comes out of your next payout${d.silent ? `, because nobody answered us in ${w.count(o.promises.shopHours, "hour")}` : ""}.`
         : `${solved} We pay for it. You are not charged.`;
+  const [stop] = d.stopped;
   return {
-    subject: `${what} (${o.number})`,
+    subject: stop ? `Take the ${stopped(d.stopped)} off the shelf now` : `${what} (${o.number})`,
     blocks: [
       { title: d.batch ? `Two people say the same about one roast.` : `${who}: ${what.toLowerCase()}.` },
+      ...(stop ? offTheShelf(d.stopped, "safety") : []),
       {
         coffees: o.bags.map((b) => ({
           name: b.name,
@@ -483,6 +487,40 @@ export function shopProblem(
     ],
   };
 }
+
+/** A roast of a shop that nobody may sell. `url`: what to do now, and who has it. */
+export interface StoppedInMail {
+  readonly coffee: string;
+  readonly roastedOn: string;
+  readonly url: string;
+}
+/** "April 20 Guji Hambela", "April 20 Guji Hambela and Marcala" */
+const stopped = (all: readonly StoppedInMail[]): string =>
+  `${w.dateName(all[0]?.roastedOn ?? "")} ${w.list(all.map((s) => w.shortCoffee(s.coffee)))}`;
+const offTheShelf = (all: readonly StoppedInMail[], kind: "quality" | "safety"): Block[] => [
+  {
+    text: `${kind === "safety" ? "Nobody should drink it" : "It is not as it should be"}. Take every bag of this roast off the shelf: at the counter, for your own website, and what waits for a café. Do not sell any, and do not hand any over. Here it is off sale already${kind === "safety" ? ", and we call you today" : ""}.`,
+  },
+  ...all.map((s) => ({
+    button: all.length === 1 ? "What to do now" : `What to do now: ${w.shortCoffee(s.coffee)}`,
+    to: s.url,
+  })),
+];
+
+/** We have stopped a roast ourselves. After a report `shopProblem` says it, and whoever stops one of their own knows it. */
+export const roastStopped = (d: {
+  readonly stop: StoppedInMail;
+  readonly kind: "quality" | "safety";
+  /** What people read, or will read. */
+  readonly because: string;
+}): Mail => ({
+  subject: `Take the ${stopped([d.stop])} off the shelf now`,
+  blocks: [
+    { title: `We have stopped your ${stopped([d.stop])}.` },
+    { text: `“${d.because}”` },
+    ...offTheShelf([d.stop], d.kind),
+  ],
+});
 
 /** 5.82. After "I disagree": one of us has read both sides. */
 export function bothSidesRead(

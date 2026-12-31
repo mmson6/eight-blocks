@@ -1,4 +1,4 @@
-import { day, firstName, list, shortCoffee } from "./base";
+import { dateName, day, firstName, list, shortCoffee } from "./base";
 import { NEW_BAG_FOR_THEM, WHY_NOBODYS } from "./orders";
 
 // What a shop reads about one of its orders, on the website and in its app. The customer reads other words about the same thing (orders.ts).
@@ -85,6 +85,20 @@ export function keepBoxBack(o: {
     text: `${STAYS_BECAUSE[o.why]}. Take it out of the mail, and cancel its label`,
   };
 }
+/** A roast is stopped, and nobody has said yet that its bags are off the shelf (roasters 4.16). It stands on the Today page until then. */
+export const offTheShelf = (s: {
+  readonly kind: "quality" | "safety";
+  readonly coffee: string;
+  readonly roastedOn: string;
+}): { readonly title: string; readonly why: string; readonly text: string } => {
+  const why = s.kind === "safety" ? "Nobody should drink it" : "Its roast was stopped";
+  return {
+    title: `Take the ${dateName(s.roastedOn)} ${shortCoffee(s.coffee)} off the shelf`,
+    why,
+    text: `${why}. ${NOT_HAND_OVER}`,
+  };
+};
+export const NOT_HAND_OVER = "Do not sell it, and do not hand it over";
 /** Bags of a roast that stay in the shop: "3 bags stay here. Nobody packs them" */
 export const stayHere = (bags: number): string =>
   bags === 1 ? "Its bag stays here. Nobody packs it" : `Its ${bags} bags stay here. Nobody packs them`;

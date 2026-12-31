@@ -29,6 +29,8 @@ import { inFours } from "./parcel-number";
 import { useChosen } from "./shown";
 import { useLeftToUndo } from "./theirs";
 
+/** Title and text in one card. */
+const sentencesOf = (s: { readonly title: string; readonly text: string }) => `${s.title}. ${s.text}`;
 const OUT = { delivery: "It went out", shipping: "It is shipped", pickup: "They have it" } as const;
 
 /** 5 lb bags for a café or an office: where they go, whom to call, and "It went out" (3.17). */
@@ -51,6 +53,8 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
   const brief = (day.data?.forBusinesses ?? []).find((b) => b.number === number);
   const name = o?.company.name ?? brief?.company ?? number;
   const isOut = o?.status === "out" || wentHere;
+  const staysHere = !isOut && (o ? o.stopped.length > 0 : (brief?.stopped.length ?? 0) > 0);
+  const mayGo = !staysHere && (o?.mayGoOut || (!o && brief !== undefined));
   const getsThere = o?.getsThere ?? brief?.getsThere ?? "delivery";
   const [typed, setTyped, wasSent] = useTyped(`parcel/${number}`, "");
   const read = useReadParcel(number);
@@ -85,7 +89,7 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
               {`Take it back, ${left} left`}
             </Button>
           ) : undefined
-        ) : o?.mayGoOut || (!o && brief) ? (
+        ) : mayGo ? (
           <Button large busy={busy} onPress={() => void out()}>
             {OUT[getsThere]}
           </Button>
@@ -96,7 +100,26 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
       {isOut ? (
         <Hint icon="check" shade="green">{`${OUT[getsThere]}. It stands on the invoice of this month.`}</Hint>
       ) : null}
-      {getsThere === "shipping" && !isOut && (o?.mayGoOut || (!o && brief)) ? (
+      {staysHere ? (
+        <Hint icon="warning" shade="red">
+          {o
+            ? sentencesOf(
+                w.keepItHere({
+                  stopped: o.stopped,
+                  company: name,
+                  hasRest: o.lines.length > o.stopped.length,
+                  today: work.today,
+                }),
+              )
+            : `${w.keepHere(brief?.stopped ?? [])}.`}
+        </Hint>
+      ) : null}
+      {isOut && o && o.stopped.length > 0 ? (
+        <Hint icon="warning" shade="red">
+          {`The ${w.list(o.stopped.map((s) => w.shortCoffee(s.coffee)))} in it was stopped. Call them: they pour it all day. ${o.stopped.every((s) => s.message !== null) ? "We have told them, and it is off their invoice." : "We tell them, and then it comes off their invoice."}`}
+        </Hint>
+      ) : null}
+      {getsThere === "shipping" && !isOut && mayGo ? (
         <>
           <Fields note="With it they see where the box is. It works without a number, too.">
             <Field
@@ -146,7 +169,7 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
             {x.phone ? (
               <Row
                 strong
-                title={`${x.shipTo.recipient}, ${w.phoneNumber(x.phone)}`}
+                title={`${x.shipTo.recipient}, ${w.phoneNumber(x.phone).replace(" ", "\u00a0")}`}
                 picture={<Tile icon="phone" />}
                 hasWords
                 control={
@@ -198,7 +221,7 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
           ))}
         </Box>
       ) : null}
-      {isOut ? null : (
+      {isOut || staysHere ? null : (
         <Hint icon="receipt">
           {`“${OUT[getsThere]}” puts it on this month’s invoice and tells the company. You can take it back for ten minutes.`}
         </Hint>

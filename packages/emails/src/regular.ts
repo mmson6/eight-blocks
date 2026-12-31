@@ -139,6 +139,8 @@ export function regularSkipped(
     readonly because: "card" | "sold_out" | "no_roast" | "roast_full" | "shop_away" | "too_late";
     readonly on: string;
     readonly next: string | null;
+    /** It is sold out, and nobody knows whether they have it by then. */
+    readonly ifThere: boolean;
     /** Too many turns without a card that works. */
     readonly waits: boolean;
   },
@@ -168,8 +170,10 @@ export function regularSkipped(
   const next = d.waits
     ? " It was the third time, so your regular order waits until you pick a card that works."
     : d.next
-      ? ` The next one roasts ${w.day(d.next, r.today)}.`
-      : "";
+      ? ` The next one roasts ${w.day(d.next, r.today)}${d.ifThere ? ", if they have it by then" : ""}.`
+      : d.because === "shop_away"
+        ? " It goes on by itself when they are back."
+        : "";
   return {
     subject: d.waits ? `${r.coffee} waits for a card` : `No ${r.coffee} this time`,
     blocks: [

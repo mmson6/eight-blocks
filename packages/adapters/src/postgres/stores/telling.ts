@@ -68,7 +68,13 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
                 where b.email = f.email and b.roastery_id = f.roastery_id and not b.is_test and i.quantity > 0) as bought,
           -- Asked of the bags: one order can have some from two roasts.
           array(select distinct i.roast_id from ${BOUGHT} b join order_item i on i.order_id = b.id
-                where b.email = f.email and b.roastery_id = f.roastery_id and i.roast_id is not null) as "inRoasts"
+                where b.email = f.email and b.roastery_id = f.roastery_id and i.roast_id is not null
+                union
+                -- A regular order becomes one when orders close, and the letter of the day before has said so.
+                select t.roast_id from subscription_turn t join subscription s on s.id = t.subscription_id
+                join auth_user su on su.id = s.user_id
+                where lower(su.email) = f.email and s.roastery_id = f.roastery_id and t.roast_id is not null
+                  and t.status in ('planned', 'set_aside', 'card_failed')) as "inRoasts"
         from f join roastery r on r.id = f.roastery_id
         where r.market_id = ${marketId} and r.takes_orders
         order by f.created_at`),

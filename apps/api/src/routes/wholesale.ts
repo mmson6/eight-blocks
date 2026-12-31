@@ -155,6 +155,18 @@ export function wholesaleRoutes(open: Open, app: App) {
   const { wholesaleAccounts: accounts, businessRegulars: regulars, clock } = app;
   const linesOf = (r: WholesaleRegular, names: Readonly<Record<string, string>>) =>
     r.lines.map((l) => ({ rowId: l.rowId, name: names[l.rowId] ?? "", bags: l.bags }));
+  const takenOutView = (t: WholesaleOrder["takenOut"][number]) => ({
+    coffee: t.line.name,
+    bags: t.line.bags,
+    roastedOn: t.roastedOn,
+    kind: t.kind,
+  });
+  const stoppedView = (s: Awaited<ReturnType<typeof pages.orderOf>>["stopped"][number]) => ({
+    coffee: s.line.name,
+    roastedOn: s.stop.roastedOn,
+    kind: s.stop.kind,
+    message: s.stop.toldAt ? s.stop.message : null,
+  });
 
   // ---- the business -------------------------------------------------------------------------------
 
@@ -324,6 +336,8 @@ export function wholesaleRoutes(open: Open, app: App) {
       today: localTime(clock.now(), p.shop.timeZone).day,
       bill: p.bill,
       credits: p.credits.map(creditView),
+      stopped: p.stopped.map(stoppedView),
+      takenOut: p.order.takenOut.map(takenOutView),
       mayCancel: p.mayCancel,
       mayChange: p.mayChange,
       list: p.list.map(listView),
@@ -381,12 +395,19 @@ export function wholesaleRoutes(open: Open, app: App) {
     const p = await pages.regulars(signedIn(call).userId, call.params.company);
     return {
       today: p.today,
-      regular: p.regulars.map(({ regular: r, shop, next, mayChangeNext }) => ({
+      regular: p.regulars.map(({ regular: r, shop, next, mayChangeNext, soldOut, over }) => ({
         id: r.id,
         shop: shopName(shop),
         everyWeeks: r.everyWeeks,
         weekday: weekday(r.anchor),
-        lines: linesOf(r, p.names),
+        lines: linesOf(r, p.names).map((l) => ({
+          ...l,
+          state: over.includes(l.rowId)
+            ? ("over" as const)
+            : soldOut.includes(l.rowId)
+              ? ("sold_out" as const)
+              : ("here" as const),
+        })),
         paused: r.status === "paused" ? { until: r.pausedUntil } : null,
         next: next && orderView(next, shop.timeZone),
         mayChangeNext,
@@ -673,6 +694,8 @@ export function wholesaleRoutes(open: Open, app: App) {
       typed: o.kind === "order" && o.placedBy === null,
       bill: p.bill?.number ?? null,
       credits: p.credits.map(creditView),
+      stopped: p.stopped.map(stoppedView),
+      takenOut: p.order.takenOut.map(takenOutView),
       mayGoOut: p.mayGoOut,
       undoUntil: isoOrNull(p.undoUntil),
       list: p.list.map(listView),

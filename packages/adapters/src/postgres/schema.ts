@@ -1703,7 +1703,7 @@ export interface ProblemReportTable {
   second_look_at: Date | null;
   second_note: string | null;
   second_photo_keys: Generated<string[]>;
-  closed_because: "turned_up" | "no_answer" | "nothing_wrong" | null;
+  closed_because: "turned_up" | "no_answer" | "nothing_wrong" | "unfinished" | null;
   shop_settled_at: Date | null;
   shop_was_right: boolean | null;
   shop_settled_text: string | null;
@@ -2881,6 +2881,7 @@ export interface WholesaleOrderTable {
   bill_id: string | null;
   created_at: Date;
   asked_out_at: Date | null;
+  taken_out: ColumnType<Json, unknown, unknown>;
 }
 
 export interface WholesaleOrderLineTable {
@@ -2892,6 +2893,9 @@ export interface WholesaleOrderLineTable {
   bags: number;
   grams: number;
   price_cents: number;
+  roasted_on: PlainDate | null;
+  said_roasted_at: Date | null;
+  stop_id: string | null;
 }
 
 export interface WholesaleOwnPriceTable {
