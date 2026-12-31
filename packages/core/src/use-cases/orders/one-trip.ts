@@ -45,6 +45,12 @@ export const awaitedOn = (order: {
     .flatMap((i) => i.roastOn ?? [])
     .sort()[0] ?? order.roastOn;
 
+/** The day that stands on a bag: that of its roast, also before it. An order with bags from two roasts has only the later one of them. */
+export const dayOfBag = (
+  bag: Pick<OrderItem, "roastedOn" | "roastOn">,
+  order: { readonly roastOn: PlainDate | null },
+): PlainDate | null => bag.roastedOn ?? bag.roastOn ?? order.roastOn;
+
 /** The day that stands on an order: that of its last bag. null: it still waits for one. */
 export const roastedOnOf = (items: readonly Bag[]): PlainDate | null =>
   items.some(isAwaited)

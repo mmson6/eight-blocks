@@ -8,6 +8,7 @@ export const printSign = (o: {
   readonly shop: string;
   readonly coffee: string;
   readonly roastedOn: string;
+  readonly kind: "quality" | "safety";
   readonly text: string;
 }): Promise<boolean> =>
   print({
@@ -15,7 +16,10 @@ export const printSign = (o: {
     html: paperPage({
       ...LETTER,
       css: "body { padding: 1in .9in; font-size: 20pt; line-height: 1.4 } h1 { font-size: 40pt; line-height: 1.1; letter-spacing: -.02em; margin: .3in 0 } p + p { margin-top: .25in }",
-      body: `<p>${safe(o.shop)}</p><h1>${safe(o.coffee)}, roasted ${safe(w.monthDayYear(o.roastedOn))}</h1><p>${safe(o.text)}</p><p>Please bring the bag, or just tell us at the counter.</p>`,
+      body: `<p>${safe(o.shop)}</p><h1>${safe(o.coffee)}, roasted ${safe(w.monthDayYear(o.roastedOn))}</h1>${w
+        .stopSays(o.kind, o.text)
+        .map((line) => `<p>${safe(line)}</p>`)
+        .join("")}<p>Please bring the bag, or just tell us at the counter.</p>`,
     }),
   });
 

@@ -160,6 +160,7 @@ export async function ordersForMail(
     .leftJoin("product_photo as p", (j) =>
       j.onRef("p.product_id", "=", "v.product_id").on("p.status", "=", "ready"),
     )
+    .leftJoin("roast as r", "r.id", "i.roast_id")
     .distinctOn(["i.id"])
     .select([
       "i.id",
@@ -172,6 +173,7 @@ export async function ordersForMail(
       "i.left_out_bags",
       "i.unit_price_cents",
       "i.roast_id",
+      "r.roast_on",
       "i.roasted_on",
       "v.product_id",
       "c.best_from_day",
@@ -221,7 +223,7 @@ export async function ordersForMail(
       stays: b.stays,
       unsafe: b.unsafe,
       roastedOn: b.roasted_on,
-      best: bestOf(b.roasted_on ?? o.roast_date, b.best_from_day, b.best_until_day),
+      best: bestOf(b.roasted_on ?? b.roast_on ?? o.roast_date, b.best_from_day, b.best_until_day),
       name: b.name_snapshot,
       size: b.size_snapshot,
       grind: b.grind,

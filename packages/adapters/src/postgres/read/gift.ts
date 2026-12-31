@@ -1,6 +1,7 @@
 import {
   bestDays,
   boxArrives,
+  dayOfBag,
   giftOpenUntil,
   localTime,
   NotFound,
@@ -61,7 +62,7 @@ export const readGift = (
         variantIds: order.items.map((i) => i.variantId),
         everything: true,
       });
-      const roastedOn: PlainDate | null = item?.roastedOn ?? order.roastOn;
+      const roastedOn: PlainDate | null = item ? dayOfBag(item, order) : order.roastOn;
       const isTheirs = gift.answeredBy === "friend";
       const photo = coffee?.photos[0];
       return {

@@ -10,6 +10,7 @@ import {
   type Clock,
   canReadAtCounter,
   cents,
+  dayOfBag,
   type FlavorFamily,
   hasPostageBack,
   holdLonger,
@@ -681,7 +682,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     items: order.items.map((i) => {
       const coffee = menu.find((c) => c.id === i.productId) ?? null;
       // With "one trip" each bag has a day of its own (Web 2.8).
-      const from = i.roastedOn ?? order.roastOn;
+      const from = dayOfBag(i, order);
       return {
         id: i.id,
         coffee,

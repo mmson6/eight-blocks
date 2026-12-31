@@ -282,6 +282,10 @@ describe("amounts and lists", () => {
   it("words from a list, and a key we do not know stays readable", () => {
     expect(w.grind("french_press")).toBe("French press");
     expect(w.taste("bold_dark")).toBe("Bold and dark");
+    // The sign for the door, in the words of the shop.
+    expect(w.stopSays("quality", "It tastes of smoke.")).toEqual(["It tastes of smoke."]);
+    expect(w.stopSays("safety", "It smells odd.")).toEqual(["Please do not drink it.", "It smells odd."]);
+    expect(w.stopSays("safety", w.stopText("safety", "Guji", "April 20"))).toHaveLength(1);
     // Words that came after this version of an app.
     expect(w.grind("cold_brew")).toBe("cold brew");
     expect(w.taste("wild_funky")).toBe("Wild funky");

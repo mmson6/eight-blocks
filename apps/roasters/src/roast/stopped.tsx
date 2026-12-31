@@ -185,12 +185,15 @@ function Steps({ stop: s }: { readonly stop: Stop }) {
     own_website: {
       name: "Copy",
       run: () => {
-        void Clipboard.setStringAsync(text).then(() => say("The text is copied."));
+        void Clipboard.setStringAsync(w.stopSays(s.kind, text).join("\n\n")).then(() =>
+          say("The text is copied."),
+        );
       },
     },
     counter_sign: {
       name: "Print",
-      run: () => void printSign({ shop: work.name, coffee: s.coffee, roastedOn: s.roastedOn, text }),
+      run: () =>
+        void printSign({ shop: work.name, coffee: s.coffee, roastedOn: s.roastedOn, kind: s.kind, text }),
     },
   };
   return (

@@ -19,7 +19,7 @@ export const printStatement = ({
     html: paperPage({
       ...LETTER,
       css: "body { padding: .8in; font-size: 11pt; line-height: 1.45 } h1 { font-size: 22pt; margin: 0 0 .05in } table { width: 100%; border-collapse: collapse; margin-top: .3in } td, th { text-align: left; padding: .06in .1in .06in 0; border-bottom: 1px solid #ccc } td:last-child, th:last-child { text-align: right; padding-right: 0 } tr { break-inside: avoid }",
-      body: `<h1>${safe(shop)}</h1><p>Payout of ${safe(w.longDay(s.payout.arrivesOn))}, for ${safe(w.period(s.payout.from, s.payout.until))}${s.bankLast4 ? `. Bank account ending ${safe(s.bankLast4)}` : ""}</p>
+      body: `<h1>${safe(shop)}</h1><p>Payout of ${safe(w.longDay(s.payout.arrivesOn))}, for ${safe(w.monthDayYear(s.payout.from))} to ${safe(w.monthDayYear(s.payout.until))}${s.bankLast4 ? `. Bank account ending ${safe(s.bankLast4)}` : ""}</p>
 <table>${sumsOf(s)
         .map((x) => line([x.name, x.amount]))
         .join("")}</table>

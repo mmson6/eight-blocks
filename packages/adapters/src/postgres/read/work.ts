@@ -14,6 +14,7 @@ import {
   type Clock,
   canSellAgain,
   coffeesIn,
+  dayOfBag,
   deviceName,
   type EveryWeeks,
   findByName,
@@ -1075,7 +1076,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
               const item = order?.items.find((i) => i.id === bag.itemId);
               if (!order || !item) return [];
               const coffee = menu.find((c) => c.id === bag.productId) ?? null;
-              const day = item.roastedOn ?? order.roastOn;
+              const day = dayOfBag(item, order);
               return [
                 {
                   order,
@@ -1208,7 +1209,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           cards: orders.flatMap((order) => {
             const [item] = order.items;
             if (!order.gift || !item) return [];
-            const day = item.roastedOn ?? order.roastOn;
+            const day = dayOfBag(item, order);
             const coffee = menu.find((c) => c.id === item.productId);
             return [
               {

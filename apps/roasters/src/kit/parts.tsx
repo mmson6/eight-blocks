@@ -6,6 +6,7 @@ import { T, useField } from "@eightblocks/phone/kit/text";
 import { fieldOf, paleOn } from "@eightblocks/phone/look/colors";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
+import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 import { FromKeyboard } from "./from-keyboard";

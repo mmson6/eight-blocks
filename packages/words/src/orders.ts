@@ -453,6 +453,13 @@ export const stopText = (kind: "quality" | "safety", coffee: string, on: string)
     ? `A batch of ${coffee} from ${on} came out wrong, and yours may be from it. You get a new bag or your money back. Keep the old one or throw it away.`
     : `Please do not drink ${coffee} roasted on ${on}. Throw it away, also if the bag is open. You get a new bag or your money back.`;
 
+/**
+ * What a shop passes on itself, on the sign for its door and to the people of its own website: its own words. About a coffee that could hurt
+ * somebody it always begins with that nobody should drink it.
+ */
+export const stopSays = (kind: "quality" | "safety", text: string): readonly string[] =>
+  kind === "safety" && !/do not drink/i.test(text) ? ["Please do not drink it.", text] : [text];
+
 /** "9400 1000 0000 0000 0000 01": as it stands on the label. Nobody reads twenty-two digits to somebody else in one go. */
 export const inFours = (number: string): string => number.replace(/(.{4})(?=.)/g, "$1 ");
 export const tracking = (number: string): string =>

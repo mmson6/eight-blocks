@@ -14,7 +14,7 @@ export const slipPaper = (shop: string, o: WholesaleOrderPage): Paper => ({
 td, th { text-align: left; padding: .12in 0; border-top: 1px solid #000 } td:last-child, th:last-child { text-align: right } .soft { color: #444 }`,
     body: `<p class="soft">Packing slip</p><h1>${safe(o.company.name)}</h1>
 <p>${[
-      o.shipTo.recipient,
+      o.shipTo.recipient === o.company.name ? null : o.shipTo.recipient,
       o.shipTo.street,
       o.shipTo.unit,
       `${o.shipTo.city}, ${o.shipTo.region} ${o.shipTo.postalCode}`,

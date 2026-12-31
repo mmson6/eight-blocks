@@ -58,7 +58,7 @@ export function packPaper(plan: RoastPlan): Paper {
       css: CSS,
       body: `<h1>Bags of ${safe(w.longDay(plan.on))}</h1><p class="soft">${w.count(plan.bagsToPack.length, "bag")} for people here</p>${groups.join("")}${
         own.length > 0
-          ? `<h2>Your own</h2><div class="c">${own.map((l) => `<div><span class="b"></span><b>${safe(l.name)}</b> ${safe(l.line)}. ${l.where}</div>`).join("")}</div>`
+          ? `<h2>Your own</h2><div class="c">${own.map((l) => `<div><span class="b"></span><b>${safe(l.name)}</b> ${safe(l.line)}${l.where === "Cafés" ? "" : `. ${l.where}`}</div>`).join("")}</div>`
           : ""
       }`,
     }),

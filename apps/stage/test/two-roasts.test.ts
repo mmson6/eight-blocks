@@ -7,6 +7,7 @@ import {
   getPulse,
   getRoast,
   getShopOrder,
+  getStickers,
   getToday,
   handOver,
   markReady,
@@ -91,6 +92,24 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     expect((await ana.call(getToday, { params: { shop } })).toSetAside.map((l) => l.number)).toContain(
       number,
     );
+  });
+
+  it("each bag has the day of its own roast on its sticker and on her page, also before anybody has roasted", async () => {
+    const stickers = async (query: { roast?: string; order?: string }) =>
+      (await ana.call(getStickers, { params: { shop }, query })).stickers.map((s) => [
+        s.coffee.split(" ")[0],
+        s.roastedOn,
+        s.best?.from,
+      ]);
+    expect(await stickers({ roast: TUE })).toEqual([["Ethiopia", TUE, "2027-04-27"]]);
+    expect(await stickers({ roast: THU })).toEqual([["Brazil", THU, "2027-04-29"]]);
+    expect(new Set((await stickers({ order: number })).map(([, on]) => on))).toEqual(new Set([TUE, THU]));
+    const best = async () => (await hers()).items.map((i) => i.best?.from).sort();
+    expect(await best()).toEqual(["2027-04-27", "2027-04-29"]);
+    await stage.given.clock(morningOf(TUE));
+    await roasted(TUE);
+    expect(await best()).toEqual(["2027-04-27", "2027-04-29"]);
+    expect(await stickers({ roast: TUE })).toEqual([["Ethiopia", TUE, "2027-04-27"]]);
   });
 
   it("an undo takes back what this tap has said, and nothing of the roast before", async () => {
