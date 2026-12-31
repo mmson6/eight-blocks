@@ -116,7 +116,7 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
       ) : null}
       {isOut && o && o.stopped.length > 0 ? (
         <Hint icon="warning" shade="red">
-          {`The ${w.list(o.stopped.map((s) => w.shortCoffee(s.coffee)))} in it was stopped. Call them: they pour it all day. ${o.stopped.every((s) => s.message !== null) ? "We have told them, and it is off their invoice." : "We tell them, and then it comes off their invoice."}`}
+          {`The ${w.list(o.stopped.map((s) => w.shortCoffee(s.coffee)))} in it ${o.stopped.length === 1 ? "was" : "were"} stopped. Call them: they pour it all day. ${o.stopped.every((s) => s.message !== null) ? "We have told them, and it is off their invoice." : "We tell them, and then it comes off their invoice."}`}
         </Hint>
       ) : null}
       {getsThere === "shipping" && !isOut && mayGo ? (

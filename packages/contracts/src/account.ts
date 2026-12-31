@@ -108,6 +108,7 @@ export const getPoints = endpoint({
   door: "signed_in",
   what: "How many points somebody has, what happened to them, and the rules of today.",
   answer: z.object({
+    today: Day,
     now: z.number(),
     worthCents: Cents,
     /** Of orders that they do not have in their hands yet. */

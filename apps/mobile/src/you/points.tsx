@@ -37,7 +37,7 @@ function Points({ points: p }: { readonly points: PointsPage }) {
   const waiting = p.rows.filter(isOnTheWay);
   const counted = p.rows.filter((r) => !isOnTheWay(r));
   const lines = (rows: PointsPage["rows"]) =>
-    rows.map((r) => <Row key={r.id} {...pointsSay(r)} end={signed(r.points)} />);
+    rows.map((r) => <Row key={r.id} {...pointsSay(r, p.today)} end={signed(r.points)} />);
   return (
     <>
       <NextDollar now={p.now} forADollar={p.rules.forADollar} />
@@ -60,8 +60,8 @@ function Points({ points: p }: { readonly points: PointsPage }) {
             <Row
               title={
                 p.before.orders > 0
-                  ? `${w.count(p.before.orders, "order")} before ${w.monthDay(p.before.on)}`
-                  : `Everything before ${w.monthDay(p.before.on)}`
+                  ? `${w.count(p.before.orders, "order")} before ${w.monthDay(p.before.on, p.today)}`
+                  : `Everything before ${w.monthDay(p.before.on, p.today)}`
               }
               end={signed(p.before.points)}
             />

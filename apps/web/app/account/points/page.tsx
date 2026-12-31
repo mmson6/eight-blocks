@@ -24,9 +24,9 @@ export const metadata: Metadata = { title: "Your points", robots: { index: false
 type Row = PointsPage["rows"][number];
 
 /** What happened, as its own line: the shop first, because that is what people remember. */
-function said(r: Row): readonly [title: string, sub: string] {
+function said(r: Row, today: string): readonly [title: string, sub: string] {
   const shops = r.shops.join(", ");
-  const day = r.on ? w.monthDay(r.on) : "";
+  const day = r.on ? w.monthDay(r.on, today) : "";
   switch (r.what) {
     case "on_the_way":
       return [shops, "On the way, yours when you have the coffee"];
@@ -117,13 +117,13 @@ export default async function Page() {
             ) : (
               <Lines>
                 {p.rows.map((r) => {
-                  const [title, sub] = said(r);
+                  const [title, sub] = said(r, p.today);
                   return <Line key={r.id} title={title} sub={sub} value={signed(r.points)} />;
                 })}
                 {p.before ? (
                   <Line
                     title={p.before.orders > 0 ? w.count(p.before.orders, "order") : "Everything before"}
-                    sub={`Before ${w.monthDay(p.before.on)}`}
+                    sub={`Before ${w.monthDay(p.before.on, p.today)}`}
                     value={signed(p.before.points)}
                   />
                 ) : null}

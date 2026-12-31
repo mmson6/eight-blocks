@@ -30,7 +30,7 @@ test("one of two coffees is stopped: nobody packs it, and the other one goes ove
   await phone.press("All of them are here");
   await phone.press("Tell 1 person it is ready");
   await phone.open("/orders");
-  await expect(phone.text("The Rwanda Nyamasheke stays here. It was stopped")).toBeVisible();
+  await expect(phone.text("The Rwanda Nyamasheke stays here. Its roast was stopped")).toBeVisible();
   await phone.press(/^Dana K\./);
   await expect(phone.text("The Rwanda Nyamasheke stays here.")).toBeVisible();
   await expect(phone.text("Its roast was stopped. Give them only the rest")).toBeVisible();

@@ -243,7 +243,10 @@ function Here({
         </Stack>
         {stopped.length > 0 ? (
           <Note kind="bad" live={false} title="Do not hand this one over">
-            <span>{w.list(stopped.flatMap((o) => o.staysHere))} is from a batch that is stopped.</span>
+            <span>
+              {w.list(stopped.flatMap((o) => o.staysHere))}{" "}
+              {stopped.flatMap((o) => o.staysHere).length === 1 ? "is" : "are"} from a batch that is stopped.
+            </span>
           </Note>
         ) : null}
         {part.length > 0 ? (

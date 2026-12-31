@@ -91,14 +91,15 @@ function toldAbout(
   isKnown: boolean,
 ): Told[] {
   const first = w.firstName(o?.called ?? line?.called ?? "");
-  const stays = w.staysHere(o?.lineItems ?? line?.items ?? []);
+  const items = o?.lineItems ?? line?.items ?? [];
+  const stays = w.staysHere(items);
   const all: (Told | false | undefined | null | "")[] = [
     // One bag of it must not leave the shop, whatever else there is to know.
     stays && {
       key: "stopped",
       icon: "warning",
       title: `${stays}.`,
-      sub: "Its roast was stopped. Give them only the rest",
+      sub: `${w.whyItStays(items)}. Give them only the rest`,
     },
     namesakes.length > 0 && {
       key: "name",

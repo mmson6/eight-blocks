@@ -110,7 +110,7 @@ function Shelf({ green }: { readonly green: Green }) {
             <Row
               key={x.id}
               title={`${lb(x.pounds)} of ${w.shortCoffee(x.word)} came in`}
-              sub={`${x.by ? `${w.byWhom(x.by)}. ` : ""}What did it cost?`}
+              sub={`${x.by ? `${w.sentence(w.byWhom(x.by))}. ` : ""}What did it cost?`}
               picture={<Tile icon="dollar" shade="amber" />}
               to={paths.arrivedLot(x.lotId)}
             />

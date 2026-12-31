@@ -270,7 +270,7 @@ function Stickers({
         ) : null}
         {own.length > 0 && !isPlain ? (
           <Row
-            title={`Also for your own ${w.count(own.length, "bag")}`}
+            title={own.length === 1 ? "Also for your own bag" : `Also for your own ${own.length} bags`}
             sub="The coffee and the date, without a name"
             picture={<Tile icon="plus" />}
             control={<Switch label="Also for your own bags" on={withOwn} onChange={setWithOwn} />}

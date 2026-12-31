@@ -267,7 +267,7 @@ function Solved({ problem: p }: { readonly problem: Problem }) {
         </Hint>
       ) : p.disagreedAt ? (
         <Hint icon="undo">
-          {`You disagreed: “${p.disagreedNote ?? ""}” A person reads both sides again within two working days, and writes to you.`}
+          {`${p.disagreedNote ? w.withDot(`You disagreed: “${p.disagreedNote}”`) : "You disagreed."} A person reads both sides again within two working days, and writes to you.`}
         </Hint>
       ) : p.question?.answer === "no_answer" ? (
         <Hint icon="clock" shade="amber">

@@ -180,7 +180,7 @@ export function oursDayRoutes(open: Open, app: App) {
 
   // ---- Customers ------------------------------------------------------------------------------------
 
-  open(findCustomers, async ({ query }) => ({ people: await ours.customers(query.q) }));
+  open(findCustomers, ({ query }) => ours.customers(query.q));
   open(getCustomer, async ({ params }) => {
     const c = await ours.customer(params.id);
     return {

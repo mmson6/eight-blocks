@@ -50,7 +50,7 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
               </Inline>,
               who,
               w.usd(b.totalCents),
-              w.monthDay(b.dueOn),
+              w.monthDay(b.dueOn, work.today),
               <State key="s" {...(tone ? { tone } : {})}>
                 {state}
               </State>,
@@ -58,7 +58,7 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
             ],
             phone: {
               title: <Inline to={to}>{who}</Inline>,
-              sub: `${b.number}. ${state}${b.status === "paid" ? "" : `, due ${w.monthDay(b.dueOn)}`}`,
+              sub: `${b.number}. ${state}${b.status === "paid" ? "" : `, due ${w.monthDay(b.dueOn, work.today)}`}`,
               value: w.usd(b.totalCents),
               action: button,
             },

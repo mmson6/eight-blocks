@@ -103,7 +103,7 @@ function WhatGoes({ leaving: l }: { readonly leaving: Leaving }) {
       </Rows>
       {l.endsFor.length > 0 ? (
         <T tone="soft">
-          {`Nobody else orders for ${w.list(l.endsFor.map((c) => c.name))}. Its regular orders end today, and an invoice that is open is still due.`}
+          {`Nobody else orders for ${w.list(l.endsFor.map((c) => c.name))}. ${l.endsFor.length === 1 ? "Its" : "Their"} regular orders end today, and an invoice that is open is still due.`}
         </T>
       ) : null}
     </>
@@ -116,7 +116,7 @@ function NeedsOwner({ leaving: l }: { readonly leaving: Leaving }) {
   return (
     <>
       <T k="body" tone="soft">
-        {`You are the only owner of ${w.list(l.owns.map((s) => s.name))}. Hand it to somebody else, or stop selling here. Then you can delete your account.`}
+        {`You are the only owner of ${w.list(l.owns.map((s) => s.name))}. Hand ${l.owns.length === 1 ? "it" : "them"} to somebody else, or stop selling here. Then you can delete your account.`}
       </T>
       <Button icon="out" onPress={() => openOnTheWebsite(`/roaster/${shop?.slug ?? ""}/team`)}>
         Open the website

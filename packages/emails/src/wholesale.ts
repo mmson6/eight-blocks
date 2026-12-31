@@ -445,7 +445,7 @@ export function businessSoon(
       ...texts(
         soldOut.length > 0 ? `${w.list(soldOut)} ${is(soldOut)} sold out, and not in it this time.` : null,
         over.length > 0
-          ? `${w.list(over)} ${is(over)} not for sale anymore, so it comes without. You can pick another coffee.`
+          ? `${w.list(over)} ${is(over)} not for sale anymore, so your order comes without ${over.length === 1 ? "it" : "them"}. You can pick another coffee.`
           : null,
       ),
       { money: [...bagLines(o), ...sums([o])] },

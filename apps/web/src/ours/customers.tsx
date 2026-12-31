@@ -40,7 +40,7 @@ export const CustomerList = ({ q, found }: { readonly q: string; readonly found:
             sub={[
               p.name ? p.email : null,
               w.count(p.orders, "order"),
-              p.lastOn ? `last on ${w.monthDay(p.lastOn)}` : null,
+              p.lastOn ? `last on ${w.monthDay(p.lastOn, found.today)}` : null,
               p.hasAccount ? null : "no account",
             ]
               .filter(Boolean)

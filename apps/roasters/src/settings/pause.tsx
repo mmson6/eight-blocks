@@ -274,7 +274,7 @@ function Held() {
       <T k="body" tone="soft">
         {why?.text ??
           (work.heldNote
-            ? `We stopped them: “${work.heldNote}” What is paid goes on.`
+            ? `${w.withDot(`We stopped them: “${work.heldNote}”`)} What is paid goes on.`
             : "We stopped them. Our email says why, and what has to happen first. What is paid goes on.")}
       </T>
     </Pane>

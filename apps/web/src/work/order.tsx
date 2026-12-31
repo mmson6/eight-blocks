@@ -43,6 +43,7 @@ export const forCounter = (o: ShopOrder): BagsToHandOver => ({
   name: w.shortName(o.name),
   coffees: w.bagsOnList(w.thatGo(o.items)),
   staysHere: w.staysHere(o.items),
+  whyItStays: w.whyItStays(o.items),
   detail: [
     w.sentence(w.list([...new Set(o.items.map((i) => w.grind(i.grind)))])),
     o.roastedOn ? `roasted ${w.day(o.roastedOn, o.today)}` : null,
@@ -199,7 +200,7 @@ function Told({ work, order: o }: { readonly work: Work; readonly order: ShopOrd
       ? `They asked their bank for the money ${w.when(w.dayAt(o.atBankSince, work.timeZone), o.today)}. We answer the bank, and you have nothing to do.`
       : null,
     w.staysHere(o.items) && !isOver
-      ? `${w.staysHere(o.items)}. Its roast was stopped. The rest may go.`
+      ? `${w.staysHere(o.items)}. ${w.whyItStays(o.items)}. The rest may go.`
       : null,
     o.friend && !isOver ? `Somebody else picks it up. They say “${o.called}”, and they have the code.` : null,
     o.newTime && o.pickupFrom && ["placed", "scheduled", "roasted"].includes(o.status)

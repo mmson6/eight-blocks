@@ -195,7 +195,7 @@ function earlierWords(p: OurProblem): string {
   const [first] = same;
   if (!first) return `${w.count(p.earlier.length, "other problem")} before`;
   const how = { refund: "refunded", new_bag: "a new bag", nothing: "nothing given" }[first.with];
-  return `the ${w.ordinal(same.length + 1)} of this kind, the last was ${w.monthDay(first.on)} (${how})`;
+  return `the ${w.ordinal(same.length + 1)} of this kind, the last was ${w.monthDay(first.on, p.today)} (${how})`;
 }
 
 function Decided({ problem: p }: { readonly problem: OurProblem }) {
@@ -267,7 +267,7 @@ const Person = ({ problem: p }: { readonly problem: OurProblem }) => {
             <SmallTitle as="h2">Before</SmallTitle>
             <Facts
               rows={p.earlier.map((e) => [
-                w.monthDay(e.on),
+                w.monthDay(e.on, p.today),
                 <Inline key={e.id} to={problemPath(e.id)}>
                   {w.problemForUs(e.kind)}
                 </Inline>,

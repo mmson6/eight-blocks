@@ -11,7 +11,7 @@ import { coffeesOf, friendOf, pillOf } from "./order-words";
 function OrderRow({ order: o, now }: { readonly order: OrderBrief; readonly now?: boolean }) {
   const pill = pillOf(o);
   const name = coffeesOf(o.coffees);
-  const placed = w.monthDay(w.dayAt(o.placedAt, o.shop.timeZone));
+  const placed = w.monthDay(w.dayAt(o.placedAt, o.shop.timeZone), o.today);
   return (
     <li className="order-row">
       <Link href={paths.order(o.number)} aria-label={`${name}, ${o.number}`} className="order-row__photo">

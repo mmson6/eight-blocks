@@ -624,7 +624,7 @@ export const asksForRefund = (o: OrderBrief): boolean =>
 
 /** "Mar 29, $26.82", "Feb 22, refunded", "Cancelled. Where is my refund?" */
 export function earlierSays(o: OrderBrief): string {
-  const day = w.day(w.dayAt(o.placedAt, o.shop.timeZone)).split(", ")[1] ?? "";
+  const day = w.monthDay(w.dayAt(o.placedAt, o.shop.timeZone), o.today);
   if (o.isTest) return `${day}, test order`;
   if (o.doNotDrink) return `${day}, ${w.notToDrink(o.giftFor ? friendOf({ to: o.giftFor }) : null)}`;
   if (o.status === "cancelled")

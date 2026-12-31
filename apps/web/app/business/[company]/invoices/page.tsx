@@ -63,7 +63,7 @@ export default async function Page({ params }: CompanyParams) {
                   </span>,
                   shops,
                   w.usd(b.totalCents),
-                  w.monthDay(b.dueOn),
+                  w.monthDay(b.dueOn, company.today),
                   <State key="state" {...(tone ? { tone } : {})}>
                     {w.billState(b)}
                   </State>,
@@ -71,7 +71,7 @@ export default async function Page({ params }: CompanyParams) {
                 ],
                 phone: {
                   title: name,
-                  sub: `${shops}. ${b.status === "paid" ? "Paid" : b.late > 0 ? `${w.count(b.late, "day")} late` : `${w.billState(b)}, due ${w.monthDay(b.dueOn)}`}`,
+                  sub: `${shops}. ${b.status === "paid" ? "Paid" : b.late > 0 ? `${w.count(b.late, "day")} late` : `${w.billState(b)}, due ${w.monthDay(b.dueOn, company.today)}`}`,
                   value: w.usd(b.totalCents),
                   action: button,
                 },

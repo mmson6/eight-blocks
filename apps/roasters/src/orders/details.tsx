@@ -372,11 +372,7 @@ function Next({ order: o, theirs: t }: { readonly order: ShopOrder; readonly the
         busy={ready.busy}
         onPress={() => void ready.run({ what: "ready", numbers: [o.number] })}
       >
-        {isBack
-          ? "The bag is fine. It is on the shelf"
-          : isOne
-            ? "It is on the shelf"
-            : "They are on the shelf"}
+        {`${isBack ? (isOne ? "The bag is fine. " : "The bags are fine. ") : ""}${isOne ? "It is" : "They are"} on the shelf`}
       </Button>
     ) : null,
     can("print_label") ? (

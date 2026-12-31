@@ -48,6 +48,9 @@ export function staysHere(items: readonly OfOrder[]): string | null {
   const names = [...new Set(stopped.map((i) => shortCoffee(i.name)))];
   return `The ${bags > names.length ? `${bags} bags of ` : ""}${list(names)} ${bags === 1 ? "stays" : "stay"} here`;
 }
+/** Why, beside that line. */
+export const whyItStays = (items: readonly OfOrder[]): string =>
+  `${items.reduce((n, i) => n + (i.stopped ? i.quantity : 0), 0) === 1 ? "Its" : "Their"} roast was stopped`;
 /** "House Espresso, 12 oz × 2; Guji, 12 oz" */
 export const bagsOnList = (
   items: readonly { readonly name: string; readonly size: string; readonly quantity: number }[],

@@ -28,7 +28,7 @@ export default async function Page({ params }: ShopParams) {
       title="Ship today"
       sub={
         open.length > 0
-          ? `${w.count(open.length, "box", "boxes")}${days.length > 0 ? `, roasted ${w.list(days.map(w.monthDay))}` : ""}`
+          ? `${w.count(open.length, "box", "boxes")}${days.length > 0 ? `, roasted ${w.list(days.map((d) => w.monthDay(d)))}` : ""}`
           : undefined
       }
       actions={

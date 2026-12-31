@@ -63,7 +63,7 @@ function Known({ customer: c }: { readonly customer: Customer }) {
             ? "None"
             : `${c.ordersInAll}, ${w.usd(c.spentCents)}${
                 first && c.orders.length === c.ordersInAll
-                  ? `, first on ${w.monthDay(w.dayAt(first.paidAt, c.timeZone))}`
+                  ? `, first on ${w.monthDay(w.dayAt(first.paidAt, c.timeZone), c.today)}`
                   : ""
               }`,
         ],

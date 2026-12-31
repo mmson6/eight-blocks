@@ -13,7 +13,7 @@ export const colorsIn = (lines: readonly Pick<WorkLine, "items">[]): readonly st
 /** What somebody takes into their hands for this order, and what they leave. */
 export const bagsSay = (l: Pick<WorkLine, "items">): readonly string[] => {
   const stays = w.staysHere(l.items);
-  return [w.bagsLine(w.thatGo(l.items)), ...(stays ? [`${stays}. It was stopped`] : [])];
+  return [w.bagsLine(w.thatGo(l.items)), ...(stays ? [`${stays}. ${w.whyItStays(l.items)}`] : [])];
 };
 
 /** All bags of somebody at once, if there are several orders (3.18). */
@@ -126,7 +126,9 @@ export function BoxCard({
       lines={[
         hint ? hint.line : `${b.town}. ${b.coffees}`,
         ...(!hint && b.stays.length > 0
-          ? [`Without the ${w.list(b.stays.map(w.shortCoffee))}, which was stopped`]
+          ? [
+              `Without the ${w.list(b.stays.map(w.shortCoffee))}, which ${b.stays.length === 1 ? "was" : "were"} stopped`,
+            ]
           : []),
         ...(hint
           ? []

@@ -13,7 +13,7 @@ import {
   Text,
   Title,
 } from "@eightblocks/ui";
-import { numberWord } from "@eightblocks/words";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";
@@ -29,6 +29,7 @@ export interface BagsToHandOver {
   readonly coffees: string;
   /** "The Guji Hambela stays here": its roast was stopped, and the rest may go. */
   readonly staysHere: string | null;
+  readonly whyItStays: string;
   /** "Roasted Tue, Apr 13" */
   readonly detail: string;
   /** Others with this first name whose bags wait too: "Ana L." */
@@ -131,13 +132,17 @@ export function HandOver({
                 <p className="title title--tool">{o.name}</p>
               </Stack>
               {o.alsoCalled.length > 0 ? (
-                <Note kind="look" live={false} title={`${o.alsoCalled.join(" and ")} waits too`}>
+                <Note
+                  kind="look"
+                  live={false}
+                  title={`${w.list(o.alsoCalled)} ${o.alsoCalled.length === 1 ? "waits" : "wait"} too`}
+                >
                   <span>Please ask for the last name.</span>
                 </Note>
               ) : null}
               {o.staysHere ? (
                 <Note kind="bad" live={false} title={o.staysHere}>
-                  <span>Its roast was stopped. Give them only the rest.</span>
+                  <span>{o.whyItStays}. Give them only the rest.</span>
                 </Note>
               ) : null}
               <Panel>
@@ -242,7 +247,7 @@ export function CodeForAll({
         <Title>Enter the pickup code</Title>
       </Stack>
       <Muted>
-        {first} has {numberWord(orders)} orders. The code of one of them is enough.
+        {first} has {w.numberWord(orders)} orders. The code of one of them is enough.
       </Muted>
       <CodeBoxes busy={busy} onDone={give} />
       <Wrong>{wrong}</Wrong>

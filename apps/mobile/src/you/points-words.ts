@@ -7,9 +7,9 @@ export const signed = (n: number): string => (n > 0 ? `+${n}` : n < 0 ? `−${-n
 export const isOnTheWay = (r: Row): boolean => r.what === "on_the_way" || r.what === "friend_waits";
 
 /** What happened, as its own line: the shop first, because that is what people remember. */
-export function pointsSay(r: Row): { readonly title: string; readonly sub: string } {
+export function pointsSay(r: Row, today: string): { readonly title: string; readonly sub: string } {
   const shops = r.shops.map(w.shortShop).join(", ");
-  const day = r.on ? w.monthDay(r.on) : "";
+  const day = r.on ? w.monthDay(r.on, today) : "";
   const say = (title: string, sub = day) => ({ title, sub });
   switch (r.what) {
     case "on_the_way":

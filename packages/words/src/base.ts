@@ -40,10 +40,9 @@ const HALF_A_YEAR = 183;
  * takes that for the January that is almost a year ago.
  */
 export const day = (on: Day, today?: Day): string =>
-  (today && yearOf(on) !== yearOf(today) && Math.abs(daysBetween(today, on)) > HALF_A_YEAR
-    ? SHORT_WITH_YEAR
-    : SHORT
-  ).format(utc(on));
+  (isFar(on, today) ? SHORT_WITH_YEAR : SHORT).format(utc(on));
+const isFar = (on: Day, today?: Day): boolean =>
+  today !== undefined && yearOf(on) !== yearOf(today) && Math.abs(daysBetween(today, on)) > HALF_A_YEAR;
 
 /** "Thu, Apr 15, 2027", for receipts and papers. */
 export const dayWithYear = (on: Day): string => SHORT_WITH_YEAR.format(utc(on));
@@ -51,8 +50,9 @@ export const dayWithYear = (on: Day): string => SHORT_WITH_YEAR.format(utc(on));
 export const longDay = (on: Day): string => LONG.format(utc(on));
 /** "April 20" */
 export const dateName = (on: Day): string => FULL_DATE.format(utc(on));
-/** "Apr 20" */
-export const monthDay = (on: Day): string => MONTH_DAY.format(utc(on));
+/** "Apr 20". A list that goes back for years gives `today`, and has "Sep 20, 2026" where it is needed. */
+export const monthDay = (on: Day, today?: Day): string =>
+  (isFar(on, today) ? MONTH_DAY_YEAR : MONTH_DAY).format(utc(on));
 /** "Apr 20, 2027" */
 export const monthDayYear = (on: Day): string => MONTH_DAY_YEAR.format(utc(on));
 /** "Tuesday" */

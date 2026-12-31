@@ -35,6 +35,7 @@ export interface PointsRow {
 }
 
 export interface PointsPage {
+  readonly today: PlainDate;
   readonly now: number;
   readonly worth: number;
   readonly coming: number;
@@ -155,6 +156,7 @@ export const readPoints = (
     const end = mine ? pointsEndOn(mine.last, policy) : null;
     const isNear = end !== null && end.getTime() - o.now.getTime() < SAID_BEFORE_DAYS * 86_400_000;
     return {
+      today: day(o.now),
       now,
       worth: now > 0 ? worthOf(now, policy) : 0,
       coming: coming + promised,

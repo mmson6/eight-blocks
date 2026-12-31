@@ -104,7 +104,7 @@ function wordsOf(held: Held, work: Work): Words {
       return {
         sign: "New orders are paused",
         title: work.pausedUntil ? `Until ${w.longDay(work.pausedUntil)}.` : "Until you take orders again.",
-        sub: `${work.pauseNote ? `Customers read: “${work.pauseNote}” ` : ""}Your page stays${work.pausedUntil ? ", and says when you are back" : ""}. People who asked get an email then.`,
+        sub: `${work.pauseNote ? `${w.withDot(`Customers read: “${work.pauseNote}”`)} ` : ""}Your page stays${work.pausedUntil ? ", and says when you are back" : ""}. People who asked get an email then.`,
       };
   }
 }

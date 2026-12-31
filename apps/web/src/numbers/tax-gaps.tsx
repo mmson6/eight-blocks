@@ -23,7 +23,7 @@ export function TaxGaps({
 }) {
   const router = useRouter();
   const { busy, wrong, run } = useCall();
-  const some = days.slice(0, 6).map(w.monthDay);
+  const some = days.slice(0, 6).map((d) => w.monthDay(d));
   const names = days.length > 6 ? `${some.join(", ")} and ${days.length - 6} more` : w.list(some);
   return (
     <Note

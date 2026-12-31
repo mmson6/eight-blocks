@@ -284,7 +284,7 @@ export function LabelsPage({
             const hint = hintOf(b, today);
             const without =
               b.stays.length > 0
-                ? `, without the ${w.list(b.stays.map(w.shortCoffee))}, which was stopped`
+                ? `, without the ${w.list(b.stays.map(w.shortCoffee))}, which ${b.stays.length === 1 ? "was" : "were"} stopped`
                 : "";
             const bag = `${b.coffees}${without}${b.isGift ? ", a gift" : ""}${b.cameBack && !hint ? ", goes out again" : ""}`;
             return {

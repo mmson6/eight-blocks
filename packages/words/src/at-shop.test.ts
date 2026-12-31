@@ -24,6 +24,8 @@ describe("a roast that was stopped", () => {
     expect(w.isAllStopped([badGuji, house])).toBe(false);
     expect(w.staysHere([badGuji, house])).toBe(`The ${w.shortCoffee(guji.name)} stays here`);
     expect(w.staysHere([guji, badHouse])).toBe("The 2 bags of House Espresso stay here");
+    expect(w.whyItStays([badGuji, house])).toBe("Its roast was stopped");
+    expect(w.whyItStays([guji, badHouse])).toBe("Their roast was stopped");
     expect(w.bagsOnList(w.thatGo([badGuji, house]))).toBe("House Espresso, 12 oz × 2");
   });
   it("all of it stays, and then the page says that and not what else there is", () => {

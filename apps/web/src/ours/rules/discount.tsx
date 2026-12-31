@@ -74,8 +74,7 @@ export function DiscountForm({
       await askApi(stopOurDiscount, {});
       router.refresh();
     });
-  const when = (day: string) =>
-    day.slice(0, 4) === p.today.slice(0, 4) ? w.monthDay(day) : w.monthDayYear(day);
+  const when = (day: string) => w.monthDay(day, p.today);
   return (
     <Stack gap={16} as="section" aria-label="First order at a roaster">
       <Row gap={14} wrap>

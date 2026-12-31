@@ -163,7 +163,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
                     { name: "Left from before", pounds: String(t.beforeLb), about: "" },
                     {
                       name: "Roasted since",
-                      pounds: `−${t.usedLb}`,
+                      pounds: t.usedLb > 0 ? `−${t.usedLb}` : "0",
                       about: t.batches > 0 ? w.count(t.batches, "batch", "batches") : "",
                     },
                     t.countedOn && t.countedLb !== null

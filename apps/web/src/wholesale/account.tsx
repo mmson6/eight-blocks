@@ -159,7 +159,7 @@ export function Account({
                     key={b.number}
                     to={paths.shop(slug, `wholesale/invoices/${b.number}`)}
                     title={w.billName(b)}
-                    sub={`${b.number}, due ${w.monthDay(b.dueOn)}`}
+                    sub={`${b.number}, due ${w.monthDay(b.dueOn, a.today)}`}
                     value={w.usd(b.totalCents)}
                   >
                     <State {...(tone ? { tone } : {})}>{w.billState(b)}</State>

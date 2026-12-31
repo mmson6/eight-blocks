@@ -37,6 +37,7 @@ export const bagsOf = (o: WorkLine, all: readonly WorkLine[], today: string): Ba
   name: o.name,
   coffees: w.bagsOnList(w.thatGo(o.items)),
   staysHere: w.staysHere(o.items),
+  whyItStays: w.whyItStays(o.items),
   detail: o.roastedOn ? `Roasted ${w.day(o.roastedOn, today)}` : o.number,
   alsoCalled: all
     .filter((x) => x.number !== o.number && w.firstName(x.name) === w.firstName(o.name))
@@ -154,7 +155,7 @@ export function TodayPage({
                     sub={
                       o.stays
                         ? "Do not hand it over: this batch is stopped"
-                        : `${onTheShelf(o, work.today, work.timeZone)}${o.stopped ? `. ${w.staysHere(o.items)}: it was stopped` : ""}`
+                        : `${onTheShelf(o, work.today, work.timeZone)}${o.stopped ? `. ${w.staysHere(o.items)}. ${w.whyItStays(o.items)}` : ""}`
                     }
                     to={order(o)}
                   >
@@ -427,7 +428,7 @@ export function Held({ work }: { readonly work: Work }) {
     },
     us: {
       text: work.heldNote
-        ? `We stopped them: “${work.heldNote}” What is paid goes on.`
+        ? `${w.withDot(`We stopped them: “${work.heldNote}”`)} What is paid goes on.`
         : "We stopped them. Our email says why, and what has to happen first.",
       button: "Write to us",
       page: paths.help,
@@ -445,7 +446,7 @@ export function Held({ work }: { readonly work: Work }) {
         }
       >
         <span>
-          {work.pauseNote ? `Customers read: “${work.pauseNote}” ` : "What is paid goes on. "}
+          {work.pauseNote ? `${w.withDot(`Customers read: “${work.pauseNote}”`)} ` : "What is paid goes on. "}
           {work.pausedUntil ? "They open again by themselves in the morning." : ""}
         </span>
         <div className="note__act">

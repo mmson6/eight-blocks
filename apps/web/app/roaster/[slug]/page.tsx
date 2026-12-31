@@ -28,7 +28,7 @@ export default async function Page({ params }: ShopParams) {
         title="Your page is live"
         sub={
           page.confirmedOn
-            ? `Confirmed by you on ${w.monthDay(page.confirmedOn)}. Free, for as long as you like.`
+            ? `Confirmed by you on ${w.monthDay(page.confirmedOn, work.today)}. Free, for as long as you like.`
             : "Free, for as long as you like."
         }
       >

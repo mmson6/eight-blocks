@@ -115,7 +115,7 @@ function Failed({ page: p }: { readonly page: Payouts }) {
         </Button>
       }
     >
-      {`Your bank sent ${w.usd(newest.cents)} back.${newest.failed ? ` It says: “${newest.failed}”` : ""} The money is safe and waits for you.`}
+      {`Your bank sent ${w.usd(newest.cents)} back.${newest.failed ? w.withDot(` It says: “${newest.failed}”`) : ""} The money is safe and waits for you.`}
     </Hint>
   );
 }

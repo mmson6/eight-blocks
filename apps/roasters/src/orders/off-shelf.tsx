@@ -31,12 +31,12 @@ export function TakeOff({
   const there = t.items.filter((i) => off.items.some((x) => x.item === i.item));
   const isOne = bagsOf(there) === 1;
   const stopped = there.filter((i) => i.stopped);
-  const names = w.list([...new Set(stopped.map((i) => w.shortCoffee(i.name)))]);
+  const names = [...new Set(stopped.map((i) => w.shortCoffee(i.name)))];
   const notForAnybody =
     stopped.length === 0
       ? ""
       : stopped.length < there.length
-        ? ` The ${names} was stopped, so nobody else gets that one.`
+        ? ` The ${w.list(names)} ${names.length === 1 ? "was stopped, so nobody else gets that one" : "were stopped, so nobody else gets those"}.`
         : ` Its roast was stopped, so nobody else gets ${isOne ? "it" : "them"}.`;
   const take = (sellAgain: boolean) =>
     run(async () => {

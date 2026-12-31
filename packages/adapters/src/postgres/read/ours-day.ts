@@ -747,7 +747,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
     // ---- 10.20 Customers ---------------------------------------------------------------------------
 
     customers: (q: string | undefined) =>
-      read(async (trx) => {
+      read(async (trx, at) => {
         const words = q?.trim() ?? "";
         const zone = await zoneOf(trx);
         const rows = await rowsOf(
@@ -775,7 +775,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
                 and (c.user_id = u.id or lower(c.guest_email::text) = lower(u.email)))
             order by last desc nulls last, email limit 40`,
         );
-        return rows.map((r) => ({
+        const people = rows.map((r) => ({
           id: r.user_id ?? `guest-${r.guest}`,
           name: r.name,
           email: r.email,
@@ -783,6 +783,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           orders: r.orders,
           lastOn: r.last ? localTime(r.last, zone).day : null,
         }));
+        return { today: localTime(at, zone).day, people };
       }),
 
     customer: (id: string) =>

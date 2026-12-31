@@ -162,7 +162,7 @@ export function BothPage({
                       ),
                   ),
                 ]),
-                w.staysHere(l.items) ? `${w.staysHere(l.items)}. It was stopped` : "",
+                w.staysHere(l.items) ? `${w.staysHere(l.items)}. ${w.whyItStays(l.items)}` : "",
                 whence(l, work.today),
               ].filter(Boolean)}
               colors={colorsIn([l])}

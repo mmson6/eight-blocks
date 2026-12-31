@@ -191,7 +191,8 @@ export function ProblemPage({ work, problem: p }: { readonly work: Work; readonl
         ) : p.disagreedAt ? (
           <Note title="You disagreed">
             <span>
-              “{p.disagreedNote}” A person reads both sides again within 2 working days, and writes to you.
+              {p.disagreedNote ? `${w.withDot(`“${p.disagreedNote}”`)} ` : ""}A person reads both sides again
+              within 2 working days, and writes to you.
             </span>
           </Note>
         ) : null}

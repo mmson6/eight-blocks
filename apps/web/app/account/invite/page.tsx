@@ -47,7 +47,11 @@ export default async function Page() {
         <Lines label="What came of it">
           <Line
             title="Joined"
-            {...(i.waiting > 0 ? { sub: `${i.waiting} of them wait for their coffee` } : {})}
+            {...(i.waiting > 0
+              ? {
+                  sub: `${i.waiting === 1 ? "One of them waits" : `${i.waiting} of them wait`} for their coffee`,
+                }
+              : {})}
             value={w.count(i.joined, "friend")}
           />
           <Line

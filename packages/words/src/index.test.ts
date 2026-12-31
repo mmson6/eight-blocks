@@ -286,6 +286,10 @@ describe("amounts and lists", () => {
     expect(w.stopSays("quality", "It tastes of smoke.")).toEqual(["It tastes of smoke."]);
     expect(w.stopSays("safety", "It smells odd.")).toEqual(["Please do not drink it.", "It smells odd."]);
     expect(w.stopSays("safety", w.stopText("safety", "Guji", "April 20"))).toHaveLength(1);
+    // Orders, points and invoices of last year stand in the same list as those of this one.
+    expect(w.monthDay("2026-09-20")).toBe("Sep 20");
+    expect(w.monthDay("2026-09-20", "2027-04-15")).toBe("Sep 20, 2026");
+    expect(w.monthDay("2026-12-29", "2027-01-03")).toBe("Dec 29");
     // A small shop files its sales tax once a year.
     expect(w.periodShort("2027-01-01", "2027-03-31")).toBe("January to March");
     expect(w.periodShort("2027-04-01", "2027-04-30")).toBe("April");

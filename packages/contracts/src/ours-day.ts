@@ -343,6 +343,7 @@ export const findCustomers = endpoint({
   what: "People by name, email or order. Without a word the ones who bought last.",
   query: z.object({ q: z.string().trim().max(80).optional() }),
   answer: z.object({
+    today: Day,
     people: z.array(
       z.object({
         id: z.string(),

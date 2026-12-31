@@ -2,6 +2,7 @@ import type { WholesaleBillPage, Work } from "@eightblocks/contracts";
 import { Money, Muted, Note, Panel, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { BillLines } from "../business/one-bill";
+import { less } from "../money/money-words";
 import { leads } from "../server/work";
 import { BillButton } from "./bill-steps";
 
@@ -25,8 +26,8 @@ export function ShopBill({ work, bill: b }: { readonly work: Work; readonly bill
                 <Money
                   rows={[
                     { label: "Coffee", value: w.usd(b.coffeeCents) },
-                    { label: "Our commission", value: `−${w.usd(b.gets.feeCents)}` },
-                    { label: "Card or bank fee", value: `−${w.usd(b.gets.cardFeeCents)}` },
+                    { label: "Our commission", value: less(b.gets.feeCents) },
+                    { label: "Card or bank fee", value: less(b.gets.cardFeeCents) },
                     { label: "You get", value: w.usd(b.gets.amountCents), kind: "total" as const },
                   ]}
                 />

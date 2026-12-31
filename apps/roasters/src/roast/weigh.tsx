@@ -527,7 +527,7 @@ function CameOut({
       </T>
     </Box>
   ) : (
-    <T tone="soft">{c.range ? `Usual are about ${comesOut}.` : `About ${comesOut} will come out.`}</T>
+    <T tone="soft">{c.range ? `Usually about ${comesOut} comes out.` : `About ${comesOut} will come out.`}</T>
   );
   const button = (
     <Button kind="dark" large busy={busy} off={!loss || loss.is === "wrong"} onPress={() => void save()}>

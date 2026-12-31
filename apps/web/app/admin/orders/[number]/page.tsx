@@ -226,7 +226,7 @@ function steps(p: Payment): Step[] {
   ];
 }
 
-const About = ({ payment: { customer: c, talks, number } }: { readonly payment: Payment }) => (
+const About = ({ payment: { customer: c, talks, number, today } }: { readonly payment: Payment }) => (
   <Stack gap={16}>
     <Panel>
       <Stack gap={4}>
@@ -240,7 +240,10 @@ const About = ({ payment: { customer: c, talks, number } }: { readonly payment: 
               </Inline>,
             ],
             ["Email", c.email ?? "None"],
-            ["Orders", c.firstOn ? `${c.orders}, first on ${w.monthDay(c.firstOn)}` : String(c.orders)],
+            [
+              "Orders",
+              c.firstOn ? `${c.orders}, first on ${w.monthDay(c.firstOn, today)}` : String(c.orders),
+            ],
             [
               "Problems",
               c.reports === 0 ? "None" : `${c.reports}${c.refunded > 0 ? `, ${c.refunded} refunded` : ""}`,

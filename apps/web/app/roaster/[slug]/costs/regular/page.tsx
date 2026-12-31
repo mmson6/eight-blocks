@@ -37,8 +37,7 @@ export default async function Page({ params }: ShopParams) {
         Edit
       </ButtonLink>
     ) : null;
-  const next = (on: string | null) =>
-    on === null ? "" : on.slice(0, 4) === work.today.slice(0, 4) ? w.monthDay(on) : w.monthDayYear(on);
+  const next = (on: string | null) => (on === null ? "" : w.monthDay(on, work.today));
   const isEmpty = p.rows.length === 0 && p.lasting.length === 0 && p.later.length === 0;
   /** "From May 1 $2,700.00", with a way to it. */
   const after = (t: (typeof p.rows)[number]["followedBy"]) => {

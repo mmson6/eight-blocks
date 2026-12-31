@@ -151,7 +151,7 @@ export default async function HomePage() {
                       {coffee.name}
                     </Text>
                     <Muted>{coffee.shop.name}</Muted>
-                    <Muted>You bought it {w.monthDay(boughtOn)}</Muted>
+                    <Muted>You bought it {w.monthDay(boughtOn, today)}</Muted>
                     <Muted>{whenText(coffee, today)}</Muted>
                     <div style={{ paddingTop: 10 }}>
                       <ButtonLink to={paths.coffee(slug, coffee.shop.slug, coffee.slug)} look="second" small>

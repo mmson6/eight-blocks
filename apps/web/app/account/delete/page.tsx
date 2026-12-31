@@ -19,8 +19,9 @@ export default async function Page() {
         <Stack gap={[20, 28]}>
           <ToolTitle>{shop.name} needs an owner</ToolTitle>
           <P>
-            You are the only owner of {w.list(owns.map((s) => s.name))}. Hand it to somebody else, or stop
-            selling here. Then you can delete your account.
+            You are the only owner of {w.list(owns.map((s) => s.name))}. Hand{" "}
+            {owns.length === 1 ? "it" : "them"} to somebody else, or stop selling here. Then you can delete
+            your account.
           </P>
           <Stack gap={10}>
             <ButtonLink full to={paths.shop(shop.slug, "team")}>
@@ -48,8 +49,9 @@ export default async function Page() {
         </P>
         {endsFor.length > 0 ? (
           <P>
-            Nobody else orders for {w.list(endsFor.map((c) => c.name))}. Its regular orders end today, and an
-            invoice that is open is still due. If it should go on,{" "}
+            Nobody else orders for {w.list(endsFor.map((c) => c.name))}.{" "}
+            {endsFor.length === 1 ? "Its" : "Their"} regular orders end today, and an invoice that is open is
+            still due. If {endsFor.length === 1 ? "it" : "that"} should go on,{" "}
             <Inline to={paths.business(endsFor[0]?.slug ?? "", "details")}>invite a colleague first</Inline>.
           </P>
         ) : null}

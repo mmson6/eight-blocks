@@ -49,7 +49,7 @@ export function Listing({
           r.confirmedOn
             ? `The owner keeps this page up to date. Last on ${w.day(r.confirmedOn, today)}.`
             : r.checkedOn
-              ? `Public information, checked ${w.monthDay(r.checkedOn)}.`
+              ? `Public information, checked ${w.monthDay(r.checkedOn, today)}.`
               : "Public information."
         }
       >

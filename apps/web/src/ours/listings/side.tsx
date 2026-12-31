@@ -136,7 +136,7 @@ export function ListingContacts({ page: p }: { readonly page: OurListingPage }) 
         ) : (
           <Facts
             rows={p.contacts.map((c) => [
-              `${w.CONTACTED[c.how] ?? c.how}, ${w.monthDay(c.on)}`,
+              `${w.CONTACTED[c.how] ?? c.how}, ${w.monthDay(c.on, p.today)}`,
               `${c.note ?? "No note"}, ${c.by.split("@")[0]}`,
             ])}
           />

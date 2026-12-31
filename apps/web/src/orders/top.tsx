@@ -30,7 +30,7 @@ export const nameOf = (o: Pick<Order, "shop" | "number">): string => `${o.shop.n
 
 /** The way back. A guest has no list of orders. */
 export const OrderCrumbs = ({ order: o, here }: { readonly order: Order; readonly here?: string }) => {
-  const name = `${o.shop.name}, ${w.monthDay(w.dayAt(o.placedAt, o.shop.timeZone))}`;
+  const name = `${o.shop.name}, ${w.monthDay(w.dayAt(o.placedAt, o.shop.timeZone), o.today)}`;
   return (
     <div className={here ? "" : "on-computer"}>
       <Crumbs
