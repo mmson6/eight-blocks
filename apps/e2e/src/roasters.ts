@@ -1,11 +1,11 @@
 import type { Browser } from "@playwright/test";
-import { expect, type Phone, roastersTest as test } from "./app";
+import { expect, type Phone, STOPS, roastersTest as test } from "./app";
 import { TEAM } from "./shop";
 import type { Given } from "./test";
 
 // People of a shop with the app for roasteries, and the tablet that belongs to the shop itself.
 
-export { expect, type Given, TEAM, test };
+export { expect, type Given, STOPS, TEAM, test };
 export type PhoneAtWork = Phone<never>;
 
 /** Another phone or tablet, on which nobody has worked before. */

@@ -5,6 +5,7 @@ import {
   type Given,
   makeAccountant,
   type PhoneAtWork,
+  STOPS,
   shopTablet,
   sixOrders,
   TEAM,
@@ -192,6 +193,36 @@ test("we are down, and the names are still there", { tag: ["@s100"] }, async ({ 
   await phone.page.unroute(OURS);
   await wait(phone, 25);
   await expect(phone.text(/^It is us, not you\./)).toHaveCount(0);
+});
+
+test("a page stops where it should not: all others go on, and it comes back", {
+  tag: "@s90",
+  annotation: STOPS,
+}, async ({ phone, given }) => {
+  const { Dana = "" } = await sixOrders(given);
+  await given.until(Dana, "ready");
+  await workAs(phone, "ana");
+  // An answer of ours that this version cannot read.
+  const theirs = /\/orders\/EB-\d+$/;
+  await phone.page.route(theirs, async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, json: { ...(await answer.json()), history: null } });
+  });
+  await phone.open(`/order/${Dana}?more=yes`);
+  await expect(phone.text("This did not load.")).toBeVisible();
+  await phone.isSound();
+  // Beside it on a tablet everybody can still be handed their coffee. On a phone it says where to go.
+  if (phone.isTablet) await expect(phone.button(/^Dana K/)).toBeVisible();
+  else {
+    await phone.press("Go to Today");
+    await expect(phone.text("Next roast")).toBeVisible();
+    await phone.tab("Orders");
+    await expect(phone.button(/^Dana K/)).toBeVisible();
+    await phone.open(`/order/${Dana}?more=yes`);
+  }
+  await phone.page.unroute(theirs);
+  await phone.press("Try again");
+  await expect(phone.text("Print the sticker again")).toBeVisible();
 });
 
 test("an address that this version does not know: a page of ours, and a way on", { tag: "@s90" }, async ({

@@ -1,7 +1,7 @@
 import { Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { type ReactNode, useEffect } from "react";
+import { type ReactElement, type ReactNode, useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { nowAt } from "../api/mistakes";
 import { Queries } from "../api/query";
@@ -59,6 +59,10 @@ function SignsOfAndroid() {
   return isIphone ? null : <StatusBar style={style} />;
 }
 
+/** Each page has a net of its own. The tabs have theirs inside. */
+const inItsNet = ({ children, route }: { children: ReactElement; route: { name: string } }) =>
+  route.name === "(tabs)" ? children : <Broken alone>{children}</Broken>;
+
 /** Then the sheet lies on nothing, and kit/sheet-over.tsx draws what is seen. */
 const drawsItself = isBrowser || isAndroidTablet;
 
@@ -72,6 +76,7 @@ export function PageStack() {
   useLinks();
   return (
     <Stack
+      screenLayout={inItsNet}
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: c.page },

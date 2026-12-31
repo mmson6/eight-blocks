@@ -2,6 +2,7 @@ import { Box } from "@eightblocks/phone/kit/box";
 import { OpensItself } from "@eightblocks/phone/kit/go";
 import { useLook } from "@eightblocks/phone/look/look";
 import { isIphone } from "@eightblocks/phone/look/os";
+import { Broken } from "@eightblocks/phone/screens/broken";
 import { Children, type ReactNode, type Ref, useState } from "react";
 import { ScrollView, type ScrollViewInstance, View } from "react-native";
 
@@ -149,8 +150,8 @@ export function InTab({
   const close = () => closeThis(tab, top ?? "");
   if (place.how === "full" || !list)
     return (
-      <Inside how="full" leave={() => closeLast(tab)} close={close}>
-        <Of key={top ?? ""} {...params} />
+      <Inside how="full" leave={() => closeLast(tab)} close={close} at={top}>
+        <Of {...params} />
       </Inside>
     );
   return (
@@ -161,8 +162,9 @@ export function InTab({
           leave={isWhole || open.length > 1 ? () => closeLast(tab) : null}
           close={close}
           takeAll={setAll}
+          at={top}
         >
-          <Of key={top ?? ""} {...params} />
+          <Of {...params} />
         </Inside>
       </Split>
     </SaysNoSignal>
@@ -172,12 +174,27 @@ export function InTab({
 /** The first page of a tab does not close. */
 const nothing = () => undefined;
 
-/** Whoever opens a page from here opens it on top of this one. */
-function Inside({ children, how, leave, close, takeAll }: Spot & { readonly children?: ReactNode }) {
+/** Whoever opens a page from here opens it on top of this one. When it stops, the list beside it goes on. */
+function Inside({
+  children,
+  at = "",
+  how,
+  leave,
+  close,
+  takeAll,
+}: Spot & {
+  readonly children?: ReactNode;
+  /** The address of the page. Another one begins anew. */
+  readonly at?: string | undefined;
+}) {
   const beside = useOpensBeside(true);
   return (
     <SpotIs value={{ how, leave, close, takeAll }}>
-      <OpensItself value={beside}>{children}</OpensItself>
+      <OpensItself value={beside}>
+        <Broken key={at} alone={how === "full" && at !== ""}>
+          {children}
+        </Broken>
+      </OpensItself>
     </SpotIs>
   );
 }

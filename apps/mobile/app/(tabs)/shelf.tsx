@@ -1,1 +1,4 @@
-export { ShelfScreen as default } from "../../src/shelf/shelf";
+import { inATab } from "@eightblocks/phone/screens/broken";
+import { ShelfScreen } from "../../src/shelf/shelf";
+
+export default inATab(ShelfScreen);

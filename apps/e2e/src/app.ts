@@ -332,12 +332,15 @@ const testOf = <Id extends string>(
         const problems = (await fetch(`${stand.api}/test/problems`).then((r) => r.json())) as string[];
         await Promise.all(answers);
         expect(problems, "nothing went wrong behind the pages").toEqual([]);
-        expect(inTheApp, "nothing went wrong in the app").toEqual([]);
+        if (info.annotations.some((a) => a.type === STOPS.type)) expect(inTheApp).not.toEqual([]);
+        else expect(inTheApp, "nothing went wrong in the app").toEqual([]);
         if (info.status === "passed") note("situations", ...info.tags.map((t) => t.slice(2)));
       },
       { auto: true },
     ],
   });
+/** Of a test in which a page of the app stops where it should not. */
+export const STOPS = { type: "a page stops" };
 export const test = testOf<ScreenId>("app", "app screens", BEEN_HERE);
 /** The app for roasteries (apps/roasters). */
 export const roastersTest = testOf<RoasterScreenId>("roasters", "roaster screens", {});

@@ -149,6 +149,10 @@ export function useAskAll<const E extends EndpointSpec>(
 export const renew = (...specs: readonly EndpointSpec[]): Promise<unknown> =>
   Promise.all(specs.map((spec) => queries.invalidateQueries({ queryKey: [spec.id] })));
 
+/** All that this app has asked since its start comes once more, also what no page shows at this moment. What did not come stays as it was. */
+export const askAnew = (): Promise<void> =>
+  queries.invalidateQueries({ refetchType: "all", predicate: (q) => q.options.queryFn !== undefined });
+
 /** The same without a page: for what the app writes down for the time when it is closed. An answer that is younger than this is not asked for. */
 export const answerOf = <const E extends EndpointSpec>(
   spec: E,

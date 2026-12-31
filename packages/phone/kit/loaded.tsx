@@ -177,6 +177,7 @@ export function TroubleCard({
   again,
   busy = false,
   goes,
+  alone = false,
 }: {
   readonly trouble: Trouble;
   readonly title?: string | undefined;
@@ -185,6 +186,8 @@ export function TroubleCard({
   readonly busy?: boolean;
   /** Where somebody goes on who came to something that is gone. */
   readonly goes?: { readonly name: string; readonly to: Href };
+  /** Nothing around it leads on, so it says where to go, too. */
+  readonly alone?: boolean;
 }) {
   const words = usePages().trouble;
   const [says, more] = words?.says[trouble] ?? SAYS[trouble];
@@ -203,9 +206,16 @@ export function TroubleCard({
           {on.name}
         </Button>
       ) : (
-        <Button kind="soft" onPress={again} busy={busy}>
-          Try again
-        </Button>
+        <>
+          <Button kind="soft" onPress={again} busy={busy}>
+            Try again
+          </Button>
+          {alone ? (
+            <Button kind="plain" to={on.to}>
+              {on.name}
+            </Button>
+          ) : null}
+        </>
       )}
     </Card>
   );

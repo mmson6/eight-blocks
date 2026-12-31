@@ -1,5 +1,5 @@
 import type { Phone } from "../src/app";
-import { expect, test } from "../src/app";
+import { expect, STOPS, test } from "../src/app";
 
 // When something does not work (App 10.1 to 10.9).
 
@@ -71,6 +71,30 @@ test("the server is closed for a moment, or makes a mistake", async ({ phone, gi
   await expect(phone.text("This did not load.")).toBeVisible({ timeout: 15_000 });
   await phone.see("10.4");
   await given.down(false);
+});
+
+test("a page stops where it should not: all others go on, and it comes back", { annotation: STOPS }, async ({
+  phone,
+  given,
+}) => {
+  await phone.signIn();
+  const { number } = await given.order({ lines: [{ coffee: GUJI }] });
+  // An answer of ours that this version cannot read.
+  const theirs = /\/orders\/EB-\d+$/;
+  await phone.page.route(theirs, async (route) => {
+    const answer = await route.fetch();
+    await route.fulfill({ response: answer, json: { ...(await answer.json()), items: null } });
+  });
+  await phone.open(`/order/${number}`);
+  await expect(phone.text("This did not load.")).toBeVisible();
+  await phone.isSound();
+  await phone.press("Go to the shop");
+  await expect(phone.text("Roasting tomorrow")).toBeVisible();
+  await phone.open(`/order/${number}`);
+  await expect(phone.text("This did not load.")).toBeVisible();
+  await phone.page.unroute(theirs);
+  await phone.press("Try again");
+  await expect(phone.text("Roasts Tuesday")).toBeVisible();
 });
 
 test("while it loads, quiet shapes stand where it will be", async ({ phone }) => {

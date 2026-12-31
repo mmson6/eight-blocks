@@ -68,6 +68,7 @@ What both apps have in common lies beside them, in `packages/phone`:
 - What the server said is kept on the phone (`useAsk(…, { keep: true })`), so an order, its code and the shelf open without a signal, with a line that says from when it is.
 - What a screen reader says is what stands there. A label of our own is only for a sign without words.
 - The clock of a phone can be wrong, and somebody can travel. Days, prices and “until 3:00 pm” come from the server.
+- Each page has a net of its own (`packages/phone/screens/broken.tsx`). When one stops where it should not, all others go on, we hear of it, and it tries again with new answers. So a shop hands over its coffee also while one of its lists is broken.
 
 A change of a call has to work for an app that is months old: `pnpm api:check` stops one that does not.
 

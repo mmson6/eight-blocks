@@ -1,11 +1,21 @@
-import { Component, type ReactNode } from "react";
+import { Component, type ComponentType, type ReactNode, useCallback, useEffect, useState } from "react";
 import { tellMistakeOfOurs } from "../api/mistakes";
+import { askAnew } from "../api/query";
 import { Box } from "../kit/box";
 import { TroubleCard } from "../kit/loaded";
 import { useLook } from "../look/look";
 
-/** Something in the app stopped where it should not. The page says so, we hear of it, and it begins again. */
-export class Broken extends Component<{ readonly children: ReactNode }, { readonly error: unknown }> {
+interface Around {
+  readonly children: ReactNode;
+  /** It lies over everything else, so it also has to say how somebody gets on. */
+  readonly alone?: boolean;
+}
+
+/**
+ * Something in the app stopped where it should not. The page says so, we hear of it, and it begins again. Each page has a net of its own, so all
+ * others go on: a shop hands over its coffee also while one of its lists is broken.
+ */
+export class Broken extends Component<Around, { readonly error: unknown }> {
   override state = { error: null };
   static getDerivedStateFromError(error: unknown) {
     return { error: error ?? "unknown" };
@@ -14,20 +24,45 @@ export class Broken extends Component<{ readonly children: ReactNode }, { readon
     console.error(error);
     tellMistakeOfOurs(error);
   }
+  readonly again = () => this.setState({ error: null });
   override render() {
     return this.state.error === null ? (
       this.props.children
     ) : (
-      <OurMistake again={() => this.setState({ error: null })} />
+      <OurMistake alone={this.props.alone ?? false} again={this.again} />
     );
   }
 }
 
-function OurMistake({ again }: { readonly again: () => void }) {
+/** The page of a tab. When it stops, the tabs below it still lead to all others. */
+export const inATab = (Page: ComponentType) =>
+  function OneTab() {
+    return (
+      <Broken>
+        <Page />
+      </Broken>
+    );
+  };
+
+/** So long it waits before it tries again by itself. In front of a tablet on the wall stands nobody who would press. */
+const AGAIN_AFTER = 60_000;
+
+function OurMistake({ alone, again }: { readonly alone: boolean; readonly again: () => void }) {
   const { c } = useLook();
+  const [busy, setBusy] = useState(false);
+  // Perhaps it was an answer of ours that broke it. The one that lies on the phone would break it again.
+  const anew = useCallback(async () => {
+    setBusy(true);
+    await askAnew();
+    again();
+  }, [again]);
+  useEffect(() => {
+    const timer = setTimeout(() => void anew(), AGAIN_AFTER);
+    return () => clearTimeout(timer);
+  }, [anew]);
   return (
-    <Box flex spread="center" px={20} bg={c.page}>
-      <TroubleCard trouble="ours" again={again} />
+    <Box flex spread="center" px={20} bg={c.page} style={{ minHeight: 360 }}>
+      <TroubleCard trouble="ours" again={() => void anew()} busy={busy} alone={alone} />
     </Box>
   );
 }
