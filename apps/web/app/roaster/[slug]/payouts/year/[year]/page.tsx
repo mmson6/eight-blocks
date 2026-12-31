@@ -28,6 +28,12 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
   // Most roasters have no business that pays here.
   const columns = YEAR_COLUMNS.filter((c) => c.key !== "businessesCents" || all.businessesCents !== 0);
   const line = (m: typeof all) => columns.map((c) => w.usd(c.minus && m[c.key] !== 0 ? -m[c.key] : m[c.key]));
+  const soldIn = (m: Pick<typeof all, "orders" | "coffeeCents" | "businessesCents">) =>
+    [
+      w.count(m.orders, "order"),
+      `sold ${w.usd(m.coffeeCents)}`,
+      ...(m.businessesCents !== 0 ? [`${w.usd(m.businessesCents)} from businesses`] : []),
+    ].join(", ");
   // From the first month with an order to this one.
   const first =
     y.months.find((m) => m.grossCents !== 0 || m.toBankCents !== 0)?.month ?? work.today.slice(0, 7);
@@ -64,12 +70,14 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
             cells: [w.monthName(`${m.month}-01`), m.orders, ...line(m)],
             phone: {
               title: w.monthName(`${m.month}-01`),
-              sub: `${w.count(m.orders, "order")}, sold ${w.usd(m.coffeeCents)}`,
+              sub: soldIn(m),
               value: w.usd(m.toBankCents),
               under: "to your bank",
             },
           }))}
           foot={["Together", all.orders, ...line(all)]}
+          // The last column is the 1099-K. On a phone each month says what reached the bank, and so does the last line.
+          phoneFoot={{ title: "Together", sub: soldIn(all), value: w.usd(all.toBankCents) }}
         />
         <Stack gap={10} className="narrow-tool">
           <Muted as="p">

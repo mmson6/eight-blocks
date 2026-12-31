@@ -150,7 +150,7 @@ export default async function Page({
               ],
               phone: {
                 title: w.days(x.from, x.until),
-                sub: w.count(x.orders, "order"),
+                sub: w.sentence(w.payoutFor(x)),
                 value: w.usd(x.cents),
                 under: stands(x, today),
                 action: (

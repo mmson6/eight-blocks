@@ -91,8 +91,14 @@ test("a new version of the agreement, and what an owner reads", async ({ page, g
   await see("10.13");
   expect((await given.mail(ANA, "agreement_changes")).text).toContain("Payouts come on Thursdays.");
 
+  await given.ask("feesUntil", { shop: "blue-door", until: "2027-06-01" });
   await workAs(page, given, stand.url, "ana", "/open/agreement");
   await expect(page.getByText("You keep photos for 30 days.")).toBeVisible();
+  // Above the terms: what she pays today, and when her time as an early partner is over.
+  await expect(page.getByRole("heading", { name: "What you pay today" })).toBeVisible();
+  await expect(page.getByText(/^20% on a customer’s first order that we bring, 10% on repeat/)).toBeVisible();
+  await expect(page.getByText(/^From Jun 1, 2027: 25% on a customer’s first order/)).toBeVisible();
+  await see("6.7");
 });
 
 test("a helper reads the fees and changes nothing", async ({ page, given, stand }) => {

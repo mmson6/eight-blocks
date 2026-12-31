@@ -597,6 +597,10 @@ strong {
   flex-direction: column;
   gap: 2px;
 }
+/* Buttons stand a little below the words before them. */
+.note__body > * + :is(div, span):not(.stack):has(> .btn) {
+  padding-top: 8px;
+}
 .note--bad {
   border-color: var(--color-error);
 }

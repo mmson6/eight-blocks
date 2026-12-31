@@ -25,7 +25,7 @@ const isMoving = (x: Line): boolean => x.status === "sent" || x.status === "plan
 const subOf = (x: Line): string =>
   x.status === "failed"
     ? "Your bank sent it back"
-    : `${w.count(x.orders, "order")}${isMoving(x) ? ", on its way" : ""}`;
+    : `${w.sentence(w.payoutFor(x))}${isMoving(x) ? ", on its way" : ""}`;
 
 /** What we sent to the bank, and what comes next (6.10). On a tablet the newest one stands open beside it. */
 export function PayoutsPage() {
@@ -133,7 +133,7 @@ function Now({ page: p, hasOwnPage }: { readonly page: Payouts; readonly hasOwnP
     ? {
         title: "On its way",
         cents: moving.cents,
-        text: `For ${w.count(moving.orders, "order")} that people got from ${w.daysInFull(moving.from, moving.until)}. It is there on ${w.day(moving.arrivesOn, work.today)}.`,
+        text: `For ${w.payoutFor(moving)} from ${w.daysInFull(moving.from, moving.until)}. It is there on ${w.day(moving.arrivesOn, work.today)}.`,
       }
     : { title: next.title, cents: p.next.cents, text: next.text };
   return (

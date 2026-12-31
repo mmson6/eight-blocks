@@ -70,6 +70,14 @@ export const COSTS = {
 export const costName = (kind: string): string => COSTS[kind as keyof typeof COSTS] ?? kind;
 
 /** What came on top of a payout or was taken off. */
+/** What a payout is for: "2 orders", "2 orders and invoices that businesses paid". A week can bring only what is left of an older one. */
+export function payoutFor(p: { readonly orders: number; readonly businessesCents: number }): string {
+  const parts = [
+    ...(p.orders > 0 ? [count(p.orders, "order")] : []),
+    ...(p.businessesCents !== 0 ? ["invoices that businesses paid"] : []),
+  ];
+  return parts.length > 0 ? list(parts) : "corrections of older weeks";
+}
 export const PAYOUT_LINES = {
   refund: "Refund for a mistake of yours",
   new_bag: "New bag in place of a wrong one",

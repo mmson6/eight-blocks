@@ -192,6 +192,15 @@ describe("amounts and lists", () => {
     expect(w.roastsNow(twice)).toBe("Your Guji now roasts Thu, Apr 29 and is ready Fri, Apr 30, 10:00 am.");
   });
 
+  it("what a payout is for", () => {
+    expect(w.payoutFor({ orders: 1, businessesCents: 0 })).toBe("1 order");
+    expect(w.payoutFor({ orders: 2, businessesCents: 5368 })).toBe(
+      "2 orders and invoices that businesses paid",
+    );
+    expect(w.payoutFor({ orders: 0, businessesCents: 5368 })).toBe("invoices that businesses paid");
+    expect(w.payoutFor({ orders: 0, businessesCents: 0 })).toBe("corrections of older weeks");
+  });
+
   it("weights and distances", () => {
     expect(w.weight(340)).toBe("12 oz");
     expect(w.weight(907)).toBe("2 lb");
