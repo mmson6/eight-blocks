@@ -682,6 +682,7 @@ export interface Choices {
   openOf(orderId: string): Promise<OpenChoice | null>;
   last(orderId: string): Promise<{
     readonly kind: ChoiceKind;
+    readonly askedAt: Date;
     readonly answeredAt: Date | null;
     readonly offers: Readonly<Record<string, string>>;
   } | null>;

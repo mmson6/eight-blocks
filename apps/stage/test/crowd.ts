@@ -27,6 +27,9 @@ import {
   getShopOrder,
   handOver,
   type InputOf,
+  keepGuestPhone,
+  keepPhone,
+  keepTeamPhone,
   keepTurn,
   listDisputes,
   listOurProblems,
@@ -174,6 +177,24 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
 
   // ---- Who is there ---------------------------------------------------------------------------------------------------
 
+  /** Another phone with our app on it, that lets us show notices. */
+  let phones = 0;
+  const phone = () => {
+    const number = String(++phones).padStart(6, "0");
+    const isApple = phones % 2 === 1;
+    return {
+      platform: isApple ? ("ios" as const) : ("android" as const),
+      token: `phone-number-${number}`,
+      liveToken: isApple ? `begins-on-phone-${number}` : null,
+    };
+  };
+  const keepsTeamPhone = (b: Browser) => {
+    const { platform, token } = phone();
+    return ask(b, keepTeamPhone, {
+      body: { platform, token, timeZone: "America/Chicago", hasWidget: dice.chance(0.5) },
+    });
+  };
+
   const people: Person[] = [];
   for (let n = 0; n < count; n++) {
     const name = `Quimby ${n}`;
@@ -193,6 +214,9 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       unsure: new Set(),
       begun: 0,
     });
+    // The others only read letters.
+    if (!isGuest && n % 5 !== 4)
+      await ask(browser, keepPhone, { body: { ...phone(), hasWidget: dice.chance(0.5) } });
   }
   const team: AtWork[] = [];
   for (const m of await db
@@ -211,6 +235,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       browser: await stage.browser().signIn(person),
     });
   }
+  for (const w of team) if (dice.chance(0.8)) await keepsTeamPhone(w.browser);
   const mike = await stage.us();
   const mikeId = (await stage.world.personBy("mike@eightblocks.example"))?.id ?? "";
   /** After twelve hours our own pages ask for it again. */
@@ -291,8 +316,12 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     }
     const after = await ask(p.browser, getCheckout, { params });
     if (!isFine(after)) return;
-    if (after.body.status === "paid") for (const o of after.body.orders) p.numbers.add(o.number);
-    else p.unsure.add(params.id);
+    if (after.body.status !== "paid") {
+      p.unsure.add(params.id);
+      return;
+    }
+    for (const o of after.body.orders) p.numbers.add(o.number);
+    if (p.isGuest && dice.chance(0.5)) await ask(p.browser, keepGuestPhone, { params, body: phone() });
   }
 
   /** They answered their bank, or the line broke. What became of it? */
@@ -647,12 +676,23 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     for (const b of all ? boxes : dice.some(boxes, 8)) {
       const calledOff = b.status === "cancelled";
       if (calledOff && dice.chance(0.9)) continue;
+      // Some never get back to the shop, and nobody ever hears of them again.
+      if (b.status === "returning" && Number(/\d+/.exec(b.number)?.[0]) % 4 === 0) continue;
       const what =
         b.status === "label" || calledOff
           ? "scanned"
           : b.status === "returning"
             ? dice.of("returned", "returned", ...(all ? [] : ["returning" as const, "moving" as const]))
-            : dice.of("delivered", "delivered", "delivered", "delivered", "late", "returning");
+            : dice.of(
+                "delivered",
+                "delivered",
+                "delivered",
+                "delivered",
+                "late",
+                "returning",
+                // It is back, and nobody had told us that it goes back.
+                ...(dice.chance(0.3) ? ["returned" as const] : []),
+              );
       const silently = !all && dice.chance(0.15);
       note(
         `the mail: ${what}${calledOff ? ", with a label that was called off" : ""}${silently ? ", unheard" : ""}`,
@@ -668,6 +708,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
           silently,
           calledOff,
           ...(what === "late" && b.until ? { expectedOn: addDays(b.until, 1 + dice.upTo(3)) } : {}),
+          ...(what === "returned" ? { note: "Delivered, To Original Sender" } : {}),
         })
         .catch(wrong);
       if (what === "scanned" || dice.chance(0.8)) continue;
@@ -833,7 +874,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
 
   const cafes = await gatherCafes(stage, { dice, ask, isFine, note });
   const counter = makeCounterCrowd(stage, { dice, ask, isFine, note });
-  const around = makeAround(stage, { dice, ask, isFine, note, mike, people });
+  const around = makeAround(stage, { dice, ask, isFine, note, mike, people, keepsTeamPhone });
   const fate = makeFate(stage, {
     dice,
     ask,

@@ -88,7 +88,7 @@ describe("a notice about an order", () => {
       "Blue Door roasts your Guji Hambela on Tuesday, April 27. Does that work for you?",
     ],
     [
-      notices.box_late(box, { on: "2027-04-26", choose: false }),
+      notices.box_late(box, { on: "2027-04-26", choose: false, goesBack: false }),
       "Your box is late",
       "Your Pink Bourbon arrives Monday.",
     ],

@@ -161,6 +161,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
       totalCents: payment.totalCents,
       card: cardName(payment.card),
       withShops: [...payment.withShops],
+      stillCome: [...payment.stillCome],
     },
     box: box && { ...box, newsAt: isoOrNull(box.newsAt) },
     choice: choice && {

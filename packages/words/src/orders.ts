@@ -1,4 +1,4 @@
-import { day, dayAndTime, days, daysBetween, firstName, list, numberWord, sentence } from "./base";
+import { day, dayAndTime, days, daysBetween, firstName, list, numberWord, sentence, shortShop } from "./base";
 
 // Words about an order that a page and an email both say. docs/WORDS.md holds the rules behind them.
 
@@ -171,6 +171,17 @@ export const newBags = (n: number): string => (n === 1 ? "a new bag" : `${number
 /** "A new bag comes instead", "Two new bags come instead" */
 export const comesInstead = (n: number): string =>
   `${sentence(newBags(n))} ${n === 1 ? "comes" : "come"} instead`;
+/**
+ * "Your other Blue Door and North Branch orders are not affected." `shops`: one for each of them. `shop`: whose order is cancelled. One payment can
+ * hold two orders of the same shop. Empty: nothing else comes.
+ */
+export function notAffected(shops: readonly string[], shop: string): string {
+  if (shops.length === 0) return "";
+  const names = [...new Set(shops)]
+    .sort((a, b) => Number(b === shop) - Number(a === shop))
+    .map((s) => (s === shop ? `other ${shortShop(s)}` : shortShop(s)));
+  return `Your ${list(names)} ${shops.length === 1 ? "order is" : "orders are"} not affected.`;
+}
 export const bagsIn = (items: readonly { readonly quantity: number }[]): number =>
   items.reduce((n, i) => n + i.quantity, 0);
 const IN_THE_SHOP: readonly string[] = ["placed", "scheduled", "roasted", "ready", "expired"];

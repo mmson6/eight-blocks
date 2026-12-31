@@ -79,9 +79,9 @@ function Ask({ order: o }: { readonly order: Order }) {
           Only this one. The next ones keep coming until you stop the regular order.
         </T>
       ) : null}
-      {o.payment.withShops.length > 0 ? (
+      {o.payment.stillCome.length > 0 ? (
         <T k="note" tone="soft">
-          {`Your order from ${w.list([...o.payment.withShops])} is not affected.`}
+          {w.notAffected(o.payment.stillCome, o.shop.name)}
         </T>
       ) : null}
       <Wrong>{wrong?.trim()}</Wrong>

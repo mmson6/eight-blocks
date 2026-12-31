@@ -20,7 +20,7 @@ import { askCustomer } from "./clock";
 import { mayLeaveTheShop, staysInTheShop } from "./held";
 import { aboutLabel, giveLabelBack } from "./label-back";
 import { may } from "./may";
-import { openLines } from "./money-back";
+import { givePostageBack, openLines } from "./money-back";
 import { becomeParcel, eveningOf, planFromOffers, waitAtTheShop } from "./moving";
 import { type Member, orderAt } from "./shop";
 
@@ -330,15 +330,7 @@ export const makeBoxNews =
           const again = await tx.orders.get({ id: order.id });
           if (again.status !== "shipped" || (await tx.choices.openOf(order.id))) return;
           // They have another bag for it, or their money. Nobody has to say where this one goes.
-          if (!(await isWaitedFor(tx, again))) return;
-          const theirs = faultOfTheMail(news.note);
-          const inTwoDays = localTime(new Date(now.getTime() + 2 * 86_400_000), order.shop.timeZone).day;
-          await askCustomer(tx, again, "returned", now, {
-            offers: { fault: theirs ? "carrier" : "address", note: news.note ?? "" },
-            options: returnOptions(order.shop, theirs),
-            answerBy: eveningOf(inTwoDays, order.shop.timeZone),
-          });
-          await mail("box_back");
+          if (await isWaitedFor(tx, again)) await askAboutReturn(tx, again, box.id, news.note, now);
           return;
         }
         case "returned": {
@@ -350,7 +342,7 @@ export const makeBoxNews =
             at: news.at,
             by: system,
           });
-          if (openLines(again.items).length > 0) await goOnAfterReturn(tx, order.id, now);
+          if (openLines(again.items).length > 0) await goOnAfterReturn(tx, order.id, box.id, news.note, now);
           else await endIfSettled(tx, await tx.orders.get({ id: order.id }), [], "problem_decided", now);
           return;
         }
@@ -426,22 +418,53 @@ async function wentAllTheSame(
   return true;
 }
 
+const DAY_MS = 86_400_000;
+/** So long they have to say where a box goes that is back. */
+const inTwoDays = (order: OrderRecord, now: Date): Date =>
+  eveningOf(localTime(new Date(now.getTime() + 2 * DAY_MS), order.shop.timeZone).day, order.shop.timeZone);
+
+/** The mail brings it back, or has brought it. They say where it goes now. */
+async function askAboutReturn(
+  tx: Tx,
+  order: OrderRecord,
+  boxId: string,
+  note: string | null,
+  now: Date,
+  isThere = false,
+): Promise<void> {
+  const theirs = faultOfTheMail(note);
+  await askCustomer(tx, order, "returned", now, {
+    offers: { fault: theirs ? "carrier" : "address", note: note ?? "" },
+    options: returnOptions(order.shop, theirs),
+    answerBy: inTwoDays(order, now),
+  });
+  const about = { orderId: order.id, boxId, ...(isThere ? { isThere: "yes" } : {}) };
+  await tx.outbox.add({ kind: "email", email: "box_back", about });
+}
+
 /** The box is at the shop again. What the customer chose on the way happens now. Otherwise they have two more days. */
-async function goOnAfterReturn(tx: Tx, orderId: string, now: Date): Promise<void> {
+async function goOnAfterReturn(
+  tx: Tx,
+  orderId: string,
+  boxId: string,
+  note: string | null,
+  now: Date,
+): Promise<void> {
   const order = await tx.orders.get({ id: orderId });
   const open = await tx.choices.openOf(orderId);
   if (open?.kind === "returned") {
-    const inTwoDays = localTime(new Date(now.getTime() + 2 * 86_400_000), order.shop.timeZone).day;
-    await tx.choices.change(open.id, {
-      options: open.options,
-      offers: open.offers,
-      answerBy: eveningOf(inTwoDays, order.shop.timeZone),
-    });
+    const { options, offers } = open;
+    await tx.choices.change(open.id, { options, offers, answerBy: inTwoDays(order, now) });
     return;
   }
   const last = await tx.choices.last(orderId);
   const plan = last?.kind === "returned" ? planFromOffers(last.offers) : null;
-  if (!plan) return;
+  if (!plan) {
+    // The mail had not told us that it goes back, or it counted as lost, and here it is.
+    await tx.choices.close(orderId, "outdated", now);
+    if (await isWaitedFor(tx, order)) await askAboutReturn(tx, order, boxId, note, now, true);
+    return;
+  }
   if (plan.option === "pick_up" || !plan.shipTo) await waitAtTheShop(tx, order, { kind: "system" }, now);
   else {
     const labelOn = plan.paid ? null : "platform";
@@ -454,6 +477,28 @@ const faultOfTheMail = (note: string | null): boolean =>
   !/address|unknown|insufficient|moved|no such|forward|apartment|unit|vacant|refused|unclaimed/i.test(
     note ?? "",
   );
+
+/** A box that has been on its way back for so long is lost, too **(proposed)**. Its customer cannot wait for the day on which it is there. */
+const LOST_GOING_BACK_DAYS = 14;
+
+/**
+ * The mail was to bring it back to the shop, and has lost it. What they had wished for this box is void, and postage that they paid for a second
+ * way goes back. True: they are asked what they want instead, like about any lost box.
+ */
+async function lostGoingBack(
+  tx: Tx,
+  order: OrderRecord,
+  asked: { readonly askedAt: Date; readonly offers: Readonly<Record<string, string>> },
+  now: Date,
+): Promise<boolean> {
+  if (now.getTime() - asked.askedAt.getTime() < LOST_GOING_BACK_DAYS * DAY_MS) return false;
+  await tx.choices.close(order.id, "outdated", now);
+  if (planFromOffers(asked.offers)?.paid) {
+    const second = (await tx.postage.paidFor(order.id)).at(-1);
+    if (second) await givePostageBack(tx, order, { reason: "not_arrived", by: "rule", now, only: second.id });
+  }
+  return true;
+}
 
 /** Boxes that are three days behind the last day we had promised: the customer chooses (Web 3.37). */
 export const makeAskAboutLateBoxes =
@@ -468,17 +513,24 @@ export const makeAskAboutLateBoxes =
         if (order.status !== "shipped" || !order.arrives) return 0;
         const today = localTime(now, order.shop.timeZone).day;
         if (today < mayChooseFrom(order.arrives, order.shop.market.parcelLateDays)) return 0;
-        if (await tx.choices.openOf(order.id)) return 0;
         const before = await tx.choices.last(order.id);
-        if (before?.kind === "returned") return 0;
+        if (before?.kind === "returned") {
+          if (!(await lostGoingBack(tx, order, before, now))) return 0;
+        } else if (await tx.choices.openOf(order.id)) return 0;
         if (before?.kind === "late" && now.getTime() - (before.answeredAt?.getTime() ?? 0) < 4 * 86_400_000)
           return 0;
         if (!(await isWaitedFor(tx, order))) return 0;
+        const goesBack = (await tx.boxes.last(order.id))?.status === "returning";
         await askCustomer(tx, order, "late", now);
         await tx.outbox.add({
           kind: "email",
           email: "box_late",
-          about: { orderId: order.id, choose: "yes", at: now.toISOString() },
+          about: {
+            orderId: order.id,
+            choose: "yes",
+            at: now.toISOString(),
+            ...(goesBack ? { goesBack: "yes" } : {}),
+          },
         });
         return 1;
       }),

@@ -503,7 +503,11 @@ const boxLate = toCustomer(
   (about, o) => `box_late:${o.id}:${about.choose ? `choose:${about.at}` : about.on}`,
   (_, about) => (o, raw) => {
     if (raw.status !== "shipped") return null;
-    const late = { on: about.on ?? null, choose: about.choose === "yes" };
+    const late = {
+      on: about.on ?? null,
+      choose: about.choose === "yes",
+      goesBack: about.goesBack === "yes",
+    };
     const chooseFrom = raw.arrives ? mayChooseFrom(raw.arrives, raw.lateDays) : o.today;
     return {
       mail: mails.boxLate(o, { ...late, chooseFrom }),
@@ -513,8 +517,8 @@ const boxLate = toCustomer(
 );
 
 const boxBack = toCustomer(
-  (about, o) => `box_back:${o.id}:${about.boxId}`,
-  (context) => async (o, raw) => {
+  (about, o) => `box_back:${o.id}:${about.boxId}${about.isThere ? ":there" : ""}`,
+  (context, about) => async (o, raw) => {
     const c = await choiceOf(context, raw.id, "returned");
     if (!c) return null;
     const offers = offersOf(c.options);
@@ -525,8 +529,9 @@ const boxBack = toCustomer(
         answerBy: c.answer_by.toISOString(),
         mayPickUp: waysOf(c.options).includes("pick_up"),
         maySend: waysOf(c.options).includes("ship"),
+        isThere: about.isThere === "yes",
       }),
-      app: { words: w.notices.box_back(o) },
+      app: { words: w.notices.box_back(o, about.isThere === "yes") },
     };
   },
   { atOnce: true },

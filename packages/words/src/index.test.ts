@@ -162,6 +162,18 @@ describe("amounts and lists", () => {
     expect(w.sentence("jasmine, peach")).toBe("Jasmine, peach");
   });
 
+  it("the other orders of one payment, when one of them is cancelled", () => {
+    const [blue, north] = ["Blue Door Roasters", "North Branch Coffee"];
+    expect(w.notAffected([], blue)).toBe("");
+    expect(w.notAffected([north], blue)).toBe("Your North Branch order is not affected.");
+    // A new bag is an order of its own, so a shop can stand there twice.
+    expect(w.notAffected([blue], blue)).toBe("Your other Blue Door order is not affected.");
+    expect(w.notAffected([north, blue, blue], blue)).toBe(
+      "Your other Blue Door and North Branch orders are not affected.",
+    );
+    expect(w.notAffected([blue, blue], north)).toBe("Your Blue Door orders are not affected.");
+  });
+
   it("weights and distances", () => {
     expect(w.weight(340)).toBe("12 oz");
     expect(w.weight(907)).toBe("2 lb");

@@ -116,7 +116,7 @@ export function StopBatch({
                     : c.cafesCents
                       ? ""
                       : "Nothing goes back: nobody has paid for it here. "}
-                {c.cafesCents ? `${w.usd(c.cafesCents)} come off the invoices of cafés. ` : ""}
+                {c.cafesCents ? `${w.usd(c.cafesCents)} comes off the invoices of cafés. ` : ""}
                 We take no commission on them.
               </Muted>
             </Stack>

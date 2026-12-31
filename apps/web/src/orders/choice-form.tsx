@@ -336,8 +336,12 @@ function pageFor(o: Order, c: Choice): ChoicePage | null {
         ? `USPS last saw it on ${w.day(w.dayAt(o.box.newsAt, zone), o.today)}${o.box.news ? `: ${o.box.news.replace(/[.]$/, "")}` : ""}. `
         : "USPS has not told us where it is. ";
       return {
-        title: `Your box is ${w.daysLong(w.lateBox(o)?.days ?? o.promises.lateDays)} late`,
-        text: `${seen}We are looking for it, and you do not have to wait for that.`,
+        title: w.comesBack(o)
+          ? `Your box did not get back to ${shop}`
+          : `Your box is ${w.daysLong(w.lateBox(o)?.days ?? o.promises.lateDays)} late`,
+        text: w.comesBack(o)
+          ? `${seen}We count it as lost, and you do not have to wait any longer.`
+          : `${seen}We are looking for it, and you do not have to wait for that.`,
         options: only([
           {
             value: "refund",

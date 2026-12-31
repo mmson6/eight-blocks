@@ -73,7 +73,7 @@ import {
 } from "@eightblocks/contracts";
 import { localTime } from "@eightblocks/core";
 import type { AtWork, Crowd, Person } from "./crowd";
-import type { StageForTest } from "./harness";
+import type { Browser, StageForTest } from "./harness";
 
 // What stands around an order in the crowd of `busy.test.ts`: another email, another card, a friend who picks it up, two accounts that
 // become one. A shop changes what it sells, tries a test order, and takes somebody off the team. We change rules and flip switches.
@@ -89,7 +89,11 @@ export function makeAround(
     note,
     mike,
     people,
-  }: Pick<Crowd, "dice" | "ask" | "isFine" | "note" | "mike"> & { readonly people: Person[] },
+    keepsTeamPhone,
+  }: Pick<Crowd, "dice" | "ask" | "isFine" | "note" | "mike"> & {
+    readonly people: Person[];
+    readonly keepsTeamPhone: (b: Browser) => Promise<unknown>;
+  },
 ) {
   const { db } = stage.world;
   const day = (in_ = 0) =>
@@ -396,6 +400,7 @@ export function makeAround(
     if (!link || !isFine(await ask(browser, acceptInvite, { params: { link }, body: { name: "Lee Park" } })))
       return;
     note(`  ${w.shop} belongs to somebody else`);
+    await keepsTeamPhone(browser);
     w.browser = browser;
     w.email = email;
     const a = await ask(browser, getAgreement, { params });

@@ -74,6 +74,10 @@ async function keepNotes(db: World["db"], file: string): Promise<void> {
 /** Pages that only the app has: a bag on the shelf, and "Buy again". `apps/mobile/src/links.test.ts` opens them. */
 const IN_THE_APP = /^\/shelf\/(again\/[\w-]+\/[\w-]+|[\w:-]+)$/;
 
+/** What nobody should read in a letter or a notice: a word of a program, a hole where something belongs, or one of something that is called many. */
+const NONSENSE =
+  /undefined|\bnull\b|NaN|Invalid Date|\[object|“”|\(\s*\)|, ,|\w [.,?!](?!\d)|\w\.\.(?!\.)|\b([Oo]ne|1) (bags|boxes|coffees|customers|days|hours|months|orders|people|points|weeks)\b|\b0 (bags|boxes|customers|days|orders|people)\b/;
+
 /** The city of the designs with everything in it, and what a test can say about how it came to be (`stage.given`). */
 export async function startStage(
   env: NodeJS.ProcessEnv = {},
@@ -93,7 +97,7 @@ export async function startStage(
   return {
     ...stage,
     browser,
-    /** Every email that these tests have sent leads to pages that exist, and so does every notice on a phone. */
+    /** Every email that these tests have sent leads to pages that exist and says no nonsense, and so does every notice on a phone. */
     async close(): Promise<void> {
       if (NOTES) await keepNotes(stage.world.db, NOTES);
       await stage.close();
@@ -107,6 +111,16 @@ export async function startStage(
         ),
       );
       if (wrong.length > 0) throw new Error(`These links in emails lead nowhere:\n${wrong.join("\n")}`);
+      const read = [
+        ...stage.outside.mailbox.sent.map((mail) => `${mail.subject} | ${mail.text}`),
+        ...stage.outside.notices.shown.map((n) => `${n.title} | ${n.body}`),
+      ].map((text) => text.replaceAll(/https?:\/\/\S+/g, ""));
+      const odd = read.flatMap((text) => {
+        const at = NONSENSE.exec(text)?.index;
+        return at === undefined ? [] : [text.slice(Math.max(0, at - 80), at + 60)];
+      });
+      if (odd.length > 0)
+        throw new Error(`Nobody should read this:\n${[...new Set(odd)].slice(0, 20).join("\n")}`);
     },
     /** Somebody new, signed in. */
     async customer(name = "Dana Kim"): Promise<{ email: string; browser: Browser }> {

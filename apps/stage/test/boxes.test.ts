@@ -6,6 +6,7 @@ import {
   getShopOrder,
   listBoxes,
   lookAtHandRefund,
+  payPostage,
   printLabels,
   refundByHand,
 } from "@eightblocks/contracts";
@@ -18,6 +19,14 @@ import { adminUrl, type Browser, type StageForTest, startStage } from "./harness
 const shop = "blue-door";
 const params = { shop };
 const GUJI = "blue-door/ethiopia-guji-hambela";
+const WELLS = {
+  recipient: "Dana Kim",
+  street: "1500 N Wells St",
+  unit: "Apt 4",
+  city: "Chicago",
+  region: "IL",
+  postalCode: "60610",
+};
 
 describe.skipIf(!adminUrl)("a box", () => {
   let stage: StageForTest;
@@ -336,6 +345,44 @@ describe.skipIf(!adminUrl)("a box", () => {
       await stage.given.box({ number, what: "delivered" });
       await stage.given.box({ number, what: "moving" });
       expect(await page(browser, number)).toMatchObject({ status: "roasted", get: "pickup" });
+    });
+
+    it("is back, and the mail had never said so: they are asked, and the order does not wait for ever", async () => {
+      const { number, email, browser } = await order("shipped");
+      await stage.given.box({ number, what: "returned", note: "Delivered, To Original Sender" });
+      expect(await page(browser, number)).toMatchObject({
+        status: "roasted",
+        choice: { kind: "returned", options: ["ship", "pick_up", "refund"], withoutAnswer: "pick_up" },
+      });
+      const [letter] = await stage.given.mails({ to: email });
+      expect(letter?.template).toBe("box_back");
+      expect(letter?.text).toContain("Your box is back at Blue Door.");
+    });
+
+    it("gets lost on its way back: after two weeks they choose again, and postage for a second way goes back", async () => {
+      const { number, email, browser } = await order("shipped");
+      await stage.given.box({ number, what: "returning", note: "Insufficient Address" });
+      const { shipInstead, money } = await page(browser, number);
+      const paid = await browser.call(payPostage, {
+        params: { number },
+        body: { address: WELLS, cardToken: "card_visa_4242", totalCents: shipInstead?.cents ?? 0 },
+      });
+      expect(paid.status).toBe("paid");
+      await stage.settle();
+      await stage.given.clock({ days: 13 });
+      expect(await page(browser, number)).toMatchObject({ status: "shipped", choice: null, planned: "ship" });
+      await stage.given.clock({ days: 2 });
+      expect(await page(browser, number)).toMatchObject({
+        choice: { kind: "late", options: ["refund", "new_bag", "wait"] },
+        refunds: [{ amountCents: shipInstead?.cents }],
+      });
+      const letter = (await stage.given.mails({ to: email })).find((m) => m.template === "box_late");
+      expect(letter?.text).toContain("USPS was bringing your box back to Blue Door, and it is not there.");
+      await browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
+      const { refunds } = await page(browser, number);
+      expect(refunds.reduce((n, r) => n + r.amountCents, 0)).toBe(
+        money.totalCents + (shipInstead?.cents ?? 0),
+      );
     });
 
     it("was brought all the same: the last scan was where the customer lives", async () => {

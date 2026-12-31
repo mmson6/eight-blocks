@@ -183,10 +183,13 @@ export const notices = {
     title: "On its way",
     body: `Your ${coffee(o)} ${o.arrives ? `arrives ${days(o.arrives.from, o.arrives.until)}` : "is in the mail"}.`,
   }),
-  box_late: (o: OrderInNotice, d: { readonly on: string | null; readonly choose: boolean }): NoticeWords => ({
-    title: "Your box is late",
+  box_late: (
+    o: OrderInNotice,
+    d: { readonly on: string | null; readonly choose: boolean; readonly goesBack: boolean },
+  ): NoticeWords => ({
+    title: d.goesBack ? "Your box is lost" : "Your box is late",
     body: d.choose
-      ? `Your ${coffee(o)} is still on its way. ${choose}`
+      ? `Your ${coffee(o)} ${d.goesBack ? `did not get back to ${shop(o)}` : "is still on its way"}. ${choose}`
       : `Your ${coffee(o)} arrives ${d.on ? onDay(d.on, o.today) : "a little later"}.`,
   }),
   /** A roast that was not right, and the mail had the box already. */
@@ -198,9 +201,9 @@ export const notices = {
     title: "Delivered",
     body: `Your ${coffee(o)} is there. Tell us if you cannot find it.`,
   }),
-  box_back: (o: OrderInNotice): NoticeWords => ({
-    title: "Your box is going back",
-    body: `The mail brings your ${coffee(o)} back to ${shop(o)}. ${choose}`,
+  box_back: (o: OrderInNotice, isThere = false): NoticeWords => ({
+    title: isThere ? `Your box is back at ${shop(o)}` : "Your box is going back",
+    body: `The mail ${isThere ? "has brought" : "brings"} your ${coffee(o)} back${isThere ? "" : ` to ${shop(o)}`}. ${choose}`,
   }),
 
   // ---- An answer --------------------------------------------------------------------------------

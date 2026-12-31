@@ -258,6 +258,10 @@ export const handedOver = (d: {
           text: "Sign the agreement, so new orders can come in. Then connect your bank, so the money finds you.",
         },
         { button: "Sign the agreement", to: d.url ?? "" },
+        {
+          small:
+            "The tablets of the shop stay signed in, so the counter goes on as it was. Under Team you can sign out one that you did not get.",
+        },
       ]
     : [
         { title: "It is done." },

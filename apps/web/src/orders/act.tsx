@@ -133,8 +133,8 @@ export function CancelOrder({ order: o, open: first }: { readonly order: Order; 
               <Inline to={paths.regular(o.regular.id, "", { look: "stop" })}>stop it</Inline>.
             </Muted>
           ) : null}
-          {o.payment.withShops.length > 0 ? (
-            <Muted size={14}>Your order from {w.list([...o.payment.withShops])} is not affected.</Muted>
+          {o.payment.stillCome.length > 0 ? (
+            <Muted size={14}>{w.notAffected(o.payment.stillCome, o.shop.name)}</Muted>
           ) : null}
           <Wrong>{wrong}</Wrong>
           <Stack gap={10}>

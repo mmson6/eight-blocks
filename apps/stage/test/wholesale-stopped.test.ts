@@ -333,7 +333,7 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
     await stop();
     await stage.settle();
     expect((await letters("business_stopped"))[0]?.text).toContain(
-      "Its invoice is closed, so $62.93 come off the next one with coffee from Blue Door.",
+      "Its invoice is closed, so $62.93 comes off the next one with coffee from Blue Door.",
     );
     expect(
       (await sam.call(getBusinessBill, { params: { ...studio, number: bill?.number ?? "" } })).totalCents,

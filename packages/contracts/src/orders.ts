@@ -250,6 +250,8 @@ export const Order = z.object({
     card: z.string().nullable(),
     /** Other shops in the same payment. */
     withShops: z.array(z.string()),
+    /** One shop for each other order of this payment that somebody still waits for. */
+    stillCome: z.array(z.string()),
   }),
   box: z
     .object({

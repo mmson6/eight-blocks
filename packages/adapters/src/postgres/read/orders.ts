@@ -118,6 +118,8 @@ export interface OrderOnPage {
     readonly totalCents: number;
     readonly card: { readonly brand: string; readonly last4: string } | null;
     readonly withShops: readonly string[];
+    /** The shops of the other orders that somebody still waits for. */
+    readonly stillCome: readonly string[];
     readonly isGuest: boolean;
   };
   readonly box: {
@@ -537,7 +539,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
   const others = await trx
     .selectFrom("orders as o")
     .innerJoin("roastery as r", "r.id", "o.roastery_id")
-    .select(["o.number", "o.roast_date", "o.replaces_order_id", "r.name", "r.id"])
+    .select(["o.number", "o.roast_date", "o.replaces_order_id", "o.status", "r.name", "r.id"])
     .where("o.checkout_id", "=", order.checkoutId)
     .where("o.id", "!=", id)
     .where("o.status", "!=", "draft")
@@ -693,11 +695,12 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       number: `EB-${row.number}`,
       totalCents: row.total_cents,
       card: row.card_last4 ? { brand: row.card_brand ?? "card", last4: row.card_last4 } : null,
-      withShops: [
-        ...new Set(
-          others.filter((o) => o.replaces_order_id === null && o.id !== order.shop.id).map((o) => o.name),
-        ),
-      ],
+      // One payment can hold two orders of the same shop, too: from two of its roasts.
+      withShops: [...new Set(others.filter((o) => o.replaces_order_id === null).map((o) => o.name))],
+      // New bags, too: they are orders of their own.
+      stillCome: others
+        .filter((o) => !["cancelled", "refunded", "fulfilled", "expired"].includes(o.status))
+        .map((o) => o.name),
       isGuest: row.user_id === null,
     },
     box: box

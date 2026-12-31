@@ -709,11 +709,17 @@ export function choiceStar(o: Order): Star {
       };
     }
     case "late":
-      return {
-        over: w.daysLate(w.lateBox(o)?.days ?? o.promises.lateDays),
-        title: "Your box is late.",
-        text: `${lastSeen(o)}We are looking for it, and you do not have to wait for that.`,
-      };
+      return w.comesBack(o)
+        ? {
+            over: "Lost on its way back",
+            title: `Your box did not get back to ${shop}.`,
+            text: `${lastSeen(o)}We count it as lost, and you do not have to wait any longer.`,
+          }
+        : {
+            over: w.daysLate(w.lateBox(o)?.days ?? o.promises.lateDays),
+            title: "Your box is late.",
+            text: `${lastSeen(o)}We are looking for it, and you do not have to wait for that.`,
+          };
     case "shop_closed":
       return {
         over: "Closed, or not ready?",

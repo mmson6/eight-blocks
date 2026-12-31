@@ -382,7 +382,13 @@ export function delivered(
 /** 5.47. With `choose` it is so late that it counts as lost, and they decide. */
 export function boxLate(
   o: OrderInMail,
-  d: { readonly on: string | null; readonly chooseFrom: string; readonly choose: boolean },
+  d: {
+    readonly on: string | null;
+    readonly chooseFrom: string;
+    readonly choose: boolean;
+    /** The mail was bringing it back to the shop, and has lost it on the way. */
+    readonly goesBack: boolean;
+  },
 ): Mail {
   /** Behind the last day that we had promised. They are asked more than once, so it is not always the same number. */
   const behind = (day: string): number => (o.arrives ? Math.max(1, w.daysBetween(o.arrives.until, day)) : 1);
@@ -392,7 +398,11 @@ export function boxLate(
       blocks: [
         { title: "You do not have to wait any longer." },
         {
-          text: `USPS has not brought your box yet. We are looking for it. You choose: your money back, ${w.newBags(w.bagsIn(o.bags))}, or a few more days. If the box still turns up, it is yours.`,
+          text: `${
+            d.goesBack
+              ? `USPS was bringing your box back to ${shopShort(o)}, and it is not there. We count it as lost.`
+              : "USPS has not brought your box yet. We are looking for it."
+          } You choose: your money back, ${w.newBags(w.bagsIn(o.bags))}, or a few more days.${d.goesBack ? "" : " If the box still turns up, it is yours."}`,
         },
         { button: "Choose", to: o.url },
       ],
@@ -434,6 +444,8 @@ export function boxBack(
     readonly mayPickUp: boolean;
     /** false: it does not mail anything anymore. */
     readonly maySend: boolean;
+    /** The mail had not told us that it goes back. It is at the shop already. */
+    readonly isThere: boolean;
   },
 ): Mail {
   const until = w.day(w.dayAt(d.answerBy, o.timeZone), o.today);
@@ -450,10 +462,10 @@ export function boxBack(
       ? `USPS could not deliver your gift for ${o.gift.to}`
       : "USPS could not deliver your coffee",
     blocks: [
-      { title: "Your box is going back." },
+      { title: d.isThere ? `Your box is back at ${shopShort(o)}.` : "Your box is going back." },
       {
         text: d.theirMistake
-          ? `USPS is sending it back to ${shopShort(o)}, and the address was not the reason. ${
+          ? `USPS ${d.isThere ? "has sent" : "is sending"} it back to ${shopShort(o)}, and the address was not the reason. ${
               d.maySend
                 ? "We send it again for free, or you get your money back."
                 : "Pick it up there, or you get your money back."
@@ -547,10 +559,7 @@ export function orderCancelled(
   },
 ): Mail {
   const points = d.points > 0 ? ` The ${w.points(d.points)} you used are back already.` : "";
-  const rest =
-    d.others.length > 0
-      ? ` Your ${w.list(d.others.map(w.shortShop))} ${d.others.length > 1 ? "orders are" : "order is"} not affected.`
-      : "";
+  const rest = d.others.length > 0 ? ` ${w.notAffected(d.others, o.shop)}` : "";
   return {
     subject: `Your ${shopShort(o)} order is cancelled`,
     blocks: [

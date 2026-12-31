@@ -591,6 +591,17 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect((await stage.mailsTo(ANA)).filter((t) => t === "wholesale_forgotten")).toHaveLength(1);
     });
 
+    it("one of them waits for two orders: the question names it, and does not count it twice", async () => {
+      const sam = await office();
+      await order(sam, { [HOUSE]: 1 });
+      await stage.world.run(sql`update wholesale_order set number = number || '-1' where status = 'placed'`);
+      await order(sam, { [HOUSE]: 2 });
+      await at("2027-04-24T15:05:00Z");
+      const asked = await mail(ANA, "wholesale_forgotten");
+      expect(asked.subject).toBe("Did the coffee for Fullerton Studio go out?");
+      expect(asked.text).toContain("Nobody has pressed “It went out”. Until somebody does, they stand");
+    });
+
     it("nobody fetched it: the question names the button that the shop has for it", async () => {
       const sam = await office();
       await order(sam, { [HOUSE]: 1 });

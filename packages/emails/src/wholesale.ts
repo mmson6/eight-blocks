@@ -366,7 +366,7 @@ export function businessStopped(
                 d.offCents === 0
                   ? "It is off your invoice already."
                   : d.next
-                    ? `Its invoice is closed, so ${w.usd(d.offCents)} come off the next one with coffee from ${shop}.`
+                    ? `Its invoice is closed, so ${w.usd(d.offCents)} comes off the next one with coffee from ${shop}.`
                     : `${w.usd(d.offCents)} are off your invoice already.`
               } If you need other coffee soon, order it, or call them.`,
         ),
@@ -516,7 +516,7 @@ export function businessTakenOff(
   return {
     subject: `${w.usd(d.amountCents)} less for order ${o.number}`,
     blocks: [
-      { title: `${w.usd(d.amountCents)} come off.` },
+      { title: `${w.usd(d.amountCents)} comes off.` },
       ...texts(
         `${shop} takes it off order ${o.number}: “${d.because}”`,
         d.next
@@ -750,12 +750,14 @@ export function wholesaleForgotten(d: {
   const button =
     w.WENT_OUT[other === undefined && (way === "pickup" || way === "shipping") ? way : "delivery"];
   const isFetched = alone?.getsThere === "pickup";
+  // One of them can wait for two orders.
+  const companies = [...new Set(d.orders.map((o) => o.company))];
   return {
     subject: isFetched
       ? `Did ${alone.company} pick up its coffee?`
       : alone
         ? `Did the coffee for ${alone.company} go out?`
-        : `Did the coffee for ${d.orders.length} businesses go out?`,
+        : `Did the coffee for ${companies.length === 1 ? companies[0] : `${companies.length} businesses`} go out?`,
     blocks: [
       { title: isFetched ? "Do they have it?" : alone ? "Did it go out?" : "Did they go out?" },
       {
@@ -786,7 +788,7 @@ export function wholesaleMoney(d: {
   return {
     subject: `${d.company} has paid invoice ${d.number}`,
     blocks: [
-      { title: `${w.usd(d.totalCents)} are on the way to you.` },
+      { title: `${w.usd(d.totalCents)} is on the way to you.` },
       ...texts(`${d.company} says so. When it is at your bank, press “It arrived”.`),
       { button: "It arrived", to: d.url },
     ],

@@ -95,6 +95,28 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(await page(browser, again.number)).toMatchObject({ money: { discountCents: 300 } });
   });
 
+  it("cancelled, and others of the same payment still come: the page and the letter name those", async () => {
+    const { email, browser } = await stage.customer();
+    const both = await stage.given.order({
+      email,
+      lines: [{ coffee: GUJI }, { coffee: PINK }],
+      ship: ["cedar-and-sons"],
+    });
+    const { now } = await browser.call(listOrders, { query: {} });
+    const pink = now.find((o) => o.shop.slug === "cedar-and-sons")?.number ?? "";
+    expect(await page(browser, both.number)).toMatchObject({
+      payment: { withShops: ["Cedar & Sons Coffee"], stillCome: ["Cedar & Sons Coffee"] },
+    });
+    await browser.call(cancelOrder, { params: { number: both.number } });
+    await stage.settle();
+    const letter = (await stage.given.mails({ to: email })).find((m) => m.template === "order_cancelled");
+    expect(letter?.text).toContain("Your Cedar & Sons order is not affected.");
+    // The first one is cancelled already, so nobody waits for it.
+    expect(await page(browser, pink)).toMatchObject({
+      payment: { withShops: ["Blue Door Roasters"], stillCome: [] },
+    });
+  });
+
   it("is nobody else's business", async () => {
     const { email } = await stage.customer();
     const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
