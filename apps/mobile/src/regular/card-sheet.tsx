@@ -62,23 +62,27 @@ function Cards({ order: o }: { readonly order: RegularOrderPage }) {
   };
   return (
     <>
-      <Rows>
-        {(cards.data?.cards ?? []).map((c) => {
-          const isNow = c.id === o.card.id;
-          return (
-            <Row
-              key={c.id}
-              icon="card"
-              sign="steel"
-              title={cardName(c)}
-              sub={isNow && hasFailed ? "Try it once more" : undefined}
-              on={isNow && !hasFailed}
-              off={busy}
-              onPress={() => (isNow && !hasFailed ? back() : void use(c.id))}
-            />
-          );
-        })}
-      </Rows>
+      <Loaded of={cards} shape={<Waiting />}>
+        {({ cards: all }) => (
+          <Rows>
+            {all.map((c) => {
+              const isNow = c.id === o.card.id;
+              return (
+                <Row
+                  key={c.id}
+                  icon="card"
+                  sign="steel"
+                  title={cardName(c)}
+                  sub={isNow && hasFailed ? "Try it once more" : undefined}
+                  on={isNow && !hasFailed}
+                  off={busy}
+                  onPress={() => (isNow && !hasFailed ? back() : void use(c.id))}
+                />
+              );
+            })}
+          </Rows>
+        )}
+      </Loaded>
       <Wrong>{wrong ?? fresh.wrong}</Wrong>
       <Button kind="soft" icon="plus" onPress={() => void add()} busy={busy || fresh.busy}>
         Add a card
