@@ -438,7 +438,7 @@ export function businessSoon(
   const over = d.missing.filter((m) => m.isOver).map((m) => m.name);
   const is = (names: readonly string[]) => (names.length === 1 ? "is" : "are");
   return {
-    subject: `${w.poundsAll(o.lines)} from ${shop} ${o.goesOutOn ? w.day(o.goesOutOn, o.today) : "soon"}, as always`,
+    subject: `${w.poundsAll(o.lines)} from ${shop} ${o.goesOutOn ? `on ${w.day(o.goesOutOn, o.today)}` : "soon"}, as always`,
     blocks: [
       { title: "Your regular order is next." },
       ...texts(`${o.roastOn ? `${shop} roasts it ${w.day(o.roastOn, o.today)}. ` : ""}${leaves(o)}`),

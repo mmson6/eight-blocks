@@ -351,7 +351,7 @@ export const shopIsOpen = (d: {
     { title: "You are open." },
     {
       text: `Customers can order now.${d.firstRoast ? ` Your first roast closes ${d.firstRoast}.` : ""}${
-        d.told > 0 ? ` We just told the ${w.count(d.told, "person", "people")} who asked.` : ""
+        d.told > 0 ? ` We just told the ${d.told === 1 ? "one person" : `${d.told} people`} who asked.` : ""
       }`,
     },
     ...(d.partnerUntil

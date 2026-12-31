@@ -20,7 +20,7 @@ export default async function Page({ params }: ShopOrderParams) {
   const given = order.history.findLast((h) => h.what === "handed_over");
   if (order.status !== "fulfilled" || !given) redirect(paths.shop(slug, `orders/${order.number}`));
   const first = w.firstName(order.name);
-  const coffees = order.items.map((i) => `${i.name}, ${i.size}${i.quantity > 1 ? ` × ${i.quantity}` : ""}`);
+  const coffees = order.items.map((i) => `${i.name}, ${w.sizeTimes(i)}`);
   return (
     <ShopPage work={work} on="Today" back="" title="Handed over">
       <Split

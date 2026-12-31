@@ -551,6 +551,13 @@ export const whichOne = (
   bag: { readonly name: string; readonly size: string },
   all: readonly { readonly name: string }[],
 ): string => (all.filter((b) => b.name === bag.name).length > 1 ? `${bag.name}, ${bag.size}` : bag.name);
+/** "12 oz", "12 oz × 2". A set has a size like "2 × 6 oz" already, so two of them are "2 × 6 oz, 2 sets". */
+export const sizeTimes = (b: { readonly size: string; readonly quantity: number }): string =>
+  b.quantity <= 1
+    ? b.size
+    : /\d\s*[×x]\s*\d/.test(b.size)
+      ? `${b.size}, ${b.quantity} sets`
+      : `${b.size} × ${b.quantity}`;
 /** "Guji Hambela, 12 oz, whole bean", "2 × Marcala, 12 oz, drip", and "Guji and Marcala" for several coffees. */
 export function bagsLine(
   bags: readonly {

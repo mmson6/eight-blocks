@@ -88,8 +88,7 @@ import { iso, isoOrNull, isReplaced, leftOutView, lookOf, photoOf } from "../vie
 
 const townOf = (to: Address | null): string | null => (to ? `${to.city}, ${to.region}` : null);
 
-const coffeesIn = (o: LineOnPage["order"]): string =>
-  o.items.map((i) => `${i.name}, ${i.size}${i.quantity > 1 ? ` × ${i.quantity}` : ""}`).join("; ");
+const coffeesIn = (o: LineOnPage["order"]): string => w.bagsOnList(o.items);
 
 const nameOn = (o: LineOnPage["order"]): string => w.shortName(nameForShop(o));
 /** They wrote it in other letters. null: the counter reads what they have typed. An insult is not repeated. */

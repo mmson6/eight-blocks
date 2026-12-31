@@ -1,4 +1,4 @@
-import { dateName, day, firstName, list, monthDay, shortCoffee } from "./base";
+import { dateName, day, firstName, list, monthDay, shortCoffee, sizeTimes } from "./base";
 import { bagsIn, NEW_BAG_FOR_THEM, newBags, WHY_NOBODYS } from "./orders";
 
 // What a shop reads about one of its orders, on the website and in its app. The customer reads other words about the same thing (orders.ts).
@@ -51,7 +51,7 @@ export function staysHere(items: readonly OfOrder[]): string | null {
 /** "House Espresso, 12 oz × 2; Guji, 12 oz" */
 export const bagsOnList = (
   items: readonly { readonly name: string; readonly size: string; readonly quantity: number }[],
-): string => items.map((i) => `${i.name}, ${i.size}${i.quantity > 1 ? ` × ${i.quantity}` : ""}`).join("; ");
+): string => items.map((i) => `${i.name}, ${sizeTimes(i)}`).join("; ");
 /** "Nyamasheke, 12 oz, whole bean": what goes out of the shop. If all of it was stopped, all of it. */
 export const thatGo = <I extends { readonly stopped: boolean }>(items: readonly I[]): readonly I[] => {
   const goes = items.filter((i) => !i.stopped);

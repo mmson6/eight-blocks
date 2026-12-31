@@ -646,13 +646,16 @@ export function openBook(facts: Facts) {
   const hasOwnNumbers = OWN_PLACES.some((p) => everSoldAt.get(p));
   /**
    * The first day of which we know anything. What was sold on Eight Blocks before they told us about their counter does
-   * not count: those weeks would look as if nothing had paid the rent.
+   * not count: those weeks would look as if nothing had paid the rent. And a new store that we read from January on begins with its first sale in
+   * March, not with weeks in which it kept $0.
    */
-  const firstDay = [
-    ...facts.sold.flatMap((r) => (r.place === "eightblocks" && hasOwnNumbers ? [] : [r.on])),
-    ...facts.typed.map((t) => t.from),
-    ...facts.covered.map((c) => c.from),
-  ].reduce<PlainDate | null>((a, d) => (a === null || d < a ? d : a), null);
+  const first = (days: readonly PlainDate[]) =>
+    days.reduce<PlainDate | null>((a, d) => (a === null || d < a ? d : a), null);
+  const firstDay =
+    first([
+      ...facts.sold.flatMap((r) => (r.place === "eightblocks" && hasOwnNumbers ? [] : [r.on])),
+      ...facts.typed.map((t) => t.from),
+    ]) ?? first(facts.covered.map((c) => c.from));
   const firstWeek = firstDay === null ? null : mondayOf(firstDay);
 
   /** So many weeks up to this one, the oldest first. None from before the shop told us anything. */

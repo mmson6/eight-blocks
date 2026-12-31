@@ -678,12 +678,7 @@ function OrderLines({
                 {l.name}
               </Text>
               <Muted size={13}>
-                {[
-                  shop ? w.shortShop(shop.shop.name) : null,
-                  `${l.size}${l.quantity > 1 ? ` × ${l.quantity}` : ""}`,
-                  w.grind(l.grind),
-                  when,
-                ]
+                {[shop ? w.shortShop(shop.shop.name) : null, w.sizeTimes(l), w.grind(l.grind), when]
                   .filter(Boolean)
                   .join(", ")}
               </Muted>

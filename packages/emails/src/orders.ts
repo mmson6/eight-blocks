@@ -54,7 +54,7 @@ export interface OrderInMail {
 
 /** "12 oz, whole bean", "12 oz × 2, drip" */
 export const bagLine = (b: Pick<BagInMail, "size" | "grind" | "quantity">): string =>
-  `${b.size}${b.quantity > 1 ? ` × ${b.quantity}` : ""}, ${w.grind(b.grind)}`;
+  `${w.sizeTimes(b)}, ${w.grind(b.grind)}`;
 
 const coffees = (o: OrderInMail): CoffeeInMail[] =>
   o.bags.map((b) => ({ name: b.name, detail: bagLine(b), price: w.usd(b.cents), photo: b.photo }));
@@ -244,12 +244,24 @@ export function justRoasted(o: OrderInMail): Mail {
 /** 5.5 */
 export function pickedUp(o: OrderInMail, d: { readonly at: string; readonly notMeUrl: string }): Mail {
   const at = w.time(d.at, o.timeZone);
+  // Whoever carries it home does not care about two grinds of the same coffee.
+  const bags: { name: string; size: string; quantity: number }[] = [];
+  for (const { name, size, quantity } of o.bags) {
+    const same = bags.find((b) => b.name === name && b.size === size);
+    if (same) same.quantity += quantity;
+    else bags.push({ name, size, quantity });
+  }
+  const [first] = bags;
+  const what =
+    first && bags.length === 1
+      ? `${first.name}, ${w.sizeTimes(first)},`
+      : w.list(bags.map((b) => `${b.name} (${w.sizeTimes(b)})`));
   return {
     subject: `Picked up at ${at}`,
     blocks: [
       { title: `Your coffee was picked up at ${at}.` },
       {
-        text: `${o.shop} handed over ${w.list(o.bags.map((b) => `${b.name}, ${b.size}${b.quantity > 1 ? ` × ${b.quantity}` : ""}`))}, on ${w.day(w.dayAt(d.at, o.timeZone), o.today)}. Enjoy it.`,
+        text: `${o.shop} handed over ${what} on ${w.day(w.dayAt(d.at, o.timeZone), o.today)}. Enjoy it.`,
       },
       { button: "That was not me", to: d.notMeUrl, quiet: true },
       { small: `Tell us within ${w.count(o.promises.reportDays, "day")} and we look into it.` },

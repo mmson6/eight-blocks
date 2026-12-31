@@ -132,6 +132,13 @@ describe("dates and times, as in DESIGN.md", () => {
 });
 
 describe("amounts and lists", () => {
+  it("so many bags of a size, and a set that has a number in its size already", () => {
+    expect(w.sizeTimes({ size: "12 oz", quantity: 1 })).toBe("12 oz");
+    expect(w.sizeTimes({ size: "12 oz", quantity: 2 })).toBe("12 oz × 2");
+    expect(w.sizeTimes({ size: "2 × 6 oz", quantity: 1 })).toBe("2 × 6 oz");
+    expect(w.sizeTimes({ size: "2 x 6 oz", quantity: 2 })).toBe("2 x 6 oz, 2 sets");
+  });
+
   it("money", () => {
     expect(w.usd(1933)).toBe("$19.33");
     expect(w.usd(-300)).toBe("−$3.00");

@@ -494,7 +494,7 @@ export function shopProblem(
       {
         coffees: o.bags.map((b) => ({
           name: b.name,
-          detail: `${b.size}${b.quantity > 1 ? ` × ${b.quantity}` : ""}, ${w.grind(b.grind)}`,
+          detail: `${w.sizeTimes(b)}, ${w.grind(b.grind)}`,
           photo: b.photo,
         })),
         note: `${o.number}${d.shippedOn ? ` · shipped ${w.day(d.shippedOn, o.today)}` : ""}`,

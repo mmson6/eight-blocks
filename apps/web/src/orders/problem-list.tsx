@@ -91,8 +91,7 @@ export function ProblemList({ order: o, item }: { readonly order: Order; readonl
       <Stack className="grow">
         <Text strong>{i.name}</Text>
         <Muted>
-          {i.size}
-          {i.quantity > 1 ? ` × ${i.quantity}` : ""}, {w.grind(i.grind)}
+          {w.sizeTimes(i)}, {w.grind(i.grind)}
         </Muted>
       </Stack>
     </>

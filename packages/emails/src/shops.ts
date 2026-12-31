@@ -23,7 +23,9 @@ export function ordersPaused(d: {
   const waiting =
     d.open === 0
       ? "Nothing is left to roast."
-      : `The ${w.count(d.open, "order")} you already have still ${d.open === 1 ? "needs" : "need"} roasting.`;
+      : d.open === 1
+        ? "The order you already have still needs roasting."
+        : `The ${d.open} orders you already have still need roasting.`;
   if (d.changed)
     return {
       subject: d.until ? `Your break ends on ${w.day(d.until, d.today)} now` : "Your break has no end now",
