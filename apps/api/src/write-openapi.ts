@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { wire } from "@eightblocks/backend";
@@ -87,6 +88,26 @@ await writeFile(
 );
 console.log(`wrote ${people}: ${opened.length} calls`);
 
+// What a phone keeps of our answers, the next version of its app reads, too, as long as all of them look as they did. After an update at night
+// somebody stands at a counter without a signal.
+const looks = Object.entries(paths)
+  .flatMap(([address, methods]) =>
+    Object.entries(methods).map(([method, call]) =>
+      JSON.stringify([address, method, call.responses["200"] ?? null]),
+    ),
+  )
+  .sort();
+const answers = path.resolve(import.meta.dirname, "../../../packages/contracts/src/answers.ts");
+await writeFile(
+  answers,
+  `// Made by \`pnpm openapi\`. Do not edit it by hand.
+
+/** How all our answers look, in one word. It is another one as soon as one of them looks different. */
+export const ANSWERS = "${createHash("sha256").update(looks.join("\n")).digest("hex").slice(0, 12)}";
+`,
+);
+console.log(`wrote ${answers}`);
+
 // And for whoever only calls: a browser and a phone need the address of a call, not the check of what comes back.
 const isCall = (x: object): x is contracts.EndpointSpec => "id" in x && "method" in x && "path" in x;
 const isList = (x: object): x is { options: readonly string[] } =>
@@ -108,6 +129,7 @@ await writeFile(
 // Without this every visitor would get the checks of all calls, and Zod: a third of all scripts, and a tenth of a second of work
 // before a phone shows anything (docs/decisions/0029).
 
+export { ANSWERS } from "./answers";
 export { ApiError, APP_HEADER, call, pathOf } from "./endpoint";
 
 const at = (id: string, method: string, path: string) => ({ id, method, path });

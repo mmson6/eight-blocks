@@ -279,7 +279,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/roaster/:shop/batch-stops/:id` | `getShopStop` | Staff, managers, owners | A stopped batch: who has read it, what they chose, what is left to do. |  |
 | `POST /v1/roaster/:shop/batch-stops/:id/reopen` | `reopenBatch` | Staff, managers, owners | This coffee is fine again. Only we can open what nobody should drink. |  |
 | `PUT /v1/roaster/:shop/batch-stops/:id/steps/:step` | `tickStopStep` | Staff, managers, owners | One thing after a stopped batch is done. |  |
-| `POST /v1/roaster/:shop/pulse` | `getPulse` | Staff, managers, owners | Is anything new? A tablet asks every ten seconds while the shop is open, and says how it is. |  |
+| `POST /v1/roaster/:shop/pulse` | `getPulse` | The whole team | Is anything new? A tablet asks every ten seconds while the shop is open, and says how it is. An accountant sees nobody in it. |  |
 | `POST /v1/roaster/:shop/here/:id` | `answerHere` | Staff, managers, owners | Somebody has seen the person at the counter or at the door. The first tap ends the ring on every device. |  |
 | `POST /v1/roaster-devices` | `askForShop` | Everybody | A new tablet shows a code. An owner or a manager lets it in with it. | 60 an hour |
 | `POST /v1/roaster-devices/:id` | `didTheyLetMeIn` | Everybody | The new tablet asks every few seconds. After a yes it signs in with the same word. | Always works |

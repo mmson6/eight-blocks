@@ -15,7 +15,7 @@ import * as w from "@eightblocks/words";
 import type { Href } from "expo-router";
 import { type ComponentType, useState } from "react";
 import { MyPicture } from "../kit/bars";
-import { SpotIs, useChosenInside } from "../kit/beside";
+import { SpotIs, useChosenInside, useFirstTab } from "../kit/beside";
 import { useNow } from "../kit/clock";
 import { ListColumn, Split } from "../kit/in-tab";
 import { Pane } from "../kit/pane";
@@ -148,7 +148,7 @@ function useLines(): readonly (readonly Line[])[] {
         title: "Tablets",
         end: devices ? String(devices.devices.length) : undefined,
       }),
-      ...only(!isPhone && !isShops, { key: "alerts", icon: "bell", title: "Alerts" }),
+      ...only(worksThere && !isPhone && !isShops, { key: "alerts", icon: "bell", title: "Alerts" }),
       ...only(worksThere, { key: "printers", icon: "printer", title: "Printers" }),
     ],
     [
@@ -170,7 +170,11 @@ function useLines(): readonly (readonly Line[])[] {
         key: "more",
         icon: "globe",
         title: "Everything else",
-        sub: isPhone ? "Tax, set-up, imports, wholesale, news" : undefined,
+        sub: !isPhone
+          ? undefined
+          : worksThere
+            ? "Tax, set-up, imports, wholesale, news"
+            : "Tax, plans, costs, and invoices",
         to: paths.web("/menu"),
       }),
       ...only(!isPhone, { key: "help", icon: "help", title: "Help" }),
@@ -198,7 +202,7 @@ export function ShopSubPage({ page = "", about }: { readonly page?: string; read
 export const MyPage = () => <ShopSubPage page="me" />;
 
 function OnPhone() {
-  const { work, leads } = useShop();
+  const { work, leads, worksThere } = useShop();
   const { c } = useLook();
   const { day } = useWork();
   const lines = useLines();
@@ -221,11 +225,13 @@ function OnPhone() {
           <Box flex gap={1}>
             <T k="h2">{work.name}</T>
             <T k="small" tone="soft">
-              {!pickup
-                ? "It sends boxes"
-                : closes
-                  ? `${isOpen ? "Open today until" : "Closed since"} ${w.time(closes, work.timeZone)}`
-                  : "Closed today"}
+              {!worksThere
+                ? "You see the numbers"
+                : !pickup
+                  ? "It sends boxes"
+                  : closes
+                    ? `${isOpen ? "Open today until" : "Closed since"} ${w.time(closes, work.timeZone)}`
+                    : "Closed today"}
             </T>
           </Box>
         </Box>
@@ -305,7 +311,7 @@ function OnTablet({ first, about }: { readonly first: PageName | null; readonly 
   const go = useGo();
   const start = first ?? (leads ? "pickup" : "help");
   const [open, setOpen] = useState<PageName>(start);
-  useChosenInside("index", open === start ? null : paths.shopAt(open));
+  useChosenInside(useFirstTab(), open === start ? null : paths.shopAt(open));
   const Of: SubPage = PAGES[open];
   return (
     <Split

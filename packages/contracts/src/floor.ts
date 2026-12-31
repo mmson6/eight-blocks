@@ -124,9 +124,9 @@ export const getPulse = endpoint({
   id: "getPulse",
   method: "POST",
   path: "/v1/roaster/:shop/pulse",
-  door: "staff",
+  door: "member",
   evenOld: true,
-  what: "Is anything new? A tablet asks every ten seconds while the shop is open, and says how it is.",
+  what: "Is anything new? A tablet asks every ten seconds while the shop is open, and says how it is. An accountant sees nobody in it.",
   params: shop,
   body: z.object({
     tablet: z

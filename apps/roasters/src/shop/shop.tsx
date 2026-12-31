@@ -1,10 +1,13 @@
 import { getWork, type Me, type Role, type Work } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
+import { PagesProvider } from "@eightblocks/phone/kit/pages";
 import { WhoseIs } from "@eightblocks/phone/kit/whose";
 import { useMe } from "@eightblocks/phone/me/me";
 import { useKept } from "@eightblocks/phone/platform/kept-value";
 import * as w from "@eightblocks/words";
+import type { UseQueryResult } from "@tanstack/react-query";
 import { createContext, type ReactNode, use, useMemo } from "react";
+import { pages, pagesForBooks } from "../sheets";
 
 // Which shop this phone or tablet works for, and what somebody may see there. A person can be on the team of several. A tablet of the shop has
 // only one, and works as staff.
@@ -51,10 +54,12 @@ export function ShopIsHere({
   children,
 }: {
   readonly shop: string;
-  readonly waits: ReactNode;
+  /** What stands there before the first answer. null: nothing. */
+  readonly waits: ((asked: UseQueryResult<unknown, Error>) => ReactNode) | null;
   readonly children: ReactNode;
 }) {
-  const { data: work } = useAsk(getWork, { params: { shop } }, { keep: true, fresh: 60, every: 300 });
+  const asked = useAsk(getWork, { params: { shop } }, { keep: true, fresh: 60, every: 300 });
+  const { data: work } = asked;
   const at = useMemo<AtShop | null>(
     () =>
       work
@@ -72,11 +77,13 @@ export function ShopIsHere({
   return at ? (
     <Here value={at}>
       {/* A tablet of a shop belongs to one of them. Whoever is on two teams reads on each page which one it is. */}
-      <WhoseIs value={at.work.others ? w.shortShop(at.work.name) : null}>{children}</WhoseIs>
+      <WhoseIs value={at.work.others ? w.shortShop(at.work.name) : null}>
+        <PagesProvider value={at.worksThere ? pages : pagesForBooks}>{children}</PagesProvider>
+      </WhoseIs>
     </Here>
-  ) : (
-    waits
-  );
+  ) : waits ? (
+    waits(asked)
+  ) : null;
 }
 
 export function useShop(): AtShop {

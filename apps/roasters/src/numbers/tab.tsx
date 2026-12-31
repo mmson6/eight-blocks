@@ -8,7 +8,6 @@ import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import * as w from "@eightblocks/words";
-import { Redirect } from "expo-router";
 import { View } from "react-native";
 import { PhoneSigns, ShopPill } from "../kit/bars";
 import { InTab } from "../kit/in-tab";
@@ -28,9 +27,6 @@ type SoFar = AnswerOf<typeof getWeekSoFar>;
 /** The fifth tab: what came in since Monday, and what is left of it (roasters 6). Staff never sees it. */
 export function NumbersTab() {
   const isPhone = useShape() === "phone";
-  const { seesMoney } = useShop();
-  // The ten minutes of "It is me" are over, or somebody works as staff from now on.
-  if (!seesMoney) return <Redirect href={paths.today} />;
   const first = <BehindTheLock isTab>{isPhone ? <OnPhone /> : <OnTablet />}</BehindTheLock>;
   return isPhone ? first : <InTab tab="numbers" first={first} />;
 }

@@ -193,3 +193,54 @@ test("one folder for the accountant", { tag: "@s90" }, async ({ page, given, sta
   await given.clock({ to: "2027-04-16T14:12:00Z" });
   expect((await given.mails(ANA)).length).toBeGreaterThan(0);
 });
+
+test("whoever does the taxes: every line of their menu opens, and everything on it", { tag: "@s90" }, async ({
+  page,
+  given,
+  stand,
+  see,
+  small,
+}) => {
+  test.slow();
+  await given.ask("change", {
+    table: "roastery_member",
+    where: { role: "manager" },
+    set: { role: "accountant" },
+  });
+  await workAs(page, given, stand.url, "mia", "");
+  await expect(title(page)).toHaveText(/^You kept/);
+  if (small) {
+    await open(page, "Menu");
+    await expect(title(page)).toHaveText("Menu");
+    // Somebody to ask stands in every menu.
+    await expect(link(page, /^Help/)).toBeVisible();
+    await see("9.5");
+  }
+  // `see` opens every link that stands there. What is not for them has none.
+  const pages = [
+    ["15.1", "review"],
+    ["15.13", "review/now"],
+    ["15.2", "review/month"],
+    ["15.3", "review/sales"],
+    ["15.5", "review/bags"],
+    ["15.7", "review/customers"],
+    ["15.10", "review/goal"],
+    ["16.1", "ahead"],
+    ["16.2", "ahead/roasting"],
+    ["16.4", "ahead/green"],
+    ["16.11", "ahead/cash"],
+    ["16.12", "ahead/what-if"],
+    ["16.13", "ahead/seasons"],
+    ["17.1", "costs"],
+    ["17.4", "costs/regular"],
+    ["17.5", "tax"],
+    ["17.7", "tax/income"],
+    ["17.8", "tax/year"],
+    ["9.1", "payouts"],
+  ] as const;
+  for (const [id, at] of pages) {
+    await page.goto(`${DOOR}/${at}`);
+    await expect(title(page), at).not.toHaveText("There is no page here.");
+    await see(id);
+  }
+});

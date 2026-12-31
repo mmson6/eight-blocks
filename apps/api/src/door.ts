@@ -62,6 +62,8 @@ const PASSKEY_HOURS = 12;
 export const passkeyIsFresh = (me: SignedIn, now: Date): boolean =>
   me.withPasskeyAt !== null && now.getTime() - me.withPasskeyAt.getTime() < PASSKEY_HOURS * 3_600_000;
 
+/** Beside the numbers. On a phone nobody finds them without the menu. */
+const LOOKS_ALSO = ["getWork", "getShopMenu"];
 /** One of us, at a shop whose owner lets us look until tonight. Each page that we open is written down. */
 async function lookIn(app: App, me: SignedIn, shop: string, call: string): Promise<Entered | null> {
   // To look is not to take along.
@@ -145,7 +147,12 @@ export async function enter(
     case "numbers": {
       if (!me) throw new Refused("sign_in");
       const at = params.shop ? await app.people.workAt(me.userId, params.shop, app.clock.now()) : null;
-      if (!at && params.shop && request.method === "GET" && (door === "numbers" || call === "getWork")) {
+      if (
+        !at &&
+        params.shop &&
+        request.method === "GET" &&
+        (door === "numbers" || LOOKS_ALSO.includes(call))
+      ) {
         const looking = await lookIn(app, me, params.shop, call);
         if (looking) return looking;
       }

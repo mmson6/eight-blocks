@@ -229,11 +229,13 @@ export default async function Page({ params }: ShopParams) {
                 };
               })}
             />
-            <Row>
-              <ButtonLink look="second" small to={paths.shop(slug, "roasts")}>
-                Roast plan
-              </ButtonLink>
-            </Row>
+            {leads(work) ? (
+              <Row>
+                <ButtonLink look="second" small to={paths.shop(slug, "roasts")}>
+                  Roast plan
+                </ButtonLink>
+              </Row>
+            ) : null}
           </Stack>
         ) : null}
         <Halves>

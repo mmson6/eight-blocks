@@ -72,6 +72,8 @@ async function placeOf(page: Page, nth: number): Promise<{ readonly x: number; r
   return at(false);
 }
 
+/** The settings of the phone. A browser has none, and only whoever presses at random gets there. */
+export const ONLY_ON_A_PHONE = /openSettings is not a function/;
 const EVERYWHERE = /^(Back|Close|You|What happened|Scan a code|Blue Door\b)/;
 const WORDS = [
   "Dana",
@@ -147,7 +149,9 @@ export async function pressAtRandom(page: Page, o: AtRandom): Promise<void> {
       })
       .catch(() => "");
   page.on("dialog", (d) => void d.dismiss().catch(() => undefined));
-  page.on("pageerror", (e) => isWrong(`pageerror ${e.message}`));
+  page.on("pageerror", (e) => {
+    if (!ONLY_ON_A_PHONE.test(e.message)) isWrong(`pageerror ${e.message}`);
+  });
   page.on("console", (m) => {
     if (m.type() === "error" && !/^Failed to load resource/.test(m.text()))
       isWrong(`console ${m.text().slice(0, 300)}`);
@@ -157,9 +161,13 @@ export async function pressAtRandom(page: Page, o: AtRandom): Promise<void> {
     const says = await r.text().catch(() => "");
     const what = `${r.status()} ${r.request().method()} ${new URL(r.url()).pathname} ${says.slice(0, 200)} ← ${(r.request().postData() ?? "").slice(0, 300)}`;
     appendFileSync(log, `    ${what}\n`);
-    // "why" is for a page that has words of its own for it. Anything else that our server cannot read, the page should not have sent.
+    // "why" and these fields are for a page that has words of its own for it. Anything else that our server cannot read, the page should not have sent.
     // And nobody should see a button for what they may not do.
-    if (r.status() >= 500 || (/invalid_request|not_yours/.test(says) && !/"why"/.test(says))) isWrong(what);
+    if (
+      r.status() >= 500 ||
+      (/invalid_request|not_yours/.test(says) && !/"why"|"(bestFrom|bestUntil)"/.test(says))
+    )
+      isWrong(what);
   });
   const isStill = () =>
     page

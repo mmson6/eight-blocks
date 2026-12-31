@@ -1,10 +1,11 @@
 import * as w from "@eightblocks/words";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { Href } from "expo-router";
-import { createContext, type ReactNode, use } from "react";
+import { createContext, type ReactNode, use, useEffect, useState } from "react";
 import { ApiError } from "../api/ask";
 import { useLook } from "../look/look";
 import { byOs } from "../look/os";
+import { useWho } from "../me/me";
 import { now, zoneHere } from "../platform/now";
 import { Box } from "./box";
 import { Button } from "./button";
@@ -53,14 +54,60 @@ export function Loaded<T>({
         {children(of.data)}
       </>
     );
+  if (of.isPending && of.fetchStatus === "idle" && !of.isError) return <UntilWeKnowWho shape={shape} />;
   if (of.isPending && of.fetchStatus !== "paused" && !of.isError) return shape ?? <Waiting />;
   const trouble = of.isError ? troubleOf(of.error) : "no_signal";
   if (trouble === "gone" && gone) return gone;
   return (
     <TroubleCard
       trouble={trouble}
-      title={trouble === "no_signal" && needs ? `${needs} needs a signal.` : undefined}
+      title={trouble === "no_signal" && needs ? w.needsSignal(needs) : undefined}
       again={() => void of.refetch()}
+      busy={of.isFetching}
+    />
+  );
+}
+
+/** A page about one person asks for nothing before we know who it is (`when: Boolean(me)`). So it waits for that. */
+function UntilWeKnowWho({ shape }: { readonly shape: ReactNode }) {
+  const who = useWho();
+  return who.data === undefined ? <NeedsItOnce of={who} shape={shape} /> : (shape ?? <Waiting />);
+}
+
+const AGAIN_MS = 15_000;
+/**
+ * The first answer on this device, or the first one after an update that changed our answers: nothing is kept here. If it does not come, this
+ * says why. It asks again by itself, because a tablet that was updated at night stands there alone in the morning.
+ */
+export function NeedsItOnce({
+  of,
+  shape,
+}: {
+  readonly of: UseQueryResult<unknown, Error>;
+  readonly shape?: ReactNode;
+}) {
+  const { refetch } = of;
+  const now = of.isError ? troubleOf(of.error) : of.fetchStatus === "paused" ? "no_signal" : null;
+  // While it asks once more the words stay.
+  const [trouble, setTrouble] = useState(now);
+  if (now !== null && now !== trouble) setTrouble(now);
+  const isWrong = trouble !== null;
+  useEffect(() => {
+    if (!isWrong) return;
+    const again = setInterval(() => void refetch(), AGAIN_MS);
+    return () => clearInterval(again);
+  }, [isWrong, refetch]);
+  const once = usePages().trouble?.once ?? "Then your orders, pickup code and shelf open without one, too.";
+  if (trouble === null) return shape ?? <Waiting />;
+  return (
+    <TroubleCard
+      trouble={trouble}
+      {...(trouble === "no_signal"
+        ? { title: "This needs a signal once.", text: once }
+        : trouble === "down"
+          ? { text: "We are down for a moment, and nothing is lost. This tries again by itself." }
+          : {})}
+      again={() => void refetch()}
       busy={of.isFetching}
     />
   );

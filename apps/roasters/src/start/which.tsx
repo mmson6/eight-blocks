@@ -1,8 +1,8 @@
 import { Box } from "@eightblocks/phone/kit/box";
-import { StillComing } from "@eightblocks/phone/kit/loaded";
+import { NeedsItOnce } from "@eightblocks/phone/kit/loaded";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
-import { useMe } from "@eightblocks/phone/me/me";
+import { useWho } from "@eightblocks/phone/me/me";
 import { useKept } from "@eightblocks/phone/platform/kept-value";
 import * as w from "@eightblocks/words";
 import { colorAt } from "../kit/face";
@@ -21,7 +21,8 @@ const SEES = {
 
 /** Somebody works for several shops (1.3). They change it at any time, behind the name of the shop. */
 export function WhichPage() {
-  const me = useMe();
+  const who = useWho();
+  const me = who.data?.me;
   const goOn = useGoOn();
   const [now] = useKept<string | null>("shop", null);
   const shops = me?.shops ?? [];
@@ -33,7 +34,7 @@ export function WhichPage() {
       sub="You can change it at any time, with its name on top."
       {...(isChange ? { back: paths.today } : {})}
     >
-      {me === undefined ? <StillComing of={[]} /> : null}
+      {me === undefined ? <NeedsItOnce of={who} /> : null}
       <Rows inset={74}>
         {shops.map((s, i) => (
           <Row

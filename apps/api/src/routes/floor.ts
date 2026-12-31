@@ -100,8 +100,8 @@ export function floorRoutes(open: Open, app: App) {
     const { tablet, browser } = call.body;
     if (tablet) await shopDevices.says({ userId: me.userId, shopId: at.shopId }, tablet);
     else if (browser) await app.browserPages.here(me.sessionId, at.shopId, browser.canRing);
-    // A phone that is open in the shop is one of the shift.
-    else await teamPhones.used(me.sessionId, at.shopId);
+    // A phone that is open in the shop is one of the shift. Whoever does the taxes is on none.
+    else if (at.role !== "accountant") await teamPhones.used(me.sessionId, at.shopId);
     const p = await floor.pulse(at, me);
     return {
       stamp: p.stamp,

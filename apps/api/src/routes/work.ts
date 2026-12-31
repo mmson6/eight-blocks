@@ -245,10 +245,12 @@ export function workRoutes(open: Open, app: App) {
 
   open(getShopMenu, async (call) => {
     const { at } = atWork(call);
-    const money = mayMoney(at);
-    const leads = at.role === "owner" || at.role === "manager";
+    // One of us who types a shop in reads what stands in our list: no day, no money and no customers.
+    const typing = call.weType === true;
+    const money = mayMoney(at) && !typing;
+    const leads = (at.role === "owner" || at.role === "manager") && !typing;
     const [t, tools, payouts, numbers, crowd, news] = await Promise.all([
-      at.role === "accountant" ? null : work.today(at),
+      at.role === "accountant" || typing ? null : work.today(at),
       app.pages.shopTools.menu(at),
       money ? app.pages.money.list(at, null) : null,
       money ? app.lookAtNumbers({ who: at.who, shopId: at.shopId }, menuNumbers) : null,

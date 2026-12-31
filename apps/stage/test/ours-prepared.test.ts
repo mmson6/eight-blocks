@@ -14,6 +14,7 @@ import {
   getPreparedShop,
   getRoaster,
   getSetup,
+  getShopMenu,
   getTypedShop,
   getWork,
   importFromStore,
@@ -114,6 +115,14 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     const { path, waits, name } = await mike.call(getPageOfShop, at);
     // What stands there is on no public address yet.
     expect([name, path, waits]).toEqual(["Kedzie Roasting", null, []]);
+    // The menu on a phone: what stands in our list, and nothing of its day, its money or its customers.
+    expect(await mike.call(getShopMenu, at)).toMatchObject({
+      coffees: 0,
+      day: null,
+      payout: null,
+      people: null,
+      numbers: null,
+    });
     // What it keeps on a bag is not for us, and the page does not ask.
     expect((await mike.call(listShopCoffees, at)).seesNumbers).toBe(false);
 

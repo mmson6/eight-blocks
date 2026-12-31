@@ -75,6 +75,9 @@ export function SetForm({
     if (name.trim() === "") return setWrong("Give the set a name.");
     if (ids.length < 2) return setWrong("A set needs at least two coffees.");
     if (!cents || cents < 100) return setWrong("Write a price, such as 34.00.");
+    const atMost = w.mostBags(most);
+    if (atMost === false)
+      return setWrong("The most sets in one roast is a number such as 20. Without a limit, leave it empty.");
     void run(async () => {
       const { status } = await askApi(saveSet, {
         params: { shop },
@@ -83,7 +86,7 @@ export function SetForm({
           name: name.trim(),
           items: ids.map((coffee) => ({ coffee, grams })),
           cents,
-          maxPerRoast: /^\d+$/.test(most.trim()) ? Number(most) : null,
+          maxPerRoast: atMost,
           publish,
         },
       });

@@ -80,7 +80,7 @@ export const saveRoastDay = endpoint({
     pickupAt: Minutes,
     boxesDaysAfter: z.number().int().min(0).max(6),
     boxesAt: Minutes.nullish(),
-    maxBags: z.number().int().min(1).max(5000).nullish(),
+    maxBags: z.number().int().min(1).max(9999).nullish(),
     coffees: z.array(z.uuid()).max(300),
   }),
   answer: z.object({
@@ -117,7 +117,7 @@ export const addExtraRoast = endpoint({
     closesAt: Minutes,
     pickupDaysAfter: z.number().int().min(0).max(6),
     pickupAt: Minutes,
-    maxBags: z.number().int().min(1).max(5000).nullish(),
+    maxBags: z.number().int().min(1).max(9999).nullish(),
     coffees: z.array(z.uuid()).min(1).max(300),
   }),
   answer: z.object({ id: z.string() }),

@@ -121,6 +121,35 @@ describe.skipIf(!adminUrl)("a stranger at every door", () => {
     await hears(jamie, behind(["owner", "numbers"]), (a) => a.status === 403 && a.code === "not_yours");
   });
 
+  it("whoever may come in is let in: every page that a role has opens for it", async () => {
+    // Only what is read, and only what is about the shop or about Dana's order there. The others need the id of something.
+    const isHere = (c: EndpointSpec) =>
+      c.method === "GET" && Object.keys(c.params?.shape ?? {}).every((k) => k === "shop" || k === "number");
+    const opens = async (browser: Browser, doors: readonly string[]) => {
+      const pages = behind(doors).filter((c) => c.path.startsWith("/v1/roaster/:shop") && isHere(c));
+      expect(pages.length).toBeGreaterThan(3);
+      // "No such invoice" is an answer. "No such roastery" is a shut door.
+      const isShut = (a: Answer<unknown>) =>
+        [401, 403].includes(a.status) ||
+        (a.status === 404 && JSON.stringify(a.body).includes("No such roastery"));
+      await hears(browser, pages, (a) => !isShut(a));
+    };
+    await opens(await stage.team("ana"), SHOP_DOORS);
+    await opens(await stage.team("mia"), ["staff", "manager", "member", "numbers"]);
+    await opens(await stage.team("jamie"), ["staff", "member"]);
+    const { person } = await stage.given.signedIn({ email: "taxes@example.com" });
+    const { id } = await stage.world.db
+      .selectFrom("roastery")
+      .select("id")
+      .where("slug", "=", "blue-door")
+      .executeTakeFirstOrThrow();
+    await stage.world.db
+      .insertInto("roastery_member")
+      .values({ roastery_id: id, user_id: person.id, role: "accountant" })
+      .execute();
+    await opens(await stage.browser().signIn(person), ["member", "numbers"]);
+  });
+
   it("one of us without the passkey, and one who only answers customers", async () => {
     const { person } = await stage.given.signedIn({ email: "jamie@eightblocks.example" });
     const without = await stage.browser().signIn(person);

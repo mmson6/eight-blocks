@@ -11,6 +11,7 @@ import {
   getLeaving,
   getOurShop,
   getRoaster,
+  getShopMenu,
   getWeek,
   getWork,
   holdShop,
@@ -397,6 +398,12 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     const looks = (await one(mike, "blue-door")).history;
     expect(looks[0]).toMatchObject({ what: "looked_at_numbers", by: "Mike Son" });
     expect(await log()).toHaveLength(pages.length - 1);
+    // On a phone the menu leads there. It says numbers, and no customers.
+    expect(await mike.call(getShopMenu, door)).toMatchObject({
+      day: null,
+      people: null,
+      scans: expect.any(Number),
+    });
     await ana.call(letUsLook, { ...door, body: { yes: false } });
     expect((await mike.ask(getWeek, { ...door, query: {} })).status).toBe(404);
   });

@@ -226,6 +226,21 @@ describe("amounts and lists", () => {
     ]);
   });
 
+  it("one thing needs a signal, and several need one", () => {
+    expect(
+      ["Your payouts", "The tablets of the shop", "The other days", "The list of bags", "Last week"]
+        .concat("What each bag leaves")
+        .map(w.needsSignal),
+    ).toEqual([
+      "Your payouts need a signal.",
+      "The tablets of the shop need a signal.",
+      "The other days need a signal.",
+      "The list of bags needs a signal.",
+      "Last week needs a signal.",
+      "What each bag leaves needs a signal.",
+    ]);
+  });
+
   it("words from a list, and a key we do not know stays readable", () => {
     expect(w.grind("french_press")).toBe("French press");
     expect(w.grind("turkish")).toBe("turkish");

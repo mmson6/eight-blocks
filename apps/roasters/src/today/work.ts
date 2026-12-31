@@ -7,10 +7,10 @@ import { useTaps } from "../taps/queue";
 
 /** What waits in the shop, with everything that was tapped here. It stays on the device, so it opens in a basement, too. */
 export function useWork() {
-  const { shop } = useShop();
+  const { shop, worksThere } = useShop();
   const taps = useTaps().filter((t) => t.shop === shop);
   const asked = useAskedNow();
-  const day = useAsk(getToday, { params: { shop } }, { keep: true, fresh: 15 });
+  const day = useAsk(getToday, { params: { shop } }, { keep: true, fresh: 15, when: worksThere });
   const lines = (some: readonly WorkLine[]) => linesAfter(some, taps, asked);
   return {
     day,

@@ -24,6 +24,7 @@ import {
   Title,
 } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
+import type { Opens } from "../frames/for-books";
 import { paths } from "../paths";
 import { StepList } from "./step-list";
 import { PlaceMark } from "./todo";
@@ -32,6 +33,7 @@ import { PlaceMark } from "./todo";
 // accountant, and for somebody on the team who may see the review and nothing behind it.
 
 export type Sees = "changes" | "reads" | "review_only";
+const OPENS: Readonly<Record<Sees, Opens>> = { changes: "all", reads: "books", review_only: "none" };
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 const DAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
@@ -322,7 +324,7 @@ export function WeekView({
       steps={p.steps}
       answered={p.answered}
       mayAnswer={sees === "changes"}
-      mayOpen={sees !== "review_only"}
+      opens={OPENS[sees]}
     />
   );
   const went = (

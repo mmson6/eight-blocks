@@ -497,6 +497,7 @@ export const getShopMenu = endpoint({
   method: "GET",
   path: "/v1/roaster/:shop/menu",
   door: "member",
+  weType: true,
   what: "What stands under each line of the menu on a phone. What somebody may not see is null.",
   params: shop,
   answer: z.object({

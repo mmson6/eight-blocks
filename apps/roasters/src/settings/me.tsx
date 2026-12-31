@@ -25,7 +25,7 @@ import { setLocksNumbers, useLocksNumbers, useOwnWay } from "./numbers-lock";
 
 /** Whose phone this is, and what only this person sets (8.11). */
 export function MePage() {
-  const { work, role, leads, seesMoney } = useShop();
+  const { work, role, leads, seesMoney, worksThere } = useShop();
   const isPhone = useShape() === "phone";
   const isShops = useTablet() !== null;
   if (isShops)
@@ -54,7 +54,9 @@ export function MePage() {
       }
     >
       <Rows inset={62}>
-        {isPhone ? <Row title="Alerts" picture={<Tile icon="bell" />} to={paths.shopAt("alerts")} /> : null}
+        {isPhone && worksThere ? (
+          <Row title="Alerts" picture={<Tile icon="bell" />} to={paths.shopAt("alerts")} />
+        ) : null}
         {seesMoney ? <AsksWho /> : null}
         {leads && isPhone ? (
           <Row title="Add a tablet for the shop" picture={<Tile icon="tablet" />} to={paths.addTablet} />

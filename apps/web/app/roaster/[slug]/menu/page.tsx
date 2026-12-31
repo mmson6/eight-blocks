@@ -16,7 +16,10 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "menu");
   const menu = await askForPage(getShopMenu, { params: { shop: slug } }, paths.shop(slug, "menu"));
-  const groups = menuOf(work);
+  const lists = menuOf(work);
+  // Whoever does the taxes has no page of their own here. They need us, and their other shops.
+  const isForBooks = work.role === "accountant" && work.lookingUntil === null;
+  const groups = isForBooks ? [...lists, { name: "You" as const, lines: [] }] : lists;
   return (
     <ShopPage work={work} title="Menu">
       <Stack gap={28}>
@@ -37,7 +40,7 @@ export default async function Page({ params }: ShopParams) {
               {group.name === "You" && work.others ? (
                 <Line title="Another shop" sub="You work in more than one" to="/roaster" />
               ) : null}
-              {group.name === "You" ? (
+              {group.name === "You" && !isForBooks ? (
                 <Line
                   title="See your page"
                   sub="As customers see it"

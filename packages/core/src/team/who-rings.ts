@@ -49,7 +49,7 @@ export interface TeamPhone {
   readonly onVacation: boolean;
 }
 
-/** counter: whoever hands bags over. everybody: also the accountant, for what nobody should drink. */
+/** counter: whoever hands bags over. everybody: also the accountant, for an answer of ours to them. */
 export type Audience = "counter" | "leads" | "owner" | "everybody";
 const IN: Readonly<Record<Audience, readonly TeamRole[]>> = {
   counter: COUNTER,

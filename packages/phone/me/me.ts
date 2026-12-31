@@ -1,9 +1,11 @@
 import { type Me, type ShopStatus, shopStatus, whoAmI } from "@eightblocks/contracts";
 import { useAsk } from "../api/query";
 
+/** The question itself, for a page that can show nothing before somebody has answered it. */
+export const useWho = () => useAsk(whoAmI, {}, { keep: true, fresh: 60 });
 /** Who is signed in. `undefined`: we do not know it yet. */
 export function useMe(): Me | null | undefined {
-  return useAsk(whoAmI, {}, { keep: true, fresh: 60 }).data?.me;
+  return useWho().data?.me;
 }
 
 /** Which cities there are, and what is switched off. */

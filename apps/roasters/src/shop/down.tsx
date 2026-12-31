@@ -34,7 +34,7 @@ export function useDownPage(): ReactNode {
 
 function Down({ onClose }: { readonly onClose: () => void }) {
   const { c } = useLook();
-  const { shop, work, worksThere } = useShop();
+  const { shop, work } = useShop();
   const insets = useSafeAreaInsets();
   const isPhone = useShape() === "phone";
   const go = useGo();
@@ -74,25 +74,23 @@ function Down({ onClose }: { readonly onClose: () => void }) {
             It is us, not you.
           </T>
           <T k="body" tone="soft">
-            Eight Blocks is down right now, and our alarm has gone off. Your orders are safe.
-            {worksThere ? " Hand bags over by name and tap as always: this device keeps it." : ""}
+            Eight Blocks is down right now, and our alarm has gone off. Your orders are safe. Hand bags over
+            by name and tap as always: this device keeps it.
           </T>
-          {worksThere ? (
-            <Rows inset={62}>
-              <Row
-                title="Who can pick up today"
-                sub={since}
-                picture={<Tile icon="people" />}
-                onPress={open(paths.orders)}
-              />
-              <Row
-                title="Today’s roast plan"
-                sub={since}
-                picture={<Tile icon="flame" />}
-                onPress={open(paths.roast)}
-              />
-            </Rows>
-          ) : null}
+          <Rows inset={62}>
+            <Row
+              title="Who can pick up today"
+              sub={since}
+              picture={<Tile icon="people" />}
+              onPress={open(paths.orders)}
+            />
+            <Row
+              title="Today’s roast plan"
+              sub={since}
+              picture={<Tile icon="flame" />}
+              onPress={open(paths.roast)}
+            />
+          </Rows>
           <T k="small" tone="soft">
             It tries again by itself, and this page goes as soon as we are back.
           </T>

@@ -2,6 +2,7 @@ import type { SeasonsPage } from "@eightblocks/contracts";
 import { Icon } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import Link from "next/link";
+import { mayOpen, type Opens } from "../frames/for-books";
 import { paths } from "../paths";
 
 type Step = Extract<SeasonsPage, { ready: true }>["steps"][number];
@@ -55,20 +56,37 @@ function wordsOf(s: Step): { readonly title: string; readonly text: string; read
   }
 }
 
-export const SeasonSteps = ({ shop, steps }: { readonly shop: string; readonly steps: readonly Step[] }) => (
+export const SeasonSteps = ({
+  shop,
+  steps,
+  opens,
+}: {
+  readonly shop: string;
+  readonly steps: readonly Step[];
+  readonly opens: Opens;
+}) => (
   <ul className="agenda agenda--dates">
     {steps.map((s) => {
       const words = wordsOf(s);
+      const line = (
+        <>
+          <strong>{w.monthDay(s.on)}</strong>
+          <span className="agenda__what agenda__what--below">
+            <strong>{words.title}</strong>
+            <small>{words.text}</small>
+          </span>
+        </>
+      );
       return (
         <li key={s.what}>
-          <Link href={paths.shop(shop, words.to)}>
-            <strong>{w.monthDay(s.on)}</strong>
-            <span className="agenda__what agenda__what--below">
-              <strong>{words.title}</strong>
-              <small>{words.text}</small>
-            </span>
-            <Icon name="next" size={18} />
-          </Link>
+          {mayOpen(opens, words.to) ? (
+            <Link href={paths.shop(shop, words.to)}>
+              {line}
+              <Icon name="next" size={18} />
+            </Link>
+          ) : (
+            <div>{line}</div>
+          )}
         </li>
       );
     })}

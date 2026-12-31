@@ -31,13 +31,15 @@ function useTabs() {
   const router = useRouter();
   const path = usePathname();
   const marks = useMarks();
-  const top = useOpenIn("index").at(-1);
+  const theirs = tabsOf(role);
+  const first = theirs[0]?.name ?? "index";
+  const top = useOpenIn(first).at(-1);
   const isApart = top !== undefined && pageAt(top)?.place.isApart === true;
-  return tabsOf(role).map((t) => {
+  return theirs.map((t) => {
     const isHere = path === addressOf(t.name);
     return {
       ...t,
-      on: isHere && !(isApart && t.name === "index"),
+      on: isHere && !(isApart && t.name === first),
       mark: marks[t.name] ?? 0,
       go: () => {
         if (isHere) closeAll(t.name);

@@ -40,6 +40,23 @@ test("the shop needs a signal, and comes back with it", async ({ phone }) => {
   await expect(phone.text("Roasting tomorrow")).toBeVisible();
 });
 
+test("nothing is on the phone yet, and there is no signal: it says so, and goes on by itself", async ({
+  phone,
+  given,
+}) => {
+  await phone.signIn();
+  const { number } = await given.order({ lines: [{ coffee: GUJI }] });
+  await given.until(number, "ready");
+  await noSignal(phone, true);
+  await phone.page.goto("/orders");
+  await expect(phone.text("This needs a signal once.")).toBeVisible({ timeout: 15_000 });
+  await phone.isSound();
+  await noSignal(phone, false);
+  await phone.page.clock.runFor(16_000);
+  await expect(phone.text("This needs a signal once.")).toHaveCount(0);
+  await expect(phone.text(/^Ready/)).toBeVisible();
+});
+
 test("the server is closed for a moment, or makes a mistake", async ({ phone, given }) => {
   await given.down(true);
   await phone.page.goto("/shop");

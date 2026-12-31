@@ -76,7 +76,7 @@ function Form({ coffee: c }: { readonly coffee: CoffeeSheet }) {
         say(missing && c.status === "published" ? `It is a draft now. ${w.COFFEE_NEEDS[missing]}` : "Saved.");
         leave();
       },
-      () => (now.name.trim() === "" ? w.COFFEE_NEEDS.name : null),
+      (error) => (now.name.trim() === "" ? w.COFFEE_NEEDS.name : w.numberWrong(error.details)),
     );
   const flip = (id: string) =>
     put({ days: now.days.includes(id) ? now.days.filter((d) => d !== id) : [...now.days, id] });

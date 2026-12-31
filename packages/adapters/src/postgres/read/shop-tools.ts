@@ -71,9 +71,13 @@ async function seenLastMonth(trx: Scoped, listingId: string, today: PlainDate, z
 }
 
 export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
-  const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
+  const read = <T>(
+    at: At,
+    work: (trx: Scoped, now: Date) => Promise<T>,
+    as: "staff" | "numbers" = "staff",
+  ): Promise<T> =>
     withLook(database, at.who, async (trx) => {
-      await mustWorkAt(trx, at.who, at.shopId);
+      await mustWorkAt(trx, at.who, at.shopId, as);
       return work(trx, clock.now());
     });
 
@@ -258,39 +262,44 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
 
     /** What stands under each line of the menu on a phone (Web 9.5). */
     menu: (at: At) =>
-      read(at, async (trx, now) => {
-        const shop = await shopOf(trx, now, at.shopId);
-        const published = await trx
-          .selectFrom("product")
-          .select((e) => e.fn.countAll<string>().as("n"))
-          .where("roastery_id", "=", at.shopId)
-          .where("status", "=", "published")
-          .executeTakeFirstOrThrow();
-        const since = new Date(now.getTime() - 30 * 86_400_000);
-        const { scans, team } = await asSystem(trx, async () => ({
-          scans: await trx
-            .selectFrom("customer_roastery_link")
+      read(
+        at,
+        async (trx, now) => {
+          const shop = await shopOf(trx, now, at.shopId);
+          const published = await trx
+            .selectFrom("product")
             .select((e) => e.fn.countAll<string>().as("n"))
             .where("roastery_id", "=", at.shopId)
-            .where("source", "in", ["roastery_qr", "roastery_link"])
-            .where("first_touch_at", ">", since)
-            .executeTakeFirstOrThrow(),
-          team: await trx
-            .selectFrom("roastery_member")
-            .select((e) => e.fn.countAll<string>().as("n"))
-            .where("roastery_id", "=", at.shopId)
-            .where("role", "!=", "device")
-            .executeTakeFirstOrThrow(),
-        }));
-        return {
-          coffees: Number(published.n),
-          roastDays: [...new Set((await loadRhythms(trx, at.shopId)).map((r) => r.weekday))],
-          pickup: shop.pickup,
-          ships: shop.ships,
-          scans: Number(scans.n),
-          team: Number(team.n),
-        };
-      }),
+            .where("status", "=", "published")
+            .executeTakeFirstOrThrow();
+          const since = new Date(now.getTime() - 30 * 86_400_000);
+          const { scans, team } = await asSystem(trx, async () => ({
+            scans: await trx
+              .selectFrom("customer_roastery_link")
+              .select((e) => e.fn.countAll<string>().as("n"))
+              .where("roastery_id", "=", at.shopId)
+              .where("source", "in", ["roastery_qr", "roastery_link"])
+              .where("first_touch_at", ">", since)
+              .executeTakeFirstOrThrow(),
+            team: await trx
+              .selectFrom("roastery_member")
+              .select((e) => e.fn.countAll<string>().as("n"))
+              .where("roastery_id", "=", at.shopId)
+              .where("role", "!=", "device")
+              .executeTakeFirstOrThrow(),
+          }));
+          return {
+            coffees: Number(published.n),
+            roastDays: [...new Set((await loadRhythms(trx, at.shopId)).map((r) => r.weekday))],
+            pickup: shop.pickup,
+            ships: shop.ships,
+            scans: Number(scans.n),
+            team: Number(team.n),
+          };
+        },
+        // Whoever does the taxes, and one of us whom the owner lets look.
+        at.role === "accountant" ? "numbers" : "staff",
+      ),
 
     machine: (at: At) =>
       read(at, async (trx) => {

@@ -243,7 +243,7 @@ const CoffeeFields = z.object({
   description: text(2000).nullable(),
   bestFrom: z.number().int().min(0).max(60).nullable(),
   bestUntil: z.number().int().min(1).max(180).nullable(),
-  maxBags: z.number().int().min(1).max(5000).nullable(),
+  maxBags: z.number().int().min(1).max(9999).nullable(),
   onSaleFrom: Day.nullable(),
   onSaleUntil: Day.nullable(),
   /** The field it stands on in the app. null: what follows from its taste. */
@@ -547,7 +547,7 @@ export const saveSet = endpoint({
       .min(2)
       .max(6),
     cents: Cents.min(100).max(1_000_000),
-    maxPerRoast: z.number().int().min(1).max(5000).nullish(),
+    maxPerRoast: z.number().int().min(1).max(9999).nullish(),
     publish: z.boolean(),
   }),
   answer: CoffeeState,

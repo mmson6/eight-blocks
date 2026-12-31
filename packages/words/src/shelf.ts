@@ -29,6 +29,23 @@ export const COFFEE_NEEDS_SHORT: Readonly<Record<CoffeeNeed, string>> = {
   ingredients: "no ingredients",
   organic_certificate: "no certificate",
 };
+/** What was typed is no number of bags. */
+export const MOST_BAGS_WRONG =
+  "The most bags in one roast is a number such as 40. Without a limit, leave it empty.";
+/** "At most 40 bags", as somebody typed it. null: no limit. false: that is no number of bags. */
+export function mostBags(typed: string): number | null | false {
+  const text = typed.trim();
+  if (text === "") return null;
+  return /^\d{1,4}$/.test(text) && Number(text) > 0 ? Number(text) : false;
+}
+export const BEST_DAYS_WRONG = "Say from which day until which day it is at its best, such as 7 and 28.";
+/** Which number of a coffee our server did not take, by the names that it gives the fields. null: it was something else. */
+export function numberWrong(details: Readonly<Record<string, unknown>>): string | null {
+  const { field, fields } = details;
+  const names = [field, ...(Array.isArray(fields) ? fields : [])];
+  if (names.includes("maxBags") || names.includes("maxPerRoast")) return MOST_BAGS_WRONG;
+  return names.includes("bestFrom") || names.includes("bestUntil") ? BEST_DAYS_WRONG : null;
+}
 export const COFFEE_WARNINGS: Readonly<Record<"no_photo" | "unusual_price" | "leads_elsewhere", string>> = {
   no_photo: "No photo yet. Until then customers see a bag in your color.",
   unusual_price: "The price is far from your other coffees. Is it right?",

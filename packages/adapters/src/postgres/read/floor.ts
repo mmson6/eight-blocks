@@ -87,13 +87,27 @@ export interface NoteOnPage {
   readonly isOver: boolean;
 }
 
+const NOBODY = {
+  here: [],
+  aside: [],
+  itsMe: null,
+  device: null,
+  isOffToday: false,
+  tabletRings: false,
+} satisfies Partial<PulseNow>;
+
 /** After this a bag that was just sold is an ordinary one on the shelf. */
 const ASIDE_SHOWN_HOURS = 3;
 
 export function makeFloorPages({ database, clock }: { readonly database: Database; readonly clock: Clock }) {
-  const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
+  const read = <T>(
+    at: At,
+    work: (trx: Scoped, now: Date) => Promise<T>,
+    /** "member": whoever does the taxes sees it, too. */
+    as: "staff" | "member" = "staff",
+  ): Promise<T> =>
     withLook(database, at.who, async (trx) => {
-      await mustWorkAt(trx, at.who, at.shopId);
+      await mustWorkAt(trx, at.who, at.shopId, as);
       return work(trx, clock.now());
     });
 
@@ -177,96 +191,105 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
 
   return {
     pulse: (at: At, me: { readonly userId: string; readonly sessionId: string }): Promise<PulseNow> =>
-      read(at, async (trx, now) => {
-        const ofTeam = await stampOfTeam(trx, at.shopId);
-        const since = new Date(now.getTime() - ASIDE_SHOWN_HOURS * 3_600_000);
-        const ticked = await tickedSince(trx, at.shopId, since);
-        return asSystem(trx, async () => {
-          const shop = (await loadShops(trx, now, [at.shopId])).get(at.shopId);
-          const { day: today, minutes } = localTime(now, shop?.timeZone ?? "UTC");
-          const isOpen = shop
-            ? windowsOn(shop, today).some((w) => minutes >= w.opens && minutes < w.closes)
-            : false;
-          const own = await trx
-            .selectFrom("shop_device")
-            .select("id")
-            .where("user_id", "=", me.userId)
-            .where("signed_out_at", "is", null)
-            .executeTakeFirst();
-          const device = own ? await shopDeviceStore(trx).get(own.id) : null;
-          const ask = await trx
-            .selectFrom("its_me as i")
-            .innerJoin("shop_device as d", "d.id", "i.device_id")
-            .select(["i.id", "i.until", "d.kind", "d.place", "d.number"])
-            .where("i.user_id", "=", me.userId)
-            .where("d.roastery_id", "=", at.shopId)
-            .where("i.answer", "is", null)
-            .where("i.until", ">", now)
-            .orderBy("i.asked_at", "desc")
-            .limit(1)
-            .executeTakeFirst();
-          const off = await trx
-            .selectFrom("device as d")
-            .innerJoin("device_day as t", "t.device_id", "d.id")
-            .select("t.is_off")
-            .where("d.session_id", "=", me.sessionId)
-            .where("t.roastery_id", "=", at.shopId)
-            .where("t.day", "=", today)
-            .executeTakeFirst();
-          const sold = await trx
-            .selectFrom("orders as o")
-            .select("o.id")
-            .where("o.roastery_id", "=", at.shopId)
-            .where("o.status", "in", ["placed", "scheduled"])
-            .where("o.placed_at", ">", since)
-            .where((e) =>
-              e.exists(
-                e
-                  .selectFrom("order_item as i")
-                  .select("i.id")
-                  .whereRef("i.order_id", "=", "o.id")
-                  .where("i.roast_id", "is", null)
-                  .where("i.quantity", ">", 0),
-              ),
-            )
-            .orderBy("o.placed_at")
-            .execute();
-          const soldIds = sold.map((s) => s.id);
-          const held = await heldBackIn(trx, soldIds);
-          const aside = (await loadOrders(trx, now, soldIds)).map((order) => ({
-            order,
-            held: new Set(held.get(order.id) ?? []),
-          }));
-          return {
-            stamp: `${await stampOf(trx, at.shopId, today)}${ofTeam}`,
-            now,
-            today,
-            isOpen,
-            here: await waiting(trx, now, at.shopId),
-            aside: [
-              // One of its bags is not there, and the customer is choosing what they want instead.
-              ...aside
-                .filter(
-                  ({ order: o, held: h }) =>
-                    !o.items.every((i) => h.has(i.id)) &&
-                    o.status === "placed" &&
-                    o.fulfillment === "pickup" &&
-                    o.roastId === null &&
-                    !o.items.some(isAsked),
-                )
-                .map(({ order }) => ({ order, keep: null })),
-              ...notKeptYet(aside, ticked),
-            ].map((x) => ({
-              ...x,
-              by: x.order.placedAt ? shelfPromise(x.order.shop, x.order.placedAt) : now,
-            })),
-            itsMe: ask ? { id: ask.id, device: deviceName(ask), until: ask.until } : null,
-            device: device ? await withName(trx, device, now) : null,
-            isOffToday: off?.is_off ?? false,
-            tabletRings: (await tabletsAtTheCounter(trx, at.shopId, now)).some((t) => t.canBeHeard),
-          };
-        });
-      }),
+      read(
+        at,
+        async (trx, now) => {
+          const ofTeam = await stampOfTeam(trx, at.shopId);
+          const since = new Date(now.getTime() - ASIDE_SHOWN_HOURS * 3_600_000);
+          const ticked = await tickedSince(trx, at.shopId, since);
+          return asSystem(trx, async () => {
+            const shop = (await loadShops(trx, now, [at.shopId])).get(at.shopId);
+            const { day: today, minutes } = localTime(now, shop?.timeZone ?? "UTC");
+            const isOpen = shop
+              ? windowsOn(shop, today).some((w) => minutes >= w.opens && minutes < w.closes)
+              : false;
+            const stamp = `${await stampOf(trx, at.shopId, today)}${ofTeam}`;
+            // Whoever does the taxes hears that something is new, and that we are there. No name, and nobody at the counter.
+            if (at.role === "accountant") {
+              return { ...NOBODY, stamp, now, today, isOpen };
+            }
+            const own = await trx
+              .selectFrom("shop_device")
+              .select("id")
+              .where("user_id", "=", me.userId)
+              .where("signed_out_at", "is", null)
+              .executeTakeFirst();
+            const device = own ? await shopDeviceStore(trx).get(own.id) : null;
+            const ask = await trx
+              .selectFrom("its_me as i")
+              .innerJoin("shop_device as d", "d.id", "i.device_id")
+              .select(["i.id", "i.until", "d.kind", "d.place", "d.number"])
+              .where("i.user_id", "=", me.userId)
+              .where("d.roastery_id", "=", at.shopId)
+              .where("i.answer", "is", null)
+              .where("i.until", ">", now)
+              .orderBy("i.asked_at", "desc")
+              .limit(1)
+              .executeTakeFirst();
+            const off = await trx
+              .selectFrom("device as d")
+              .innerJoin("device_day as t", "t.device_id", "d.id")
+              .select("t.is_off")
+              .where("d.session_id", "=", me.sessionId)
+              .where("t.roastery_id", "=", at.shopId)
+              .where("t.day", "=", today)
+              .executeTakeFirst();
+            const sold = await trx
+              .selectFrom("orders as o")
+              .select("o.id")
+              .where("o.roastery_id", "=", at.shopId)
+              .where("o.status", "in", ["placed", "scheduled"])
+              .where("o.placed_at", ">", since)
+              .where((e) =>
+                e.exists(
+                  e
+                    .selectFrom("order_item as i")
+                    .select("i.id")
+                    .whereRef("i.order_id", "=", "o.id")
+                    .where("i.roast_id", "is", null)
+                    .where("i.quantity", ">", 0),
+                ),
+              )
+              .orderBy("o.placed_at")
+              .execute();
+            const soldIds = sold.map((s) => s.id);
+            const held = await heldBackIn(trx, soldIds);
+            const aside = (await loadOrders(trx, now, soldIds)).map((order) => ({
+              order,
+              held: new Set(held.get(order.id) ?? []),
+            }));
+            return {
+              stamp,
+              now,
+              today,
+              isOpen,
+              here: await waiting(trx, now, at.shopId),
+              aside: [
+                // One of its bags is not there, and the customer is choosing what they want instead.
+                ...aside
+                  .filter(
+                    ({ order: o, held: h }) =>
+                      !o.items.every((i) => h.has(i.id)) &&
+                      o.status === "placed" &&
+                      o.fulfillment === "pickup" &&
+                      o.roastId === null &&
+                      !o.items.some(isAsked),
+                  )
+                  .map(({ order }) => ({ order, keep: null })),
+                ...notKeptYet(aside, ticked),
+              ].map((x) => ({
+                ...x,
+                by: x.order.placedAt ? shelfPromise(x.order.shop, x.order.placedAt) : now,
+              })),
+              itsMe: ask ? { id: ask.id, device: deviceName(ask), until: ask.until } : null,
+              device: device ? await withName(trx, device, now) : null,
+              isOffToday: off?.is_off ?? false,
+              tabletRings: (await tabletsAtTheCounter(trx, at.shopId, now)).some((t) => t.canBeHeard),
+            };
+          });
+        },
+        "member",
+      ),
 
     devices: (at: At): Promise<{ readonly now: Date; readonly devices: readonly DeviceNow[] }> =>
       read(at, (trx, now) =>
@@ -311,102 +334,109 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
       ),
 
     phoneAlerts: (at: At, userId: string) =>
-      read(at, (trx, now) =>
-        asSystem(trx, async () => {
-          const rows = await trx
-            .selectFrom("phone_alert")
-            .select(["topic", "enabled"])
-            .where("roastery_id", "=", at.shopId)
-            .where("user_id", "=", userId)
-            .execute();
-          const away = await trx
-            .selectFrom("on_vacation")
-            .select(["user_id", "until"])
-            .where("user_id", "in", (q) =>
-              q.selectFrom("roastery_member").select("user_id").where("roastery_id", "=", at.shopId),
-            )
-            .execute();
-          const shop = (await loadShops(trx, now, [at.shopId])).get(at.shopId);
-          const today = localTime(now, shop?.timeZone ?? "UTC").day;
-          const leads = await trx
-            .selectFrom("roastery_member as m")
-            .innerJoin("device as d", "d.user_id", "m.user_id")
-            .select("m.user_id")
-            .distinct()
-            .where("m.roastery_id", "=", at.shopId)
-            .where("m.role", "in", ["owner", "manager"])
-            .where("d.app", "=", "roaster")
-            .execute();
-          const tablet = await trx
-            .selectFrom("shop_device")
-            .select("id")
-            .where("roastery_id", "=", at.shopId)
-            .where("signed_out_at", "is", null)
-            .where("kind", "=", "tablet")
-            .where("place", "in", ["counter", "all"])
-            .limit(1)
-            .executeTakeFirst();
-          const isAway = (id: string) => away.some((a) => a.user_id === id && a.until > today);
-          const role: TeamRole = at.role;
-          return {
-            alerts: TEAM_TOPICS.filter((t) => mayHearOnPhone(t, role)).map(
-              (topic): { topic: TeamTopic; on: boolean } => ({
-                topic,
-                on: rows.find((r) => r.topic === topic)?.enabled ?? hearsOnPhoneAtFirst(topic, role),
-              }),
-            ),
-            vacationUntil: away.find((a) => a.user_id === userId && a.until > today)?.until ?? null,
-            someoneElseCanAnswer: leads.some((l) => l.user_id !== userId && !isAway(l.user_id)),
-            hasTablet: tablet !== undefined,
-          };
-        }),
+      read(
+        at,
+        (trx, now) =>
+          asSystem(trx, async () => {
+            const rows = await trx
+              .selectFrom("phone_alert")
+              .select(["topic", "enabled"])
+              .where("roastery_id", "=", at.shopId)
+              .where("user_id", "=", userId)
+              .execute();
+            const away = await trx
+              .selectFrom("on_vacation")
+              .select(["user_id", "until"])
+              .where("user_id", "in", (q) =>
+                q.selectFrom("roastery_member").select("user_id").where("roastery_id", "=", at.shopId),
+              )
+              .execute();
+            const shop = (await loadShops(trx, now, [at.shopId])).get(at.shopId);
+            const today = localTime(now, shop?.timeZone ?? "UTC").day;
+            const leads = await trx
+              .selectFrom("roastery_member as m")
+              .innerJoin("device as d", "d.user_id", "m.user_id")
+              .select("m.user_id")
+              .distinct()
+              .where("m.roastery_id", "=", at.shopId)
+              .where("m.role", "in", ["owner", "manager"])
+              .where("d.app", "=", "roaster")
+              .execute();
+            const tablet = await trx
+              .selectFrom("shop_device")
+              .select("id")
+              .where("roastery_id", "=", at.shopId)
+              .where("signed_out_at", "is", null)
+              .where("kind", "=", "tablet")
+              .where("place", "in", ["counter", "all"])
+              .limit(1)
+              .executeTakeFirst();
+            const isAway = (id: string) => away.some((a) => a.user_id === id && a.until > today);
+            const role: TeamRole = at.role;
+            return {
+              alerts: TEAM_TOPICS.filter((t) => mayHearOnPhone(t, role)).map(
+                (topic): { topic: TeamTopic; on: boolean } => ({
+                  topic,
+                  on: rows.find((r) => r.topic === topic)?.enabled ?? hearsOnPhoneAtFirst(topic, role),
+                }),
+              ),
+              vacationUntil: away.find((a) => a.user_id === userId && a.until > today)?.until ?? null,
+              someoneElseCanAnswer: leads.some((l) => l.user_id !== userId && !isAway(l.user_id)),
+              hasTablet: tablet !== undefined,
+            };
+          }),
+        "member",
       ),
 
     notes: (
       at: At,
       userId: string,
     ): Promise<{ readonly today: PlainDate; readonly notes: readonly NoteOnPage[] }> =>
-      read(at, (trx, now) =>
-        asSystem(trx, async () => {
-          const r = await trx
-            .selectFrom("roastery")
-            .select("timezone")
-            .where("id", "=", at.shopId)
-            .executeTakeFirstOrThrow();
-          const mine: Readonly<Record<TeamRole, readonly ("counter" | "leads" | "owner" | "everybody")[]>> = {
-            owner: ["counter", "leads", "owner", "everybody"],
-            manager: ["counter", "leads", "everybody"],
-            staff: ["counter", "everybody"],
-            accountant: ["everybody"],
-          };
-          const rows = await trx
-            .selectFrom("shop_note")
-            .select(["id", "kind", "title", "body", "opens", "created_at", "ended_at"])
-            .where("roastery_id", "=", at.shopId)
-            .where((e) =>
-              e.or([
-                e("audience", "in", [...mine[at.role]]),
-                e.and([e("audience", "=", "one"), e("user_id", "=", userId)]),
-              ]),
-            )
-            .orderBy("created_at", "desc")
-            .orderBy("id")
-            .limit(200)
-            .execute();
-          return {
-            today: localTime(now, r.timezone).day,
-            notes: rows.map((n) => ({
-              id: n.id,
-              kind: n.kind,
-              title: n.title,
-              body: n.body,
-              opens: n.opens,
-              at: n.created_at,
-              on: localTime(n.created_at, r.timezone).day,
-              isOver: n.ended_at !== null,
-            })),
-          };
-        }),
+      read(
+        at,
+        (trx, now) =>
+          asSystem(trx, async () => {
+            const r = await trx
+              .selectFrom("roastery")
+              .select("timezone")
+              .where("id", "=", at.shopId)
+              .executeTakeFirstOrThrow();
+            const mine: Readonly<Record<TeamRole, readonly ("counter" | "leads" | "owner" | "everybody")[]>> =
+              {
+                owner: ["counter", "leads", "owner", "everybody"],
+                manager: ["counter", "leads", "everybody"],
+                staff: ["counter", "everybody"],
+                accountant: ["everybody"],
+              };
+            const rows = await trx
+              .selectFrom("shop_note")
+              .select(["id", "kind", "title", "body", "opens", "created_at", "ended_at"])
+              .where("roastery_id", "=", at.shopId)
+              .where((e) =>
+                e.or([
+                  e("audience", "in", [...mine[at.role]]),
+                  e.and([e("audience", "=", "one"), e("user_id", "=", userId)]),
+                ]),
+              )
+              .orderBy("created_at", "desc")
+              .orderBy("id")
+              .limit(200)
+              .execute();
+            return {
+              today: localTime(now, r.timezone).day,
+              notes: rows.map((n) => ({
+                id: n.id,
+                kind: n.kind,
+                title: n.title,
+                body: n.body,
+                opens: n.opens,
+                at: n.created_at,
+                on: localTime(n.created_at, r.timezone).day,
+                isOver: n.ended_at !== null,
+              })),
+            };
+          }),
+        "member",
       ),
 
     otherDays: (at: At, day: PlainDate | null) =>

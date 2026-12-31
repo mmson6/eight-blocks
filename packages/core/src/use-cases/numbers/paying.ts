@@ -11,7 +11,7 @@ import type { Member } from "../orders/shop";
 import { receiptMatch } from "./costs";
 import type { BuyerRow, ReceiptWords } from "./desk";
 import type { NumbersDeps, OpenNumbers } from "./open";
-import { changing, looking } from "./typing";
+import { changing } from "./typing";
 
 // What the shop paid, its receipts, and the two kinds of tax (Web 17.1 to 17.8).
 
@@ -59,9 +59,43 @@ export const NOTHING_READ: ReceiptWords = {
 const nextTime = (every: RegularTyped["every"], on: PlainDate): PlainDate =>
   every === "week" ? addDays(on, 7) : addMonths(on, every === "month" ? 1 : every === "quarter" ? 3 : 12);
 
+/** What was read, and the payment it may belong to (Web 17.3). Everybody who may see the numbers may see the paper behind one. */
+export async function receiptPage(at: OpenNumbers, id: string) {
+  const r = await at.tx.numbers.receipt(at.shop.id, id);
+  const { words } = r;
+  // Euros are never taken for dollars: not in the form, not when we look for its payment, not for a pound of green.
+  const inDollars = words.currency === null;
+  const isOdd = words.paidOn !== null && (words.paidOn > at.today || words.paidOn < addMonths(at.today, -18));
+  return {
+    id: r.id,
+    key: r.fileKey,
+    isPdf: r.fileKey.endsWith(".pdf"),
+    cameBy: r.cameBy,
+    from: r.from,
+    on: r.on,
+    status: r.status,
+    isReceipt: words.isReceipt,
+    wasRead: words.paidTo !== null || words.amount !== null,
+    paidTo: words.paidTo,
+    paidOn: isOdd ? null : words.paidOn,
+    cents: inDollars ? words.amount : null,
+    orCents: inDollars ? words.orAmount : null,
+    foreign: words.currency === null ? null : { currency: words.currency, amount: words.amount },
+    category: words.category,
+    green: words.green.map((g) => ({
+      name: g.name,
+      pounds: g.pounds,
+      centsPerLb: inDollars ? g.centsPerLb : null,
+      lotId: lotNamed(at, g.name),
+    })),
+    match: r.status === "waiting" && inDollars ? receiptMatch(at, words) : null,
+    /** The payment it is attached to. */
+    of: paymentOf(at, r.id),
+  };
+}
+
 export function makeNumbersPaying(deps: PayingDeps) {
   const change = changing(deps);
-  const look = looking(deps);
 
   /** What a computer reads from a paper, with what we know: this payee was always a repair. */
   const wordsOn = async (key: string): Promise<ReceiptWords> => {
@@ -106,42 +140,6 @@ export function makeNumbersPaying(deps: PayingDeps) {
       });
     },
 
-    /** What was read, and the payment it may belong to. */
-    lookAtReceipt: (m: Member, id: string) =>
-      look(m, async (at) => {
-        const r = await at.tx.numbers.receipt(m.shopId, id);
-        const { words } = r;
-        // Euros are never taken for dollars: not in the form, not when we look for its payment, not for a pound of green.
-        const inDollars = words.currency === null;
-        const isOdd =
-          words.paidOn !== null && (words.paidOn > at.today || words.paidOn < addMonths(at.today, -18));
-        return {
-          id: r.id,
-          key: r.fileKey,
-          isPdf: r.fileKey.endsWith(".pdf"),
-          cameBy: r.cameBy,
-          from: r.from,
-          on: r.on,
-          status: r.status,
-          isReceipt: words.isReceipt,
-          wasRead: words.paidTo !== null || words.amount !== null,
-          paidTo: words.paidTo,
-          paidOn: isOdd ? null : words.paidOn,
-          cents: inDollars ? words.amount : null,
-          orCents: inDollars ? words.orAmount : null,
-          foreign: words.currency === null ? null : { currency: words.currency, amount: words.amount },
-          category: words.category,
-          green: words.green.map((g) => ({
-            name: g.name,
-            pounds: g.pounds,
-            centsPerLb: inDollars ? g.centsPerLb : null,
-            lotId: lotNamed(at, g.name),
-          })),
-          match: r.status === "waiting" && inDollars ? receiptMatch(at, words) : null,
-          /** The payment it is attached to. */
-          of: paymentOf(at, r.id),
-        };
-      }),
     /** "Yes, attach it" */
     attachReceipt: (m: Member, receiptId: string, expenseId: string): Promise<void> =>
       change(m, async ({ tx, desk, now }) => {

@@ -23,9 +23,16 @@ const [small, whole] = [wordsIn(light), wordsIn(full)];
 
 const APPS = path.resolve(import.meta.dirname, "../../../apps");
 /** What runs in a browser or on a phone. The files in `apps/web/app` are read on our server and have the full list. */
-const PAGES = ["web/src", "mobile/src", "mobile/app"].flatMap((folder) =>
+const PAGES = [
+  "web/src",
+  "mobile/src",
+  "mobile/app",
+  "roasters/src",
+  "roasters/app",
+  "../packages/phone",
+].flatMap((folder) =>
   readdirSync(path.join(APPS, folder), { recursive: true, encoding: "utf8" })
-    .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+    .filter((file) => /^(?!.*node_modules).*\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
     .map((file) => path.join(folder, file)),
 );
 

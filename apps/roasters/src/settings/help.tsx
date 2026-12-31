@@ -114,7 +114,7 @@ export function HelpPage({ about }: { readonly about?: string }) {
       </Rows>
       <Wrong>{wrong}</Wrong>
       <Rows title="What people ask">
-        {QUESTIONS.filter((x) => !x.isMoney || seesMoney).map((x) => (
+        {QUESTIONS.filter((x) => (x.isMoney ? seesMoney : worksThere)).map((x) => (
           <Unfold
             key={x.asks}
             title={x.asks}

@@ -7,7 +7,7 @@ import { Nothing } from "../../../../../src/numbers/nothing";
 import { SeasonSteps } from "../../../../../src/numbers/season-steps";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
 import { AlertToggles } from "../../../../../src/team/alert-toggles";
 
 export const metadata: Metadata = { title: "Seasons" };
@@ -20,7 +20,8 @@ export default async function Page({ params }: ShopParams) {
   const here = paths.shop(slug, "ahead/seasons");
   const [p, team] = await Promise.all([
     askForPage(getSeasons, { params: { shop: slug } }, here),
-    askForPage(getTeam, { params: { shop: slug } }, here),
+    // One of us who looks is on no team, and has nothing to be reminded of.
+    work.lookingUntil ? null : askForPage(getTeam, { params: { shop: slug } }, here),
   ]);
   if (!p.ready) {
     return (
@@ -92,7 +93,7 @@ export default async function Page({ params }: ShopParams) {
         </ChartBox>
         <Stack gap={[6, 12]} as="section">
           <Title>What to do before December, and when</Title>
-          <SeasonSteps shop={slug} steps={p.steps} />
+          <SeasonSteps shop={slug} steps={p.steps} opens={leads(work) ? "all" : "books"} />
         </Stack>
         <Halves>
           <Stack gap={12}>
@@ -105,22 +106,24 @@ export default async function Page({ params }: ShopParams) {
                   : "June to August sold about as much as an average month."}
             </P>
           </Stack>
-          <Stack gap={12}>
-            <Title>Remind me</Title>
-            <div className="lined-toggle">
-              <AlertToggles
-                shop={slug}
-                alerts={team.alerts}
-                choices={[
-                  {
-                    topic: "season_dates",
-                    name: "Tell me two weeks before each date",
-                    sub: "In the Monday review, not as an extra email",
-                  },
-                ]}
-              />
-            </div>
-          </Stack>
+          {team && "season_dates" in team.alerts ? (
+            <Stack gap={12}>
+              <Title>Remind me</Title>
+              <div className="lined-toggle">
+                <AlertToggles
+                  shop={slug}
+                  alerts={team.alerts}
+                  choices={[
+                    {
+                      topic: "season_dates",
+                      name: "Tell me two weeks before each date",
+                      sub: "In the Monday review, not as an extra email",
+                    },
+                  ]}
+                />
+              </div>
+            </Stack>
+          ) : null}
         </Halves>
       </Stack>
     </ShopPage>

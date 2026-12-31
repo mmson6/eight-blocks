@@ -2,9 +2,10 @@ import { makeShared } from "@eightblocks/phone/api/shared";
 import { useBack } from "@eightblocks/phone/kit/go";
 import { type Href, usePathname, useRouter } from "expo-router";
 import { createContext, use, useEffect, useMemo, useRef } from "react";
+import { useWhether } from "../shop/shop";
 import { pageAt } from "../where";
 import { useShape } from "./shape";
-import { addressOf, TABS, type TabInfo } from "./tabs";
+import { addressOf, TABS, type TabInfo, tabsOf } from "./tabs";
 
 /** What is open in each tab of a tablet, the last one on top. */
 const open = makeShared<Readonly<Partial<Record<TabInfo["name"], readonly string[]>>>>({});
@@ -46,11 +47,18 @@ export function useLeave(home: Href): () => void {
   return spot ? spot.close : back;
 }
 
+/** What belongs to none of the tabs lies in the first one that somebody has: whoever does the taxes has only Numbers. */
+export function useFirstTab(): TabInfo["name"] {
+  const { me, shop } = useWhether();
+  const role = me?.shops.find((s) => s.slug === shop)?.role;
+  return (role && tabsOf(role)[0]?.name) ?? "index";
+}
+
 /** Puts a page into its tab without going there yet. Returns the address of the tab. */
-export function putInTab(to: string, isOnTop = false): string | null {
+export function putInTab(to: string, first: TabInfo["name"], isOnTop = false): string | null {
   const found = pageAt(to);
-  const tab = found?.place.tab;
-  if (!tab) return null;
+  if (!found) return null;
+  const tab = found.place.isApart ? first : found.place.tab;
   open.set((now) => {
     const before = isOnTop ? (now[tab] ?? []) : [];
     // The same page about somebody else takes its place, and does not lie on top of it.
@@ -70,8 +78,8 @@ export function useTopPage(path: string): string {
 /** A page leads itself into this tab, and the router has not arrived there yet. */
 let onItsWay: TabInfo["name"] | null = null;
 /** For a page that was opened alone and stands in a tab here: puts it there, and says where to go. */
-export function leadIntoTab(to: string): Href | null {
-  const tab = putInTab(to);
+export function leadIntoTab(to: string, first: TabInfo["name"]): Href | null {
+  const tab = putInTab(to, first);
   onItsWay = TABS.find((t) => addressOf(t.name) === tab)?.name ?? null;
   return tab as Href | null;
 }
@@ -118,12 +126,13 @@ export function useFollowsTheWindow(): void {
 export function useOpensBeside(isInside: boolean): ((to: string) => boolean) | null {
   const router = useRouter();
   const shape = useShape();
+  const first = useFirstTab();
   return useMemo(
     () =>
       shape === "phone"
         ? null
         : (to: string) => {
-            const tab = putInTab(to, isInside);
+            const tab = putInTab(to, first, isInside);
             if (tab === null) {
               clearTabAt(to);
               return false;
@@ -133,6 +142,6 @@ export function useOpensBeside(isInside: boolean): ((to: string) => boolean) | n
             router.navigate(tab as Href);
             return true;
           },
-    [router, shape, isInside],
+    [router, shape, first, isInside],
   );
 }

@@ -34,7 +34,7 @@ jobs:
       - name: The tools of this repository
         run: pnpm test:scripts
       - name: The document of the API is up to date
-        run: pnpm openapi && git diff --exit-code apps/api/openapi.json docs/CALLS.md packages/contracts/src/light.ts
+        run: pnpm openapi && git diff --exit-code apps/api/openapi.json docs/CALLS.md packages/contracts/src/light.ts packages/contracts/src/answers.ts
       - name: No change breaks an app that people have
         run: pnpm api:check
 

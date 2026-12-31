@@ -81,7 +81,7 @@ export default async function Page({ params }: ShopParams) {
             <OnComputer>
               <Title>The same as a list</Title>
             </OnComputer>
-            <Agenda p={p} shop={slug} today={work.today} />
+            <Agenda p={p} shop={slug} today={work.today} opens={leads(work) ? "all" : "books"} />
           </Stack>
         ) : null}
         {order || easier ? (

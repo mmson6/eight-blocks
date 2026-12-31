@@ -34,6 +34,7 @@ import {
   type OpenNumbers,
   plainDate,
   Refused,
+  receiptPage,
   regularPage,
   regularRowPage,
   roastingPage,
@@ -324,7 +325,7 @@ export function numbersRoutes(open: Open, app: App) {
   open(c.sendNumbersPaper, async (call) => ({ id: (await paper(call)).id }));
   open(c.sendReceipt, async (call) => paying.sendReceipt(atWork(call).member, (await paper(call)).id));
   open(c.getReceipt, async (call) => {
-    const { key, ...r } = await paying.lookAtReceipt(atWork(call).member, call.params.id);
+    const { key, ...r } = await look(call, (at) => receiptPage(at, call.params.id));
     return { ...r, url: await app.files.link(key) };
   });
   open(c.attachReceipt, async (call) => {

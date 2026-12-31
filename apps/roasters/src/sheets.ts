@@ -44,5 +44,21 @@ export const pages = makePages({
     },
     goes: { name: "Go to Today", to: paths.today },
     signIn: paths.start,
+    once: "Then your shop is here, and from then on it opens without one, too.",
   },
 });
+
+/** The same for whoever does the taxes. They hand nothing over, and have no Today. */
+export const pagesForBooks: typeof pages = {
+  ...pages,
+  trouble: {
+    says: {
+      ...pages.trouble?.says,
+      no_signal: ["This needs a signal.", "What you have seen before opens without one."],
+      down: ["It is us, not you.", "We are down for a moment, and nothing is lost. Please try again soon."],
+    },
+    goes: { name: "Go to Numbers", to: paths.numbers },
+    signIn: paths.start,
+    once: "Then the numbers are here, and what you have seen before opens without one, too.",
+  },
+};

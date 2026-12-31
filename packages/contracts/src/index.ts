@@ -4,6 +4,7 @@ import { z } from "zod";
 // The API validates with these; the OpenAPI document is generated from them.
 
 export * from "./account";
+export * from "./answers";
 export * from "./buying";
 export * from "./common";
 export * from "./connections";

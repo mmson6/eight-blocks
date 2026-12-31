@@ -1,4 +1,11 @@
-import { type AnswerOf, type EndpointSpec, type InputOf, shopStatus, whoAmI } from "@eightblocks/contracts";
+import {
+  ANSWERS,
+  type AnswerOf,
+  type EndpointSpec,
+  type InputOf,
+  shopStatus,
+  whoAmI,
+} from "@eightblocks/contracts";
 import { createAsyncStoragePersister } from "@tanstack/query-async-storage-persister";
 import {
   focusManager,
@@ -16,7 +23,7 @@ import { AppState } from "react-native";
 import { isBrowser } from "../look/os";
 import { kept } from "../platform/kept";
 import { ApiError, ask } from "./ask";
-import { IS_FOR_SHOPS, VERSION } from "./site";
+import { IS_FOR_SHOPS } from "./site";
 
 const SECOND = 1000;
 const DAY = 24 * 3600 * SECOND;
@@ -43,7 +50,7 @@ export const queries = new QueryClient({
 
 /**
  * What somebody saw last stays on the phone and stands there at once the next time, also without a signal: at a counter in a basement the
- * order has to open. A new version of the app begins with nothing, because an answer may look different.
+ * order has to open. An update keeps it, too, unless one of our answers looks different now: then the app begins with nothing.
  */
 const persister = createAsyncStoragePersister({
   key: "answers",
@@ -75,7 +82,7 @@ export function Queries({ children }: { readonly children: ReactNode }) {
       persistOptions={{
         persister,
         maxAge: KEEPS,
-        buster: VERSION,
+        buster: ANSWERS,
         dehydrateOptions: {
           shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.keep === true,
         },

@@ -125,15 +125,18 @@ export default async function Page({
       back="review"
       title="Where your numbers come from"
       actions={
-        <>
-          <a className="btn btn--second btn--small" href={paths.shop(slug, "review/sources/everything")}>
-            <Icon name="down" size={18} />
-            Download everything
-          </a>
-          <ButtonLink look="second" small to={paths.shop(slug, "review/alerts")}>
-            Alerts
-          </ButtonLink>
-        </>
+        // One of us only looks: we take nothing along, and set nobody's alerts.
+        work.lookingUntil ? null : (
+          <>
+            <a className="btn btn--second btn--small" href={paths.shop(slug, "review/sources/everything")}>
+              <Icon name="down" size={18} />
+              Download everything
+            </a>
+            <ButtonLink look="second" small to={paths.shop(slug, "review/alerts")}>
+              Alerts
+            </ButtonLink>
+          </>
+        )
       }
     >
       <Stack gap={[40, 60]}>

@@ -3,6 +3,7 @@ import {
   byAnother,
   expect,
   type Given,
+  makeAccountant,
   type PhoneAtWork,
   shopTablet,
   sixOrders,
@@ -191,6 +192,56 @@ test("we are down, and the names are still there", { tag: ["@s100"] }, async ({ 
   await phone.page.unroute(OURS);
   await wait(phone, 25);
   await expect(phone.text(/^It is us, not you\./)).toHaveCount(0);
+});
+
+test("whoever does the taxes: we are there, their bell opens, and nobody asks them to hand over", {
+  tag: ["@s90", "@s100"],
+}, async ({ phone, given }) => {
+  await given.ask("business");
+  await makeAccountant(given);
+  await workAs(phone, "mia");
+  await expect(phone.text("Sold since Monday")).toBeVisible();
+  await wait(phone, 75);
+  await expect(phone.text(/^It is us, not you\./)).toHaveCount(0);
+  if (phone.isTablet) await phone.press(/^What happened/);
+  else await phone.open("/notices");
+  await expect(phone.text("Nothing new. When we answer you, it stands here for two weeks.")).toBeVisible();
+  // Behind the name of the shop: what they need, and nothing that rings.
+  await phone.open("/shop");
+  await expect(phone.page.getByText("QR code").first()).toBeVisible();
+  await expect(phone.page.getByText(/^(Alerts|Printers|Roast days|Closed today)$/)).toHaveCount(0);
+  await phone.open("/shop/me");
+  await expect(phone.page.getByText("Your account")).toBeVisible();
+  await expect(phone.button("Sign out")).toBeVisible();
+  await expect(phone.page.getByText("Alerts")).toHaveCount(0);
+  // An old link. Its button leads to where they work.
+  await phone.open("/payout/00000000-0000-4000-8000-000000000000");
+  await phone.press("Go to Numbers");
+  await expect(phone.text("Sold since Monday")).toBeVisible();
+  // We are down. What they have not seen before does not come, and nobody speaks of bags to them.
+  await given.down(true);
+  await wait(phone, 60);
+  await phone.press(/^Payouts/);
+  await expect(phone.text("It is us, not you.")).toBeVisible();
+  await expect(phone.page.getByText(/[Hh]and (bags )?over/)).toHaveCount(0);
+  await given.down(false);
+});
+
+test("nothing is on the tablet yet, and there is no signal: it says so, and goes on by itself", {
+  tag: ["@s133"],
+}, async ({ phone, given, browser }) => {
+  await twoOnTheShelf(given);
+  await shopTablet(phone, browser, given, { place: "all", path: "/start" });
+  // As after an update that changed our answers.
+  await phone.page.evaluate(() => localStorage.removeItem("answers"));
+  await signal(phone, false);
+  await phone.page.goto("/orders");
+  await expect(phone.text("This needs a signal once.")).toBeVisible({ timeout: 15_000 });
+  await phone.isSound();
+  await signal(phone, true);
+  await wait(phone, 20);
+  await expect(phone.text("This needs a signal once.")).toHaveCount(0);
+  await expect(phone.text("Sam O.")).toBeVisible();
 });
 
 test("an old version still hands over, and says that there is a new one", { tag: ["@s100"] }, async ({

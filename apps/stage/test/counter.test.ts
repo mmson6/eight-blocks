@@ -386,6 +386,43 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
     },
   );
 
+  it("whoever does the taxes hears that something is new, and not who stands there", async () => {
+    await stage.given.clock({ to: TEN });
+    await twoOnTheShelf();
+    const dana = await stage.customer();
+    const { number } = await stage.given.order({
+      email: dana.email,
+      name: "Dana Kim",
+      lines: [{ coffee: ESPRESSO, from: "shelf" }],
+    });
+    await stage.given.change({
+      table: "roastery_member",
+      where: { role: "manager" },
+      set: { role: "accountant" },
+    });
+    const mia = await stage.team("mia");
+    await phoneOf(mia, "phone-of-the-accountant");
+    const before = await pulse(mia);
+    await dana.browser.call(sayHere, { params: { number }, body: { what: "counter" } });
+    await stage.settle();
+    expect((await pulse(await stage.team("jamie"))).here).toHaveLength(1);
+    const after = await pulse(mia);
+    expect(after).toMatchObject({ here: [], toSetAside: [], itsMe: null, device: null, isOpen: true });
+    expect(after.stamp).not.toBe(before.stamp);
+    // Somebody stops the coffee, and the phones of the team ring. Not those in an office in another town.
+    await phoneOf(await stage.team("jamie"), "phone-of-jamie");
+    await stage.given.stopBatch({
+      shop,
+      coffee: "house-espresso",
+      roastedOn: "2027-04-20",
+      kind: "safety",
+      message: "Please do not drink it.",
+    });
+    expect(on("phone-of-jamie").join()).toContain("Do not hand over");
+    expect(on("phone-of-the-accountant")).toEqual([]);
+    expect((await mia.call(listShopNotes, { params })).notes).toEqual([]);
+  });
+
   it("whoever cancels a ready bag while they stand there is not looked for anymore", async () => {
     await stage.given.clock({ to: TEN });
     await twoOnTheShelf();

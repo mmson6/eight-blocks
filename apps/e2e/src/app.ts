@@ -1,6 +1,7 @@
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import type { RoasterScreenId } from "../lists/roaster-screens";
 import type { ScreenId } from "../lists/screens";
+import { ONLY_ON_A_PHONE } from "./at-random";
 import { note } from "./lists";
 import { picture } from "./picture";
 import { hasWords, isReadable } from "./readable";
@@ -303,13 +304,33 @@ const testOf = <Id extends string>(
         const reset = await fetch(`${stand.api}/test/reset`, { method: "POST" });
         if (!reset.ok) throw new Error(`There is no fresh world: ${await reset.text()}`);
         const inTheApp: string[] = [];
-        context.on("weberror", (e) => inTheApp.push(`${e.page()?.url()}: ${e.error().message}`));
+        context.on("weberror", (e) => {
+          if (!ONLY_ON_A_PHONE.test(e.error().message))
+            inTheApp.push(`${e.page()?.url()}: ${e.error().message}`);
+        });
         context.on("console", (m) => {
           if (m.type() === "error" && !/^Failed to load resource/.test(m.text())) inTheApp.push(m.text());
+        });
+        // A page asked for what its reader may not see, or for something that our server cannot read. Nobody reads that on the screen.
+        const answers: Promise<unknown>[] = [];
+        context.on("response", (r) => {
+          if (r.status() < 400 || !r.url().includes("/v1/")) return;
+          answers.push(
+            r
+              .text()
+              .catch(() => "")
+              .then((says) => {
+                if (/"(not_yours|invalid_request)"/.test(says) && !says.includes('"why"'))
+                  inTheApp.push(
+                    `${r.request().method()} ${new URL(r.url()).pathname}: ${says.slice(0, 160)}`,
+                  );
+              }),
+          );
         });
         await likeAPhone(page, given, { os, look, text: `${text}` }, isNew ? {} : kept);
         await use(undefined);
         const problems = (await fetch(`${stand.api}/test/problems`).then((r) => r.json())) as string[];
+        await Promise.all(answers);
         expect(problems, "nothing went wrong behind the pages").toEqual([]);
         expect(inTheApp, "nothing went wrong in the app").toEqual([]);
         if (info.status === "passed") note("situations", ...info.tags.map((t) => t.slice(2)));

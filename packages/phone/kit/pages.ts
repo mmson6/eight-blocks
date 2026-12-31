@@ -34,6 +34,8 @@ export interface TroubleWords {
   /** Where somebody goes on who came to something that is gone. */
   readonly goes: { readonly name: string; readonly to: Href };
   readonly signIn: Href;
+  /** Nothing is kept on this device yet, and there is no signal: what comes once there is one. */
+  readonly once: string;
 }
 
 /**

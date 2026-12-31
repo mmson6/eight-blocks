@@ -3,6 +3,7 @@ import { Icon, KEEP, OUT, REST, Tips, tip } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import type { Opens } from "../frames/for-books";
 import { paths } from "../paths";
 import { MARK_ROW, type Placed, placed } from "./ahead-marks";
 import { agendaWords, orderShort } from "./ahead-words";
@@ -158,26 +159,39 @@ export function Agenda({
   p,
   shop,
   today,
+  opens,
 }: {
   readonly p: AheadPage;
   readonly shop: string;
   readonly today: string;
+  readonly opens: Opens;
 }) {
   return (
     <ul className="agenda">
       {p.agenda.map((i) => {
         const words = agendaWords(i, shop);
+        const line = (
+          <>
+            <strong>{i.on === today ? "Today" : w.monthDay(i.on)}</strong>
+            <small className="agenda__kind">{words.kind}</small>
+            <span className="agenda__what">
+              <strong>{words.title}</strong>
+              {words.text ? <small>{words.text}</small> : null}
+            </span>
+          </>
+        );
+        // What somebody has typed in is changed on its own page, and only by whoever leads the shop.
+        const isLink = i.what !== "event" || opens === "all";
         return (
           <li key={`${i.on} ${i.what} ${i.name}`}>
-            <Link href={words.to}>
-              <strong>{i.on === today ? "Today" : w.monthDay(i.on)}</strong>
-              <small className="agenda__kind">{words.kind}</small>
-              <span className="agenda__what">
-                <strong>{words.title}</strong>
-                {words.text ? <small>{words.text}</small> : null}
-              </span>
-              <Icon name="next" size={18} />
-            </Link>
+            {isLink ? (
+              <Link href={words.to}>
+                {line}
+                <Icon name="next" size={18} />
+              </Link>
+            ) : (
+              <div>{line}</div>
+            )}
           </li>
         );
       })}

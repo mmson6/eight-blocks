@@ -332,6 +332,12 @@ export function singleDayLines(days: readonly SingleDay[], today: Day): string[]
       return [hours ? `${on}${hours}${note ? `. ${note}` : ""}` : `${on}: ${note}`];
     });
 }
+/** "Your payouts need a signal.", and "The list of bags needs a signal." */
+export function needsSignal(what: string): string {
+  const [head = ""] = what.split(" of ");
+  const isSeveral = head.endsWith("s") && !head.startsWith("What ");
+  return `${what} ${isSeveral ? "need" : "needs"} a signal.`;
+}
 /** People leave out the last dot. */
 export const closeSentence = (text: string): string =>
   /[.!?…]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;

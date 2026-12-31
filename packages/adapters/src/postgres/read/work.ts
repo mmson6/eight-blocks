@@ -184,9 +184,14 @@ const CODE_DAYS = 30;
 
 export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
   /** As the person, after the database said that they work there. */
-  const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
+  const read = <T>(
+    at: At,
+    work: (trx: Scoped, now: Date) => Promise<T>,
+    /** "member": whoever does the taxes sees it, too. */
+    as: "staff" | "member" = "staff",
+  ): Promise<T> =>
     withLook(database, at.who, async (trx) => {
-      await mustWorkAt(trx, at.who, at.shopId);
+      await mustWorkAt(trx, at.who, at.shopId, as);
       return work(trx, clock.now());
     });
 
@@ -1160,14 +1165,18 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
 
     /** The short address of the shop, which stands in its code. */
     code: (at: At) =>
-      read(at, async (trx) => {
-        const row = await trx
-          .selectFrom("roastery")
-          .select("link_name")
-          .where("id", "=", at.shopId)
-          .executeTakeFirst();
-        return row?.link_name ?? null;
-      }),
+      read(
+        at,
+        async (trx) => {
+          const row = await trx
+            .selectFrom("roastery")
+            .select("link_name")
+            .where("id", "=", at.shopId)
+            .executeTakeFirst();
+          return row?.link_name ?? null;
+        },
+        "member",
+      ),
 
     /** The cards for the boxes of gifts. Not of one that waits for an address: somebody may still say no. */
     giftCards: (at: At, number: string | null) =>

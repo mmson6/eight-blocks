@@ -169,7 +169,6 @@ export function CoffeeForm({
     const numbers = [
       [now.bestFrom, "“Best from” is a number of days."],
       [now.bestUntil, "“Best until” is a number of days."],
-      [now.maxBags, "The most bags in one roast is a number."],
     ] as const;
     for (const [value, says] of numbers) {
       if (value.trim() !== "" && whole(value) === null) {
@@ -177,9 +176,13 @@ export function CoffeeForm({
         return false;
       }
     }
+    if (w.mostBags(now.maxBags) === false) {
+      setWrong(w.MOST_BAGS_WRONG);
+      return false;
+    }
     const [from, until] = [whole(now.bestFrom), whole(now.bestUntil)];
     if ((from === null) !== (until === null) || (from !== null && until !== null && from >= until)) {
-      setWrong("Say from which day until which day it is at its best, such as 7 and 28.");
+      setWrong(w.BEST_DAYS_WRONG);
       return false;
     }
     if (now.onSaleFrom && now.onSaleUntil && now.onSaleFrom > now.onSaleUntil) {
@@ -198,21 +201,27 @@ export function CoffeeForm({
     return true;
   };
   const press = () =>
-    run(async () => {
-      if (!(await save())) return;
-      setSaved(true);
-      router.refresh();
-    });
+    run(
+      async () => {
+        if (!(await save())) return;
+        setSaved(true);
+        router.refresh();
+      },
+      (error) => w.numberWrong(error.details),
+    );
   const onSale = c.status === "published" && c.saleState === "on_sale";
   const turn = (on: boolean) =>
-    run(async () => {
-      if (!(await save())) return;
-      await askApi(setCoffeeState, {
-        params: { shop, id: c.id },
-        body: { state: on ? "on_sale" : "sold_out" },
-      });
-      router.refresh();
-    });
+    run(
+      async () => {
+        if (!(await save())) return;
+        await askApi(setCoffeeState, {
+          params: { shop, id: c.id },
+          body: { state: on ? "on_sale" : "sold_out" },
+        });
+        router.refresh();
+      },
+      (error) => w.numberWrong(error.details),
+    );
   const missing = c.missing.length > 0 && c.status !== "published";
   const seesNumbers = c.sizes.some((s) => s.keeps);
   const next = c.allDays.find((d) => now.days.includes(d.id));

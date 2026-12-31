@@ -158,8 +158,8 @@ export function DayForm({
   const name = w.weekdayLong(weekday);
 
   const read = () => {
-    const bags = most.trim() === "" ? null : Number(most);
-    if (bags !== null && !(Number.isInteger(bags) && bags > 0)) return "The most bags is a number, or empty.";
+    const bags = w.mostBags(most);
+    if (bags === false) return w.MOST_BAGS_WRONG;
     if (Number(closesDay) === 0 && Number(pick) === 0 && closesAt >= pickAt) {
       return "Orders have to close before pickup starts.";
     }
