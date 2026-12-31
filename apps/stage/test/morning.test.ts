@@ -1,5 +1,6 @@
 import {
   addCoffee,
+  answerChoice,
   buyItAgain,
   follow,
   followByEmail,
@@ -74,6 +75,21 @@ describe.skipIf(!adminUrl)("a word in the morning", () => {
     await stage.given.clock({ to: at8("2027-04-21") });
     expect(await mails(dana.email)).toHaveLength(2);
     expect((await mails("lee@example.com")).map((m) => m.template)).toContain("roast_day");
+  });
+
+  it("does not invite somebody who still has to say what they want there", async () => {
+    const dana = await stage.customer();
+    await dana.browser.call(follow, { params: { shop } });
+    const { number } = await stage.given.order({ email: dana.email, lines: [{ coffee: GUJI }] });
+    await stage.given.clock({ to: "2027-04-20T22:00:00Z" });
+    await stage.given.cannotMake({ number });
+    // "Pick what works", and not "Blue Door roasts tomorrow" on top.
+    await stage.given.clock({ to: at8("2027-04-21") });
+    expect((await mails(dana.email)).map((m) => m.template)).toContain("cannot_make");
+    expect((await mails(dana.email)).map((m) => m.template)).not.toContain("roast_day");
+    await dana.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
+    await stage.given.clock({ to: at8("2027-04-26") });
+    expect((await mails(dana.email)).map((m) => m.template)).toContain("roast_day");
   });
 
   it("says which coffee nobody can order anymore after this roast", async () => {

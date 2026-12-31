@@ -49,6 +49,9 @@ describe("whenGone", () => {
   });
   it("has no day when nothing is at home", () => {
     expect(whenGone([], 7, d("2027-04-15")).allGoneOn).toBeNull();
+    // Of two from the same roast the open one goes first, also if the other one came later.
+    const two = whenGone([bag("new", "2027-04-20", 36), bag("open", "2027-04-20", 14)], 14, d("2027-04-24"));
+    expect([...two.runsOutOn.keys()]).toEqual(["open", "new"]);
   });
 });
 

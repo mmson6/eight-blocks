@@ -207,7 +207,7 @@ function DidYouRoast({ on, people, Of }: { readonly on: string; readonly people:
         icon: "clock",
         says: `${personCount(people)} still ${people === 1 ? "waits" : "wait"} to hear it`,
       }}
-      title={isToday ? "Did you roast today?" : `Did you roast on ${w.weekdayName(on)}?`}
+      title={isToday ? "Did you roast today?" : `Did you roast on ${w.nearDay(on, work.today)}?`}
       buttons={
         <>
           <Wrong>{all.wrong ?? wrong}</Wrong>

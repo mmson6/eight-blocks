@@ -152,8 +152,8 @@ function NextDay({
   const hint = w.when(day, today);
   const near = hint === "today" || hint === "tomorrow";
   const title = o.roastOn
-    ? `Roasts ${w.weekdayName(o.roastOn)}${near ? `, ${hint}` : ""}`
-    : `Roasted ${w.weekdayName(day)}`;
+    ? `Roasts ${w.nearDay(o.roastOn, today)}${near ? `, ${hint}` : ""}`
+    : `Roasted ${w.nearDay(day, today)}`;
   const next = gift?.waits
     ? `Once ${w.firstName(gift.to)} has said where it goes`
     : o.get === "shipping"

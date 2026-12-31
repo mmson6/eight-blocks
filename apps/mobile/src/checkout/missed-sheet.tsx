@@ -45,10 +45,14 @@ export function MissedSheet() {
     router.dismissTo(others.length > 0 || what === "take" ? paths.checkout : paths.shop);
   };
   return (
-    <Sheet title={day && !isSoldOut ? `${w.weekdayName(day.was)}’s roast is closed` : "Somebody was faster"}>
+    <Sheet
+      title={
+        day && !isSoldOut ? `${w.sentence(w.roastOf(day.was, bag.today))} is closed` : "Somebody was faster"
+      }
+    >
       <T k="body" tone="soft">
         {day && !isSoldOut
-          ? `${shop} stopped taking orders for ${w.weekdayName(day.was)}. Nothing has been charged.`
+          ? `${shop} stopped taking orders for ${w.nearDay(day.was, bag.today)}. Nothing has been charged.`
           : `${changeSays(first, bag.today)?.title ?? names}. Nothing has been charged.`}
       </T>
       <Rows>

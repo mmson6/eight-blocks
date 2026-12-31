@@ -44,7 +44,7 @@ export function liveWords(o: Live): { readonly title: string; readonly sub: stri
       return { title: `${coffee} is roasted`, sub: how, part: 0.6 };
     default:
       return {
-        title: o.roastOn ? `${coffee} roasts ${w.weekdayName(o.roastOn)}` : `${coffee} is ordered`,
+        title: o.roastOn ? `${coffee} roasts ${w.nearDay(o.roastOn, o.today)}` : `${coffee} is ordered`,
         sub: how,
         part: 0.25,
       };

@@ -127,7 +127,7 @@ const hintOf = (b: BoxToShip, today: string): string | null => {
   }
   switch (b.hint) {
     case "late":
-      return `It should have left${b.leavesOn ? ` ${w.onDay(b.leavesOn, today) === "today" ? "earlier today" : `on ${w.day(b.leavesOn, today)}`}` : ""}. Print it first`;
+      return w.shouldHaveLeft(b.leavesOn, today);
     case "after_all":
       return "By mail after all. It stands on the shelf for pickup, so it still needs a box";
     case "new_address":

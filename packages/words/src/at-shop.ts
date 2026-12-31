@@ -162,6 +162,9 @@ export const fromRoast = (
 /** Beside a coffee that was stopped. If all of it was, the page has said the rest above. */
 export const whyStopped = (o: Parameters<typeof wantsForIt>[0]): string =>
   `Its roast was stopped${o.items.every((i) => i.stopped) ? "" : `. ${wantsForIt(o)}`}`;
+/** Among the boxes that somebody packs: one that should not be here anymore. */
+export const shouldHaveLeft = (on: string | null, today: string): string =>
+  `It should have left${on ? (on === today ? " earlier today" : ` on ${day(on, today)}`) : ""}. Print it first`;
 /** "The box leaves Tue, Apr 20", or that it should have. */
 export const boxLeaves = (on: string, today: string): string =>
   `The box ${on < today ? "should have left" : "leaves"} ${day(on, today)}`;

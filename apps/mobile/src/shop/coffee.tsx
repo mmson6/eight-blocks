@@ -301,7 +301,7 @@ function When({ coffee: c }: { readonly coffee: CoffeePage }) {
         : [];
   const title =
     from === "shelf"
-      ? `Roasted ${w.when(on, today) === "today" ? "today" : w.weekdayName(on)}`
+      ? `Roasted ${w.when(on, today) === "today" ? "today" : w.nearDay(on, today)}`
       : c.roast?.insteadOf
         ? w.longDay(on)
         : `Roasts ${w.when(on, today)}`;

@@ -45,11 +45,13 @@ export function daysPerBag(
   return answer ?? USUAL_DAYS_PER_BAG;
 }
 
-/** The oldest roast goes first. A bag past its best waits for cold brew and does not count. */
+/** The oldest roast goes first, and of two from the same day the one that is open. A bag past its best waits for cold brew and does not count. */
 function inTurn(bags: readonly BagAtHome[], today: PlainDate): BagAtHome[] {
   return bags
     .filter((b) => b.cupsLeft > 0 && daysBetween(b.roastedOn, today) <= (b.bestUntilDay ?? BEST_UNTIL_DAY))
-    .sort((a, b) => (a.roastedOn < b.roastedOn ? -1 : 1));
+    .sort((a, b) =>
+      a.roastedOn === b.roastedOn ? a.cupsLeft - b.cupsLeft : a.roastedOn < b.roastedOn ? -1 : 1,
+    );
 }
 
 /** The day each bag is empty (`shelf_bag.runs_out_on`), and the day there is no coffee at home. */

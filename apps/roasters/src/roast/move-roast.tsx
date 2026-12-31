@@ -52,7 +52,7 @@ export function MoveRoastSheet() {
         <StillComing of={[of]} />
       </Sheet>
     );
-  const title = `Not on ${w.weekdayName(plan.on)}?`;
+  const title = `Not on ${w.nearDay(plan.on, work.today)}?`;
   if (!leads)
     return (
       <Sheet title={title}>
@@ -122,7 +122,7 @@ export function MoveRoastSheet() {
                 strong
                 title={
                   target?.joins && d === day
-                    ? `Add it to the roast on ${w.weekdayName(d)}`
+                    ? `Add it to the roast on ${w.nearDay(d, work.today)}`
                     : `Move it to ${w.longDay(d)}`
                 }
                 sub={

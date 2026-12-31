@@ -177,7 +177,7 @@ export function shopNewOrder(
         : d.why === "sent_again"
           ? `A box goes out again (${o.number})`
           : o.roastOn
-            ? `New order for ${w.weekdayName(o.roastOn)}’s roast`
+            ? `New order for ${w.roastOf(o.roastOn, o.today)}`
             : "New order from your shelf",
     blocks: [
       { title },
@@ -329,9 +329,6 @@ export function shipped(
         ? `Arrives ${w.day(arrives.from, o.today)}.`
         : `Arrives ${w.day(arrives.from, o.today)} or ${w.day(arrives.until, o.today)}.`
       : "On its way.";
-  // USPS scans it late in the evening, and the letter comes in the morning.
-  const scanned = w.dayAt(d.at, o.timeZone);
-  const handedOn = scanned === o.today ? "" : `on ${w.day(scanned, o.today)} `;
   const roasted = o.roastedOn
     ? o.roastedOn === o.today
       ? "roasted it today"
@@ -342,7 +339,8 @@ export function shipped(
     blocks: [
       ...picture(o),
       { title },
-      { text: `${o.shop} ${roasted} and handed it to USPS ${handedOn}at ${w.time(d.at, o.timeZone)}.` },
+      // USPS scans it late in the evening, and the letter comes in the morning.
+      { text: `${o.shop} ${roasted} and ${w.gaveToMail(d.at, o.timeZone, o.today)}.` },
       ...(late
         ? [
             {
@@ -670,7 +668,7 @@ export function roastMoved(
   return {
     subject: d.second
       ? `Say yes by ${until}, or your money goes back`
-      : `Your coffee roasts ${w.weekdayName(to)} instead`,
+      : `Your coffee roasts ${w.nearDay(to, o.today)} instead`,
     blocks: [
       {
         title: d.second
@@ -695,7 +693,7 @@ export function roastMoved(
       {
         small: d.second
           ? `This is the second time, so we need your yes. Without it your money goes back by itself on ${until}.`
-          : `If we hear nothing, ${w.weekdayName(to)} it is. Should the day move a second time, we need your yes. Without it your money goes back by itself.`,
+          : `If we hear nothing, ${w.nearDay(to, o.today)} it is. Should the day move a second time, we need your yes. Without it your money goes back by itself.`,
       },
     ],
   };

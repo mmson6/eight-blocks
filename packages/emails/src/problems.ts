@@ -656,6 +656,10 @@ export function didYouRoast(d: {
   /** Some of them are picked up. We ask again when that begins, and about boxes on the morning after they should have left. */
   readonly pickups: boolean;
   readonly pickupFrom: string | null;
+  /** That hour was over before this letter went out. */
+  readonly pickupIsOver: boolean;
+  /** The day on which the boxes should have left. */
+  readonly leavesOn: string | null;
   readonly url: string;
 }): Mail {
   const again = !d.pickups
@@ -671,25 +675,30 @@ export function didYouRoast(d: {
         {
           text: ready
             ? `Pickup should have started, and ${w.count(d.orders, "order")} ${d.orders === 1 ? "is" : "are"} not marked ready. Their pages now say “It is not ready yet”.`
-            : `${w.count(d.orders, "box", "boxes")} should have left yesterday, and USPS has not seen ${d.orders === 1 ? "it" : "them"} yet.`,
+            : `${w.count(d.orders, "box", "boxes")} should have left ${d.leavesOn && w.daysBetween(d.leavesOn, d.today) !== 1 ? `on ${w.day(d.leavesOn, d.today)}` : "yesterday"}, and USPS has not seen ${d.orders === 1 ? "it" : "them"} yet.`,
         },
         { button: "Open today", to: d.url },
         { small: "If we hear nothing for a day, your customers can take their money back." },
       ],
     };
   }
+  // Nothing goes out in the night. Asked at nine, it comes in the morning.
+  const isToday = d.on === d.today;
+  const title = `Did you roast ${isToday ? "today" : `on ${w.nearDay(d.on, d.today)}`}?`;
   return {
-    subject: `Did you roast today? ${wait}`,
+    subject: `${title} ${wait}`,
     blocks: [
-      { title: "Did you roast today?" },
+      { title },
       {
-        text: `${w.count(d.bags, "bag")} in ${w.count(d.orders, "order")} ${d.bags === 1 ? "was" : "were"} planned for today, ${w.day(d.on, d.today)}, and nobody has pressed “All roasted” yet. Your customers get their email the moment you do.`,
+        text: `${w.count(d.bags, "bag")} in ${w.count(d.orders, "order")} ${d.bags === 1 ? "was" : "were"} planned for ${isToday ? "today, " : ""}${w.day(d.on, d.today)}, and nobody has pressed “All roasted” yet. Your customers get their email the moment you do.`,
       },
       { button: "Yes, all roasted", to: `${d.url}?do=all` },
       { button: "Only some of it", to: `${d.url}?do=some`, quiet: true },
-      { button: "Not today", to: `${d.url}?do=move`, quiet: true },
+      { button: isToday ? "Not today" : "On another day", to: `${d.url}?do=move`, quiet: true },
       {
-        small: `We ask once more ${again}. A day after that, your customers can take their money back.`,
+        small: d.pickupIsOver
+          ? "Pickup should have started already. If we hear nothing for a day, your customers can take their money back."
+          : `We ask once more ${again}. A day after that, your customers can take their money back.`,
       },
     ],
   };

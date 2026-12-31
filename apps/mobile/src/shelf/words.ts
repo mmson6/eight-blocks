@@ -97,7 +97,9 @@ export function calmLine(n: Next, today: string): { readonly text: string; reado
   const lasts = `Your ${w.shortCoffee(n.name)} lasts until about ${w.when(n.on, today)}.`;
   const by = n.roast ? w.dayAt(n.roast.orderBy, n.timeZone) : today;
   if (!n.roast || days(today, by) > PLAN_DAYS) return { text: lasts, canOrder: false };
-  const when = `${w.when(by, today)}${by !== today && EVENING.test(w.time(n.roast.orderBy, n.timeZone)) ? " evening" : ""}`;
+  // "Monday evening". Today, in a week or at noon the hour says more.
+  const near = by !== today && days(today, by) < 7 && EVENING.test(w.time(n.roast.orderBy, n.timeZone));
+  const when = near ? `${w.when(by, today)} evening` : w.deadline(n.roast.orderBy, n.timeZone, today);
   const it = n.same ? "it" : w.shortCoffee(n.coffee.name);
   return {
     text: `${lasts} ${w.shortShop(n.coffee.shop.name)} roasts ${it} ${w.onWhen(n.roast.on, today)}, so order by ${when} and you will not run out.`,

@@ -129,6 +129,13 @@ describe("an order that ended in another way", () => {
   it("a box that should have left does not leave in the past", () => {
     expect(w.boxLeaves("2027-04-22", "2027-04-21")).toBe("The box leaves Thu, Apr 22");
     expect(w.boxLeaves("2027-04-20", "2027-04-21")).toBe("The box should have left Tue, Apr 20");
+    expect(w.shouldHaveLeft("2027-04-20", "2027-04-21")).toBe(
+      "It should have left on Tue, Apr 20. Print it first",
+    );
+    expect(w.shouldHaveLeft("2027-04-21", "2027-04-21")).toBe(
+      "It should have left earlier today. Print it first",
+    );
+    expect(w.shouldHaveLeft(null, "2027-04-21")).toBe("It should have left. Print it first");
   });
 });
 

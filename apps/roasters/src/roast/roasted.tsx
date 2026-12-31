@@ -51,7 +51,7 @@ function stepsOf(plan: RoastPlan, o: { readonly today: string; readonly zone: st
   const boxes = new Set(goes.filter((b) => b.get === "shipping").map((b) => b.number)).size;
   const stays = bags.filter((b) => b.waitsFor !== null);
   const days = [...new Set(stays.map((b) => b.waitsFor ?? ""))];
-  const until = days.length === 1 && days[0] ? w.weekdayName(days[0]) : "another roast";
+  const until = days.length === 1 && days[0] ? w.nearDay(days[0], o.today) : "another roast";
   const shelfBy = w.deadline(plan.pickupFrom, o.zone, o.today);
   return [
     ...(bags.length > 0

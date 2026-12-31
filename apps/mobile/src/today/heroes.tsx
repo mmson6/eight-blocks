@@ -262,7 +262,9 @@ export function QuietCard({
         {n && calm?.canOrder ? (
           <>
             <Button narrow to={paths.buyAgain(n.coffee.shop.slug, n.coffee.slug, n.bag)}>
-              {n.roast ? `Order for ${w.weekdayName(n.roast.on)}` : `Order, ${w.price(n.coffee.priceCents)}`}
+              {n.roast
+                ? `Order for ${w.nearDay(n.roast.on, today)}`
+                : `Order, ${w.price(n.coffee.priceCents)}`}
             </Button>
             <RemindMe next={n} today={today} />
           </>

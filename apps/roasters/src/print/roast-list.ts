@@ -44,7 +44,7 @@ export function packPaper(plan: RoastPlan): Paper {
             `<p class="soft" style="margin-top:.08in">${safe(x.grind)}</p><div class="c">${x.cards
               .map(
                 (card) =>
-                  `<div><span class="b"></span><b>${safe(card.name)}</b> ${safe(card.line)}${card.get === "shipping" ? ", box" : ""}${card.gift ? ", gift" : ""}${card.restOn ? `, the rest on ${w.weekdayName(card.restOn)}` : card.alsoFrom ? `, with the bag from ${w.monthDay(card.alsoFrom)}` : ""}</div>`,
+                  `<div><span class="b"></span><b>${safe(card.name)}</b> ${safe(card.line)}${card.get === "shipping" ? ", box" : ""}${card.gift ? ", gift" : ""}${card.restOn ? `, the rest on ${w.nearDay(card.restOn, plan.on)}` : card.alsoFrom ? `, with the bag from ${w.monthDay(card.alsoFrom)}` : ""}</div>`,
               )
               .join("")}</div>`,
         )

@@ -240,7 +240,7 @@ export function roastTurns(
         says: {
           day: w.dayNumber(next.on),
           title: `Roasts ${w.when(next.on, today)}`,
-          line: `${w.shortShop(next.shop.name)}, order by ${by === today ? hour : `${w.weekdayName(by).slice(0, 3)}, ${hour}`}`,
+          line: `${w.shortShop(next.shop.name)}, order by ${by === today ? hour : w.deadline(next.orderBy, next.timeZone, today)}`,
           more: w.list(next.coffees.slice(0, 2).map(w.shortCoffee)),
           steps: null,
           ...looks(next.look),

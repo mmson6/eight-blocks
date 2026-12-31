@@ -6,9 +6,9 @@ import {
   type GRINDS,
   grind,
   monthDay,
+  roastOf,
   sentence,
   shortShop,
-  weekdayName,
 } from "./base";
 import { comesOn, lateBox } from "./orders";
 
@@ -42,7 +42,7 @@ export function pleaseAnswer(g: {
 }): string {
   const by = dayAndTime(g.answerBy, g.timeZone, g.today);
   return g.roastOn
-    ? `Please answer by ${by}, so it makes ${weekdayName(g.roastOn)}’s roast. Later is fine too, then it goes in the next one.`
+    ? `Please answer by ${by}, so it makes ${roastOf(g.roastOn, g.today)}. Later is fine too, then it goes in the next one.`
     : `Please answer by ${by}.`;
 }
 

@@ -1,14 +1,17 @@
 import {
   day,
   dayAndTime,
+  dayAt,
   days,
   daysBetween,
   firstName,
   list,
+  minutesAt,
   numberWord,
   onDay,
   sentence,
   shortShop,
+  time,
 } from "./base";
 
 // Words about an order that a page and an email both say. docs/WORDS.md holds the rules behind them.
@@ -495,6 +498,18 @@ export function lateBox(o: BoxOnItsWay): LateBox | null {
   const now = named && named >= o.today ? named : null;
   const days = Math.max(daysBetween(was, o.today), now ? daysBetween(was, now) : 0);
   return days > 0 ? { days, now, was } : null;
+}
+/**
+ * "handed it to USPS at 4:12 pm": the hour of its first scan. In the night a machine scans it, and nobody of the shop stood there, so then there is
+ * no hour.
+ */
+export function gaveToMail(at: string, timeZone: string, today: string): string {
+  const on = dayAt(at, timeZone);
+  const minute = minutesAt(at, timeZone);
+  const isDay = minute >= 6 * 60 && minute <= 21 * 60;
+  return isDay
+    ? `handed it to USPS ${on === today ? "" : `on ${day(on, today)} `}at ${time(at, timeZone)}`
+    : "handed it to USPS";
 }
 /** Whoever gave it to the mail days after the planned one is late, and not the mail. `was`: the last day that we had promised. */
 export const whyLate = (o: {

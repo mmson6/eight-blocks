@@ -45,7 +45,7 @@ export function ReadyBagsSheet() {
 export const MOST_READY = 500;
 /** "today", "yesterday", "Tuesday": a ready bag is never older than a few days. */
 const lateOn = (day: string, today: string): string =>
-  day === today ? "today" : day === w.plusDays(today, -1) ? "yesterday" : w.weekdayName(day);
+  day === today ? "today" : day === w.plusDays(today, -1) ? "yesterday" : w.nearDay(day, today);
 const sayWhy = (error: ApiError, days: number): string | null =>
   error.details.why === "not_yet"
     ? "The roast is in the future. Choose the day on which they were roasted."

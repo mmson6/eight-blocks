@@ -109,7 +109,7 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
         }
       : null,
   );
-  const day = w.sentence(plan.on === work.today ? "today’s roast" : `${w.weekdayName(plan.on)}’s roast`);
+  const day = w.sentence(plan.on === work.today ? "today’s roast" : w.roastOf(plan.on, work.today));
   const stickers = `Print ${w.count(of, "sticker")}`;
   // A bag whose order is not complete stays here until then.
   const goes = plan.bagsToPack.filter((b) => b.waitsFor === null && !b.asked);

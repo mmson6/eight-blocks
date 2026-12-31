@@ -545,7 +545,7 @@ function hoursOf(o: {
     hours.push({
       key: "orders",
       at: time(t.next.orderBy),
-      title: `Orders close for ${w.weekdayName(t.next.on)}’s roast`,
+      title: `Orders close for ${w.roastOf(t.next.on, today)}`,
       sub: `${w.count(t.next.bags, "bag")} so far`,
       to: paths.roastDay(t.next.on),
     });

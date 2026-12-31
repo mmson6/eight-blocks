@@ -299,7 +299,7 @@ function notReady(o: Order): Star {
 function roastedWhen(o: Order): string {
   const day = o.roastedOn ?? o.roastOn;
   if (!day) return "Roasted";
-  if (day !== o.today) return `Roasted ${w.weekdayName(day)}`;
+  if (day !== o.today) return `Roasted ${w.nearDay(day, o.today)}`;
   const early = o.roastedAt !== null && Number(new Date(o.roastedAt)) > 0 && isMorning(o, o.roastedAt);
   return early ? "Roasted this morning" : "Roasted today";
 }

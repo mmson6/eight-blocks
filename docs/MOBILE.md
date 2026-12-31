@@ -140,6 +140,8 @@ pnpm --filter @eightblocks/mobile send production "The bag shows the right day a
 
 It reaches everybody whose app was built with the same native parts, from their second start on. Expo works that out by itself (`runtimeVersion: fingerprint`): a new native package always needs a new build. Do not use `eas update` by hand. It does not read the addresses in `eas.json`, and a test version would then talk to the real shop. Apple allows this as long as the app keeps the purpose that it was sent in with ([agreement, 3.3.1 B](https://developer.apple.com/support/terms/apple-developer-program-license-agreement/#b331)).
 
+**What an update keeps.** Whatever a phone has kept, such as the code of an order or today's list, stays there, so on the morning after an update both apps open without a signal, too. Only when one of our answers looks different than before, an app begins anew, because it could not read the old one. It knows that by `ANSWERS` in `packages/contracts`, a short sum of all answers that `pnpm openapi` writes. Then it says “This needs a signal once”, and goes on by itself as soon as there is one.
+
 **A page that looks different.** In a shop people press a button without reading it. If a page that they use every day changes, it says once in one line what is new, above everything else, and is quiet as soon as they have pressed something there. Nothing had to say it so far, because nobody knows an older one. The first time it is one line above the page, and a name in `kept-names.ts` that remembers that somebody has read it.
 
 **An app that is too old.** `/admin/switches`, “Oldest app version that may order”. Below it the app says so and opens the store.

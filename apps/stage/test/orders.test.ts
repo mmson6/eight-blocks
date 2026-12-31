@@ -458,6 +458,33 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(after.refunds).toMatchObject([{ amountCents: 2086, reason: "cannot_make" }]);
   });
 
+  it("a letter that comes in the morning does not say that yesterday is today", async () => {
+    const { email } = await stage.customer();
+    await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await stage.given.clock({ to: "2027-04-20T21:00:00Z" });
+    // Nobody was there at six in the evening, neither they nor our clock.
+    await stage.given.clock({ to: "2027-04-21T12:10:00Z" });
+    const [ask] = await stage.given.mails({ to: "ana@bluedoorroasters.example" });
+    expect(ask?.subject).toBe("Did you roast on Tuesday? 1 customer waits for the word");
+    expect(ask?.text).toContain("1 bag in 1 order was planned for Tue, Apr 20, and nobody has pressed");
+    expect(ask?.text).toContain("On another day");
+    expect(ask?.text).not.toContain("today, Tue");
+  });
+
+  it("a shop that roasts once a week: on its roast day a new order is for the one a week later", async () => {
+    // Cedar & Sons, on Fridays. It is Friday, April 16.
+    await stage.given.clock({ to: "2027-04-16T15:00:00Z" });
+    const { email } = await stage.customer();
+    await stage.given.order({ email, lines: [{ coffee: "cedar-and-sons/colombia-pink-bourbon" }] });
+    const [told] = await stage.given.mails({ to: "theo@cedarandsons.example" });
+    expect(told?.subject).toBe("New order for the roast on Fri, Apr 23");
+    // And moved by a week, it does not roast "Friday instead" of Friday.
+    await stage.given.moveRoast({ shop: "cedar-and-sons", on: "2027-04-23", to: "2027-04-30" });
+    const [moved] = (await stage.given.mails({ to: email })).filter((m) => m.template === "roast_moved");
+    expect(moved?.subject).toBe("Your coffee roasts Fri, Apr 30 instead");
+    expect(moved?.text).toContain("If we hear nothing, Fri, Apr 30 it is.");
+  });
+
   it("the shop forgets to press: we ask it twice, then the customer chooses", async () => {
     const { email, browser } = await stage.customer();
     const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });

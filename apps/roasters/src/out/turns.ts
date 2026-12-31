@@ -126,7 +126,7 @@ function roastAt(f: Facts, head: Omit<Head, "title" | "opens">, on: string, open
     ...head,
     ...NO_ROAST,
     opens,
-    title: isNow ? "Roast today" : `Roast ${w.weekdayName(next.on)}`,
+    title: isNow ? "Roast today" : `Roast ${w.nearDay(next.on, on)}`,
     big: String(next.bags),
     unit: bags(next.bags),
     line: isNow

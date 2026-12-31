@@ -72,12 +72,12 @@ export function regularSoon(
 ): Mail {
   const at = w.until(d.chargeAt, r.timeZone, r.today).replace(/, (?=\d)/, " at ");
   return {
-    subject: `Your ${r.coffee} roasts on ${w.weekdayName(d.roastOn)}`,
+    subject: `Your ${r.coffee} roasts on ${w.nearDay(d.roastOn, r.today)}`,
     blocks: [
       ...picture(r),
       { title: `${w.usd(d.totalCents)} on ${w.partOfDay(d.chargeAt, r.timeZone)}.` },
       {
-        text: `${bags(r)} into ${w.weekdayName(d.roastOn)}’s roast at ${w.shortShop(r.shop)}. We charge ${r.card} on ${at}. Your bank may show it as pending until then.`,
+        text: `${bags(r)} into ${w.roastOf(d.roastOn, r.today)} at ${w.shortShop(r.shop)}. We charge ${r.card} on ${at}. Your bank may show it as pending until then.`,
       },
       ...(d.lastDay === null
         ? []
@@ -124,7 +124,7 @@ export function regularNoCard(
     blocks: [
       { title: `Your bank said no to ${w.usd(d.totalCents)}.` },
       {
-        text: `${reason}Your coffee keeps its place in ${w.weekdayName(d.roastOn)}’s roast until ${w.until(d.until, r.timeZone, r.today)}. Use another card before then, or skip this one.`,
+        text: `${reason}Your coffee keeps its place in ${w.roastOf(d.roastOn, r.today)} until ${w.until(d.until, r.timeZone, r.today)}. Use another card before then, or skip this one.`,
       },
       { button: "Use another card", to: `${r.url}?look=card` },
     ],

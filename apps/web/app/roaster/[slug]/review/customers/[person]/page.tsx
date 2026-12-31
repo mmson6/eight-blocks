@@ -31,7 +31,7 @@ export default async function Page({
           {r.mayWrite ? ", and allowed messages from you." : "."}
         </Muted>
         {r.mayWrite ? (
-          <WriteToRegular shop={slug} r={r} />
+          <WriteToRegular shop={slug} r={r} today={work.today} />
         ) : (
           <Note title={`${first} did not allow messages`}>
             <span>So we do not send one. You can still say hello at the counter.</span>

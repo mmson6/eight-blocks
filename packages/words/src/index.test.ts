@@ -22,6 +22,16 @@ describe("dates and times, as in DESIGN.md", () => {
     ]);
   });
 
+  it("a weekday alone only while it can be one day", () => {
+    // A shop that roasts once a week: on this Thursday its next roast is on a Thursday.
+    expect(w.nearDay("2027-04-21", today)).toBe("Wednesday");
+    expect(w.nearDay("2027-04-22", today)).toBe("Thu, Apr 22");
+    expect(w.nearDay("2027-04-09", today)).toBe("Friday");
+    expect(w.nearDay("2027-04-08", today)).toBe("Thu, Apr 8");
+    expect(w.roastOf("2027-04-20", today)).toBe("Tuesday’s roast");
+    expect(w.roastOf("2027-04-22", today)).toBe("the roast on Thu, Apr 22");
+  });
+
   it("some days in a row", () => {
     expect(w.days("2027-04-19", "2027-04-20")).toBe("Apr 19 to 20");
     expect(w.days("2027-04-30", "2027-05-02")).toBe("Apr 30 to May 2");

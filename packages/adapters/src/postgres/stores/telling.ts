@@ -9,6 +9,7 @@ import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadShelves } from "../home-shelf";
 import { loadMenu } from "../menu";
+import { SOMETHING_IS_OPEN } from "../open-matters";
 import { asSystem } from "../roles";
 
 /**
@@ -77,6 +78,9 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
                   and t.status in ('planned', 'set_aside', 'card_failed')) as "inRoasts"
         from f join roastery r on r.id = f.roastery_id
         where r.market_id = ${marketId} and r.takes_orders
+          -- "Your coffee is late. You choose", and on the next morning "Blue Door roasts tomorrow": first the one, then the other.
+          and not exists (select 1 from ${BOUGHT} o
+                          where o.email = f.email and o.roastery_id = f.roastery_id and ${SOMETHING_IS_OPEN})
         order by f.created_at`),
 
     newCoffees: async (marketId, since) => {

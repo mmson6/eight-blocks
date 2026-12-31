@@ -132,7 +132,7 @@ function Regular({ order: o }: { readonly order: RegularOrderPage }) {
         <Card gap={12}>
           <T k="h3">The card did not work.</T>
           <T tone="soft">
-            {`Your bank said no to ${w.usd(failed.totalCents ?? o.eachCents)}. Your coffee keeps its place in ${w.weekdayName(failed.on)}’s roast until ${failed.changeUntil ? w.until(failed.changeUntil, o.timeZone, today) : "then"}.`}
+            {`Your bank said no to ${w.usd(failed.totalCents ?? o.eachCents)}. Your coffee keeps its place in ${w.roastOf(failed.on, today)} until ${failed.changeUntil ? w.until(failed.changeUntil, o.timeZone, today) : "then"}.`}
           </T>
           <Button to={paths.regularCard(id)}>Use another card</Button>
           <Button kind="soft" onPress={() => skip(failed)} busy={busy && pressed === failed.day}>

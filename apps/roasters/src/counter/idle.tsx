@@ -228,7 +228,7 @@ function countsOf(t: Today, shelf: Count, unpacked: number, today: string): read
         ? { n: roast.bags, says: `${roast.bags === 1 ? "bag" : "bags"} for today’s roast`, colors: [] }
         : {
             n: t.next?.bags ?? 0,
-            says: `${t.next?.bags === 1 ? "bag" : "bags"} for ${t.next ? w.weekdayName(t.next.on) : ""}’s roast`,
+            says: `${t.next?.bags === 1 ? "bag" : "bags"} for ${t.next ? w.roastOf(t.next.on, today) : "the next roast"}`,
             colors: [],
           },
   ].filter((c) => c.n > 0);

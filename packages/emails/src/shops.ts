@@ -113,7 +113,7 @@ export function ordersOfTheDay(d: {
             (o) =>
               [
                 w.shortName(o.name),
-                `${w.count(o.bags, "bag")} ${o.roastOn ? `for ${w.weekdayName(o.roastOn)}’s roast` : "from your shelf"}, ${o.get === "pickup" ? "pickup" : "by mail"}`,
+                `${w.count(o.bags, "bag")} ${o.roastOn ? `for ${w.roastOf(o.roastOn, d.today)}` : "from your shelf"}, ${o.get === "pickup" ? "pickup" : "by mail"}`,
               ] as const,
           ),
           ...(n > shown.length ? [["And", w.count(n - shown.length, "more order")] as const] : []),

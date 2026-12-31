@@ -218,7 +218,11 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
               )
             }
           >
-            {b.isTest ? <Hint icon="info">{NO_POST}</Hint> : <Hints box={b} name={w.firstName(b.name)} />}
+            {b.isTest ? (
+              <Hint icon="info">{NO_POST}</Hint>
+            ) : (
+              <Hints box={b} name={w.firstName(b.name)} today={work.today} />
+            )}
             <Rows inset={line ? 84 : 62}>
               {line ? (
                 line.items.map((i) => (
@@ -346,7 +350,15 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
   );
 }
 
-function Hints({ box: b, name }: { readonly box: BoxToShip; readonly name: string }) {
+function Hints({
+  box: b,
+  name,
+  today,
+}: {
+  readonly box: BoxToShip;
+  readonly name: string;
+  readonly today: string;
+}) {
   if (w.mustStay(b.hint)) {
     const { title, text } = w.keepBoxBack({ why: b.hint, name, stays: b.stays });
     return <Hint icon="warning" shade="red">{`${title}. ${text}.`}</Hint>;
@@ -355,7 +367,7 @@ function Hints({ box: b, name }: { readonly box: BoxToShip; readonly name: strin
     case "late":
       return (
         <Hint icon="clock" shade="amber">
-          {`It should have left${b.leavesOn ? ` ${w.weekdayName(b.leavesOn)}` : ""}. Print it first.`}
+          {`${w.shouldHaveLeft(b.leavesOn, today)}.`}
         </Hint>
       );
     case "after_all":

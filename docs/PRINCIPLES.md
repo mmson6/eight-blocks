@@ -92,7 +92,8 @@ The usual advice is to keep browser tests [few](https://martinfowler.com/article
 | Rules | Every rule and every edge | Vitest. For money also thousands of made-up orders (fast-check) | 792 | Every change |
 | Use cases | Order of steps, who may, all or nothing | Over HTTP, through the real API and a real PostgreSQL. Only the companies outside are fakes (`apps/stage`, `decisions/0007`) | 610 | Every change |
 | Adapters | SQL, constraints, who sees which row, two people at once, and what the companies send us | Vitest on a real PostgreSQL, and with their own examples | 354 | Every change |
-| A stranger at every door | Nobody gets in where nobody opened | Each call of the API as nobody, as another customer, as staff of another shop (`doors.test.ts`) | Every call | Every change |
+| A stranger at every door | Nobody gets in where nobody opened, and whoever may come in is let in | Each call of the API as nobody, as another customer, as staff of another shop, and each page that a role has, opened by that role (`doors.test.ts`) | Every call | Every change |
+| Every link | Nobody is sent to a page that is not there, or not for them | Fourteen kinds of people, from a guest to one of us, follow every link that they find (`every-link.spec.ts`) | Up to 160 pages each | Every change |
 | A busy month | That orders, invoices and money still come to a right end when everybody presses at once | A crowd that throws dice: customers, shops, cafés, banks, the mail and we, against the real API and a real PostgreSQL (`busy.test.ts`) | One month on every change. More of them, and larger ones, by hand | Every change |
 | The kit | Each piece in each state, contrast, keyboard | Playwright on `/gallery` | Every piece. A test compares the page with the kit | Every change |
 | Situations | The real website, API and database, as a person sees them | Playwright, on three screens | 347 on a computer, 330 on each phone, for all 109 situations with website pages | Every change |
@@ -143,6 +144,8 @@ A run of the crowd is repeated with its number, though not to the letter, becaus
 ## 4. In a real browser: Playwright
 
 **Full coverage, and how we know.** `FLOWS.md` lists 135 situations, step by step. 128 of them have pages on the website, and each has at least one test. The others exist only in our two apps and are tested there. What a phone draws by itself, such as a widget, is in no browser: small tests look at its words, and a simulated phone takes a picture of it. A test says with a tag which situations it goes through (`@s13`), and notes each page of the designs that it sees.
+
+A test of one of our apps also fails when a page asks our server for something that its reader may not see. Nobody would notice that before the page needs the answer.
 
 At its end a full run compares four lists and fails if one has a gap (`apps/e2e/src/lists.ts`):
 

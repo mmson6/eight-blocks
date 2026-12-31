@@ -157,7 +157,7 @@ function Asks({ plan }: { readonly plan: RoastPlan }) {
         ? [
             [
               "next",
-              `In the next roast, on ${w.weekdayName(plan.next)}`,
+              `In the next roast, on ${w.nearDay(plan.next, work.today)}`,
               "You say why. They can take the money instead",
             ] as const,
           ]

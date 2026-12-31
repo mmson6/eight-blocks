@@ -800,7 +800,7 @@ function TroubleNote({
           title={
             day && day.now < day.was
               ? `${name} roasts earlier than you saw`
-              : `${name} stopped taking orders for ${day ? w.weekdayName(day.was) : "that roast"}`
+              : `${name} stopped taking orders for ${day ? w.nearDay(day.was, t.bag.today) : "that roast"}`
           }
         >
           <span>

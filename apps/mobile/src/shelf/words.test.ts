@@ -139,6 +139,14 @@ describe("the last coffee at home", () => {
       text: "Your Guji Hambela lasts until about Thursday. Blue Door roasts it on Tuesday, so order by tomorrow evening and you will not run out.",
       canOrder: true,
     });
+    // On the last day, a week before, and for an hour that is no evening, it says the hour.
+    const on = (today: string, orderBy = "2027-05-10T23:00:00.000Z") =>
+      calmLine({ ...calm, roast: { on: "2027-05-11", orderBy } }, today).text.split(", so ")[1];
+    expect(on("2027-05-10")).toBe("order by 6:00 pm today and you will not run out.");
+    expect(on("2027-05-03")).toBe("order by Mon, May 10, 6:00 pm and you will not run out.");
+    expect(on("2027-05-08", "2027-05-10T17:00:00.000Z")).toBe(
+      "order by Mon, 12:00 pm and you will not run out.",
+    );
     // Nobody plans coffee three weeks ahead.
     expect(calmLine(calm, "2027-04-20")).toEqual({
       text: "Your Guji Hambela lasts until about Thu, May 13.",

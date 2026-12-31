@@ -388,7 +388,7 @@ function waitsForFriend(o: Order, gift: NonNullable<Order["gift"]>): Star {
 function roastedWhen(o: Order): string {
   const day = o.roastedOn ?? o.roastOn;
   if (!day) return "Roasted";
-  if (day !== o.today) return `Roasted ${w.weekdayName(day)}`;
+  if (day !== o.today) return `Roasted ${w.nearDay(day, o.today)}`;
   if (!o.roastedAt) return "Roasted today";
   const time = at(o, o.roastedAt);
   return time.endsWith("am")
@@ -699,7 +699,7 @@ export function choiceStar(o: Order): Star {
         title: c.isPart
           ? `Your ${w.list(c.coffees.map(w.shortCoffee))} ${o.roastOn && !c.isGone ? `${missed} the roast` : c.coffees.length > 1 ? "are not there anymore" : "is not there anymore"}.`
           : o.roastOn && !c.isGone
-            ? `It ${missed} ${w.weekdayName(o.roastOn)}’s roast.`
+            ? `It ${missed} ${w.roastOf(o.roastOn, today)}.`
             : "It is not there anymore.",
         text: `${c.shopSays ? `${c.shopSays} ` : ""}Pick what works for you. If you do nothing by ${w.dayAndTime(c.answerBy, zoneOf(o), today)}, ${
           c.isPart

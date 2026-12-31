@@ -70,6 +70,16 @@ export function when(on: Day, today: Day): string {
   const ahead = (utc(on).getTime() - utc(today).getTime()) / 86_400_000;
   return ahead > 0 && ahead < 7 ? weekdayName(on) : day(on, today);
 }
+const isNear = (on: Day, today: Day): boolean => Math.abs(daysBetween(today, on)) < 7;
+/**
+ * "Tuesday", as long as that can only be one day: six days before and after today. Otherwise "Tue, May 4". Many shops roast once a week. On a
+ * Tuesday their next roast is on a Tuesday, too, and nobody should take it for the one of today.
+ */
+export const nearDay = (on: Day, today: Day): string =>
+  isNear(on, today) ? weekdayName(on) : day(on, today);
+/** "Tuesday’s roast", or "the roast on Tue, May 4" */
+export const roastOf = (on: Day, today: Day): string =>
+  isNear(on, today) ? `${weekdayName(on)}’s roast` : `the roast on ${day(on, today)}`;
 /** "Dana K." has its dot already, and "Min" gets one. */
 export const withDot = (text: string): string => (text.endsWith(".") ? text : `${text}.`);
 /** "today", "tomorrow, Apr 20", "Tuesday, Apr 20", and from a week on "Tue, Apr 27". For a line that stands alone. */
@@ -190,7 +200,7 @@ export function openingHours(hours: readonly OpenWindow[]): string[] {
 
 const WALL = inZone("en-GB", { hour: "2-digit", minute: "2-digit" });
 /** Minutes after midnight on the clock of a place. */
-const minutesAt = (at: Date | string, timeZone: string): number => {
+export const minutesAt = (at: Date | string, timeZone: string): number => {
   const [hour = "0", minute = "0"] = WALL(timeZone).format(new Date(at)).split(":");
   return Number(hour) * 60 + Number(minute);
 };

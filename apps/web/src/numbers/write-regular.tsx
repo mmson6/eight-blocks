@@ -9,12 +9,20 @@ import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 
 /** One message, sent once (Web 15.8). */
-export function WriteToRegular({ shop, r }: { readonly shop: string; readonly r: RegularLook }) {
+export function WriteToRegular({
+  shop,
+  r,
+  today,
+}: {
+  readonly shop: string;
+  readonly r: RegularLook;
+  readonly today: string;
+}) {
   const first = w.firstName(r.name);
   const bags = r.quantity === 1 ? "your bag" : `your ${w.numberWord(r.quantity)} bags`;
   const [body, setBody] = useState(
     r.coffee && r.nextRoast
-      ? `Hi ${first}, we roast ${r.coffee} again on ${w.weekdayName(r.nextRoast)}. Want us to put ${bags} aside? ${r.me}`
+      ? `Hi ${first}, we roast ${r.coffee} again on ${w.nearDay(r.nextRoast, today)}. Want us to put ${bags} aside? ${r.me}`
       : `Hi ${first}, we have not seen you for a while. Is there a coffee you miss? ${r.me}`,
   );
   const [withUsual, setWithUsual] = useState(r.canOrder);
