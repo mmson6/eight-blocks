@@ -3,7 +3,7 @@ import { giftOpenUntil, giftWord } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import type { MailContext, WriteMail } from "./mail-room";
-import { cardName, inMail, namedDay, oneOrder, toCustomer, wentBack } from "./order-mails";
+import { boxOf, cardName, inMail, namedDay, oneOrder, toCustomer, wentBack } from "./order-mails";
 
 // Coffee for somebody else (Web 12.9, 12.12, 5.53).
 
@@ -40,6 +40,8 @@ const giftAsk: WriteMail = async (context, about) => {
 const giftShipped: WriteMail = async (context, about) => {
   const order = await oneOrder(context, about.orderId);
   if (order?.gift?.answeredBy !== "friend" || !order.gift.asked) return [];
+  // It waited for the morning, and in the night the mail has turned the box around. Then only the giver hears of it, and chooses.
+  if (["returning", "returned"].includes((await boxOf(context, order.id))?.status ?? "")) return [];
   return [
     {
       to: order.gift.asked.email,

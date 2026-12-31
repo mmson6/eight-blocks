@@ -1,5 +1,13 @@
-import { type OrderForMail, ordersForMail, whoHears } from "@eightblocks/adapters";
-import { leftLate, localTime, mayChooseFrom, OUR_TIME_ZONE, type PlainDate } from "@eightblocks/core";
+import { makeTx, type OrderForMail, ordersForMail, whoHears } from "@eightblocks/adapters";
+import {
+  leftLate,
+  localTime,
+  mayChooseFrom,
+  OUR_TIME_ZONE,
+  openLines,
+  type PlainDate,
+  SYSTEM,
+} from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import { type OrderInMail, receipt, shopNewOrder } from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
@@ -408,6 +416,7 @@ const notReady = toCustomer(
       second: c.default_option === "refund",
       newTime,
       isRoasted: raw.status === "roasted",
+      cameBack: (await boxOf(context, raw.id))?.status === "returned",
     };
     return { mail: mails.notReady(o, answer), app: { words: w.notices.not_ready(o, newTime) } };
   },
@@ -471,7 +480,7 @@ const orderChanged = toCustomer(
   { atOnce: true },
 );
 
-const boxOf = (context: MailContext, orderId: string) =>
+export const boxOf = (context: MailContext, orderId: string) =>
   context.trx
     .selectFrom("shipment")
     .selectAll()
@@ -480,6 +489,19 @@ const boxOf = (context: MailContext, orderId: string) =>
     .orderBy("created_at", "desc")
     .limit(1)
     .executeTakeFirst();
+
+/**
+ * The box that is on its way now. null: it is at the door, or on its way back, since the letter was written. It waited for the morning then, and
+ * another letter has said what is true.
+ */
+async function boxOnItsWay(context: MailContext, orderId: string) {
+  const box = await boxOf(context, orderId);
+  return box?.first_scan_at && !["delivered", "returning", "returned"].includes(box.status)
+    ? { ...box, first_scan_at: box.first_scan_at }
+    : null;
+}
+const recordOf = (context: MailContext, id: string) =>
+  makeTx(context.trx, SYSTEM, context.clock, context.secrets).orders.get({ id });
 
 /** The day that the mail names for a box, or ours if the shop was late with it. One that is over says nothing. */
 export async function namedDay(context: MailContext, raw: OrderForMail): Promise<PlainDate | null> {
@@ -490,11 +512,13 @@ export async function namedDay(context: MailContext, raw: OrderForMail): Promise
 const shipped = toCustomer(
   (about, o) => `shipped:${o.id}:${about.boxId}`,
   (context) => async (o, raw) => {
-    const box = await boxOf(context, raw.id);
-    if (!box?.first_scan_at) return null;
+    const box = await boxOnItsWay(context, raw.id);
+    if (!box) return null;
     const on = await namedDay(context, raw);
+    // Whoever has their money for it, or another bag, has nothing to choose.
+    const isWaitedFor = openLines((await recordOf(context, raw.id)).items).length > 0;
     const late =
-      on && raw.arrives && on > raw.arrives.until
+      isWaitedFor && on && raw.arrives && on > raw.arrives.until
         ? {
             was: raw.arrives.until,
             chooseFrom: mayChooseFrom(raw.arrives, raw.lateDays),

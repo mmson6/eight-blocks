@@ -722,6 +722,8 @@ export function notReady(
     readonly newTime: boolean;
     /** Somebody has pressed "All roasted", and nothing after that. */
     readonly isRoasted: boolean;
+    /** The mail had brought its box back to the shop. */
+    readonly cameBack: boolean;
   },
 ): Mail {
   const ships = o.get === "shipping";
@@ -733,9 +735,11 @@ export function notReady(
         text: `${
           d.newTime && o.pickupFrom && !ships
             ? `${o.shop} said that it would be ready by ${w.deadline(o.pickupFrom, o.timeZone, o.today)}, and it is not.`
-            : d.isRoasted && o.roastedOn
-              ? `${o.shop} roasted it on ${w.day(o.roastedOn, o.today)}, and ${ships ? "USPS has not seen your box" : "did not say when it is on the shelf"}.`
-              : `We asked ${o.shop} twice and heard nothing.`
+            : d.cameBack
+              ? `Your box went back to ${o.shop}, and they did not say that it is on the shelf.`
+              : d.isRoasted && o.roastedOn
+                ? `${o.shop} roasted it on ${w.day(o.roastedOn, o.today)}, and ${ships ? "USPS has not seen your box" : "did not say when it is on the shelf"}.`
+                : `We asked ${o.shop} twice and heard nothing.`
         } Sorry! You can wait a little longer, or take all your money back now.`,
       },
       { button: "I wait", to: `${o.url}?answer=wait` },

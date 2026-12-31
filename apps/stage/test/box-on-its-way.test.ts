@@ -145,6 +145,30 @@ describe.skipIf(!adminUrl)("a box on its way", () => {
     expect(await dana.letters("not_ready")).toEqual([]);
   });
 
+  it("it turns around in the night: nobody reads in the morning that it is on its way", async () => {
+    const dana = await ships("label");
+    await stage.given.clock({ to: "2027-04-21T22:30:00-05:00" });
+    await box(dana, "scanned");
+    await stage.given.clock({ minutes: 60 });
+    await box(dana, "returning", { note: "Address not found" });
+    await stage.settle();
+    expect(await dana.letters("box_back")).toHaveLength(1);
+    await until(22, 22);
+    expect(await dana.letters("shipped")).toEqual([]);
+  });
+
+  it("it came back, and nobody puts it on the shelf: they read which one it is", async () => {
+    const dana = await ships("shipped");
+    await box(dana, "returning", { note: "Address not found" });
+    await stage.given.clock({ to: "2027-04-23T10:10:00-05:00" });
+    await box(dana, "returned", { postalCode: "60647", note: "Back at the shop" });
+    await until(24, 30);
+    const [letter] = await dana.letters("not_ready");
+    expect(letter?.text).toContain(
+      "Your box went back to Blue Door Roasters, and they did not say that it is on the shelf.",
+    );
+  });
+
   it("they said “I pick it up” while it was on its way back", async () => {
     const dana = await ships("shipped");
     await box(dana, "returning", { note: "Address not found" });
