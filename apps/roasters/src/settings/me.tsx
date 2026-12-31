@@ -47,7 +47,7 @@ export function MePage() {
           <Box flex gap={2}>
             <T k="h1">{work.me.name || "You"}</T>
             <T k="small" tone="soft">
-              {`${w.ROLE_NAMES[role]} of ${w.shortShop(work.name)}. ${work.me.email}`}
+              {`${w.roleName(role)} of ${w.shortShop(work.name)}. ${work.me.email}`}
             </T>
           </Box>
         </Box>

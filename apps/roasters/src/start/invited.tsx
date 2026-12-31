@@ -172,7 +172,8 @@ export function InvitedPage() {
         {`${i.role === "owner" ? "As an owner" : i.role === "accountant" ? "As an accountant" : i.role === "manager" ? "As a manager" : "As staff"}. You can:`}
       </T>
       <Rows inset={62}>
-        {CAN[i.role].map(([icon, title]) => (
+        {/* A role that is younger than this version stands there without its list. */}
+        {(CAN[i.role] ?? []).map(([icon, title]) => (
           <Row key={title} title={title} picture={<Tile icon={icon} />} />
         ))}
       </Rows>

@@ -495,20 +495,23 @@ export function minutesAndSeconds(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
+/** For a word that is younger than this version of an app: "cold_brew" stands there as "cold brew". */
+export const newWord = (key: string): string => key.replaceAll("_", " ");
+
 export const GRINDS = {
   whole_bean: "whole bean",
   drip: "drip",
   espresso: "espresso",
   french_press: "French press",
 } as const;
-export const grind = (key: string): string => GRINDS[key as keyof typeof GRINDS] ?? key;
+export const grind = (key: string): string => GRINDS[key as keyof typeof GRINDS] ?? newWord(key);
 
 export const TASTES = {
   fruity_bright: "Fruity and bright",
   chocolate_nutty: "Chocolate and nutty",
   bold_dark: "Bold and dark",
 } as const;
-export const taste = (key: string): string => TASTES[key as keyof typeof TASTES] ?? key;
+export const taste = (key: string): string => TASTES[key as keyof typeof TASTES] ?? sentence(newWord(key));
 
 const BEFORE_A_NAME = /^(dr|mr|mrs|ms|miss|mx|prof|rev|fr|sgt|capt)\.?$/i;
 const AFTER_A_NAME = /^(jr|sr|ii|iii|iv|md|phd|esq)\.?,?$/i;

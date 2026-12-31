@@ -126,7 +126,7 @@ function Shown({ team: t }: { readonly team: Team }) {
 }
 const roleLine = (p: Team["people"][number]): string =>
   `${
-    p.role === "accountant" ? "Accountant. Sees numbers, no customers" : w.ROLE_NAMES[p.role]
+    p.role === "accountant" ? "Accountant. Sees numbers, no customers" : w.roleName(p.role)
   }${p.me ? ". That is you" : ""}`;
 
 /** Somebody says that they work here. Whoever knows them lets them in. */
@@ -205,8 +205,8 @@ function Invited({ team: t, today }: { readonly team: Team; readonly today: stri
             title={i.email}
             sub={
               i.until < today
-                ? `${w.ROLE_NAMES[i.role]}. The link has ended`
-                : `${w.ROLE_NAMES[i.role]}. The link works until ${w.when(i.until, today)}`
+                ? `${w.roleName(i.role)}. The link has ended`
+                : `${w.roleName(i.role)}. The link works until ${w.when(i.until, today)}`
             }
             picture={<Face name={i.email} at={3} />}
             isOpen={open === i.id}

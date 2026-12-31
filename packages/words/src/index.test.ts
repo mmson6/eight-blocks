@@ -281,7 +281,10 @@ describe("amounts and lists", () => {
 
   it("words from a list, and a key we do not know stays readable", () => {
     expect(w.grind("french_press")).toBe("French press");
-    expect(w.grind("turkish")).toBe("turkish");
     expect(w.taste("bold_dark")).toBe("Bold and dark");
+    // Words that came after this version of an app.
+    expect(w.grind("cold_brew")).toBe("cold brew");
+    expect(w.taste("wild_funky")).toBe("Wild funky");
+    expect(w.roleName("night_shift")).toBe("Night shift");
   });
 });

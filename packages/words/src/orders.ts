@@ -7,6 +7,7 @@ import {
   firstName,
   list,
   minutesAt,
+  newWord,
   numberWord,
   onDay,
   sentence,
@@ -43,7 +44,7 @@ export const PROBLEMS = {
   discount_missing: "The first-order discount was missing",
 } as const;
 export type ProblemWord = keyof typeof PROBLEMS;
-export const problem = (kind: string): string => PROBLEMS[kind as ProblemWord] ?? kind;
+export const problem = (kind: string): string => PROBLEMS[kind as ProblemWord] ?? sentence(newWord(kind));
 
 /** The same as part of a sentence: "You told us about EB-1042-B: the wrong grind." */
 export const problemInText = (kind: string): string => {

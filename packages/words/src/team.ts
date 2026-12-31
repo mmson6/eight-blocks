@@ -1,13 +1,15 @@
 // Who works in a shop, what reaches them, and what its tablets do (Web 9.4, roasters 8.5 to 8.10). The server decides, these only explain.
 
-import { dayAndTime } from "./base";
+import { dayAndTime, newWord, sentence } from "./base";
 
-export const ROLE_NAMES = {
+const ROLE_NAMES = {
   owner: "Owner",
   manager: "Manager",
   staff: "Staff",
   accountant: "Accountant",
 } as const;
+export const roleName = (role: string): string =>
+  ROLE_NAMES[role as keyof typeof ROLE_NAMES] ?? sentence(newWord(role));
 
 /** What comes to a phone of the team. */
 export const TEAM_TOPICS = {

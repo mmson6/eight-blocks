@@ -121,6 +121,8 @@ function Topics({
       ) : null}
       <Loaded of={of} needs="Your alerts">
         {(p) => {
+          // One that is younger than this version has no words here yet.
+          const alerts = p.alerts.filter((a) => a.topic in w.TEAM_TOPICS);
           const line = ({ topic, on }: (typeof p.alerts)[number]) => (
             <Row
               key={topic}
@@ -138,8 +140,8 @@ function Topics({
           );
           return (
             <>
-              <Rows>{p.alerts.filter((a) => !ABOUT_MONEY.includes(a.topic)).map(line)}</Rows>
-              <Rows>{p.alerts.filter((a) => ABOUT_MONEY.includes(a.topic)).map(line)}</Rows>
+              <Rows>{alerts.filter((a) => !ABOUT_MONEY.includes(a.topic)).map(line)}</Rows>
+              <Rows>{alerts.filter((a) => ABOUT_MONEY.includes(a.topic)).map(line)}</Rows>
               <Wrong>{wrong}</Wrong>
               <Quiet until={p.vacationUntil} isLast={!p.someoneElseCanAnswer} />
             </>

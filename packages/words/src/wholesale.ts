@@ -6,6 +6,7 @@ import {
   list,
   monthDay,
   monthName,
+  newWord,
   numberWord,
   percentShort,
   price,
@@ -37,7 +38,7 @@ export const COMPANY_KINDS = {
   restaurant: "Restaurant",
 } as const;
 export const companyKind = (kind: string, drinkers: number | null = null): string => {
-  const name = COMPANY_KINDS[kind as keyof typeof COMPANY_KINDS] ?? kind;
+  const name = COMPANY_KINDS[kind as keyof typeof COMPANY_KINDS] ?? sentence(newWord(kind));
   return drinkers ? `${name}, ${count(drinkers, "coffee drinker")}` : name;
 };
 

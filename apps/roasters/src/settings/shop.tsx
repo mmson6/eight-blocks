@@ -338,7 +338,7 @@ function OnTablet({ first, about }: { readonly first: PageName | null; readonly 
             <Rows inset={62}>
               <Row
                 title={work.me.name}
-                sub={`You. ${w.ROLE_NAMES[work.role]}`}
+                sub={`You. ${w.roleName(work.role)}`}
                 picture={<MyPicture name={work.me.name} size={36} />}
                 onPress={() => setOpen("me")}
                 shown={open === "me"}

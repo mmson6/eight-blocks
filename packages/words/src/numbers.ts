@@ -6,6 +6,7 @@ import {
   longDay,
   monthDay,
   monthName,
+  newWord,
   numberWord,
   percent,
   sentence,
@@ -68,7 +69,8 @@ export const COSTS = {
   sales_tax: "Sales tax",
   income_tax: "Income tax",
 } as const;
-export const costName = (kind: string): string => COSTS[kind as keyof typeof COSTS] ?? kind;
+export const costName = (kind: string): string =>
+  COSTS[kind as keyof typeof COSTS] ?? sentence(newWord(kind));
 
 /** The name of a cost in the middle of a sentence: "rent", "your own pay". "ComEd" and "Google Workspace" stay as they are. */
 export const costInLine = (name: string): string => (/^\p{Lu}\P{Lu}*$/u.test(name) ? goesOn(name) : name);
