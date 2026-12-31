@@ -114,8 +114,8 @@ export function howItStands(
   return null;
 }
 
-/** "tomorrow, Fri, Apr 16", "Fri, Apr 30" */
+/** "tomorrow, Fri, Apr 16", "Tue, Apr 27". The weekday stands in the date already. */
 export function dayInWords(on: string, today: string): string {
   const [near, day] = [w.when(on, today), w.day(on, today)];
-  return near === day ? day : `${near}, ${day}`;
+  return near === "today" || near === "tomorrow" ? `${near}, ${day}` : day;
 }

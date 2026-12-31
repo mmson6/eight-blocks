@@ -194,6 +194,19 @@ test("we are down, and the names are still there", { tag: ["@s100"] }, async ({ 
   await expect(phone.text(/^It is us, not you\./)).toHaveCount(0);
 });
 
+test("an address that this version does not know: a page of ours, and a way on", { tag: "@s90" }, async ({
+  phone,
+}) => {
+  await workAs(phone, "ana");
+  await phone.open("/from-another-time");
+  await expect(phone.text("This is not here anymore.")).toBeVisible();
+  await expect(phone.page.getByText("Unmatched Route")).toHaveCount(0);
+  await phone.press("Go to Today");
+  await expect(phone.page).toHaveURL(/\/$/);
+  await expect(phone.page.getByText("This is not here anymore.")).toHaveCount(0);
+  await phone.isSound();
+});
+
 test("whoever does the taxes: we are there, their bell opens, and nobody asks them to hand over", {
   tag: ["@s90", "@s100"],
 }, async ({ phone, given }) => {

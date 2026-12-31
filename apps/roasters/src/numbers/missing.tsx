@@ -135,7 +135,7 @@ function Ask({
       {...(isPhone ? { footer: button } : { aside: keys })}
     >
       <T k="body" tone="soft">
-        {`${isLast ? "Last week" : "The week of"} ${w.daysInFull(from, until)}, Monday to Sunday, without tax. ${where}`}
+        {`${isLast ? "Last week, " : "The week of "}${w.daysInFull(from, until)}, without tax. ${where}`}
       </T>
       <View accessible accessibilityLabel={`${text || "0"} dollars`}>
         <Num size={isPhone ? 76 : 130 * scale}>{`$${text ? shown(text) : "0"}`}</Num>

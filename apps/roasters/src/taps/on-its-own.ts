@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { AppState } from "react-native";
 import { outside } from "../platform/outside";
 import type { LaterCall } from "../platform/outside.types";
-import { serverNow } from "../shop/pulse";
+import { byServer } from "../shop/server-clock";
 import { CALLS, type OneCall, sendNow, unsent as unsentWords, whenWordsChange } from "./leaves";
 import { asWaiting, type KeptTap, unsentTaps, whenTapsChange } from "./queue";
 
@@ -16,9 +16,8 @@ const MOST = 100;
 
 async function tapsOf(shop: string, taps: readonly KeptTap[]): Promise<LaterCall | null> {
   // Nobody knows when the phone gets through, so each tap says its hour, by the clock of our server.
-  const ahead = serverNow() - Date.now();
   const body = {
-    taps: taps.map((t) => ({ ...asWaiting(t), at: new Date(t.at + ahead).toISOString() })),
+    taps: taps.map((t) => ({ ...asWaiting(t), at: new Date(byServer(t.at)).toISOString() })),
   };
   const paper = await onPaper(sendTaps, { params: { shop }, body });
   return paper && { ...paper, until: Date.now() + A_DAY };

@@ -230,9 +230,9 @@ function OnlyTheirs({ plan, coffee }: { readonly plan: RoastPlan; readonly coffe
           sub={`Only for them. ${w.sentence(
             w.count(
               b.lines.filter((l) => l.name === coffee.name).reduce((n, l) => n + l.bags, 0),
-              "5 lb bag",
+              "bag",
             ),
-          )}`}
+          )} of 5 lb`}
           picture={<Tile icon="store" />}
           to={paths.business(b.number)}
         />

@@ -10,7 +10,7 @@ import { Pane } from "../kit/pane";
 import { Hint } from "../kit/parts";
 import { PersonCard } from "../kit/person-card";
 import { paths } from "../paths";
-import { serverNow } from "../shop/pulse";
+import { byServer } from "../shop/server-clock";
 import { useShop } from "../shop/shop";
 import type { LineHere } from "../taps/after";
 import { useTaps } from "../taps/queue";
@@ -71,15 +71,15 @@ export function BothPage({
     null,
   );
   if (given) {
-    const passed = Date.now() - given.at;
+    const at = byServer(given.at);
     const theirs = given.lines.map((l) => theirsOf(undefined, l)).filter((t) => t !== null);
     const isBack = taps.some((t) => t.tap.what === "undo_hand_over" && all.includes(t.tap.number));
-    if (!isBack && passed < UNDO_MS)
+    if (!isBack && Date.now() - given.at < UNDO_MS)
       return (
         <Handed
           theirs={theirs}
-          at={new Date(serverNow() - passed).toISOString()}
-          until={serverNow() - passed + UNDO_MS}
+          at={new Date(at).toISOString()}
+          until={at + UNDO_MS}
           waits={handed ? !handed.isDone : false}
         />
       );
@@ -152,11 +152,16 @@ export function BothPage({
               name={w.list(w.eachCoffee(w.thatGo(l.items)).map((i) => w.shortCoffee(i.name)))}
               size={21}
               lines={[
-                w.list(
-                  w
-                    .thatGo(l.items)
-                    .map((i) => `${i.quantity > 1 ? `${i.quantity} × ` : ""}${i.size}, ${w.grind(i.grind)}`),
-                ),
+                // Two coffees in the same size and grind say it once.
+                w.list([
+                  ...new Set(
+                    w
+                      .thatGo(l.items)
+                      .map(
+                        (i) => `${i.quantity > 1 ? `${i.quantity} × ` : ""}${i.size}, ${w.grind(i.grind)}`,
+                      ),
+                  ),
+                ]),
                 w.staysHere(l.items) ? `${w.staysHere(l.items)}. It was stopped` : "",
                 whence(l, work.today),
               ].filter(Boolean)}

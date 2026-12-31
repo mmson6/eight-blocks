@@ -9,11 +9,9 @@ interface Clock {
   /** The clock of the server. */
   readonly now: string;
 }
-/** "today at 6:00 pm", "tomorrow at 10:00 am", "on Wednesday, 10:00 am" */
-function moment(at: string, { timeZone, today }: Clock): string {
-  const day = w.onWhen(w.dayAt(at, timeZone), today);
-  return `${day}${day.startsWith("on ") ? "," : " at"} ${w.time(at, timeZone)}`;
-}
+/** "today at 6:00 pm", "tomorrow at 10:00 am", "on Wednesday at 10:00 am" */
+const moment = (at: string, { timeZone, today }: Clock): string =>
+  `${w.onWhen(w.dayAt(at, timeZone), today)} at ${w.time(at, timeZone)}`;
 const LATER = "Everybody who orders for pickup stands here as soon as their bags are ready.";
 
 /** Below "Nobody has a bag here." */

@@ -1,5 +1,6 @@
 import type { CoffeeAtWork, RoastPlan, Today, Waiting } from "@eightblocks/contracts";
 import { describe, expect, it, vi } from "vitest";
+import { learnServerClock } from "../shop/server-clock";
 import { hereAfter, keepAfter, planAfter } from "./after";
 import type { KeptTap, Tap } from "./queue";
 
@@ -44,6 +45,14 @@ describe("a roast with what was tapped here, before our server knows it", () => 
       until: "2027-04-20T14:10:00.000Z",
       roasted: ["guji", "rwanda"],
     });
+  });
+  it("the clock of this tablet is four minutes ahead: every time is that of our server", () => {
+    learnServerClock("2027-04-20T13:56:00.000Z", NINE);
+    expect(seen(planAfter(both, [tap(roasted(null))]))).toMatchObject({
+      at: "2027-04-20T13:56:00.000Z",
+      until: "2027-04-20T14:06:00.000Z",
+    });
+    learnServerClock("2027-04-20T14:00:00.000Z", NINE);
   });
   it("only some of it: the roast goes on, and this can be taken back, too", () => {
     expect(seen(planAfter(both, [tap(roasted(["rwanda"]))]))).toEqual({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { howItStands, nextTurn, regularSays, roastsOn, turnSays } from "./words";
+import { dayInWords, howItStands, nextTurn, regularSays, roastsOn, turnSays } from "./words";
 
 type Turn = NonNullable<ReturnType<typeof nextTurn>>;
 const turn = (on: string, more: Partial<Turn> = {}): Turn => ({
@@ -95,6 +95,9 @@ describe("a regular order in words", () => {
   });
 
   it("names the days of the roasts", () => {
+    expect(dayInWords("2027-04-16", "2027-04-15")).toBe("tomorrow, Fri, Apr 16");
+    expect(dayInWords("2027-04-20", "2027-04-15")).toBe("Tue, Apr 20");
+    expect(dayInWords("2027-04-30", "2027-04-15")).toBe("Fri, Apr 30");
     expect(roastsOn("Cedar & Sons Coffee", ["2027-04-16", "2027-04-30"])).toBe(
       "Cedar & Sons roasts it on Fridays",
     );

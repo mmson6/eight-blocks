@@ -8,7 +8,7 @@ const bag = (get: "pickup" | "shipping") => ({ get }) as never;
 describe("an empty list", () => {
   it("says when the next bags are on the shelf", () => {
     expect(nextOnShelf({ ...next, bagsToPack: [bag("pickup")] }, clock)).toMatch(
-      /^The next ones are ready on Friday, 10:00\sam\.$/,
+      /^The next ones are ready on Friday at 10:00\sam\.$/,
     );
     const tomorrow = { ...next, pickupFrom: "2027-04-21T15:00:00Z", bagsToPack: [bag("pickup")] };
     expect(nextOnShelf(tomorrow, clock)).toMatch(/ready tomorrow at 10:00\sam\.$/);

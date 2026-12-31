@@ -58,11 +58,12 @@ function NotNow({ plan }: { readonly plan: RoastPlan }) {
   const instead = useGoInstead();
   const phase = phaseOf(plan);
   const day = w.onWhen(plan.on, work.today);
+  const theRoast = plan.on === work.today ? "Today’s roast" : `The roast ${day}`;
   const [says, more] =
     phase === "roasted"
-      ? [`The roast ${day} is roasted already.`, "Nothing more has to be said."]
+      ? [`${theRoast} is done already.`, "Nothing more has to be said."]
       : phase === "off"
-        ? [`The roast ${day} does not take place.`, "Everybody who had ordered was asked."]
+        ? [`${theRoast} does not take place.`, "Everybody who had ordered was asked."]
         : [
             `The next roast is ${day}.`,
             `Orders are open until ${w.deadline(plan.orderBy, work.timeZone, work.today)}.`,

@@ -87,6 +87,8 @@ function toldAbout(
   o: ShopOrder | undefined,
   line: LineHere | undefined,
   namesakes: readonly string[],
+  /** Their code is right, or somebody looks at a photo ID. */
+  isKnown: boolean,
 ): Told[] {
   const first = w.firstName(o?.called ?? line?.called ?? "");
   const stays = w.staysHere(o?.lineItems ?? line?.items ?? []);
@@ -116,7 +118,8 @@ function toldAbout(
       title: "Somebody else picks it up.",
       sub: `They say “${o?.called ?? line?.called}” and have the code`,
     },
-    o?.needsCode && { key: "code", icon: "qr", title: "Ask for the code.", sub: "You want it each time" },
+    o?.needsCode &&
+      !isKnown && { key: "code", icon: "qr", title: "Ask for the code.", sub: "You want it each time" },
     o?.asks?.chosen === null && {
       key: "asks",
       icon: "clock",
@@ -190,7 +193,7 @@ export function HandOver({
     .filter((l) => l.number !== t.number && w.firstName(l.called) === t.first)
     .filter((l) => (mine ? !isSamePerson(l, mine) : l.called !== t.called))
     .map((l) => l.called);
-  const told = toldAbout(order, line, known ? [] : namesakes);
+  const told = toldAbout(order, line, known ? [] : namesakes, known !== null);
   const isLoose = useLoose()(t.number);
   const needsCode = (order?.needsCode ?? false) && !known;
   const roasted = t.roastedOn ? `Roasted ${w.when(t.roastedOn, work.today)}` : undefined;

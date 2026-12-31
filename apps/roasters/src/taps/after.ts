@@ -9,6 +9,7 @@ import type {
   WorkLine,
 } from "@eightblocks/contracts";
 import { NO_COLOR } from "@eightblocks/phone/look/colors";
+import { byServer } from "../shop/server-clock";
 import type { KeptTap, Tap } from "./queue";
 import { UNDO_MS } from "./undo-time";
 
@@ -20,7 +21,7 @@ const some = <K extends Tap["what"]>(taps: readonly KeptTap[], ...what: readonly
   taps.filter((t): t is KeptTap & { readonly tap: Of<K> } =>
     (what as readonly string[]).includes(t.tap.what),
   );
-const at = (t: KeptTap): string => new Date(t.at).toISOString();
+const at = (t: KeptTap): string => new Date(byServer(t.at)).toISOString();
 
 /** A line of a list, and what this device has said about it. */
 export type LineHere = WorkLine & {
@@ -91,7 +92,7 @@ const HALF_A_DAY = 12 * 3_600_000;
 export function closingAfter(closing: Today["closing"], taps: readonly KeptTap[]): Today["closing"] {
   if (!closing) return null;
   const tap = some(taps, "shelf_right")
-    .filter((t) => Date.parse(closing.at) - t.at < HALF_A_DAY)
+    .filter((t) => Date.parse(closing.at) - byServer(t.at) < HALF_A_DAY)
     .at(-1);
   return tap ? { ...closing, counted: { at: at(tap), by: null } } : closing;
 }
@@ -192,7 +193,7 @@ export function planAfter(came: RoastPlan, taps: readonly KeptTap[]): RoastPlan 
     if (t.tap.roast !== plan.id) continue;
     isTakenBack = t.tap.what === "undo_roasted";
     whole = t.tap.what === "roasted" ? { at: at(t), products: t.tap.products } : null;
-    undoUntil = whole ? new Date(t.at + UNDO_MS).toISOString() : null;
+    undoUntil = whole ? new Date(byServer(t.at) + UNDO_MS).toISOString() : null;
     if (isTakenBack) [roastedAt, status] = [null, "closed"];
   }
   const isRoasted = (id: string) =>

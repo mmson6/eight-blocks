@@ -17,6 +17,7 @@ import { useAsleep } from "../counter/touch";
 import { Hint, Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
+import { byServer } from "../shop/server-clock";
 import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
 import { lookedAt, type Missed, tap, useMissed } from "./queue";
@@ -141,7 +142,7 @@ function Look({ at: m }: { readonly at: Missed }) {
             </T>
           ) : null}
           <T k="small" tone="soft">
-            {`${who} at ${when(m.at)}${m.is === "tap" ? ", without a signal" : ""}`}
+            {`${who} at ${when(byServer(m.at))}${m.is === "tap" ? ", without a signal" : ""}`}
           </T>
         </Box>
       </Box>

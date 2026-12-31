@@ -8,6 +8,9 @@ import { AppState } from "react-native";
 import { onTouch, untouchedFor } from "../counter/touch";
 import { PHONE, pauseFor } from "./pause-for";
 import { renewWork } from "./renew";
+import { learnServerClock } from "./server-clock";
+
+export { serverNow } from "./server-clock";
 
 // Is anything new? The app asks every few seconds while it is open. With one small answer it knows who stands at the counter, and whether the
 // lists on the screen are still right.
@@ -15,7 +18,7 @@ import { renewWork } from "./renew";
 export interface Beat {
   readonly shop: string | null;
   readonly pulse: Pulse | null;
-  /** Of this device, when the answer came. A clock of a tablet can be wrong. */
+  /** Of this device, when the answer came. */
   readonly at: number;
   /** no_signal: there is no internet. down: there is, and we do not answer. gone: this shop is not theirs anymore. */
   readonly trouble: "no_signal" | "down" | "gone" | null;
@@ -23,12 +26,6 @@ export interface Beat {
   readonly since: number | null;
 }
 export const beat = makeShared<Beat>({ shop: null, pulse: null, at: 0, trouble: null, since: null });
-
-/** The clock of our server, as far as this device knows it. */
-export const serverNow = (): number => {
-  const { pulse, at } = beat.now();
-  return pulse ? Date.parse(pulse.now) + (Date.now() - at) : Date.now();
-};
 
 const troubleOf = async (error: unknown): Promise<Beat["trouble"]> =>
   !(error instanceof ApiError) || error.status === 0
@@ -86,6 +83,7 @@ export async function askPulse(shop: string): Promise<boolean> {
     if (mine < answered) return false;
     answered = mine;
     const last = beat.now();
+    learnServerClock(pulse.now, Date.now());
     beat.set({ shop, pulse, at: Date.now(), trouble: null, since: null });
     if (Date.now() - keptAt > KEEP_EVERY) {
       keptAt = Date.now();

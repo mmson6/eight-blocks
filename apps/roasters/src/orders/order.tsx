@@ -4,7 +4,8 @@ import { Loaded, TroubleCard } from "@eightblocks/phone/kit/loaded";
 import * as w from "@eightblocks/words";
 import { Pane } from "../kit/pane";
 import { paths } from "../paths";
-import { beat, serverNow } from "../shop/pulse";
+import { beat } from "../shop/pulse";
+import { byServer, serverNow } from "../shop/server-clock";
 import { useShop } from "../shop/shop";
 import type { LineHere } from "../taps/after";
 import { UNDO_MS } from "../taps/undo-time";
@@ -79,14 +80,9 @@ export function OrderPage({
   if (more) return <Details theirs={t} of={order} line={line} />;
 
   if (handed) {
-    const passed = Date.now() - handed.at;
+    const at = byServer(handed.at);
     return (
-      <Handed
-        theirs={[t]}
-        at={new Date(serverNow() - passed).toISOString()}
-        until={serverNow() - passed + UNDO_MS}
-        waits={!handed.isSent}
-      />
+      <Handed theirs={[t]} at={new Date(at).toISOString()} until={at + UNDO_MS} waits={!handed.isSent} />
     );
   }
   const was = given(o);

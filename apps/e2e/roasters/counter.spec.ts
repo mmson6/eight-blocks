@@ -252,6 +252,7 @@ test("a shop wants the code each time: one is enough for two bags, and two peopl
     .first();
   await phone.press(/^Sam O/, asks);
   await expect(phone.text("Their code is right for")).toBeVisible();
+  await expect(phone.page.getByText("Ask for the code.", { exact: true })).toHaveCount(0);
   await phone.press("Hand over");
   await expect(phone.text("Sam has the coffee.")).toBeVisible();
 });

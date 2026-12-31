@@ -36,7 +36,7 @@ export function SharedWeekPage() {
               <Review page={answer.page} steps={<Steps page={answer.page} week={null} />} />
               {answer.prepared ? (
                 <T k="small" tone="soft">
-                  {`As it stood on ${w.when(answer.prepared, work.today)}.`}
+                  {`As it stood ${w.onWhen(answer.prepared, work.today)}.`}
                 </T>
               ) : null}
             </>

@@ -48,7 +48,7 @@ function usePaidBags(): string | null {
     .filter((d) => d.bags > 0 && (d.status === "open" || d.status === "closed"))
     .slice(0, 3);
   if (some.length === 0) return null;
-  return w.list(some.map((d) => `${w.count(d.bags, "bag")} ${w.when(d.on, work.today)}`));
+  return w.list(some.map((d) => `${w.count(d.bags, "bag")} ${w.onWhen(d.on, work.today)}`));
 }
 
 /** `was`: they are on a break already, and it gets another end or another line for the customers. */

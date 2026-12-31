@@ -89,7 +89,7 @@ export function RoastDaysPage() {
               feel="card"
               round={12}
               onPress={() => open(on)}
-              {...(says ? {} : { label: `${w.dayNumber(on)}, ${w.count(roast.bags, "bag")}` })}
+              label={`${w.longDay(on)}, ${w.count(roast.bags, "bag")}`}
               style={look}
             >
               {inside}
