@@ -17,7 +17,10 @@ export default async function Page({ params, searchParams }: ShopParams & { read
     ((await word(searchParams, key)) ?? "").split("; ").filter(Boolean).slice(0, 20);
   const [work, days] = await Promise.all([workFor(slug, "days"), daysOf(slug)]);
   only(leads(work));
-  const others = await askForPage(listOtherDays, { params: { shop: slug } }, paths.shop(slug, "days"));
+  // A shop that we type in at its counter has no customers yet who could stand at a closed door.
+  const others = work.weType
+    ? null
+    : await askForPage(listOtherDays, { params: { shop: slug } }, paths.shop(slug, "days"));
   return (
     <ShopPage work={work} on="Roast days" title="Roast days">
       <RoastDays

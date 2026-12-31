@@ -109,7 +109,7 @@ export default async function Page({ params }: ShopParams) {
                   look="second"
                   small
                   to={paths.shop(slug, "ahead/green/arrived", { lot: x.lotId })}
-                  label={`Type the price of the ${x.word}`}
+                  label={`Type it: the price of the ${x.word}`}
                 >
                   Type it
                 </ButtonLink>

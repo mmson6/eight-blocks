@@ -144,6 +144,39 @@ test("a friend picks it up with a page of their own", { tag: "@s115" }, async ({
   await expect(title(page)).toHaveText("It is picked up");
 });
 
+test("the friend cannot come after all", { tag: "@s115" }, async ({ page, given, stand }) => {
+  const { number } = await given.order(dana);
+  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
+  await given.until(number, "ready");
+  await given.clock({ to: WEDNESDAY });
+  await page.goto(`/orders/${number}/friend`);
+  await page.getByLabel("Their email").fill("min@example.com");
+  await press(page, "Send");
+  await expect(page.getByText("min@example.com has a link")).toBeVisible();
+  const mail = await given.mail("min@example.com", "friend_picks_up");
+  await press(page, "I pick it up myself");
+  await expect(page.getByText("min@example.com has a link")).toBeHidden();
+  await open(page, "Back to my order");
+  await expect(page.getByRole("button", { name: "I am here" })).toBeVisible();
+  await page.context().clearCookies();
+  await openLink(page, mail, "Open the page for the pickup");
+  await expect(title(page)).toHaveText("This link has ended");
+});
+
+test("the shop has moved, and a bag waits there", async ({ page, given, stand }) => {
+  const { number } = await given.order(dana);
+  await given.until(number, "ready");
+  await workAs(page, given, stand.url, "ana", "/pickup");
+  await page.getByLabel("Address", { exact: true }).fill("2100 W Roscoe St");
+  await press(page, "Save");
+  await expect(page.getByText("Saved. Your page has it now.")).toBeVisible();
+  const mail = await given.mail(DANA, "shop_moved");
+  expect(mail.text).toContain("2100 W Roscoe St");
+  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
+  await page.goto(`/orders/${number}`);
+  await expect(page.getByText(/2100 W Roscoe St/).first()).toBeVisible();
+});
+
 test("the count before closing", { tag: "@s122" }, async ({ page, given, stand, see }) => {
   const { number } = await given.order(dana);
   await given.order(lee);

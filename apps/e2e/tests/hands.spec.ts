@@ -193,7 +193,7 @@ test("whoever unloads green coffee says so, and the price comes later", { tag: "
 
   await workAs(page, given, stand.url, "ana", "/ahead/green");
   await expect(page.getByText(/^What did the .*Kenya.* cost\?$/)).toBeVisible();
-  await open(page, /^Type the price of the/);
+  await open(page, /^Type it: the price of the/);
   await expect(page.getByText("It is here, and only the price is missing")).toBeVisible();
   await page
     .getByLabel(/What a pound cost|A pound/)

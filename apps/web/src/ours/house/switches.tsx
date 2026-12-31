@@ -214,7 +214,7 @@ function OldestApp({
               small
               busy={busy}
               disabled={version.trim() === now}
-              aria-label={`Save: ${label}`}
+              aria-label={`Save the version: ${label}`}
             >
               Save the version
             </Button>

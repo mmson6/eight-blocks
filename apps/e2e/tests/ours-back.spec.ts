@@ -180,16 +180,18 @@ test("the rules of a city: a day with mail after all, another name, and nothing 
 test("the oldest app that may order, and more rights for somebody of us", async ({ page, given, stand }) => {
   await workAsUs(page, given, stand.url, "/switches");
   await page.getByRole("textbox", { name: "Oldest app version that may order" }).fill("first");
-  await press(page, "Save: Oldest app version that may order");
+  await press(page, "Save the version: Oldest app version that may order");
   await expect(page.getByText("A version like 1.0 or 1.4.2.")).toBeVisible();
   await page.getByRole("textbox", { name: "Oldest app version that may order" }).fill("1.2");
-  await press(page, "Save: Oldest app version that may order");
-  await expect(page.getByRole("button", { name: "Save: Oldest app version that may order" })).toBeDisabled();
+  await press(page, "Save the version: Oldest app version that may order");
+  await expect(
+    page.getByRole("button", { name: "Save the version: Oldest app version that may order" }),
+  ).toBeDisabled();
 
   await page.getByRole("textbox", { name: "Oldest version of the app for roasteries" }).fill("1.1");
-  await press(page, "Save: Oldest version of the app for roasteries");
+  await press(page, "Save the version: Oldest version of the app for roasteries");
   await expect(
-    page.getByRole("button", { name: "Save: Oldest version of the app for roasteries" }),
+    page.getByRole("button", { name: "Save the version: Oldest version of the app for roasteries" }),
   ).toBeDisabled();
 
   await page.goto("/admin/staff");

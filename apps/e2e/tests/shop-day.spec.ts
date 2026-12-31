@@ -49,6 +49,10 @@ test("the morning of a roast: how much, all roasted, packed, handed over", { tag
   await open(page, "Stickers");
   await expect(title(page)).toHaveText("2 stickers for today");
   await see("7.21");
+  // The next person at the printer reads which paper lies in it.
+  const kept = page.waitForResponse((r) => r.url().endsWith("/printer") && r.request().method() === "PUT");
+  await press(page, "Print 2 stickers");
+  expect((await kept).status()).toBe(200);
   await page.goBack();
 
   await press(page, "All roasted");
@@ -82,6 +86,19 @@ test("the morning of a roast: how much, all roasted, packed, handed over", { tag
   await expect(page.getByRole("button", { name: "Hand over" })).toBeVisible();
   await page.goto(`${DOOR}/orders/${number}`);
   await expect(page.getByText("Undone").last()).toBeVisible();
+});
+
+test("it is six in the evening, and nobody has roasted yet", { tag: "@s116" }, async ({
+  page,
+  given,
+  stand,
+}) => {
+  await given.order(dana);
+  await given.clock({ to: "2027-04-20T23:05:00Z" });
+  await workAs(page, given, stand.url, "jamie");
+  await expect(page.getByText(/^Were they roasted\?/)).toBeVisible();
+  await press(page, "Later tonight");
+  await expect(page.getByText("We ask you again at 9:00 pm.")).toBeVisible();
 });
 
 test("only one coffee came out of the roaster", { tag: "@s69" }, async ({

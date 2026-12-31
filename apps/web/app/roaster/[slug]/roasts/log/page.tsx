@@ -229,7 +229,7 @@ export default async function Page({
                         look="second"
                         small
                         to={paths.shop(slug, `roasts/log/${b.id}`)}
-                        label={`Look at ${b.coffee}, ${when}`}
+                        label={`${lost(b.lossBps)}. Look at ${b.coffee}, ${when}`}
                       >
                         {lost(b.lossBps)}
                       </ButtonLink>

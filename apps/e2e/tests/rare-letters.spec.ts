@@ -205,6 +205,33 @@ test("a shop that has left hears the last word from us", async ({ page, given, s
   await expect(page.getByText("Everything is paid. Do you want to come back one day?")).toBeVisible();
 });
 
+test("a box that the mail had already: the first one comes all the same", async ({ page, given }) => {
+  const { number } = await given.order({
+    email: DANA,
+    name: "Dana Kim",
+    lines: [{ coffee: PINK }],
+    ship: ["cedar-and-sons"],
+  });
+  await given.until(number, "label");
+  await given.ask("stopBatch", {
+    shop: "cedar-and-sons",
+    coffee: "colombia-pink-bourbon",
+    roastedOn: "2027-04-16",
+    kind: "quality",
+    message: "It came out too dark. Sorry!",
+  });
+  // They read that it stays in the shop, and want another one.
+  const letter = await given.mail(DANA, "batch_not_right");
+  expect(letter.text).toContain("stays in the shop");
+  await openLink(page, letter, "New bag");
+  await page.getByRole("button", { name: "A new bag" }).click();
+  await expect(page.getByText(/You asked for a new bag/)).toBeVisible();
+  // The mail had collected it before.
+  await given.ask("box", { number, what: "scanned", note: "Left Chicago" });
+  const mail = await given.mail(DANA, "left_all_the_same");
+  expect(mail.subject).toBe("The first box comes all the same");
+});
+
 test("a business hears that nobody should drink a roast, and that its order comes another day", async ({
   page,
   given,

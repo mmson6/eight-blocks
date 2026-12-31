@@ -72,6 +72,26 @@ test("somebody is invited, joins, may do more, and is out", { tag: "@s71" }, asy
   await expect(page.getByText("Sam Okafor")).toHaveCount(0);
 });
 
+test("an invite has ended, and whoever has it still wants to come in", { tag: "@s71" }, async ({
+  page,
+  given,
+  stand,
+}) => {
+  await workAs(page, given, stand.url, "ana", "/team");
+  await page.getByLabel("Email", { exact: true }).fill(sam.email);
+  await press(page, "Send an invite");
+  await expect(page.getByText(/The invite is on its way to sam@example.com/)).toBeVisible();
+  const invite = behind(await given.mail(sam.email, "team_invite"));
+  await given.clock({ days: 8 });
+  await page.context().clearCookies();
+  await page.goto(invite);
+  await expect(title(page)).toHaveText("This invite has ended");
+  await press(page, "Ask for a new one");
+  await expect(page.getByText(/Blue Door Roasters knows it now/)).toBeVisible();
+  const asks = await given.mail(ANA, "invite_wanted");
+  expect(asks.text).toContain(sam.email);
+});
+
 test("everybody has their own alerts, and nobody but an owner the team", async ({
   page,
   given,

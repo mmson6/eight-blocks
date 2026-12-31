@@ -51,15 +51,37 @@ export function pagesOfTheShopApp(): readonly string[] {
 
 /** Other companies call these, so no browser does. They are tested in apps/stage. */
 const FROM_OUTSIDE = /^POST \/v1\/shop\/webhooks\//;
-/** What only the app asks for: its phone, its notices, the shelf. The run of the app has to use each of them. */
-export const ONLY_APP = /^\w+ \/v1\/shop\/me\/((device|notices|shelf|brews)\b|following\/:shop\/about$)/;
+/**
+ * What only the app asks for: its phone, its notices, the shelf, the card on the lock screen, and the phone of a guest who is paying. The run of
+ * the app has to use each of them.
+ */
+export const ONLY_APP =
+  /^\w+ \/v1\/shop\/(me\/((device|notices|shelf|brews)\b|following\/:shop\/about$)|lock-screen$|orders\/:number\/lock-screen$|checkouts\/:id\/phone$)/;
+/** The card on the lock screen and the widgets ask for these by themselves, so no browser does. They are tested in apps/stage. */
+const ONLY_NATIVE = /^\w+ \/v1\/shop\/lock-screen\/(address|taps)$/;
+/** Version 1.0 of the app sends the code to a friend with this one. Everything newer gives them a link (`makeFriendLink`). */
+const OLD_APP = /^POST \/v1\/shop\/orders\/:number\/pass$/;
 
 /** What only the app for roasteries asks for: tablets of the shop, the phones of the team, and taps that have waited for a signal. */
 export const ONLY_ROASTERS =
-  /^\w+ \/v1\/(roaster-devices|roaster-phone|roaster-vacation|shop\/me\/its-me)\b|^\w+ \/v1\/roaster\/:shop\/(device|taps|phone-alerts|off-today|notes|web-link|send-to-me|here)\b/;
+  /^\w+ \/v1\/(roaster-devices|roaster-phone|roaster-vacation|shop\/me\/its-me)\b|^\w+ \/v1\/roaster\/:shop\/(device|taps|phone-alerts|off-today|notes|web-link|send-to-me|here|talks|roast-order|code|shown-code)\b/;
 
 const NOT_HERE = (call: string): boolean =>
-  FROM_OUTSIDE.test(call) || ONLY_APP.test(call) || ONLY_ROASTERS.test(call);
+  [FROM_OUTSIDE, ONLY_APP, ONLY_NATIVE, OLD_APP, ONLY_ROASTERS].some((x) => x.test(call));
+
+/**
+ * No email goes out for these. The first five are only a notice on a phone (docs/JOBS_AND_MESSAGES.md, part 5), and the last two begin on a tablet
+ * of the shop. The apps have tests for them, and apps/stage for each word.
+ */
+const NOT_AN_EMAIL_HERE = new Set([
+  "runs_out",
+  "at_its_best",
+  "opens_soon",
+  "not_here_yet",
+  "friend_at_closed_door",
+  "is_it_you_code",
+  "go_on_here",
+]);
 
 /** After all tests. With E2E_LISTS=1 a gap fails the run, otherwise it is only told. */
 export default function checkLists(): void {
@@ -74,12 +96,12 @@ export default function checkLists(): void {
   const strange = [...seen("situations")].filter((n) => !everywhere.some((s) => s.number === n));
   const gaps = (all: What, used: What) => {
     const had = seen(used);
-    return [...seen(all)].filter((x) => !had.has(x) && !NOT_HERE(x));
+    return [...seen(all)].filter((x) => !had.has(x) && !NOT_HERE(x) && !NOT_AN_EMAIL_HERE.has(x));
   };
   const calls = gaps("all calls", "calls");
   const mails = gaps("all mails", "mails");
   const of = (all: What, left: readonly string[]) => {
-    const n = [...seen(all)].filter((x) => !NOT_HERE(x)).length;
+    const n = [...seen(all)].filter((x) => !NOT_HERE(x) && !NOT_AN_EMAIL_HERE.has(x)).length;
     return `${n - left.length} of ${n}`;
   };
   const lines = [
