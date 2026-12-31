@@ -202,6 +202,7 @@ export default async function Page({
               ]}
               rows={p.batches.map((b) => {
                 const when = `${w.day(b.on, work.today)}, ${w.clock(b.at)}`;
+                const note = [b.isCorrected ? "Corrected" : null, b.note].filter(Boolean).join(". ");
                 return {
                   key: b.id,
                   cells: [
@@ -210,7 +211,7 @@ export default async function Page({
                     lb(b.greenLb),
                     lb(b.roastedLb),
                     lost(b.lossBps),
-                    [b.isCorrected ? "Corrected" : null, b.note].filter(Boolean).join(". "),
+                    note,
                     <ButtonLink
                       key="look"
                       look="second"
@@ -223,7 +224,7 @@ export default async function Page({
                   ],
                   phone: {
                     title: b.coffee,
-                    sub: `${when}. ${lb(b.greenLb)} in, ${lb(b.roastedLb)} out${b.note ? `. ${b.note}` : ""}`,
+                    sub: `${when}. ${lb(b.greenLb)} in, ${lb(b.roastedLb)} out${note ? `. ${note}` : ""}`,
                     action: (
                       <ButtonLink
                         look="second"

@@ -109,7 +109,7 @@ Database tests read `DATABASE_URL`, create a temporary database each, and skip w
 
 ## Data model
 
-Defined in `db/migrations`, 185 tables. `TABLES.md` lists every column and is made from them. The core of it:
+Defined in `db/migrations`, 189 tables. `TABLES.md` lists every column and is made from them. The core of it:
 
 ```
 listing ──0..1── roastery ──< product ──< product_variant
@@ -169,7 +169,7 @@ the numbers (closed to eb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0061)
+### Added while building (migrations 0009 to 0083)
 
 | Migration | What it brought |
 | --- | --- |
@@ -208,6 +208,28 @@ the numbers (closed to eb_system)
 | 0059 a certificate ends | The day of the resale certificate of which a café and its roaster heard that it runs out (`wholesale_account.told_end_of`), so they hear it once for each certificate |
 | 0060 nothing that nobody reads | Fifteen columns go that no program ever read, among them where a visitor came from and whether somebody takes milk. `packages/adapters/test/columns.test.ts` finds the next one |
 | 0061 a set is no roast | A stop is for one coffee and one day. A set holds several, so each coffee in it is stopped by itself, and the database refuses a stop of the set |
+| 0062 how a coffee looks | `product.color` and a picture of the bag without its background (`product_photo.cut_key`). In the app every coffee stands on a field of its own color (decision 0030) |
+| 0063 the app makes mistakes too | What stops in an app on a phone is told by the app itself, and heard like a mistake in a browser |
+| 0064 the shelf and the phone | The shelf counts nothing at night: `shelf_bag` keeps what was in a bag on one morning, and the rest is worked out when somebody looks. `device`: a phone that shows our notices ends with its sign-in. `notice`: what we told somebody there |
+| 0065 somebody is at the counter | `arrival`: “I am here”, one ring for each person at each shop, gone with the day. `other_day`: other hours on one day. `orders.ready_by` and `roast.ask_again_at`: a new time for a late bag. `friend_pickup`: the page of somebody who picks up. `live_order`: the order on a lock screen (decision 0038) |
+| 0066 the team and its devices | The second app. `shop_device`: a tablet that is on the team without being a person. `its_me`: ten minutes of more at that tablet. `phone_alert`, `on_vacation`, `device_day`: who hears what, and when not. `web_link`: a page of the website opened from the app. `shop_note`: what happened in the shop (decision 0039) |
+| 0067 lists for several hands | `packed_bag`: one tick for each bag, seen on every device. `batch_in_work`: a batch between its two weights. `roast_order`, `roast_without`: the order in which a shop roasts, and a coffee that is sold out for one roast. A weight or a receipt can be corrected, and what it was before stays (decision 0040) |
+| 0068 widgets of the team | What the widget of each phone was told the last time, and when. An iPhone lets our server wake an app two or three times an hour |
+| 0069 a blend for one café | `cafe_batch`: a blend that only one café gets has no page here, and is roasted and weighed all the same |
+| 0070 a shop for trying | One made-up shop for the people at Apple and Google who try the apps, in a city that nobody else sees. Its orders are test orders for every number (decision 0041) |
+| 0071 amounts change in the middle | `roast_began`: how much of a coffee the plan wanted when its first batch went in. What is weighed or roasted stays, and only the rest is divided anew |
+| 0072 a pickup in a wallet | `wallet_card`, `wallet_phone`: a pickup as a card at Apple and Google. What stands on it is made anew from the order each time (decision 0042) |
+| 0073 a switch for the lock screen | The order on the lock screen has a switch of its own. It names a shop and a person |
+| 0074 two roasts in one order | `order_item.said_roasted_at`: an undo takes back what the last tap has said, and not the bag of two days ago |
+| 0075 what an order goes on without | `order_item.quantity` is what is in the order now, `left_out_bags` what it goes on without. Lists, stickers and the numbers of the shop count what somebody gets |
+| 0076 what a bill gives back | Something comes off a bill that is paid already. The next one gives back its tax and our commission too, also when it has none itself |
+| 0077 a bag from the shelf goes in the mail | A step more, “expired” to “roasted”: a bag that nobody came for waits for a box |
+| 0078 a roast waits for the door | `roast.pickup_was`: the door is closed on that day, so the roast is ready at the next hour at which somebody can come. The planned hour stays written down |
+| 0079 a report that nobody finished | A report without its photo ends after a week, without a word to a shop that never heard of it |
+| 0080 a stopped roast at a café | `wholesale_order.roasted_on`: the day that stands on the bags, which finds them when a roast is stopped. `taken_out`: what a stop took out of an order |
+| 0081 another way to get it | A regular order waits when the shop ends the way it came, and its owner reads why |
+| 0082 a break with another end | `roastery.pause_changed_at`: a break can get another end without ending first |
+| 0083 the bank of a former owner | A roastery is sold in the middle of a week: one payout for each period and each bank |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 

@@ -230,7 +230,8 @@ test("a batch was weighed wrong, and the week that is not over", { tag: ["@s130"
   await press(page, /^Save/);
   await page.goto(`${DOOR}/roasts/log`);
   await page
-    .getByRole("link", { name: /^Look at/ })
+    // On a phone the button says what the batch lost: "34.0%. Look at …".
+    .getByRole("link", { name: /Look at/ })
     .filter({ visible: true })
     .first()
     .click();
