@@ -1,6 +1,7 @@
 import {
   count,
   dollars,
+  goesOn,
   list,
   longDay,
   monthDay,
@@ -69,7 +70,9 @@ export const COSTS = {
 } as const;
 export const costName = (kind: string): string => COSTS[kind as keyof typeof COSTS] ?? kind;
 
-/** What came on top of a payout or was taken off. */
+/** The name of a cost in the middle of a sentence: "rent", "your own pay". "ComEd" and "Google Workspace" stay as they are. */
+export const costInLine = (name: string): string => (/^\p{Lu}\P{Lu}*$/u.test(name) ? goesOn(name) : name);
+
 /** What a payout is for: "2 orders", "2 orders and invoices that businesses paid". A week can bring only what is left of an older one. */
 export function payoutFor(p: { readonly orders: number; readonly businessesCents: number }): string {
   const parts = [
@@ -78,6 +81,7 @@ export function payoutFor(p: { readonly orders: number; readonly businessesCents
   ];
   return parts.length > 0 ? list(parts) : "corrections of older weeks";
 }
+/** What came on top of a payout or was taken off. */
 export const PAYOUT_LINES = {
   refund: "Refund for a mistake of yours",
   new_bag: "New bag in place of a wrong one",
@@ -390,7 +394,7 @@ export function stepWords(s: StepForWords, today: Day): StepWords {
     case "raise_price":
       return {
         title: `Try $1 more for ${s.name}`,
-        text: `Only ${Math.round(s.shareBps / 100)}¢ of its dollar stay with you, less than of any other coffee.${s.canLose ? ` You could lose ${s.canLose} of 100 bags and still keep the same.` : ""}`,
+        text: `Only ${Math.round(s.shareBps / 100)}¢ of its dollar stays with you, less than with any other coffee.${s.canLose ? ` You could lose ${s.canLose} of 100 bags and still keep the same.` : ""}`,
         button: "Try it out",
         to: "/ahead/what-if",
         ...later(s.name),

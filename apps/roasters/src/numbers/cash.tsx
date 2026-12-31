@@ -21,8 +21,6 @@ import { useShop } from "../shop/shop";
 import { Bars, whole } from "./parts";
 import { weeksOf } from "./spans";
 
-/** "Rent" in the middle of a line: "rent". A name in capitals stays. */
-const inLine = (word: string) => (/^[A-Z][a-z]/.test(word) ? w.goesOn(word) : word);
 type Ready = Extract<AnswerOf<typeof getCash>, { readonly ready: true }>;
 
 /** Will the money be enough? The bank, week by week, and what helps most (6.12). */
@@ -80,7 +78,7 @@ function Plan({ page: p }: { readonly page: Ready }) {
         {`Lowest on ${w.dateName(lowest.on)}: ${whole(lowest.balance)}.`}
       </T>
       <T k="body" tone="soft">
-        {`${because.length > 0 ? `${w.sentence(w.list(because.map(inLine)))} ${because.length === 1 ? "leaves" : "leave"} the bank right before. ` : ""}${
+        {`${because.length > 0 ? `${w.sentence(w.list(because.map(w.costInLine)))} ${because.length === 1 ? "leaves" : "leave"} the bank right before. ` : ""}${
           p.floor > 0 ? `Your limit is ${whole(p.floor)}.` : ""
         }`.trim()}
       </T>

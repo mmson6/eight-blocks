@@ -207,7 +207,7 @@ export function taxDate(d: {
     blocks: [
       { title: `Due ${w.weekdayName(d.due)}, ${w.monthDay(d.due)}.` },
       {
-        text: `Your sheet for ${w.periodShort(d.from, d.until)} is filled in${d.gaps > 0 ? `, but ${w.count(d.gaps, "counter day")} ${d.gaps === 1 ? "is" : "are"} missing. After that it is` : ". It is"} a few numbers to copy into ${d.site}.${nothing ? " There is nothing to pay, but the state wants the form all the same." : ""}${d.discount > 0 ? ` If you file on time, ${w.whole(d.discount)} of it ${d.discount >= 200 ? "stay" : "stays"} with you.` : ""}`,
+        text: `Your sheet for ${w.periodShort(d.from, d.until)} is filled in${d.gaps > 0 ? `, but ${w.count(d.gaps, "counter day")} ${d.gaps === 1 ? "is" : "are"} missing. After that it is` : ". It is"} a few numbers to copy into ${d.site}.${nothing ? " There is nothing to pay, but the state wants the form all the same." : ""}${d.discount > 0 ? ` If you file on time, ${w.whole(d.discount)} of it stays with you.` : ""}`,
       },
       { button: "Open the sheet", to: d.url },
       { small: "This is a reminder, not tax advice." },
@@ -341,7 +341,7 @@ export function bankLow(d: {
             : `On ${w.monthDay(d.on)} you are ${w.whole(-d.left)} short.`,
       },
       {
-        text: `${d.because.length > 1 ? `${w.sentence(w.list(d.because))} fall on the same days. ` : d.because.length === 1 ? `${w.sentence(d.because[0] ?? "")} leaves the bank then. ` : ""}You asked us to tell you when a day falls under ${w.whole(d.floor)}.${d.easier ? ` Paying for ${d.easier.what} on arrival would help.` : ""}`,
+        text: `${d.because.length > 1 ? `${w.sentence(w.list(d.because.map(w.costInLine)))} fall on the same days. ` : d.because.length === 1 ? `${w.sentence(d.because[0] ?? "")} leaves the bank then. ` : ""}You asked us to tell you when a day falls under ${w.whole(d.floor)}.${d.easier ? ` Paying for ${d.easier.what} on arrival would help.` : ""}`,
       },
       { button: "See the cash plan", to: d.url },
     ],

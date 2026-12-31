@@ -221,7 +221,10 @@ describe.skipIf(!adminUrl)("what the phones of a team show", () => {
       numbers.push((await stage.given.order({ ...dana, lines: [{ coffee: GUJI, quantity }] })).number);
     for (const number of numbers) await stage.given.until({ number, status: "ready" });
     await at("2027-04-24T13:20:00Z");
-    expect(ana.shows()).toContainEqual(["Three bags have waited for three days", "We have reminded them."]);
+    expect(ana.shows()).toContainEqual([
+      "Three bags have waited for three days",
+      "We remind everybody before their last day.",
+    ]);
     const { notes } = await ana.browser.call(listShopNotes, { params });
     expect(notes.map((n) => n.title)).toContain("One person heard: just roasted");
   });

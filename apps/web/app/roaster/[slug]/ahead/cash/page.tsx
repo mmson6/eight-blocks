@@ -27,8 +27,6 @@ export const metadata: Metadata = { title: "Will the money be enough?" };
 
 const later = (on: string, days: number) =>
   new Date(Date.parse(on) + days * 86_400_000).toISOString().slice(0, 10);
-const small = (word: string) =>
-  /^[A-Z][a-z]/.test(word) ? word.charAt(0).toLowerCase() + word.slice(1) : word;
 const sum = (some: readonly { readonly cents: number }[]) => some.reduce((n, i) => n + i.cents, 0);
 
 function BankChart({
@@ -104,7 +102,7 @@ function BankChart({
                   w.whole(plan.lowest.balance),
                   `${
                     isTight && plan.because.length > 0
-                      ? w.sentence(w.list(plan.because.map(small)))
+                      ? w.sentence(w.list(plan.because.map(w.costInLine)))
                       : "Lowest day"
                   }, ${w.monthDay(plan.lowest.on)}`,
                 ],

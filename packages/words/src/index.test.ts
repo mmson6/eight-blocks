@@ -217,6 +217,13 @@ describe("amounts and lists", () => {
   it("words of a shop in the middle of a line, and initials stay as they are", () => {
     expect(w.goesOn("Bags for March")).toBe("bags for March");
     expect(w.goesOn("DHL to Milwaukee")).toBe("DHL to Milwaukee");
+    expect(["Rent", "Your own pay", "ComEd", "Google Workspace", "DHL"].map(w.costInLine)).toEqual([
+      "rent",
+      "your own pay",
+      "ComEd",
+      "Google Workspace",
+      "DHL",
+    ]);
   });
 
   it("words from a list, and a key we do not know stays readable", () => {

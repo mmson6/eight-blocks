@@ -214,7 +214,8 @@ export const teamNotices = {
   }),
   bags_wait: (o: { readonly bags: number }): NoticeWords => ({
     title: `${sentence(numberWord(o.bags))} ${o.bags === 1 ? "bag has" : "bags have"} waited for three days`,
-    body: "We have reminded them.",
+    // Some of them we have written to already, and to some we will.
+    body: "We remind everybody before their last day.",
   }),
   wrote_back: (o: { readonly name: string }): NoticeWords => ({
     title: `${firstName(o.name)} wrote back`,
