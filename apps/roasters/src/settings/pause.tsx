@@ -30,7 +30,11 @@ export function PausePage() {
   if (work.heldBecause) return <Held />;
   if (work.takesOrders) return <Pause was={null} />;
   return isChanging ? (
-    <Pause was={{ until: work.pausedUntil, note: work.pauseNote }} />
+    <Pause
+      was={{ until: work.pausedUntil, note: work.pauseNote }}
+      // On a tablet this page stays, and shows the break again.
+      onDone={() => setChanging(false)}
+    />
   ) : (
     <Paused onChange={() => setChanging(true)} />
   );
@@ -50,8 +54,10 @@ function usePaidBags(): string | null {
 /** `was`: they are on a break already, and it gets another end or another line for the customers. */
 function Pause({
   was,
+  onDone,
 }: {
   readonly was: { readonly until: string | null; readonly note: string | null } | null;
+  readonly onDone?: () => void;
 }) {
   const { shop, work } = useShop();
   const isPhone = useShape() === "phone";
@@ -80,6 +86,7 @@ function Pause({
             ? `No new orders until ${w.dateName(day)}.`
             : "No new orders from now on.",
       );
+      onDone?.();
       leave();
     });
   const line = (key: Until, title: string, sub?: string) => (
