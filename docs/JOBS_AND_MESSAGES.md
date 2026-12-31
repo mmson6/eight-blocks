@@ -205,7 +205,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | – | An answer to “I am here” (`opens_soon`, `not_here_yet`, `friend_at_closed_door`) | Somebody stands at the counter or at the door, and the shop has tapped. Only on the phone: whoever has no app has the page open that says the same | No | “Blue Door opens in 5 minutes”. “They looked for you” |
 | 5.16 | Order cancelled | Cancelled in time | No | – |
 | 5.38 | Roast moved | The roast moves. With other words: the shop is a day late and did not answer. The second time: “Say yes by Tuesday evening, or your money goes back” | No, it asks something | “New date from the roaster” |
-| 5.17 | The roaster cannot make it | The shop cannot make it | No, it asks something | “The roaster cannot make it” |
+| 5.17 | The roaster cannot make it | The shop cannot make it. With other words if it was made and is gone: “is not there anymore”. Two people of the shop who press the same send one letter | No, it asks something | “The roaster cannot make it” |
 | 5.3 | Just roasted | 10 minutes after “All roasted”, so an undo comes first | No | “Just roasted” |
 | 5.4 | Ready for pickup | “Ready” was pressed. Again after a longer hold, and after an undone hand-over with the words “That was a wrong tap” | No | “Ready to pick up” |
 | 5.6 | Still waiting for you | Day 5 of the hold, 8:00 am | No | – |
@@ -213,7 +213,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | – | A new time (`new_time`) | The shop needs longer, and says when it is ready. At once, because somebody may be on the way | No | “Ready at 1:00 pm, not at 10:00” |
 | – | Other hours on one day (`other_hours`) | The shop closes earlier, opens later or stays closed on a day on which a bag waits there. Again when that day is as usual after all | No | “Blue Door closes at 1:00 pm today” |
 | – | The shop has moved (`shop_moved`) | Its address is another one, and a bag waits there | No | “Blue Door has moved” |
-| 5.5 | Picked up, not you? | “Hand over” was pressed | No | “Picked up” |
+| 5.5 | Picked up, not you? | “Hand over” was pressed. It names the bags that they got, without one that was stopped | No | “Picked up” |
 | 5.7 | Shipped | First scan by the carrier | No | “On its way” |
 | 5.47 | The box is late | The carrier moved the day | No | “Late” |
 | 5.46 | Delivered | The carrier says delivered | No | “Delivered” |
@@ -225,7 +225,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | Page | Message | When | Can it be switched off? | On the phone |
 | --- | --- | --- | --- | --- |
 | 5.41 | We got your report | A report waits for a person | No | – |
-| 5.22 | Problem sorted | The report is solved | No | “An answer from us” |
+| 5.22 | Problem sorted | The report is solved. It says what to do with the first bag: keep it, throw it away, or that it stays in the shop | No | “An answer from us” |
 | 5.66 | Your bag was found | The shop found the bag | No | “An answer from us” |
 | 5.42 | We said no | We say no, with a way to ask again | No | “An answer from us” |
 | 5.67 | One question after a problem | 7 days after a new bag arrived or a refund went out | Sent once | – |
@@ -323,7 +323,7 @@ To the roaster, for owners and managers:
 | – | Pickups are still waiting (`pickups_wait`) **(proposed)** | 8:00 am on the third day of a hold, one email for all bags that wait since the same day, with names and without amounts | Yes: Pickup waiting 3 days. On for owners and managers, off for staff until they want it | – |
 | 5.79 | To the roastery: did you roast today? | 6:00 pm on the roast day without “All roasted”. Again when pickup starts, or the morning after a box should have left, with the words “Is it ready?” or “Did it leave?” | No | – |
 | 5.78 | To the roastery: nobody came for a bag | A hold ended | No | – |
-| 5.15 | To the roastery: a problem was reported | A customer reported something that concerns the shop | Yes: Problems. The page shows it anyway | – |
+| 5.15 | To the roastery: a problem was reported | A customer reported something that concerns the shop. After a closed door it says that the customer chooses first | Yes: Problems. The page shows it anyway | – |
 | 5.57 | To the roastery: please answer | We need an answer in 24 hours | No | – |
 | 5.29 | Orders paused | They paused their orders. To all owners. Once more after 3 days, if the pause has no last day | No | – |
 | 5.13 | To the roastery: weekly payout | A payout is on its way | No | – |
