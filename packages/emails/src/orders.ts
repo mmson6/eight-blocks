@@ -184,7 +184,8 @@ export function shopNewOrder(
       {
         facts: [
           ["Coffee", o.bags.map((b) => `${b.name}, ${bagLine(b)}`).join("\n")],
-          o.roastOn
+          // A box that goes out again was roasted long ago.
+          o.roastOn && !o.roastedOn
             ? ["Roast", w.day(o.roastOn, o.today)]
             : ["Roasted", w.day(o.roastedOn ?? o.today, o.today)],
           o.get === "pickup"

@@ -118,6 +118,8 @@ const soon: WriteMail = async (context, about) => {
   const turn = found?.turns.find((t) => t.id === about.turnId);
   if (!found || turn?.status !== "set_aside" || String(turn.round) !== about.round) return [];
   if (!turn.roastOn || !turn.chargeAt || !turn.checkoutId) return [];
+  // "We charge your card on Thursday at 6:00 pm" says nothing anymore when that hour is over.
+  if (turn.chargeAt <= context.now) return [];
   const tx = txOf(context);
   const { total } = await tx.checkouts.get(turn.checkoutId);
   const lastDay = await tx.notices.lastOrderOn(found.r.shopId);

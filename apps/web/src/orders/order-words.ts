@@ -261,7 +261,12 @@ export function starOf(o: Order): Star {
       const back = o.refunds.filter((r) => r.status !== "failed").reduce((n, r) => n + r.amountCents, 0);
       return {
         state: o.status === "cancelled" ? "Cancelled" : "Refunded",
-        title: back > 0 ? `${w.usd(back)} is on its way back` : "This order was cancelled",
+        title:
+          back > 0
+            ? `${w.usd(back)} is on its way back`
+            : o.status === "cancelled"
+              ? "This order was cancelled"
+              : "Your money went back",
         day: null,
         text: "",
       };

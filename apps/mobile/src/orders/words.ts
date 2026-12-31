@@ -306,7 +306,7 @@ export function starOf(o: Order, isComing = false): Star {
     default:
       return {
         over: o.status === "cancelled" ? "Cancelled" : "Refunded",
-        title: "This order was cancelled.",
+        title: o.status === "cancelled" ? "This order was cancelled." : "Your money went back.",
       };
   }
 }

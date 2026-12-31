@@ -4,6 +4,7 @@ import {
   dayAt,
   daysLong,
   firstName,
+  nearDay,
   numberWord,
   onDay,
   sentence,
@@ -22,8 +23,8 @@ interface At {
   readonly today: string;
 }
 const clockOf = (at: string, o: At): string => time(at, o.timeZone);
-/** "Thursday, 8:10 am" */
-const moment = (at: string, o: At): string => `${onDay(dayAt(at, o.timeZone), o.today)}, ${clockOf(at, o)}`;
+/** "Thursday, 8:10 am", also on that day: "by today, 8:10 am" would be wrong in the list of tomorrow. */
+const moment = (at: string, o: At): string => `${nearDay(dayAt(at, o.timeZone), o.today)}, ${clockOf(at, o)}`;
 const people = (n: number): string => (n === 1 ? "One person" : `${n} people`);
 const bagsOf = (n: number, coffee: string): string =>
   n === 1 ? `1 bag of ${coffee}` : `${n} bags of ${coffee}`;

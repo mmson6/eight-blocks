@@ -194,7 +194,7 @@ const bothSidesRead: WriteMail = async (context, about) => {
 };
 
 const shopQuestion: WriteMail = async (context, about) => {
-  const { trx } = context;
+  const { trx, now } = context;
   const q = await trx
     .selectFrom("shop_question as q")
     .innerJoin("problem_report as r", "r.id", "q.problem_report_id")
@@ -202,7 +202,8 @@ const shopQuestion: WriteMail = async (context, about) => {
     .where("r.id", "=", about.reportId ?? "")
     .executeTakeFirst();
   const order = q && (await oneOrder(context, q.order_id));
-  if (!order || q.answer) return [];
+  // Emails were stopped for a day, and nobody can answer it anymore. What was decided has its own letter.
+  if (!order || q.answer || q.answer_by <= now) return [];
   const handed = await trx
     .selectFrom("order_event")
     .select("occurred_at")
@@ -373,7 +374,7 @@ const beforeRoast: WriteMail = async (context, about) => {
     .select(["x.id", "x.roast_on", "r.id as shop_id", "r.slug", "r.timezone"])
     .where("x.id", "=", about.roastId ?? "")
     .executeTakeFirst();
-  if (!roast) return [];
+  if (!roast || roast.roast_on < localTime(now, roast.timezone).day) return [];
   // The same amounts as on the page: with what businesses ordered, what the shop has added itself, and each coffee of a set.
   const { coffees } = await context.amongNumbers((numbers) => planned(numbers, now, roast.shop_id, roast.id));
   const lines = coffees.filter((c) => c.grams > 0);
