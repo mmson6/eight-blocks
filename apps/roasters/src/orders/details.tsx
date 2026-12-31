@@ -15,7 +15,7 @@ import * as w from "@eightblocks/words";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { Linking } from "react-native";
 import { Beside, Pane } from "../kit/pane";
-import { type Shade, Tile } from "../kit/parts";
+import { Tile } from "../kit/parts";
 import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { renewWork } from "../shop/renew";
@@ -24,6 +24,7 @@ import type { LineHere } from "../taps/after";
 import { calls, useAskedNow, useLeaves } from "../taps/leaves";
 import { useTap } from "../taps/use-tap";
 import { useToTheShelf } from "./hand";
+import { standsAt } from "./stands-at";
 import { bagsOf, type Theirs } from "./theirs";
 
 const TITLE_SIZE = { phone: 32, upright: 46, wide: 46 } as const;
@@ -80,202 +81,16 @@ export function Details({
       }
     >
       <Loaded of={of} needs="The rest of this page">
-        {(order) => <About order={order} theirs={t} />}
+        {(order) => <About order={order} />}
       </Loaded>
     </Pane>
   );
 }
 
-interface Line {
-  readonly icon:
-    | "check"
-    | "clock"
-    | "flame"
-    | "truck"
-    | "orders"
-    | "info"
-    | "undo"
-    | "pen"
-    | "warning"
-    | "gift"
-    | "talk";
-  readonly shade?: Shade;
-  readonly title: string;
-  readonly sub?: string | undefined;
-}
-/** Where it stands, in one or two lines. */
-function standsAt(o: ShopOrder, zone: string): readonly Line[] {
-  const day = (on: string) => w.day(on, o.today);
-  const at = (moment: string) => w.dayAndTime(moment, zone, o.today);
-  const first = w.firstName(o.called);
-  if (o.asks && o.asks.chosen === null)
-    return [
-      ...(o.asks.kind === "returned" && o.box?.status === "returned" ? cameBack(o, first) : []),
-      {
-        icon: "talk",
-        shade: "amber",
-        title:
-          o.asks.kind === "returned"
-            ? `We asked ${first}: a new address, or pick it up here`
-            : `We asked ${first} what to do`,
-        sub: `Until ${w.deadline(o.asks.answerBy, zone, o.today)}. ${
-          {
-            moved: "Without an answer the new day counts",
-            cannot_make: "Without an answer the money goes back",
-            returned: "Without an answer it waits on your shelf",
-            shop_closed: "They stood before a closed door",
-            not_ready: "They wait, or take the money back",
-            late: "The box is late",
-          }[o.asks.kind]
-        }`,
-      },
-    ];
-  switch (o.status) {
-    case "placed":
-    case "scheduled": {
-      if (o.gift?.waits)
-        return [
-          {
-            icon: "gift",
-            shade: "amber",
-            title: "A gift that waits for an address",
-            sub: `It is in the next roast once ${w.firstName(o.gift.to)} says where it goes`,
-          },
-        ];
-      if (!o.roastOn)
-        return [
-          {
-            icon: "orders",
-            title:
-              o.get === "pickup" ? "From the bags that are ready" : "From the bags that are ready, by mail",
-            sub: o.get === "pickup" ? "Set it aside" : "It goes out today",
-          },
-        ];
-      const isLate = o.roastOn < o.today;
-      return [
-        {
-          icon: "flame",
-          ...(isLate ? { shade: "amber" as const } : {}),
-          title: isLate
-            ? `It should have been roasted ${day(o.roastOn)}`
-            : `Roasts ${w.when(o.roastOn, o.today)}${o.roastOn === o.today ? "" : `, ${w.monthDay(o.roastOn)}`}`,
-          sub:
-            o.get === "pickup" && o.pickupFrom
-              ? `Ready ${at(o.pickupFrom)}`
-              : o.leavesOn
-                ? `The box leaves ${day(o.leavesOn)}`
-                : undefined,
-        },
-        ...(o.status === "placed" && !isLate
-          ? [
-              {
-                icon: "pen" as const,
-                title: `${first} can still change it`,
-                sub: "Until orders for this roast close",
-              },
-            ]
-          : []),
-      ];
-    }
-    case "roasted":
-      if (o.box?.status === "returned") return cameBack(o, first);
-      return [
-        {
-          icon: "flame",
-          title: o.roastedOn ? `Roasted ${day(o.roastedOn)}` : "Roasted",
-          sub:
-            o.get === "pickup"
-              ? "Not on the shelf yet"
-              : o.box
-                ? "Its label is printed, and USPS has not scanned it"
-                : o.leavesOn
-                  ? `The box leaves ${day(o.leavesOn)}`
-                  : "It has no label yet",
-        },
-      ];
-    case "ready":
-      return [
-        {
-          icon: "orders",
-          title: o.holdUntil ? `On the shelf until ${day(o.holdUntil)}` : "On the shelf",
-          sub: o.readyAt ? `Since ${at(o.readyAt)}` : undefined,
-        },
-      ];
-    case "shipped": {
-      const late = w.lateBox(o);
-      return [
-        {
-          icon: "truck",
-          title: w.comesBack(o)
-            ? "On its way back to you"
-            : late
-              ? late.now
-                ? `Late. It arrives ${w.day(late.now, o.today)} now`
-                : `${w.daysLate(late.days)}. We look for it`
-              : o.arrives
-                ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}`
-                : "On its way",
-          sub: o.box?.news ? `USPS: ${o.box.news}` : "USPS has it",
-        },
-      ];
-    }
-    case "fulfilled": {
-      const last = o.history.findLast((h) => ["handed_over", "got_it", "delivered"].includes(h.what));
-      return [
-        {
-          icon: "check",
-          shade: "green",
-          title:
-            o.newBagState && !last
-              ? w.NEW_BAG_FOR_THEM[o.newBagState]
-              : o.get === "pickup"
-                ? `${first} picked it up${last ? ` ${w.deadline(last.at, zone, o.today).includes("today") ? `at ${w.time(last.at, zone)}` : at(last.at)}` : ""}`
-                : `Delivered${last ? ` ${at(last.at)}` : ""}`,
-          sub: last && last.what !== "delivered" ? w.handedBy(last, first) : undefined,
-        },
-      ];
-    }
-    case "expired":
-      return [
-        {
-          icon: "clock",
-          shade: "amber",
-          title:
-            o.keptUntil && o.keptUntil >= o.today
-              ? `Nobody came. Keep it until ${day(o.keptUntil)}`
-              : "Nobody came. It is yours now",
-          sub: `You are paid. ${first} can still come, or pay to have it mailed`,
-        },
-      ];
-    case "cancelled":
-      return [{ icon: "undo", title: "Cancelled", sub: "You have nothing to do" }];
-    case "refunded":
-      return [{ icon: "undo", title: "The money went back", sub: "This order is over" }];
-    default:
-      return [];
-  }
-}
-function cameBack(o: ShopOrder, first: string): readonly Line[] {
-  const chosen = o.asks?.kind === "returned" ? o.asks.chosen : null;
-  return [
-    {
-      icon: "truck",
-      shade: "amber",
-      title:
-        chosen === "ship"
-          ? "The box came back, and goes out again"
-          : chosen === "pick_up" || o.get === "pickup"
-            ? `The box came back, and ${first} picks it up`
-            : "The box came back",
-      sub: `${o.box?.news ? `USPS: ${o.box.news}. ` : ""}${chosen === "ship" ? "The new postage is paid. " : ""}It costs you nothing`,
-    },
-  ];
-}
-
-function About({ order: o, theirs: t }: { readonly order: ShopOrder; readonly theirs: Theirs }) {
+function About({ order: o }: { readonly order: ShopOrder }) {
   const { work, seesMoney } = useShop();
   const zone = work.timeZone;
-  const first = t.first;
+  const first = w.decides(o);
   const isWaiting = ["placed", "scheduled"].includes(o.status);
   const isAsked = useAskedNow().has(o.number);
   return (
@@ -316,7 +131,7 @@ function About({ order: o, theirs: t }: { readonly order: ShopOrder; readonly th
             key={i.item}
             strong
             title={`${i.quantity} × ${i.name}`}
-            sub={`${i.size}, ${w.grind(i.grind)}${i.stopped ? ". This batch is stopped" : ""}`}
+            sub={`${i.size}, ${w.grind(i.grind)}${i.stopped ? `. ${w.whyStopped(o)}` : ""}`}
             subTone={i.stopped ? "danger" : "soft"}
             picture={<Thumb look={i.look} />}
             {...(seesMoney && !o.replaces
@@ -382,6 +197,16 @@ function About({ order: o, theirs: t }: { readonly order: ShopOrder; readonly th
         ) : null}
       </Rows>
       {o.status === "fulfilled" && o.get === "pickup" ? <AfterPickup order={o} first={first} /> : null}
+      {o.replaces ? (
+        <Rows inset={62}>
+          <Row
+            title={`A new bag for ${o.replaces}`}
+            sub="Nothing to pay. Something was wrong with that one"
+            picture={<Tile icon="repeat" />}
+            to={paths.order(o.replaces)}
+          />
+        </Rows>
+      ) : null}
       {o.newBags.length > 0 ? (
         <Rows inset={62}>
           {o.newBags.map((n) => (
@@ -500,15 +325,21 @@ function Next({ order: o, theirs: t }: { readonly order: ShopOrder; readonly the
       toTheShelf();
     });
   const shelf = () =>
-    run(async () => {
-      await ask(fromShelf, { params });
-      await renewWork();
-      say("It goes out from the shelf.");
-    });
+    run(
+      async () => {
+        await ask(fromShelf, { params });
+        await renewWork();
+        say(o.get === "pickup" ? `${t.first} need not wait for the roast.` : "It goes out from the shelf.");
+      },
+      (error) =>
+        error.details.why === "batch_stopped"
+          ? `What you have there is from the roast that was stopped, so ${t.first} waits for the next one.`
+          : null,
+    );
   const damaged = () =>
     leaves.run({
       shop,
-      says: `We write to ${t.first}`,
+      says: `We write to ${w.decides(o)}`,
       number: o.number,
       calls: [calls("boxDamaged", { params })],
       left: () => say("Thank you. We pay for new ones."),
@@ -561,7 +392,7 @@ function Next({ order: o, theirs: t }: { readonly order: ShopOrder; readonly the
         key="fine"
         large
         onPress={() => {
-          say(`Keep it here. We tell you what ${t.first} chooses.`);
+          say(`Keep it here. We tell you what ${w.decides(o)} chooses.`);
           toTheShelf();
         }}
       >
@@ -631,9 +462,9 @@ function Receive({
           {`${w.firstName(o.customer.name)} paid ${w.usd(m.oursCents)} less. That is on us, not you.`}
         </T>
       ) : null}
-      {m.paidOn && !o.isTest && !["cancelled", "refunded"].includes(o.status) ? (
+      {m.paidOn && !o.isTest && m.receiveCents > 0 ? (
         <T k="note" tone="soft">
-          {`${["fulfilled", "expired"].includes(o.status) ? "With" : "Probably with"} the payout on ${w.day(m.paidOn, o.today)}.`}
+          {`${["fulfilled", "expired", "refunded"].includes(o.status) ? "With" : "Probably with"} the payout on ${w.day(m.paidOn, o.today)}.`}
         </T>
       ) : null}
     </Card>

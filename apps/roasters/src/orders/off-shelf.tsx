@@ -50,9 +50,10 @@ export function TakeOff({
       toTheShelf();
     });
   const why = {
-    money_back: `The money went back to ${t.first}. ${isOne ? "It belongs" : "They belong"} to you.`,
+    // Of a gift it went back to whoever gave it, and the name here is of whoever drinks it.
+    money_back: `The money went back${off.gift ? "" : ` to ${t.first}`}. ${isOne ? "It belongs" : "They belong"} to you.`,
     new_bag: `${t.first} gets another one instead. ${isOne ? "This one belongs" : "These belong"} to you.`,
-    nobody_came: `Nobody came for ${isOne ? "it" : "them"}, and you are paid. ${isOne ? "It is" : "They are"} yours.`,
+    nobody_came: `Nobody came for ${isOne ? "it" : "them"}${off.isNewBag ? "" : ", and you are paid"}. ${isOne ? "It is" : "They are"} yours.`,
   }[off.because];
   return (
     <Pane

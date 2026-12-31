@@ -94,6 +94,7 @@ export const Taste = words("fruity_bright", "chocolate_nutty", "bold_dark");
 export const TeamTopic = words("here", "sold", "question", "forgotten", "next_roast", "new_order", "happened", "week", "money", "payout");
 export const WhenHere = words("until_tap", "once", "show", "nothing");
 export const WhenSold = words("once", "show", "nothing");
+export const WhyItStays = words("stopped", "part", "money_back", "new_bag");
 export const acceptCompanyInvite = at("acceptCompanyInvite", "POST", "/v1/wholesale/invitations/:token");
 export const acceptDispute = at("acceptDispute", "POST", "/v1/admin/disputes/:id/accept");
 export const acceptInvite = at("acceptInvite", "POST", "/v1/roaster/invites/:link/accept");

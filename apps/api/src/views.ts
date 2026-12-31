@@ -3,6 +3,7 @@ import type { Bag, CoffeeLook, LeftOut, Photo, ShopBrief } from "@eightblocks/co
 import {
   closedDaysOf,
   hoursFromToday,
+  isGivenUp,
   localTime,
   type MenuCoffee,
   type MenuShop,
@@ -35,6 +36,10 @@ export const leftOutView = (order: Pick<OrderRecord, "without">): LeftOut[] =>
     quantity: i.bags,
     cents: i.price * i.bags,
   }));
+
+/** Nobody waits for any of it anymore: another bag comes instead, or the money. With the money back for all of it, it is refunded, and not only over. */
+export const isReplaced = (o: OrderRecord, now: Date): boolean =>
+  o.neverLeft === true || (o.neverCame === true && o.status === "fulfilled") || isGivenUp(o, now);
 
 export const shopBrief = (shop: MenuShop, now: Date): ShopBrief => ({
   id: shop.id,

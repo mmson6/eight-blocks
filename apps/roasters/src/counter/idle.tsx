@@ -241,7 +241,7 @@ function ClockShown() {
   const isPhone = useShape() === "phone";
   const scale = useScale();
   const clock = useClock();
-  const shelf = shown?.shelf ?? [];
+  const shelf = (shown?.shelf ?? []).filter((l) => !l.stays);
   const unpacked = shown?.stage.is === "pack" ? shown.stage.left : 0;
   const counts = day.data
     ? countsOf(

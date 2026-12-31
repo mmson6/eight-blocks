@@ -89,7 +89,15 @@ function toldAbout(
   namesakes: readonly string[],
 ): Told[] {
   const first = w.firstName(o?.called ?? line?.called ?? "");
+  const stays = w.staysHere(o?.lineItems ?? line?.items ?? []);
   const all: (Told | false | undefined | null | "")[] = [
+    // One bag of it must not leave the shop, whatever else there is to know.
+    stays && {
+      key: "stopped",
+      icon: "warning",
+      title: `${stays}.`,
+      sub: "Its roast was stopped. Give them only the rest",
+    },
     namesakes.length > 0 && {
       key: "name",
       icon: "people",
@@ -174,7 +182,9 @@ export function HandOver({
   const answer = usePress();
   const smaller = useSmaller();
   useSeen(here);
-  const look = t.items[0]?.look;
+  const goes = w.thatGo(t.items);
+  const isRest = goes.length < t.items.length;
+  const look = goes[0]?.look;
   const mine = all.find((l) => l.number === t.number);
   const namesakes = all
     .filter((l) => l.number !== t.number && w.firstName(l.called) === t.first)
@@ -199,7 +209,7 @@ export function HandOver({
       home={paths.orders}
       gap={18}
       tall
-      behind={<BagBehind items={t.items} />}
+      behind={<BagBehind items={goes} />}
       right={<Round icon="more" label="More about this order" to={paths.orderMore(t.number)} />}
       footer={
         needsCode ? (
@@ -208,7 +218,7 @@ export function HandOver({
           </Button>
         ) : (
           <Button kind="dark" large busy={busy} onPress={give}>
-            Hand over
+            {isRest ? "Hand over the rest" : "Hand over"}
           </Button>
         )
       }
@@ -242,7 +252,7 @@ export function HandOver({
         ))}
       </Box>
       <Box gap={14} style={{ maxWidth: "58%" }}>
-        <BagWords items={t.items} roasted={roasted} />
+        <BagWords items={goes} roasted={roasted} />
         <Box row gap={8}>
           <Icon name="check" size={22} stroke={2.6} />
           <T w={600}>Paid. Nothing to collect.</T>
@@ -335,12 +345,18 @@ function Done() {
 
 const RED = { field: "#A32119", ink: "#FFFFFF", soft: "#FFE4E1" } as const;
 /** One bag of it must not leave the shop, whatever anybody says (3.19). */
-export function Stopped({ theirs: t }: { readonly theirs: Theirs }) {
+export function Stopped({
+  theirs: t,
+  order: o,
+  isBox = false,
+}: {
+  readonly theirs: Theirs;
+  readonly order?: ShopOrder | undefined;
+  readonly isBox?: boolean;
+}) {
   const { work } = useShop();
   const toTheShelf = useToTheShelf();
-  const stopped = t.items.filter((i) => i.stopped);
-  const names = w.list([...new Set(stopped.map((i) => w.shortCoffee(i.name)))]);
-  const isAll = stopped.length === t.items.length;
+  const names = w.list([...new Set(t.items.map((i) => w.shortCoffee(i.name)))]);
   return (
     <Pane
       field={RED}
@@ -354,14 +370,14 @@ export function Stopped({ theirs: t }: { readonly theirs: Theirs }) {
       }
     >
       <Icon name="warning" size={60} stroke={1.9} />
-      <BigName most={0.76}>Do not hand this one over.</BigName>
+      <BigName most={0.76}>{isBox ? "Do not send this one." : "Do not hand this one over."}</BigName>
       <T k="body">
-        {`${t.roastedOn ? `The ${names} of ${w.day(t.roastedOn, work.today)}` : names} is stopped. ${t.first}’s ${bagsOf(stopped) === 1 ? "bag stays" : "bags stay"} in the shop.${isAll ? "" : " The rest of the order is fine."}`}
+        {`${t.roastedOn ? `The ${names} of ${w.day(t.roastedOn, work.today)}` : names} is stopped. ${t.first}’s ${bagsOf(t.items) === 1 ? "bag stays" : "bags stay"} in the shop.`}
       </T>
       <View style={{ flexGrow: 1 }} />
       <LineOnField
         icon="phone"
-        title={`${t.first} got a message from us and chooses there: a new bag, or the money.`}
+        title={o ? `${w.wantsForIt(o)}.` : "Whoever ordered it chooses a new bag or the money."}
       />
     </Pane>
   );
@@ -539,7 +555,8 @@ export function NotFound({
     { params: { shop, on: t.roastedOn ?? "next" } },
     { when: t.roastedOn !== null, fresh: 60 },
   );
-  const packed = plan?.bagsToPack.find((b) => b.number === t.number && b.packed)?.packed;
+  // Without a name nobody has ticked it: it only stood on the shelf later.
+  const packed = plan?.bagsToPack.find((b) => b.number === t.number && b.packed?.by)?.packed;
   const readyAt = o?.readyAt ?? line?.readyAt ?? null;
   const found = () =>
     run(async () => {
@@ -591,7 +608,7 @@ export function NotFound({
             <Row
               strong
               title={packed ? `Packed ${w.dayAndTime(packed.at, zone, work.today)}` : "What to look for"}
-              sub={w.bagsLine(t.items)}
+              sub={w.bagsLine(w.thatGo(t.items))}
               picture={<Tile icon="box" />}
             />
             {o?.neighbor ? (

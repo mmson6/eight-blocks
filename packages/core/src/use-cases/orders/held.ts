@@ -17,17 +17,21 @@ export async function mayLeaveTheShop(tx: Tx, order: Pick<OrderRecord, "id" | "i
 }
 
 /**
- * They picked up the other coffee of this order while this roast was stopped, so its bag stayed (`STAYED_IN_THE_SHOP` asks the database the same). Only
- * for pickup: nobody has told us what was in a box.
+ * The other coffee of this order left the shop while this roast was stopped, so its bag stayed (`STAYED_IN_THE_SHOP` asks the database the same). Whoever
+ * printed the label for a box after the stop had read what does not go in it. With a label from before, the bag may be in there.
  */
-export const stayedThere = (
-  o: { readonly get: "pickup" | "shipping"; readonly gotItAt: Date | null },
+export function stayedThere(
+  o: {
+    readonly get: "pickup" | "shipping";
+    readonly gotItAt: Date | null;
+    /** When the label of its box was asked for. */
+    readonly labelAt: Date | null;
+  },
   stop: { readonly stoppedAt: Date; readonly reopenedAt: Date | null },
-): boolean =>
-  o.get === "pickup" &&
-  o.gotItAt !== null &&
-  stop.stoppedAt < o.gotItAt &&
-  (stop.reopenedAt === null || stop.reopenedAt > o.gotItAt);
+): boolean {
+  const at = o.get === "pickup" ? o.gotItAt : o.labelAt;
+  return at !== null && stop.stoppedAt < at && (stop.reopenedAt === null || stop.reopenedAt > at);
+}
 
 /** The bags of this order that are from the stopped roast. */
 export const stoppedItems = (

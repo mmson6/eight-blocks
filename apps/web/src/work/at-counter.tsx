@@ -181,8 +181,10 @@ function Here({
 }) {
   const { busy, wrong, run } = useCall();
   const first = h.name.split(" ")[0] ?? h.name;
-  const good = h.orders.filter((o) => !o.stopped);
-  const stopped = h.orders.filter((o) => o.stopped);
+  const good = h.orders.filter((o) => !o.stays);
+  const stopped = h.orders.filter((o) => o.stays);
+  /** With two coffees only one can be stopped. */
+  const part = good.flatMap((o) => o.staysHere);
   const order = (n: string) => paths.shop(shop, `orders/${n}`);
   const say = (answer: "one_minute" | "not_here" | "opens_soon") =>
     run(async () => {
@@ -241,8 +243,17 @@ function Here({
         </Stack>
         {stopped.length > 0 ? (
           <Note kind="bad" live={false} title="Do not hand this one over">
+            <span>{w.list(stopped.flatMap((o) => o.staysHere))} is from a batch that is stopped.</span>
+          </Note>
+        ) : null}
+        {part.length > 0 ? (
+          <Note
+            kind="bad"
+            live={false}
+            title={`The ${w.list(part.map(w.shortCoffee))} ${part.length === 1 ? "stays" : "stay"} here`}
+          >
             <span>
-              {w.list(stopped.flatMap((o) => o.coffees.map((c) => c.name)))} is from a batch that is stopped.
+              {part.length === 1 ? "Its" : "Their"} roast was stopped. Give {first} only what stands above.
             </span>
           </Note>
         ) : null}

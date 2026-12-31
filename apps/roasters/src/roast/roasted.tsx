@@ -26,6 +26,7 @@ import { useNowField } from "../today/big";
 import { personCount } from "../today/matters";
 import { chooseDay, useRoast } from "./day";
 import { batchCount } from "./plan";
+import { StaysHere } from "./stays-here";
 import { whoHears } from "./who-hears";
 
 interface Step {
@@ -199,6 +200,7 @@ export function RoastedOnPhone({ plan }: { readonly plan: RoastPlan }) {
         </Box>
       </On>
       <Wrong>{news.wrong}</Wrong>
+      <StaysHere plan={plan} />
       <Rows title="Now" inset={62}>
         {steps.map((s) => (
           <Row
@@ -211,7 +213,10 @@ export function RoastedOnPhone({ plan }: { readonly plan: RoastPlan }) {
           />
         ))}
         {steps.length === 0 ? (
-          <Row title="No bag of it was ordered here" picture={<Tile icon="check" />} />
+          <Row
+            title={plan.stopped.length > 0 ? "Nothing to pack" : "No bag of it was ordered here"}
+            picture={<Tile icon="check" />}
+          />
         ) : null}
       </Rows>
       <Rows title="Next" inset={62}>
@@ -304,6 +309,7 @@ export function RoastedOnTablet({ plan }: { readonly plan: RoastPlan }) {
             </Button>
           </Box>
         </Box>
+        <StaysHere plan={plan} />
         <Box row wrap at="stretch" gap={16} style={{ flexGrow: 1 }}>
           {steps.map((s) => (
             <Press
@@ -338,7 +344,11 @@ export function RoastedOnTablet({ plan }: { readonly plan: RoastPlan }) {
               <T tone="soft">{s.sub}</T>
             </Press>
           ))}
-          {steps.length === 0 ? <T tone="soft">No bag of it was ordered here.</T> : null}
+          {steps.length === 0 ? (
+            <T tone="soft">
+              {plan.stopped.length > 0 ? "Nothing to pack." : "No bag of it was ordered here."}
+            </T>
+          ) : null}
         </Box>
       </ScrollView>
     </View>

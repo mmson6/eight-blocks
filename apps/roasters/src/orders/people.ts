@@ -75,7 +75,8 @@ const isNear = (on: string, today: string) => {
 
 /** One word about it, and only the one that matters most. */
 export function badgeOf(line: LineHere, today: string): PersonBadge | null {
-  if (line.stopped) return { says: "Stopped", shade: "red" };
+  if (line.stays) return { says: "Stopped", shade: "red" };
+  if (line.stopped) return { says: "Not all of it", shade: "red" };
   if (line.isTest) return { says: "Test", shade: "gray" };
   if (line.cameBack) return { says: "Came back", shade: "amber" };
   if (line.asks) return { says: "We asked them", shade: "amber" };

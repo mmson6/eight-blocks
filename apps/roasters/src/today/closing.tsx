@@ -27,6 +27,7 @@ import { useShop } from "../shop/shop";
 import { isHanded } from "../taps/after";
 import { type Tap, tap } from "../taps/queue";
 import { useTap, whyNot } from "../taps/use-tap";
+import { bagsIn } from "./matters";
 import { useWork } from "./work";
 
 const people = (n: number) => w.count(n, "person", "people");
@@ -50,14 +51,15 @@ function Count() {
   const back = useBack(paths.today);
   const { pickups, toSetAside } = useWork();
   const { busy, wrong, run, say: setWrong } = useTap();
-  const onShelf = [...pickups, ...toSetAside.filter((l) => l.here?.what === "ready")];
+  // A bag of a stopped roast is put away, and nobody has handed it over because of that.
+  const onShelf = [...pickups, ...toSetAside.filter((l) => l.here?.what === "ready")].filter((l) => !l.stays);
   // Who was on the shelf when the count began stays on the page, also after a tap.
   const [all] = useState<readonly Person[]>(() =>
     byPerson(onShelf.filter((l) => !isHanded(l)).sort(inOrder)),
   );
   const [gone, setGone] = useState<readonly string[]>([]);
   const here = all.filter((p) => !gone.includes(p.key));
-  const bags = here.reduce((n, p) => n + p.lines.reduce((m, l) => m + l.bags, 0), 0);
+  const bags = bagsIn(here.flatMap((p) => p.lines));
   const leave = () => (spot ? closeAll("index") : back());
   useStaysOn({
     color: null,
@@ -91,7 +93,7 @@ function Count() {
   const first = all.filter((p) => gone.includes(p.key)).map((p) => w.firstName(p.called));
   const card = (p: Person) => {
     const isGone = gone.includes(p.key);
-    const n = p.lines.reduce((m, l) => m + l.bags, 0);
+    const n = bagsIn(p.lines);
     return (
       <PersonCard
         key={p.key}
@@ -100,7 +102,7 @@ function Count() {
         lines={[
           isGone
             ? `${n === 1 ? "The bag is" : `${n} bags are`} gone. Handed over sometime today`
-            : w.bagsLine(p.lines.flatMap((l) => l.items)),
+            : w.bagsLine(p.lines.flatMap((l) => w.thatGo(l.items))),
         ]}
         colors={colorsIn(p.lines)}
         ticked={isGone}

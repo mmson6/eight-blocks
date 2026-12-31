@@ -34,7 +34,7 @@ export function CannotMakeSheet() {
         <StillComing of={[order]} />
       </Sheet>
     );
-  const first = w.firstName(o.called) || "The customer";
+  const first = w.decides(o);
   // A bag that is there already needs nobody to make it.
   const isThere = (id: string) => o.items.find((i) => i.id === id)?.roastedOn != null;
   const some = o.lineItems.filter((i) => !isThere(i.item));

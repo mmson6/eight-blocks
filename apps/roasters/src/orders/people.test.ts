@@ -73,8 +73,12 @@ describe("the one word about a bag", () => {
   const today = "2027-04-21";
   it("says what matters most", () => {
     expect(badgeOf(line("Dana"), today)).toBeNull();
-    expect(badgeOf(line("Dana", { stopped: true, gift: "waits" } as Partial<LineHere>), today)?.says).toBe(
-      "Stopped",
+    expect(
+      badgeOf(line("Dana", { stopped: true, stays: true, gift: "waits" } as Partial<LineHere>), today)?.says,
+    ).toBe("Stopped");
+    // One of two coffees was stopped, and the other one goes over the counter.
+    expect(badgeOf(line("Dana", { stopped: true, stays: false } as Partial<LineHere>), today)?.says).toBe(
+      "Not all of it",
     );
     expect(badgeOf(line("Dana", { gift: "waits" } as Partial<LineHere>), today)?.says).toBe(
       "Waits for an address",

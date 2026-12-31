@@ -36,8 +36,11 @@ export const Waiting = z.object({
           decaf: z.boolean(),
         }),
       ),
-      /** One bag of it must not leave the shop. */
+      /** One bag of it must not leave the shop. Then `coffees` are the others, and `staysHere` names it. */
       stopped: z.boolean(),
+      /** None of its bags may. */
+      stays: z.boolean(),
+      staysHere: z.array(z.string()),
       /** Bought from the ready bags a moment ago. It still stands with those that anybody can buy, and has no name on it. */
       fromShelf: z.boolean(),
       roastedOn: Day.nullable(),

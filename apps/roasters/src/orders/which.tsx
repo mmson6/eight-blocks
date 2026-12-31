@@ -77,7 +77,7 @@ export function WhichOnePage({ first = "" }: { readonly first?: string }) {
             key={p.key}
             name={p.called}
             size={32}
-            lines={[w.bagsLine(p.lines.flatMap((l) => l.items)), since(p)]}
+            lines={[w.bagsLine(p.lines.flatMap((l) => w.thatGo(l.items))), since(p)]}
             colors={colorsIn(p.lines)}
             to={theirs(p)}
           />
@@ -111,7 +111,7 @@ function Half({
   const scale = useScale();
   const isUpright = useShape() === "upright";
   const list = useListWidth();
-  const items = p.lines.flatMap((l) => l.items);
+  const items = p.lines.flatMap((l) => w.thatGo(l.items));
   const look = items[0]?.look ?? { color: "straw" as const, bag: null };
   const field = fieldOf(look.color);
   const side = 28 * scale;

@@ -20,9 +20,10 @@ import {
   type TeamRole,
   withPromised,
 } from "@eightblocks/core";
+import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
-import { NAMED_NEW_TIME, NOT_FOR_THEM, UNSAFE } from "../open-matters";
+import { NAMED_NEW_TIME, NOT_FOR_THEM, STAYED_IN_THE_SHOP, UNSAFE } from "../open-matters";
 import { giftFrom } from "../stores/gifts";
 import { counterNameOf } from "../stores/orders";
 import { isPerson } from "../team-role";
@@ -104,7 +105,7 @@ interface BagForMail {
   readonly isAwaited: boolean;
   /** Its roast was stopped, so it stays in the shop when the others go. */
   readonly stays: boolean;
-  /** Nobody should drink it, wherever it is. */
+  /** They have it, or it is on its way to them, and nobody should drink it. */
   readonly unsafe: boolean;
   readonly roastedOn: PlainDate | null;
   /** Counted from its roast. */
@@ -171,7 +172,7 @@ export async function ordersForMail(
       "c.best_until_day",
       "p.file_key",
       NOT_FOR_THEM.as("stays"),
-      UNSAFE.as("unsafe"),
+      sql<boolean>`(${UNSAFE} and not ${STAYED_IN_THE_SHOP})`.as("unsafe"),
     ])
     .where(
       "i.order_id",

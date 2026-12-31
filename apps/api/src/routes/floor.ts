@@ -47,7 +47,7 @@ const waitingView = (app: App, p: PulseNow["here"][number]): Waiting => ({
   since: iso(p.since),
   seen: p.seen,
   opensAt: isoOrNull(p.opensAt),
-  orders: p.orders.map(({ order, stopped, coffees }) => ({
+  orders: p.orders.map(({ order, stopped, stays, staysHere, coffees }) => ({
     number: order.number,
     coffees: order.items.map((i) => {
       const coffee = coffees.get(i.productId) ?? null;
@@ -62,6 +62,8 @@ const waitingView = (app: App, p: PulseNow["here"][number]): Waiting => ({
       };
     }),
     stopped,
+    stays,
+    staysHere: [...staysHere],
     fromShelf: order.status === "placed" && order.roastId === null,
     roastedOn: roastedOnOf(order.items),
   })),

@@ -65,7 +65,7 @@ export async function becomeParcel(
   await tx.outbox.add({
     kind: "email",
     email: "shop_new_order",
-    about: { orderId: order.id, because: "ship_instead" },
+    about: { orderId: order.id, because },
   });
 }
 
@@ -267,12 +267,21 @@ export async function goOnWithout(
       event: "roasted",
       at: now,
       by,
+      note: "the_rest",
       change: await whenAllIsThere(tx, order, rest, now),
     });
     return;
   }
   const day = await newDayOf(tx, order, rest);
-  if (day) await tx.orders.step(order, { to: order.status, event: "moved", at: now, by, change: day.change });
+  if (day)
+    await tx.orders.step(order, {
+      to: order.status,
+      event: "moved",
+      at: now,
+      by,
+      note: "the_rest",
+      change: day.change,
+    });
 }
 
 /**

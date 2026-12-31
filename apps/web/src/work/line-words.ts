@@ -12,7 +12,7 @@ export function standOf(
     | "label"
     | "cameBack"
     | "asks"
-    | "stopped"
+    | "stays"
     | "isNewBag"
     | "isTest"
     | "gift"
@@ -25,7 +25,8 @@ export function standOf(
 ): { readonly words: string; readonly tone?: "look" | "good" | "bad" } {
   if (o.neverLeft) return { words: w.WHY_NOBODYS[o.moneyInstead ? "money_back" : "new_bag"] };
   // A bag that is gone stands here, too. Its customer knows about the stop.
-  if (o.stopped && !GONE.includes(o.status)) return { words: "Do not hand it over", tone: "bad" };
+  if (o.stays && !GONE.includes(o.status))
+    return { words: o.get === "pickup" ? "Do not hand it over" : "Do not send it", tone: "bad" };
   if (o.cameBack) return { words: "The box came back", tone: "look" };
   if (o.asks) return { words: "Waits for their answer", tone: "look" };
   if (o.gift === "waits" && o.status === "placed")

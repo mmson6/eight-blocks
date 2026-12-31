@@ -191,7 +191,7 @@ export function shopTurns(
   const shop = w.shortShop(f.work.name);
   const says = (on: string, asOf: string): ShopSays => {
     const head = { shop, asOf };
-    const waits = f.today && byPerson(f.today.pickups);
+    const waits = f.today && byPerson(f.today.pickups.filter((l) => !l.stays));
     return {
       roast: roastAt(f, head, on, to("/roast")),
       shelf: {

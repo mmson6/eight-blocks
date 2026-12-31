@@ -36,6 +36,7 @@ import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { useWork } from "../today/work";
 import { useBoxes } from "./lists";
+import { bagsOf } from "./theirs";
 
 const why = (error: ApiError): string | null =>
   error.code === "helper_silent"
@@ -121,7 +122,11 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
   const { busy, wrong, run } = usePress();
   const [tenths, setTenths] = useState<number | null>(null);
   const [sides, setSides] = useState<readonly [string, string, string] | null>(null);
-  const line = [...(day.data?.toShip ?? []), ...(day.data?.cameBack ?? [])].find((l) => l.number === number);
+  const line = [
+    ...(day.data?.toShip ?? []),
+    ...(day.data?.cameBack ?? []),
+    ...(day.data?.keepBack ?? []),
+  ].find((l) => l.number === number);
   return (
     <Loaded
       of={boxes}
@@ -166,16 +171,31 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
             spot?.close();
             go(paths.labels([number]));
           }, why);
+        const hasLabel = b.status !== "none";
+        const isOff = w.mustStay(b.hint) && b.hint !== "part";
         const takeOff = () =>
           run(
             async () => {
               await ask(cancelLabel, { params: { shop, number } });
               await renewWork();
               say("The label is cancelled, and gives its price back.");
+              // This box goes nowhere, so its page is over. What becomes of the bags stands on the page of the order.
+              if (!isOff) return;
+              spot?.close();
+              go(paths.order(number));
             },
             (error) => (error.code === "too_late" ? "USPS has scanned this box already." : null),
           );
-        const hasLabel = b.status !== "none";
+        const again = (
+          <Button key="again" icon="printer" large to={paths.labels([number])}>
+            Print it again
+          </Button>
+        );
+        const cancel = (
+          <Button key="cancel" kind={isOff ? "main" : "soft"} large busy={busy} onPress={takeOff}>
+            Cancel the label
+          </Button>
+        );
         return (
           <Pane
             title={b.name}
@@ -185,14 +205,12 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
             long
             footer={
               hasLabel ? (
-                <>
-                  <Button icon="printer" large to={paths.labels([number])}>
-                    Print it again
-                  </Button>
-                  <Button kind="soft" large busy={busy} onPress={takeOff}>
-                    Cancel the label
-                  </Button>
-                </>
+                // Nobody needs the label of a box that must not go out.
+                isOff ? (
+                  cancel
+                ) : (
+                  [again, cancel]
+                )
               ) : (
                 <Button icon="printer" large busy={busy} onPress={print}>
                   {b.isTest ? "Print the test label" : `Buy and print, ${w.usd(b.cents)}`}
@@ -208,12 +226,22 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
                     key={i.item}
                     strong
                     title={`${i.quantity > 1 ? `${i.quantity} × ` : ""}${w.shortCoffee(i.name)}, ${i.size}, ${w.grind(i.grind)}`}
-                    sub={`Goes in this box${b.roastedOn ? `. Roasted ${w.when(b.roastedOn, work.today)}` : ""}`}
+                    sub={
+                      i.stopped
+                        ? "Stays here. Its roast was stopped"
+                        : `${isOff ? "It is in this box" : "Goes in this box"}${b.roastedOn ? `. Roasted ${w.when(b.roastedOn, work.today)}` : ""}`
+                    }
+                    subTone={i.stopped ? "danger" : "soft"}
                     picture={<Thumb look={i.look} />}
                   />
                 ))
               ) : (
-                <Row strong title={b.coffees} sub="Goes in this box" picture={<Tile icon="bag" />} />
+                <Row
+                  strong
+                  title={b.coffees}
+                  sub={isOff ? "It is in this box" : "Goes in this box"}
+                  picture={<Tile icon="bag" />}
+                />
               )}
               {b.isGift ? (
                 <Row
@@ -258,7 +286,7 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
                 <T k="note" tone="soft">
                   {weighThem
                     ? "The last ones were heavier than we had said. Please weigh this one."
-                    : `Worked out from ${w.count(line?.bags ?? 1, "bag")} and the box. USPS weighs it again.`}
+                    : `Worked out from ${w.count(bagsOf(line ? w.thatGo(line.items) : []) || 1, "bag")} and the box. USPS weighs it again.`}
                 </T>
               </Card>
             )}
@@ -319,6 +347,10 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
 }
 
 function Hints({ box: b, name }: { readonly box: BoxToShip; readonly name: string }) {
+  if (w.mustStay(b.hint)) {
+    const { title, text } = w.keepBoxBack({ why: b.hint, name, stays: b.stays });
+    return <Hint icon="warning" shade="red">{`${title}. ${text}.`}</Hint>;
+  }
   switch (b.hint) {
     case "late":
       return (

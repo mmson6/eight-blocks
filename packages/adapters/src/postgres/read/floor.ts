@@ -22,6 +22,7 @@ import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
+import { heldBackIn } from "../open-matters";
 import { asSystem } from "../roles";
 import { stampOf, stampOfTeam } from "../shop-stamp";
 import { loadOrders } from "../stores/orders";
@@ -43,6 +44,9 @@ export interface WaitingPerson {
   readonly orders: readonly {
     readonly order: OrderRecord;
     readonly stopped: boolean;
+    readonly stays: boolean;
+    /** The coffees whose roast was stopped. */
+    readonly staysHere: readonly string[];
     /** By the id of the product. */
     readonly coffees: ReadonlyMap<string, MenuCoffee>;
   }[];
@@ -139,17 +143,26 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
       everything: true,
     });
     const coffees = new Map(menu.map((c) => [c.id, c]));
-    const { rows: stopped } = await sql<{ order_id: string }>`
-      select distinct i.order_id from order_item i join product_variant v on v.id = i.product_variant_id
-      join batch_stop s on s.product_id = v.product_id and s.roasted_on = i.roasted_on and s.reopened_at is null
-      where i.quantity > 0 and i.order_id in (${sql.join(orders.map((o) => o.id))})`.execute(trx);
+    const held = await heldBackIn(
+      trx,
+      orders.map((o) => o.id),
+    );
     const seen = new Map<string, WaitingPerson>();
     for (const r of rows) {
       const order = orders.find((o) => o.id === r.order_id);
       // Somebody may have given the money back meanwhile, or the bag goes in the mail.
       if (!order || !isAtTheCounter(order, now)) continue;
       const before = seen.get(r.id);
-      const one = { order, stopped: stopped.some((s) => s.order_id === order.id), coffees };
+      // With two coffees nobody has to look for the stopped one. If all of it was stopped, the page says so.
+      const stays = held.get(order.id) ?? [];
+      const goes = order.items.filter((i) => !stays.includes(i.id));
+      const one = {
+        order: goes.length > 0 ? { ...order, items: goes } : order,
+        stopped: stays.length > 0,
+        stays: goes.length === 0,
+        staysHere: order.items.filter((i) => stays.includes(i.id)).map((i) => i.name),
+        coffees,
+      };
       seen.set(r.id, {
         id: r.id,
         kind: r.kind,
@@ -218,11 +231,12 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
             )
             .orderBy("o.placed_at")
             .execute();
-          const aside = await loadOrders(
-            trx,
-            now,
-            sold.map((s) => s.id),
-          );
+          const soldIds = sold.map((s) => s.id);
+          const held = await heldBackIn(trx, soldIds);
+          const aside = (await loadOrders(trx, now, soldIds)).map((order) => ({
+            order,
+            held: new Set(held.get(order.id) ?? []),
+          }));
           return {
             stamp: `${await stampOf(trx, at.shopId, today)}${ofTeam}`,
             now,
@@ -233,17 +247,15 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
               // One of its bags is not there, and the customer is choosing what they want instead.
               ...aside
                 .filter(
-                  (o) =>
+                  ({ order: o, held: h }) =>
+                    !o.items.every((i) => h.has(i.id)) &&
                     o.status === "placed" &&
                     o.fulfillment === "pickup" &&
                     o.roastId === null &&
                     !o.items.some(isAsked),
                 )
-                .map((order) => ({ order, keep: null })),
-              ...notKeptYet(
-                aside.map((order) => ({ order })),
-                ticked,
-              ),
+                .map(({ order }) => ({ order, keep: null })),
+              ...notKeptYet(aside, ticked),
             ].map((x) => ({
               ...x,
               by: x.order.placedAt ? shelfPromise(x.order.shop, x.order.placedAt) : now,

@@ -84,31 +84,33 @@ export function Soon({ work, today: t }: { readonly work: Work; readonly today: 
 const untilWords = (what: What, on: string): string =>
   what === "agreement" ? `from ${on}` : what === "details" || what === "bank" ? `until ${on}` : on;
 
-const bagsIn = (o: WorkLine): number => o.items.reduce((n, i) => n + i.quantity, 0);
+const bagsIn = (o: WorkLine): number => w.thatGo(o.items).reduce((n, i) => n + i.quantity, 0);
 /** The shelf is counted in the last hour before the door closes. */
 const COUNT_FROM_MS = 3_600_000;
 
 /** Before the shop closes somebody counts: a bag that is gone was handed over, and nobody has pressed the button (roasters 2.9). */
 export function CountTheShelf({ work, today: t }: { readonly work: Work; readonly today: Today }) {
-  if (!t.closing || t.pickups.length === 0) return null;
+  // A bag of a stopped roast is put away, and nobody has handed it over because of that.
+  const pickups = t.pickups.filter((o) => !o.stays);
+  if (!t.closing || pickups.length === 0) return null;
   const left = Date.parse(t.closing.at) - Date.parse(t.now);
   if (left > COUNT_FROM_MS || t.closing.counted) return null;
-  const bags = t.pickups.reduce((n, o) => n + bagsIn(o), 0);
+  const bags = pickups.reduce((n, o) => n + bagsIn(o), 0);
   return (
     <Stack gap={4} as="section">
       <Row between align="baseline" gap={16}>
         <Title>Before you close: is the shelf right?</Title>
         <Muted>
-          {w.count(bags, "bag")} for {w.count(t.pickups.length, "person", "people")}
+          {w.count(bags, "bag")} for {w.count(pickups.length, "person", "people")}
         </Muted>
       </Row>
       <Text as="p">Count the shelf. Is a bag gone? Then somebody has it, and nobody pressed the button.</Text>
       <Lines label="On the shelf before you close">
-        {t.pickups.map((o) => (
+        {pickups.map((o) => (
           <Line
             key={o.number}
             title={o.name}
-            sub={o.coffees}
+            sub={w.bagsOnList(w.thatGo(o.items))}
             to={paths.shop(work.slug, `orders/${o.number}`)}
           >
             <ItIsGone shop={work.slug} number={o.number} name={o.name} />
@@ -164,7 +166,7 @@ export function OffTheShelf({ work, today: t }: { readonly work: Work; readonly 
           <Line
             key={o.number}
             title={o.name}
-            sub={`${o.coffees}. ${w.whyNobodys(o)}${o.stopped ? ", so nobody else gets it" : ""}`}
+            sub={`${o.coffees}. ${w.whyNobodys(o)}${o.stays ? ", so nobody else gets it" : ""}`}
             to={paths.shop(work.slug, `orders/${o.number}`)}
             below={o.sellable > 0}
           >

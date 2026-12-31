@@ -1,6 +1,7 @@
 import { getShopOrder, type ShopOrder } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Loaded, TroubleCard } from "@eightblocks/phone/kit/loaded";
+import * as w from "@eightblocks/words";
 import { Pane } from "../kit/pane";
 import { paths } from "../paths";
 import { beat, serverNow } from "../shop/pulse";
@@ -94,8 +95,9 @@ export function OrderPage({
   const status = line?.here?.what === "ready" ? "ready" : (o?.status ?? line?.status ?? "");
   const off = day.data?.offShelf.find((x) => x.number === number);
   if (off) return <TakeOff theirs={t} off={off} />;
-  if (t.items.some((i) => i.stopped) && !IS_OVER.includes(status)) return <Stopped theirs={t} />;
   const isPickup = (o?.get ?? line?.get) === "pickup";
+  if (w.isAllStopped(t.items) && !IS_OVER.includes(status))
+    return <Stopped theirs={t} order={o} isBox={!isPickup} />;
   const mayGo = isPickup && (o ? o.can.includes("hand_over") : ["ready", "roasted"].includes(status));
   if (here?.kind === "not_found" && !found) return <NotFound theirs={t} order={o} line={line} here={here} />;
   const sold = pulse?.toSetAside.find((b) => b.number === number && !b.keep);

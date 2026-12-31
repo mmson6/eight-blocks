@@ -9,6 +9,7 @@ import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import type { Who } from "../../shared/who";
 import { openDaysOf } from "../menu";
+import { shelfPromise } from "../price-bag";
 import { leaveOut } from "../regular/leave-out";
 import type { By, OrderRecord, Tx } from "../tx";
 import { nobodyWaitsFor, personOf } from "./arrivals";
@@ -548,10 +549,10 @@ export const makeFromShelf =
       const to = may(order, "from_shelf", "roastery", now);
       const today = localTime(now, order.shop.timeZone).day;
       for (const item of order.items) {
-        await tx.orders.changeItem(item.id, {
-          roastId: null,
-          roastedOn: (await tx.roasts.lastOf(item.productId)) ?? today,
-        });
+        const roastedOn = await tx.roasts.lastOf(item.productId, coffeesIn(item));
+        // What stands there is from a roast that was stopped, often the one that this bag comes for. So they wait for the next one.
+        if (!roastedOn) throw new Refused("too_late", { why: "batch_stopped" });
+        await tx.orders.changeItem(item.id, { roastId: null, roastedOn });
       }
       await tx.orders.step(order, {
         to,
@@ -565,7 +566,7 @@ export const makeFromShelf =
           changeUntil: null,
           ...(order.fulfillment === "shipping"
             ? { arrives: await arrivesAt(tx, order, today), leavesOn: today }
-            : {}),
+            : { readyBy: shelfPromise(order.shop, now) }),
         },
       });
     });

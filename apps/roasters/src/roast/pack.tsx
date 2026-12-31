@@ -31,6 +31,7 @@ import { names } from "../today/matters";
 import { useRoast } from "./day";
 import { groupsOf, type OwnLine, ownOf, type PackCard, type PackGroup, restOf } from "./packing";
 import { OldPaper, usePaper } from "./paper";
+import { StaysHere } from "./stays-here";
 
 /** Ticks of bags that are not from here. They live as long as the app runs. */
 const own = makeShared<{ ticked: readonly string[] }>({ ticked: [] });
@@ -183,7 +184,10 @@ function Table({ plan }: { readonly plan: RoastPlan }) {
       }
     >
       {isPhone ? <Bar done={done} of={of} /> : null}
-      {of === 0 ? <T tone="soft">No bag of this roast was ordered here.</T> : null}
+      {of === 0 && plan.stopped.length === 0 ? (
+        <T tone="soft">No bag of this roast was ordered here.</T>
+      ) : null}
+      <StaysHere plan={plan} />
       <OldPaper plan={plan} what="pack" />
       {isAll ? (
         <Box row gap={12}>

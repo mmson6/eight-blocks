@@ -198,7 +198,7 @@ export async function tickedSince(trx: Scoped, shopId: string, since: Date): Pro
 }
 
 /** What somebody still has to take away from the ready bags, for orders that are not complete yet (`toKeep`). Only those bags are in the lines. */
-export const notKeptYet = <T extends { readonly order: OrderRecord }>(
+export const notKeptYet = <T extends { readonly order: OrderRecord; readonly held: ReadonlySet<string> }>(
   lines: readonly T[],
   ticked: { has(key: string): boolean },
 ) =>
@@ -206,7 +206,9 @@ export const notKeptYet = <T extends { readonly order: OrderRecord }>(
     const { order } = line;
     const bagsOf = (i: OrderRecord["items"][number]) =>
       bagsOfLine(order.id, "", i).map((b) => ({ item: b.itemId, bag: b.bag }));
-    const items = toKeep(order).filter((i) => bagsOf(i).some((b) => !ticked.has(`${b.item}:${b.bag}`)));
+    const items = toKeep(order).filter(
+      (i) => !line.held.has(i.id) && bagsOf(i).some((b) => !ticked.has(`${b.item}:${b.bag}`)),
+    );
     if (items.length === 0) return [];
     const until = order.roastId === null ? null : order.roastOn;
     return [{ ...line, order: { ...order, items }, keep: { until, bags: items.flatMap(bagsOf) } }];

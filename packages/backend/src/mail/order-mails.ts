@@ -618,12 +618,8 @@ const shopNewOrderMail: WriteMail = async (context, about) => {
   if (!order || order.status === "cancelled") return [];
   const people = await whoHears(context.trx, order.shopId, "new_order_each");
   const { webUrl } = context.config;
-  const why =
-    about.because === "ship_instead"
-      ? "shipped_after_all"
-      : about.because === "new_bag"
-        ? "new_bag"
-        : undefined;
+  const whys = { ship_instead: "shipped_after_all", send_again: "sent_again", new_bag: "new_bag" } as const;
+  const why = whys[about.because as keyof typeof whys] ?? null;
   return people.map((person) => ({
     to: person.email,
     key: `shop_new_order:${order.id}:${why ?? "new"}`,

@@ -257,7 +257,8 @@ test("the box is late, and then it is too late", async ({ phone, given }) => {
   await phone.clock({ to: "2027-04-21T15:00:00Z" });
   await given.ask("box", { number, what: "late", expectedOn: "2027-04-22" });
   await phone.open(`/order/${number}`);
-  await expect(phone.text("One day late")).toBeVisible();
+  // Promised until Tuesday, and USPS says Thursday now.
+  await expect(phone.text("Two days late")).toBeVisible();
   await phone.see("5.16");
   await phone.clock({ to: "2027-04-23T15:00:00Z" });
   await phone.open(`/order/${number}`);

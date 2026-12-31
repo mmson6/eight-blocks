@@ -557,10 +557,8 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
         return s ? { stopId: s.id, kind: s.kind, stoppedAt: s.stopped_at, isFineAgain: s.is_fine } : null;
       }),
 
-    heldBack: (orderId) =>
-      asSystem(trx, async () => {
-        return (await heldBackIn(trx, [orderId])).get(orderId) ?? [];
-      }),
+    heldBack: (orderId, before) =>
+      asSystem(trx, async () => (await heldBackIn(trx, [orderId], before)).get(orderId) ?? []),
 
     // As the person themselves.
     tick: async (stop, step, o) => {

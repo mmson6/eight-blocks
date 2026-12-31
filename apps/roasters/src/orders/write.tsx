@@ -31,7 +31,7 @@ export function WritePage({ number = "" }: { readonly number?: string }) {
         <Hint icon="lock">An owner decides who of the team writes to customers.</Hint>
       </Pane>
     );
-  const first = o ? w.firstName(o.gift ? o.customer.name : o.called) : "";
+  const first = o ? w.decides(o) : "";
   const send = () => {
     const words = text.trim();
     const one = calls("writeToCustomer", { params: { shop, number }, body: { body: words } });

@@ -70,6 +70,13 @@ export function when(on: Day, today: Day): string {
   const ahead = (utc(on).getTime() - utc(today).getTime()) / 86_400_000;
   return ahead > 0 && ahead < 7 ? weekdayName(on) : day(on, today);
 }
+/** "Dana K." has its dot already, and "Min" gets one. */
+export const withDot = (text: string): string => (text.endsWith(".") ? text : `${text}.`);
+/** "today", "tomorrow, Apr 20", "Tuesday, Apr 20", and from a week on "Tue, Apr 27". For a line that stands alone. */
+export function whenAndDate(on: Day, today: Day): string {
+  const word = when(on, today);
+  return word === "today" || word.includes(",") ? word : `${word}, ${monthDay(on)}`;
+}
 /** The same inside a sentence: "today", "tomorrow", "on Tuesday", "on Tue, May 4". */
 export function onWhen(on: Day, today: Day): string {
   const word = when(on, today);

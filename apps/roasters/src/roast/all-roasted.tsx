@@ -185,7 +185,7 @@ function Asks({ plan }: { readonly plan: RoastPlan }) {
         <T tone="soft">
           {waits.length === 0
             ? "Nobody here waits for it."
-            : `${w.sentence(personCount(heads(waits)))} ${heads(waits) === 1 ? "waits" : "wait"} for it: ${names(waits)}.`}
+            : `${w.sentence(personCount(heads(waits)))} ${heads(waits) === 1 ? "waits" : "wait"} for it: ${w.withDot(names(waits))}`}
         </T>
         <Rows inset={62}>
           {choices.map(([key, title, sub]) => (

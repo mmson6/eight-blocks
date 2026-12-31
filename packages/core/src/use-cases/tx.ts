@@ -812,8 +812,11 @@ export interface Roasts {
   roastsLate(shopId: string): Promise<void>;
   /** Orders for it close now, and what a regular order has told its customer already is charged now. */
   closeEarly(id: string, at: Date): Promise<void>;
-  /** The last day on which this coffee was roasted. */
-  lastOf(productId: string): Promise<PlainDate | null>;
+  /**
+   * The day on the newest bags of this coffee that can still stand in the shop. Those of a stopped roast do not count, because nobody gives them away.
+   * `parts`: of a set, its coffees. null: there are no others.
+   */
+  lastOf(productId: string, parts: readonly string[]): Promise<PlainDate | null>;
   /** Their own bags in this roast. Zero takes the line out. */
   setExtra(line: {
     readonly roastId: string;
@@ -1137,8 +1140,8 @@ export interface Stops {
     }[]
   >;
   reopen(id: string, at: Date): Promise<void>;
-  /** The lines of this order whose bags must not leave the shop. */
-  heldBack(orderId: string): Promise<readonly string[]>;
+  /** The lines of this order whose bags must not leave the shop. `before`: only by stops from before this moment. */
+  heldBack(orderId: string, before?: Date): Promise<readonly string[]>;
   /** The stop that keeps a bag of this order in the shop. null: none does. */
   whyHeldBack(orderId: string): Promise<{
     readonly stopId: string;

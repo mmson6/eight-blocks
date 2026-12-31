@@ -555,7 +555,8 @@ export function shopQuestion(
 export function nobodyCame(
   o: OrderInMail,
   d: {
-    readonly receivesCents: number;
+    /** null: it came for a bag that was not right, so nobody pays for it. */
+    readonly receivesCents: number | null;
     readonly paidOn: string;
     readonly keepUntil: string;
     readonly url: string;
@@ -563,11 +564,11 @@ export function nobodyCame(
 ): Mail {
   const who = w.shortName(o.name);
   return {
-    subject: `${who} did not come. You are paid`,
+    subject: `${who} did not come${d.receivesCents === null ? "" : ". You are paid"}`,
     blocks: [
       { title: "Nobody came for it." },
       {
-        text: `Nobody picked up ${who}’s ${names(o)} in time, and the order is closed. Your ${w.usd(d.receivesCents)} comes with the payout on ${w.day(d.paidOn, o.today)}.`,
+        text: `Nobody picked up ${who}’s ${names(o)} in time, and the order is closed.${d.receivesCents === null ? "" : ` Your ${w.usd(d.receivesCents)} comes with the payout on ${w.day(d.paidOn, o.today)}.`}`,
       },
       {
         panel: `Please keep the bag until ${w.day(d.keepUntil, o.today)}`,

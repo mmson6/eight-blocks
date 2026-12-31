@@ -122,7 +122,9 @@ export const FromShelf = ({ shop, number }: { readonly shop: string; readonly nu
     look="second"
     small
     work={() => askApi(fromShelf, { params: { shop, number } })}
-    words={{ too_late: "It is in a roast already, or on its way." }}
+    words={{
+      too_late: "What you have there is from the roast that was stopped, or this one is on its way already.",
+    }}
   >
     I have one on the shelf
   </Do>

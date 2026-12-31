@@ -144,6 +144,13 @@ export const LineItem = z.object({
 });
 export type LineItem = z.infer<typeof LineItem>;
 
+/**
+ * Why a box with a label must not go out like this. stopped: all of it is from a stopped roast. part: one of its coffees is, and it was packed before
+ * that. money_back, new_bag: nobody waits for it.
+ */
+export const WhyItStays = z.enum(["stopped", "part", "money_back", "new_bag"]);
+export type WhyItStays = z.infer<typeof WhyItStays>;
+
 /** One order as a line of a list. */
 export const WorkLine = z.object({
   number: z.string(),
@@ -169,8 +176,10 @@ export const WorkLine = z.object({
   asks: z.boolean(),
   isTest: z.boolean(),
   isNewBag: z.boolean(),
-  /** One bag of it must not leave the shop. */
+  /** One bag of it must not leave the shop, because its roast was stopped. `items` says which one. */
   stopped: z.boolean(),
+  /** None of its bags may. */
+  stays: z.boolean(),
   /** A card goes in the box, and no price. `waits`: nobody has said where it goes. */
   gift: z.enum(["waits", "ready"]).nullable(),
   /** The whole name, as it is called out: "Dana Kim". */
@@ -351,8 +360,10 @@ export const RoastPlan = RoastBrief.extend({
   movedFrom: Day.nullable(),
   /** In the order in which this shop roasts. */
   coffees: z.array(CoffeeAtWork),
-  /** One line for each bag, coffee by coffee. */
+  /** One line for each bag, coffee by coffee. A bag of a stopped roast is in no list, because nobody packs it. */
   bagsToPack: z.array(PackBag),
+  /** Those that stay in the shop: which stop keeps them there, its coffee, and how many bags. */
+  stopped: z.array(z.object({ id: z.string(), coffee: z.string(), bags: z.number() })),
   /** So long the roast takes, if the shop has told us how many batches it does in an hour. */
   minutes: z.number().nullable(),
   /** So many bags usually still come before orders close, without the regular ones. null: too few roasts to say it. */
@@ -424,6 +435,8 @@ export const Today = z.object({
   /** Roasted, and it leaves for a café or an office today, or should have left already. */
   forBusinesses: z.array(BusinessBags),
   cameBack: z.array(WorkLine),
+  /** Boxes with a label that USPS has not scanned yet, and that must not go out like this. */
+  keepBack: z.array(WorkLine.extend({ why: WhyItStays })),
   /** Since yesterday. */
   fresher: z.array(WorkLine),
   next: RoastBrief.nullable(),
@@ -844,6 +857,8 @@ export const ShopOrder = z.object({
     .object({
       kind: z.enum(["moved", "cannot_make", "returned", "shop_closed", "not_ready", "late"]),
       answerBy: Moment,
+      /** What happens if they say nothing. The second time it is the money. */
+      withoutAnswer: z.string(),
       chosen: z.string().nullable(),
     })
     .nullable(),
@@ -864,6 +879,20 @@ export const ShopOrder = z.object({
   newBags: z.array(z.string()),
   /** How the last of them stands. */
   newBagState: NewBagState.nullable(),
+  /** Nobody waits for any of it anymore: they get another bag instead, or the money. With only one of two bags settled the other one still counts. */
+  isReplaced: z.boolean(),
+  moneyInstead: z.boolean(),
+  /**
+   * The stop that keeps a bag of it here, and what its customer wants for that bag. `told`: false until we have written to them. settled: they had
+   * something for it before.
+   */
+  stop: z
+    .object({
+      id: z.string(),
+      told: z.boolean(),
+      choice: z.enum(["new_bag", "refund", "settled"]).nullable(),
+    })
+    .nullable(),
   /** Others with the same first name on the same shelf. */
   sameName: z.array(z.string()),
   /** The whole name, as it is called out and as it stands on the bag. */
@@ -1144,6 +1173,8 @@ export const BoxToShip = z.object({
   name: z.string(),
   town: z.string(),
   coffees: z.string(),
+  /** Coffees of the same order that do not go in the box, because their roast was stopped. */
+  stays: z.array(z.string()),
   /** Worked out from the bags. */
   grams: z.number(),
   ounces: z.number(),
@@ -1161,9 +1192,9 @@ export const BoxToShip = z.object({
   isGift: z.boolean(),
   /**
    * late: it should have left before today. after_all: it waited on the shelf, and goes by mail now. new_address: it came back, and has another
-   * label. not_scanned: its label is two days old, and nobody has seen the box.
+   * label. not_scanned: its label is two days old, and nobody has seen the box. The others: it has a label, and must not go out like this.
    */
-  hint: z.enum(["late", "after_all", "new_address", "not_scanned"]).nullable(),
+  hint: z.enum(["late", "after_all", "new_address", "not_scanned", ...WhyItStays.options]).nullable(),
   /** On this day it should leave, or should have left. */
   leavesOn: Day.nullable(),
   /** Its label has “Test” on it and costs nothing. */
@@ -1594,6 +1625,8 @@ export const getShopStop = endpoint({
     refunds: z.number(),
     refundCents: Cents.nullable(),
     undecided: z.number(),
+    /** They have a label already, and one of its bags may be in there. */
+    boxes: z.array(z.object({ number: z.string(), name: z.string(), why: WhyItStays })),
     reportsBefore: z.number(),
     steps: z.array(
       z.object({

@@ -20,7 +20,7 @@ import { Pane } from "../kit/pane";
 import { Tick } from "../kit/parts";
 import { growthOf, PersonCard } from "../kit/person-card";
 import { useShape } from "../kit/shape";
-import { colorsIn } from "../orders/cards";
+import { bagsSay, colorsIn } from "../orders/cards";
 import { heads, inOrder } from "../orders/people";
 import { paths } from "../paths";
 import { serverNow } from "../shop/pulse";
@@ -40,7 +40,7 @@ export function ShelfReadyPage() {
   const [ticked, setTicked] = useState<readonly string[]>([]);
   const { busy, wrong, run } = useTap();
   const zone = work.timeZone;
-  const open = toSetAside.filter((l) => l.here?.what !== "ready" && !isHanded(l) && !l.stopped);
+  const open = toSetAside.filter((l) => l.here?.what !== "ready" && !isHanded(l) && !l.stays);
   // What was promised for today comes first. With nothing of it left, the rest is there for whoever is early.
   const isDue = (l: LineHere) => l.pickupFrom === null || w.dayAt(l.pickupFrom, zone) <= work.today;
   const due = open.filter(isDue);
@@ -140,7 +140,7 @@ export function ShelfReadyPage() {
                   key={l.number}
                   name={l.name}
                   size={22}
-                  lines={[w.bagsLine(l.items)]}
+                  lines={bagsSay(l)}
                   colors={colorsIn([l])}
                   badge={l.wasBoxed ? { says: "In a box. Take it out", shade: "amber" } : null}
                   ticked={ticked.includes(l.number)}
@@ -178,13 +178,17 @@ function Standing({
 }) {
   const { c, dark, text } = useLook();
   const grows = Math.min(text, 1.5);
-  const looks = l.items.slice(0, 3).map((i) => i.look);
+  const looks = w
+    .thatGo(l.items)
+    .slice(0, 3)
+    .map((i) => i.look);
+  const says = bagsSay(l).join(". ");
   const height = looks.length > 1 ? 100 : 114;
   return (
     <Press
       onPress={onPress}
       on={on || undefined}
-      label={`${l.name}, ${w.bagsLine(l.items)}. ${on ? "On the shelf" : "Not on the shelf yet"}`}
+      label={`${l.name}, ${says}. ${on ? "On the shelf" : "Not on the shelf yet"}`}
       style={{
         width: "20%",
         minWidth: 168 * grows,
@@ -232,7 +236,7 @@ function Standing({
           {l.name}
         </T>
         <T k="note" tone="soft" center>
-          {w.bagsLine(l.items)}
+          {says}
         </T>
         {l.wasBoxed ? (
           <T k="note" center>

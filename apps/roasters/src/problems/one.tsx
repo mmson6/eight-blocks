@@ -29,7 +29,7 @@ import { paths } from "../paths";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 import { Pictures } from "./pictures";
-import { costLine } from "./says";
+import { asksAbout, costLine } from "./says";
 
 export type Problem = AnswerOf<typeof getShopProblem>;
 type Question = NonNullable<Problem["question"]>;
@@ -111,9 +111,7 @@ function Asks({ problem: p, question: q }: { readonly problem: Problem; readonly
                 : { fontSize: 58 * scale, lineHeight: 62 * scale, letterSpacing: -0.03 * 58 * scale }
             }
           >
-            {p.kind === "given_to_someone_else"
-              ? `Who picked up ${first}’s bag?`
-              : `Is ${first}’s bag still on your shelf?`}
+            {asksAbout(p.kind, first)}
           </T>
         </Box>
       }

@@ -20,6 +20,7 @@ import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
+import { boxesThatStay } from "../open-matters";
 import { asSystem } from "../roles";
 import { counterNameOf, loadOrders, nameAtShop, partsFrom } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
@@ -654,6 +655,14 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             trx,
             steps.map((x) => x.done_by),
           );
+          const stay = await boxesThatStay(trx, at.shopId);
+          const boxes = await trx
+            .selectFrom("orders")
+            .select(["id", "number", "pickup_name", "name_for_counter", "hides_name", "ship_to"])
+            .where("id", "in", people.length > 0 ? people.map((p) => p.order_id) : [NOBODY])
+            .where("id", "in", stay.size > 0 ? [...stay.keys()] : [NOBODY])
+            .orderBy("number")
+            .execute();
           return {
             id: s.id,
             kind: s.kind,
@@ -671,6 +680,10 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             newBags: people.filter((p) => p.choice === "new_bag").length,
             refunds: people.filter((p) => p.choice === "refund").length,
             undecided: people.filter((p) => p.choice === null).length,
+            boxes: boxes.flatMap((o) => {
+              const why = stay.get(o.id);
+              return why ? [{ number: o.number, name: nameAtShop(o), why }] : [];
+            }),
             refunded: Number(refunded?.n ?? 0),
             reportsBefore: Number(reports.n),
             steps: (["shelf", "cafes", "own_website", "counter_sign", "written_down"] as const).map(

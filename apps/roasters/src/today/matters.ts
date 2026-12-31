@@ -5,6 +5,7 @@ import type { Href } from "expo-router";
 import type { Shade } from "../kit/parts";
 import { heads } from "../orders/people";
 import { paths } from "../paths";
+import { asksAbout } from "../problems/says";
 import { greenIn, toWeigh } from "../roast/plan";
 import { whoHears } from "../roast/who-hears";
 import { isHanded, type LineHere } from "../taps/after";
@@ -90,8 +91,9 @@ export interface DayShown {
   readonly hours: readonly Hour[];
 }
 
+/** One of two coffees can be stopped. Then only the other one is put on the shelf, or handed over. */
 export const bagsIn = (lines: readonly WorkLine[]): number =>
-  lines.reduce((n, o) => n + o.items.reduce((m, i) => m + i.quantity, 0), 0);
+  lines.reduce((n, o) => n + w.thatGo(o.items).reduce((m, i) => m + i.quantity, 0), 0);
 export const personCount = (n: number): string => w.count(n, "person", "people");
 /** "Dana W., Elena R., and 4 more" */
 export function names(lines: readonly { readonly name: string }[], most = 2): string {
@@ -102,7 +104,7 @@ export function names(lines: readonly { readonly name: string }[], most = 2): st
 /** "Ethiopia Guji Hambela": 5 bags. What there is most of stands first. */
 export function byCoffee(lines: readonly WorkLine[]): readonly CoffeeCount[] {
   const all = new Map<string, { name: string; color: string; bags: number }>();
-  for (const item of lines.flatMap((o) => o.items)) {
+  for (const item of lines.flatMap((o) => w.thatGo(o.items))) {
     const one = all.get(item.product) ?? { name: item.name, color: item.look.color, bags: 0 };
     all.set(item.product, { ...one, bags: one.bags + item.quantity });
   }
@@ -122,11 +124,6 @@ export const roughly = (minutes: number): string => {
 
 /** So long before closing the count becomes the large thing. From the morning on it is a line. */
 const COUNT_FROM = 600_000;
-const QUESTION: Readonly<Record<string, (name: string) => string>> = {
-  not_there: (n) => `Is ${n}’s bag still there?`,
-  not_ready: (n) => `Is ${n}’s bag still there?`,
-  not_me: (n) => `Was ${n}’s bag still there?`,
-};
 
 export function dayOf(o: {
   readonly work: Pick<Work, "today" | "timeZone" | "role">;
@@ -149,6 +146,8 @@ export function dayOf(o: {
   const isOnShelf = (l: LineHere) => l.here?.what === "ready";
   const waiting = o.toSetAside.filter((l) => !isOnShelf(l) && !isHanded(l));
   const shelf = [...o.pickups, ...o.toSetAside.filter(isOnShelf)].filter((l) => !isHanded(l));
+  /** Whoever comes for one of them can take it along. A bag of a stopped roast is not there for anybody. */
+  const comes = shelf.filter((l) => !l.stays);
   // What was promised for today has to stand there soon. The rest waits for its own morning.
   const due = waiting.filter((l) => l.pickupFrom === null || dayOfMoment(l.pickupFrom) <= work.today);
   const later = waiting.filter((l) => !due.includes(l));
@@ -164,7 +163,7 @@ export function dayOf(o: {
     [...o.pickups, ...o.toSetAside.filter((l) => !waiting.includes(l))].map((l) => l.number),
   );
   const unpacked = toPack.filter((b) => !b.packed && !isOut.has(b.number)).length;
-  const counts = t.closing !== null && t.closing.counted === null && shelf.length > 0;
+  const counts = t.closing !== null && t.closing.counted === null && comes.length > 0;
   const closesSoon = t.closing !== null && Date.parse(t.closing.at) - Date.parse(t.now) <= COUNT_FROM;
 
   const [keep, ...moreToKeep] = o.toKeep;
@@ -201,7 +200,7 @@ export function dayOf(o: {
       return { is: "shelf", bags: bagsIn(due), people: heads(due), by, coffees: byCoffee(due) };
     }
     if (counts && closesSoon && t.closing)
-      return { is: "count", bags: bagsIn(shelf), people: heads(shelf), closes: t.closing.at };
+      return { is: "count", bags: bagsIn(comes), people: heads(comes), closes: t.closing.at };
     if (roast && !isRoasted && roast.grams > 0) return roastStage(roast, plan);
     if (toTheKept) return { is: "keep", bags: bagsIn(o.toKeep), to: toTheKept, coffees: byCoffee(o.toKeep) };
     return { is: "calm", isClosedToday: hasDoor && t.closing === null };
@@ -226,16 +225,31 @@ export function dayOf(o: {
       key: q.id,
       icon: "clock",
       shade: "amber",
-      title: (QUESTION[q.kind] ?? ((n: string) => `A question about ${n}’s bag`))(w.firstName(q.name)),
+      title: asksAbout(q.kind, w.firstName(q.name)),
       sub: `One tap, by ${w.deadline(q.answerBy, zone, work.today)}`,
       to: paths.problem(q.id),
     });
+  for (const o of t.keepBack) {
+    const { title, text } = w.keepBoxBack({
+      why: o.why,
+      name: w.firstName(o.called),
+      stays: o.items.filter((i) => i.stopped).map((i) => i.name),
+    });
+    rows.push({
+      key: `keep ${o.number}`,
+      icon: "truck",
+      shade: "red",
+      title,
+      sub: text,
+      to: paths.box(o.number),
+    });
+  }
   add(lateBoxes.length > 0, {
     key: "late boxes",
     icon: "truck",
     shade: "amber",
     title: lateBoxes.length === 1 ? "A box should have left" : `${lateBoxes.length} boxes should have left`,
-    sub: `${names(lateBoxes)}. ${lateBoxes.length === 1 ? "It has no label" : "They have no labels"} yet`,
+    sub: `${w.withDot(names(lateBoxes))} ${lateBoxes.length === 1 ? "It has no label" : "They have no labels"} yet`,
     to: paths.ship,
   });
   if (toTheKept && !isLarge("keep"))
@@ -263,7 +277,7 @@ export function dayOf(o: {
   });
   if (stage.is === "door") {
     // Whoever stands there has a line of their own, with a picture of the bag.
-    const more = shelf.filter((l) => !stage.who.orders.some((x) => x.number === l.number));
+    const more = comes.filter((l) => !stage.who.orders.some((x) => x.number === l.number));
     add(more.length > 0, {
       key: "shelf",
       icon: "people",
@@ -272,14 +286,14 @@ export function dayOf(o: {
       to: paths.orders,
     });
   } else
-    add(shelf.length > 0, {
+    add(comes.length > 0, {
       key: "shelf",
       icon: "orders",
       title:
         stage.is === "roast"
-          ? `${w.count(bagsIn(shelf), "bag")} on the shelf`
-          : `${w.count(shelf.length, "pickup")} on the shelf`,
-      sub: names(shelf),
+          ? `${w.count(bagsIn(comes), "bag")} on the shelf`
+          : `${w.count(comes.length, "pickup")} on the shelf`,
+      sub: names(comes),
       to: paths.orders,
     });
   add(t.toShip.length > 0, {
@@ -344,7 +358,7 @@ export function dayOf(o: {
     stage,
     rows,
     shelf,
-    hours: hoursOf({ t, zone, today: work.today, stage, roast, isRoasted, plan, shelf, due, later }),
+    hours: hoursOf({ t, zone, today: work.today, stage, roast, isRoasted, plan, shelf: comes, due, later }),
   };
 }
 
@@ -486,11 +500,12 @@ function hoursOf(o: {
     else hours.push({ key: "close", at: time(t.closing.at), title: "You close" });
   }
   const bags = plan?.bagsToPack.length ?? roast?.bags ?? 0;
+  const orders = plan ? new Set(plan.bagsToPack.map((b) => b.number)).size : (roast?.orders ?? 0);
   if (roast && bags > 0 && (plan?.bagsToPack.some((b) => !b.packed) ?? true))
     hours.push({
       key: "pack",
       at: "Then",
-      title: `Pack ${w.count(bags, "bag")} for ${w.count(roast.orders, "order")}`,
+      title: `Pack ${w.count(bags, "bag")} for ${w.count(orders, "order")}`,
       isNow: stage.is === "pack",
       to: paths.pack(roast.on),
     });

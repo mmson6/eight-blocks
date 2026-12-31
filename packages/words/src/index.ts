@@ -1,3 +1,4 @@
+export * from "./at-shop";
 export * from "./base";
 export * from "./cities";
 export * from "./coffee-colors";

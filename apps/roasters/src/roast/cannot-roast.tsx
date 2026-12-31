@@ -84,7 +84,7 @@ export function CannotRoastSheet() {
       <T tone="soft">
         {people.length === 0
           ? "Nobody here has ordered it for this roast."
-          : `${w.sentence(personCount(n))} ${n === 1 ? "waits" : "wait"} for it: ${names(people)}.`}
+          : `${w.sentence(personCount(n))} ${n === 1 ? "waits" : "wait"} for it: ${w.withDot(names(people))}`}
       </T>
       {cafes.length > 0 ? (
         <Hint icon="cup" shade="amber">

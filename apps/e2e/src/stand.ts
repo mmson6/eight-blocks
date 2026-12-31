@@ -10,10 +10,11 @@ const here = (to: string) => path.resolve(import.meta.dirname, "../..", to);
  * browser stands where the website stands otherwise (playwright.app.config.ts). `roasters`: the one for roasteries.
  */
 export async function openStand(worker: number, what: "website" | "app" | "roasters" = "website") {
-  // Two runs on one computer, for example in two copies of the repository, stay apart with E2E_PORTS=20.
+  // Two runs on one computer, for example in two copies of the repository, stay apart with E2E_PORTS=140.
   const from = Number(process.env.E2E_PORTS ?? 0) + worker + { website: 0, app: 50, roasters: 70 }[what];
   const [api, web] = [4300 + from, 3300 + from];
   const url = `http://localhost:${web}`;
+  await isFree(url);
   const logs = path.join(results, "logs");
   mkdirSync(logs, { recursive: true });
   const run = (name: string, cwd: string, args: string[], env: Record<string, string>): ChildProcess => {
@@ -74,6 +75,22 @@ export async function openStand(worker: number, what: "website" | "app" | "roast
   return { url, api: `http://127.0.0.1:${api}`, close };
 }
 export type Stand = Awaited<ReturnType<typeof openStand>>;
+
+/** The server of another run would answer the tests of this one, and they would fail about pages that nobody knows here. */
+async function isFree(url: string): Promise<void> {
+  for (let tries = 0; tries < 20; tries++) {
+    // The one that a worker leaves behind may need a moment.
+    if (
+      !(await fetch(url).then(
+        () => true,
+        () => false,
+      ))
+    )
+      return;
+    await new Promise((later) => setTimeout(later, 500));
+  }
+  throw new Error(`Another run stands at ${url}. Give this one other ports: E2E_PORTS=140`);
+}
 
 function send(p: ChildProcess, signal: "SIGTERM" | "SIGKILL"): void {
   try {

@@ -27,6 +27,12 @@ export function costLine(
   return more.length > 0 ? { title, sub: more.join(" ") } : { title };
 }
 
+/** What only somebody at the shelf knows (7.2). It stands on the first page, and above the buttons that answer it. */
+export const asksAbout = (kind: string, first: string): string =>
+  kind === "given_to_someone_else"
+    ? `Who picked up ${first}’s bag?`
+    : `Is ${first}’s bag still on your shelf?`;
+
 /** "1.4 problems in 100 orders". With few orders it says how many, because a share would say nothing. */
 export function rateOf(q: Pick<Quality, "months">): { readonly n: string; readonly of: string } {
   const problems = q.months.reduce((n, m) => n + m.problems, 0);

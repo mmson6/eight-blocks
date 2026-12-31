@@ -172,7 +172,7 @@ const nobodyCame: WriteMail = async (context, about) => {
     orderId: order.id,
     timeZone: order.timeZone,
     mail: mails.nobodyCame(inMail(order, context), {
-      receivesCents: order.money.shopGets,
+      receivesCents: order.isNewBag ? null : order.money.shopGets,
       paidOn: payoutDay(order.holdUntil ?? order.today),
       keepUntil: addDays(order.holdUntil ?? order.today, KEEP_AFTER_HOLD_DAYS),
       url: shopUrl(context, order.shopSlug, `/orders/${order.number}`),

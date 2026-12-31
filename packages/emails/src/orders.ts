@@ -149,7 +149,8 @@ export function shopNewOrder(
     readonly receivesCents: number;
     readonly todayUrl: string;
     readonly settingsUrl: string;
-    readonly why?: "shipped_after_all" | "new_bag";
+    /** sent_again: its box came back, and it goes to another address. */
+    readonly why?: "shipped_after_all" | "sent_again" | "new_bag";
   },
 ): Mail {
   const bags = o.bags.reduce((n, b) => n + b.quantity, 0);
@@ -157,16 +158,20 @@ export function shopNewOrder(
   const title =
     d.why === "shipped_after_all"
       ? `${who} would like it shipped after all.`
-      : d.why === "new_bag"
-        ? "New bag, we pay you its price."
-        : `${who} ordered ${w.count(bags, "bag")}.`;
+      : d.why === "sent_again"
+        ? `${who}’s box goes out again.`
+        : d.why === "new_bag"
+          ? "New bag, we pay you its price."
+          : `${who} ordered ${w.count(bags, "bag")}.`;
   return {
     subject:
       d.why === "shipped_after_all"
         ? `One pickup becomes a box (${o.number})`
-        : o.roastOn
-          ? `New order for ${w.weekdayName(o.roastOn)}’s roast`
-          : "New order from your shelf",
+        : d.why === "sent_again"
+          ? `A box goes out again (${o.number})`
+          : o.roastOn
+            ? `New order for ${w.weekdayName(o.roastOn)}’s roast`
+            : "New order from your shelf",
     blocks: [
       { title },
       {

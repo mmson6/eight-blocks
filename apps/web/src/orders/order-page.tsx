@@ -392,17 +392,20 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
       ? ([
           ["Coffee", one.name],
           ["Size", sizeOf(one)],
-          one.best ? ["Tastes best", `${w.monthDay(one.best.from)} to ${w.monthDay(one.best.until)}`] : null,
+          one.best && !w.besideStopped(one)
+            ? ["Tastes best", `${w.monthDay(one.best.from)} to ${w.monthDay(one.best.until)}`]
+            : null,
         ] satisfies Fact[])
       : o.items.map(
           (i): Fact => [
             i.name,
             <>
               {sizeOf(i)}
-              {i.best ? (
+              {w.besideStopped(i) || i.best ? (
                 <>
                   <br />
-                  Best {w.monthDay(i.best.from)} to {w.monthDay(i.best.until)}
+                  {w.besideStopped(i) ??
+                    (i.best && `Best ${w.monthDay(i.best.from)} to ${w.monthDay(i.best.until)}`)}
                 </>
               ) : null}
             </>,

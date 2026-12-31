@@ -18,7 +18,7 @@ const zoneOf = (o: Order): string => o.shop.timeZone;
 const on = (o: Order, moment: string): string => w.dayAt(moment, zoneOf(o));
 const at = (o: Order, moment: string): string => w.time(moment, zoneOf(o));
 
-const bestOf = (o: Order) => o.items.find((i) => i.best)?.best ?? null;
+const bestOf = (o: Order) => w.firstWithBest(o.items)?.best ?? null;
 const bestLine = (o: Order): string => {
   const best = bestOf(o);
   if (!best) return "";

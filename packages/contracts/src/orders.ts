@@ -118,6 +118,8 @@ export const OrderItem = z.object({
   best: DayRange.nullable(),
   /** Its roast was stopped. A bag that is still in the shop stays there. If `stops` says nothing about it, nobody has told them yet. */
   stopped: z.boolean(),
+  /** It was stopped before the rest of the order left the shop, by hand or in a box. So it stayed there. */
+  stayed: z.boolean(),
   /** A ready bag that stands apart already, with their name on it, while the rest is still roasted. Its grind stays, and the name of the order. */
   isSetAside: z.boolean(),
 });
@@ -314,7 +316,7 @@ export const Order = z.object({
       roastedOn: Day,
       /** "settled": they had their money, or a new bag, before it was stopped. */
       choice: z.enum(["new_bag", "refund", "settled"]).nullable(),
-      /** They picked up the rest of the order, and this bag stayed in the shop, because its roast was stopped before. */
+      /** The rest of the order has left the shop, and this bag stayed there, because its roast was stopped before. */
       stayed: z.boolean(),
       chooseBy: Day.nullable(),
       /** Nothing was wrong with it after all. What they were promised stays. */

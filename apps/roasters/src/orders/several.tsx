@@ -91,13 +91,13 @@ export function BothPage({
       </Pane>
     );
   const name = w.firstName(first.called);
-  const stopped = lines.find((l) => l.stopped);
-  if (stopped && lines.every((l) => l.stopped)) {
+  const stopped = lines.find((l) => l.stays);
+  if (stopped && lines.every((l) => l.stays)) {
     const t = theirsOf(undefined, stopped);
     if (t) return <Stopped theirs={t} />;
   }
-  const chosen = lines.filter((l) => !without.includes(l.number) && !l.stopped);
-  const bagsOf = (some: readonly LineHere[]) => some.reduce((n, l) => n + bagsIn(l.items), 0);
+  const chosen = lines.filter((l) => !without.includes(l.number) && !l.stays);
+  const bagsOf = (some: readonly LineHere[]) => some.reduce((n, l) => n + bagsIn(w.thatGo(l.items)), 0);
   const [loose, named] = [lines.filter((l) => isLoose(l.number)), lines.filter((l) => !isLoose(l.number))];
   const areThere = (n: number) => `${w.count(n, "bag")} ${n === 1 ? "is" : "are"}`;
   const where = [
@@ -149,21 +149,22 @@ export function BothPage({
           return (
             <PersonCard
               key={l.number}
-              name={w.list(l.items.map((i) => w.shortCoffee(i.name)))}
+              name={w.list(w.thatGo(l.items).map((i) => w.shortCoffee(i.name)))}
               size={21}
               lines={[
                 w.list(
-                  l.items.map(
-                    (i) => `${i.quantity > 1 ? `${i.quantity} × ` : ""}${i.size}, ${w.grind(i.grind)}`,
-                  ),
+                  w
+                    .thatGo(l.items)
+                    .map((i) => `${i.quantity > 1 ? `${i.quantity} × ` : ""}${i.size}, ${w.grind(i.grind)}`),
                 ),
+                w.staysHere(l.items) ? `${w.staysHere(l.items)}. It was stopped` : "",
                 whence(l, work.today),
               ].filter(Boolean)}
               colors={colorsIn([l])}
-              badge={l.stopped ? { says: "Stopped. It stays here", shade: "red" } : null}
-              {...(l.stopped ? { end: null } : { ticked: on })}
-              quiet={l.stopped}
-              {...(l.stopped
+              badge={l.stays ? { says: "Stopped. It stays here", shade: "red" } : null}
+              {...(l.stays ? { end: null } : { ticked: on })}
+              quiet={l.stays}
+              {...(l.stays
                 ? {}
                 : {
                     onPress: () =>

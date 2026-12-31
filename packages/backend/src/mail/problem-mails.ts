@@ -1,4 +1,4 @@
-import { loadMenu, makeTx, type OrderForMail } from "@eightblocks/adapters";
+import { labelledAt, loadMenu, makeTx, type OrderForMail } from "@eightblocks/adapters";
 import {
   boughtAs,
   localTime,
@@ -350,7 +350,11 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
         gotItAt: order.gotItAt,
         // What came back is in the shop again.
         shippedAt: shipped?.kind === "shipped" ? shipped.occurred_at : null,
-      }) || stayedThere(order, { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at }),
+      }) ||
+      stayedThere(
+        { ...order, labelAt: await labelledAt(trx, order.id) },
+        { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at },
+      ),
     /** They have got something for every bag of it before. */
     had:
       bad.length > 0 ? null : stopped.some((i) => i.replaced > 0) ? ("new_bag" as const) : ("money" as const),

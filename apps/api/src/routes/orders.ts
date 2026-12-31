@@ -36,7 +36,6 @@ import {
 import {
   cents,
   giftOpenUntil,
-  isGivenUp,
   isOwnTest,
   type MenuShop,
   promisesOf,
@@ -47,7 +46,7 @@ import {
 import * as w from "@eightblocks/words";
 import type { z } from "zod";
 import type { Open } from "../open";
-import { iso, isoOrNull, leftOutView, lookOf, photoOf, shopBrief } from "../views";
+import { iso, isoOrNull, isReplaced, leftOutView, lookOf, photoOf, shopBrief } from "../views";
 import { atWork } from "./work";
 
 type Step = z.infer<typeof CustomerStep>;
@@ -105,8 +104,8 @@ export function orderView(app: App, page: OrderOnPage): Order {
     arrives: order.arrives,
     shippedAt: isoOrNull(page.shippedAt),
     gotItAt: isoOrNull(page.gotItAt),
-    isReplaced: isReplaced(app, order),
-    moneyInstead: isReplaced(app, order) && order.newBagIsOff === true,
+    isReplaced: isReplaced(order, app.clock.now()),
+    moneyInstead: isReplaced(order, app.clock.now()) && order.newBagIsOff === true,
     changeUntil: isoOrNull(order.changeUntil),
     late: page.late,
     chooseFrom: isoOrNull(page.chooseFrom),
@@ -142,6 +141,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
         roastedOn: i.roastedOn,
         best: more?.best ?? null,
         stopped: more?.stopped ?? false,
+        stayed: more?.stayed ?? false,
         isSetAside: more?.isSetAside ?? false,
       };
     }),
@@ -208,10 +208,6 @@ export function orderView(app: App, page: OrderOnPage): Order {
   };
 }
 
-/** With the money back it is refunded, and not only over. */
-const isReplaced = (app: App, o: OrderOnPage["order"]): boolean =>
-  o.neverLeft === true || (o.neverCame === true && o.status === "fulfilled") || isGivenUp(o, app.clock.now());
-
 /** Which wallets can take it (App 5.10). */
 function walletOf(app: App, { order, items }: OrderOnPage): Order["wallet"] {
   const { apple, google } = app.walletRoom.ready;
@@ -241,8 +237,8 @@ const briefView = (
   today,
   placedAt: iso(order.placedAt ?? app.clock.now()),
   gotItAt: order.status === "fulfilled" && !order.neverLeft ? iso(order.statusSince) : null,
-  isReplaced: isReplaced(app, order),
-  moneyInstead: isReplaced(app, order) && order.newBagIsOff === true,
+  isReplaced: isReplaced(order, app.clock.now()),
+  moneyInstead: isReplaced(order, app.clock.now()) && order.newBagIsOff === true,
   roastOn: order.roastOn,
   pickupFrom: isoOrNull(order.fulfillment === "pickup" ? order.pickupFrom : null),
   holdUntil: order.holdUntil,

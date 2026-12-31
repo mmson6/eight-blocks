@@ -41,7 +41,8 @@ export const orderSub = (o: ShopOrder): string =>
 export const forCounter = (o: ShopOrder): BagsToHandOver => ({
   number: o.number,
   name: w.shortName(o.name),
-  coffees: o.items.map((i) => `${i.name}, ${i.size}${i.quantity > 1 ? ` × ${i.quantity}` : ""}`).join("; "),
+  coffees: w.bagsOnList(w.thatGo(o.items)),
+  staysHere: w.staysHere(o.items),
   detail: [
     [...new Set(o.items.map((i) => w.sentence(w.grind(i.grind))))].join(" and "),
     o.roastedOn ? `roasted ${w.day(o.roastedOn, o.today)}` : null,
@@ -63,7 +64,7 @@ export function ShopOrderPage({
   readonly code?: string | undefined;
 }) {
   const to = (page: string, query = {}) => paths.shop(work.slug, page, query);
-  const first = customerOf(o);
+  const first = w.decides(o);
   return (
     <Split
       width={360}
@@ -143,7 +144,7 @@ export function ShopOrderPage({
                 <Muted>
                   {i.size}, {w.grind(i.grind)}, {w.count(i.quantity, "bag")}
                 </Muted>
-                {i.stopped ? <State tone="bad">This batch is stopped</State> : null}
+                {i.stopped ? <State tone="bad">{w.whyStopped(o)}</State> : null}
               </Stack>
               <strong className="num">{o.replaces ? "" : w.usd(i.cents)}</strong>
             </Row>
@@ -196,6 +197,9 @@ function Told({ work, order: o }: { readonly work: Work; readonly order: ShopOrd
     o.atBankSince
       ? `They asked their bank for the money ${w.when(w.dayAt(o.atBankSince, work.timeZone), o.today)}. We answer the bank, and you have nothing to do.`
       : null,
+    w.staysHere(o.items) && !isOver
+      ? `${w.staysHere(o.items)}. Its roast was stopped. The rest may go.`
+      : null,
     o.friend && !isOver ? `Somebody else picks it up. They say “${o.called}”, and they have the code.` : null,
     o.newTime && o.pickupFrom && ["placed", "scheduled", "roasted"].includes(o.status)
       ? `You told them that it is ready ${w.dayAndTime(o.pickupFrom, work.timeZone, o.today)}.`
@@ -213,9 +217,6 @@ function Told({ work, order: o }: { readonly work: Work; readonly order: ShopOrd
     </Note>
   );
 }
-
-/** Who gets our emails about it. A gift stands on the lists with the name of whoever drinks it. */
-const customerOf = (o: ShopOrder): string => w.firstName(o.gift ? o.customer.name : o.name);
 
 /** A gift (Web 12.9): whose it is, and what goes with it. */
 function TheGift({ work, order: o }: { readonly work: Work; readonly order: ShopOrder }) {
@@ -287,7 +288,8 @@ function Where({
   const to = (page: string) => paths.shop(work.slug, page);
   const day = (on: string) => w.day(on, o.today);
   const at = (moment: string) => w.dayAndTime(moment, zone, o.today);
-  const first = customerOf(o);
+  const first = w.decides(o);
+  const instead = w.theyGet(o);
   const give = o.can.includes("hand_over") ? (
     <HandOver
       shop={work.slug}
@@ -309,14 +311,15 @@ function Where({
     </ButtonLink>
   ) : null;
 
-  const isReplaced = o.status === "fulfilled" && o.newBags.length > 0;
+  const isReplaced = o.status === "fulfilled" && instead !== null;
   if (o.items.every((i) => i.stopped) && !["cancelled", "refunded"].includes(o.status) && !isReplaced) {
     return (
-      <Note kind="bad" title="This batch is stopped">
+      <Note kind="bad" title="Its roast was stopped">
         <span>
           {["fulfilled", "shipped"].includes(o.status)
-            ? `${first} knows about it and chooses a new bag or the money.`
-            : `Please do not hand it over and do not ship it. ${first} chooses a new bag or the money.`}
+            ? null
+            : "Please do not hand it over and do not ship it. "}
+          {w.wantsForIt(o)}.
         </span>
       </Note>
     );
@@ -326,17 +329,7 @@ function Where({
       <Card
         state={`We asked ${first} what to do`}
         day={`Answer by ${w.deadline(o.asks.answerBy, zone, o.today)}`}
-        text={
-          {
-            moved: "They may take the money instead of the new day. Without an answer the new day counts.",
-            cannot_make:
-              "They pick the next roast, another coffee, or the money. Without an answer the money goes back.",
-            returned: "The box is on its way back to you. They say whether it goes out again.",
-            shop_closed: `They stood before a closed door. They pick ${w.moreDays(work.promises.closedDays)}, a box, or the money.`,
-            not_ready: "They wait, or take the money back.",
-            late: "The box is late. They pick the money, a new bag, or to wait.",
-          }[o.asks.kind]
-        }
+        text={`${o.asks.kind === "returned" ? "The box is on its way back to you. " : ""}${w.askedThem(o.asks)}. ${w.ifSilent(o.asks)}.`}
       >
         {ready}
         {give}
@@ -366,10 +359,10 @@ function Where({
                 ? "Was it roasted? Then press the button on the roast plan. If not, choose a new day there."
                 : o.get === "pickup"
                   ? o.pickupFrom
-                    ? `Pickup from ${at(o.pickupFrom)}`
+                    ? `${o.pickupFrom < o.now ? "Promised for" : "Pickup from"} ${at(o.pickupFrom)}`
                     : undefined
                   : o.leavesOn
-                    ? `The box leaves on ${day(o.leavesOn)}`
+                    ? w.boxLeaves(o.leavesOn, o.today)
                     : undefined
             }
           >
@@ -387,7 +380,13 @@ function Where({
       return (
         <Card
           state="From your shelf"
-          day={o.get === "pickup" ? "Set it aside today" : "Goes out today"}
+          day={
+            o.get === "pickup"
+              ? "Set it aside today"
+              : o.leavesOn && o.leavesOn !== o.today
+                ? w.boxLeaves(o.leavesOn, o.today)
+                : "Goes out today"
+          }
           text={
             o.get === "pickup"
               ? `${first} gets an email the moment you say that it is ready.`
@@ -436,12 +435,12 @@ function Where({
       const late = w.lateBox(o);
       return (
         <Card
-          state={w.comesBack(o) ? "On its way back to you" : "On its way"}
+          state={w.comesBack(o) ? "On its way back to you" : (instead ?? "On its way")}
           day={
             late
               ? late.now
                 ? `Late. It arrives ${w.day(late.now, o.today)} now`
-                : `${w.daysLate(late.days)}. We look for it`
+                : `${w.daysLate(late.days)}.${instead ? "" : " We look for it"}`
               : o.arrives && !w.comesBack(o)
                 ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}`
                 : "With USPS"
@@ -458,11 +457,22 @@ function Where({
     }
     case "fulfilled": {
       const given = o.history.findLast((h) => ["handed_over", "got_it", "delivered"].includes(h.what));
-      const replaced = o.newBags.length > 0 && !given;
+      const has = w.whoHasIt(o);
+      if (has)
+        return (
+          <Card
+            state={has === "somebody" ? "Somebody else picked it up" : "It was not there"}
+            day={instead ?? w.WHY_NOBODYS.money_back}
+            text={
+              has === "nobody" ? `USPS says that it was delivered, and ${first} does not have it.` : undefined
+            }
+          />
+        );
+      const replaced = instead !== null && !given;
       return (
         <Card
           state={replaced ? "Replaced" : o.get === "pickup" ? "Picked up" : "Delivered"}
-          day={given ? at(given.at) : o.newBagState ? w.NEW_BAG_FOR_THEM[o.newBagState] : "Done"}
+          day={given ? at(given.at) : (instead ?? "Done")}
           text={given ? w.handedBy(given, first) : replaced ? "These bags stay with you." : undefined}
         >
           {o.can.includes("undo_hand_over") && o.undoUntil ? (
@@ -487,7 +497,7 @@ function Where({
               ? `Please keep it until ${day(o.keptUntil)}`
               : "It is yours now"
           }
-          text={`The order is closed, and you are paid. ${first} may still come for it, or pay to have it mailed.`}
+          text={`The order is closed${o.replaces ? "" : ", and you are paid"}.${o.can.includes("hand_over") ? ` ${first} may still come for it, or pay to have it mailed.` : ""}`}
         >
           {give}
           {label}
@@ -498,6 +508,11 @@ function Where({
         <Card
           state={o.status === "cancelled" ? "Cancelled" : "The money went back"}
           day={o.status === "cancelled" ? "Nothing to do" : "This order is over"}
+          text={
+            o.status === "refunded" && o.money && o.money.receiveCents > 0
+              ? "The money is on us. You are paid all the same."
+              : undefined
+          }
         />
       );
   }
@@ -514,7 +529,7 @@ function CameBack({
   readonly label: ReactNode;
   readonly ready: ReactNode;
 }) {
-  const first = customerOf(o);
+  const first = w.decides(o);
   const chosen = o.asks?.kind === "returned" ? o.asks.chosen : null;
   return (
     <Card
@@ -523,7 +538,7 @@ function CameBack({
         chosen === "ship"
           ? "Send it again"
           : chosen === "pick_up" || o.get === "pickup"
-            ? `${first} picks it up`
+            ? `It waits here for ${first}`
             : `${first} has not chosen yet`
       }
       text={
@@ -550,7 +565,7 @@ function CameBack({
 function Receive({ order: o }: { readonly order: ShopOrder }) {
   const m = o.money;
   if (!m) return null;
-  const first = customerOf(o);
+  const first = w.decides(o);
   const commission =
     m.because === "own"
       ? "Commission, 0%, your customer"

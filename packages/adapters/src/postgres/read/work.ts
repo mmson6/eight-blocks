@@ -50,6 +50,7 @@ import {
   type ReportStatus,
   type Secrets,
   sizeLabel,
+  type Tx,
   toKeep,
   UNDO_MINUTES,
   USUAL_BOXES,
@@ -60,7 +61,7 @@ import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
-import { boxesOf, CAME_BACK, heldBackIn, NEW_BAG_STATE, STOP_COUNTS } from "../open-matters";
+import { boxesOf, boxesThatStay, CAME_BACK, heldBackIn, NEW_BAG_STATE, stoppedIn } from "../open-matters";
 import type { Role } from "../people";
 import {
   GRAMS_PER_POUND,
@@ -114,8 +115,9 @@ export interface LineOnPage {
     ? Box | null
     : never;
   readonly asks: boolean;
-  readonly stopped: boolean;
-  /** Every bag of it is from a stopped roast. So nobody can call it ready, and it is not late. */
+  /** The lines whose bags are from a stopped roast: they stay in the shop, and the others may go. */
+  readonly held: ReadonlySet<string>;
+  /** Every bag of it is one of those. So nobody can call it ready, and it is not late. */
   readonly stays: boolean;
   readonly readyAt: Date | null;
   /** What is in it, with its colors. Also the coffees of a set. */
@@ -205,13 +207,6 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         .where("order_id", "in", [...ids])
         .where("chosen", "is", null)
         .execute();
-      const stopped = await trx
-        .selectFrom("batch_stop_order as b")
-        .innerJoin("batch_stop as s", "s.id", "b.batch_stop_id")
-        .select("b.order_id")
-        .where("b.order_id", "in", [...ids])
-        .where(sql<boolean>`(s.reopened_at is null or ${STOP_COUNTS})`)
-        .execute();
       const held = await heldBackIn(trx, ids);
       const boxes = await boxesOf(trx, ids);
       const ready = await trx
@@ -260,12 +255,13 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           box: order.status === "shipped" ? (boxes.get(order.id) ?? null) : null,
           wasBoxed: order.fulfillment === "pickup" && labels.some((l) => l.order_id === order.id),
           asks: choices.some((c) => c.order_id === order.id),
-          stopped: stopped.some((s) => s.order_id === order.id),
+          held: new Set(held.get(order.id) ?? []),
           stays: isAllHeld(order.items, held.get(order.id) ?? []),
           readyAt: ready.find((r) => r.id === order.id)?.ready_at ?? null,
           coffees,
           everyWeeks: regular.get(order.id) ?? null,
-          friend: friends.some((f) => f.order_id === order.id),
+          // Since then it can have become a box.
+          friend: order.fulfillment === "pickup" && friends.some((f) => f.order_id === order.id),
           handed: handedOver(
             handed.find((h) => h.order_id === order.id),
             names,
@@ -614,7 +610,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         const isMailToday =
           comes !== null && mailTakesIt(localTime(now, shop.timeZone), comes, holidays) === today;
         const shelf = (l: LineOnPage) => l.order.roastId === null && ["placed"].includes(l.order.status);
-        const maybe = real.filter((l) => !l.stopped && !l.label);
+        const maybe = real.filter((l) => !l.stays && !l.label);
         const ticked = await packedBags(
           trx,
           maybe.flatMap((l) => toKeep(l.order).map((i) => i.id)),
@@ -664,6 +660,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           now,
           left.map((x) => x.id),
         );
+        const stay = await asSystem(trx, () => boxesThatStay(trx, at.shopId));
         const leftThere: (LineOnPage & { readonly because: NobodysBecause })[] = [];
         for (const l of leftLines) {
           const there = nobodysBags(l.order, await setAsideOf(trx, l.order.id), now);
@@ -678,9 +675,11 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           needsCode: counter.pickup_proof === "code",
           offShelf: leftThere.map((l) => ({
             ...l,
-            sellable: l.stopped
-              ? 0
-              : canSellAgain(l.order.items, l.order.shop, today).reduce((n, i) => n + i.quantity, 0),
+            sellable: canSellAgain(
+              l.order.items.filter((i) => !l.held.has(i.id)),
+              l.order.shop,
+              today,
+            ).reduce((n, i) => n + i.quantity, 0),
           })),
           closing:
             closes === 0
@@ -707,7 +706,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             (l) =>
               l.order.fulfillment === "pickup" &&
               (l.order.status === "roasted" || shelf(l)) &&
-              !l.stopped &&
+              !l.stays &&
               !l.order.items.some(isAsked),
           ),
           toKeep: notKeptYet(maybe, ticked),
@@ -721,6 +720,10 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           toShip: real.filter((l) => isToShip(l) && !l.order.cameBack),
           forBusinesses: await asSystem(trx, () => businessBags(trx, at.shopId, { leavesBy: today })),
           cameBack: real.filter((l) => l.order.cameBack === true),
+          keepBack: (await lines(trx, now, [...stay.keys()])).flatMap((l) => {
+            const why = stay.get(l.order.id);
+            return why ? [{ ...l, why }] : [];
+          }),
           fresher: real
             .filter((l) => l.order.status === "placed" && (l.order.placedAt ?? now) >= yesterday && !shelf(l))
             .reverse(),
@@ -830,15 +833,14 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             }),
           );
         const placeOf = new Map(plan.map((c, i) => [c.id, i]));
+        /** Out of this roast, and not from one that was stopped: nobody packs a bag that has to stay. */
+        const goes = (l: LineOnPage) => l.order.items.filter((i) => i.roastId === r.id && !l.held.has(i.id));
         const bags = inPackingOrder(
-          inIt.flatMap((l) =>
-            l.order.items
-              .filter((i) => i.roastId === r.id)
-              .flatMap((i) => bagsOfLine(l.order.id, nameForShop(l.order), i)),
-          ),
+          inIt.flatMap((l) => goes(l).flatMap((i) => bagsOfLine(l.order.id, nameForShop(l.order), i))),
           (id) => placeOf.get(id),
         );
         const packed = await packedBags(trx, [...new Set(bags.map((b) => b.itemId))]);
+        const ticks = packed.size > 0;
         const doers = await asSystem(trx, () =>
           firstNamesOf(trx, [
             ...plan.flatMap((c) => c.done.map((b) => b.by)),
@@ -866,14 +868,14 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                     line,
                     coffee: line.coffees.get(b.productId) ?? null,
                     coffeeName: b.coffee,
-                    packed: packed.get(`${b.itemId}:${b.bag}`) ?? null,
+                    packed: packed.get(`${b.itemId}:${b.bag}`) ?? wasPacked(line, ticks),
                     waitsFor: otherRoast(line),
                     alsoFrom: otherBag(line),
                   },
                 ]
               : [];
           }),
-          nameOf: (userId: string): string | null => doers.get(userId) ?? null,
+          nameOf: (userId: string | null): string | null => doers.get(userId ?? "") ?? null,
           addable: others
             .filter((c) => c.kind === "coffee" && !planned.has(c.id))
             .map((c) => ({ id: c.id, name: c.name, stepGrams: smallestBag(c) })),
@@ -883,12 +885,16 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           undoUntil: undoUntil > now ? undoUntil : null,
           movedFrom: r.moved_from,
           pack: inIt.flatMap((l) =>
-            l.order.items
-              .filter((i) => i.roastId === r.id)
-              .map((i) => ({ order: l.order, item: i, roasted: i.roastedOn !== null })),
+            goes(l).map((i) => ({ order: l.order, item: i, roasted: i.roastedOn !== null })),
+          ),
+          stopped: await asSystem(trx, () =>
+            stoppedIn(
+              trx,
+              inIt.flatMap((l) => l.order.items.filter((i) => i.roastId === r.id && l.held.has(i.id))),
+            ),
           ),
           toSetAside: inIt
-            .filter((l) => l.order.fulfillment === "pickup" && l.order.status === "roasted")
+            .filter((l) => l.order.fulfillment === "pickup" && l.order.status === "roasted" && !l.stays)
             .map((l) => l.order.number),
           toShip: inIt.filter(isToShip).map((l) => l.order.number),
           days: shown.map((x) => ({
@@ -968,7 +974,13 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                   )
                   .where("r.roast_on", "=", wish.roast ?? localTime(now, shop.timeZone).day)
                   .execute();
-          const inRoast = roastOf && new Set(roastOf.map((x) => x.id));
+          // Whoever asks for the sticker of one order gets it. For a roast there is none for a bag that has to stay.
+          const held = await heldBackIn(trx, wish.order ? [] : orders.map((o) => o.id));
+          const inRoast =
+            roastOf &&
+            new Set(
+              roastOf.map((x) => x.id).filter((id) => ![...held.values()].some((all) => all.includes(id))),
+            );
           const placeOf = new Map(places.map((p) => [p.product_id, p.place]));
           const byId = new Map(orders.map((o) => [o.id, o]));
           const bags = inPackingOrder(
@@ -1375,7 +1387,18 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             get: "shipping",
           }),
         );
-        const mine = all.filter((l) => isToShip(l) || l.label);
+        // A box that came back stands on the page of today until its customer has said where it goes.
+        const mine = all.filter((l) => (isToShip(l) && !l.order.cameBack) || l.label);
+        const stay = await asSystem(trx, () => boxesThatStay(trx, at.shopId));
+        const known = new Set(mine.map((l) => l.order.id));
+        // Their orders are over, and the label is still on the box.
+        mine.push(
+          ...(await lines(
+            trx,
+            now,
+            [...stay.keys()].filter((id) => !known.has(id)),
+          )),
+        );
         return asSystem(trx, async () => {
           const boxes = await trx
             .selectFrom("shipment")
@@ -1429,7 +1452,10 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
                 )
                 .map((b) => b.created_at)
                 .sort((a, b) => a.getTime() - b.getTime())[0] ?? null,
-            boxes: mine.map(({ order }) => {
+            boxes: mine.map(({ order: whole, held, stays }) => {
+              const why = stay.get(whole.id) ?? null;
+              // With two coffees the box goes without the stopped one.
+              const order = stays ? whole : { ...whole, items: whole.items.filter((i) => !held.has(i.id)) };
               const box = boxes.find((b) => b.order_id === order.id) ?? null;
               const { grams, ounces } = boxOf(order.items);
               const paid = left.get(order.id) ?? 0;
@@ -1437,17 +1463,18 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
               const printedOn = box?.status === "label" ? localTime(box.created_at, shop.timeZone).day : null;
               const hint =
                 printedOn && printedOn <= addDays(today, -2)
-                  ? "not_scanned"
+                  ? ("not_scanned" as const)
                   : order.leavesOn && order.leavesOn < today && !printedOn
-                    ? "late"
+                    ? ("late" as const)
                     : again.get(order.id) === "send_again"
-                      ? "new_address"
+                      ? ("new_address" as const)
                       : again.get(order.id) === "ship_instead"
-                        ? "after_all"
+                        ? ("after_all" as const)
                         : null;
               return {
                 order,
-                hint: hint as "not_scanned" | "late" | "new_address" | "after_all" | null,
+                hint: why ?? hint,
+                stays: whole.items.filter((i) => held.has(i.id)).map((i) => i.name),
                 grams: box?.grams ?? grams,
                 ounces: box?.grams ? Math.ceil(box.grams / 28.349523125) : ounces,
                 cents: order.isTest ? 0 : paid > 0 ? paid : (price?.price ?? 0),
@@ -1467,12 +1494,21 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
   };
 }
 
+/**
+ * Many shops never tick a bag. What stands on the shelf, is in the mail, or is with its customer, was packed. `ticks`: this shop does tick them. Then a
+ * label can come before the bag is in its box.
+ */
+const wasPacked = (l: LineOnPage, ticks: boolean): BagOnBench["packed"] =>
+  ["ready", "expired", "shipped", "fulfilled"].includes(l.order.status) || (l.label && !ticks)
+    ? { at: l.readyAt ?? l.order.statusSince, by: null }
+    : null;
+
 /** One bag on the packing table. */
 export interface BagOnBench extends Omit<BagInOrder, "coffee"> {
   readonly line: LineOnPage;
   readonly coffee: MenuCoffee | null;
   readonly coffeeName: string;
-  readonly packed: { readonly at: Date; readonly by: string } | null;
+  readonly packed: { readonly at: Date; readonly by: string | null } | null;
   /** Another bag of the same order comes out of another roast, on this day. */
   readonly waitsFor: PlainDate | null;
   /** Or it is here already, with this day on it. */
@@ -1528,7 +1564,7 @@ const NOBODY = "00000000-0000-0000-0000-000000000000";
 /** Roasted, or from the shelf, and it has to leave the shop. */
 const isToShip = (l: LineOnPage): boolean =>
   l.order.fulfillment === "shipping" &&
-  !l.stopped &&
+  !l.stays &&
   !l.order.items.some(isAsked) &&
   (l.order.status === "roasted" || (l.order.status === "placed" && l.order.roastId === null));
 
@@ -1679,6 +1715,21 @@ const SHOP_STEPS: Readonly<Partial<Record<OrderAction, string>>> = {
   left_here: "still_here",
 };
 
+/** The stop that keeps a bag of this order in the shop, and what its customer has said about it. */
+async function stopOf(trx: Scoped, tx: Tx, orderId: string) {
+  const why = await tx.stops.whyHeldBack(orderId);
+  if (!why) return null;
+  const { told_at, choice } = await trx
+    .selectFrom("batch_stop as s")
+    .leftJoin("batch_stop_order as b", (j) =>
+      j.onRef("b.batch_stop_id", "=", "s.id").on("b.order_id", "=", orderId),
+    )
+    .select(["s.told_at", "b.choice"])
+    .where("s.id", "=", why.stopId)
+    .executeTakeFirstOrThrow();
+  return { id: why.stopId, told: told_at !== null, choice };
+}
+
 async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clock: Clock, secrets: Secrets) {
   const { order } = line;
   const { shop } = order;
@@ -1704,6 +1755,18 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     trx,
     events.filter((e) => e.actor_kind === "roastery_member").map((e) => e.actor_user_id),
   );
+  /**
+   * Who did not like a coffee is nobody's business but theirs, and the shop gets it only as a total (docs/PROBLEMS.md, part 9). The money and the answer
+   * come in the same moment, and would give it away.
+   */
+  const isTheirs = (e: { readonly note: string | null }) =>
+    e.note !== null && e.note in HANDLING && !SHOP_SEES.includes(e.note as ProblemKind);
+  const hidden = new Set(events.filter(isTheirs).map((e) => e.occurred_at.getTime()));
+  const said = events.filter(
+    (e) =>
+      !isTheirs(e) &&
+      !(["problem_decided", "refunded"].includes(e.kind) && hidden.has(e.occurred_at.getTime())),
+  );
   const box = await trx
     .selectFrom("shipment")
     .selectAll()
@@ -1714,7 +1777,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     .executeTakeFirst();
   const choice = await trx
     .selectFrom("order_choice")
-    .select(["kind", "answer_by", "chosen"])
+    .select(["kind", "answer_by", "chosen", "default_option"])
     .where("order_id", "=", order.id)
     .where("chosen", "is distinct from", "outdated")
     .orderBy("created_at", "desc")
@@ -1741,13 +1804,6 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     .select(["m.author", "m.body", "m.created_at"])
     .where("t.order_id", "=", order.id)
     .orderBy("m.created_at")
-    .execute();
-  const stopped = await trx
-    .selectFrom("batch_stop_order as b")
-    .innerJoin("batch_stop as s", "s.id", "b.batch_stop_id")
-    .select(["s.product_id", "s.roasted_on"])
-    .where("b.order_id", "=", order.id)
-    .where(sql<boolean>`(s.reopened_at is null or ${STOP_COUNTS})`)
     .execute();
   const shelf =
     order.status === "ready"
@@ -1797,6 +1853,10 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     : isAsked
       ? ["bag_wrong", "cannot_make"]
       : [];
+  // The only bags of it are from a roast that was stopped, often the one that this bag comes for (`makeFromShelf`).
+  if (steps.includes("from_shelf"))
+    for (const i of order.items)
+      if (!(await tx.roasts.lastOf(i.productId, coffeesIn(i)))) not.push("from_shelf");
   const can = steps.filter((s) => !not.includes(s));
 
   const label = await costOnShop(trx, [order.id], ["label", "label_cancelled"]);
@@ -1865,9 +1925,9 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     items: order.items.map((i) => ({
       item: i,
       coffee: menu.find((c) => c.id === i.productId) ?? null,
-      stopped: stopped.some((s) => coffeesIn(i).includes(s.product_id) && s.roasted_on === i.roastedOn),
+      stopped: line.held.has(i.id),
     })),
-    history: events.map((e) => ({
+    history: said.map((e) => ({
       what: e.kind,
       at: e.occurred_at,
       by:
@@ -1908,7 +1968,14 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
           grams: box.grams ?? 0,
         }
       : null,
-    choice: choice ? { kind: choice.kind, answerBy: choice.answer_by, chosen: choice.chosen } : null,
+    choice: choice
+      ? {
+          kind: choice.kind,
+          answerBy: choice.answer_by,
+          withoutAnswer: choice.default_option,
+          chosen: choice.chosen,
+        }
+      : null,
     next: nextOther ? { on: nextOther.roastOn, pickupFrom: nextOther.pickupFrom } : null,
     problems: problems.map((p) => ({
       id: p.id,
@@ -1919,6 +1986,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     regular: (await regularBehind(trx, { orderId: order.id }))?.everyWeeks ?? null,
     replaces: row.first_number,
     newBags: newBags.map((n) => n.number),
+    stop: line.held.size > 0 ? await stopOf(trx, tx, order.id) : null,
     // One that was stopped as well counts for nothing if the next one comes.
     newBagState: (newBags.findLast((n) => n.state !== "off") ?? newBags.at(-1))?.state ?? null,
     sameName: shelf.map(counterNameOf).filter((name) => firstOf(name) === firstOf(order.counterName)),

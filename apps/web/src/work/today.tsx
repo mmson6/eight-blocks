@@ -35,7 +35,8 @@ import { CountTheShelf, KeepThese, OffTheShelf, Soon } from "./today-more";
 export const bagsOf = (o: WorkLine, all: readonly WorkLine[], today: string): BagsToHandOver => ({
   number: o.number,
   name: o.name,
-  coffees: o.coffees,
+  coffees: w.bagsOnList(w.thatGo(o.items)),
+  staysHere: w.staysHere(o.items),
   detail: o.roastedOn ? `Roasted ${w.day(o.roastedOn, today)}` : o.number,
   alsoCalled: all
     .filter((x) => x.number !== o.number && w.firstName(x.name) === w.firstName(o.name))
@@ -151,13 +152,13 @@ export function TodayPage({
                     key={o.number}
                     title={o.name}
                     sub={
-                      o.stopped
+                      o.stays
                         ? "Do not hand it over: this batch is stopped"
-                        : onTheShelf(o, work.today, work.timeZone)
+                        : `${onTheShelf(o, work.today, work.timeZone)}${o.stopped ? `. ${w.staysHere(o.items)}: it was stopped` : ""}`
                     }
                     to={order(o)}
                   >
-                    {o.stopped ? null : (
+                    {o.stays ? null : (
                       <HandOver
                         shop={work.slug}
                         order={bagsOf(o, t.pickups, work.today)}
@@ -280,6 +281,23 @@ function Urgent({ work, today: t }: { readonly work: Work; readonly today: Today
           </div>
         </Note>
       ))}
+      {t.keepBack.map((o) => {
+        const { title, text } = w.keepBoxBack({
+          why: o.why,
+          name: o.name,
+          stays: o.items.filter((i) => i.stopped).map((i) => i.name),
+        });
+        return (
+          <Note key={o.number} kind="bad" title={title}>
+            <span>{text}.</span>
+            <div className="note__act">
+              <ButtonLink small to={to(`orders/${o.number}`)}>
+                Open the order
+              </ButtonLink>
+            </div>
+          </Note>
+        );
+      })}
       {t.late.length > 0 ? (
         <Note
           kind="bad"

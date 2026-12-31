@@ -61,7 +61,7 @@ const dayInWords = (day: string, today: string): string => {
   return said === "today" || said === "tomorrow" ? said : w.weekdayName(day);
 };
 const settle = (o: Order): string => {
-  const best = o.items.find((i) => i.best)?.best;
+  const best = w.firstWithBest(o.items)?.best;
   if (!best || best.from <= o.today) return "";
   const n = w.daysBetween(o.today, best.from);
   return `Give it ${n === 1 ? "a day" : `${w.numberWord(n)} days`} to settle`;
@@ -252,13 +252,13 @@ export function starOf(o: Order, isComing = false): Star {
         return { over: without?.state ?? "", title: `${without?.title ?? ""}.`, text: without?.text };
       const day = on(o, o.gotItAt);
       const when = day === today ? at(o, o.gotItAt) : `${w.day(day, today)}, ${at(o, o.gotItAt)}`;
-      const best = o.items.find((i) => i.best)?.best;
+      const best = w.firstWithBest(o.items)?.best;
       const aside = best
         ? best.from > today
           ? { title: `Best from ${w.day(best.from).split(", ")[1] ?? ""}`, text: settle(o) }
           : { title: `Best until ${w.day(best.until).split(", ")[1] ?? ""}`, text: "" }
         : undefined;
-      const bags = o.items.reduce((n, i) => n + i.quantity, 0);
+      const bags = w.bagsTheyHave(o);
       if (o.get === "shipping")
         return {
           over: `Delivered ${when}`,

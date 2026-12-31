@@ -52,6 +52,20 @@ export default async function Page({ params }: ProblemParams) {
           </span>
         </Note>
       ) : null}
+      {stop.boxes.length > 0 ? (
+        <Note
+          kind="bad"
+          live={false}
+          title={stop.boxes.length === 1 ? "A box with it is packed" : "Boxes with it are packed"}
+        >
+          {stop.boxes.map((b) => (
+            <span key={b.number}>
+              <Inline to={paths.shop(slug, `orders/${b.number}`)}>{b.name}</Inline>:{" "}
+              {w.goesOn(w.packedBefore(b.why))}.
+            </span>
+          ))}
+        </Note>
+      ) : null}
       <Tiles
         tiles={[
           {

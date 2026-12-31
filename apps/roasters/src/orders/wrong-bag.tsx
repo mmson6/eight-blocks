@@ -55,9 +55,8 @@ export function WrongBagSheet() {
   const isNone = is === "none";
   // Nobody misses a bag that is not roasted yet.
   const isThere = (id: string) => o.items.find((i) => i.id === id)?.roastedOn != null;
-  const some = o.lineItems.some((i) => isThere(i.item))
-    ? o.lineItems.filter((i) => isThere(i.item))
-    : o.lineItems;
+  const here = o.lineItems.filter((i) => isThere(i.item) && !i.stopped);
+  const some = here.length > 0 ? here : o.lineItems;
   const chosen = item ?? some[0]?.item ?? null;
   const gave = async () => {
     if (!why) return;

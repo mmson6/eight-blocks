@@ -81,7 +81,7 @@ import {
 import * as w from "@eightblocks/words";
 import type { Entered } from "../door";
 import type { Open } from "../open";
-import { iso, isoOrNull, leftOutView, lookOf, photoOf } from "../views";
+import { iso, isoOrNull, isReplaced, leftOutView, lookOf, photoOf } from "../views";
 
 // The day of a roastery (Web group 7 and 14). The door has checked that this person works there, the use case asks the
 // database once more, and staff never gets an amount.
@@ -109,8 +109,7 @@ const personAt = (app: App, o: LineOnPage["order"]): string =>
 
 const itemsOf = (
   app: App,
-  l: Pick<LineOnPage, "coffees" | "stopped"> & { readonly order: Pick<LineOnPage["order"], "items"> },
-  stopped: ReadonlySet<string> | null,
+  l: Pick<LineOnPage, "coffees" | "held"> & { readonly order: Pick<LineOnPage["order"], "items"> },
 ): LineItem[] =>
   l.order.items.map((i) => {
     const coffee = l.coffees.get(i.productId) ?? null;
@@ -123,7 +122,7 @@ const itemsOf = (
       quantity: i.quantity,
       look: lookOf(app, coffee),
       decaf: coffee?.decaf ?? false,
-      stopped: stopped ? stopped.has(i.id) : l.stopped,
+      stopped: l.held.has(i.id),
     };
   });
 
@@ -146,11 +145,12 @@ const lineOf =
     asks: l.asks,
     isTest: isOwnTest(l.order),
     isNewBag: l.order.isNewBag ?? false,
-    stopped: l.stopped,
+    stopped: l.held.size > 0,
+    stays: l.stays,
     gift: l.order.gift ? (l.order.waitsForAddress ? "waits" : "ready") : null,
     called: nameForShop(l.order),
     person: personAt(app, l.order),
-    items: itemsOf(app, l, null),
+    items: itemsOf(app, l),
     regular: l.everyWeeks,
     holdUntil: l.order.holdUntil,
     pickupFrom: isoOrNull(l.order.pickupFrom),
@@ -310,6 +310,7 @@ export function workRoutes(open: Open, app: App) {
       toShip: t.toShip.map(lineView),
       forBusinesses: t.forBusinesses,
       cameBack: t.cameBack.map(lineView),
+      keepBack: t.keepBack.map((l) => ({ ...lineView(l), why: l.why })),
       fresher: t.fresher.map(lineView),
       next: t.next && briefView(t.next),
     };
@@ -362,6 +363,7 @@ export function workRoutes(open: Open, app: App) {
         asked: b.line.order.items.some(isAsked),
         packed: b.packed && { at: iso(b.packed.at), by: r.nameOf(b.packed.by) },
       })),
+      stopped: [...r.stopped],
       minutes: r.minutes,
       usualMore: r.usualMore,
       askAgainAt: isoOrNull(r.askAgainAt),
@@ -519,7 +521,7 @@ export function workRoutes(open: Open, app: App) {
               ? "cancelled"
               : o.fulfillment === "shipping"
                 ? "by_mail"
-                : l.stopped
+                : l.stays
                   ? "stopped"
                   : waits
                     ? "waits"
@@ -601,7 +603,7 @@ export function workRoutes(open: Open, app: App) {
       },
       box: o.box && { ...o.box, printedAt: isoOrNull(o.box.printedAt) },
       emailFails: o.emailFails,
-      asks: o.choice && { kind: o.choice.kind, answerBy: iso(o.choice.answerBy), chosen: o.choice.chosen },
+      asks: o.choice && { ...o.choice, answerBy: iso(o.choice.answerBy) },
       next: o.next && { on: o.next.on, pickupFrom: iso(o.next.pickupFrom) },
       totalCents: order.total,
       problems: o.problems,
@@ -617,6 +619,9 @@ export function workRoutes(open: Open, app: App) {
       },
       newBags: o.newBags,
       newBagState: o.newBagState,
+      isReplaced: isReplaced(order, app.clock.now()),
+      stop: o.stop,
+      moneyInstead: order.newBagIsOff ?? false,
       sameName: o.sameName.map(w.shortName),
       called: o.name,
       typedName: typedName(order),
@@ -624,7 +629,7 @@ export function workRoutes(open: Open, app: App) {
       newTime: order.newTime,
       atBankSince: isoOrNull(o.atBankSince),
       neighbor: o.neighbor && { name: w.shortName(o.neighbor.name), at: iso(o.neighbor.at) },
-      lineItems: itemsOf(app, o, new Set(o.items.filter((i) => i.stopped).map((i) => i.item.id))),
+      lineItems: itemsOf(app, o),
     };
   });
 
@@ -749,6 +754,7 @@ export function workRoutes(open: Open, app: App) {
           ? `${b.order.shipTo.city}, ${b.order.shipTo.region} ${b.order.shipTo.postalCode}`
           : "",
         coffees: coffeesIn(b.order),
+        stays: b.stays,
         grams: b.grams,
         ounces: b.ounces,
         cents: b.cents,
@@ -842,7 +848,7 @@ export function workRoutes(open: Open, app: App) {
       at: iso(p.at),
       note: p.note,
       photos: await Promise.all(p.photos.map((key) => app.files.link(key))),
-      items: itemsOf(app, { order: { items: p.items }, coffees: p.coffees, stopped: false }, null),
+      items: itemsOf(app, { order: { items: p.items }, coffees: p.coffees, held: new Set() }),
       coffee: p.item?.name ?? p.order.items[0]?.name ?? null,
       photo: photoOf(app, p.coffee),
       bags: p.bags,
@@ -954,6 +960,7 @@ export function workRoutes(open: Open, app: App) {
     const { timeZone: _, refunded, ...s } = await problems.stop(at, call.params.id);
     return {
       ...s,
+      boxes: s.boxes.map((b) => ({ ...b, name: w.shortName(b.name) })),
       stoppedAt: iso(s.stoppedAt),
       toldAt: isoOrNull(s.toldAt),
       reopenedAt: isoOrNull(s.reopenedAt),

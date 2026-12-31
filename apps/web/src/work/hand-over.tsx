@@ -25,7 +25,10 @@ export interface BagsToHandOver {
   readonly number: string;
   /** "Marcus T." */
   readonly name: string;
+  /** What goes over the counter. */
   readonly coffees: string;
+  /** "The Guji Hambela stays here": its roast was stopped, and the rest may go. */
+  readonly staysHere: string | null;
   /** "Roasted Tue, Apr 13" */
   readonly detail: string;
   /** Others with this first name whose bags wait too: "Ana L." */
@@ -132,6 +135,11 @@ export function HandOver({
                   <span>Please ask for the last name.</span>
                 </Note>
               ) : null}
+              {o.staysHere ? (
+                <Note kind="bad" live={false} title={o.staysHere}>
+                  <span>Its roast was stopped. Give them only the rest.</span>
+                </Note>
+              ) : null}
               <Panel>
                 <Stack gap={4}>
                   <strong>{o.coffees}</strong>
@@ -145,7 +153,7 @@ export function HandOver({
                 className="btn--tall"
                 onClick={() => (known ? give("qr", known) : give("name", null))}
               >
-                Hand over
+                {o.staysHere ? "Hand over the rest" : "Hand over"}
               </Button>
               {known ? null : (
                 <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 10 }}>

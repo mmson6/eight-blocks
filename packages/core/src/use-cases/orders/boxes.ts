@@ -15,7 +15,7 @@ import { addressOf } from "../menu";
 import { oneByOne } from "../one-by-one";
 import { endIfSettled } from "../problems/solve";
 import type { OrderRecord, Tx } from "../tx";
-import { withoutTheMissing } from "./choose";
+import { withoutTheMissing, withoutTheStopped } from "./choose";
 import { askCustomer } from "./clock";
 import { mayLeaveTheShop, staysInTheShop } from "./held";
 import { aboutLabel, giveLabelBack } from "./label-back";
@@ -91,7 +91,9 @@ export const makePrintLabels =
           continue;
         }
         const paid = await postageLeftFor(tx, order.id);
-        const weight = grams ?? boxOf(order.items).grams;
+        // With two coffees the box goes without the stopped one.
+        const held = await tx.stops.heldBack(order.id);
+        const weight = grams ?? boxOf(order.items.filter((i) => !held.includes(i.id))).grams;
         const { id } = await tx.boxes.add({
           orderId: order.id,
           grams: weight,
@@ -280,7 +282,7 @@ export const makeBoxNews =
 
       const scanned = async () => {
         if (order.status === "shipped" || order.status === "fulfilled") return;
-        const sent = await withoutTheMissing(tx, order, now);
+        const sent = await withoutTheStopped(tx, await withoutTheMissing(tx, order, now), box.askedAt);
         const to = may(sent, "scan", "clock", now);
         await tx.orders.step(sent, { to, event: "shipped", at: news.at, by: system });
         if (!order.isTest) await tx.orders.release(order.id, news.at);

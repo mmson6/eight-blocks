@@ -121,6 +121,10 @@ const BoxSizes = ({
 /** What whoever packs has to know about this one (roasters 3.24). */
 const hintOf = (b: BoxToShip, today: string): string | null => {
   if (b.isTest) return "Your test order. The label has “Test” on it, and no carrier takes it";
+  if (w.mustStay(b.hint)) {
+    const { title, text } = w.keepBoxBack({ why: b.hint, name: b.name, stays: b.stays });
+    return `${title}. ${text}`;
+  }
   switch (b.hint) {
     case "late":
       return `It should have left${b.leavesOn ? ` ${w.onDay(b.leavesOn, today) === "today" ? "earlier today" : `on ${w.day(b.leavesOn, today)}`}` : ""}. Print it first`;
@@ -278,7 +282,11 @@ export function LabelsPage({
           rows={open.map((b) => {
             const town = `${b.name}, ${b.town}`;
             const hint = hintOf(b, today);
-            const bag = `${b.coffees}${b.isGift ? ", a gift" : ""}${b.cameBack && !hint ? ", goes out again" : ""}`;
+            const without =
+              b.stays.length > 0
+                ? `, without the ${w.list(b.stays.map(w.shortCoffee))}, which was stopped`
+                : "";
+            const bag = `${b.coffees}${without}${b.isGift ? ", a gift" : ""}${b.cameBack && !hint ? ", goes out again" : ""}`;
             return {
               key: b.number,
               cells: [
@@ -496,7 +504,7 @@ export function LabelsPrinted({
                 {b.number}
               </Inline>,
               `${b.name}, ${b.town}`,
-              b.hint === "not_scanned"
+              b.hint === "not_scanned" || w.mustStay(b.hint)
                 ? hintOf(b, today)
                 : b.status === "label" && b.printedAt
                   ? `Printed ${w.dayAt(b.printedAt, timeZone) === today ? w.time(b.printedAt, timeZone) : w.dayAndTime(b.printedAt, timeZone, today)}`

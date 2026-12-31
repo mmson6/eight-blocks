@@ -319,7 +319,7 @@ To the roaster, for owners and managers:
 
 | Page | Message | When | Can it be switched off? | On the phone |
 | --- | --- | --- | --- | --- |
-| 5.12 | To the roastery: new order | An order is paid. Again when a pickup is shipped after all, or when a new bag goes out that we pay for, with the words “New bag, we pay you its price”. An owner gets one for each order until they change it, a manager only if they switch it on. Staff is not asked, because the email says what the shop gets | Yes: each one, one email a day, or none | – |
+| 5.12 | To the roastery: new order | An order is paid. Again when a pickup is shipped after all, when a box that came back goes out again, or when a new bag goes out that we pay for, with the words “New bag, we pay you its price”. An owner gets one for each order until they change it, a manager only if they switch it on. Staff is not asked, because the email says what the shop gets | Yes: each one, one email a day, or none | – |
 | 5.35 | Before a roast | A roast closes and has orders from here | No | – |
 | – | Pickups are still waiting (`pickups_wait`) **(proposed)** | 8:00 am on the third day of a hold, one email for all bags that wait since the same day, with names and without amounts | Yes: Pickup waiting 3 days. On for owners and managers, off for staff until they want it | – |
 | 5.79 | To the roastery: did you roast today? | 6:00 pm on the roast day without “All roasted”. Again when pickup starts, or the morning after a box should have left, with the words “Is it ready?” or “Did it leave?” | No | – |

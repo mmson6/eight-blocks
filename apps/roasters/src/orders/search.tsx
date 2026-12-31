@@ -14,7 +14,8 @@ import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
 import { CafeCard, colorsIn, PersonOf } from "./cards";
-import { doneSays, Empty, Heading, useShelf } from "./lists";
+import { doneSays } from "./done-says";
+import { Empty, Heading, useShelf } from "./lists";
 import { byPerson, foundPeople } from "./people";
 import { useChosen } from "./shown";
 

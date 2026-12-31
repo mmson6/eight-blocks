@@ -3,6 +3,7 @@ import {
   ButtonLink,
   Figure,
   Icon,
+  Inline,
   Legend,
   Line,
   Lines,
@@ -132,6 +133,13 @@ export function RoastPlanPage({
           </div>
         </Note>
       ) : null}
+      {plan.stopped.map((s) => (
+        <Note key={s.id} kind="bad" live={false} title={`${s.coffee} is stopped`}>
+          <span>
+            {w.stayHere(s.bags)}. <Inline to={to(`problems/stopped/${s.id}`)}>What is left to do</Inline>
+          </span>
+        </Note>
+      ))}
       {somethingRoasted ? <PackList shop={work.slug} plan={plan} /> : null}
       <Split
         width={340}

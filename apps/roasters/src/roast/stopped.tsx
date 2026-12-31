@@ -16,7 +16,7 @@ import * as w from "@eightblocks/words";
 import * as Clipboard from "expo-clipboard";
 import { useState } from "react";
 import { Pane } from "../kit/pane";
-import { Badge, Hint, Num, PartsBar, Tick } from "../kit/parts";
+import { Badge, Hint, Num, PartsBar, Tick, Tile } from "../kit/parts";
 import { useScale, useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { printSign } from "../print/sign";
@@ -187,6 +187,23 @@ function Steps({ stop: s }: { readonly stop: Stop }) {
   };
   return (
     <>
+      {s.boxes.length > 0 ? (
+        <Rows
+          title={s.boxes.length === 1 ? "A box with it is packed" : "Boxes with it are packed"}
+          inset={62}
+        >
+          {s.boxes.map((b) => (
+            <Row
+              key={b.number}
+              strong
+              title={b.name}
+              sub={w.packedBefore(b.why)}
+              picture={<Tile icon="truck" shade="red" />}
+              to={paths.box(b.number)}
+            />
+          ))}
+        </Rows>
+      ) : null}
       <Rows title="Still to do" inset={62}>
         {s.steps.map((x) => (
           <Row

@@ -266,7 +266,7 @@ test("a box comes back, and the bags in it are damaged", { tag: "@s66" }, async 
   await see("7.20");
   await open(page, "The bags are damaged");
   await press(page, "Yes, send new ones");
-  await expect(page.getByText("A new bag is on its way")).toBeVisible();
+  await expect(page.getByText("They get another bag for it").first()).toBeVisible();
   await seeMail("5.22", "lee@example.com", "problem_solved");
   await open(page, `${number}-B`);
   await expect(page.getByText("We buy the bag from you")).toBeHidden();

@@ -176,17 +176,17 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
         return record(r);
       }),
 
-    lastOf: (productId) =>
+    lastOf: (productId, parts) =>
       asSystem(trx, async () => {
-        const r = await trx
-          .selectFrom("product_variant")
-          .select("ready_roasted_on")
-          .where("product_id", "=", productId)
-          .where("ready_roasted_on", "is not", null)
-          .orderBy("ready_roasted_on", "desc")
-          .limit(1)
-          .executeTakeFirst();
-        return r?.ready_roasted_on ?? null;
+        const { rows } = await sql<{ day: PlainDate | null }>`
+          select max(d.day) as day from (
+            select v.ready_roasted_on as day from product_variant v where v.product_id = ${productId}
+            union all
+            select i.roasted_on from order_item i join product_variant v on v.id = i.product_variant_id
+            where v.product_id = ${productId}) d
+          where not exists (select 1 from batch_stop s where s.product_id = any(${[productId, ...parts]}::uuid[])
+            and s.roasted_on = d.day and s.reopened_at is null)`.execute(trx);
+        return rows[0]?.day ?? null;
       }),
 
     // As the person themselves: only the team of this shop may.

@@ -130,10 +130,11 @@ export const WHY_NOBODYS = {
 /** The same for one bag, with where it comes from. */
 export const whyNobodys = (o: {
   readonly because: keyof typeof WHY_NOBODYS;
-  readonly stopped: boolean;
+  /** Every bag of it. */
+  readonly stays: boolean;
   readonly cameBack: boolean;
 }): string =>
-  o.stopped
+  o.stays
     ? "Its roast was stopped"
     : `${o.cameBack ? "The mail brought it back. " : ""}${WHY_NOBODYS[o.because]}`;
 
@@ -165,6 +166,22 @@ export const neverLeft = (o: {
  */
 export const staysInTheShop = (o: MayBeStopped): boolean =>
   isInTheShop(o.status) && o.items.length > 0 && o.items.every((i) => i.stopped);
+interface MayHaveStayed {
+  readonly stopped: boolean;
+  /** Its roast was stopped before the others left, so it is still in the shop. */
+  readonly stayed: boolean;
+}
+/** So many bags they have got. */
+export const bagsTheyHave = (o: {
+  readonly items: readonly (Pick<MayHaveStayed, "stayed"> & { readonly quantity: number })[];
+}): number => o.items.reduce((n, i) => n + (i.stayed ? 0 : i.quantity), 0);
+/** The first coffee of an order that somebody drinks, with its best days. Nobody waits for those of a stopped roast. */
+export const firstWithBest = <I extends MayHaveStayed & { readonly best: object | null }>(
+  items: readonly I[],
+): I | undefined => items.find((i) => i.best && !i.stopped && !i.stayed);
+/** Beside one coffee of an order. null: nothing is wrong with it. */
+export const besideStopped = (i: MayHaveStayed): string | null =>
+  i.stayed ? "It stayed in the shop" : i.stopped ? "Its roast was stopped" : null;
 /** The stop about which they have to choose. null: nobody has told them yet what is wrong. */
 export const openStop = (o: Pick<MayBeStopped, "stops">): MayBeStopped["stops"][number] | null =>
   o.stops.find((s) => s.choice === null) ?? null;
@@ -218,7 +235,7 @@ export const NEW_BAG_IS = {
   off: MONEY_WENT_BACK,
 } as const;
 export const NEW_BAG_FOR_THEM = {
-  comes: "A new bag is on its way",
+  comes: "They get another bag for it",
   there: "They got another bag for it",
   off: "The money for it went back",
 } as const;

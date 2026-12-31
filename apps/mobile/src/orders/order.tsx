@@ -327,7 +327,7 @@ function Buttons({
     case "fulfilled":
       return o.gotItAt && !o.gift && !o.isReplaced ? (
         <Button to={paths.shelf}>
-          {o.items.reduce((n, i) => n + i.quantity, 0) > 1 ? "See them on my shelf" : "See it on my shelf"}
+          {w.bagsTheyHave(o) > 1 ? "See them on my shelf" : "See it on my shelf"}
         </Button>
       ) : null;
     default:
@@ -360,7 +360,7 @@ function AtTheShop({ order: o }: { readonly order: Order }) {
 function Below({ order: o }: { readonly order: Order }) {
   const steps = stepsOf(o);
   const stays = w.staysInTheShop(o);
-  const best = isUnsafe(o) || stays ? undefined : o.items.find((i) => i.best && !i.stopped);
+  const best = isUnsafe(o) || stays ? undefined : w.firstWithBest(o.items);
   const isWaiting = ["placed", "scheduled"].includes(o.status);
   const isOver = o.status === "fulfilled";
   const isPickup = o.get === "pickup" && !isOver && o.status !== "expired";
@@ -566,7 +566,9 @@ function WhatsIn({ order: o }: { readonly order: Order }) {
           strong
           picture={<Thumb look={i.look} />}
           title={i.quantity > 1 ? `${i.quantity} ${w.shortCoffee(i.name)}` : w.shortCoffee(i.name)}
-          sub={o.gift?.waits ? i.size : `${i.size}, ${w.grind(i.grind)}`}
+          sub={[o.gift?.waits ? i.size : `${i.size}, ${w.grind(i.grind)}`, w.besideStopped(i)]
+            .filter(Boolean)
+            .join(". ")}
           end={w.usd(i.cents)}
         />
       ))}

@@ -122,10 +122,15 @@ export async function withoutTheMissing(tx: Tx, order: OrderRecord, now: Date): 
  * One of two coffees was stopped, its money went back, and they take the other one. The stopped bag stays in the shop, so from now on the order is
  * without it: nobody asks them how it was, and the shop has not sold it.
  */
-export async function withoutTheStopped(tx: Tx, order: OrderRecord): Promise<OrderRecord> {
+export async function withoutTheStopped(
+  tx: Tx,
+  order: OrderRecord,
+  /** When the label for the box was printed. Whoever did that knew of every stop before it. */
+  packedAt?: Date,
+): Promise<OrderRecord> {
   const paidBack = order.items.filter((i) => i.moneyBack > 0);
   if (paidBack.length === 0) return order;
-  const held = await tx.stops.heldBack(order.id);
+  const held = await tx.stops.heldBack(order.id, packedAt);
   const some = paidBack.filter((i) => held.includes(i.id)).map((item) => ({ item, bags: item.moneyBack }));
   if (some.length === 0) return order;
   await tx.orders.leaveOut(order.id, some, { werePaidBack: true });
@@ -202,7 +207,7 @@ export async function applyChoice(
       if (!roast || roast.orderBy <= now) throw new Refused("roast_closed");
       const items = choice.offers.items?.split(",") ?? order.items.map((i) => i.id);
       if (option === "swap" && swapVariantId) await swapItems(tx, order, items, swapVariantId, now);
-      await moveBags(tx, order, new Map(items.map((id) => [id, roast.id])), by, now);
+      await moveBags(tx, order, new Map(items.map((id) => [id, roast.id])), by, now, option);
       await tx.choices.answer(choice.id, option, now);
       await tx.outbox.add({
         kind: "email",

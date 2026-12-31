@@ -59,7 +59,7 @@ import { type Scoped, withActor, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
-import { boxesOf, heldBackIn, NEW_BAG_STATE, STOP_COUNTS, unsafeWith } from "../open-matters";
+import { boxesOf, heldBackIn, labelledAt, NEW_BAG_STATE, STOP_COUNTS, unsafeWith } from "../open-matters";
 import { asSystem } from "../roles";
 import { loadOrders, setAsideOf } from "../stores/orders";
 import { makeTx } from "../unit";
@@ -107,6 +107,7 @@ export interface OrderOnPage {
     readonly grinds: readonly string[];
     readonly best: Days | null;
     readonly stopped: boolean;
+    readonly stayed: boolean;
     /** A bag of it stands apart already, with their name on it. */
     readonly isSetAside: boolean;
   }[];
@@ -588,6 +589,14 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .executeTakeFirst();
   const held = await tx.stops.heldBack(id);
   const isStopped = (i: OrderRecord["items"][number]) => held.includes(i.id);
+  const labelAt = await labelledAt(trx, id);
+  const stayed = (s: (typeof stops)[number]) =>
+    stayedThere(
+      { get: order.fulfillment, gotItAt: row.fulfilled_at, labelAt },
+      { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at },
+    );
+  const ofStop = (s: (typeof stops)[number]) =>
+    stoppedItems(order, { productId: s.product_id, roastedOn: s.roasted_on });
   // Before the last roast is done. After that nothing of it changes anymore.
   const setAside = order.status === "placed" ? await setAsideOf(trx, id) : [];
   const answered = await trx
@@ -662,6 +671,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
         grinds: coffee?.sizes.find((s) => s.variantId === i.variantId)?.grinds ?? [i.grind],
         best: coffee && from ? bestDays(coffee, from) : null,
         stopped: isStopped(i),
+        stayed: stops.some((s) => stayed(s) && ofStop(s).includes(i)),
         isSetAside: setAside.includes(i.id),
       };
     }),
@@ -708,10 +718,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       choice: s.choice,
       chooseBy: s.choose_by,
       fineAgain: s.reopened_at !== null,
-      stayed: stayedThere(
-        { get: order.fulfillment, gotItAt },
-        { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at },
-      ),
+      stayed: stayed(s),
     })),
     talkId: talk?.id ?? null,
     newTime: order.newTime ? { was: wasPromised ? new Date(wasPromised) : null } : null,
