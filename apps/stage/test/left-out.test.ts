@@ -189,7 +189,11 @@ describe.skipIf(!adminUrl)("an order that goes on without one of its bags", () =
     const stop = { shop, coffee: "rwanda-nyamasheke", roastedOn: TUE, kind: "safety" as const };
     const { stopId: worse } = await stage.given.stopBatch({ ...stop, message: "Please do not drink it." });
     await stage.settle();
-    expect(await stage.mailsTo(owen.email)).toContain("do_not_drink");
+    const [letter] = (await stage.given.mails({ to: owen.email })).filter(
+      (m) => m.template === "do_not_drink",
+    );
+    // Nothing of it is in his order anymore, and it was one bag all the same.
+    expect(letter?.text).toContain("Your bag is one of them.");
     const seen = await owen.browser.call(getMyStop, { params: { number, id: worse } });
     expect(seen).toMatchObject({ kind: "safety", choice: "had_money" });
   });

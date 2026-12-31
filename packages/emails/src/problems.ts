@@ -453,7 +453,6 @@ export function shopProblem(
   o: OrderInMail,
   d: {
     readonly kind: string;
-    readonly coffee: string | null;
     readonly newBag: { readonly number: string; readonly roastOn: string | null } | null;
     readonly refundCents: number | null;
     readonly shopPays: boolean;

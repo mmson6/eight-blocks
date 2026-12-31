@@ -85,6 +85,26 @@ describe.skipIf(!adminUrl)("a problem", () => {
     return { ...c, number };
   }
 
+  it("one of two coffees is wrong: the shop reads which one, and how many bags", async () => {
+    const { browser, email } = await stage.customer();
+    const { number } = await stage.given.order({
+      email,
+      lines: [{ coffee: GUJI }, { coffee: RWANDA, quantity: 2 }],
+    });
+    await stage.given.until({ number, status: "handed_over" });
+    const { items } = await page(browser, number);
+    const rwanda = items.find((i) => i.name === "Rwanda Nyamasheke")?.id;
+    await report(browser, number, "torn_bag", {
+      item: rwanda,
+      wants: "refund",
+      photos: [await photo(browser, number)],
+    });
+    await stage.settle();
+    const [letter] = (await stage.given.mails({ to: ANA })).filter((m) => m.template === "shop_problem");
+    expect(letter?.text).toContain("- Rwanda Nyamasheke, 12 oz, whole bean");
+    expect(letter?.text).not.toContain("Guji");
+  });
+
   it("the wrong grind: a new bag, and the shop carries it", async () => {
     const { browser, number, email } = await delivered();
     const before = await browser.call(lookAtProblem, { params: { number }, query: { kind: "wrong_grind" } });

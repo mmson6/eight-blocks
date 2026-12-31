@@ -30,7 +30,8 @@ export const makeDecideReport =
         throw new Refused("invalid_request", { field: "does" });
       // When nobody should drink it, the money goes back before anybody has called.
       const look = report.secondLookAt ? 2 : 1;
-      if (gives && (await tx.problems.hasGiven(reportId, look)))
+      // And then "We cannot refund this one" would be wrong. What is left is an answer.
+      if ((gives || o.does === "no") && (await tx.problems.hasGiven(reportId, look)))
         throw new Refused("too_late", { why: "given_already" });
       const status = o.does === "no" ? "declined" : "approved";
       // Taste, and anything about a card, is ours. A shop does not even hear of it.

@@ -149,10 +149,16 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     expect(stand).toBe("call");
     expect(could).toMatchObject({ refundCents: null, newBag: null });
     expect(could.givenCents).toBeGreaterThan(0);
-    for (const does of ["refund", "new_bag"] as const)
-      expect((await jamie.ask(decideReport, { params, body: { does, pays: "roastery" } })).details.why).toBe(
-        "given_already",
-      );
+    // A "no" as well: "We cannot refund this one" would be wrong now.
+    for (const does of ["refund", "new_bag", "no"] as const)
+      expect(
+        (
+          await jamie.ask(decideReport, {
+            params,
+            body: { does, pays: "roastery", answer: "We looked at it." },
+          })
+        ).details.why,
+      ).toBe("given_already");
     await jamie.call(decideReport, {
       params,
       body: { does: "answered", pays: "roastery", answer: "We have called you. Please throw it away." },

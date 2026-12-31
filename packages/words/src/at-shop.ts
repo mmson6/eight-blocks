@@ -1,4 +1,4 @@
-import { dateName, day, firstName, list, monthDay, shortCoffee, sizeTimes } from "./base";
+import { count, dateName, day, firstName, list, monthDay, shortCoffee, sizeTimes } from "./base";
 import { bagsIn, NEW_BAG_FOR_THEM, newBags, WHY_NOBODYS } from "./orders";
 
 // What a shop reads about one of its orders, on the website and in its app. The customer reads other words about the same thing (orders.ts).
@@ -124,6 +124,9 @@ export const whoHasIt = (o: Pick<AtShop, "problems">): "somebody" | "nobody" | n
   const is = (kind: string) => o.problems.some((p) => p.kind === kind && p.status === "approved");
   return is("given_to_someone_else") ? "somebody" : is("not_here") ? "nobody" : null;
 };
+/** How many bags a report is about: "1 of 2 bags", "2 bags", and nothing for the only one. `inOrder` is 0 when the order goes on without it. */
+export const bagsMeant = (meant: number, inOrder: number): string =>
+  meant < inOrder ? `${meant} of ${count(inOrder, "bag")}` : meant > 1 ? count(meant, "bag") : "";
 /** What they get instead of an order that did not come, or that was not right. null: they have it, or still wait for some of it. */
 export const theyGet = (o: Pick<AtShop, "newBagState" | "isReplaced" | "moneyInstead">): string | null =>
   !o.isReplaced

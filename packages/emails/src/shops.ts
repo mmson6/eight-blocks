@@ -218,7 +218,7 @@ export function feeChanges(d: {
 }): Mail {
   const last = w.monthDay(d.lastDay);
   const title = d.goesDown
-    ? `Your fees go down ${d.firstDay === d.today ? "today" : `on ${w.monthDay(d.firstDay)}`}`
+    ? `Your fees ${d.firstDay < d.today ? "went" : "go"} down ${d.firstDay === d.today ? "today" : `on ${w.monthDay(d.firstDay)}`}`
     : {
         trial: `Your free trial ends on ${last}`,
         partner: `Your time as an early partner ends on ${last}`,
@@ -229,7 +229,7 @@ export function feeChanges(d: {
     blocks: [
       { title: `${title}.` },
       {
-        text: `From ${w.monthDay(d.firstDay)}: ${w.feesSay(d.rates, d.after)}. Orders before that day keep today’s rate.`,
+        text: `From ${w.monthDay(d.firstDay)}: ${w.feesSay(d.rates, d.after)}. Orders before that day keep the rate of their day.`,
       },
       { button: "See what you would keep", to: d.calculatorUrl, quiet: true },
       ...(d.goesDown

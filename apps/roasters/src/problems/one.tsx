@@ -53,9 +53,11 @@ export function OneProblem({ id }: { readonly id: string }) {
     <Solved problem={p} />
   );
 }
-/** "12 oz, whole bean" */
-const kindOfBag = (i: Problem["items"][number]): string =>
-  `${i.quantity > 1 ? `${i.quantity} bags of ` : ""}${i.size}, ${w.grind(i.grind).toLowerCase()}`;
+/** "1 of 2 bags, 12 oz, whole bean". They say how many only about one coffee. */
+const kindOfBag = (i: Problem["items"][number], p: Problem): string =>
+  [w.bagsMeant(p.coffee === null ? i.quantity : p.bags, i.quantity), i.size, w.grind(i.grind)]
+    .filter(Boolean)
+    .join(", ");
 
 /** Only whoever stands at the shelf knows it, and only until an hour that is named (7.2). */
 function Asks({ problem: p, question: q }: { readonly problem: Problem; readonly question: Question }) {
@@ -163,7 +165,7 @@ function Asks({ problem: p, question: q }: { readonly problem: Problem; readonly
               <Box flex gap={1}>
                 <T k="h2">{p.name}</T>
                 <T k="rowSub" tone="soft">
-                  {`${p.number}. ${w.shortCoffee(i.name)}, ${kindOfBag(i)}`}
+                  {`${p.number}. ${w.shortCoffee(i.name)}, ${kindOfBag(i, p)}`}
                 </T>
               </Box>
             </Box>
@@ -308,7 +310,7 @@ function Facts({ problem: p }: { readonly problem: Problem }) {
         <Row
           key={i.item}
           title={w.shortCoffee(i.name)}
-          sub={`${p.number}. ${w.sentence(kindOfBag(i))}`}
+          sub={`${p.number}. ${w.sentence(kindOfBag(i, p))}`}
           picture={<Thumb look={i.look} size={34} />}
         />
       ))}

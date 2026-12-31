@@ -37,7 +37,9 @@ function Said({ work, problem: p }: { readonly work: Work; readonly problem: Pro
       <Stack gap={8} className="grow">
         <strong>
           {w.shortName(p.name)}, {p.number}
-          {p.coffee ? `, ${p.coffee}` : ""}
+          {[p.coffee ?? "", p.coffee ? w.bagsMeant(p.bags, p.items[0]?.quantity ?? 0) : ""]
+            .filter(Boolean)
+            .map((x) => `, ${x}`)}
         </strong>
         {p.note ? <Text>“{p.note}”</Text> : null}
         {p.photos.length > 0 ? (

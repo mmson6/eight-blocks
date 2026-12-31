@@ -756,11 +756,15 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         await ask(mike, decideReport, {
           params,
           body: {
-            does: dice.of(
-              could.newBag ? ("new_bag" as const) : ("no" as const),
-              could.refundCents === null ? ("answered" as const) : ("refund" as const),
-              "no" as const,
-            ),
+            // Once the money is back only an answer is left.
+            does:
+              could.givenCents > 0
+                ? "answered"
+                : dice.of(
+                    could.newBag ? ("new_bag" as const) : ("no" as const),
+                    could.refundCents === null ? ("answered" as const) : ("refund" as const),
+                    "no" as const,
+                  ),
             pays: dice.of("roastery" as const, "platform" as const),
             answer: "We looked at it.",
           },

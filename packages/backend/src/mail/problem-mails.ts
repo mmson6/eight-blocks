@@ -325,7 +325,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     .executeTakeFirst();
   const mine = await trx
     .selectFrom("batch_stop_order")
-    .select(["choice", "read_at"])
+    .select(["choice", "read_at", "bags"])
     .where("batch_stop_id", "=", about.stopId ?? "")
     .where("order_id", "=", order.id)
     .executeTakeFirst();
@@ -349,10 +349,15 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     stopId: s.id,
     kind: s.kind,
     coffee: s.coffee,
-    bought: boughtAs(record, { productId: s.product_id, roastedOn: s.roasted_on }, s.coffee),
+    bought: boughtAs(
+      { items: [...record.items, ...record.gone] },
+      { productId: s.product_id, roastedOn: s.roasted_on },
+      s.coffee,
+    ),
     productId: s.product_id,
     roastedOn: s.roasted_on,
-    bags: stopped.reduce((n, i) => n + i.quantity, 0),
+    // Their order can go on without it: its money went back. It may have been in their hands all the same.
+    bags: stopped.reduce((n, i) => n + i.quantity, 0) || mine.bags,
     message: s.message,
     signed: s.signed ? w.firstName(s.signed) : order.shop,
     refundCents: money.amount as number,

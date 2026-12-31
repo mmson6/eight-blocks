@@ -1,4 +1,12 @@
-import { GRAMS_PER_POUND, makeTx, ownStoreStore, planned, shopPeople, whoHears } from "@eightblocks/adapters";
+import {
+  GRAMS_PER_POUND,
+  makeTx,
+  type OrderForMail,
+  ownStoreStore,
+  planned,
+  shopPeople,
+  whoHears,
+} from "@eightblocks/adapters";
 import {
   ALL_GOALS,
   addDays,
@@ -51,6 +59,20 @@ async function stopsOf(
     .execute();
 }
 
+/**
+ * An order as a report about it shows it: only the coffee that it is about, and so many bags of it. Whoever bought two would send the shop to the
+ * wrong one otherwise. The order can go on without it by now.
+ */
+function onlyAbout(
+  context: MailContext,
+  order: OrderForMail,
+  r: { readonly order_item_id: string | null; readonly bags: number },
+): mails.OrderInMail {
+  const whole = inMail(order, context);
+  const one = [...order.bags, ...order.without].find((b) => b.id === r.order_item_id);
+  return one ? { ...whole, bags: [{ ...one, quantity: r.bags, photo: context.photo(one.photoKey) }] } : whole;
+}
+
 /** One of us has stopped a roast. After a report `shop_problem` says it, and a shop that stops its own knows it. */
 const doNotHandOver: WriteMail = async (context, about) => {
   const s = await context.trx
@@ -85,9 +107,7 @@ const shopProblem: WriteMail = async (context, about) => {
   const order = await oneOrder(context, about.orderId);
   const r = await trx
     .selectFrom("problem_report as r")
-    .leftJoin("order_item as i", "i.id", "r.order_item_id")
     .selectAll("r")
-    .select("i.name_snapshot as coffee")
     .where("r.id", "=", about.reportId ?? "")
     .executeTakeFirst();
   if (!order || !r) return [];
@@ -129,9 +149,8 @@ const shopProblem: WriteMail = async (context, about) => {
     timeZone: order.timeZone,
     // Somebody could get ill, so nobody waits for the morning.
     ...(isUnsafe ? { atOnce: true as const } : {}),
-    mail: mails.shopProblem(inMail(order, context), {
+    mail: mails.shopProblem(onlyAbout(context, order, r), {
       kind: r.reason,
-      coffee: r.coffee,
       newBag: bag ? { number: bag.number, roastOn: bag.roast_date } : null,
       refundCents: back?.amount_cents ?? null,
       shopPays: r.cost_on === "roastery",
@@ -198,7 +217,7 @@ const shopQuestion: WriteMail = async (context, about) => {
   const q = await trx
     .selectFrom("shop_question as q")
     .innerJoin("problem_report as r", "r.id", "q.problem_report_id")
-    .select(["r.id", "r.order_id", "r.reason", "q.answer_by", "q.answer"])
+    .select(["r.id", "r.order_id", "r.order_item_id", "r.bags", "r.reason", "q.answer_by", "q.answer"])
     .where("r.id", "=", about.reportId ?? "")
     .executeTakeFirst();
   const order = q && (await oneOrder(context, q.order_id));
@@ -220,7 +239,7 @@ const shopQuestion: WriteMail = async (context, about) => {
     // Somebody may stand at the counter right now.
     atOnce: true as const,
     timeZone: order.timeZone,
-    mail: mails.shopQuestion(inMail(order, context), {
+    mail: mails.shopQuestion(onlyAbout(context, order, q), {
       kind: q.reason,
       handedOverAt: handed?.occurred_at.toISOString() ?? null,
       answerBy: q.answer_by.toISOString(),

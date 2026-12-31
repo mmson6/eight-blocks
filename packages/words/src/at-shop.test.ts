@@ -10,6 +10,15 @@ const [badGuji, badHouse] = [
   { ...house, stopped: true },
 ];
 
+it("how many bags a report is about", () => {
+  expect([w.bagsMeant(1, 2), w.bagsMeant(2, 2), w.bagsMeant(1, 1), w.bagsMeant(1, 0)]).toEqual([
+    "1 of 2 bags",
+    "2 bags",
+    "",
+    "",
+  ]);
+});
+
 describe("a roast that was stopped", () => {
   it("one of two coffees stays, and the other one may go", () => {
     expect(w.isAllStopped([badGuji, house])).toBe(false);

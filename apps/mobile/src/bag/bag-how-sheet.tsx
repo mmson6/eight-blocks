@@ -168,6 +168,7 @@ function TwoDates({
     if (ships) return o.arrives ? `by ${w.day(o.arrives.until, today)}` : "";
     return o.pickupFrom ? fromWhen(o.pickupFrom, s, today) : "";
   };
+  const [all, first, rest] = [from(one, 0), from(two, 0), from(two, -1)];
   return (
     <Box gap={12}>
       <T k="body" tone="soft">
@@ -185,7 +186,7 @@ function TwoDates({
         <Row
           icon={ships ? "box" : "shop"}
           title={ships ? "One box" : "One trip"}
-          sub={w.sentence(`everything ${from(one, 0)}`)}
+          sub={all ? `Everything ${all}` : " "}
           on={value === "one"}
           onPress={() => onChange("one")}
         />
@@ -193,7 +194,7 @@ function TwoDates({
           icon={ships ? "box" : "shop"}
           sign="gray"
           title={ships ? "Two boxes" : "Two trips"}
-          sub={w.sentence(`the first ${from(two, 0)}, the rest ${from(two, -1)}`)}
+          sub={first && rest ? `The first ${first}, the rest ${rest}` : " "}
           on={value === "two"}
           onPress={() => onChange("two")}
         />
