@@ -1,3 +1,4 @@
+import { type Arrival, scannedBy, stillArrives } from "../../orders/arrival";
 import { CHOICES, type ChoiceKind, type ChoiceOption, whenSilent } from "../../orders/choices";
 import { windowsOn } from "../../orders/hold";
 import { type OrderPlan, type Overdue, overdue } from "../../orders/overdue";
@@ -5,8 +6,8 @@ import { askIfRoastedAt } from "../../orders/roast-days";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { LATEST_CHARGE_MINUTES } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
-import { atLocal, localTime } from "../../shared/local-time";
-import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
+import { localTime } from "../../shared/local-time";
+import { daysBetween, type PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { MenuShop } from "../menu";
@@ -19,7 +20,7 @@ import { giftWaits } from "./gifts";
 import { staysInTheShop } from "./held";
 import { may } from "./may";
 import { isComingBack, longerHold } from "./moving";
-import { awaitedOn, isAsked, isAwaited, madeIn } from "./one-trip";
+import { awaitedOn, isAsked, isAwaited, madeIn, roastedOnOf } from "./one-trip";
 
 // What happens to orders without anybody pressing a button (docs/JOBS_AND_MESSAGES.md, part 2). Every job asks "is
 // this still so?" in the transaction in which it changes something, so it can run late or twice.
@@ -77,11 +78,13 @@ export function promiseOf(
 ): Date | null {
   if (order.fulfillment === "pickup")
     return order.pickupFrom ?? (order.placedAt && shelfPromise(shop, order.placedAt));
-  // A box should be scanned by the morning after the day it was to leave.
   const zone = shop.timeZone;
-  const leavesOn = order.leavesOn ?? localTime(order.boxesLeaveAt ?? order.placedAt ?? now, zone).day;
-  return atLocal(addDays(leavesOn, 1), 10 * 60, zone);
+  return scannedBy(order.leavesOn ?? localTime(order.boxesLeaveAt ?? order.placedAt ?? now, zone).day, zone);
 }
+
+/** The days on which a box comes, as far as they may still be said. */
+export const boxArrives = (order: OrderRecord, now: Date): Arrival | null =>
+  stillArrives({ ...order, roastedOn: roastedOnOf(order.items) }, order.shop.timeZone, now);
 
 export function planOf(order: OrderRecord, now: Date): OrderPlan | null {
   // The mail brought it back, and its customer says first where it goes now. Until then the shop has nothing to do, and nobody is late.

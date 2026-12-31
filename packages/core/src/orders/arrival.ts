@@ -1,3 +1,4 @@
+import { atLocal } from "../shared/local-time";
 import { addDays, type PlainDate, weekday } from "../shared/plain-date";
 
 // "Arrives Apr 19 to 20" stands on the coffee page, in the bag, in the receipt and on the order. It is
@@ -52,6 +53,35 @@ export function arrival(leavesOn: PlainDate, days: MailDays, holidays: readonly 
     until: mailDaysAfter(leavesOn, days.max, holidays),
   };
 }
+
+/** By then the mail has scanned a box that left as planned: in the evening of its day, in the night, or early in the morning. */
+export const scannedBy = (leavesOn: PlainDate, timeZone: string): Date =>
+  atLocal(addDays(leavesOn, 1), 10 * 60, timeZone);
+
+const IN_THE_SHOP: readonly string[] = ["placed", "scheduled", "roasted", "ready"];
+/**
+ * What may still be said of a box. Once it should have left and still stands in the shop, the days that we had named are over, and nobody knows
+ * the new ones.
+ */
+export function stillArrives(
+  o: {
+    readonly status: string;
+    readonly leavesOn: PlainDate | null;
+    readonly arrives: Arrival | null;
+    /** The day on which the last bag for it was roasted. null: not yet, or it stood there before. */
+    readonly roastedOn: PlainDate | null;
+  },
+  timeZone: string,
+  now: Date,
+): Arrival | null {
+  if (!o.leavesOn || !IN_THE_SHOP.includes(o.status)) return o.arrives;
+  const isMissed =
+    now >= scannedBy(o.leavesOn, timeZone) || (o.roastedOn !== null && o.roastedOn > o.leavesOn);
+  return isMissed ? null : o.arrives;
+}
+/** The shop gave it to the mail on a later day than planned. Then it is not the mail that is late. */
+export const leftLate = (leavesOn: PlainDate | null, scannedAt: Date | null, timeZone: string): boolean =>
+  leavesOn !== null && scannedAt !== null && scannedAt >= scannedBy(leavesOn, timeZone);
 
 /**
  * The day on which the customer may choose: a new bag, the money, or wait (Web 3.37). Counted from the

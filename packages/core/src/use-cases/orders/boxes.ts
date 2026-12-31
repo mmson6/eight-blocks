@@ -1,5 +1,5 @@
 import { labelBought } from "../../books/entries";
-import { mailTakesIt, mayChooseFrom } from "../../orders/arrival";
+import { leftLate, mailTakesIt, mayChooseFrom } from "../../orders/arrival";
 import { type BoxMeans, whatItMeans } from "../../orders/box-news";
 import { returnOptions } from "../../orders/choices";
 import type { BoxNews, ShippingLabels } from "../../ports/shipping-labels";
@@ -21,7 +21,7 @@ import { mayLeaveTheShop, staysInTheShop } from "./held";
 import { aboutLabel, giveLabelBack } from "./label-back";
 import { may } from "./may";
 import { givePostageBack, openLines } from "./money-back";
-import { becomeParcel, eveningOf, planFromOffers, waitAtTheShop } from "./moving";
+import { arrivesAt, becomeParcel, eveningOf, planFromOffers, waitAtTheShop } from "./moving";
 import { type Member, orderAt } from "./shop";
 
 // Boxes: a label is bought, the mail scans it, brings it, or brings it back.
@@ -222,14 +222,15 @@ export const makeRefundLabel = (deps: BoxDeps) => {
 /** What the mail says about a box. The same news twice changes nothing. */
 export const makeBoxNews =
   ({ unit, clock }: Omit<BoxDeps, "labels">) =>
-  (news: BoxNews): Promise<void> =>
+  (heard: BoxNews): Promise<void> =>
     unit.run(SYSTEM, async (tx) => {
-      if (!(await tx.once(`box:${news.eventId}`))) return;
-      const box = await tx.boxes.byTracking(news.trackingNumber);
+      if (!(await tx.once(`box:${heard.eventId}`))) return;
+      const box = await tx.boxes.byTracking(heard.trackingNumber);
       // At its end nothing new comes. A box that came back is with the shop, and another label may be on it by now.
       if (!box || box.status === "delivered" || box.status === "returned") return;
       const now = clock.now();
       const order = await tx.orders.get({ id: box.orderId });
+      const news = await withADay(tx, order, box, heard);
       const mail = (email: string, about: Record<string, string> = {}) =>
         tx.outbox.add({ kind: "email", email, about: { orderId: order.id, boxId: box.id, ...about } });
       const means = whatItMeans(
@@ -280,17 +281,19 @@ export const makeBoxNews =
         return;
       }
 
-      const scanned = async () => {
-        if (order.status === "shipped" || order.status === "fulfilled") return;
+      /** true: the letter that it is on its way goes out with this news. */
+      const scanned = async (): Promise<boolean> => {
+        if (order.status === "shipped" || order.status === "fulfilled") return false;
         const sent = await withoutTheStopped(tx, await withoutTheMissing(tx, order, now), now, box.askedAt);
         const to = may(sent, "scan", "clock", now);
         await tx.orders.step(sent, { to, event: "shipped", at: news.at, by: system });
         if (!order.isTest) await tx.orders.release(order.id, news.at);
         await tx.choices.close(order.id, "outdated", now);
-        if (await leftAllTheSame()) return;
+        if (await leftAllTheSame()) return true;
         await mail("shipped");
         // Their friend has told us where it goes, so they hear it as well. A surprise stays one.
         if (order.gift?.answeredBy === "friend") await mail("gift_shipped");
+        return true;
       };
 
       switch (means) {
@@ -298,12 +301,12 @@ export const makeBoxNews =
           await scanned();
           return;
         case "late": {
-          await scanned();
-          // Every scan names the new day again. We say it once.
+          const isFirst = await scanned();
+          // Every scan names the new day again. We say it once, and at the start the letter that it is on its way says it.
           const day = news.expectedOn ?? box.expectedOn;
           if (day && (await tx.once(`box_late:${box.id}:${day}`))) {
             await tx.orders.note(order.id, "late", now, system, day);
-            if (await isWaitedFor(tx, order)) await mail("box_late", { on: day });
+            if (!isFirst && (await isWaitedFor(tx, order))) await mail("box_late", { on: day });
           }
           return;
         }
@@ -350,6 +353,18 @@ export const makeBoxNews =
           return;
       }
     });
+
+/**
+ * The shop gave it to the mail days later than planned, and the mail names no day. Then the days that we had promised cannot be, and ours are counted
+ * from the day on which it left.
+ */
+async function withADay(tx: Tx, order: OrderRecord, box: BoxRecord, news: BoxNews): Promise<BoxNews> {
+  if (box.scannedAt !== null || news.kind !== "moving" || news.expectedOn !== null || !order.arrives)
+    return news;
+  const zone = order.shop.timeZone;
+  if (!leftLate(order.leavesOn, news.at, zone)) return news;
+  return { ...news, expectedOn: (await arrivesAt(tx, order, localTime(news.at, zone).day)).until };
+}
 
 /** Somebody waits for this box. Not if they have another bag for it or their money, or if nobody should drink what is in it. */
 const isWaitedFor = async (tx: Tx, order: OrderRecord): Promise<boolean> =>

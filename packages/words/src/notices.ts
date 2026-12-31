@@ -47,6 +47,8 @@ export interface OrderInNotice {
   readonly hours: readonly OpenWindow[];
   readonly closedDays: readonly ClosedDays[];
   readonly gift?: { readonly to: string } | null;
+  /** The hour or the day that we had named is over, and it is still in the shop. */
+  readonly isOverdue?: boolean;
 }
 
 const many = (o: OrderInNotice): boolean => !o.gift && eachCoffee(o.bags).length > 1;
@@ -87,8 +89,9 @@ export const notices = {
   }),
   just_roasted: (o: OrderInNotice): NoticeWords => ({
     title: "Just roasted",
-    body:
-      o.get === "shipping"
+    body: o.isOverdue
+      ? `Your ${coffee(o)} is late. You hear from us when it ${o.get === "shipping" ? "leaves" : "is on the shelf"}.`
+      : o.get === "shipping"
         ? `Your ${coffee(o)} leaves with the mail${o.arrives ? ` and arrives ${days(o.arrives.from, o.arrives.until)}` : ""}.`
         : `Your ${coffee(o)} is ready ${o.pickupFrom ? from(o.pickupFrom, o) : "soon"}.`,
   }),
@@ -173,16 +176,26 @@ export const notices = {
   /** `newTime`: the shop had said another hour, and that one is over, too. */
   not_ready: (o: OrderInNotice, newTime = false): NoticeWords => ({
     title: "Your coffee is late",
-    body: `${shop(o)} ${newTime ? "did not keep its new time" : "did not say when it is ready"}. ${choose}`,
+    body:
+      o.get === "shipping"
+        ? `It has not left ${shop(o)} yet. ${choose}`
+        : `${shop(o)} ${newTime ? "did not keep its new time" : "did not say when it is ready"}. ${choose}`,
   }),
   /** `isGone`: it was made, and is not there anymore. */
   cannot_make: (o: OrderInNotice, isGone = false): NoticeWords => ({
     title: isGone ? "Your bag is not there anymore" : "The roaster cannot make it",
     body: `It is about your ${coffee(o)} from ${shop(o)}. ${choose}`,
   }),
-  shipped: (o: OrderInNotice): NoticeWords => ({
+  /** `on`: the day that the mail names. */
+  shipped: (o: OrderInNotice, on: string | null = null, isLate = false): NoticeWords => ({
     title: "On its way",
-    body: `Your ${coffee(o)} ${o.arrives ? `arrives ${days(o.arrives.from, o.arrives.until)}` : "is in the mail"}.`,
+    body: `Your ${coffee(o)} ${
+      on
+        ? `arrives ${onDay(on, o.today)}`
+        : o.arrives
+          ? `arrives ${days(o.arrives.from, o.arrives.until)}`
+          : "is in the mail"
+    }.${isLate ? " That is later than planned." : ""}`,
   }),
   box_late: (
     o: OrderInNotice,

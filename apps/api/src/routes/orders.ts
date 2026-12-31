@@ -34,6 +34,7 @@ import {
   writeToUs,
 } from "@eightblocks/contracts";
 import {
+  boxArrives,
   cents,
   giftOpenUntil,
   isOwnTest,
@@ -101,7 +102,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
     readyAt: isoOrNull(page.readyAt),
     holdUntil: order.holdUntil,
     keptUntil: page.keptUntil,
-    arrives: order.arrives,
+    arrives: boxArrives(order, app.clock.now()),
     shippedAt: isoOrNull(page.shippedAt),
     gotItAt: isoOrNull(page.gotItAt),
     isReplaced: isReplaced(order, app.clock.now()),
@@ -243,7 +244,7 @@ const briefView = (
   roastOn: order.roastOn,
   pickupFrom: isoOrNull(order.fulfillment === "pickup" ? order.pickupFrom : null),
   holdUntil: order.holdUntil,
-  arrives: order.arrives,
+  arrives: boxArrives(order, app.clock.now()),
   box,
   doNotDrink,
   coffees: order.items.map((i) => ({ name: i.name, quantity: i.quantity })),

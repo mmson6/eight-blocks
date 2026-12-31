@@ -268,6 +268,32 @@ test("the box is late, and then it is too late", async ({ phone, given }) => {
   await expect(phone.text("Two new bags are on their way")).toBeVisible();
 });
 
+test("the roaster is late with a box: no page names a day that is over, and nobody blames the mail", async ({
+  phone,
+  given,
+}) => {
+  await phone.signIn();
+  const { number } = await given.order(box);
+  await given.until(number, "roasted");
+  // It should have left on Friday, and it is Monday.
+  await phone.clock({ to: "2027-04-19T17:00:00Z" });
+  await phone.open(`/order/${number}`);
+  await expect(phone.text("It has not left yet.")).toBeVisible();
+  await expect(phone.text(/should have given it to the mail by now. We asked them/)).toBeVisible();
+  await expect(phone.text(/Apr (19|20)/)).toHaveCount(0);
+  await phone.look(`/order/${number}`);
+
+  await given.until(number, "shipped");
+  await phone.tellTime();
+  await phone.open(`/order/${number}`);
+  await phone.page.reload();
+  await expect(phone.text("Two days late")).toBeVisible();
+  await expect(phone.text("Now Thursday")).toBeVisible();
+  await expect(phone.text(/^We had said/)).toBeVisible();
+  await expect(phone.text(/^Cedar & Sons gave it to the mail later than planned\./)).toBeVisible();
+  await phone.look(`/order/${number}`);
+});
+
 test("the box comes back, and goes out again", async ({ phone, given }) => {
   await phone.signIn();
   const { number } = await given.order(box);

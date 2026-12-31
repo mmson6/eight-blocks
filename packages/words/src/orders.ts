@@ -1,4 +1,15 @@
-import { day, dayAndTime, days, daysBetween, firstName, list, numberWord, sentence, shortShop } from "./base";
+import {
+  day,
+  dayAndTime,
+  days,
+  daysBetween,
+  firstName,
+  list,
+  numberWord,
+  onDay,
+  sentence,
+  shortShop,
+} from "./base";
 
 // Words about an order that a page and an email both say. docs/WORDS.md holds the rules behind them.
 
@@ -484,6 +495,21 @@ export function lateBox(o: BoxOnItsWay): LateBox | null {
   const now = named && named >= o.today ? named : null;
   const days = Math.max(daysBetween(was, o.today), now ? daysBetween(was, now) : 0);
   return days > 0 ? { days, now, was } : null;
+}
+/** Whoever gave it to the mail days after the planned one is late, and not the mail. `was`: the last day that we had promised. */
+export const whyLate = (o: {
+  readonly leftLate: boolean;
+  readonly was: string;
+  readonly today: string;
+  readonly shop: string;
+}): string =>
+  o.leftLate
+    ? `${o.shop} gave it to the mail later than planned. We had said ${onDay(o.was, o.today)}`
+    : `USPS moved it from ${onDay(o.was, o.today)}`;
+/** They may choose now. If a day is known on which it comes, that one is said. */
+export function lateAsk(now: string | null, today: string): string {
+  const on = now && onDay(now, today);
+  return `${on ? `It should be there ${on === "today" ? on : `on ${on}`}` : "We are looking for it"}, and you do not have to wait for that.`;
 }
 /** "One day late", "Four days late" */
 export const daysLate = (n: number): string => `${sentence(numberWord(n))} ${n === 1 ? "day" : "days"} late`;

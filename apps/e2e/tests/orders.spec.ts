@@ -345,6 +345,32 @@ test("the box comes back to a roaster without a counter: again, or the money for
   expect(mail.text).toContain("The postage is used up.");
 });
 
+test("the roaster is late with a box: no page names a day that is over, and nobody blames the mail", async ({
+  page,
+  given,
+}) => {
+  const { number } = await given.order(box);
+  await given.until(number, "roasted");
+  // It should have left on Friday, and it is Monday.
+  await given.clock({ to: "2027-04-19T17:00:00Z" });
+  await page.goto(`/orders/${number}`);
+  await expect(title(page)).toHaveText("It has not left yet");
+  await expect(page.getByText(/should have given it to the mail by now/)).toBeVisible();
+  await expect(page.getByText(/Apr(il)? (19|20)/)).toHaveCount(0);
+  await page.goto("/orders");
+  await expect(page.getByText(/Arrives/)).toHaveCount(0);
+
+  await given.until(number, "shipped");
+  const mail = await given.mail(DANA, "shipped");
+  expect(mail.text).toContain("Arrives Thu, Apr 22.");
+  expect(mail.text).toContain("That was later than planned: we had said Tue, Apr 20. Sorry!");
+  await page.goto(`/orders/${number}`);
+  await expect(title(page)).toHaveText("Now it arrives Thursday, April 22");
+  await expect(
+    page.getByText(/^Cedar & Sons gave it to the mail later than planned. We had said tomorrow\./),
+  ).toBeVisible();
+});
+
 test("the box is three days late", { tag: "@s24" }, async ({ page, given, see, seeMail }) => {
   const { number } = await given.order(box);
   await given.until(number, "shipped");

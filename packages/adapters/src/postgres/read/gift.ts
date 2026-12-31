@@ -1,5 +1,6 @@
 import {
   bestDays,
+  boxArrives,
   giftOpenUntil,
   localTime,
   NotFound,
@@ -92,7 +93,7 @@ export const readGift = (
         timeZone: order.shop.timeZone,
         today: localTime(now, order.shop.timeZone).day,
         roastOn: order.roastOn,
-        arrives: order.arrives,
+        arrives: boxArrives(order, now),
         box,
         // A gift is always shipped. Only a box that came back can be picked up, by whoever paid for it.
         byHand: order.fulfillment === "pickup",

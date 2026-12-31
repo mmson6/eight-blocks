@@ -148,6 +148,7 @@ const shopProblem: WriteMail = async (context, about) => {
         url: shopUrl(context, order.shopSlug, `/problems/stopped/${s.id}`),
       })),
       shippedOn: box?.first_scan_at ? localTime(box.first_scan_at, order.timeZone).day : null,
+      wasToLeave: r.reason === "late" && r.cost_on === "roastery" ? order.leavesOn : null,
       url: shopUrl(context, order.shopSlug, `/problems/${r.id}`),
     }),
   }));

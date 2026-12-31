@@ -232,9 +232,11 @@ export function starOf(o: Order, isComing = false): Star {
             day: w.dayNumber(late.now),
             aside: {
               title: `Now ${dayInWords(late.now, today)}`,
-              text: `USPS moved it from ${w.onDay(late.was, today)}`,
+              text: o.box?.leftLate
+                ? `We had said ${w.onDay(late.was, today)}`
+                : `USPS moved it from ${w.onDay(late.was, today)}`,
             },
-            text: then,
+            text: `${o.box?.leftLate ? `${shop} gave it to the mail later than planned. ` : ""}${then}`,
           };
         return { over: w.daysLate(late.days), title: "Your box is late.", text: `${lastSeen(o)}${then}` };
       }
@@ -346,13 +348,21 @@ function notReady(o: Order): Star {
   const shop = w.shortShop(o.shop.name);
   // Its roast day is over, and nobody has said that it is roasted. The promised hour has not come yet.
   const isEarly = o.late === "ask_shop";
-  if (o.get === "shipping")
-    return {
-      over: isEarly ? "Not packed yet" : "A little late",
-      day: w.dayNumber(o.arrives?.from ?? o.today),
-      aside: { title: "It has not left yet", text: `We asked ${shop}` },
-      text: `${isEarly ? "" : `${shop} should have given it to the mail by now. `}You get a notice the moment it leaves.`,
-    };
+  if (o.get === "shipping") {
+    // On the day after it should have left, the days that we had named are over, and there is no other one yet.
+    return o.arrives
+      ? {
+          over: isEarly ? "Not packed yet" : "A little late",
+          day: w.dayNumber(o.arrives.from),
+          aside: { title: "It has not left yet", text: `We asked ${shop}` },
+          text: "You get a notice the moment it leaves.",
+        }
+      : {
+          over: "A little late",
+          title: "It has not left yet.",
+          text: `${shop} should have given it to the mail by now. We asked them, and you get a notice the moment it leaves.`,
+        };
+  }
   const due = o.pickupFrom;
   return {
     over: due ? `Due ${w.when(on(o, due), o.today)}, ${at(o, due)}` : "A little late",
@@ -460,7 +470,7 @@ export function stepsOf(o: Order): readonly Step[] {
     else {
       const due = o.box?.expectedOn ? w.comesOn(o) : null;
       const late = w.lateBox(o);
-      const planned = o.arrives ? w.days(o.arrives.from, o.arrives.until) : "";
+      const planned = o.arrives ? w.days(o.arrives.from, o.arrives.until) : "A few days after that";
       const detail = late && !late.now ? w.daysLate(late.days) : due ? day(due) : planned;
       steps.push(next({ name: "Arrives", detail }));
     }
@@ -721,7 +731,7 @@ export function choiceStar(o: Order): Star {
         : {
             over: w.daysLate(w.lateBox(o)?.days ?? o.promises.lateDays),
             title: "Your box is late.",
-            text: `${lastSeen(o)}We are looking for it, and you do not have to wait for that.`,
+            text: `${lastSeen(o)}${w.lateAsk(w.lateBox(o)?.now ?? null, today)}`,
           };
     case "shop_closed":
       return {

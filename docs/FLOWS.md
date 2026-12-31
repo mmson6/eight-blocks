@@ -76,6 +76,8 @@ The customer may still get the bag at the counter at any time: “Hand over” w
 
 **A box says how late it is.** The mail often says nothing for days. Then the page does not repeat a day that is over: “It should have been here on Friday”, then “3 days late” (`lateBox` in `packages/words`). It is late in the lists, in the widget and in what Siri says, too.
 
+**A box that the shop gives away late.** By 10 am on the day after it was to leave, USPS should have scanned it. From then on no page and no letter says the days that we had named, because nobody knows the new ones (`stillArrives`). When it leaves at last, the letter “On its way” says the new day: the one that USPS names, or ours, counted from the day on which it left. And it says who was late, the shop or USPS (`leftLate`). There is one letter for that, not a second one a minute later.
+
 ### When the customer chooses
 
 Six things can happen after paying that the customer decides. `CHOICES` in `packages/core/src/orders/choices.ts` holds what is offered and what no answer means. The database keeps the same six in `order_choice.kind`, and a test compares the two.
@@ -180,7 +182,7 @@ What a point is worth is ours to pay, so the shop always gets its list price. Al
 | Address typed wrong | Customer: new postage **(proposed)** |
 | Not picked up in 7 days | No refund **(proposed)** |
 | The shop never pressed “Ready” and did not answer for a day | Roastery: it gets nothing for that order **(proposed)** |
-| The box is late and USPS never had it | Roastery |
+| The box is late because the shop gave it to USPS late, and USPS is in time with it since then (`isShopsDelay`) | Roastery **(proposed)** |
 | A similar coffee that costs more, because theirs could not be made | We pay the difference, like a discount |
 | A new bag instead of the money | The same party as for the money. If it is us, the shop gets its full price for the new bag **(proposed)** |
 | Bank dispute | We answer with the pickup or delivery record. How strong it is says `proofOf`: strong with a code or the carrier's word, fair by name if the customer was told and said nothing, else weak. What each way costs says `disputeCosts`: for a $19 order an answer pays off if at least 4 of 10 like it are won, for a bigger one earlier. There is one answer, and no answer by the bank's date means that we lose ([Stripe](https://docs.stripe.com/disputes/responding)). If we lose, the party at fault pays. The fees are ours: $15 for each dispute, and $15 more for answering, which come back when we win ([Stripe](https://support.stripe.com/questions/june-2025-pricing-updates-for-disputes)) |

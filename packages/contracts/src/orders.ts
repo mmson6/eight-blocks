@@ -261,6 +261,8 @@ export const Order = z.object({
       news: z.string().nullable(),
       newsAt: Moment.nullable(),
       expectedOn: Day.nullable(),
+      /** The shop gave it to the mail on a later day than planned. */
+      leftLate: z.boolean(),
     })
     .nullable(),
   choice: Choice.nullable(),

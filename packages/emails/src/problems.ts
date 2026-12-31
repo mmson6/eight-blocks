@@ -465,6 +465,8 @@ export function shopProblem(
     /** Somebody could get ill, so these roasts are stopped since this minute. */
     readonly stopped: readonly StoppedInMail[];
     readonly shippedOn: string | null;
+    /** A box is late because the shop gave it away late: the day on which it was to leave. */
+    readonly wasToLeave: string | null;
     readonly url: string;
   },
 ): Mail {
@@ -497,7 +499,11 @@ export function shopProblem(
         })),
         note: `${o.number}${d.shippedOn ? ` · shipped ${w.day(d.shippedOn, o.today)}` : ""}`,
       },
-      { text: cost },
+      {
+        text: d.wasToLeave
+          ? `It was to leave on ${w.day(d.wasToLeave, o.today)}, and since you gave it to USPS they are in time with it. ${cost}`
+          : cost,
+      },
       ...(d.batch
         ? [
             {

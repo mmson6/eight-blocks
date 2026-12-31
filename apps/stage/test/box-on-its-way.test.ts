@@ -218,4 +218,150 @@ describe.skipIf(!adminUrl)("a box on its way", () => {
     expect(mail?.text).not.toContain("It tastes best");
     expect(stage.outside.notices.shown.map((n) => n.title)).not.toContain("Delivered");
   });
+
+  describe("the shop is late with it", () => {
+    const FRIDAY = "2027-04-23T14:00:00-05:00";
+    const notices = () => stage.outside.notices.shown.map((n) => `${n.title} | ${n.body}`);
+    const reports = () => stage.world.db.selectFrom("problem_report").select(["reason", "cost_on"]).execute();
+    const claims = () => stage.world.db.selectFrom("carrier_claim").select("id").execute();
+    /** Its label is printed days after the one on which it should have left. */
+    const late = async () => {
+      const dana = await ships("label");
+      await stage.given.clock({ to: FRIDAY });
+      return dana;
+    };
+
+    it("nobody presses a button for three days: no page and no letter names a day that is over", async () => {
+      const dana = await stage.customer();
+      await dana.browser.call(keepPhone, { body: { platform: "ios", token: PHONE } });
+      const order = (ship: string[]) =>
+        stage.given.order({ email: dana.email, name: "Dana Kim", lines: [{ coffee: GUJI }], ship });
+      const box = (await order([shop])).number;
+      const pickup = (await order([])).number;
+      const page = (number: string) => dana.browser.call(getOrder, { params: { number } });
+      // In the night after the day on which it should have left, the mail may have it.
+      await stage.given.clock({ to: "2027-04-22T08:00:00-05:00" });
+      expect((await page(box)).arrives).toEqual({ from: "2027-04-23", until: "2027-04-24" });
+      await stage.given.clock({ to: "2027-04-22T12:00:00-05:00" });
+      expect(await page(box)).toMatchObject({ late: "late", arrives: null });
+      expect((await dana.browser.call(listOrders, { query: {} })).now).toMatchObject([
+        { number: pickup, isLate: true },
+        { number: box, isLate: true, arrives: null },
+      ]);
+
+      await stage.given.roasted({ shop, on: "2027-04-20", at: "2027-04-23T09:00:00-05:00" });
+      await stage.given.clock({ minutes: 2 });
+      const said = (await stage.given.mails({ to: dana.email })).filter((m) => m.template === "just_roasted");
+      expect(said).toHaveLength(2);
+      for (const m of said) {
+        expect(m.text).toContain("It is later than planned. You hear from us the moment it");
+        expect(m.text).not.toMatch(/Apr (21|22|24)/);
+      }
+      expect(
+        notices()
+          .filter((n) => n.startsWith("Just roasted"))
+          .sort(),
+      ).toEqual([
+        "Just roasted | Your Guji Hambela is late. You hear from us when it is on the shelf.",
+        "Just roasted | Your Guji Hambela is late. You hear from us when it leaves.",
+      ]);
+
+      // Roasted, and it still has not left: the letter does not say that we heard nothing.
+      await stage.given.clock({ to: "2027-04-23T12:00:00-05:00" });
+      const ask = (await stage.given.mails({ to: dana.email })).filter((m) => m.template === "not_ready");
+      expect(ask.map((m) => m.text.split(" Sorry!")[0]?.replace(/\s+/g, " "))).toEqual([
+        "It has not left yet. Blue Door Roasters roasted it on Fri, Apr 23, and USPS has not seen your box.",
+        "It is still not ready. We asked Blue Door Roasters twice and heard nothing.",
+      ]);
+    });
+
+    it("the mail names no day: we count from the day on which it left, and say it once", async () => {
+      const dana = await late();
+      await box(dana, "scanned", { note: "Left Chicago" });
+      const [mail, ...more] = await dana.letters("shipped");
+      expect(more).toEqual([]);
+      expect(mail?.text).toContain("Arrives Tue, Apr 27.");
+      expect(mail?.text).toContain("That was later than planned: we had said Sat, Apr 24. Sorry!");
+      expect(await dana.letters("box_late")).toEqual([]);
+      expect(notices().at(-1)).toBe(
+        "On its way | Your Guji Hambela arrives Tuesday. That is later than planned.",
+      );
+      expect(await dana.order()).toMatchObject({
+        status: "shipped",
+        arrives: { from: "2027-04-23", until: "2027-04-24" },
+        box: { expectedOn: "2027-04-27", leftLate: true },
+      });
+
+      // The next scan says nothing new, and the one after that a later day.
+      await stage.given.clock({ minutes: 60 });
+      await box(dana, "scanned", { note: "In transit" });
+      expect(await dana.letters("box_late")).toEqual([]);
+      await stage.given.clock({ minutes: 60 });
+      await box(dana, "scanned", { note: "Delayed", expectedOn: "2027-04-28" });
+      const [again, ...others] = await dana.letters("box_late");
+      expect(others).toEqual([]);
+      expect(again?.text).toContain("It comes on Wednesday now.");
+      expect(again?.text).toContain(
+        "Blue Door Roasters gave it to the mail later than planned. We had said Saturday.",
+      );
+    });
+
+    it("the mail names a day: that one counts, and a scan in the night is no blame", async () => {
+      // As planned, and scanned at two in the morning. USPS needs longer.
+      const dana = await ships("label");
+      await stage.given.clock({ to: "2027-04-22T02:00:00-05:00" });
+      await box(dana, "scanned", { note: "Left Chicago", expectedOn: "2027-04-26" });
+      await stage.given.clock({ to: "2027-04-22T07:05:00-05:00" });
+      const [mail, ...more] = await dana.letters("shipped");
+      expect(more).toEqual([]);
+      expect(mail?.text).toContain("Arrives Mon, Apr 26.");
+      expect(mail?.text).toContain("USPS needs longer than planned: we had said Sat, Apr 24. Sorry!");
+      expect(await dana.letters("box_late")).toEqual([]);
+      expect((await dana.order()).box).toMatchObject({ expectedOn: "2027-04-26", leftLate: false });
+    });
+
+    it("it still comes in time: nobody says sorry, and the letter has the day that the mail names", async () => {
+      const dana = await late();
+      await box(dana, "scanned", { note: "Left Chicago", expectedOn: "2027-04-24" });
+      const [mail] = await dana.letters("shipped");
+      expect(mail?.text).toContain("Arrives Sat, Apr 24.");
+      expect(mail?.text).not.toMatch(/later than planned|Sorry/);
+      expect(notices().at(-1)).toBe("On its way | Your Guji Hambela arrives Saturday.");
+    });
+
+    it("whoever does not want to wait gets the money from the shop, as long as the mail is in time with it", async () => {
+      const dana = await late();
+      await box(dana, "scanned", { note: "Left Chicago" });
+      await until(24, 27);
+      const [ask] = await dana.letters("box_late");
+      expect(ask?.text).toContain("Your box is on its way, and it should be there on Tue, Apr 27.");
+      expect(ask?.text).not.toContain("We are looking for it");
+      await dana.says("refund");
+      await stage.settle();
+      expect(await reports()).toEqual([{ reason: "late", cost_on: "roastery" }]);
+      // Nothing to claim: the box is not lost.
+      expect(await claims()).toHaveLength(0);
+      await stage.given.clock({ to: "2027-04-28T08:00:00-05:00" });
+      const [told] = await toTheShop("shop_problem");
+      expect(told?.text).toContain(
+        "It was to leave on Wed, Apr 21, and since you gave it to USPS they are in time with it.",
+      );
+      expect(told?.text).toMatch(/We gave Dana K\. \$[\d.]+ back\. It comes out of your next payout\./);
+    });
+
+    it("once the mail is late with it, too, it is on us", async () => {
+      const dana = await late();
+      await box(dana, "scanned", { note: "Left Chicago" });
+      await until(24, 27);
+      await dana.says("wait");
+      await until(28, 30);
+      for (const day of ["01", "02"]) await stage.given.clock({ to: `2027-05-${day}T10:10:00-05:00` });
+      expect(await dana.letters("box_late")).toHaveLength(2);
+      await dana.says("new_bag");
+      await stage.settle();
+      expect(await reports()).toEqual([{ reason: "late", cost_on: "platform" }]);
+      expect(await claims()).toHaveLength(1);
+      expect(await toTheShop("shop_problem")).toEqual([]);
+    });
+  });
 });

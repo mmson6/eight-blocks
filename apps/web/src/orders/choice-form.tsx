@@ -341,7 +341,7 @@ function pageFor(o: Order, c: Choice): ChoicePage | null {
           : `Your box is ${w.daysLong(w.lateBox(o)?.days ?? o.promises.lateDays)} late`,
         text: w.comesBack(o)
           ? `${seen}We count it as lost, and you do not have to wait any longer.`
-          : `${seen}We are looking for it, and you do not have to wait for that.`,
+          : `${seen}${w.lateAsk(w.lateBox(o)?.now ?? null, o.today)}`,
         options: only([
           {
             value: "refund",

@@ -1,5 +1,5 @@
 import { closeInTaste } from "../../catalog/taste";
-import { arrival } from "../../orders/arrival";
+import { arrival, leftLate } from "../../orders/arrival";
 import { CHOICES, type ChoiceOption } from "../../orders/choices";
 import { holdLonger, nextOpenDay } from "../../orders/hold";
 import { readyWhenOpen } from "../../orders/ready-when-open";
@@ -150,6 +150,18 @@ export async function arrivesAt(tx: Tx, order: OrderRecord, leavesOn: PlainDate)
   const box = boxPrice(order.shop, boxOf(order.items).grams);
   const days = { min: box?.daysMin ?? 2, max: box?.daysMax ?? 4 };
   return arrival(leavesOn, days, await tx.shopping.mailHolidays(leavesOn));
+}
+
+/**
+ * The shop gave the box away later than planned, and since then the mail is in time with it. Whoever does not want to wait gets another bag or the
+ * money from the shop then **(proposed)**. As soon as the mail is late with it, too, it is on us, like every other late box.
+ */
+export async function isShopsDelay(tx: Tx, order: OrderRecord, now: Date): Promise<boolean> {
+  const zone = order.shop.timeZone;
+  const left = (await tx.boxes.last(order.id))?.scannedAt ?? null;
+  if (!left || !leftLate(order.leavesOn, left, zone)) return false;
+  const { until } = await arrivesAt(tx, order, localTime(left, zone).day);
+  return localTime(now, zone).day <= until;
 }
 
 /** The bag waits longer: the door was closed, or somebody had to answer first. The customer hears the new last day. */

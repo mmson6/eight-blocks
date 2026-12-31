@@ -16,7 +16,7 @@ import { ring } from "../orders/arrivals";
 import { withoutTheMissing } from "../orders/choose";
 import { byCustomer } from "../orders/customer";
 import { giveAmountBack } from "../orders/money-back";
-import { eveningOf } from "../orders/moving";
+import { eveningOf, isShopsDelay } from "../orders/moving";
 import { shopAnswersBy } from "../orders/promises";
 import { startTalk } from "../talk";
 import type { OrderItem, OrderRecord, Tx } from "../tx";
@@ -258,7 +258,7 @@ export const makeReportProblem =
           customerReports: seen.byCustomer + 1,
           batchReports: seen.aboutRoast + 1,
           tasteRefundUsed: seen.tasteRefundOn !== null,
-          neverScanned: order.status !== "shipped" && order.status !== "fulfilled",
+          shopsDelay: kind === "late" && (await isShopsDelay(tx, order, now)),
           secondTime: order.newBag !== null || isSettled(order, affected),
         },
         {
@@ -353,7 +353,7 @@ export const makeReportProblem =
           const reportId = await write("approved");
           await solved(reportId, wants === "refund" ? "refund" : "new_bag");
           if (kind === "damaged_box") await askTheMail(tx, order, "damaged", now);
-          // A box that the mail never saw is not lost there. It never left the shop.
+          // One that the shop gave away late is not lost: the mail is in time with it.
           if (kind === "late" && decision.pays === "platform") await askTheMail(tx, order, "lost", now);
           await tellShop(reportId);
           return { reportId, next: "solved" };

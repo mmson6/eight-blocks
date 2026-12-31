@@ -17,6 +17,7 @@ import {
   roastedOnOf,
   shelfPromise,
   singleDaysOf,
+  stillArrives,
   type TeamRole,
   withPromised,
 } from "@eightblocks/core";
@@ -57,7 +58,12 @@ export interface OrderForMail {
   readonly newTime: boolean;
   readonly changeUntil: Date | null;
   readonly holdUntil: PlainDate | null;
+  /** null: nobody knows it, for example because the box should have left yesterday and still stands in the shop. */
   readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
+  /** The hour or the day that we had named is over, and it is still in the shop. */
+  readonly isOverdue: boolean;
+  /** The day on which the box was planned to leave. */
+  readonly leavesOn: PlainDate | null;
   readonly shipTo: Address | null;
   /** Somebody else drinks it. `waits`: nobody has said where it goes. */
   readonly gift: (GiftOfOrder & { readonly waits: boolean }) | null;
@@ -196,6 +202,15 @@ export async function ordersForMail(
     if (!shop) return [];
     const lines = items.filter((i) => i.order_id === o.id);
     const bags = lines.filter((i) => i.quantity > 0);
+    const roastedOn = roastedOnOf(bags.map((b) => ({ roastedOn: b.roasted_on })));
+    const pickupFrom = o.ready_by ?? o.pickup_from;
+    const promised =
+      o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null;
+    const arrives = stillArrives(
+      { status: o.status, leavesOn: o.leaves_on, arrives: promised, roastedOn },
+      shop.timeZone,
+      now,
+    );
     const stoodReady = (b: (typeof lines)[number]) =>
       isFromShelf({ roastId: b.roast_id, roastedOn: b.roasted_on });
     const forMail = (b: (typeof lines)[number], quantity: number): BagForMail => ({
@@ -234,12 +249,18 @@ export async function ordersForMail(
         today: localTime(now, shop.timeZone).day,
         get: o.fulfillment,
         roastOn: o.roast_date,
-        roastedOn: roastedOnOf(bags.map((b) => ({ roastedOn: b.roasted_on }))),
-        pickupFrom: o.ready_by ?? o.pickup_from,
+        roastedOn,
+        pickupFrom,
         newTime: o.named_new_time,
         changeUntil: o.change_until,
         holdUntil: o.hold_until,
-        arrives: o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
+        arrives,
+        isOverdue:
+          ["placed", "scheduled", "roasted"].includes(o.status) &&
+          (o.fulfillment === "pickup"
+            ? pickupFrom !== null && pickupFrom <= now
+            : promised !== null && arrives === null),
+        leavesOn: o.leaves_on,
         shipTo: o.ship_to as unknown as Address | null,
         gift: gift ? { ...giftFrom(gift), waits: o.waits_for_address } : null,
         street: shop.street ?? "",

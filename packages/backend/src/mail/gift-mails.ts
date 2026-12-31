@@ -3,7 +3,7 @@ import { giftOpenUntil, giftWord } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import type { MailContext, WriteMail } from "./mail-room";
-import { cardName, inMail, oneOrder, toCustomer, wentBack } from "./order-mails";
+import { cardName, inMail, namedDay, oneOrder, toCustomer, wentBack } from "./order-mails";
 
 // Coffee for somebody else (Web 12.9, 12.12, 5.53).
 
@@ -50,6 +50,7 @@ const giftShipped: WriteMail = async (context, about) => {
         from: w.firstName(order.gift.from) || "a friend",
         url: friendUrl(context, order),
         isNewBag: order.isNewBag,
+        on: await namedDay(context, order),
       }),
     },
   ];

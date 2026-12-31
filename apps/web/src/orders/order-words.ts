@@ -187,7 +187,7 @@ export function starOf(o: Order): Star {
           title: late.now ? `Now it arrives ${w.longDay(late.now)}` : "Your box is late",
           day: late.now,
           text: late.now
-            ? `USPS moved it from ${w.day(late.was, today)}. The coffee is fine, it rests for a week after roasting anyway. ${then}`
+            ? `${w.whyLate({ leftLate: o.box?.leftLate ?? false, was: late.was, today, shop })}. The coffee is fine, it rests for a week after roasting anyway. ${then}`
             : `${news}${news ? " " : ""}${then}`,
         };
       }
@@ -279,7 +279,8 @@ function notReady(o: Order): Star {
     return {
       state: isEarly ? "Not packed yet" : "A little late",
       title: "It has not left yet",
-      day: o.arrives?.from ?? o.today,
+      // On the day after it should have left, the days that we had named are over, and there is no other one yet.
+      day: o.arrives?.from ?? null,
       text: isEarly
         ? `We asked ${shop}, and we email you the moment it leaves.`
         : `${shop} should have given it to the mail by now. We asked them, and we email you the moment it leaves.`,
@@ -389,7 +390,7 @@ export function stepsOf(o: Order): readonly Step[] {
     else {
       const due = o.box?.expectedOn ? w.comesOn(o) : null;
       const late = w.lateBox(o);
-      const planned = o.arrives ? w.days(o.arrives.from, o.arrives.until) : "";
+      const planned = o.arrives ? w.days(o.arrives.from, o.arrives.until) : "A few days after that";
       steps.push(
         next({
           name: "Arrives",

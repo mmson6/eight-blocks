@@ -130,5 +130,15 @@ describe("a line in the list of those that are over", () => {
     expect(done({ neverLeft: true })).toBe("They get another bag for it");
     expect(done({ neverLeft: true, moneyInstead: true })).toBe("The money went back");
     expect(done({ get: "shipping" })).toBe("Delivered");
+    const box = {
+      get: "shipping",
+      status: "shipped",
+      arrives: { from: "2027-04-19", until: "2027-04-20" },
+      box: { status: "in_transit", expectedOn: null },
+    };
+    expect(done(box)).toBe("Late in the mail. We look for it");
+    expect(done({ ...box, box: { status: "late", expectedOn: "2027-04-23" } })).toBe(
+      "Late. It arrives Fri, Apr 23 now",
+    );
   });
 });

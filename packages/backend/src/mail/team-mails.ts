@@ -621,6 +621,7 @@ const WHAT_IS_WRONG: Readonly<Record<string, string>> = {
   old_date: "got an old bag",
   burnt_or_stale: "says that the coffee is not good",
   damaged_box: "got a damaged box",
+  late: "waits for a late box",
   not_here: "says that the box never came",
   given_to_someone_else: "says that somebody else got the bag",
   shop_closed: "stood at your door",

@@ -92,6 +92,28 @@ describe("a notice about an order", () => {
       "Your box is late",
       "Your Pink Bourbon arrives Monday.",
     ],
+    // Days that are over say nothing.
+    [
+      notices.just_roasted({ ...order, today: "2027-04-23", isOverdue: true }),
+      "Just roasted",
+      "Your Guji Hambela is late. You hear from us when it is on the shelf.",
+    ],
+    [
+      notices.just_roasted({ ...box, today: "2027-04-23", arrives: null, isOverdue: true }),
+      "Just roasted",
+      "Your Pink Bourbon is late. You hear from us when it leaves.",
+    ],
+    [
+      notices.not_ready({ ...box, arrives: null }),
+      "Your coffee is late",
+      "It has not left Blue Door yet. Choose what happens now.",
+    ],
+    [notices.shipped(box, "2027-04-22"), "On its way", "Your Pink Bourbon arrives Thursday."],
+    [
+      notices.shipped(box, "2027-04-26", true),
+      "On its way",
+      "Your Pink Bourbon arrives Monday. That is later than planned.",
+    ],
     // A gift is not a surprise for whoever sent it, and its note stays between the two.
     [
       notices.shipped({ ...box, gift: { to: "Min Park" } }),

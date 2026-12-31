@@ -20,6 +20,7 @@ import {
   KEEP_AFTER_HOLD_DAYS,
   latenessOf,
   leavesNext,
+  leftLate,
   localTime,
   type MenuCoffee,
   type MenuShop,
@@ -128,6 +129,7 @@ export interface OrderOnPage {
     readonly news: string | null;
     readonly newsAt: Date | null;
     readonly expectedOn: PlainDate | null;
+    readonly leftLate: boolean;
   } | null;
   readonly choice:
     | (OpenChoice & {
@@ -710,6 +712,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
           news: box.last_news,
           newsAt: box.last_news_at,
           expectedOn: box.expected_on,
+          leftLate: leftLate(order.leavesOn, box.first_scan_at, order.shop.timeZone),
         }
       : null,
     choice: open && (await choiceOnPage(tx, order, open, today, now)),

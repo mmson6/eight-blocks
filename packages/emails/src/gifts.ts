@@ -62,9 +62,11 @@ export function giftShipped(
     readonly url: string;
     /** Something was wrong with the first one, so they have had this letter before. */
     readonly isNewBag: boolean;
+    /** The day that the mail names. */
+    readonly on: string | null;
   },
 ): Mail {
-  const arrives = o.arrives;
+  const arrives = d.on ? { from: d.on, until: d.on } : o.arrives;
   return {
     subject: `${d.isNewBag ? "Another bag" : "Your coffee"} from ${d.from} is on its way`,
     blocks: [

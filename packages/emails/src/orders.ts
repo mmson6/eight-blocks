@@ -33,7 +33,10 @@ export interface OrderInMail {
   readonly week: readonly w.OpenWindow[];
   readonly closedDays: readonly w.ClosedDays[];
   readonly otherDays: readonly w.SingleDay[];
+  /** null: nobody knows it, for example because the box should have left yesterday. */
   readonly arrives: { readonly from: string; readonly until: string } | null;
+  /** The hour or the day that we had named is over, and it is still in the shop. */
+  readonly isOverdue?: boolean;
   readonly changeUntil: string | null;
   readonly holdUntil: string | null;
   readonly name: string;
@@ -218,8 +221,9 @@ export function justRoasted(o: OrderInMail): Mail {
   const before = o.bags
     .filter((b) => !now.bags.includes(b))
     .map((b) => ` The ${w.shortCoffee(b.name)} is from ${w.day(b.roastedOn ?? on, o.today)}.`);
-  const next =
-    o.get === "shipping"
+  const next = o.isOverdue
+    ? ` It is later than planned. You hear from us the moment it ${o.get === "shipping" ? "leaves" : "is on the shelf"}.`
+    : o.get === "shipping"
       ? o.arrives
         ? ` It leaves with the mail and arrives ${w.days(o.arrives.from, o.arrives.until)}.`
         : ""
@@ -303,14 +307,28 @@ export function lastDay(
 /** 5.7 */
 export function shipped(
   o: OrderInMail,
-  d: { readonly at: string; readonly trackingUrl: string | null },
+  d: {
+    readonly at: string;
+    readonly trackingUrl: string | null;
+    /** The day that the mail names. null: it names none, and those that we had promised stand. */
+    readonly on: string | null;
+    /** `on` is later than we had promised. */
+    readonly late: {
+      readonly was: string;
+      readonly chooseFrom: string;
+      readonly leftLate: boolean;
+    } | null;
+  },
 ): Mail {
-  const arrives = o.arrives;
-  const title = arrives
-    ? arrives.from === arrives.until
-      ? `Arrives ${w.day(arrives.from, o.today)}.`
-      : `Arrives ${w.day(arrives.from, o.today)} or ${w.day(arrives.until, o.today)}.`
-    : "On its way.";
+  const { arrives } = o;
+  const { late } = d;
+  const title = d.on
+    ? `Arrives ${w.day(d.on, o.today)}.`
+    : arrives
+      ? arrives.from === arrives.until
+        ? `Arrives ${w.day(arrives.from, o.today)}.`
+        : `Arrives ${w.day(arrives.from, o.today)} or ${w.day(arrives.until, o.today)}.`
+      : "On its way.";
   // USPS scans it late in the evening, and the letter comes in the morning.
   const scanned = w.dayAt(d.at, o.timeZone);
   const handedOn = scanned === o.today ? "" : `on ${w.day(scanned, o.today)} `;
@@ -325,6 +343,21 @@ export function shipped(
       ...picture(o),
       { title },
       { text: `${o.shop} ${roasted} and handed it to USPS ${handedOn}at ${w.time(d.at, o.timeZone)}.` },
+      ...(late
+        ? [
+            {
+              text: `${late.leftLate ? "That was later than planned" : "USPS needs longer than planned"}: we had said ${w.day(late.was, o.today)}. Sorry! ${w.lateThen(
+                {
+                  now: d.on,
+                  asks: late.chooseFrom,
+                  today: o.today,
+                  bags: w.bagsIn(o.bags),
+                  url: o.url,
+                },
+              )}`,
+            },
+          ]
+        : []),
       { button: "Track the package", to: o.url },
     ],
   };
@@ -392,6 +425,7 @@ export function boxLate(
     readonly choose: boolean;
     /** The mail was bringing it back to the shop, and has lost it on the way. */
     readonly goesBack: boolean;
+    readonly leftLate: boolean;
   },
 ): Mail {
   /** Behind the last day that we had promised. They are asked more than once, so it is not always the same number. */
@@ -405,7 +439,9 @@ export function boxLate(
           text: `${
             d.goesBack
               ? `USPS was bringing your box back to ${shopShort(o)}, and it is not there. We count it as lost.`
-              : "USPS has not brought your box yet. We are looking for it."
+              : d.on
+                ? `Your box is on its way, and it should be there on ${w.day(d.on, o.today)}.`
+                : "USPS has not brought your box yet. We are looking for it."
           } You choose: your money back, ${w.newBags(w.bagsIn(o.bags))}, or a few more days.${d.goesBack ? "" : " If the box still turns up, it is yours."}`,
         },
         { button: "Choose", to: o.url },
@@ -422,7 +458,7 @@ export function boxLate(
           : "It takes a little longer.",
       },
       {
-        text: `USPS moved it from ${w.onDay(o.arrives?.until ?? o.today, o.today)}. The coffee is fine, it rests for a week after roasting anyway. ${w.lateThen(
+        text: `${w.whyLate({ leftLate: d.leftLate, was: o.arrives?.until ?? o.today, today: o.today, shop: o.shop })}. The coffee is fine, it rests for a week after roasting anyway. ${w.lateThen(
           {
             now: d.on,
             asks: d.chooseFrom,
@@ -668,18 +704,27 @@ export function roastMoved(
 /** Looks like 5.38: the shop is a day late and did not answer us, or did not keep the new hour that it had said (`newTime`). */
 export function notReady(
   o: OrderInMail,
-  d: { readonly answerBy: string; readonly second: boolean; readonly newTime: boolean },
+  d: {
+    readonly answerBy: string;
+    readonly second: boolean;
+    readonly newTime: boolean;
+    /** Somebody has pressed "All roasted", and nothing after that. */
+    readonly isRoasted: boolean;
+  },
 ): Mail {
   const until = w.deadline(d.answerBy, o.timeZone, o.today);
+  const ships = o.get === "shipping";
   return {
     subject: `Your ${shopShort(o)} order is late. You choose`,
     blocks: [
-      { title: "It is still not ready." },
+      { title: ships ? "It has not left yet." : "It is still not ready." },
       {
         text: `${
-          d.newTime && o.pickupFrom
+          d.newTime && o.pickupFrom && !ships
             ? `${o.shop} said that it would be ready by ${w.deadline(o.pickupFrom, o.timeZone, o.today)}, and it is not.`
-            : `We asked ${o.shop} twice and heard nothing.`
+            : d.isRoasted && o.roastedOn
+              ? `${o.shop} roasted it on ${w.day(o.roastedOn, o.today)}, and ${ships ? "USPS has not seen your box" : "did not say when it is on the shelf"}.`
+              : `We asked ${o.shop} twice and heard nothing.`
         } Sorry! You can wait a little longer, or take all your money back now.`,
       },
       { button: "I wait", to: `${o.url}?answer=wait` },

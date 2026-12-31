@@ -33,6 +33,7 @@ const reportOf = ({ trx }: MailContext, id: string | undefined) =>
 const STILL_COMES = ["placed", "scheduled", "roasted", "ready", "expired"];
 /** Without the other bag it can be there sooner than we had said. */
 function restComes(o: OrderForMail): string {
+  if (o.isOverdue) return "still comes, later than planned";
   if (o.get === "pickup") {
     if (o.status === "ready" || o.status === "expired") return "is on the shelf for you";
     const { pickupFrom } = o;

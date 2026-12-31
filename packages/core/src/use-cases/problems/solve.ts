@@ -308,16 +308,20 @@ export async function newBagOrMoney(tx: Tx, s: Solution): Promise<Solved> {
 }
 
 /**
- * A box that is three days late is a report too, written by the choice of the customer. So it stands in the shop's list,
- * and we ask the mail for the money.
+ * A box that is three days late is a report too, written by the choice of the customer. So it stands in the shop's list. When we pay, we ask the
+ * mail for the money, and when the shop pays, it hears why.
  */
 export async function reportOfLateBox(
   tx: Tx,
   order: OrderRecord,
-  wants: "new_bag" | "refund",
-  by: By,
-  now: Date,
+  o: {
+    readonly wants: "new_bag" | "refund";
+    readonly pays: "roastery" | "platform";
+    readonly by: By;
+    readonly now: Date;
+  },
 ): Promise<string> {
+  const { wants, pays, by, now } = o;
   const { amount } = await moneyFor(tx, order, { item: null, bags: 1 }, "late");
   const { id } = await tx.problems.add({
     order,
@@ -331,13 +335,15 @@ export async function reportOfLateBox(
     answers: {},
     status: "approved",
     decidedBy: by.kind === "system" ? "rule" : "customer",
-    costOn: "platform",
+    costOn: pays,
     phone: null,
     by,
     at: now,
   });
   await tx.orders.note(order.id, "problem_reported", now, by, "late");
-  await askTheMail(tx, order, "lost", now);
+  if (pays === "platform") await askTheMail(tx, order, "lost", now);
+  else
+    await tx.outbox.add({ kind: "email", email: "shop_problem", about: { orderId: order.id, reportId: id } });
   return id;
 }
 

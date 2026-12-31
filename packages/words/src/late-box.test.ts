@@ -50,6 +50,26 @@ describe("a box on its way", () => {
     expect(w.daysLate(9)).toBe("Nine days late");
   });
 
+  it("says who was late: the shop, or the mail", () => {
+    const d = { was: "2027-04-24", today: "2027-04-22", shop: "Blue Door" };
+    expect(w.whyLate({ ...d, leftLate: false })).toBe("USPS moved it from Saturday");
+    expect(w.whyLate({ ...d, leftLate: true })).toBe(
+      "Blue Door gave it to the mail later than planned. We had said Saturday",
+    );
+  });
+
+  it("says a day that is known when they may choose, too", () => {
+    expect(w.lateAsk(null, "2027-04-27")).toBe(
+      "We are looking for it, and you do not have to wait for that.",
+    );
+    expect(w.lateAsk("2027-04-27", "2027-04-27")).toBe(
+      "It should be there today, and you do not have to wait for that.",
+    );
+    expect(w.lateAsk("2027-04-28", "2027-04-27")).toBe(
+      "It should be there on Wednesday, and you do not have to wait for that.",
+    );
+  });
+
   it("says when they can choose, and that nobody has to wait for a later day that USPS names", () => {
     const late = { now: null, asks: "2027-04-27", today: "2027-04-25", bags: 1 };
     expect(w.lateThen(late)).toBe(

@@ -24,6 +24,7 @@ import {
   becomeParcel,
   goOnWithout,
   isComingBack,
+  isShopsDelay,
   longerHold,
   moveBags,
   planReturn,
@@ -89,14 +90,15 @@ export const hasPostageBack = (c: Pick<OpenChoice, "kind" | "offers">): boolean 
 
 /** If the first box still turns up, it is theirs too. */
 async function newBagForLateBox(tx: Tx, order: OrderRecord, by: By, now: Date): Promise<void> {
-  const reportId = await reportOfLateBox(tx, order, "new_bag", by, now);
+  const pays = (await isShopsDelay(tx, order, now)) ? "roastery" : "platform";
+  const reportId = await reportOfLateBox(tx, order, { wants: "new_bag", pays, by, now });
   const done = await newBagOrMoney(tx, {
     order,
     reportId,
     kind: "late",
     affected: { item: null, bags: 1 },
     wants: "new_bag",
-    pays: "platform",
+    pays,
     by,
     signed: by.kind === "system" ? "rule" : "customer",
     now,
@@ -186,11 +188,14 @@ export async function applyChoice(
     case "refund": {
       const items = choice.offers.items?.split(",");
       const some = items && goesOnWithout(order, items);
-      // The mail was at fault, so the shop keeps its money and we pay.
-      const undoesSale = choice.kind !== "late" && choice.kind !== "returned";
+      const isLate = choice.kind === "late";
+      // When the mail was at fault, the shop keeps its money and we pay.
+      const undoesSale = isLate ? await isShopsDelay(tx, order, now) : choice.kind !== "returned";
+      const pays = undoesSale ? "roastery" : "platform";
       const reason = WHY[choice.kind];
-      const reportId =
-        choice.kind === "late" ? await reportOfLateBox(tx, order, "refund", by, now) : choice.offers.reportId;
+      const reportId = isLate
+        ? await reportOfLateBox(tx, order, { wants: "refund", pays, by, now })
+        : choice.offers.reportId;
       if (some) {
         const bags = openLines(order.items.filter((i) => items.includes(i.id)));
         may(order, "refund_part", "us", now);

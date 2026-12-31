@@ -1,5 +1,5 @@
 import { type OrderForMail, ordersForMail, whoHears } from "@eightblocks/adapters";
-import { localTime, mayChooseFrom, OUR_TIME_ZONE } from "@eightblocks/core";
+import { leftLate, localTime, mayChooseFrom, OUR_TIME_ZONE, type PlainDate } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import { type OrderInMail, receipt, shopNewOrder } from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
@@ -56,6 +56,7 @@ export function inMail(
     closedDays: o.closedDays,
     otherDays: o.otherDays,
     arrives: o.arrives,
+    isOverdue: o.isOverdue,
     // A regular order is charged in the minute in which its roast closes, and a receipt can be sent once more weeks later.
     changeUntil: o.changeUntil && o.changeUntil > now ? o.changeUntil.toISOString() : null,
     holdUntil: o.holdUntil,
@@ -402,7 +403,12 @@ const notReady = toCustomer(
     const c = await choiceOf(context, raw.id, "not_ready");
     if (!c) return null;
     const { newTime } = raw;
-    const answer = { answerBy: c.answer_by.toISOString(), second: c.default_option === "refund", newTime };
+    const answer = {
+      answerBy: c.answer_by.toISOString(),
+      second: c.default_option === "refund",
+      newTime,
+      isRoasted: raw.status === "roasted",
+    };
     return { mail: mails.notReady(o, answer), app: { words: w.notices.not_ready(o, newTime) } };
   },
 );
@@ -475,17 +481,34 @@ const boxOf = (context: MailContext, orderId: string) =>
     .limit(1)
     .executeTakeFirst();
 
+/** The day that the mail names for a box, or ours if the shop was late with it. One that is over says nothing. */
+export async function namedDay(context: MailContext, raw: OrderForMail): Promise<PlainDate | null> {
+  const on = (await boxOf(context, raw.id))?.expected_on ?? null;
+  return on && on >= raw.today ? on : null;
+}
+
 const shipped = toCustomer(
   (about, o) => `shipped:${o.id}:${about.boxId}`,
   (context) => async (o, raw) => {
     const box = await boxOf(context, raw.id);
     if (!box?.first_scan_at) return null;
+    const on = await namedDay(context, raw);
+    const late =
+      on && raw.arrives && on > raw.arrives.until
+        ? {
+            was: raw.arrives.until,
+            chooseFrom: mayChooseFrom(raw.arrives, raw.lateDays),
+            leftLate: leftLate(raw.leavesOn, box.first_scan_at, raw.timeZone),
+          }
+        : null;
     return {
       mail: mails.shipped(o, {
         at: box.first_scan_at.toISOString(),
         trackingUrl: box.tracking_number ? w.tracking(box.tracking_number) : null,
+        on,
+        late,
       }),
-      app: { words: w.notices.shipped(o) },
+      app: { words: w.notices.shipped(o, on, late !== null) },
     };
   },
 );
@@ -511,12 +534,14 @@ const delivered = toCustomer(
 
 const boxLate = toCustomer(
   (about, o) => `box_late:${o.id}:${about.choose ? `choose:${about.at}` : about.on}`,
-  (_, about) => (o, raw) => {
+  (context, about) => async (o, raw) => {
     if (raw.status !== "shipped") return null;
+    const box = await boxOf(context, raw.id);
     const late = {
-      on: about.on ?? null,
+      on: about.on ?? (about.choose === "yes" ? await namedDay(context, raw) : null),
       choose: about.choose === "yes",
       goesBack: about.goesBack === "yes",
+      leftLate: leftLate(raw.leavesOn, box?.first_scan_at ?? null, raw.timeZone),
     };
     const chooseFrom = raw.arrives ? mayChooseFrom(raw.arrives, raw.lateDays) : o.today;
     return {
