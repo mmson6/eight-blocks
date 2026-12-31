@@ -29,6 +29,10 @@ export async function orderLink(
   return `${config.webUrl}/receipt/${token}`;
 }
 
+/** What is on its way to them. Nobody reads "Guji is ready" about a bag that we stopped. */
+export const theirs = ({ bags }: Pick<OrderForMail, "bags">) =>
+  bags.every((b) => b.stays) ? bags : bags.filter((b) => !b.stays);
+
 export function inMail(o: OrderForMail, { photo, config }: MailContext): OrderInMail {
   return {
     number: o.number,
@@ -36,13 +40,14 @@ export function inMail(o: OrderForMail, { photo, config }: MailContext): OrderIn
     timeZone: o.timeZone,
     today: o.today,
     get: o.get,
-    bags: o.bags.map((b) => ({ ...b, photo: photo(b.photoKey) })),
+    bags: theirs(o).map((b) => ({ ...b, photo: photo(b.photoKey) })),
     roastOn: o.roastOn,
     roastedOn: o.roastedOn,
     pickupFrom: o.pickupFrom?.toISOString() ?? null,
     address: o.street,
     neighborhood: o.neighborhood,
     hours: o.hours,
+    week: o.week,
     closedDays: o.closedDays,
     otherDays: o.otherDays,
     arrives: o.arrives,
@@ -52,7 +57,7 @@ export function inMail(o: OrderForMail, { photo, config }: MailContext): OrderIn
     code: o.code,
     url: `${config.webUrl}/orders/${o.number}`,
     promises: o.promises,
-    best: o.bags[0]?.best ?? null,
+    best: theirs(o)[0]?.best ?? null,
     town: o.shipTo ? `${o.shipTo.city}, ${o.shipTo.region}` : null,
     gift: o.gift && {
       to: w.firstName(o.gift.to) || "your friend",
@@ -346,7 +351,7 @@ const choiceOf = (
     .where("kind", "=", kind)
     .where("chosen", "is", null)
     .executeTakeFirst();
-const offersOf = (options: unknown): Record<string, string | undefined> =>
+export const offersOf = (options: unknown): Record<string, string | undefined> =>
   (options as { offers?: Record<string, string> }).offers ?? {};
 
 const roastMoved = toCustomer(
@@ -372,8 +377,9 @@ const notReady = toCustomer(
   (context) => async (o, raw) => {
     const c = await choiceOf(context, raw.id, "not_ready");
     if (!c) return null;
-    const answer = { answerBy: c.answer_by.toISOString(), second: c.default_option === "refund" };
-    return { mail: mails.notReady(o, answer), app: { words: w.notices.not_ready(o) } };
+    const { newTime } = raw;
+    const answer = { answerBy: c.answer_by.toISOString(), second: c.default_option === "refund", newTime };
+    return { mail: mails.notReady(o, answer), app: { words: w.notices.not_ready(o, newTime) } };
   },
 );
 
@@ -385,18 +391,20 @@ const cannotMake = toCustomer(
     const { options } = c.options as { options?: string[] };
     const offers = offersOf(c.options);
     const ids = offers.items?.split(",") ?? [];
-    const some = o.bags.filter((_, i) => ids.includes(raw.bags[i]?.id ?? ""));
-    const isPart = some.length > 0 && some.length < o.bags.length;
-    const missing = isPart ? { ...o, bags: some } : o;
+    const some = raw.bags.filter((b) => ids.includes(b.id));
+    const isPart = some.length > 0 && some.length < raw.bags.length;
+    const missing = isPart ? { ...o, bags: inMail({ ...raw, bags: some }, context).bags } : o;
+    const isGone = offers.gone === "yes" || !o.roastOn;
     return {
       mail: mails.cannotMake(missing, {
         shopSays: c.shop_says ?? "",
         isPart,
+        isGone,
         nextRoast: options?.includes("next_roast") ? (offers.roastOn ?? null) : null,
         swap: options?.includes("swap") ? (offers.swapName ?? null) : null,
         answerBy: c.answer_by.toISOString(),
       }),
-      app: { words: w.notices.cannot_make(missing) },
+      app: { words: w.notices.cannot_make(missing, isGone) },
     };
   },
   { atOnce: true },

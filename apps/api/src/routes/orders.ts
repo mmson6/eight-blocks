@@ -104,7 +104,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
     arrives: order.arrives,
     shippedAt: isoOrNull(page.shippedAt),
     gotItAt: isoOrNull(page.gotItAt),
-    neverLeft: order.neverLeft ?? false,
+    isReplaced: isReplaced(order),
     changeUntil: isoOrNull(order.changeUntil),
     late: page.late,
     chooseFrom: isoOrNull(page.chooseFrom),
@@ -169,6 +169,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
       shopSays: choice.shopSays,
       coffees: [...choice.coffees],
       isPart: choice.isPart,
+      isGone: choice.isGone,
       roastOn: choice.roastOn,
       pickupFrom: isoOrNull(choice.pickupFrom),
       wasOn: (choice.offers.from as Order["roastOn"]) ?? null,
@@ -205,6 +206,10 @@ export function orderView(app: App, page: OrderOnPage): Order {
   };
 }
 
+/** With the money back it is refunded, and not only over. */
+const isReplaced = (o: OrderOnPage["order"]): boolean =>
+  o.neverLeft === true || (o.neverCame === true && o.status === "fulfilled");
+
 /** Which wallets can take it (App 5.10). */
 function walletOf(app: App, { order, items }: OrderOnPage): Order["wallet"] {
   const { apple, google } = app.walletRoom.ready;
@@ -218,7 +223,7 @@ type Listed = Awaited<ReturnType<App["pages"]["orders"]["list"]>>["now"][number]
 const againView = (wishes: OrderOnPage["again"]): Order["again"] =>
   wishes.map((a) => ({ ...a, grind: a.grind as "whole_bean", saw: a.saw && { ...a.saw } }));
 
-const briefView = (app: App, { order, today, coffee, asks, again }: Listed): OrderBrief => ({
+const briefView = (app: App, { order, today, coffee, asks, isLate, again }: Listed): OrderBrief => ({
   number: order.number,
   status: order.status,
   get: order.fulfillment,
@@ -231,7 +236,7 @@ const briefView = (app: App, { order, today, coffee, asks, again }: Listed): Ord
   today,
   placedAt: iso(order.placedAt ?? app.clock.now()),
   gotItAt: order.status === "fulfilled" && !order.neverLeft ? iso(order.statusSince) : null,
-  neverLeft: order.neverLeft ?? false,
+  isReplaced: isReplaced(order),
   roastOn: order.roastOn,
   pickupFrom: isoOrNull(order.fulfillment === "pickup" ? order.pickupFrom : null),
   holdUntil: order.holdUntil,
@@ -241,6 +246,7 @@ const briefView = (app: App, { order, today, coffee, asks, again }: Listed): Ord
   look: lookOf(app, coffee),
   totalCents: order.total,
   asks,
+  isLate,
   again: againView(again),
   isNewBag: order.isNewBag ?? false,
   giftFor: order.gift?.to ?? null,

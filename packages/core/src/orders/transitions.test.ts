@@ -159,7 +159,9 @@ describe("order transitions", () => {
   it("a ready bag goes in the mail without a roast, and so does a pickup that became a parcel", () => {
     const now = at("2027-04-21T12:00:00-05:00");
     for (const status of ["placed", "scheduled", "roasted", "ready"] as const) {
-      expect(applyAction(order({ status }), "ship_instead", "customer", now)).toBe(status);
+      // Nobody reads "Come by" about a bag that comes to them.
+      const then = status === "ready" ? "roasted" : status;
+      expect(applyAction(order({ status }), "ship_instead", "customer", now)).toBe(then);
       expect(applyAction(order({ status, fulfillment: "shipping" }), "scan", "clock", now)).toBe("shipped");
     }
   });

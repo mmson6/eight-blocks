@@ -1,4 +1,11 @@
-import { makeTx, type OrderForMail, ordersForMail, shopPeople, whoHears } from "@eightblocks/adapters";
+import {
+  makeTx,
+  type OrderForMail,
+  ordersForMail,
+  SOMETHING_IS_OPEN,
+  shopPeople,
+  whoHears,
+} from "@eightblocks/adapters";
 import {
   addDays,
   atLocal,
@@ -14,6 +21,7 @@ import {
 import * as mails from "@eightblocks/emails";
 import { sql } from "kysely";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
+import { theirs } from "./order-mails";
 
 // What shops hear by itself besides their orders (`use-cases/telling/shops`).
 
@@ -73,8 +81,9 @@ const pickupsWait: WriteMail = async (context, about) => {
   if (!shop || !about.since) return [];
   const readyOn = plainDate(about.since);
   const { rows } = await sql<{ id: string }>`
-    select id from orders where roastery_id = ${shop.id} and status = 'ready' and fulfillment = 'pickup' and not is_test
-      and (ready_at at time zone ${shop.timezone})::date = ${readyOn} order by ready_at, number`.execute(trx);
+    select o.id from orders o where o.roastery_id = ${shop.id} and o.status = 'ready' and o.fulfillment = 'pickup'
+      and not o.is_test and (o.ready_at at time zone ${shop.timezone})::date = ${readyOn} and not ${SOMETHING_IS_OPEN}
+    order by o.ready_at, o.number`.execute(trx);
   const orders: OrderForMail[] = [];
   for (const { id } of rows) orders.push(...(await ordersForMail(trx, now, { orderId: id })));
   const waiting = orders.flatMap((o) => (o.holdUntil ? [{ ...o, until: o.holdUntil }] : []));
@@ -87,7 +96,7 @@ const pickupsWait: WriteMail = async (context, about) => {
     mail: mails.pickupsWait({
       orders: waiting.map((o) => ({
         name: o.name,
-        bags: o.bags.reduce((n, b) => n + b.quantity, 0),
+        bags: theirs(o).reduce((n, b) => n + b.quantity, 0),
         until: o.until,
         url: pageOf(context, shop.slug, `/orders/${o.number}`),
       })),

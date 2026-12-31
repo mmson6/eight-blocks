@@ -172,7 +172,15 @@ function Shop({ roaster: r }: { readonly roaster: RoasterPage }) {
           <Facts
             rows={[
               r.pickup ? ["Pick up", r.street] : null,
-              r.hours.length > 0 ? ["Open", <Lines key="open" lines={w.openingHours(r.hours)} />] : null,
+              r.week.length > 0
+                ? [
+                    "Open",
+                    <Lines
+                      key="open"
+                      lines={[...w.openingHours(r.week), ...w.singleDayLines(r.otherDays, today)]}
+                    />,
+                  ]
+                : null,
               r.pickupNote ? ["Good to know", r.pickupNote] : null,
               r.ships
                 ? [
@@ -418,7 +426,7 @@ function Listing({ roaster: r, email }: { readonly roaster: RoasterPage; readonl
               <Facts
                 rows={[
                   r.street ? ["Address", [r.street, r.town].filter(Boolean).join(", ")] : null,
-                  r.hours.length > 0 ? ["Hours", <Lines key="h" lines={w.openingHours(r.hours)} />] : null,
+                  r.week.length > 0 ? ["Hours", <Lines key="h" lines={w.openingHours(r.week)} />] : null,
                   r.sellsOnline !== null
                     ? ["Sells", r.sellsOnline ? "Online and in its cafe" : "In its cafe only"]
                     : null,

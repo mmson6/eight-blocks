@@ -8,6 +8,7 @@ import {
   Done,
   Moment,
   OpenWindow,
+  OtherDayShown,
   Photo,
   Taste,
   YourTaste,
@@ -112,8 +113,11 @@ export const home = endpoint({
         photo: Photo.nullable(),
         look: CoffeeLook,
         get: z.enum(["pickup", "shipping"]),
-        /** asks: they have to choose how it goes on. The shop cannot make it, or its roast was stopped. */
-        state: z.enum(["asks", "roasts", "roasted", "ready", "on_the_way"]),
+        /**
+         * asks: they have to choose how it goes on. The shop cannot make it, or its roast was stopped. late: the shop has not pressed its button in
+         * time, and we have asked it.
+         */
+        state: z.enum(["asks", "late", "roasts", "roasted", "ready", "on_the_way"]),
         orderedOn: Day,
         roastOn: Day.nullable(),
         pickupFrom: Moment.nullable(),
@@ -375,8 +379,11 @@ export const getRoaster = endpoint({
     confirmedOn: Day.nullable(),
     photos: z.array(Photo),
     warnings: z.array(Warning),
+    /** Those of the next seven days, those of every week, and single days that are different (`ShopBrief`). */
     hours: z.array(OpenWindow),
+    week: z.array(OpenWindow),
     closedDays: z.array(DayRange),
+    otherDays: z.array(OtherDayShown),
     roastDays: z.array(z.number()),
     pickup: z.boolean(),
     pickupNote: z.string().nullable(),

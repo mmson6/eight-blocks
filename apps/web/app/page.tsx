@@ -253,8 +253,11 @@ function LiveOrder({
   const pickup = live.get === "pickup";
   // What was planned is not true anymore.
   const asks = live.state === "asks";
+  const isLate = live.state === "late";
+  const isOff = asks || isLate;
   const title = {
     asks: `Something changed with your ${coffee}.`,
+    late: `Your ${coffee} ${pickup ? "is not ready" : "has not left"} yet.`,
     roasts: live.roastOn
       ? `Your ${coffee} roasts ${dayWord(live.roastOn, today)}.`
       : `Your ${coffee} is next.`,
@@ -264,13 +267,15 @@ function LiveOrder({
   }[live.state];
   const detail = asks
     ? `${live.shop}. You choose how it goes on.`
-    : live.state === "ready" && live.holdUntil
-      ? `${live.shop}. It waits for you until ${w.day(live.holdUntil, today)}.`
-      : pickup && live.pickupFrom
-        ? `${live.shop}. Ready to pick up from ${w.dayAndTime(live.pickupFrom, live.timeZone, today)}.`
-        : live.arrives
-          ? `${live.shop}. Arrives ${w.days(live.arrives.from, live.arrives.until)}.`
-          : `${short} tells you when it is ready.`;
+    : isLate
+      ? `We asked ${short}, and we email you the moment it ${pickup ? "stands on the shelf" : "leaves"}.`
+      : live.state === "ready" && live.holdUntil
+        ? `${live.shop}. It waits for you until ${w.day(live.holdUntil, today)}.`
+        : pickup && live.pickupFrom
+          ? `${live.shop}. Ready to pick up from ${w.dayAndTime(live.pickupFrom, live.timeZone, today)}.`
+          : live.arrives
+            ? `${live.shop}. Arrives ${w.days(live.arrives.from, live.arrives.until)}.`
+            : `${short} tells you when it is ready.`;
   return (
     <section className="live">
       <Link href={paths.order(live.number)} aria-hidden="true" tabIndex={-1}>
@@ -279,7 +284,8 @@ function LiveOrder({
       <div className="live__text">
         <Stack gap={8}>
           <Text strong tone="accent">
-            {{ asks: "Please choose", ready: "Ready for you" }[live.state as string] ?? "On the way"}
+            {{ asks: "Please choose", late: "A little late", ready: "Ready for you" }[live.state as string] ??
+              "On the way"}
           </Text>
           <h1>{title}</h1>
           <P size={17}>{detail}</P>
@@ -287,10 +293,10 @@ function LiveOrder({
         <Facts
           rows={[
             ["Ordered", w.day(live.orderedOn, today)],
-            live.roastOn && !asks
+            live.roastOn && !isOff
               ? [live.state === "roasts" ? "Roasts" : "Roasted", w.day(live.roastOn, today)]
               : null,
-            asks
+            isOff
               ? null
               : pickup && live.pickupFrom && live.holdUntil
                 ? [

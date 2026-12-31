@@ -47,8 +47,8 @@ export function problemSolved(
     } | null;
     /** What one of us wrote. */
     readonly answer: string | null;
-    /** Keep it, or throw it away. */
-    readonly firstBag: "keep" | "throw_away" | "none";
+    /** What they do with it. `in_shop`: its roast was stopped before they had it. `none`: they never had one. */
+    readonly firstBag: "keep" | "throw_away" | "in_shop" | "none";
   },
 ): Mail {
   const bag = d.newBag;
@@ -70,6 +70,7 @@ export function problemSolved(
   const first = {
     keep: " Keep the first bag.",
     throw_away: " Close the first bag and throw it away.",
+    in_shop: " The first one stays in the shop.",
     none: "",
   };
   return {
@@ -271,7 +272,8 @@ export function falseAlarm(
 ): Mail {
   const stays = {
     new_bag: "What we promised stays: your new bag comes as planned.",
-    refund: "What we promised stays: your money goes back.",
+    // It went out when they chose it, or this morning.
+    refund: "What we promised stays: the money for it is yours.",
     settled: "You had your money or a new bag for it before, and that stays so.",
     none: `What we promised stays: ${w.usd(d.refundCents)} goes back on ${w.day(d.moneyOn, o.today)}. Until then you can [choose a new bag](${d.url}) instead.`,
   };
@@ -390,6 +392,8 @@ export function shopProblem(
     readonly refundCents: number | null;
     readonly shopPays: boolean;
     readonly waits: boolean;
+    /** The door was closed, or nothing was ready, and the customer has not said yet what they want. Until then nothing is taken from the shop. */
+    readonly asks: { readonly ships: boolean } | null;
     readonly silent: boolean;
     readonly batch: boolean;
     readonly shippedOn: string | null;
@@ -403,11 +407,14 @@ export function shopProblem(
     : d.refundCents
       ? `We gave ${who} ${w.usd(d.refundCents)} back.`
       : "";
+  const isDecided = d.shopPays && !d.waits && !d.asks;
   const cost = d.waits
     ? "One of us is reading it and answers today."
-    : d.shopPays
-      ? `${solved} It comes out of your next payout${d.silent ? `, because nobody answered us in ${w.count(o.promises.shopHours, "hour")}` : ""}.`
-      : `${solved} We pay for it. You are not charged.`;
+    : d.asks
+      ? `They came for nothing, so they choose now: ${w.moreDays(o.promises.closedDays)}${d.asks.ships ? ", a box, or the money. A box or the money" : " or the money. The money"} comes out of your next payout.`
+      : d.shopPays
+        ? `${solved} It comes out of your next payout${d.silent ? `, because nobody answered us in ${w.count(o.promises.shopHours, "hour")}` : ""}.`
+        : `${solved} We pay for it. You are not charged.`;
   return {
     subject: `${what} (${o.number})`,
     blocks: [
@@ -428,8 +435,8 @@ export function shopProblem(
             },
           ]
         : []),
-      { button: d.shopPays && !d.waits ? "See it, or disagree" : "See it", to: d.url },
-      ...(d.shopPays && !d.waits ? [{ small: "You have 14 days to disagree." }] : []),
+      { button: isDecided ? "See it, or disagree" : "See it", to: d.url },
+      ...(isDecided ? [{ small: "You have 14 days to disagree." }] : []),
     ],
   };
 }

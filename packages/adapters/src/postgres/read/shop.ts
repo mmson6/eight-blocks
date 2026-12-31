@@ -6,13 +6,17 @@ import {
   boxPrice,
   type Clock,
   canBeBought,
+  closedDaysOf,
   closeInTaste,
   closestRoasts,
   type FlavorFamily,
   forLists,
+  hoursFromToday,
   type InList,
   inOrder,
+  isAllHeld,
   KNOWN_DAYS,
+  latenessOf,
   localTime,
   type MenuCoffee,
   type MenuShop,
@@ -37,6 +41,7 @@ import {
   runsOut,
   type Secrets,
   searchCoffees,
+  singleDaysOf,
   tasteOfAName,
   WARNING_DAYS,
   type Who,
@@ -48,10 +53,11 @@ import type { Database } from "../database";
 import { loadShelf } from "../home-shelf";
 import { looksOf, PLAIN } from "../looks";
 import { listingHours, loadMenu, loadShops, minutesOf } from "../menu";
-import { CUSTOMER_CHOOSES } from "../open-matters";
+import { CUSTOMER_CHOOSES, heldBackIn, missingNow } from "../open-matters";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
 import { stepsFrom } from "../stores/catalog";
+import { loadOrders } from "../stores/orders";
 import { shoppingStore } from "../stores/shopping";
 import { readHomeShelf } from "./home-shelf";
 import { tasteAnswers, tasteOf } from "./taste";
@@ -817,6 +823,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
             : undefined;
         // Somebody has said that the page is theirs, and it takes no orders yet (Web 6.19).
         const kept = l.roastery_id && !joined ? await keptPage(trx, l.roastery_id) : null;
+        const usual = kept?.hours ?? listingHours(l.hours);
         // Its own coffees as they are now, so that somebody who has just changed one sees it here.
         const mine = shop
           ? (await loadMenu(trx, now(), { roasteryIds: [shop.id] }))
@@ -858,8 +865,10 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
           warnings: l.roastery_id
             ? (await warningsOf(trx, l.roastery_id, shop?.timeZone ?? market.timezone, now())).map(inPublic)
             : [],
-          hours: shop ? [...shop.hours] : (kept?.hours ?? listingHours(l.hours)),
-          closedDays: shop ? await closuresOf(trx, shop, day(now(), shop.timeZone)) : [],
+          hours: shop ? hoursFromToday(shop, day(now(), shop.timeZone)) : usual,
+          week: shop ? [...shop.hours] : usual,
+          closedDays: shop ? closedDaysOf(shop) : [],
+          otherDays: shop ? singleDaysOf(shop) : [],
           roastDays: shop ? await roastDaysOf(trx, shop.id) : [],
           pickup: shop ? shop.pickup : l.pickup_offered === true,
           pickupNote: shop?.pickupNote ?? null,
@@ -1177,6 +1186,7 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
       .where("i.order_id", "=", o.id)
       .where("i.quantity", ">", 0)
       .select((e) => [
+        "i.id",
         "i.name_snapshot",
         "i.roasted_on",
         e
@@ -1191,7 +1201,17 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
       ])
       .orderBy("i.id")
       .execute();
-    const first = items[0];
+    // A question names the coffee that it is about. Everything else names what they get: a bag of a stopped roast stays in the shop.
+    const held = (await heldBackIn(trx, [o.id])).get(o.id) ?? [];
+    const asked = o.asks ? [...held, ...(await missingNow(trx, o.id))] : [];
+    const some = items.filter((i) => (o.asks ? asked.includes(i.id) : !held.includes(i.id)));
+    const named = some.length > 0 ? some : items;
+    const first = named[0];
+    // Only from its roast day on, so that nobody else waits for this question.
+    const isDue = o.roast_date === null || o.roast_date <= localTime(now(), o.timezone).day;
+    const [whole] = isDue && !o.asks ? await loadOrders(trx, now(), [o.id]) : [];
+    const isLate =
+      whole !== undefined && latenessOf(whole, now()) !== "on_time" && !isAllHeld(whole.items, held);
     const looks = await looksOf(trx, first ? [first.product_id] : []);
     const { color, cut } = looks.get(first?.product_id ?? "") ?? PLAIN;
     return {
@@ -1199,19 +1219,21 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
       shop: o.name,
       timeZone: o.timezone,
       coffee: first?.name_snapshot ?? "",
-      more: items.length - 1,
+      more: named.length - 1,
       photo: first?.photo ? { url: fileUrl(first.photo), alt: first.name_snapshot } : null,
       look: { color, bag: bagUrl(cut) },
       get: o.fulfillment,
       state: o.asks
         ? ("asks" as const)
-        : o.status === "ready"
-          ? ("ready" as const)
-          : o.status === "shipped"
-            ? ("on_the_way" as const)
-            : o.status === "roasted" || first?.roasted_on
-              ? ("roasted" as const)
-              : ("roasts" as const),
+        : isLate
+          ? ("late" as const)
+          : o.status === "ready"
+            ? ("ready" as const)
+            : o.status === "shipped"
+              ? ("on_the_way" as const)
+              : o.status === "roasted" || first?.roasted_on
+                ? ("roasted" as const)
+                : ("roasts" as const),
       orderedOn: day(o.placed_at ?? o.created_at, o.timezone),
       roastOn: o.roast_date,
       pickupFrom: o.fulfillment === "pickup" ? o.pickup_from && iso(o.pickup_from) : null,
@@ -1377,18 +1399,6 @@ export function makeShopPages({ database: db, clock, secrets, fileUrl, keepMenuS
       .where("roastery_id", "=", roasteryId)
       .execute();
     return [...new Set(rows.map((r) => r.weekday))].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
-  }
-
-  async function closuresOf(trx: Scoped, shop: MenuShop, today: PlainDate) {
-    const rows = await trx
-      .selectFrom("closure")
-      .select(["starts_on", "ends_on"])
-      .where("roastery_id", "=", shop.id)
-      .where("ends_on", ">=", today)
-      .where("starts_on", "<=", addDays(today, 60))
-      .orderBy("starts_on")
-      .execute();
-    return rows.map((r) => ({ from: r.starts_on, until: r.ends_on }));
   }
 
   /** Every roast of the next two weeks that still takes orders, with its coffees. */

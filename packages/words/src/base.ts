@@ -305,16 +305,16 @@ export function singleDayLines(days: readonly SingleDay[], today: Day): string[]
 export const closeSentence = (text: string): string =>
   /[.!?…]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`;
 
-/** What stands beside a door: the hours of a week, and below them the days that are different and come soon. */
+/** What stands beside a door: the hours of every week, and below them the days that are different and come soon. */
 export const doorLines = (
   shop: {
-    readonly hours: readonly OpenWindow[];
+    readonly week: readonly OpenWindow[];
     readonly closedDays: readonly ClosedDays[];
     readonly otherDays?: readonly SingleDay[] | undefined;
   },
   today: Day,
 ): string[] => [
-  ...openingHours(shop.hours),
+  ...openingHours(shop.week),
   ...closedLines(shop.closedDays, today),
   ...singleDayLines(shop.otherDays ?? [], today),
 ];

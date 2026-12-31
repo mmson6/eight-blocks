@@ -25,6 +25,7 @@ const guji: OrderInMail = {
   address: "2451 N Milwaukee Ave",
   neighborhood: "Logan Square",
   hours: [3, 4, 5, 6, 0].map((weekday) => ({ weekday, opens: 480, closes: 900 })),
+  week: [3, 4, 5, 6, 0].map((weekday) => ({ weekday, opens: 480, closes: 900 })),
   closedDays: [],
   otherDays: [],
   arrives: null,

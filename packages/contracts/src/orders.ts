@@ -166,6 +166,8 @@ export const Choice = z.object({
   coffees: z.array(z.string()),
   /** The rest of the order comes as planned. */
   isPart: z.boolean(),
+  /** cannot_make: it was made, or stood on the shelf, and is not there anymore. Otherwise it is not in its roast. */
+  isGone: z.boolean(),
   /** For the options: the new day, the next roast, the other coffee. */
   roastOn: Day.nullable(),
   pickupFrom: Moment.nullable(),
@@ -210,8 +212,11 @@ export const Order = z.object({
   shippedAt: Moment.nullable(),
   /** Picked up, or delivered. */
   gotItAt: Moment.nullable(),
-  /** It is over, and its bag has never left the shop: another one goes out instead. */
-  neverLeft: z.boolean(),
+  /**
+   * It is over, and they never had its bag: another one comes instead. Without `gotItAt` it never left the shop. Otherwise somebody else picked it up,
+   * or no box was at their door.
+   */
+  isReplaced: z.boolean(),
   changeUntil: Moment.nullable(),
   /** on_time, or the shop has not pressed its button in time. */
   late: z.enum(["on_time", "ask_shop", "late", "customer_chooses"]),
@@ -304,6 +309,8 @@ export const Order = z.object({
       roastedOn: Day,
       /** "settled": they had their money, or a new bag, before it was stopped. */
       choice: z.enum(["new_bag", "refund", "settled"]).nullable(),
+      /** They picked up the rest of the order, and this bag stayed in the shop, because its roast was stopped before. */
+      stayed: z.boolean(),
       chooseBy: Day.nullable(),
       /** Nothing was wrong with it after all. What they were promised stays. */
       fineAgain: z.boolean(),
@@ -339,8 +346,8 @@ export const OrderBrief = z.object({
   today: Day,
   placedAt: Moment,
   gotItAt: Moment.nullable(),
-  /** It is over, and its bag has never left the shop: another one goes out instead. */
-  neverLeft: z.boolean(),
+  /** It is over, and they never had its bag: another one comes instead. */
+  isReplaced: z.boolean(),
   roastOn: Day.nullable(),
   /** What we promised at the checkout. */
   pickupFrom: Moment.nullable(),
@@ -354,6 +361,8 @@ export const OrderBrief = z.object({
   totalCents: Cents,
   /** A question waits for an answer, or a roast was stopped, and they have not chosen yet: a new bag, or the money. */
   asks: z.boolean(),
+  /** The shop has not pressed its button in time, and we have asked it (`late` of the order). */
+  isLate: z.boolean(),
   /** The same coffees again, as far as they can be bought now. */
   again: z.array(BagWish),
   isNewBag: z.boolean(),

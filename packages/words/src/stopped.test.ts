@@ -31,10 +31,22 @@ describe("a bag that nobody should drink", () => {
   });
 
   it("says why an order is over that nobody has picked up", () => {
-    const over = (neverLeft: boolean, stopped: boolean) =>
-      w.overWithoutPickup({ neverLeft, items: [{ stopped }] });
-    expect(over(true, true)).toMatchObject({ state: "Stopped", title: "A new bag goes out instead" });
-    expect(over(true, false)).toMatchObject({ state: "Replaced", text: "This one never left the shop." });
-    expect(over(false, false)).toMatchObject({ state: "Picked up", title: "Your money for it went back" });
+    const over = (o: Partial<Parameters<typeof w.overWithout>[0]>) =>
+      w.overWithout({ isReplaced: true, gotItAt: null, get: "pickup", items: [{ stopped: false }], ...o });
+    expect(over({ items: [{ stopped: true }] })?.state).toBe("Stopped");
+    expect(over({})).toMatchObject({ state: "Replaced", text: "This one never left the shop." });
+    const gotItAt = "2027-04-21T16:02:00Z";
+    expect(over({ gotItAt })?.state).toBe("Somebody else has it");
+    expect(over({ gotItAt, get: "shipping" })?.state).toBe("It was not there");
+    // They told us how it tasted, and the shop had forgotten to press.
+    expect(over({ isReplaced: false })?.title).toBe("Your money for it went back");
+    expect(over({ isReplaced: false, gotItAt })).toBeNull();
+  });
+
+  it("one of two coffees stayed when they picked up the other one", () => {
+    const o = order({ status: "fulfilled", gotItAt: "2027-04-21T16:02:00Z" });
+    const quality = { ...guji, kind: "quality" } as const;
+    expect(w.stoppedBag(quality, w.whereItStayed(o, { stayed: true }))).toBe("It stays in the shop");
+    expect(w.stoppedBag(quality, w.whereItStayed(o, { stayed: false }))).toContain("Keep it");
   });
 });

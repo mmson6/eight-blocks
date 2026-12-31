@@ -19,7 +19,7 @@ const STATE: Partial<Readonly<Record<OrderBrief["status"], Live["state"]>>> = {
 };
 /** An order out of the list, as the bar shows it. */
 export function liveOf(o: OrderBrief): Live | null {
-  const state = o.asks ? "asks" : STATE[o.status];
+  const state = o.asks ? "asks" : o.isLate ? "late" : STATE[o.status];
   const [first] = o.coffees;
   if (!state || !first || o.isTest) return null;
   return {

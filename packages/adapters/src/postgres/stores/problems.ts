@@ -13,7 +13,7 @@ import {
 } from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
-import { STOP_COUNTS } from "../open-matters";
+import { heldBackIn, STOP_COUNTS } from "../open-matters";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
 import { tellLockScreens } from "./lock-screens";
@@ -554,18 +554,7 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
 
     heldBack: (orderId) =>
       asSystem(trx, async () => {
-        const { rows } = await sql<{ id: string }>`
-          select i.id
-          from order_item i
-          join product_variant v on v.id = i.product_variant_id
-          where i.order_id = ${orderId} and i.quantity > 0
-            and exists (select 1 from batch_stop s left join batch_stop_order b
-                          on b.batch_stop_id = s.id and b.order_id = i.order_id
-                        where s.roasted_on = i.roasted_on and ${isOf(sql.ref("s.product_id"))}
-                          and (s.reopened_at is null or (b.order_id is not null and ${STOP_COUNTS})))`.execute(
-          trx,
-        );
-        return rows.map((r) => r.id);
+        return (await heldBackIn(trx, [orderId])).get(orderId) ?? [];
       }),
 
     // As the person themselves.

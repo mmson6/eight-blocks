@@ -10,6 +10,12 @@ export function liveWords(o: Live): { readonly title: string; readonly sub: stri
   switch (o.state) {
     case "asks":
       return { title: "Please choose", sub: `About your ${coffee}`, part: 0.3 };
+    case "late":
+      return {
+        title: `${coffee} ${o.get === "pickup" ? "is not ready yet" : "has not left yet"}`,
+        sub: `We asked ${w.shortShop(o.shop)}`,
+        part: 0.5,
+      };
     case "ready":
       return {
         title: `${coffee} is ready`,

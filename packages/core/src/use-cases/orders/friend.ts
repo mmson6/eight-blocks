@@ -59,7 +59,7 @@ export function makeFriendPickup({ unit, clock, secrets }: Deps) {
     if (!f) return NOTHING;
     const order = await tx.orders.get({ id: f.orderId });
     // Another bag comes instead. Whoever has bought it sends a new link for that one.
-    if (order.neverLeft) return NOTHING;
+    if (order.neverLeft || order.neverCame) return NOTHING;
     if (order.status === "fulfilled") {
       const isFresh = now.getTime() - order.statusSince.getTime() < SHOWN_AFTER;
       return isFresh ? { state: "picked_up", order, here: null } : NOTHING;

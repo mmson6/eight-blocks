@@ -14,7 +14,7 @@ export interface OrderPlan {
 }
 
 /**
- * `ask_shop`: "Did you roast today?" (Web 5.79). The customer hears nothing yet.
+ * `ask_shop`: "Did you roast today?" (Web 5.79). The customer hears nothing yet. From the next morning on the page says that it is not ready.
  * `late`: the shop is asked again, and the order page says "It is not ready yet" (Web 3.43).
  * `customer_chooses`: wait, or all the money back. The shop had its time to answer.
  */

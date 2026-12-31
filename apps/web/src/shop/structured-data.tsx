@@ -65,9 +65,9 @@ export function RoasterData({ roaster: r }: { readonly roaster: RoasterPage }) {
           : {}),
         ...(r.at ? { geo: { "@type": "GeoCoordinates", latitude: r.at.lat, longitude: r.at.lng } } : {}),
         ...(r.phone ? { telephone: r.phone } : {}),
-        ...(r.hours.length > 0
+        ...(r.week.length > 0
           ? {
-              openingHoursSpecification: r.hours.map((h) => ({
+              openingHoursSpecification: r.week.map((h) => ({
                 "@type": "OpeningHoursSpecification",
                 dayOfWeek: weekdayLong(h.weekday),
                 opens: hhmm(h.opens),

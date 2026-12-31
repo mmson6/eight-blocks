@@ -279,7 +279,7 @@ test("the roaster cannot make it", { tag: "@s18" }, async ({ page, given, see, s
   await given.ask("cannotMake", { number, reason: "green_late" });
   await seeMail("5.17", DANA, "cannot_make");
   await page.goto(`/orders/${number}`);
-  await expect(title(page)).toHaveText("Your Ethiopia Guji Hambela missed Tuesday’s roast");
+  await expect(title(page)).toHaveText("Your Ethiopia Guji Hambela will miss Tuesday’s roast");
   await expect(page.getByText("The $1.00 difference is on us.")).toBeVisible();
   await see("3.15");
   await page.getByRole("radio", { name: /^Wait for the next roast/ }).check();

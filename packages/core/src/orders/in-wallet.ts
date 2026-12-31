@@ -54,7 +54,8 @@ const over = (how: WalletEnd): WalletShows => ({
 /** `isStopped`: every bag of it. With one of two coffees they still come for the other one. */
 export function walletShows(order: WalletOrder, shop: Shop, isStopped: boolean, now: Date): WalletShows {
   if (order.status === "cancelled" || order.status === "refunded") return over("cancelled");
-  if (order.status === "fulfilled") return over(order.neverLeft ? "replaced" : "picked_up");
+  if (order.status === "fulfilled")
+    return over(order.neverLeft || order.neverCame ? "replaced" : "picked_up");
   if (order.fulfillment !== "pickup") return over("by_mail");
   if (isStopped) return over("stopped");
   const closes = (open: WalletShows["open"]): Date | null => {
@@ -74,8 +75,8 @@ export function walletShows(order: WalletOrder, shop: Shop, isStopped: boolean, 
   }
   if (order.status === "expired") return over("given_up");
   const { pickupFrom } = order;
-  // The hour has passed, and the shop has not said that it is ready: we promise nothing more.
-  if (pickupFrom === null || pickupFrom <= now)
+  // The hour has passed, and the shop has not said that it is ready. Or nobody can make it, and they have not chosen yet. We promise nothing more.
+  if (pickupFrom === null || pickupFrom <= now || order.isMissing)
     return { face: { is: "coming", from: null }, open: null, keptUntil: null, turns: null };
   const open = openFrom(shop, pickupFrom);
   return { face: { is: "coming", from: pickupFrom }, open, keptUntil: null, turns: pickupFrom };

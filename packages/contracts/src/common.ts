@@ -86,8 +86,10 @@ export const ShopBrief = z.object({
   /** The street, and the town unless it is the city itself. */
   address: z.string(),
   timeZone: z.string(),
-  /** Those of the next seven days, each under its weekday: days off and other hours are in them already. */
+  /** Those of the next seven days, each under its weekday: days off and other hours are in them already. They say whether it is open now. */
   hours: z.array(OpenWindow),
+  /** Those of every week, as they stand beside the door. */
+  week: z.array(OpenWindow),
   /** The days on which it stays closed, also those that come later. */
   closedDays: z.array(DayRange),
   /** Single days on which it opens or closes at another hour, or that have a sentence of their own. */

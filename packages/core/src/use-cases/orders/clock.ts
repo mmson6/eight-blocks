@@ -1,6 +1,6 @@
 import { CHOICES, type ChoiceKind, type ChoiceOption, whenSilent } from "../../orders/choices";
 import { windowsOn } from "../../orders/hold";
-import { type OrderPlan, overdue } from "../../orders/overdue";
+import { type OrderPlan, type Overdue, overdue } from "../../orders/overdue";
 import { askIfRoastedAt } from "../../orders/roast-days";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { LATEST_CHARGE_MINUTES } from "../../regular/rhythm";
@@ -12,9 +12,11 @@ import { SYSTEM } from "../../shared/who";
 import type { MenuShop } from "../menu";
 import { oneByOne } from "../one-by-one";
 import { ASIDE_MINUTES, opensNext } from "../price-bag";
+import { isOwnTest } from "../sample/shop";
 import type { OrderRecord, Tx } from "../tx";
 import { applyChoice, withoutTheStopped } from "./choose";
 import { giftWaits } from "./gifts";
+import { staysInTheShop } from "./held";
 import { may } from "./may";
 import { isComingBack, longerHold } from "./moving";
 import { awaitedOn, isAsked, isAwaited, madeIn } from "./one-trip";
@@ -85,11 +87,9 @@ export function planOf(order: OrderRecord, now: Date): OrderPlan | null {
   // Nobody makes anything for it before the customer has said what they want instead.
   const open = order.items.filter(isAwaited);
   if (open.length > 0 && open.every(isAsked)) return null;
-  // A bag that stood ready for pickup and goes in the mail after all waits like any other box.
-  const waits = order.fulfillment === "shipping" && order.status === "ready";
   const on = awaitedOn(order);
   return {
-    status: waits ? "roasted" : order.status,
+    status: order.status,
     askIfRoastedAt:
       on && order.changeUntil
         ? (order.askAgainAt ?? askIfRoastedAt(on, order.shop.timeZone, order.shop.roastsLate))
@@ -98,6 +98,19 @@ export function planOf(order: OrderRecord, now: Date): OrderPlan | null {
     isSecondPromise: order.newTime,
   };
 }
+/**
+ * Every page asks this, so that none says "Roasts Tuesday" on Thursday. In the evening of the roast day only the shop is asked: "Roasts today" is still
+ * true then, and the customer hears nothing yet.
+ */
+export function latenessOf(order: OrderRecord, now: Date): Overdue {
+  const plan = isOwnTest(order) ? null : planOf(order, now);
+  if (!plan) return "on_time";
+  const state = overdue(plan, order.shop.market.shopAnswerHours, now);
+  return state === "ask_shop" && order.roastOn === localTime(now, order.shop.timeZone).day
+    ? "on_time"
+    : state;
+}
+
 /** A bag from the shelf is set aside within the first open hour. */
 export const shelfPromise = (shop: MenuShop, placedAt: Date): Date =>
   new Date(opensNext(shop, placedAt).getTime() + ASIDE_MINUTES * 60_000);
@@ -118,6 +131,8 @@ export const makeAskWhoForgot =
         const hours = order.shop.market.shopAnswerHours;
         const state = overdue(plan, hours, now);
         if (state === "on_time") return 0;
+        // Its roast was stopped, so nobody can call it ready. The customer has another question about it.
+        if (await staysInTheShop(tx, order)) return 0;
         const day =
           (state === "ask_shop" ? awaitedOn(order) : order.roastOn) ??
           localTime(order.placedAt ?? now, order.shop.timeZone).day;

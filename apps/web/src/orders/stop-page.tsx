@@ -74,7 +74,8 @@ export function MyStopPage({
     : s.chooseBy
       ? `${back} goes back ${card} on ${w.day(s.chooseBy, o.today)}, postage and all, if you choose nothing else`
       : `${back} goes back ${card}`;
-  const where = w.whereItIs(o);
+  const mine = o.stops.find((x) => x.id === s.id);
+  const where = w.whereItStayed(o, { stayed: mine?.stayed ?? false });
   const isOut = safety && !falseAlarm && !where.isInShop;
   const rows: Fact[] = [
     safety ? null : ["Is it safe?", "Yes. It only does not taste the way it should"],

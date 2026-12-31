@@ -19,6 +19,8 @@ export async function askWhatInstead(
   itemIds: readonly string[] | null,
   shopSays: string,
   now: Date,
+  /** It was made, and is not there anymore: torn, given to somebody else, or nobody can find it. So it did not miss its roast. */
+  isGone = false,
 ): Promise<void> {
   may(order, "cannot_make", "roastery", now);
   // What a roast has made already is there. With nothing still to be made it is about a bag that was sold from the shelf, and is gone.
@@ -28,9 +30,10 @@ export async function askWhatInstead(
   if (wanted.length === 0 || wanted.some((id) => !order.items.some((i) => i.id === id))) {
     throw new Refused("invalid_request", { field: "itemIds" });
   }
-  // The Rwanda yesterday, and now the Guji, too: one answer for both.
-  const open = await tx.choices.openOf(order.id);
-  const items = [...new Set([...missingIn(open), ...wanted])];
+  // The Rwanda yesterday, and now the Guji, too: one answer for both. Two people of the shop who press the same send one letter.
+  const missing = missingIn(await tx.choices.openOf(order.id));
+  if (wanted.every((id) => missing.includes(id))) return;
+  const items = [...new Set([...missing, ...wanted])];
   const from = order.items.find((i) => items.includes(i.id) && i.roastId !== null)?.roastId ?? order.roastId;
   const { options, offers } = await offersFor(tx, order, items, now, from);
   for (const id of items)
@@ -44,7 +47,7 @@ export async function askWhatInstead(
     withoutAnswer: whenSilent("cannot_make"),
     answerBy: eveningOf(tomorrow, order.shop.timeZone),
     shopSays,
-    offers,
+    offers: isGone ? { ...offers, gone: "yes" } : offers,
     at: now,
   });
   await tx.orders.note(order.id, "shop_answered", now, { kind: "system" }, "cannot_make");

@@ -48,6 +48,7 @@ export const shopBrief = (shop: MenuShop, now: Date): ShopBrief => ({
   address: [shop.street, shop.town === shop.market.city ? null : shop.town].filter(Boolean).join(", "),
   timeZone: shop.timeZone,
   hours: hoursFromToday(shop, localTime(now, shop.timeZone).day),
+  week: [...shop.hours],
   closedDays: closedDaysOf(shop),
   otherDays: singleDaysOf(shop),
 });

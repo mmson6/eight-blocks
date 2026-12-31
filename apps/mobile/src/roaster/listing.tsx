@@ -53,7 +53,7 @@ export function Listing({
               : "Public information."
         }
       >
-        {r.hours.length > 0 ? <Row title="Hours" sub={w.openingHours(r.hours).join("\n")} /> : null}
+        {r.week.length > 0 ? <Row title="Hours" sub={w.openingHours(r.week).join("\n")} /> : null}
         {r.prices ? (
           <Row title="A bag costs" end={`${w.price(r.prices.from)} to ${w.price(r.prices.until)}`} />
         ) : null}

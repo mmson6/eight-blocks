@@ -74,13 +74,14 @@ export const lookOf = (o: Pick<Order, "items">): Order["items"][number]["look"] 
   (bagsThere(o)[0] ?? o.items[0])?.look ?? { color: "straw", bag: null };
 
 /** A roast that nobody should drink. It goes before everything else that stands on the page. */
-export const isUnsafe = (o: Order): boolean => o.stops.some((s) => s.kind === "safety" && !s.fineAgain);
+export const isUnsafe = (o: Order): boolean =>
+  o.stops.some((s) => s.kind === "safety" && !s.fineAgain && !s.stayed);
 
 /** `isComing`: on a day between the first and the last one they have said that they come today. */
 export function starOf(o: Order, isComing = false): Star {
   const { today } = o;
   const shop = w.shortShop(o.shop.name);
-  if (isUnsafe(o) && o.gotItAt)
+  if (isUnsafe(o) && o.gotItAt && !o.isReplaced)
     return {
       over: `${o.get === "pickup" ? "Picked up" : "Delivered"} ${w.day(on(o, o.gotItAt), today)}`,
       title: o.gift ? `Please tell ${friendOf(o.gift)} not to drink it.` : "Please do not drink this one.",
@@ -237,10 +238,9 @@ export function starOf(o: Order, isComing = false): Star {
     }
 
     case "fulfilled": {
-      if (!o.gotItAt) {
-        const { state, title, text } = w.overWithoutPickup(o);
-        return { over: state, title: `${title}.`, text };
-      }
+      const without = w.overWithout(o);
+      if (without || !o.gotItAt)
+        return { over: without?.state ?? "", title: `${without?.title ?? ""}.`, text: without?.text };
       const day = on(o, o.gotItAt);
       const when = day === today ? at(o, o.gotItAt) : `${w.day(day, today)}, ${at(o, o.gotItAt)}`;
       const best = o.items.find((i) => i.best)?.best;
@@ -325,12 +325,14 @@ export const isBetween = (o: Order): boolean =>
 /** The shop did not press its button in time. The page says so, so nobody drives there for nothing (App 5.45). */
 function notReady(o: Order): Star {
   const shop = w.shortShop(o.shop.name);
+  // Its roast day is over, and nobody has said that it is roasted. The promised hour has not come yet.
+  const isEarly = o.late === "ask_shop";
   if (o.get === "shipping")
     return {
-      over: "A little late",
+      over: isEarly ? "Not packed yet" : "A little late",
       day: w.dayNumber(o.arrives?.from ?? o.today),
       aside: { title: "It has not left yet", text: `We asked ${shop}` },
-      text: `${shop} should have given it to the mail by now. You get a notice the moment it leaves.`,
+      text: `${isEarly ? "" : `${shop} should have given it to the mail by now. `}You get a notice the moment it leaves.`,
     };
   const due = o.pickupFrom;
   return {
@@ -384,6 +386,10 @@ export function stepsOf(o: Order): readonly Step[] {
       { name: "Arrives", detail: "You get a notice", state: "later" },
     ];
 
+  // Nobody can make it, and no other day is agreed yet.
+  if (o.choice?.kind === "cannot_make" && !o.choice.isPart)
+    return [...steps, { name: "You choose", detail: `By ${moment(o.choice.answerBy)}`, state: "next" }];
+
   const roasted = o.roastedOn !== null || !["placed", "scheduled"].includes(o.status);
   if (o.roastOn ?? o.roastedOn) {
     const planned = o.roastedOn ?? o.roastOn ?? today;
@@ -397,6 +403,14 @@ export function stepsOf(o: Order): readonly Step[] {
     return [
       ...steps,
       { name: "Stopped", detail: w.openStop(o) ? "You choose" : "We look at it", state: "next" },
+    ];
+
+  if (o.isReplaced)
+    return [
+      ...steps,
+      ...(o.readyAt ? [{ name: "Ready", detail: moment(o.readyAt), state: "done" as const }] : []),
+      ...(o.shippedAt ? [{ name: "Shipped", detail: moment(o.shippedAt), state: "done" as const }] : []),
+      { name: "A new bag instead", detail: o.newBags.at(-1)?.number ?? "", state: "done" },
     ];
 
   const next = (step: Omit<Step, "state">): Step => ({
@@ -457,6 +471,15 @@ export function cardOfOrder(o: OrderBrief): {
       text: "Something changed",
       part: 0.3,
     };
+  if (o.isLate) {
+    const due = o.pickupFrom ? w.dayAt(o.pickupFrom, zone) : (o.arrives?.from ?? today);
+    return {
+      day: w.dayNumber(due),
+      title: o.get === "pickup" ? "Not ready yet" : "It has not left yet",
+      text: `We asked ${w.shortShop(o.shop.name)}`,
+      part: 0.5,
+    };
+  }
   if (o.giftWaits && o.giftFor)
     return {
       day: w.dayNumber(o.roastOn ?? today),
@@ -529,7 +552,9 @@ export function earlierSays(o: OrderBrief): string {
     return asksForRefund(o) ? "Cancelled. Where is my refund?" : `${day}, cancelled`;
   if (o.status === "refunded") return `${day}, refunded`;
   if (o.status === "expired") return `${day}, not picked up`;
-  if (o.neverLeft) return `${day}, a new bag comes instead`;
+  if (o.isReplaced) return `${day}, a new bag comes instead`;
+  // A roast was stopped after they had it.
+  if (o.asks) return `${day}, please choose`;
   if (o.isNewBag) return `${day}, a new bag`;
   return o.giftFor ? `${day}, a gift for ${friendOf({ to: o.giftFor })}` : `${day}, ${w.usd(o.totalCents)}`;
 }
@@ -585,13 +610,15 @@ export function choiceStar(o: Order): Star {
           .join(" "),
       };
     }
-    case "cannot_make":
+    case "cannot_make": {
+      // The green coffee is late, and the shop says so days before.
+      const missed = o.roastOn !== null && o.roastOn > today ? "will miss" : "missed";
       return {
         over: `From ${o.shop.name}`,
         title: c.isPart
-          ? `Your ${w.list(c.coffees.map(w.shortCoffee))} ${o.roastOn ? "missed the roast" : c.coffees.length > 1 ? "are not there anymore" : "is not there anymore"}.`
-          : o.roastOn
-            ? `It missed ${w.weekdayName(o.roastOn)}’s roast.`
+          ? `Your ${w.list(c.coffees.map(w.shortCoffee))} ${o.roastOn && !c.isGone ? `${missed} the roast` : c.coffees.length > 1 ? "are not there anymore" : "is not there anymore"}.`
+          : o.roastOn && !c.isGone
+            ? `It ${missed} ${w.weekdayName(o.roastOn)}’s roast.`
             : "It is not there anymore.",
         text: `${c.shopSays ? `${c.shopSays} ` : ""}Pick what works for you. If you do nothing by ${w.dayAndTime(c.answerBy, zoneOf(o), today)}, ${
           c.isPart
@@ -599,6 +626,7 @@ export function choiceStar(o: Order): Star {
             : "we refund you in full."
         }`,
       };
+    }
     case "returned": {
       const says = c.note ? `USPS says: ${c.note.replace(/[.]$/, "")}. ` : "";
       return {

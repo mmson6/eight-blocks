@@ -2,6 +2,7 @@ import type { Watching } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
+import { CANNOT_LEAVE } from "../open-matters";
 import { asSystem } from "../roles";
 
 export function watchingStore(trx: Scoped, now: () => Date): Watching {
@@ -39,6 +40,7 @@ export function watchingStore(trx: Scoped, now: () => Date): Watching {
             and o.status in ('placed', 'scheduled', 'roasted', 'ready') and not o.waits_for_address
             and o.leaves_on <= (${at} at time zone r.timezone)::date
             and not exists (select from shipment s where s.order_id = o.id and s.status = 'label')
+            and not ${CANNOT_LEAVE}
           group by r.id`.execute(trx);
         const shops = await loadShops(
           trx,

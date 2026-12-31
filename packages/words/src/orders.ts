@@ -170,18 +170,21 @@ export const stays = (o: MayBeStopped): { readonly title: string; readonly text:
   }${o.stops.some((s) => s.kind === "safety" && !s.fineAgain) ? ` ${IF_THEY_HAVE_IT}.` : ""}`,
 });
 
-/** An order that is over, and nobody at the shop has said that they have it. */
-export function overWithoutPickup(o: {
-  readonly neverLeft: boolean;
+/** An order that is over, and they never had its bag. Or they do, and nobody at the shop has pressed "Hand over". null: it is simply theirs. */
+export function overWithout(o: {
+  readonly isReplaced: boolean;
+  readonly gotItAt: string | Date | null;
+  readonly get: "pickup" | "shipping";
   readonly items: readonly { readonly stopped: boolean }[];
-}): { readonly state: string; readonly title: string; readonly text: string } {
-  // They have told us how it tasted, so they have it.
-  if (!o.neverLeft) return { state: "Picked up", title: "Your money for it went back", text: "" };
-  return {
-    state: o.items.some((i) => i.stopped) ? "Stopped" : "Replaced",
-    title: "A new bag goes out instead",
-    text: "This one never left the shop.",
-  };
+}): { readonly state: string; readonly title: string; readonly text: string } | null {
+  if (!o.isReplaced)
+    // They have told us how it tasted, so they have it.
+    return o.gotItAt ? null : { state: "Picked up", title: "Your money for it went back", text: "" };
+  const title = "A new bag comes instead";
+  if (o.gotItAt)
+    return { state: o.get === "pickup" ? "Somebody else has it" : "It was not there", title, text: "" };
+  const state = o.items.some((i) => i.stopped) ? "Stopped" : "Replaced";
+  return { state, title, text: "This one never left the shop." };
 }
 
 /** Where a bag of a stopped roast is. `friend`: it was a gift, and is with them. */
@@ -210,6 +213,11 @@ interface StopOfOrder {
   readonly coffee: string;
   readonly fineAgain: boolean;
 }
+/** The same for one stop: with two coffees they can have picked up the other one, and this one stayed. */
+export const whereItStayed = (
+  o: Parameters<typeof whereItIs>[0],
+  s: { readonly stayed: boolean },
+): WhereItIs => (s.stayed ? { ...whereItIs(o), isInShop: true, friend: null } : whereItIs(o));
 export function stopTitle(s: StopOfOrder, { isInShop, friend }: WhereItIs): string {
   if (s.kind === "quality") return `Your ${s.coffee} did not turn out right`;
   if (s.fineAgain) return `Your ${s.coffee} is fine after all`;

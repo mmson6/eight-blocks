@@ -1,4 +1,4 @@
-import type { OrderForMail } from "@eightblocks/adapters";
+import { CANNOT_LEAVE, type OrderForMail, SOMETHING_IS_OPEN } from "@eightblocks/adapters";
 import {
   addDays,
   atLocal,
@@ -328,6 +328,7 @@ const noLabelYet = about(async (shop, a, { trx }) => {
         ),
       ),
     )
+    .where((e) => e.not(CANNOT_LEAVE))
     .executeTakeFirstOrThrow();
   if (Number(n) === 0 || a.on !== shop.today) return null;
   return {
@@ -690,6 +691,8 @@ const bagsWait = about(async (shop, a, { trx }) => {
     .where("o.status", "=", "ready")
     .where("o.is_test", "=", false)
     .where("o.ready_at", "<", atLocal(addDays(shop.today, -2), 0, shop.timeZone))
+    // Somebody has to answer first, or its roast was stopped: nobody comes for it now.
+    .where((e) => e.not(SOMETHING_IS_OPEN))
     .executeTakeFirstOrThrow();
   return Number(n) === 0
     ? null

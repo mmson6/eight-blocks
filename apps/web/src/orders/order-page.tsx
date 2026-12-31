@@ -52,6 +52,7 @@ export function OrderPage({
       <div className="narrow">
         <Stack gap={[24, 32]}>
           {danger.length > 0 ? <Stops order={o} stops={danger} /> : null}
+          {over && openReports(o).length > 0 ? <OpenReports order={o} /> : null}
           {over ? <MoneyBack order={o} /> : <ChoiceForm order={o} answer={answer} />}
         </Stack>
       </div>
@@ -64,7 +65,7 @@ export function OrderPage({
         <Stack gap={[24, 32]}>
           <Notes order={o} />
           {o.counterName?.says === null &&
-          !o.gotItAt &&
+          o.status !== "fulfilled" &&
           !["shipped", "expired"].includes(o.status) &&
           !w.staysInTheShop(o) ? (
             <Panel>
@@ -85,7 +86,7 @@ export function OrderPage({
           gap={[36, 88]}
           side={
             <Stack gap={16}>
-              {o.get === "pickup" && o.shop.at && !o.gotItAt ? (
+              {o.get === "pickup" && o.shop.at && o.status !== "fulfilled" ? (
                 <PlaceMap
                   className="map--order"
                   label={`Map: ${o.shop.name}`}
@@ -258,7 +259,7 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
       return (
         <>
           <BuyAgain again={o.again} grow={o.get === "shipping"} />
-          {o.gotItAt ? (
+          {o.gotItAt && !o.isReplaced ? (
             o.get === "shipping" ? (
               <ButtonLink to={page("problem/missing")} look="second" className="grow-phone">
                 {o.gift ? `${friendOf(o.gift)} does not have it` : "It is not here"}
@@ -298,10 +299,15 @@ const Stops = ({ order: o, stops }: { readonly order: Order; readonly stops: Ord
     {stops.map((s) => {
       const danger = s.kind === "safety" && !s.fineAgain;
       return (
-        <Note key={s.id} kind={danger ? "bad" : "look"} title={w.stopTitle(s, w.whereItIs(o))} live={false}>
+        <Note
+          key={s.id}
+          kind={danger ? "bad" : "look"}
+          title={w.stopTitle(s, w.whereItStayed(o, s))}
+          live={false}
+        >
           <span>
             {/* They still come for the rest of the order. */}
-            {w.neverLeft(o) && !w.staysInTheShop(o)
+            {s.stayed || (w.neverLeft(o) && !w.staysInTheShop(o))
               ? "That one stays in the shop. "
               : `It is about the bags roasted ${w.day(s.roastedOn, o.today)}. `}
             <Inline to={paths.order(o.number, `stopped/${s.id}`)}>
@@ -316,7 +322,7 @@ const Stops = ({ order: o, stops }: { readonly order: Order; readonly stops: Ord
 
 /** What somebody has to know before anything else on this page. */
 function Notes({ order: o }: { readonly order: Order }) {
-  const open = o.problems.filter((p) => !["approved", "closed", "declined"].includes(p.status));
+  const open = openReports(o);
   const stops = o.stops.filter((s) => s.choice === null || s.kind === "safety");
   const newBag = o.newBags.at(-1);
   const lost = o.gift?.waits && o.gift.asked?.bounced ? { ...o.gift, email: o.gift.asked.email } : null;
@@ -349,19 +355,26 @@ function Notes({ order: o }: { readonly order: Order }) {
           </span>
         </Note>
       ) : null}
-      {open.map((p) => (
-        <Note
-          key={p.id}
-          title={p.status === "waits_for_photo" ? "We still need a photo" : "We are looking at your report"}
-          icon="mail"
-          live={false}
-        >
-          <Inline to={paths.order(o.number, `report/${p.id}`)}>{w.problem(p.kind)}</Inline>
-        </Note>
-      ))}
+      <OpenReports order={o} />
     </Stack>
   );
 }
+
+const openReports = (o: Order) =>
+  o.problems.filter((p) => !["approved", "closed", "declined"].includes(p.status));
+
+/** What they told us, and nobody has decided yet. Also after the money went back: "A person calls you today" stays true. */
+const OpenReports = ({ order: o }: { readonly order: Order }) =>
+  openReports(o).map((p) => (
+    <Note
+      key={p.id}
+      title={p.status === "waits_for_photo" ? "We still need a photo" : "We are looking at your report"}
+      icon="mail"
+      live={false}
+    >
+      <Inline to={paths.order(o.number, `report/${p.id}`)}>{w.problem(p.kind)}</Inline>
+    </Note>
+  ));
 
 function YourCoffee({ order: o }: { readonly order: Order }) {
   const { today } = o;
@@ -399,7 +412,7 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
         `${x.quantity > 1 ? `${x.quantity} ` : ""}${x.name}, ${x.size}. The money went back`,
       ],
     ),
-    o.get === "pickup"
+    o.get === "pickup" && !o.isReplaced
       ? [
           o.gotItAt ? "Picked up at" : "Pick up at",
           <>
@@ -421,7 +434,7 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
           </>,
         ]
       : null,
-    o.get === "shipping" && o.shipTo && !o.gotItAt
+    o.get === "shipping" && o.shipTo && o.status !== "fulfilled"
       ? [
           "Ship to",
           <>
@@ -450,7 +463,7 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
     o.allowed.includes("cancel") && o.changeUntil
       ? ["Cancel until", w.dayAndTime(o.changeUntil, zone, today)]
       : null,
-    o.friend && !o.gotItAt
+    o.friend && o.status !== "fulfilled"
       ? [
           "Picked up by",
           <Inline key="friend" to={paths.order(o.number, "friend")}>

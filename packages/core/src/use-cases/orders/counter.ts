@@ -57,6 +57,7 @@ export const makeAtCounter =
               [item.id],
               o.because === "not_found" ? NOT_FOUND : NONE_LEFT,
               now,
+              true,
             );
             await changed(tx, m, order, "none_left", { because: o.because, coffee: item.name });
             return;
@@ -87,6 +88,7 @@ export const makeAtCounter =
             [item.id],
             o.because === "not_found" ? NOT_FOUND : NONE_LEFT,
             now,
+            true,
           );
           await changed(tx, m, order, "none_left", { because: o.because, coffee: item.name });
           return;

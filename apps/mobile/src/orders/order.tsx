@@ -32,6 +32,7 @@ import { ChoicePart } from "./choice";
 import { atTheCounter } from "./counter-words";
 import { useIntoWallet } from "./into-wallet";
 import { MoneyBack } from "./money-back";
+import { openReports } from "./open-reports";
 import { useOrderMenu } from "./order-menu";
 import { stopRow } from "./stopped";
 import { isJustBought, mayRingFor, useAtCounter, useImHere, useSayHere, waitsThere } from "./use-counter";
@@ -105,7 +106,7 @@ export function OrderScreen() {
         <ChoicePart order={o} />
       ) : stays ? (
         <ChooseAfterStop order={o} />
-      ) : isUnsafe(o) && o.gotItAt ? null : (
+      ) : isUnsafe(o) && o.gotItAt && !o.isReplaced ? null : (
         <Buttons order={o} coming={coming} />
       )}
       {o.choice || stays ? null : <AtTheShop order={o} />}
@@ -324,7 +325,7 @@ function Buttons({
         </Box>
       ) : null;
     case "fulfilled":
-      return o.gotItAt && !o.gift ? (
+      return o.gotItAt && !o.gift && !o.isReplaced ? (
         <Button to={paths.shelf}>
           {o.items.reduce((n, i) => n + i.quantity, 0) > 1 ? "See them on my shelf" : "See it on my shelf"}
         </Button>
@@ -361,7 +362,8 @@ function Below({ order: o }: { readonly order: Order }) {
   const stays = w.staysInTheShop(o);
   const best = isUnsafe(o) || stays ? undefined : o.items.find((i) => i.best && !i.stopped);
   const isWaiting = ["placed", "scheduled"].includes(o.status);
-  const isPickup = o.get === "pickup" && !o.gotItAt && o.status !== "expired";
+  const isOver = o.status === "fulfilled";
+  const isPickup = o.get === "pickup" && !isOver && o.status !== "expired";
   const mayShip = o.allowed.includes("ship_instead") && o.shipInstead !== null;
   const timeline = <Timeline steps={steps} />;
   const bestDays = best?.best && best.roastedOn ? <Best item={best} today={o.today} /> : null;
@@ -398,7 +400,7 @@ function Below({ order: o }: { readonly order: Order }) {
             to={paths.friend(o.number)}
           />
         ) : null}
-        {o.counterName && !o.gotItAt && !stays && o.counterName.says === null ? (
+        {o.counterName && !isOver && !stays && o.counterName.says === null ? (
           <Row
             icon="talk"
             sign="yellow"
@@ -426,7 +428,7 @@ function Below({ order: o }: { readonly order: Order }) {
             onPress={() => void Linking.openURL(w.tracking(o.box?.tracking ?? ""))}
           />
         ) : null}
-        {o.get === "shipping" && o.shipTo && !o.gotItAt ? (
+        {o.get === "shipping" && o.shipTo && !isOver ? (
           <Row
             icon="pin"
             sign="gray"
@@ -441,7 +443,7 @@ function Below({ order: o }: { readonly order: Order }) {
         {o.status === "shipped" && o.box?.status === "late" ? (
           <Row icon="help" sign="gray" title="I need it sooner" to={paths.talk(o.number)} />
         ) : null}
-        {o.status === "fulfilled" && o.gotItAt ? (
+        {isOver && o.gotItAt && !o.isReplaced ? (
           o.get === "shipping" ? (
             <Row
               icon="help"
@@ -628,7 +630,6 @@ function ShopIsClosed({ order: o }: { readonly order: Order }) {
 
 /** What somebody has to know before anything else on this page. */
 function Notes({ order: o }: { readonly order: Order }): ReactNode {
-  const open = o.problems.filter((p) => !["approved", "closed", "declined"].includes(p.status));
   const stops = o.stops.filter((s) => s.choice === null || s.kind === "safety");
   const newBag = o.newBags.at(-1);
   const lost = o.gift?.waits && o.gift.asked?.bounced ? o.gift : null;
@@ -668,15 +669,7 @@ function Notes({ order: o }: { readonly order: Order }): ReactNode {
           to={paths.order(o.replaces)}
         />
       ) : null}
-      {open.map((p) => (
-        <Row
-          key={p.id}
-          icon="mail"
-          title={p.status === "waits_for_photo" ? "We still need a photo" : "We are looking at your report"}
-          sub={w.problem(p.kind)}
-          to={paths.report(o.number, p.id)}
-        />
-      ))}
+      {openReports(o)}
     </Rows>
   );
 }

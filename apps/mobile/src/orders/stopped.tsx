@@ -24,7 +24,7 @@ type MyStop = AnswerOf<typeof getMyStop>;
 
 /** The line on the page of an order that leads here. */
 export function stopRow(o: Order, s: Order["stops"][number]) {
-  const where = w.whereItIs(o);
+  const where = w.whereItStayed(o, s);
   const isDanger = s.kind === "safety" && !s.fineAgain;
   const then = isDanger ? "Read what to do" : "A new bag, or your money back";
   // They still come for the rest of the order.
@@ -109,7 +109,8 @@ function MyStopPage({
         ]
       : [`${back} goes back`, `${w.sentence(card)}. You do not have to do anything`];
   const isOpen = s.choice === null;
-  const where = w.whereItIs(o);
+  const mine = o.stops.find((x) => x.id === s.id);
+  const where = w.whereItStayed(o, { stayed: mine?.stayed ?? false });
   return (
     <Page
       title={w.stopTitle(s, where)}

@@ -7,6 +7,7 @@ import { T } from "@eightblocks/phone/kit/text";
 import { Timeline } from "@eightblocks/phone/kit/timeline";
 import * as w from "@eightblocks/words";
 import { paths } from "../paths";
+import { openReports } from "./open-reports";
 import { stopRow } from "./stopped";
 import type { useOrder } from "./use-order";
 import { closedCard, coffeesOf, friendOf, nameOf, toCard, zoneOf } from "./words";
@@ -24,8 +25,11 @@ export function MoneyBack({
   const last = back.at(-1);
   const closed = closedCard(o);
   // The money may be back, and the bag still stands in their kitchen.
-  const danger = o.stops.filter((s) => s.kind === "safety" && !s.fineAgain);
-  const warning = danger.length > 0 ? <Rows>{danger.map((s) => stopRow(o, s))}</Rows> : null;
+  const first = [
+    ...o.stops.filter((s) => s.kind === "safety" && !s.fineAgain).map((s) => stopRow(o, s)),
+    ...openReports(o),
+  ];
+  const warning = first.length > 0 ? <Rows>{first}</Rows> : null;
   const what = (
     <Rows>
       <Row

@@ -10,7 +10,7 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "./actor";
-import { STAYED_IN_THE_SHOP } from "./open-matters";
+import { NEVER_CAME, STAYED_IN_THE_SHOP } from "./open-matters";
 import { asSystem } from "./roles";
 import { partsFrom } from "./stores/orders";
 
@@ -65,7 +65,7 @@ export async function loadShelves(
         and (o.fulfilled_at >= ${since}
              or i.id in (select s.order_item_id from shelf_bag s
                          where s.user_id = any (${users}) and s.state in ('open', 'frozen')))
-        and i.quantity > coalesce(bad.bags, 0) and not ${STAYED_IN_THE_SHOP}
+        and i.quantity > coalesce(bad.bags, 0) and not ${STAYED_IN_THE_SHOP} and not ${NEVER_CAME}
       order by o.fulfilled_at desc, i.id`.execute(trx);
     const rows = await trx
       .selectFrom("shelf_bag")

@@ -306,7 +306,7 @@ test("the roaster cannot make it", async ({ phone, given }) => {
   const { number } = await given.order(pickup);
   await given.ask("cannotMake", { number, reason: "green_late" });
   await phone.open(`/order/${number}`);
-  await expect(phone.text("It missed Tuesday’s roast.")).toBeVisible();
+  await expect(phone.text("It will miss Tuesday’s roast.")).toBeVisible();
   await phone.see("5.22");
   await phone.pick(/^Wait for the next roast/);
   await phone.press("Confirm");

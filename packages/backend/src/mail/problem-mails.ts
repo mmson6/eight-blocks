@@ -8,6 +8,7 @@ import {
   openLines,
   priceOfBags,
   SYSTEM,
+  stayedThere,
   stoppedItems,
   TASTE_INSTEAD,
 } from "@eightblocks/core";
@@ -48,7 +49,7 @@ function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
     case "cannot_make":
       return `${o.shop} could not make your ${coffee}.${rest}`;
     case "moved":
-      return `The roast at ${o.shop} moved, and the new day did not work for you.`;
+      return `The roast at ${o.shop} moved to another day.`;
     case "not_ready":
       return `Your coffee was not ready at ${o.shop} in time.`;
     case "shop_closed":
@@ -187,15 +188,18 @@ const problemSolved = toCustomer(
       .orderBy("n.created_at", "desc")
       .limit(1)
       .executeTakeFirst();
+    const stop = about.stopId ? await stoppedFor(context, about, raw) : null;
     const unsafe =
-      about.stopId || ["bad_smell_or_mold", "foreign_object", "felt_ill"].includes(r?.reason ?? "");
+      (stop && stop.kind === "safety" && !stop.isFineAgain) ||
+      ["bad_smell_or_mold", "foreign_object", "felt_ill"].includes(r?.reason ?? "");
     const nothingThere = ["late", "not_here", "not_found", "given_to_someone_else", "missing_bag"].includes(
       r?.reason ?? "",
     );
+    const firstBag = stop?.isInShop ? "in_shop" : unsafe ? "throw_away" : nothingThere ? "none" : "keep";
     return {
       mail: mails.problemSolved(o, {
         answer: r?.answer ?? null,
-        firstBag: unsafe ? "throw_away" : nothingThere ? "none" : "keep",
+        firstBag,
         newBag: bag
           ? {
               number: bag.number,
@@ -307,6 +311,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
   const plan = bad.length > 0 ? await newBagsFor(tx, record, bad, now) : null;
   return {
     stopId: s.id,
+    kind: s.kind,
     coffee: s.coffee,
     productId: s.product_id,
     roastedOn: s.roasted_on,
@@ -322,11 +327,12 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     isFineAgain: s.reopened_at !== null,
     choice: mine.choice,
     canHaveNewBag: plan !== null,
-    isInShop: w.neverLeft({
-      status: record.status,
-      gotItAt: order.gotItAt,
-      shippedAt: shipped?.occurred_at ?? null,
-    }),
+    isInShop:
+      w.neverLeft({
+        status: record.status,
+        gotItAt: order.gotItAt,
+        shippedAt: shipped?.occurred_at ?? null,
+      }) || stayedThere(order, { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at }),
     /** They have got something for every bag of it before. */
     had:
       bad.length > 0 ? null : stopped.some((i) => i.replaced > 0) ? ("new_bag" as const) : ("money" as const),

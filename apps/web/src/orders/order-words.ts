@@ -77,9 +77,19 @@ function newTime(o: Order): Star {
   };
 }
 
+/** A roast that nobody should drink, and this bag of it did not stay in the shop. */
+const isUnsafe = (o: Order): boolean => o.stops.some((s) => s.kind === "safety" && !s.fineAgain && !s.stayed);
+
 export function starOf(o: Order): Star {
   const { today } = o;
   const shop = w.shortShop(o.shop.name);
+  if (isUnsafe(o) && o.gotItAt && !o.isReplaced)
+    return {
+      state: `${o.get === "pickup" ? "Picked up" : "Delivered"} ${w.day(on(o, o.gotItAt), today)}`,
+      title: o.gift ? `Please tell ${friendOf(o.gift)} not to drink it` : "Please do not drink this one",
+      day: null,
+      text: "",
+    };
   if (w.staysInTheShop(o)) return { state: "Stopped", day: null, ...w.stays(o) };
   if (o.gift?.waits && o.status === "placed") return waitsForFriend(o, o.gift);
   switch (o.status) {
@@ -185,7 +195,8 @@ export function starOf(o: Order): Star {
     }
 
     case "fulfilled": {
-      if (!o.gotItAt) return { ...w.overWithoutPickup(o), day: null };
+      const without = w.overWithout(o);
+      if (without || !o.gotItAt) return { state: "", title: "", text: "", ...without, day: null };
       const day = on(o, o.gotItAt);
       const when = day === today ? "today" : w.weekdayName(day);
       if (o.get === "shipping") {
@@ -243,22 +254,25 @@ export function starOf(o: Order): Star {
 function notReady(o: Order): Star {
   const shop = w.shortShop(o.shop.name);
   const due = o.pickupFrom;
+  // Its roast day is over, and nobody has said that it is roasted. The promised hour has not come yet.
+  const isEarly = o.late === "ask_shop";
   if (o.get === "shipping") {
     return {
-      state: "A little late",
+      state: isEarly ? "Not packed yet" : "A little late",
       title: "It has not left yet",
       day: o.arrives?.from ?? o.today,
-      text: `${shop} should have given it to the mail by now. We asked them, and we email you the moment it leaves.`,
+      text: isEarly
+        ? `We asked ${shop}, and we email you the moment it leaves.`
+        : `${shop} should have given it to the mail by now. We asked them, and we email you the moment it leaves.`,
     };
   }
-  const planned = due
-    ? `${shop} planned it for ${w.when(on(o, due), o.today)}, ${at(o, due)}. `
-    : `${shop} is late with it. `;
+  const when = due ? `${w.when(on(o, due), o.today)}, ${at(o, due)}` : null;
+  const planned = when ? `${shop} planned it for ${when}. ` : `${shop} is late with it. `;
   return {
-    state: "A little late",
+    state: isEarly && when ? `Due ${when}` : "A little late",
     title: "It is not ready yet",
     day: due ? on(o, due) : o.today,
-    text: `${planned}We asked them, and we email you the moment it stands on the shelf. Please wait for that before you go.`,
+    text: `${isEarly ? `We asked ${shop}` : `${planned}We asked them`}, and we email you the moment it stands on the shelf. Please wait for that before you go.`,
   };
 }
 
@@ -320,6 +334,14 @@ export function stepsOf(o: Order): readonly Step[] {
       { name: "Stopped", detail: w.openStop(o) ? "You choose" : "We look at it", state: "next" },
     ];
 
+  if (o.isReplaced)
+    return [
+      ...steps,
+      ...(o.readyAt ? [{ name: "Ready", detail: moment(o.readyAt), state: "done" as const }] : []),
+      ...(o.shippedAt ? [{ name: "Shipped", detail: moment(o.shippedAt), state: "done" as const }] : []),
+      { name: "A new bag instead", detail: o.newBags.at(-1)?.number ?? "", state: "done" },
+    ];
+
   const next = (step: Omit<Step, "state">): Step => ({
     ...step,
     state: steps.every((s) => s.state === "done") ? "next" : "later",
@@ -344,7 +366,10 @@ export function stepsOf(o: Order): readonly Step[] {
   if (o.status === "expired") {
     if (o.readyAt) steps.push({ name: "Ready", detail: day(on(o, o.readyAt)), state: "done" });
     if (o.holdUntil) steps.push({ name: "Held until", detail: day(o.holdUntil), state: "done" });
-    if (o.keptUntil) steps.push(next({ name: "Last day to get it", detail: day(o.keptUntil) }));
+    if (o.keptUntil) {
+      const last = { name: "Last day to get it", detail: day(o.keptUntil) };
+      steps.push(o.keptUntil < today ? { ...last, state: "done" } : next(last));
+    }
     return steps;
   }
   if (o.readyAt) {
@@ -372,6 +397,7 @@ export interface Pill {
 /** One order in the list (Web 3.7). */
 export function pillOf(o: OrderBrief): Pill {
   if (o.asks) return { text: "Please choose", tone: "look" };
+  if (o.isLate) return { text: o.get === "pickup" ? "Not ready yet" : "It has not left yet", tone: "look" };
   if (o.giftWaits && o.giftFor) return { text: `Waits for ${friendOf({ to: o.giftFor })}`, tone: "look" };
   switch (o.status) {
     case "ready":
@@ -384,7 +410,7 @@ export function pillOf(o: OrderBrief): Pill {
         tone: "on",
       };
     case "fulfilled": {
-      if (o.neverLeft) return { text: "A new bag comes instead" };
+      if (o.isReplaced) return { text: "A new bag comes instead" };
       if (o.get === "pickup") return { text: "Picked up" };
       const day = o.gotItAt ? w.dayAt(o.gotItAt, o.shop.timeZone) : null;
       return {

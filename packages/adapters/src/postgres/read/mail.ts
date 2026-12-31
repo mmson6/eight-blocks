@@ -22,6 +22,7 @@ import {
 } from "@eightblocks/core";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
+import { NOT_FOR_THEM } from "../open-matters";
 import { giftFrom } from "../stores/gifts";
 import { counterNameOf } from "../stores/orders";
 import { isPerson } from "../team-role";
@@ -60,6 +61,8 @@ export interface OrderForMail {
   readonly street: string;
   readonly neighborhood: string | null;
   readonly hours: readonly { readonly weekday: number; readonly opens: number; readonly closes: number }[];
+  /** Those of every week. */
+  readonly week: readonly { readonly weekday: number; readonly opens: number; readonly closes: number }[];
   readonly closedDays: readonly { readonly from: PlainDate; readonly until: PlainDate }[];
   readonly otherDays: ReturnType<typeof singleDaysOf>;
   readonly placedAt: Date | null;
@@ -95,6 +98,8 @@ interface BagForMail {
   readonly productId: string;
   /** It was one of the ready bags. */
   readonly fromShelf: boolean;
+  /** Its roast was stopped, so it stays in the shop when the others go. */
+  readonly stays: boolean;
   readonly roastedOn: PlainDate | null;
   /** Counted from its roast. */
   readonly best: { readonly from: PlainDate; readonly until: PlainDate } | null;
@@ -135,6 +140,7 @@ export async function ordersForMail(
 
   const items = await trx
     .selectFrom("order_item as i")
+    .innerJoin("orders as o", "o.id", "i.order_id")
     .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
     .innerJoin("product as c", "c.id", "v.product_id")
     .leftJoin("product_photo as p", (j) =>
@@ -157,6 +163,7 @@ export async function ordersForMail(
       "c.best_from_day",
       "c.best_until_day",
       "p.file_key",
+      NOT_FOR_THEM.as("stays"),
     ])
     .where(
       "i.order_id",
@@ -186,6 +193,7 @@ export async function ordersForMail(
       id: b.id,
       productId: b.product_id,
       fromShelf: stoodReady(b),
+      stays: b.stays,
       roastedOn: b.roasted_on,
       best: bestOf(b.roasted_on ?? o.roast_date, b.best_from_day, b.best_until_day),
       name: b.name_snapshot,
@@ -225,6 +233,7 @@ export async function ordersForMail(
         street: shop.street ?? "",
         neighborhood: shop.neighborhood?.name ?? null,
         hours: hoursFromToday(shop, localTime(now, shop.timeZone).day),
+        week: shop.hours,
         closedDays: closedDaysOf(shop),
         otherDays: singleDaysOf(shop),
         placedAt: o.placed_at,

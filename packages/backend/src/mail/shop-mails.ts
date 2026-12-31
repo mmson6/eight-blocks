@@ -14,7 +14,7 @@ import {
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import type { MailContext, WriteMail } from "./mail-room";
-import { inMail, oneOrder, waitsForRoast } from "./order-mails";
+import { inMail, offersOf, oneOrder, waitsForRoast } from "./order-mails";
 
 // What a shop hears about its orders (docs/JOBS_AND_MESSAGES.md, "To an owner: orders and money").
 
@@ -52,6 +52,13 @@ const shopProblem: WriteMail = async (context, about) => {
     .orderBy("first_scan_at", "desc")
     .limit(1)
     .executeTakeFirst();
+  const asked = await trx
+    .selectFrom("order_choice")
+    .select("options")
+    .where("order_id", "=", order.id)
+    .where("kind", "=", "shop_closed")
+    .where("chosen", "is", null)
+    .executeTakeFirst();
   const people = await whoHears(trx, order.shopId, "problem");
   return people.map((p) => ({
     to: p.email,
@@ -69,6 +76,10 @@ const shopProblem: WriteMail = async (context, about) => {
       refundCents: back?.amount_cents ?? null,
       shopPays: r.cost_on === "roastery",
       waits: r.status === "open" || r.status === "waits_for_shop",
+      asks:
+        asked !== undefined && offersOf(asked.options).reportId === r.id
+          ? { ships: order.shipCents !== null }
+          : null,
       silent: about.silent === "yes",
       batch: about.batch === "yes" && !["bad_smell_or_mold", "foreign_object", "felt_ill"].includes(r.reason),
       shippedOn: box?.first_scan_at ? localTime(box.first_scan_at, order.timeZone).day : null,

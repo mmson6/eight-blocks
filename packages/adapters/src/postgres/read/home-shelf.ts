@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadShelf } from "../home-shelf";
 import { looksOf, PLAIN } from "../looks";
+import { NEVER_CAME, STAYED_IN_THE_SHOP } from "../open-matters";
 import { stepsFrom } from "../stores/catalog";
 import { tasteAnswers } from "./taste";
 
@@ -109,9 +110,8 @@ export async function readHomeShelf<Card>(trx: Scoped, userId: string, shop: Sho
     left join lateral (select sum(b.bags) as bags from problem_report b
                        where b.order_item_id = i.id and b.status = 'approved' and b.reason <> 'not_my_taste') bad on true
     where o.user_id = ${userId} and o.status in ('fulfilled', 'refunded') and o.fulfilled_at is not null
-      and (not o.is_test or o.is_sample) and not o.is_gift and i.quantity > coalesce(bad.bags, 0)`.execute(
-    trx,
-  );
+      and (not o.is_test or o.is_sample) and not o.is_gift and i.quantity > coalesce(bad.bags, 0)
+      and not ${STAYED_IN_THE_SHOP} and not ${NEVER_CAME}`.execute(trx);
 
   const lookOf = (id: string | null) => {
     const { color, cut } = (id ? looks.get(id) : undefined) ?? PLAIN;

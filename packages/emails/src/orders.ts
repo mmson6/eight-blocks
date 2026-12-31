@@ -29,6 +29,8 @@ export interface OrderInMail {
   readonly address: string;
   readonly neighborhood: string | null;
   readonly hours: readonly w.OpenWindow[];
+  /** Those of every week. `hours` are those of the next seven days. */
+  readonly week: readonly w.OpenWindow[];
   readonly closedDays: readonly w.ClosedDays[];
   readonly otherDays: readonly w.SingleDay[];
   readonly arrives: { readonly from: string; readonly until: string } | null;
@@ -500,21 +502,29 @@ export function cannotMake(
     readonly answerBy: string;
     /** The rest of the order comes as planned. Then `o` holds only the bags that do not. */
     readonly isPart: boolean;
+    /** It was made, and is not there anymore. */
+    readonly isGone: boolean;
   },
 ): Mail {
+  const isOne = o.bags.length === 1;
+  const it = isOne ? "it" : "them";
   const ways = [
     ...(d.nextRoast ? [`wait for ${w.day(d.nextRoast, o.today)}`] : []),
-    ...(d.swap ? [`swap it for ${d.swap}`] : []),
-    d.isPart ? "take the money for it" : "take a full refund",
+    ...(d.swap ? [`swap ${it} for ${d.swap}`] : []),
+    d.isPart ? `take the money for ${it}` : "take a full refund",
   ];
   const by = w.deadline(d.answerBy, o.timeZone, o.today).replace(/, (?=\d)/, " at ");
+  // The green coffee is late, and the shop says so days before.
+  const missed = d.isGone
+    ? `${isOne ? "is" : "are"} not there anymore`
+    : `${o.roastOn !== null && o.roastOn > o.today ? "will miss" : "missed"} the roast`;
   return {
-    subject: `Your ${names(o)} missed the roast`,
+    subject: `Your ${names(o)} ${missed}`,
     blocks: [
       ...picture(o),
-      { title: ways.length > 1 ? "It missed the roast. Pick what works." : "It missed the roast." },
+      { title: `${isOne ? "It" : "They"} ${missed}.${ways.length > 1 ? " Pick what works." : ""}` },
       {
-        text: `${d.shopSays ? `${d.shopSays} ` : ""}${w.sentence(w.list(ways, "or"))}. If you do nothing, we ${d.isPart ? "give you the money for it back" : "refund you"} on ${by}.${d.isPart ? " The rest of your order comes as planned." : ""}`,
+        text: `${d.shopSays ? `${d.shopSays} ` : ""}${w.sentence(w.list(ways, "or"))}. If you do nothing, we ${d.isPart ? `give you the money for ${it} back` : "refund you"} on ${by}.${d.isPart ? " The rest of your order comes as planned." : ""}`,
       },
       { button: "Choose", to: o.url },
     ],
@@ -561,15 +571,22 @@ export function roastMoved(
   };
 }
 
-/** Looks like 5.38: the shop is a day late and did not answer us. */
-export function notReady(o: OrderInMail, d: { readonly answerBy: string; readonly second: boolean }): Mail {
+/** Looks like 5.38: the shop is a day late and did not answer us, or did not keep the new hour that it had said (`newTime`). */
+export function notReady(
+  o: OrderInMail,
+  d: { readonly answerBy: string; readonly second: boolean; readonly newTime: boolean },
+): Mail {
   const until = w.deadline(d.answerBy, o.timeZone, o.today);
   return {
     subject: `Your ${shopShort(o)} order is late. You choose`,
     blocks: [
       { title: "It is still not ready." },
       {
-        text: `We asked ${o.shop} twice and heard nothing. Sorry! You can wait a little longer, or take all your money back now.`,
+        text: `${
+          d.newTime && o.pickupFrom
+            ? `${o.shop} said that it would be ready by ${w.deadline(o.pickupFrom, o.timeZone, o.today)}, and it is not.`
+            : `We asked ${o.shop} twice and heard nothing.`
+        } Sorry! You can wait a little longer, or take all your money back now.`,
       },
       { button: "I wait", to: `${o.url}?answer=wait` },
       { button: "Refund me", to: `${o.url}?answer=refund`, quiet: true },

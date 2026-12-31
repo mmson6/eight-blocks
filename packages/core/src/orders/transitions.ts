@@ -279,12 +279,20 @@ export const RULES: readonly Rule[] = [
   // Its roast was stopped before the bag left the shop. A new bag is on its way, so this order is over.
   { action: "replace", from: ["placed", "roasted", "ready", "expired"], to: "fulfilled", by: ["us"] },
   { action: "expire_hold", from: ["ready"], to: "expired", by: ["clock"], only: "pickup" },
-  // The order becomes a parcel and keeps its status. So it can happen once.
-  { action: "ship_instead", from: LIVE, to: "same", by: ["customer", "us"], only: "pickup" },
+  // The order becomes a parcel, so it can happen once. A bag that stood on the shelf waits for its label now, like every box after its roast. If it
+  // stayed "ready", its customer would read "Come by".
+  {
+    action: "ship_instead",
+    from: ["placed", "scheduled", "roasted"],
+    to: "same",
+    by: ["customer", "us"],
+    only: "pickup",
+  },
+  { action: "ship_instead", from: ["ready"], to: "roasted", by: ["customer", "us"], only: "pickup" },
   {
     action: "ship_instead",
     from: ["expired"],
-    to: "same",
+    to: "roasted",
     by: ["customer", "us"],
     only: "pickup",
     withinDays: KEEP_AFTER_HOLD_DAYS,
@@ -346,6 +354,8 @@ export interface OrderNow {
   readonly saidSo?: boolean;
   /** It is over, and nobody has picked it up or got it by mail: another bag goes out instead. */
   readonly neverLeft?: boolean;
+  /** Somebody else picked it up, or no box was at their door, and we believed them. Another bag comes instead. */
+  readonly neverCame?: boolean;
   /** When the current status began. Undo is measured from here. */
   readonly statusSince: Date;
 }

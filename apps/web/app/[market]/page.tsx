@@ -110,7 +110,7 @@ export default async function ShortAddress({ params, searchParams }: Props) {
         </Muted>
         <Muted size={14} align="center" as="p">
           Sold by {[r.seller.legalName ?? r.name, r.seller.address].filter(Boolean).join(", ")}.{" "}
-          {w.openingHours(r.hours).join(". ")}
+          {w.openingHours(r.week).join(". ")}
         </Muted>
       </main>
       <BagBar first={who.bags} />

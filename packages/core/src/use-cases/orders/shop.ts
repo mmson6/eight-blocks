@@ -253,7 +253,9 @@ async function askAboutNewDay(
   // Only one question can be open. If another roast of this order was called off, that question comes again after this one.
   const open = await tx.choices.openOf(order.id);
   const missing = missingIn(open).join(",");
-  const after = missing ? { askNext: missing, says: open?.shopSays ?? "" } : {};
+  const after = missing
+    ? { askNext: missing, says: open?.shopSays ?? "", gone: open?.offers.gone ?? "" }
+    : {};
   await tx.choices.close(order.id, "outdated", o.now);
   const oldEvening = eveningOf(o.from, order.shop.timeZone);
   const dayFromNow = new Date(o.now.getTime() + 24 * 3_600_000);

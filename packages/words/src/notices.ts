@@ -170,12 +170,14 @@ export const notices = {
     title: "New date from the roaster",
     body: `${shop(o)} roasts your ${coffee(o)}${o.roastOn ? ` on ${longDay(o.roastOn)}` : " later"}. Does that work for you?`,
   }),
-  not_ready: (o: OrderInNotice): NoticeWords => ({
+  /** `newTime`: the shop had said another hour, and that one is over, too. */
+  not_ready: (o: OrderInNotice, newTime = false): NoticeWords => ({
     title: "Your coffee is late",
-    body: `${shop(o)} did not say when it is ready. ${choose}`,
+    body: `${shop(o)} ${newTime ? "did not keep its new time" : "did not say when it is ready"}. ${choose}`,
   }),
-  cannot_make: (o: OrderInNotice): NoticeWords => ({
-    title: "The roaster cannot make it",
+  /** `isGone`: it was made, and is not there anymore. */
+  cannot_make: (o: OrderInNotice, isGone = false): NoticeWords => ({
+    title: isGone ? "Your bag is not there anymore" : "The roaster cannot make it",
     body: `It is about your ${coffee(o)} from ${shop(o)}. ${choose}`,
   }),
   shipped: (o: OrderInNotice): NoticeWords => ({

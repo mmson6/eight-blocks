@@ -20,6 +20,7 @@ import {
   type GetsThere,
   HANDLING,
   inPackingOrder,
+  isAllHeld,
   isAsked,
   isAwaited,
   isOwnTest,
@@ -28,6 +29,7 @@ import {
   localTime,
   type MenuCoffee,
   mailTakesIt,
+  missingIn,
   type NobodysBecause,
   NotFound,
   nameForShop,
@@ -58,7 +60,7 @@ import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
-import { STOP_COUNTS } from "../open-matters";
+import { heldBackIn, STOP_COUNTS } from "../open-matters";
 import type { Role } from "../people";
 import {
   GRAMS_PER_POUND,
@@ -109,6 +111,8 @@ export interface LineOnPage {
   readonly label: boolean;
   readonly asks: boolean;
   readonly stopped: boolean;
+  /** Every bag of it is from a stopped roast. So nobody can call it ready, and it is not late. */
+  readonly stays: boolean;
   readonly readyAt: Date | null;
   /** What is in it, with its colors. Also the coffees of a set. */
   readonly coffees: ReadonlyMap<string, MenuCoffee>;
@@ -204,6 +208,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         .where("b.order_id", "in", [...ids])
         .where(sql<boolean>`(s.reopened_at is null or ${STOP_COUNTS})`)
         .execute();
+      const held = await heldBackIn(trx, ids);
       const ready = await trx
         .selectFrom("orders")
         .select(["id", "ready_at"])
@@ -250,6 +255,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           wasBoxed: order.fulfillment === "pickup" && labels.some((l) => l.order_id === order.id),
           asks: choices.some((c) => c.order_id === order.id),
           stopped: stopped.some((s) => s.order_id === order.id),
+          stays: isAllHeld(order.items, held.get(order.id) ?? []),
           readyAt: ready.find((r) => r.id === order.id)?.ready_at ?? null,
           coffees,
           everyWeeks: regular.get(order.id) ?? null,
@@ -521,7 +527,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
         );
         const hours = shop.market.shopAnswerHours;
         const late = all.flatMap((l) => {
-          const plan = stands(l.order) ? planOf(l.order, now) : null;
+          const plan = stands(l.order) && !l.stays ? planOf(l.order, now) : null;
           const state = plan ? overdue(plan, hours, now) : "on_time";
           if (!plan || state === "on_time") return [];
           const waits = l.order.status !== "roasted";
@@ -1517,10 +1523,7 @@ const isToShip = (l: LineOnPage): boolean =>
   l.order.fulfillment === "shipping" &&
   !l.stopped &&
   !l.order.items.some(isAsked) &&
-  (l.order.status === "roasted" ||
-    l.order.status === "ready" ||
-    l.order.status === "expired" ||
-    (l.order.status === "placed" && l.order.roastId === null));
+  (l.order.status === "roasted" || (l.order.status === "placed" && l.order.roastId === null));
 
 const bagsIn = (trx: Scoped, roastIds: readonly string[]): Promise<ReadonlyMap<string | null, number>> =>
   asSystem(trx, async () => {
@@ -1766,8 +1769,8 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     .executeTakeFirst();
 
   const allowed = allowedActions(order, "roastery", now);
-  const can = allowed.flatMap((a) => SHOP_STEPS[a] ?? []);
-  if (order.fulfillment === "pickup" && allowed.includes("none_left")) can.push("bag_wrong");
+  const steps = allowed.flatMap((a) => SHOP_STEPS[a] ?? []);
+  if (order.fulfillment === "pickup" && allowed.includes("none_left")) steps.push("bag_wrong");
   const closed = order.changeUntil === null || order.changeUntil <= now;
   if (
     order.fulfillment === "shipping" &&
@@ -1776,9 +1779,18 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     ["placed", "scheduled", "roasted", "ready", "expired"].includes(order.status) &&
     !box?.label_ref
   )
-    can.push("print_label");
-  if (box?.status === "label") can.push("cancel_label");
-  if (!stands(order) && ["placed", "scheduled"].includes(order.status)) can.push("roast_test");
+    steps.push("print_label");
+  if (box?.status === "label") steps.push("cancel_label");
+  if (!stands(order) && ["placed", "scheduled"].includes(order.status)) steps.push("roast_test");
+  // Nothing of a stopped roast leaves the shop. And a customer who chooses already is not asked the same again.
+  const missing = missingIn(await tx.choices.openOf(order.id));
+  const isAsked = order.items.length > 0 && order.items.every((i) => missing.includes(i.id));
+  const not = line.stays
+    ? ["mark_ready", "hand_over", "print_label", "bag_wrong", "cannot_make"]
+    : isAsked
+      ? ["bag_wrong", "cannot_make"]
+      : [];
+  const can = steps.filter((s) => !not.includes(s));
 
   const label = await costOnShop(trx, [order.id], ["label", "label_cancelled"]);
   const back = order.newBag ? -(await costOnShop(trx, [order.id], ["new_bag"])) : 0;

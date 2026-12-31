@@ -82,7 +82,7 @@ describe("dates and times, as in DESIGN.md", () => {
     expect(w.closedLines(closed, today)).toEqual(["Closed until Fri, Apr 16", "Closed Tue, Apr 20"]);
     expect(w.closedLines([{ from: today, until: today }], today)).toEqual(["Closed today"]);
     expect(
-      w.doorLines({ hours: [{ weekday: 4, opens: 480, closes: 900 }], closedDays: closed }, today),
+      w.doorLines({ week: [{ weekday: 4, opens: 480, closes: 900 }], closedDays: closed }, today),
     ).toEqual(["Thu, 8:00 am to 3:00 pm", "Closed until Fri, Apr 16", "Closed Tue, Apr 20"]);
   });
 });

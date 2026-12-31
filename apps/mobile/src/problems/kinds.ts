@@ -58,7 +58,7 @@ interface Line {
 export function linesFor(o: Order, item: string | null): { readonly coffee: Line[]; readonly rest: Line[] } {
   const page = (what: ProblemOf): Href => paths.problemOf(o.number, what, item ? { item } : {});
   const isInHand =
-    !o.neverLeft &&
+    !o.isReplaced &&
     (["roasted", "ready", "shipped", "fulfilled", "expired"].includes(o.status) || o.gotItAt !== null);
   return {
     coffee: isInHand
@@ -71,7 +71,7 @@ export function linesFor(o: Order, item: string | null): { readonly coffee: Line
       : [],
     rest: [
       // Another bag goes out instead, and what happens to that one is told on its own page.
-      ...(o.neverLeft
+      ...(o.isReplaced
         ? []
         : [
             o.get === "shipping"

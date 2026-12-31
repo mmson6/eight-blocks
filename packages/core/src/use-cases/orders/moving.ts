@@ -45,6 +45,7 @@ export async function becomeParcel(
       shipTo,
       arrives: await arrivesAt(tx, order, leavesOn),
       leavesOn,
+      readyAt: null,
       holdUntil: null,
       labelOn,
     },

@@ -13,8 +13,8 @@ import {
   holdLonger,
   isAllHeld,
   isComingBack,
-  isOwnTest,
   KEEP_AFTER_HOLD_DAYS,
+  latenessOf,
   leavesNext,
   localTime,
   type MenuCoffee,
@@ -33,7 +33,6 @@ import {
   type Overdue,
   openDaysOf,
   openLines,
-  overdue,
   type PlainDate,
   type ProblemKind,
   plainDate,
@@ -44,6 +43,7 @@ import {
   type ReportStatus,
   SECOND_LOOK_HOURS,
   type Secrets,
+  stayedThere,
   stoppedItems,
   TASTE_INSTEAD,
   type Tx,
@@ -56,7 +56,7 @@ import { type Scoped, withActor, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
-import { STOP_COUNTS } from "../open-matters";
+import { heldBackIn, STOP_COUNTS } from "../open-matters";
 import { asSystem } from "../roles";
 import { loadOrders, setAsideOf } from "../stores/orders";
 import { makeTx } from "../unit";
@@ -127,6 +127,7 @@ export interface OrderOnPage {
         /** What it is about, by name, and whether anything else is in the order. */
         readonly coffees: readonly string[];
         readonly isPart: boolean;
+        readonly isGone: boolean;
         readonly refundCents: number;
         readonly holdUntil: PlainDate | null;
         readonly roastOn: PlainDate | null;
@@ -160,6 +161,8 @@ export interface OrderOnPage {
     readonly choice: "new_bag" | "refund" | "settled" | null;
     readonly chooseBy: PlainDate | null;
     readonly fineAgain: boolean;
+    /** They picked up the rest, and this bag stayed in the shop. */
+    readonly stayed: boolean;
   }[];
   readonly talkId: string | null;
   readonly again: readonly Wish[];
@@ -231,6 +234,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
             union select b.order_id from batch_stop_order b join batch_stop s on s.id = b.batch_stop_id
               where b.order_id = any(${ids}) and s.told_at is not null and ${STOP_COUNTS}`.execute(trx);
           const asks = new Set(waiting.map((r) => r.id));
+          const held = await heldBackIn(trx, ids);
           const menu = await loadMenu(trx, now, {
             variantIds: orders.flatMap((o) => o.items.map((i) => i.variantId)),
           });
@@ -244,6 +248,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
                 today: localTime(now, order.shop.timeZone).day,
                 coffee: menu.find((c) => c.id === first?.productId) ?? null,
                 asks: asks.has(id),
+                isLate: latenessOf(order, now) !== "on_time" && !isAllHeld(order.items, held.get(id) ?? []),
                 again: onceMore(order, menu),
               },
             ];
@@ -544,6 +549,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       "s.choose_by",
       "s.product_id",
       "s.reopened_at",
+      "s.stopped_at",
       "p.name",
       "b.choice",
     ])
@@ -582,7 +588,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
   );
   const plan = planOf(order, now);
   const answerHours = order.shop.market.shopAnswerHours;
-  const late = plan && !isOwnTest(order) ? overdue(plan, answerHours, now) : "on_time";
+  const late = stays ? "on_time" : latenessOf(order, now);
   // Empty when its bag was stopped before it left the shop, and a new one goes out instead.
   const gotItAt = row.fulfilled_at;
   const open = await tx.choices.openOf(id);
@@ -678,6 +684,10 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       choice: s.choice,
       chooseBy: s.choose_by,
       fineAgain: s.reopened_at !== null,
+      stayed: stayedThere(
+        { get: order.fulfillment, gotItAt },
+        { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at },
+      ),
     })),
     talkId: talk?.id ?? null,
     newTime: order.newTime ? { was: wasPromised ? new Date(wasPromised) : null } : null,
@@ -740,6 +750,7 @@ async function choiceOnPage(tx: Tx, order: OrderRecord, c: OpenChoice, today: Pl
     ...c,
     coffees: items.map((i) => i.name),
     isPart: items.length < openLines(order.items).length,
+    isGone: c.offers.gone === "yes" || order.roastOn === null,
     refundCents: back.amount,
     holdUntil:
       c.kind === "shop_closed"

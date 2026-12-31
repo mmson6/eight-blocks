@@ -6,6 +6,7 @@ import { Photo } from "@eightblocks/phone/kit/photo";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import { byOs } from "@eightblocks/phone/look/os";
+import { now } from "@eightblocks/phone/platform/now";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { Linking } from "react-native";
@@ -35,6 +36,7 @@ const shippingSays = (r: RoasterPage): string =>
 
 function Facts({ roaster: r }: { readonly roaster: RoasterPage }) {
   const photo = r.photos[1] ?? r.photos[0];
+  const otherDays = w.singleDayLines(r.otherDays, w.dayAt(now(), r.timeZone));
   return (
     <>
       {photo ? (
@@ -50,7 +52,8 @@ function Facts({ roaster: r }: { readonly roaster: RoasterPage }) {
         </T>
       ) : null}
       <Rows>
-        {r.hours.length > 0 ? <Row title="Open" sub={w.openingHours(r.hours).join("\n")} /> : null}
+        {r.week.length > 0 ? <Row title="Open" sub={w.openingHours(r.week).join("\n")} /> : null}
+        {otherDays.length > 0 ? <Row title="Other hours" sub={otherDays.join("\n")} /> : null}
         {r.closedDays.length > 0 ? (
           <Row
             title="Closed"

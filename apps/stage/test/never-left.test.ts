@@ -82,13 +82,13 @@ describe.skipIf(!adminUrl)("a bag that never left the shop", () => {
     });
     expect(await dana.browser.call(getOrder, dana.at)).toMatchObject({
       status: "fulfilled",
-      neverLeft: true,
+      isReplaced: true,
       gotItAt: null,
       wallet: null,
     });
     const { now, earlier } = await dana.browser.call(listOrders, { query: {} });
-    expect(earlier).toMatchObject([{ number: dana.number, neverLeft: true, gotItAt: null }]);
-    expect(now).toMatchObject([{ isNewBag: true, neverLeft: false }]);
+    expect(earlier).toMatchObject([{ number: dana.number, isReplaced: true, gotItAt: null }]);
+    expect(now).toMatchObject([{ isNewBag: true, isReplaced: false }]);
     expect(await friend()).toBe("over");
 
     // The new bag has the same code. So the picture of the first one is good for it, too.
@@ -175,7 +175,7 @@ describe.skipIf(!adminUrl)("a bag that never left the shop", () => {
     ).toMatchObject({ status: "approved" });
     expect(await dana.browser.call(getOrder, dana.at)).toMatchObject({
       status: "fulfilled",
-      neverLeft: false,
+      isReplaced: false,
       newBags: [],
     });
   });

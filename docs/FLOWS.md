@@ -64,7 +64,7 @@ A page must not say “Ready on Wednesday, 10:00 am” when nobody knows whether
 
 | When | What happens | Pages |
 | --- | --- | --- |
-| 6:00 pm on the roast day, no “All roasted” | We ask the shop. Three buttons in the email: all roasted, only some, not today. The customer hears nothing yet | 5.79, 7.5, 7.17, 8.19 |
+| 6:00 pm on the roast day, no “All roasted” | We ask the shop. Three buttons in the email: all roasted, only some, not today. The customer hears nothing yet. From midnight on their page says “It is not ready yet”, because “Roasts Tuesday” is not true anymore | 5.79, 7.5, 7.17, 8.19 |
 | The promised hour is over, no “Ready”. For a box: the morning after the day it should have left, no first scan | We ask the shop again. The customer’s page says “It is not ready yet”, so nobody drives there for nothing. We see it on our overview | 3.43, 10.1 |
 | 24 hours later (`market.shop_answer_hours`) | The customer chooses: wait, or all the money back. The roastery gets nothing for that order, and it counts as cancelled by the roastery | 5.38 “Roast moved”, with these two choices |
 

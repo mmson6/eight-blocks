@@ -248,8 +248,8 @@ export async function applyChoice(
     case "new_day":
     case "wait": {
       await tx.choices.answer(choice.id, option, now);
-      const { askNext, says } = choice.offers;
-      if (askNext) await askWhatInstead(tx, order, askNext.split(","), says ?? "", now);
+      const { askNext, says, gone } = choice.offers;
+      if (askNext) await askWhatInstead(tx, order, askNext.split(","), says ?? "", now, gone === "yes");
       return;
     }
   }

@@ -18,6 +18,7 @@ export { looksOf } from "./postgres/looks";
 export { loadMenu, loadShops, type MenuFilter } from "./postgres/menu";
 export { type MigrateOptions, type MigrateResult, migrate } from "./postgres/migrate";
 export * from "./postgres/once-store";
+export { CANNOT_LEAVE, SOMETHING_IS_OPEN } from "./postgres/open-matters";
 export * from "./postgres/outbox-queue";
 export * from "./postgres/people";
 export { phonesFor, phonesWithWidgets } from "./postgres/phones";

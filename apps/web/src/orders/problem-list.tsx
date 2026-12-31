@@ -16,7 +16,7 @@ export function linesFor(o: Order, item: string | null): { title: string; lines:
   const page = (what: string, query: Record<string, string> = {}) =>
     paths.order(o.number, `problem/${what}`, { ...(item ? { item } : {}), ...query });
   const inHand =
-    !o.neverLeft &&
+    !o.isReplaced &&
     (["roasted", "ready", "shipped", "fulfilled", "expired"].includes(o.status) || o.gotItAt !== null);
   const shipping = o.get === "shipping";
   const groups = [
@@ -43,7 +43,7 @@ export function linesFor(o: Order, item: string | null): { title: string; lines:
     {
       title: "Getting it",
       // Another bag goes out instead, and what happens to that one is told on its own page.
-      lines: o.neverLeft
+      lines: o.isReplaced
         ? []
         : shipping
           ? [

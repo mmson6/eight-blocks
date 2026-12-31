@@ -235,7 +235,7 @@ export {
   nameForShop,
   readGiftWord,
 } from "./use-cases/orders/gifts";
-export { isAllHeld, stoppedItems } from "./use-cases/orders/held";
+export { isAllHeld, stayedThere, stoppedItems } from "./use-cases/orders/held";
 export { coffeesIn } from "./use-cases/orders/in-a-set";
 export { makeGiveBackOldLabels } from "./use-cases/orders/label-back";
 export * from "./use-cases/orders/lock-screen";
@@ -247,6 +247,7 @@ export * from "./use-cases/orders/names";
 export * from "./use-cases/orders/off-shelf";
 export * from "./use-cases/orders/one-trip";
 export * from "./use-cases/orders/promises";
+export { missingIn } from "./use-cases/orders/questions";
 export * from "./use-cases/orders/refunds";
 export * from "./use-cases/orders/shop";
 export * from "./use-cases/orders/wallet";
