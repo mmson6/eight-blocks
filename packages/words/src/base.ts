@@ -522,6 +522,19 @@ export function nameOnBag(name: string, others: readonly string[]): string {
   const isShared = others.some((o) => shortName(o) === short && partsOf(o).join(" ") !== whole);
   return isShared ? whole : short;
 }
+/** The coffees of an order, each once with all of its bags. Somebody can have one in two sizes or two grinds, and a sentence says its name once. */
+export function eachCoffee(
+  bags: readonly { readonly name: string; readonly quantity: number }[],
+): readonly { readonly name: string; readonly quantity: number }[] {
+  const all = new Map<string, number>();
+  for (const b of bags) all.set(b.name, (all.get(b.name) ?? 0) + b.quantity);
+  return [...all].map(([name, quantity]) => ({ name, quantity }));
+}
+/** "Grind of Guji Hambela", or "Grind of Guji Hambela, 12 oz" when the order has it in another size, too. */
+export const whichOne = (
+  bag: { readonly name: string; readonly size: string },
+  all: readonly { readonly name: string }[],
+): string => (all.filter((b) => b.name === bag.name).length > 1 ? `${bag.name}, ${bag.size}` : bag.name);
 /** "Guji Hambela, 12 oz, whole bean", "2 × Marcala, 12 oz, drip", and "Guji and Marcala" for several coffees. */
 export function bagsLine(
   bags: readonly {
@@ -535,7 +548,7 @@ export function bagsLine(
   const times = (b: { readonly quantity: number }) => (b.quantity > 1 ? `${b.quantity} × ` : "");
   if (first && bags.length === 1)
     return `${times(first)}${shortCoffee(first.name)}, ${first.size}, ${grind(first.grind).toLowerCase()}`;
-  return list(bags.map((b) => `${times(b)}${shortCoffee(b.name)}`));
+  return list(eachCoffee(bags).map((b) => `${times(b)}${shortCoffee(b.name)}`));
 }
 
 /**

@@ -347,8 +347,8 @@ export const teamNotices = {
     title: "One goal of your scorecard is missed",
     body: "The page says which one.",
   }),
-  fee_changes: (o: At & { readonly on: string }): NoticeWords => ({
-    title: `Your fee changes on ${dateName(o.on)}`,
+  fee_changes: (o: At & { readonly on: string; readonly goesDown: boolean }): NoticeWords => ({
+    title: `Your fees ${o.goesDown ? "go down" : "change"} on ${dateName(o.on)}`,
     body: "",
   }),
   still_paused: (o: { readonly days: number }): NoticeWords => ({

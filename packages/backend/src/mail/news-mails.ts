@@ -143,12 +143,13 @@ const stepsLeft: WriteMail = async (context, about) => {
   }));
 };
 
-/** Another plan from a day on: because one ends, or because one of us set it (Web 10.8). */
-const feeChanges: WriteMail = async (context, about) => {
-  const { trx, clock, secrets, config } = context;
-  const shop = await shopOf(context, about.roasteryId);
-  if (!shop) return [];
-  const zone = shop.timezone;
+/** What a shop pays from that day on, and what it paid until then. null: nothing changes for it. */
+export async function newFees(
+  { trx, clock, secrets }: MailContext,
+  shop: { readonly id: string; readonly timeZone: string },
+  about: Readonly<Record<string, string>>,
+) {
+  const zone = shop.timeZone;
   const day = (at: Date) => localTime(at, zone).day;
   const pricing = (await makeTx(trx, SYSTEM, clock, secrets).shopping.plans([shop.id])).get(shop.id);
   const ending = about.assignmentId
@@ -159,7 +160,7 @@ const feeChanges: WriteMail = async (context, about) => {
         .executeTakeFirst()
     : null;
   const on = about.on ? plainDate(about.on) : ending?.ends_at ? day(ending.ends_at) : null;
-  if (!pricing || !on) return [];
+  if (!pricing || !on) return null;
   // One that begins today began at some moment of today.
   const lastMoment = new Date(atLocal(on, 0, zone).getTime() - 1000);
   const firstEvening = new Date(atLocal(addDays(on, 1), 0, zone).getTime() - 1000);
@@ -167,7 +168,20 @@ const feeChanges: WriteMail = async (context, about) => {
   const { family } = about;
   const planAt = (at: Date) => (family ? versionOn(pricing.plans, family, at) : planOn(pricing, at));
   const [before, plan] = [planAt(lastMoment), planAt(firstEvening)];
-  if (before.id === plan.id) return [];
+  if (before.id === plan.id) return null;
+  return { on, before, plan, pricing, firstEvening, goesDown: !isDearer(before, plan) };
+}
+
+/** Another plan from a day on: because one ends, or because one of us set it (Web 10.8). */
+const feeChanges: WriteMail = async (context, about) => {
+  const { trx, config } = context;
+  const shop = await shopOf(context, about.roasteryId);
+  const fees = shop && (await newFees(context, { id: shop.id, timeZone: shop.timezone }, about));
+  if (!shop || !fees) return [];
+  const { on, before, plan, pricing, firstEvening } = fees;
+  const { family } = about;
+  const zone = shop.timezone;
+  const day = (at: Date) => localTime(at, zone).day;
   const row = pricing.assignments
     .filter((a) => a.startsAt <= firstEvening && (!a.endsAt || a.endsAt > firstEvening))
     .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())[0];
@@ -185,7 +199,7 @@ const feeChanges: WriteMail = async (context, about) => {
             : before.family === "partner"
               ? "partner"
               : "other",
-      goesDown: !isDearer(before, plan),
+      goesDown: fees.goesDown,
       lastDay: addDays(on, -1),
       firstDay: on,
       rates: {

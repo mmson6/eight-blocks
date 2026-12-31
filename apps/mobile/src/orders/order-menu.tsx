@@ -26,7 +26,10 @@ export function useOrderMenu() {
             { name: "Directions", icon: "pin" as const, run: () => go(paths.directions(o.shop.slug)) },
           ]
         : []),
-      { name: "Receipt", icon: "receipt" as const, run: () => go(paths.receipt(o.number)) },
+      // Nobody has paid for a test.
+      ...(o.isTest
+        ? []
+        : [{ name: "Receipt", icon: "receipt" as const, run: () => go(paths.receipt(o.number)) }]),
       { name: "Something is wrong", icon: "help" as const, run: () => go(paths.problem(o.number)) },
       ...(WAITS.includes(o.status)
         ? [

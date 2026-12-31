@@ -149,7 +149,7 @@ export function BothPage({
           return (
             <PersonCard
               key={l.number}
-              name={w.list(w.thatGo(l.items).map((i) => w.shortCoffee(i.name)))}
+              name={w.list(w.eachCoffee(w.thatGo(l.items)).map((i) => w.shortCoffee(i.name)))}
               size={21}
               lines={[
                 w.list(

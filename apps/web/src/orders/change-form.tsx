@@ -133,7 +133,7 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
             .map((i) => (
               <Select
                 key={i.id}
-                label={o.items.length > 1 ? `Grind of ${i.name}` : "Grind"}
+                label={o.items.length > 1 ? `Grind of ${w.whichOne(i, o.items)}` : "Grind"}
                 name={`grind-${i.id}`}
                 value={grinds[i.id] ?? i.grind}
                 options={i.grinds.map((g) => ({ value: g, label: w.sentence(w.grind(g)) }))}

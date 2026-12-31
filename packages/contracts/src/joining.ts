@@ -368,12 +368,15 @@ export const sendLicense = endpoint({
   answer: Done,
 });
 
+/** Basis points: a first order that we bring, every one after it, and an order of their own customer. */
+const Rates = z.object({ firstBps: z.number(), repeatBps: z.number(), ownBps: z.number() });
+
 export const getAgreement = endpoint({
   id: "getAgreement",
   method: "GET",
   path: "/v1/roaster/:shop/agreement",
   door: "manager",
-  what: "The newest version, what is different in it, and the fees this shop is offered.",
+  what: "The newest version, what is different in it, the fees this shop is offered, and those that an open shop pays.",
   params: z.object({ shop: z.string().max(80) }),
   answer: z.object({
     version: z.string(),
@@ -392,6 +395,8 @@ export const getAgreement = endpoint({
       laterFirstBps: z.number().nullable(),
       partnerPlaces: z.number(),
     }),
+    /** What an open shop pays today, and what changes next. null: it does not sell yet. */
+    fees: z.object({ now: Rates, next: Rates.extend({ on: Day }).nullable() }).nullable(),
     /** So many days a customer has to report a problem, and so many a shop has to disagree with a refund. */
     reportDays: z.number(),
     disagreeDays: z.number(),

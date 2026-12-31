@@ -136,7 +136,7 @@ function Form({ order: o }: { readonly order: Order }) {
           .map((i) => (
             <Row
               key={i.id}
-              title={o.items.length > 1 ? `Grind of ${i.name}` : "Grind"}
+              title={o.items.length > 1 ? `Grind of ${w.whichOne(i, o.items)}` : "Grind"}
               end={w.sentence(w.grind(grinds[i.id] ?? i.grind))}
               choices={i.grinds.map((g) => ({
                 name: w.sentence(w.grind(g)),

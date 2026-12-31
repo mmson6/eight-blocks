@@ -30,6 +30,8 @@ export interface PayoutOnPage {
   readonly coffee: number;
   readonly commission: number;
   readonly cardFees: number;
+  /** What businesses paid here on their invoices, less our part. */
+  readonly businesses: number;
   readonly other: number;
   readonly amount: number;
   readonly status: PayoutStatus;
@@ -77,6 +79,9 @@ interface ShopRow {
   readonly since: Date | null;
 }
 
+/** A line "l" of the books with its entry "j": an invoice of a business, or one that its bank took back. Only a bill has a number like this. */
+export const IS_INVOICE = sql<boolean>`(j.kind = 'invoice_paid' or j.kind = 'dispute' and j.order_id is null and j.memo like 'W-%')`;
+
 /** The money of whoever has the roastery now. An owner before that got theirs at another bank, and the statement by email. */
 const isTheirs = sql`(p.stripe_account_id is null or p.stripe_account_id is not distinct from
   (select r.stripe_account_id from roastery r where r.id = p.roastery_id))`;
@@ -112,6 +117,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
       coffee: number;
       commission: number;
       card_fees: number;
+      businesses: number;
       amount: number;
       status: PayoutStatus;
       arrives_on: string;
@@ -120,7 +126,9 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
       select p.id, p.period_start::text as "from", p.period_end::text as "until", p.amount_cents as amount, p.status,
              p.arrives_on::text, case when p.status = 'failed' then coalesce(p.failure_note, '') end as failed,
              coalesce(o.orders, 0)::int as orders, coalesce(o.coffee, 0)::int as coffee,
-             coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees
+             coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees,
+             (select coalesce(sum(-l.amount_cents), 0)::int from posting l join journal_entry j on j.id = l.journal_entry_id
+              where l.payout_id = p.id and ${IS_INVOICE}) as businesses
       from payout p
       left join lateral (
         select count(*) as orders, sum(o.subtotal_cents) as coffee, sum(o.fee_cents) as commission,
@@ -142,7 +150,8 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
       coffee: r.coffee,
       commission: r.commission,
       cardFees: r.card_fees,
-      other: r.amount - (r.coffee - r.commission - r.card_fees),
+      businesses: r.businesses,
+      other: r.amount - (r.coffee - r.commission - r.card_fees) - r.businesses,
       amount: r.amount,
       status: r.status,
       arrivesOn: plainDate(r.arrives_on),
@@ -334,6 +343,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
               coffee: sum((p) => p.coffee),
               commission: sum((p) => p.commission),
               cardFees: sum((p) => p.cardFees),
+              businesses: sum((p) => p.businesses),
               other: sum((p) => p.other),
               toBank: sum((p) => p.amount),
               taxCollected: sold?.tax ?? 0,

@@ -390,7 +390,7 @@ A locked phone can be read by everybody who walks past. So no notice says an amo
 | `invoice_came` ★ | A letter to the address of the shop had a paper in it | An invoice came by email | None | Owner, manager | Money and dates |
 | `payout_sent`, `payout_failed`, `tax_form_ready` | As the emails beside them | A payout is on its way | None | Owner, manager | Payouts |
 | `someone_asks`, `joined_the_team`, `invite_wanted` | The team | Kim Nguyen asks to join. sam@example.com asks for a new invite | None | Owner | Nobody can |
-| `license_ends`, `scorecard`, `fee_changes`, `orders_paused` | What would stop orders, or cost more | Your food license ends on May 31 | None | Owner | Nobody can |
+| `license_ends`, `scorecard`, `fee_changes`, `orders_paused` | What would stop orders, or cost more. A changed fee opens “Our agreement”: what the shop pays today stands there, and what comes | Your food license ends on May 31. Your fees change on May 15 | None | Owner | Nobody can |
 | `orders_held` | Orders are off | No new orders right now | Once | Owner, manager | Nobody can |
 | `orders_go_on` | We let them go on | Orders are on again | None | Owner, manager | Nobody can |
 | `labels_ready` | Labels work again | Your labels are there now | Once | The phones that were used today | Nobody can |

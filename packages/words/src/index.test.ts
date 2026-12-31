@@ -174,6 +174,24 @@ describe("amounts and lists", () => {
     expect(w.notAffected([blue, blue], north)).toBe("Your Blue Door orders are not affected.");
   });
 
+  it("a coffee in two sizes or two grinds is one coffee in a sentence", () => {
+    const guji = { name: "Ethiopia Guji Hambela", size: "12 oz", grind: "drip", quantity: 1 };
+    const large = { ...guji, size: "2 lb", grind: "whole_bean", quantity: 2 };
+    const marcala = { ...guji, name: "Honduras Marcala" };
+    expect(w.eachCoffee([guji, marcala, large])).toEqual([
+      { name: "Ethiopia Guji Hambela", quantity: 3 },
+      { name: "Honduras Marcala", quantity: 1 },
+    ]);
+    expect(w.bagsLine([guji])).toBe("Guji Hambela, 12 oz, drip");
+    expect(w.bagsLine([guji, large])).toBe("3 × Guji Hambela");
+    expect(w.bagsLine([guji, marcala, large])).toBe("3 × Guji Hambela and Honduras Marcala");
+    expect(w.whichOne(guji, [guji, large])).toBe("Ethiopia Guji Hambela, 12 oz");
+    expect(w.whichOne(guji, [guji, marcala])).toBe("Ethiopia Guji Hambela");
+    const moved = { on: "2027-04-29", today: "2027-04-24", timeZone: "America/Chicago", arrives: null };
+    const twice = { ...moved, moved: ["Guji", "Guji"], isAll: true, ready: "2027-04-30T15:00:00Z" };
+    expect(w.roastsNow(twice)).toBe("Your Guji now roasts Thu, Apr 29 and is ready Fri, Apr 30, 10:00 am.");
+  });
+
   it("weights and distances", () => {
     expect(w.weight(340)).toBe("12 oz");
     expect(w.weight(907)).toBe("2 lb");

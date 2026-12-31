@@ -32,7 +32,8 @@ export function MissedSheet() {
   const order = bag.shops
     .find((s) => s.shop.id === first.shopId)
     ?.orders.find((o) => o.variantIds.includes(first.variantId));
-  const names = w.list(odd.map((l) => w.shortCoffee(l.name)));
+  const namesOf = (lines: typeof odd) => w.list(w.eachCoffee(lines).map((l) => w.shortCoffee(l.name)));
+  const names = namesOf(odd);
   const others = bag.lines.filter((l) => !odd.includes(l));
   const go = () => {
     changeBag((b) =>
@@ -66,11 +67,7 @@ export function MissedSheet() {
         ) : null}
         <Row
           title={`Remove the ${names}`}
-          sub={
-            others.length > 0
-              ? `Pay for the ${w.list(others.map((l) => w.shortCoffee(l.name)))} only`
-              : "Then the bag is empty"
-          }
+          sub={others.length > 0 ? `Pay for the ${namesOf(others)} only` : "Then the bag is empty"}
           on={what === "remove" || !next}
           onPress={() => setWhat("remove")}
         />

@@ -13,6 +13,19 @@ export const SHOP_STATES: Readonly<Record<string, string>> = {
   page_only: "Only a page",
   left: "Left",
 };
+/**
+ * "20% on a customer’s first order that we bring, 10% on repeat orders, and nothing on your own customers". In basis points. `then`: when the first
+ * one ends, and what comes after it.
+ */
+export function feesSay(
+  r: { readonly first: number; readonly repeat: number; readonly own: number },
+  then: { readonly lastDay: string; readonly first: number } | null = null,
+): string {
+  const first = `${percent(r.first)} on a customer’s first order that we bring${
+    then ? ` until ${monthDay(then.lastDay)}, then ${percent(then.first)}` : ""
+  }`;
+  return `${first}, ${percent(r.repeat)} on repeat orders, and ${r.own === 0 ? "nothing" : percent(r.own)} on your own customers`;
+}
 /** Why a shop takes no new orders, in two or three words. */
 export const HELD_WHY: Readonly<Record<string, string>> = {
   license_ran_out: "License ran out",

@@ -485,10 +485,11 @@ export function pillOf(o: OrderBrief): Pill {
 export const coffeesOf = (
   coffees: readonly { readonly name: string; readonly quantity: number }[],
 ): string => {
-  const [first] = coffees;
-  if (coffees.length === 1 && first)
+  const all = w.eachCoffee(coffees);
+  const [first] = all;
+  if (all.length === 1 && first)
     return first.quantity > 1 ? `${first.name}, ${w.count(first.quantity, "bag")}` : first.name;
-  return w.list(coffees.map((c) => c.name));
+  return w.list(all.map((c) => c.name));
 };
 
 /** "Visa ending 6411", or without a name when the card is not known. */

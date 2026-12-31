@@ -387,6 +387,13 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
       "ready",
       "picked_up",
     ]);
+    // She reads what a customer reads, and in each letter that it is a test. Nobody has paid.
+    const letters = await stage.given.mails({ to: "ana@bluedoorroasters.example" });
+    expect(letters.filter((m) => !m.subject.startsWith("Test: "))).toEqual([]);
+    const textOf = (template: string) => letters.find((m) => m.template === template)?.text ?? "";
+    expect(textOf("receipt")).toContain("This is a test order. Nothing was paid");
+    expect(textOf("receipt")).not.toContain("Paid:");
+    expect(textOf("shop_new_order")).toContain("You receive: Nothing. It is a test");
     expect(await stage.books(number)).toEqual({});
     await ana.call(removeTestOrder, { params: { shop, number } });
     expect((await ana.ask(getOrder, { params: { number } })).status).toBe(404);

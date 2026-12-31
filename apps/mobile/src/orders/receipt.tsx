@@ -70,7 +70,7 @@ function Paid({ checkout: c, order: o }: { readonly checkout: Checkout; readonly
         <BagSums
           parts={partsPaid(c.orders)}
           totalCents={c.totalCents}
-          name={o.payment.card ?? "Paid by card"}
+          name={o.isTest ? "It would cost" : (o.payment.card ?? "Paid by card")}
         />
       </Card>
       <T k="note" tone="soft">

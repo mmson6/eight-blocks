@@ -222,18 +222,12 @@ export function feeChanges(d: {
         partner: `Your time as an early partner ends on ${last}`,
         other: `Your fees change on ${w.monthDay(d.firstDay)}`,
       }[d.plan];
-  const first = `${w.percent(d.rates.first)} on a customer’s first order${
-    d.after
-      ? ` that we bring until ${w.monthDay(d.after.lastDay)}, then ${w.percent(d.after.first)}`
-      : " that we bring"
-  }`;
-  const own = d.rates.own === 0 ? "nothing" : w.percent(d.rates.own);
   return {
     subject: title,
     blocks: [
       { title: `${title}.` },
       {
-        text: `From ${w.monthDay(d.firstDay)}: ${first}, ${w.percent(d.rates.repeat)} on repeat orders, and ${own} on your own customers. Orders before that day keep today’s rate.`,
+        text: `From ${w.monthDay(d.firstDay)}: ${w.feesSay(d.rates, d.after)}. Orders before that day keep today’s rate.`,
       },
       { button: "See what you would keep", to: d.calculatorUrl, quiet: true },
       ...(d.goesDown

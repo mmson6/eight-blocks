@@ -386,7 +386,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `PUT /v1/roaster/:shop/setup/business` | `saveBusiness` | Managers, owners | Who the business is, and its account at the tax office. |  |
 | `POST /v1/roaster/:shop/papers` | `sendShopPaper` | Managers, owners | A photo or a PDF of a license. The file itself is the body. |  |
 | `POST /v1/roaster/:shop/setup/license` | `sendLicense` | Managers, owners | A license, or the receipt of its renewal. We look within one working day. |  |
-| `GET /v1/roaster/:shop/agreement` | `getAgreement` | Managers, owners | The newest version, what is different in it, and the fees this shop is offered. |  |
+| `GET /v1/roaster/:shop/agreement` | `getAgreement` | Managers, owners | The newest version, what is different in it, the fees this shop is offered, and those that an open shop pays. |  |
 | `POST /v1/roaster/:shop/agreement` | `signAgreement` | Owners | The owner types their name. It keeps the version and the fees that stood on the page. |  |
 | `GET /v1/roaster/:shop/bank` | `getBank` | Owners | Whether money can go to the shop's bank, and what waits. |  |
 | `POST /v1/roaster/:shop/bank/form` | `openBankForm` | Owners | A secret for Stripe's own form in the browser. It works once. |  |

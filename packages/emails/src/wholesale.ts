@@ -749,15 +749,14 @@ export function wholesaleForgotten(d: {
   const [way, other] = [...new Set(d.orders.map((o) => o.getsThere))];
   const button =
     w.WENT_OUT[other === undefined && (way === "pickup" || way === "shipping") ? way : "delivery"];
-  const isFetched = alone?.getsThere === "pickup";
+  const isFetched = way === "pickup" && other === undefined;
   // One of them can wait for two orders.
-  const companies = [...new Set(d.orders.map((o) => o.company))];
+  const names = [...new Set(d.orders.map((o) => o.company))];
+  const who = names.length === 1 ? (names[0] ?? "") : `${names.length} businesses`;
   return {
     subject: isFetched
-      ? `Did ${alone.company} pick up its coffee?`
-      : alone
-        ? `Did the coffee for ${alone.company} go out?`
-        : `Did the coffee for ${companies.length === 1 ? companies[0] : `${companies.length} businesses`} go out?`,
+      ? `Did ${who} pick up ${names.length === 1 ? "its" : "their"} coffee?`
+      : `Did the coffee for ${who} go out?`,
     blocks: [
       { title: isFetched ? "Do they have it?" : alone ? "Did it go out?" : "Did they go out?" },
       {

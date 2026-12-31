@@ -803,7 +803,7 @@ async function choiceOnPage(tx: Tx, order: OrderRecord, c: OpenChoice, today: Pl
   const ships = c.options.includes("ship");
   return {
     ...c,
-    coffees: (moved.length > 0 ? moved : items).map((i) => i.name),
+    coffees: [...new Set((moved.length > 0 ? moved : items).map((i) => i.name))],
     isPart: items.length < openLines(order.items).length,
     isGone: c.offers.gone === "yes" || order.roastOn === null,
     refundCents: back.amount,

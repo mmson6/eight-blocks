@@ -113,7 +113,7 @@ const SOON: Readonly<
     "Without one, no new orders after that day",
     "/open/bank",
   ],
-  fee: [(on) => `Your commission changes ${on}`, "The time with the lower rate is over then", "/payouts"],
+  fee: [(on) => `Your fees go up ${on}`, "What you pay then, beside what you pay today", "/open/agreement"],
   goal: [
     (on) => `Under one of the four goals since ${on}`,
     "See which one it is, and the orders behind it",

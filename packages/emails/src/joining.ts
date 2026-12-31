@@ -501,6 +501,8 @@ export function payoutSent(d: {
   readonly coffeeCents: number;
   readonly commissionCents: number;
   readonly cardFeesCents: number;
+  /** What cafés and offices paid here on their invoices, less our part. */
+  readonly businessesCents: number;
   readonly otherCents: number;
   readonly arrives: string;
   readonly again: boolean;
@@ -527,16 +529,25 @@ export function payoutSent(d: {
       ],
     };
   }
+  // A week can bring only what a business has paid.
+  const hasOrders = d.orders > 0 || d.businessesCents === 0;
   return {
     subject: `${w.usd(d.cents)} is on its way to your bank`,
     blocks: [
       { title: d.again ? "We sent it again." : `Your payout for ${d.period}` },
       {
         facts: [
-          ["Orders", String(d.orders)],
-          ["Coffee sold", w.usd(d.coffeeCents)],
-          ["Our commission", w.usd(-d.commissionCents)],
-          ["Card fees", w.usd(-d.cardFeesCents)],
+          ...(hasOrders
+            ? ([
+                ["Orders", String(d.orders)],
+                ["Coffee sold", w.usd(d.coffeeCents)],
+                ["Our commission", w.usd(-d.commissionCents)],
+                ["Card fees", w.usd(-d.cardFeesCents)],
+              ] as const)
+            : []),
+          ...(d.businessesCents !== 0
+            ? [["Invoices that businesses paid, less our part", w.usd(d.businessesCents)] as const]
+            : []),
           ...(d.otherCents !== 0 ? [["Labels, refunds, new bags", w.usd(d.otherCents)] as const] : []),
           ["To your bank", `${w.usd(d.cents)} on ${d.arrives}`],
         ],

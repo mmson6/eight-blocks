@@ -290,6 +290,25 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     expect(await hers()).toMatchObject({ status: "fulfilled" });
   });
 
+  it("the same coffee in two grinds is one coffee in every sentence", async () => {
+    const lee = await stage.customer("Lee Park");
+    const twice = await stage.given.order({ email: lee.email, lines: [GUJI, { ...GUJI, grind: "drip" }] });
+    await stage.given.clock(morningOf(TUE));
+    await ana.call(moveRoast, { params: await params(TUE), body: { on: WED, reason: "repair" } });
+    await stage.settle();
+    const letters = async () => await stage.given.mails({ to: lee.email });
+    const moved = (await letters()).find((m) => m.template === "roast_moved");
+    expect(moved?.text).toContain("Your Ethiopia Guji Hambela now roasts Wed, Apr 21");
+    const seen = await lee.browser.call(getOrder, { params: { number: twice.number } });
+    expect(seen).toMatchObject({ items: [{}, {}], choice: { coffees: ["Ethiopia Guji Hambela"] } });
+    await stage.given.clock(morningOf(WED));
+    await roasted(WED);
+    // The tap can be taken back for a while.
+    await stage.given.clock({ minutes: 30 });
+    const done = (await letters()).find((m) => m.template === "just_roasted");
+    expect(done?.subject).toBe("Your Ethiopia Guji Hambela was roasted today");
+  });
+
   it("the last place in the first of two roasts: two people press in the same moment, and one of them gets it", async () => {
     await stage.rows(sql`update roast r set max_bags = 1 + (select sum(i.quantity) from order_item i join orders o on o.id = i.order_id
       where i.roast_id = r.id and o.status = 'placed') where roast_on = ${TUE}

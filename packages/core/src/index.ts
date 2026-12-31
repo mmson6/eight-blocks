@@ -78,6 +78,7 @@ export {
   type CommissionInput,
   commissionCents,
   commissionFor,
+  feesFrom,
   newestOf,
   planOn,
   rateIn,

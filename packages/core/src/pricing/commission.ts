@@ -82,6 +82,29 @@ function planFor(data: PricingData, at: Date): FeePlan {
   return isDearer(then, now) ? then : now;
 }
 
+/**
+ * What a shop pays from this moment on, and the first change after it that anybody knows of today. A plan can end, another one can begin, or the
+ * same one gets other rates. For whoever has given notice a higher fee never comes.
+ */
+export function feesFrom(
+  data: PricingData,
+  at: Date,
+): { readonly now: FeePlan; readonly next: { readonly from: Date; readonly plan: FeePlan } | null } {
+  const now = planFor(data, at);
+  const moments = [
+    ...data.assignments.flatMap((a) => [a.startsAt, a.endsAt]),
+    ...data.plans.map((p) => p.startsAt),
+  ]
+    .filter((m) => m !== null && m > at)
+    .sort((a, b) => Number(a) - Number(b));
+  for (const from of moments) {
+    if (!from) continue;
+    const plan = planFor(data, from);
+    if (isDearer(now, plan) || isDearer(plan, now)) return { now, next: { from, plan } };
+  }
+  return { now, next: null };
+}
+
 /** The plan that was agreed for a moment, whether the shop stays or not. */
 export function planOn(data: PricingData, at: Date): FeePlan {
   const current = data.assignments

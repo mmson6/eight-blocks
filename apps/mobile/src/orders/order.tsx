@@ -462,7 +462,7 @@ function Below({ order: o }: { readonly order: Order }) {
             />
           )
         ) : null}
-        {o.replaces ? null : (
+        {o.replaces || o.isTest ? null : (
           <Row icon="receipt" sign="gray" title="Receipt" end={paid} to={paths.receipt(o.number)} />
         )}
       </Rows>

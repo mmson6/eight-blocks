@@ -50,6 +50,7 @@ export default async function Page({
   const [newest] = p.payouts;
   const last = p.payouts.at(-1);
   const owner = work.role === "owner";
+  const businesses = p.payouts.some((x) => x.businessesCents !== 0);
   const other = p.payouts.some((x) => x.otherCents !== 0);
   const account = p.bankLast4 ? `the account ending ${p.bankLast4}` : "your bank";
   const open = (x: PayoutLine) => paths.shop(slug, `payouts/${x.id}`);
@@ -121,6 +122,7 @@ export default async function Page({
               { name: "Coffee sold", right: true },
               { name: "Commission", right: true },
               { name: "Card fees", right: true },
+              ...(businesses ? [{ name: "Businesses", right: true }] : []),
               ...(other ? [{ name: "Other", right: true }] : []),
               { name: "To your bank", right: true },
               { name: <span className="sr-only">Open</span>, width: "14%" },
@@ -133,6 +135,7 @@ export default async function Page({
                 w.usd(x.coffeeCents),
                 less(x.commissionCents),
                 less(x.cardFeesCents),
+                ...(businesses ? [w.usd(x.businessesCents)] : []),
                 ...(other ? [w.usd(x.otherCents)] : []),
                 w.usd(x.cents),
                 <ButtonLink

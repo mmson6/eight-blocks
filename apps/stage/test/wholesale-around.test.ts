@@ -247,8 +247,21 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       const { payouts } = await ana.call(getPayouts, { params: shop, query: {} });
       const s = await ana.call(getStatement, { params: { ...shop, id: payouts[0]?.id ?? "" } });
       expect(s.others).toEqual([{ on: "2027-04-15", number, what: "invoice", cents: gets }]);
+      // No label and no refund: it has a name of its own, on the page and in the letter.
+      expect(s.payout).toMatchObject({ orders: 0, businessesCents: gets, otherCents: 0, cents: gets });
+      await at("2027-04-21T15:05:00Z");
+      const letter = (await stage.given.mails({ to: "ana@bluedoorroasters.example" })).find(
+        (m) => m.template === "payout_sent",
+      );
+      expect(letter?.text).toContain("Invoices that businesses paid, less our part: $53.68");
+      expect(letter?.text).not.toContain("Coffee sold");
+      expect(letter?.text).not.toContain("Labels");
       const year = await ana.call(getPayoutYear, { params: { ...shop, year: 2027 } });
-      expect(year.months.find((m) => m.month === "2027-04")).toMatchObject({ grossCents: 6293 });
+      expect(year.months.find((m) => m.month === "2027-04")).toMatchObject({
+        grossCents: 6293,
+        businessesCents: gets,
+        otherCents: 0,
+      });
     });
   });
 

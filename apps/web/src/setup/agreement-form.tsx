@@ -77,6 +77,28 @@ function terms(a: Agreement): readonly (readonly [name: string, text: string])[]
   ];
 }
 
+/** What an open shop pays today, and what changes next. The terms below are what somebody signed. */
+function Fees({ fees }: { readonly fees: NonNullable<Agreement["fees"]> }) {
+  const says = (r: (typeof fees)["now"]) =>
+    w.feesSay({ first: r.firstBps, repeat: r.repeatBps, own: r.ownBps });
+  return (
+    <Lined>
+      <Stack gap={8}>
+        <Text as="h2" strong>
+          What you pay today
+        </Text>
+        <Text as="p">{w.sentence(says(fees.now))}.</Text>
+        {fees.next ? (
+          <Text as="p">
+            <strong>From {w.monthDayYear(fees.next.on)}:</strong> {says(fees.next)}. Orders before that day
+            keep today’s rate.
+          </Text>
+        ) : null}
+      </Stack>
+    </Lined>
+  );
+}
+
 export function AgreementForm({
   shop,
   agreement: a,
@@ -137,6 +159,7 @@ export function AgreementForm({
             </ul>
           </Note>
         ) : null}
+        {a.fees ? <Fees fees={a.fees} /> : null}
         <dl className="terms">
           {terms(a).map(([term, text]) => (
             <div key={term}>

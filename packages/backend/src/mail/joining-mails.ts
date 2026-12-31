@@ -1,4 +1,4 @@
-import { loadMenu, loadShops, loadTypedIn, makeTx, shopPeople } from "@eightblocks/adapters";
+import { IS_INVOICE, loadMenu, loadShops, loadTypedIn, makeTx, shopPeople } from "@eightblocks/adapters";
 import {
   addDays,
   atLocal,
@@ -642,13 +642,16 @@ const payoutRow = (context: MailContext, id: string | undefined) =>
     coffee: number;
     commission: number;
     card_fees: number;
+    businesses: number;
     /** It goes to the bank of somebody who has sold the roastery since then. The team has nothing to do with it. */
     former: string | null;
   }>`
     select p.id, f.email as former, r.id as shop, r.slug, r.timezone, r.bank_last4 as last4, p.kind, p.status, p.amount_cents as amount,
            p.period_start::text as "from", p.period_end::text as "until", p.arrives_on::text as arrives, p.tries,
            p.failure_note as note, coalesce(o.orders, 0)::int as orders, coalesce(o.coffee, 0)::int as coffee,
-           coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees
+           coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees,
+           (select coalesce(sum(-l.amount_cents), 0)::int from posting l join journal_entry j on j.id = l.journal_entry_id
+            where l.payout_id = p.id and ${IS_INVOICE}) as businesses
     from payout p
     join roastery r on r.id = p.roastery_id
     left join lateral (
@@ -681,7 +684,8 @@ const payoutSent: WriteMail = async (context, about) => {
     coffeeCents: p.coffee,
     commissionCents: p.commission,
     cardFeesCents: p.card_fees,
-    otherCents: p.amount - (p.coffee - p.commission - p.card_fees),
+    businessesCents: p.businesses,
+    otherCents: p.amount - (p.coffee - p.commission - p.card_fees) - p.businesses,
     arrives: w.day(p.arrives, today),
     again: about.again === "yes",
     url: p.former ? null : page(context, p.slug, `/payouts/${p.id}`),

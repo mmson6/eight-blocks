@@ -211,7 +211,7 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
           ) : null}
           <CancelOrder order={o} open={cancel} />
           <IntoWallet order={o} />
-          {o.replaces ? null : (
+          {o.replaces || o.isTest ? null : (
             <ButtonLink to={page("receipt")} look="second">
               Receipt
             </ButtonLink>
@@ -542,7 +542,7 @@ function Below({ order: o }: { readonly order: Order }) {
             Our conversation
           </ButtonLink>
         ) : null}
-        {waits || o.replaces ? null : (
+        {waits || o.replaces || o.isTest ? null : (
           <ButtonLink to={paths.order(o.number, "receipt")} look="second">
             Receipt
           </ButtonLink>
@@ -584,7 +584,7 @@ function Payment({ order: o }: { readonly order: Order }) {
             },
           ]}
           total={money.totalCents}
-          label="Paid"
+          label={o.isTest ? "It would cost" : "Paid"}
         />
         {back > 0 ? (
           <Text as="p" size={15}>

@@ -441,7 +441,7 @@ function mailSays(t: Pick<Today, "mailAt" | "closing" | "toShip">, zone: string)
 /** "Take Café Luz its 5 lb", "Fullerton Studio picks up 10 lb" */
 export function forBusiness(b: BusinessBags): { readonly title: string; readonly sub: string } {
   const pounds = b.lines.reduce((n, l) => n + l.bags, 0) * 5;
-  const what = w.list(b.lines.map((l) => w.shortCoffee(l.name)));
+  const what = w.list([...new Set(b.lines.map((l) => w.shortCoffee(l.name)))]);
   if (b.stopped.length > 0)
     return {
       title: `Keep the ${pounds} lb for ${b.company} here`,

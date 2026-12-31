@@ -119,6 +119,13 @@ export const inApp = (o: OrderForMail, userId: string) => ({
   topic: "orders" as const,
 });
 
+/** Whoever tries it out reads what a customer reads, and that it is only a test: "Test: Your coffee is ready at Blue Door Roasters". */
+const inTest = <K extends string, T extends Readonly<Record<K, string>>>(
+  o: Pick<OrderForMail, "isTest">,
+  words: T,
+  head: K,
+): T => (o.isTest ? { ...words, [head]: `Test: ${words[head]}` } : words);
+
 /** Most emails go to the customer of one order, once, and in its shop's daylight. */
 export function toCustomer(
   key: (about: Readonly<Record<string, string>>, o: OrderForMail) => string,
@@ -131,14 +138,15 @@ export function toCustomer(
     const written = await write(context, about)(await forCustomer(context, order), order);
     if (!written) return [];
     const { mail, app } = "mail" in written ? written : { mail: written, app: null };
+    const words = app && inTest(order, app.words, "title");
     return [
       {
         to: order.email,
         key: key(about, order),
         orderId: order.id,
         timeZone: order.timeZone,
-        mail,
-        ...(app && order.userId ? { app: { ...inApp(order, order.userId), ...app } } : {}),
+        mail: inTest(order, mail, "subject"),
+        ...(app && words && order.userId ? { app: { ...inApp(order, order.userId), ...app, words } } : {}),
         ...(o.atOnce ? { atOnce: true as const } : {}),
       },
     ];
@@ -147,6 +155,7 @@ export function toCustomer(
 
 /** Coffee, our discount for each shop, shipping, tax, and what was paid. */
 export function moneyOf(orders: readonly OrderForMail[], paidWith: string | null) {
+  const isTest = orders.some((o) => o.isTest);
   const sum = (pick: (o: OrderForMail) => number) => orders.reduce((n, o) => n + pick(o), 0);
   const boxes = orders.filter((o) => o.get === "shipping");
   return [
@@ -177,7 +186,7 @@ export function moneyOf(orders: readonly OrderForMail[], paidWith: string | null
       : []),
     { label: "Sales tax", amount: w.usd(sum((o) => o.money.tax)) },
     {
-      label: paidWith ? `Paid with ${paidWith}` : "Paid",
+      label: isTest ? "It would cost" : paidWith ? `Paid with ${paidWith}` : "Paid",
       amount: w.usd(sum((o) => o.money.total)),
       kind: "total" as const,
     },
@@ -206,6 +215,7 @@ const receiptMail: WriteMail = async (context, about) => {
       atOnce: true,
       timeZone: first.timeZone,
       mail: receipt({
+        isTest: first.isTest,
         number: first.number.replace(/-[A-Z]$/, ""),
         firstName: w.firstName(first.name),
         // What was paid, also when somebody asks for it once more after a bag of it could not be made.
@@ -638,12 +648,16 @@ const shopNewOrderMail: WriteMail = async (context, about) => {
     key: `shop_new_order:${order.id}:${why ?? "new"}`,
     orderId: order.id,
     timeZone: order.timeZone,
-    mail: shopNewOrder(inMail(order, context), {
-      receivesCents: order.money.shopGets,
-      todayUrl: `${webUrl}/roaster/${order.shopSlug}`,
-      settingsUrl: `${webUrl}/roaster/${order.shopSlug}/team`,
-      ...(why ? { why } : {}),
-    }),
+    mail: inTest(
+      order,
+      shopNewOrder(inMail(order, context), {
+        receivesCents: order.isTest ? null : order.money.shopGets,
+        todayUrl: `${webUrl}/roaster/${order.shopSlug}`,
+        settingsUrl: `${webUrl}/roaster/${order.shopSlug}/team`,
+        ...(why ? { why } : {}),
+      }),
+      "subject",
+    ),
   }));
 };
 

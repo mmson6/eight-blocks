@@ -25,8 +25,9 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
     paths.shop(slug, here),
   );
   const all = yearTotals(y.months);
-  const line = (m: typeof all) =>
-    YEAR_COLUMNS.map((c) => w.usd(c.minus && m[c.key] !== 0 ? -m[c.key] : m[c.key]));
+  // Most roasters have no business that pays here.
+  const columns = YEAR_COLUMNS.filter((c) => c.key !== "businessesCents" || all.businessesCents !== 0);
+  const line = (m: typeof all) => columns.map((c) => w.usd(c.minus && m[c.key] !== 0 ? -m[c.key] : m[c.key]));
   // From the first month with an order to this one.
   const first =
     y.months.find((m) => m.grossCents !== 0 || m.toBankCents !== 0)?.month ?? work.today.slice(0, 7);
@@ -56,7 +57,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
           columns={[
             { name: "Month" },
             { name: "Orders", right: true },
-            ...YEAR_COLUMNS.map((c) => ({ name: c.name, right: true })),
+            ...columns.map((c) => ({ name: c.name, right: true })),
           ]}
           rows={seen.map((m) => ({
             key: m.month,

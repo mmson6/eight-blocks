@@ -80,6 +80,8 @@ function stepsOf(o: OrderInMail): string {
 }
 
 export interface ReceiptData {
+  /** The roaster tries it out. Nobody has paid. */
+  readonly isTest?: boolean;
   readonly number: string;
   readonly firstName: string;
   readonly orders: readonly OrderInMail[];
@@ -101,9 +103,10 @@ export function receipt(d: ReceiptData): Mail {
         `the ${w.shortShop(o.shop)} order until ${w.deadline(o.changeUntil as string, o.timeZone, o.today)}`,
     );
   return {
-    subject: `${roasts ? "Your coffee is in the next roast" : "Your coffee is on the shelf"} (${d.number})`,
+    subject: `${d.isTest ? "Test: " : ""}${roasts ? "Your coffee is in the next roast" : "Your coffee is on the shelf"} (${d.number})`,
     blocks: [
       { title: d.firstName ? `Thanks, ${d.firstName}.` : "Thank you." },
+      ...(d.isTest ? [{ text: "This is a test order. Nothing was paid, and no number counts it." }] : []),
       ...d.orders.flatMap((o) => [
         { at: o.shop, coffees: coffees(o), note: nextSteps(o) },
         { line: true } as const,
@@ -146,7 +149,8 @@ export function ready(o: OrderInMail, directionsUrl: string, why?: w.ReadyAgain)
 export function shopNewOrder(
   o: OrderInMail,
   d: {
-    readonly receivesCents: number;
+    /** null: a test order. */
+    readonly receivesCents: number | null;
     readonly todayUrl: string;
     readonly settingsUrl: string;
     /** sent_again: its box came back, and it goes to another address. */
@@ -186,7 +190,7 @@ export function shopNewOrder(
           ...(o.gift
             ? ([["A gift", `For ${o.gift.to}. A card goes in the box, and no price`]] as const)
             : []),
-          ["You receive", w.usd(d.receivesCents)],
+          ["You receive", d.receivesCents === null ? "Nothing. It is a test" : w.usd(d.receivesCents)],
         ],
       },
       { button: "Open today", to: d.todayUrl },
@@ -196,8 +200,8 @@ export function shopNewOrder(
 }
 
 const names = (o: OrderInMail): string =>
-  o.gift ? `gift for ${o.gift.to}` : w.list(o.bags.map((b) => b.name));
-const isMany = (o: OrderInMail): boolean => !o.gift && o.bags.length > 1;
+  o.gift ? `gift for ${o.gift.to}` : w.list(w.eachCoffee(o.bags).map((b) => b.name));
+const isMany = (o: OrderInMail): boolean => !o.gift && w.eachCoffee(o.bags).length > 1;
 const shopShort = (o: OrderInMail): string => w.shortShop(o.shop);
 const picture = (o: OrderInMail) =>
   o.bags[0]?.photo ? [{ photo: o.bags[0].photo, alt: `Bag of ${o.bags[0].name}` }] : [];
@@ -586,7 +590,7 @@ export function cannotMake(
     readonly isGone: boolean;
   },
 ): Mail {
-  const isOne = o.bags.length === 1;
+  const isOne = w.eachCoffee(o.bags).length === 1;
   const it = isOne ? "it" : "them";
   const ways = [
     ...(d.nextRoast ? [`wait for ${w.day(d.nextRoast, o.today)}`] : []),
@@ -740,7 +744,13 @@ export function orderChanged(
       },
       {
         facts: [
-          ["Coffee", o.bags.map((b) => b.name).join("\n")],
+          [
+            "Coffee",
+            w
+              .eachCoffee(o.bags)
+              .map((b) => b.name)
+              .join("\n"),
+          ],
           ["Grind", [...new Set(o.bags.map((b) => w.sentence(w.grind(b.grind))))].join(", ")],
           ...((again || friend) && o.roastOn ? ([["Roasts", w.day(o.roastOn, o.today)]] as const) : []),
           ...(o.get === "pickup" ? ([["Name", o.name]] as const) : []),

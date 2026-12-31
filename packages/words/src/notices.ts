@@ -8,6 +8,7 @@ import {
   days,
   deadline,
   doorSays,
+  eachCoffee,
   firstName,
   isShut,
   list,
@@ -48,12 +49,12 @@ export interface OrderInNotice {
   readonly gift?: { readonly to: string } | null;
 }
 
-const many = (o: OrderInNotice): boolean => !o.gift && o.bags.length > 1;
+const many = (o: OrderInNotice): boolean => !o.gift && eachCoffee(o.bags).length > 1;
 /** "Guji Hambela", "coffee" for several, "gift for Min" */
 const coffee = (o: OrderInNotice): string => {
   const [first] = o.bags;
   if (o.gift) return `gift for ${firstName(o.gift.to) || "your friend"}`;
-  return first && o.bags.length === 1 ? shortCoffee(first.name) : "coffee";
+  return first && !many(o) ? shortCoffee(first.name) : "coffee";
 };
 const shop = (o: OrderInNotice): string => shortShop(o.shop);
 /** "today from 10:00 am", "Wednesday from 10:00 am" */
@@ -79,7 +80,7 @@ export const notices = {
     body: o
       .map((x) =>
         x.roastOn
-          ? `${many(x) ? list(x.bags.map((b) => shortCoffee(b.name))) : coffee(x)} ${many(x) ? "roast" : "roasts"} ${day(x.roastOn, x.today)}.`
+          ? `${many(x) ? list(eachCoffee(x.bags).map((b) => shortCoffee(b.name))) : coffee(x)} ${many(x) ? "roast" : "roasts"} ${day(x.roastOn, x.today)}.`
           : `${shop(x)} sets your ${coffee(x)} aside.`,
       )
       .join(" "),

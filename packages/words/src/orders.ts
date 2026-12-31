@@ -245,7 +245,8 @@ export function roastsNow(d: {
   readonly ready: string | Date | null;
   readonly arrives: { readonly from: string; readonly until: string } | null;
 }): string {
-  const many = d.moved.length > 1;
+  const moved = [...new Set(d.moved)];
+  const many = moved.length > 1;
   const says = (one: string, more: string) =>
     d.isAll ? ` and ${many ? more : one}` : `, and your order ${one}`;
   const then = d.ready
@@ -253,7 +254,7 @@ export function roastsNow(d: {
     : d.arrives
       ? `${says("arrives", "arrive")} ${days(d.arrives.from, d.arrives.until)}`
       : "";
-  return `Your ${list(d.moved)} now ${many ? "roast" : "roasts"} ${day(d.on, d.today)}${then}.`;
+  return `Your ${list(moved)} now ${many ? "roast" : "roasts"} ${day(d.on, d.today)}${then}.`;
 }
 
 /** "please tell Min not to drink it": a gift is in somebody else's kitchen. */

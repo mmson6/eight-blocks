@@ -35,10 +35,10 @@ const SOON: Readonly<
     page: "open/bank",
   },
   fee: {
-    title: (on) => `Your commission changes ${on}`,
-    text: "The time with the lower rate is over then. What counts afterwards stands in your agreement.",
-    button: "See your payouts",
-    page: "payouts",
+    title: (on) => `Your fees go up ${on}`,
+    text: "What you pay then stands beside what you pay today. Orders before that day keep today’s rate.",
+    button: "See both",
+    page: "open/agreement",
   },
   goal: {
     title: (on) => `Under one of the four goals since ${on}`,

@@ -70,6 +70,7 @@ describe("a payout, to the cent", () => {
       coffeeCents: 37_200,
       commissionCents: 4180,
       cardFeesCents: 1780,
+      businessesCents: 0,
       otherCents: 0,
       cents: 31_240,
       status: "paid",

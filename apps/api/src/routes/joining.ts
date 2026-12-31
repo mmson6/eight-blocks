@@ -217,6 +217,7 @@ export function joiningRoutes(open: Open, app: App) {
 
   open(getAgreement, async (call) => {
     const a = await joining.agreement(atWork(call).at);
+    const inBps = (r: typeof a.rates) => ({ firstBps: r.first, repeatBps: r.repeat, ownBps: r.own });
     return {
       version: a.version,
       startsOn: a.startsOn,
@@ -231,6 +232,10 @@ export function joiningRoutes(open: Open, app: App) {
         months: a.offer.months,
         laterFirstBps: a.laterFirst,
         partnerPlaces: a.partnerPlaces,
+      },
+      fees: a.fees && {
+        now: inBps(a.fees.now),
+        next: a.fees.next && { on: a.fees.next.on, ...inBps(a.fees.next.rates) },
       },
       reportDays: a.reportDays,
       disagreeDays: a.disagreeDays,

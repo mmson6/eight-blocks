@@ -8,6 +8,7 @@ import {
   getOurFees,
   getWork,
   home,
+  keepTeamPhone,
   lookAtFees,
   pathOf,
   sendAgreementText,
@@ -93,7 +94,20 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
         "2027-05-15",
       ]);
       await stage.given.almostOpen({ listing: HALSTED, email: BEN, name: "Ben Cole" });
+      const ana = await stage.team("ana");
+      await ana.call(keepTeamPhone, {
+        body: { platform: "ios", token: "phone-of-ana-1234", timeZone: "America/Chicago" },
+      });
       expect(await mike.call(changeFeePlan, change(dear))).toEqual({ from: "2027-05-15", told: 4 });
+      // Her phone opens the page on which both stand: what she pays today, and what comes.
+      await stage.settle();
+      expect(stage.outside.notices.shown.map((n) => [n.title, n.opens])).toEqual([
+        ["Your fees change on May 15", "/roaster/blue-door/open/agreement"],
+      ]);
+      expect((await ana.call(getAgreement, { params: { shop: "blue-door" } })).fees).toEqual({
+        now: { firstBps: 2000, repeatBps: 1000, ownBps: 0 },
+        next: { on: "2027-05-15", firstBps: 2200, repeatBps: 1000, ownBps: 0 },
+      });
       const [mail] = await mailTo(ANA, "fee_changes");
       expect(mail?.subject).toBe("Your fees change on May 15");
       expect(mail?.text).toContain("22% on a customer’s first order");
@@ -102,7 +116,9 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
       expect(ben?.text).toContain("You have not opened yet");
       // Each owner and manager has a line of their own, so a second try writes to nobody twice.
       const { rows: lines } = await sql<{ n: number }>`
-        select count(*)::int as n from message_sent where template = 'fee_changes'`.execute(stage.world.db);
+        select count(*)::int as n from message_sent where template = 'fee_changes' and channel = 'email'`.execute(
+        stage.world.db,
+      );
       expect(lines[0]?.n).toBe(
         (await stage.given.mails()).filter((m) => m.template === "fee_changes").length,
       );

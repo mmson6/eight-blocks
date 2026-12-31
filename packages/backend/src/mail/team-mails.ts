@@ -17,6 +17,7 @@ import {
 import * as w from "@eightblocks/words";
 import { sql } from "kysely";
 import type { MailContext } from "./mail-room";
+import { newFees } from "./news-mails";
 import { oneOrder, waitsForRoast } from "./order-mails";
 import type { ForTheTeam } from "./team-room";
 
@@ -169,7 +170,7 @@ const setAside = aboutOrder((o, _, context) => {
     kind: "set_aside",
     words: w.teamNotices.set_aside({
       bags: bags.reduce((n, b) => n + b.quantity, 0),
-      coffee: bags.length === 1 ? bag.name : "bags",
+      coffee: w.eachCoffee(bags).length === 1 ? bag.name : "bags",
       name: w.shortName(o.counterName),
       ...(bags.length < o.bags.length
         ? { until: o.roastOn }
@@ -551,7 +552,7 @@ const newOrder = aboutOrder((o, a) => {
     kind: "new_order",
     words: w.teamNotices.new_order({
       bags: o.bags.reduce((n, b) => n + b.quantity, 0),
-      coffee: o.bags.length === 1 && bag ? bag.name : null,
+      coffee: w.eachCoffee(o.bags).length === 1 && bag ? bag.name : null,
       on: o.roastOn,
       ...shopOf(o),
     }),
@@ -1187,29 +1188,29 @@ export const TEAM_MAILS: Readonly<Record<string, WriteTeam>> = {
   ),
   fee_changes: house(
     (a) => `fee:${a.on ?? a.assignmentId}`,
-    async (a, shop, { trx }) => {
-      const ends = a.assignmentId
-        ? await trx
-            .selectFrom("roastery_fee_assignment")
-            .select("ends_at")
-            .where("id", "=", a.assignmentId)
-            .executeTakeFirst()
-        : null;
-      const on = a.on ?? (ends?.ends_at ? localTime(ends.ends_at, shop.timeZone).day : null);
-      return on && on >= shop.today ? w.teamNotices.fee_changes({ ...shop, on }) : null;
+    async (a, shop, context) => {
+      const fees = await newFees(context, shop, a);
+      return fees && fees.on >= shop.today ? w.teamNotices.fee_changes({ ...shop, ...fees }) : null;
     },
-    "/fees",
+    // What it pays today stands there, and what comes.
+    "/open/agreement",
     { audience: "owner", sound: "none", kind: "stops_orders" },
   ),
-  license_is_fine: house((a) => `license_fine:${a.paperId}`, w.teamNotices.license_is_fine, "/page", {
-    audience: "leads",
-    sound: "none",
-    kind: "our_answer",
-  }),
+  license_is_fine: house(
+    (a) => `license_fine:${a.paperId}`,
+    w.teamNotices.license_is_fine,
+    "/open/business",
+    {
+      audience: "leads",
+      sound: "none",
+      kind: "our_answer",
+    },
+  ),
   license_ends: house(
     (a) => `license:${a.on}`,
     (a, shop) => (a.on ? w.teamNotices.license_ends({ on: a.on, ...shop }) : null),
-    "/page",
+    // The new one is sent there, as in the letter.
+    "/open/business",
     { audience: "owner", sound: "none", kind: "stops_orders" },
   ),
   scorecard: house((a) => `goal:${a.day}`, w.teamNotices.goal_missed, "/scorecard", {

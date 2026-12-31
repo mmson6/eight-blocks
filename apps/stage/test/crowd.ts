@@ -134,6 +134,8 @@ const BANK_ASKS = "card_4000002500003155";
 const MAY_HEAR: Readonly<Record<string, readonly string[]>> = {
   addExtraRoast: ["there_already", "day_off"],
   moveRoast: ["roasted"],
+  // The app only offers hours with an open door. The crowd says "tomorrow at 11:00 am", whatever tomorrow is.
+  sayNewTime: ["closed"],
   setReadyBags: ["stopped"],
   // Their account became part of another one, and this browser does not know it yet.
   startCheckout: ["email"],

@@ -5,7 +5,7 @@ import type { Block, Mail } from "./render";
 
 // Emails about something that went wrong (Web 5.15, 5.22, 5.41, 5.42, 5.57, 5.58, 5.66, 5.67, 5.73).
 
-const names = (o: OrderInMail): string => w.list(o.bags.map((b) => b.name));
+const names = (o: OrderInMail): string => w.list(w.eachCoffee(o.bags).map((b) => b.name));
 
 /** 5.41 */
 export function reportGot(

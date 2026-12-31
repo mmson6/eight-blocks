@@ -32,14 +32,17 @@ export const nameOf = (o: Pick<Order, "shop" | "number">): string => `${o.shop.n
 export const coffeesOf = (
   coffees: readonly { readonly name: string; readonly quantity: number }[],
 ): string => {
-  const [first] = coffees;
-  if (coffees.length === 1 && first)
+  const all = w.eachCoffee(coffees);
+  const [first] = all;
+  if (all.length === 1 && first)
     return first.quantity > 1 ? `${first.quantity} ${w.shortCoffee(first.name)}` : w.shortCoffee(first.name);
-  return w.list(coffees.map((c) => w.shortCoffee(c.name)));
+  return w.list(all.map((c) => w.shortCoffee(c.name)));
 };
 /** "Your Guji Hambela". Not only its first word: that works for Guji, and not for Pink Bourbon. */
-export const theCoffee = (o: Pick<Order, "items">): string =>
-  o.items.length === 1 && o.items[0] ? w.shortCoffee(o.items[0].name) : "coffee";
+export const theCoffee = (o: Pick<Order, "items">): string => {
+  const [first, another] = w.eachCoffee(o.items);
+  return first && !another ? w.shortCoffee(first.name) : "coffee";
+};
 
 /** At the counter: whoever stands there must not ring it up a second time. */
 export const paidLine = (o: Pick<Order, "isTest" | "number">): string =>

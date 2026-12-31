@@ -11,7 +11,7 @@ import {
 } from "../../directory/opening";
 import type { PayoutGateway } from "../../ports/payout-gateway";
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { isDearer, newestOf, planOn, rateIn } from "../../pricing/commission";
+import { feesFrom, isDearer, newestOf, rateIn } from "../../pricing/commission";
 import { lastDayOf, type Offer, planToOffer } from "../../pricing/offer";
 import { taxRateOn } from "../../pricing/tax-rate";
 import { DEFAULT_FEE_PLAN_CODE, type FeePlan } from "../../pricing/types";
@@ -541,16 +541,9 @@ export const makeWhatIsSoon =
       if (!s.bank.canBePaid && s.firstOrderAt)
         add("bank", addDays(localTime(s.firstOrderAt, s.timeZone).day, s.market.bankDays + 1));
       const pricing = (await tx.shopping.plans([m.shopId])).get(m.shopId);
-      if (pricing) {
-        const planAt = (day: PlainDate) => planOn(pricing, atLocal(day, 12 * 60, s.timeZone));
-        const before = planAt(today);
-        for (let day = addDays(today, 1); day <= last; day = addDays(day, 1)) {
-          const next = planAt(day);
-          if (next.id === before.id) continue;
-          if (isDearer(before, next)) add("fee", day);
-          break;
-        }
-      }
+      const fees = pricing && feesFrom(pricing, now);
+      if (fees?.next && isDearer(fees.now, fees.next.plan))
+        add("fee", localTime(fees.next.from, s.timeZone).day);
       const standing = await tx.standings.saved(m.shopId);
       // Under one of the four goals since that day. A shop with few orders is under none.
       if (standing && standing.standing !== "good" && standing.standing !== "too_new")

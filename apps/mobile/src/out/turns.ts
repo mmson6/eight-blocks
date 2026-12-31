@@ -90,7 +90,7 @@ const isAsked = (o: Order): boolean =>
   w.staysInTheShop(o) || (o.choice !== null && !["new_day", "wait"].includes(o.choice.withoutAnswer));
 export const CHOOSE = "Please choose";
 
-const coffeesOf = (o: Order): string => w.list(o.items.map((i) => w.shortCoffee(i.name)));
+const coffeesOf = (o: Order): string => w.list(w.eachCoffee(o.items).map((i) => w.shortCoffee(i.name)));
 
 /** One order at one moment. null: it is over by then. */
 function orderAt(o: Order, at: Date): Omit<CardSays, "opens"> | null {

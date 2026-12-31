@@ -28,7 +28,7 @@ export function Trips({
   const zone = once.shop.timeZone;
   const ready = lines.filter((l) => l.from === "shelf");
   const later = lines.filter((l) => l.from === "roast");
-  const names = (some: readonly BagLine[]) => w.list(some.map((l) => l.name));
+  const namesOf = (some: readonly BagLine[]) => w.eachCoffee(some).map((l) => l.name);
   const fromOf = (o: BagShop["orders"][number]) =>
     o.pickupFrom ? w.dayAndTime(o.pickupFrom, zone, today) : "";
   const [together] = once.orders;
@@ -46,7 +46,7 @@ export function Trips({
         <ToolTitle>{shipped ? "One box or two?" : "One trip or two?"}</ToolTitle>
         <P size={[17, 18]}>
           {ready.length > 0
-            ? `${names(ready)} ${ready.length === 1 ? "is" : "are"} ready now. ${names(later)} ${later.length === 1 ? "roasts" : "roast"} ${firstDay ? w.day(firstDay, today) : "later"}.`
+            ? `${w.list(namesOf(ready))} ${namesOf(ready).length === 1 ? "is" : "are"} ready now. ${w.list(namesOf(later))} ${namesOf(later).length === 1 ? "roasts" : "roast"} ${firstDay ? w.day(firstDay, today) : "later"}.`
             : "These roast on different days."}
         </P>
       </Stack>
@@ -88,7 +88,7 @@ export function Trips({
             title: shipped ? "Two boxes" : "Two trips",
             detail: shipped
               ? `The first one arrives ${firstOf?.arrives ? w.days(firstOf.arrives.from, firstOf.arrives.until) : "sooner"}. Two boxes cost ${w.usd(postage(twice))}.`
-              : `${ready.length > 0 ? names(ready) : "The first"} from ${firstOf ? fromOf(firstOf) : ""}, the rest from ${lastOf ? fromOf(lastOf) : ""}.`,
+              : `${ready.length > 0 ? w.list(namesOf(ready)) : "The first"} from ${firstOf ? fromOf(firstOf) : ""}, the rest from ${lastOf ? fromOf(lastOf) : ""}.`,
           },
         ]}
       />

@@ -5,6 +5,8 @@ import {
   type ClaimStep,
   DEFAULT_FEE_PLAN_CODE,
   DISAGREE_DAYS,
+  type FeePlan,
+  feesFrom,
   feesToSign,
   leavesNow,
   localTime,
@@ -308,7 +310,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
       }),
 
     agreement: (at: At) =>
-      read(at, "manager", async (trx) => {
+      read(at, "manager", async (trx, now) => {
         const tx = makeTx(trx, { kind: "system" }, clock, secrets);
         const s = await tx.setups.get(at.shopId);
         const newest = await trx
@@ -326,6 +328,13 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           .limit(1)
           .executeTakeFirst();
         const { offer, rates, laterFirst } = await feesToSign(tx, s);
+        const pricing = s.plan ? (await tx.shopping.plans([s.id])).get(s.id) : undefined;
+        const fees = pricing ? feesFrom(pricing, now) : null;
+        const ratesOf = (plan: FeePlan) => ({
+          own: rateIn(plan, "roastery", "first"),
+          first: rateIn(plan, "platform", "first"),
+          repeat: rateIn(plan, "platform", "repeat"),
+        });
         const market = await trx
           .selectFrom("market")
           .select(["partner_places", "report_days"])
@@ -340,6 +349,14 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           offer,
           rates,
           laterFirst,
+          /** What it pays now, and what changes. null: it does not sell yet. */
+          fees: fees && {
+            now: ratesOf(fees.now),
+            next: fees.next && {
+              on: localTime(fees.next.from, s.timeZone).day,
+              rates: ratesOf(fees.next.plan),
+            },
+          },
           partnerPlaces: market.partner_places,
           reportDays: market.report_days,
           disagreeDays: DISAGREE_DAYS,

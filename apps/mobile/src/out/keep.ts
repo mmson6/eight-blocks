@@ -132,7 +132,7 @@ async function foundIn(f: Facts): Promise<Found[]> {
   const orders = f.orders.map(async (o) => ({
     opens: opens(`/orders/${o.number}`),
     title: `Order ${o.number}`,
-    text: `${w.list(o.items.map((i) => w.shortCoffee(i.name)))} from ${w.shortShop(o.shop.name)}`,
+    text: `${w.list(w.eachCoffee(o.items).map((i) => w.shortCoffee(i.name)))} from ${w.shortShop(o.shop.name)}`,
     picture: o.items[0]?.look.bag ? await keptPicture(o.items[0].look.bag) : "",
   }));
   return Promise.all([...bags, ...orders]);

@@ -18,6 +18,8 @@ export const PayoutLine = z.object({
   coffeeCents: Cents,
   commissionCents: Cents,
   cardFeesCents: Cents,
+  /** What cafés and offices paid here on their invoices, less our part. */
+  businessesCents: Cents,
   /** Labels, new bags, refunds: whatever is not the price of an order and its fees. */
   otherCents: Cents,
   cents: Cents,
@@ -117,6 +119,7 @@ export const getPayoutYear = endpoint({
         coffeeCents: Cents,
         commissionCents: Cents,
         cardFeesCents: Cents,
+        businessesCents: Cents,
         otherCents: Cents,
         toBankCents: Cents,
         taxCollectedCents: Cents,
