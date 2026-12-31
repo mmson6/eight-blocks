@@ -234,7 +234,7 @@ function Declined({ order: o, report: r }: About) {
     <ReportPage
       order={o}
       report={r}
-      title="We cannot refund this one"
+      title={w.saidNo(r.kind)}
       footer={
         <>
           <DoneButton order={o} />

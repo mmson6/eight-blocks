@@ -115,11 +115,14 @@ const shopProblem: WriteMail = async (context, about) => {
     .selectFrom("orders")
     .select(["number", "roast_date"])
     .where("replaces_report_id", "=", r.id)
+    .where("status", "!=", "cancelled")
     .executeTakeFirst();
+  // The postage of a pickup that became a box was a payment of its own, so it goes back on its own.
   const back = await trx
     .selectFrom("refund")
-    .select("amount_cents")
+    .select((e) => e.fn.sum<string>("amount_cents").as("cents"))
     .where("problem_report_id", "=", r.id)
+    .where("status", "!=", "failed")
     .executeTakeFirst();
   const box = await trx
     .selectFrom("shipment")
@@ -137,6 +140,8 @@ const shopProblem: WriteMail = async (context, about) => {
     .where("chosen", "is", null)
     .executeTakeFirst();
   const isUnsafe = UNSAFE.includes(r.reason);
+  // It turned up in the meantime, or they took it back. Then there is nothing to hear.
+  if (r.status === "closed" && !isUnsafe && !bag && !back?.cents) return [];
   const stops = isUnsafe && r.product_id && r.roasted_on ? await stopsOf(context, order.id, r) : [];
   // Nobody can say that they do not want to hear this.
   const people = isUnsafe
@@ -152,9 +157,10 @@ const shopProblem: WriteMail = async (context, about) => {
     mail: mails.shopProblem(onlyAbout(context, order, r), {
       kind: r.reason,
       newBag: bag ? { number: bag.number, roastOn: bag.roast_date } : null,
-      refundCents: back?.amount_cents ?? null,
+      refundCents: Number(back?.cents ?? 0) || null,
       shopPays: r.cost_on === "roastery",
       waits: r.status === "open" || r.status === "waits_for_shop",
+      isCalled: r.status === "calling",
       asks:
         asked !== undefined && offersOf(asked.options).reportId === r.id
           ? { ships: order.shipCents !== null }

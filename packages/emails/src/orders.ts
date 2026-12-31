@@ -394,6 +394,7 @@ export function delivered(
   if (bad.length > 0) {
     const them = w.list(bad.map(w.shortCoffee));
     const fine = o.bags.filter((b) => !bad.includes(b.name)).map((b) => w.shortCoffee(b.name));
+    const isOne = o.bags.filter((b) => bad.includes(b.name)).reduce((n, b) => n + b.quantity, 0) === 1;
     return {
       subject: o.gift
         ? `Please tell ${o.gift.to} not to drink it`
@@ -401,7 +402,8 @@ export function delivered(
       blocks: [
         { title: o.gift ? `Please tell ${o.gift.to} not to drink it.` : "Please do not drink it." },
         {
-          text: `${when} We wrote to you about the ${them} in this box: something went wrong in that roast. ${o.gift ? "The bag has to be closed and thrown away." : "Close it and throw it away. You do not have to bring it back."}${fine.length > 0 ? ` The ${w.list(fine)} in the same box ${fine.length > 1 ? "are" : "is"} fine.` : ""}`,
+          // The first letter about it can still be on its way: a person writes it, after a call to the shop.
+          text: `${when} Something went wrong with the ${them} in this box. ${o.gift ? `${isOne ? "The bag has" : "The bags have"} to be closed and thrown away.` : `Close ${isOne ? "it" : "them"} and throw ${isOne ? "it" : "them"} away. You do not have to bring ${isOne ? "it" : "them"} back.`}${fine.length > 0 ? ` The ${w.list(fine)} in the same box ${fine.length > 1 ? "are" : "is"} fine.` : ""}`,
         },
         { button: "See what happened", to: o.url },
       ],

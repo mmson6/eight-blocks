@@ -19,6 +19,7 @@ import {
   lookAtProblem,
   type ProblemKind,
   pathOf,
+  payPostage,
   reportProblem,
   sendPhoto,
   tickStopStep,
@@ -103,6 +104,71 @@ describe.skipIf(!adminUrl)("a problem", () => {
     const [letter] = (await stage.given.mails({ to: ANA })).filter((m) => m.template === "shop_problem");
     expect(letter?.text).toContain("- Rwanda Nyamasheke, 12 oz, whole bean");
     expect(letter?.text).not.toContain("Guji");
+  });
+
+  it("a pickup became a box, and it smells of mold: the shop reads all that went back, and the next box warns by itself", async () => {
+    const lee = await stage.customer("Lee Park");
+    const hers = await stage.given.order({
+      email: lee.email,
+      lines: [{ coffee: PINK }],
+      ship: ["cedar-and-sons"],
+    });
+    const { browser, email } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: PINK }] });
+    await stage.given.until({ number, status: "ready" });
+    await stage.given.until({ number: hers.number, status: "shipped" });
+    const { shipInstead } = await page(browser, number);
+    await browser.call(payPostage, {
+      params: { number },
+      body: {
+        address: {
+          recipient: "Dana Kim",
+          street: "1500 N Wells St",
+          unit: null,
+          city: "Chicago",
+          region: "IL",
+          postalCode: "60610",
+        },
+        cardToken: "card_visa_4242",
+        totalCents: shipInstead?.cents ?? 0,
+      },
+    });
+    await stage.settle();
+    await stage.given.until({ number, status: "delivered" });
+    await report(browser, number, "bad_smell_or_mold", {
+      phone: "7735550118",
+      photos: [await photo(browser, number)],
+      answers: { ill: "no" },
+    });
+    await stage.settle();
+    // The postage was a payment of its own.
+    const { refunds } = await page(browser, number);
+    expect(refunds).toHaveLength(2);
+    const all = refunds.reduce((n, r) => n + r.amountCents, 0);
+    const [letter] = (await stage.given.mails({ to: THEO })).filter((m) => m.template === "shop_problem");
+    expect(letter?.text).toContain(`We gave Dana K. $${(all / 100).toFixed(2)} back.`);
+
+    // Nobody has written to anybody yet: one of us calls the shop first.
+    await stage.given.box({ number: hers.number, what: "delivered" });
+    await stage.settle();
+    const [warning] = await stage.given.mails({ to: lee.email });
+    expect(warning?.subject).toBe("Please do not drink your Colombia Pink Bourbon");
+    expect(warning?.text).toContain("Something went wrong with the Pink Bourbon in this box. Close it and");
+    expect(warning?.text).not.toContain("We wrote");
+  });
+
+  it("decided before the shop has read of it: the letter of the morning says that it costs nothing", async () => {
+    const { browser, number } = await delivered();
+    await stage.given.clock({ to: "2027-04-20T04:00:00Z" });
+    const photos = [await photo(browser, number)];
+    expect((await report(browser, number, "wrong_grind", { bags: 2, wants: "refund", photos })).next).toBe(
+      "person",
+    );
+    await stage.given.weDecide({ number, does: "answered", answer: "It is the grind that you had chosen." });
+    await stage.given.clock({ to: "2027-04-20T14:30:00Z" });
+    const [letter] = (await stage.given.mails({ to: THEO })).filter((m) => m.template === "shop_problem");
+    expect(letter?.text).toContain("We answered Dana K., and gave nothing back. It costs you nothing.");
+    expect(letter?.text).not.toContain("disagree");
   });
 
   it("the wrong grind: a new bag, and the shop carries it", async () => {
@@ -675,6 +741,10 @@ describe.skipIf(!adminUrl)("a problem", () => {
     const first = await report(c.browser, number, "charged_twice", { note: "Twice!" });
     await stage.given.weDecide({ number, does: "no", answer: "It is a hold. It disappears by Monday." });
     await stage.given.clock({ minutes: 1 });
+    // They did not ask for money back, so "We cannot refund this one" would be no answer.
+    const [letter] = await stage.given.mails({ to: c.email });
+    expect(letter).toMatchObject({ template: "said_no", subject: `About your order ${number}` });
+    expect(letter?.text).toMatch(/^We looked at it\.\n/);
     const again = await report(c.browser, number, "charged_twice", { note: "It is still there." });
     expect(again.reportId).not.toBe(first.reportId);
     const look = { params: { number, id: first.reportId }, body: { note: "Please look again." } };

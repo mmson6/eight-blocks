@@ -169,7 +169,7 @@ export function ReportPage({
     const before = r.answers.before;
     return (
       <Page>
-        <Top small={about} title="We cannot refund this one">
+        <Top small={about} title={w.saidNo(r.kind)}>
           {r.answer ??
             (before
               ? `We cover taste once per customer, and we did that on ${w.day(before, o.today)}.`

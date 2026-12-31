@@ -51,6 +51,10 @@ export const problemInText = (kind: string): string => {
   return words.charAt(0).toLowerCase() + words.slice(1);
 };
 
+const ABOUT_A_PAYMENT: readonly string[] = ["charged_twice", "refund_missing", "discount_missing"];
+/** The title of a "no". Whoever asks about a payment did not ask for money back. */
+export const saidNo = (kind: string): string =>
+  ABOUT_A_PAYMENT.includes(kind) ? "We looked at it" : "We cannot refund this one";
 /** The same from the side of the shop, short enough for a list (Web 14.1). */
 export const PROBLEMS_AT_SHOP: Readonly<Record<string, string>> = {
   late: "Late in the mail",

@@ -98,7 +98,9 @@ export function problemSolved(
 export function saidNo(
   o: OrderInMail,
   d: {
-    readonly coffee: string;
+    readonly kind: string;
+    /** null: it is about the whole order, or about a payment. */
+    readonly coffee: string | null;
     /** In our words. null: their one refund for taste is used, since this day. */
     readonly answer: string | null;
     readonly tasteRefundOn: string | null;
@@ -108,9 +110,9 @@ export function saidNo(
 ): Mail {
   const other = d.suggest ? ` From what you told us, ${d.suggest.name} may suit you better.` : "";
   return {
-    subject: `About your ${d.coffee}`,
+    subject: `About your ${d.coffee ?? `order ${o.number}`}`,
     blocks: [
-      { title: "We cannot refund this one." },
+      { title: `${w.saidNo(d.kind)}.` },
       {
         text: d.answer
           ? d.answer
@@ -457,6 +459,8 @@ export function shopProblem(
     readonly refundCents: number | null;
     readonly shopPays: boolean;
     readonly waits: boolean;
+    /** One of us calls the customer. */
+    readonly isCalled: boolean;
     /** The door was closed, or nothing was ready, and the customer has not said yet what they want. Until then nothing is taken from the shop. */
     readonly asks: { readonly ships: boolean } | null;
     readonly silent: boolean;
@@ -475,15 +479,19 @@ export function shopProblem(
     ? `We are sending a new bag${d.newBag.roastOn ? ` from your ${w.day(d.newBag.roastOn, o.today)} roast` : ""}. It is on your roast plan as ${d.newBag.number}.`
     : d.refundCents
       ? `We gave ${who} ${w.usd(d.refundCents)} back.`
-      : "";
-  const isDecided = d.shopPays && !d.waits && !d.asks;
+      : null;
+  const isDecided = solved !== null && d.shopPays && !d.waits && !d.asks;
   const cost = d.waits
     ? "One of us is reading it and answers today."
     : d.asks
       ? `They came for nothing, so they choose now: ${w.moreDays(o.promises.closedDays)}${d.asks.ships ? ", a box, or the money. A box or the money" : " or the money. The money"} comes out of your next payout.`
-      : d.shopPays
-        ? `${solved} It comes out of your next payout${d.silent ? `, because nobody answered us in ${w.count(o.promises.shopHours, "hour")}` : ""}.`
-        : `${solved} We pay for it. You are not charged.`;
+      : solved === null
+        ? d.isCalled
+          ? `We call ${who} today, too.`
+          : `We answered ${who}, and gave nothing back. It costs you nothing.`
+        : d.shopPays
+          ? `${solved} It comes out of your next payout${d.silent ? `, because nobody answered us in ${w.count(o.promises.shopHours, "hour")}` : ""}.`
+          : `${solved} We pay for it. You are not charged.`;
   const [stop] = d.stopped;
   return {
     subject: stop ? `Take the ${stopped(d.stopped)} off the shelf now` : `${what} (${o.number})`,

@@ -291,7 +291,8 @@ const saidNo = toCustomer(
     const answers = r.answers as unknown as Record<string, string>;
     return {
       mail: mails.saidNo(o, {
-        coffee: r.coffee ?? o.bags[0]?.name ?? "order",
+        kind: r.reason,
+        coffee: r.coffee,
         answer: r.answer,
         tasteRefundOn: answers.before ?? null,
         suggest: r.reason === "not_my_taste" ? await suggestFor(context, raw, answers.off) : null,
