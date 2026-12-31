@@ -163,7 +163,7 @@ export const teamNotices = {
     readonly hours: number | null;
     readonly first: string | null;
   }): NoticeWords => ({
-    title: `${weekdayName(o.on)}: ${count(o.bags, "bag")}, ${o.greenLb.toFixed(1)} lb green`,
+    title: `${weekdayName(o.on)}: ${o.bags > 0 ? `${count(o.bags, "bag")}, ` : ""}${o.greenLb.toFixed(1)} lb green`,
     body: [
       o.batches === null
         ? ""

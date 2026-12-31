@@ -11,6 +11,7 @@ import {
   getSalesTax,
   getStatement,
   getWholesaleWeek,
+  keepTeamPhone,
   listBusinessAccounts,
   listBusinessBills,
   listOurBusinesses,
@@ -26,6 +27,7 @@ import {
   reopenOurStop,
   sendTaps,
   setCityRule,
+  setExtra,
   sortRoast,
   stopBatch,
   typeWholesaleOrder,
@@ -193,6 +195,62 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       const all = { what: "roasted", products: [blend, ...others], on: "2027-04-20" };
       expect(await tap(all)).toBe("done");
       expect(await now()).toMatchObject({ status: "roasted", its: { roasted: true } });
+    });
+  });
+
+  describe("the evening before a roast", () => {
+    const ANA = "ana@bluedoorroasters.example";
+    const POUND = 453.59237;
+    const phoneOf = async (b: Browser) =>
+      b.call(keepTeamPhone, {
+        body: { platform: "ios", token: "phone-of-ana-1234", timeZone: "America/Chicago" },
+      });
+    const shown = () => stage.outside.notices.shown.filter((n) => n.kind === "next_roast");
+
+    it("the letter and the notice say what stands on the plan: with businesses, and what the shop has added", async () => {
+      await stage.given.wholesale();
+      const ana = await stage.team("ana");
+      await phoneOf(ana);
+      const seen = () => ana.call(getRoast, { params: { ...shop, on: "2027-04-22" } });
+      await stage.given.order({
+        email: "dana@example.com",
+        lines: [{ coffee: "blue-door/house-espresso", quantity: 2 }],
+      });
+      const before = await seen();
+      const product = before.coffees.find((c) => c.name === HOUSE)?.id ?? "";
+      await ana.call(setExtra, { params: { ...shop, id: before.id }, body: { product, shelf: 2268 } });
+      await at("2027-04-21T23:05:00Z");
+      const plan = await seen();
+      const pounds = (of: (c: (typeof plan.coffees)[number]) => number) =>
+        plan.coffees.reduce((n, c) => n + of(c), 0) / POUND;
+      const letter = await mail(ANA, "before_roast");
+      const bags = plan.coffees.reduce((n, c) => n + c.bags, 0);
+      expect(letter.subject).toBe(`Tomorrow’s roast: ${bags} bags, ${pounds((c) => c.grams).toFixed(2)} lb`);
+      expect(letter.text).toContain(
+        `${pounds((c) => c.businessGrams).toFixed(2)} lb of it is for businesses and 5.00 lb is what you added yourself.`,
+      );
+      const notice = shown().at(-1);
+      expect(notice?.title).toBe(
+        `Thursday: ${bags} bags, ${pounds((c) => c.greenGrams).toFixed(1)} lb green`,
+      );
+      // "House Espresso", and "Guji Hambela" without its country.
+      const first = plan.coffees[0]?.name.split(" ").slice(-2).join(" ");
+      expect(notice?.body).toMatch(new RegExp(`Start with (.* )?${first}\\.$`));
+    });
+
+    it("comes also when only businesses wait for it, and then it speaks of no bags", async () => {
+      await office();
+      const sam = await signIn(SAM);
+      const rowId = await stage.given.row({ coffee: HOUSE });
+      const lines = [{ rowId, bags: 2 }];
+      const { totalCents } = await sam.call(priceSheet, { params: studio, body: { lines } });
+      await sam.call(placeBusinessOrder, { params: studio, body: { lines, totalCents } });
+      await phoneOf(await stage.team("ana"));
+      await at("2027-04-21T23:05:00Z");
+      const letter = await mail(ANA, "before_roast");
+      expect(letter.subject).toBe("Tomorrow’s roast: 10.00 lb");
+      expect(letter.text).toContain("House Espresso: 10.00 lb");
+      expect(shown().at(-1)?.title).toMatch(/^Thursday: \d+\.\d lb green$/);
     });
   });
 

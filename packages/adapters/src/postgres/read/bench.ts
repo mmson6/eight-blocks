@@ -116,6 +116,27 @@ export async function benchOf(
     });
   for (const list of batches.values()) list.sort((a, b) => a.number - b.number);
 
+  const without = await trx
+    .selectFrom("roast_without")
+    .select("product_id")
+    .where("roast_id", "=", roast.id)
+    .execute();
+  const machine = await trx
+    .selectFrom("roaster_machine")
+    .select("batches_an_hour")
+    .where("roastery_id", "=", shopId)
+    .executeTakeFirst();
+  return {
+    batches,
+    places: await placesInRoast(trx, shopId),
+    without: new Set(without.map((x) => x.product_id)),
+    ranges: await rangesOf(trx, shopId),
+    batchesAnHour: machine ? Number(machine.batches_an_hour) : null,
+  };
+}
+
+/** In which order a shop roasts, as somebody of it has sorted the coffees. Also the blends of single businesses. The others come after them. */
+export async function placesInRoast(trx: Scoped, shopId: string): Promise<ReadonlyMap<string, number>> {
   const order = await trx
     .selectFrom("roast_order")
     .select(["product_id", "place"])
@@ -129,26 +150,10 @@ export async function benchOf(
       .where("roast_place", "is not", null)
       .execute(),
   );
-  const without = await trx
-    .selectFrom("roast_without")
-    .select("product_id")
-    .where("roast_id", "=", roast.id)
-    .execute();
-  const machine = await trx
-    .selectFrom("roaster_machine")
-    .select("batches_an_hour")
-    .where("roastery_id", "=", shopId)
-    .executeTakeFirst();
-  return {
-    batches,
-    places: new Map([
-      ...order.map((o) => [o.product_id, o.place] as const),
-      ...theirs.map((o) => [o.id, o.roast_place ?? 0] as const),
-    ]),
-    without: new Set(without.map((x) => x.product_id)),
-    ranges: await rangesOf(trx, shopId),
-    batchesAnHour: machine ? Number(machine.batches_an_hour) : null,
-  };
+  return new Map([
+    ...order.map((o) => [o.product_id, o.place] as const),
+    ...theirs.map((o) => [o.id, o.roast_place ?? 0] as const),
+  ]);
 }
 
 /** What each coffee of a shop usually loses, from its newest batches. One that got away says nothing about it. */

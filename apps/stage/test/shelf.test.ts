@@ -495,6 +495,13 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
       ["Ethiopia Guji Hambela", 2, 340],
       ["Rwanda Nyamasheke", 2, 340],
     ]);
+    // The letter before the roast says it, too. Nobody can roast a set.
+    await stage.given.clock({ to: "2027-04-19T23:05:00Z" });
+    const letter = (await stage.given.mails({ to: "ana@bluedoorroasters.example" })).find(
+      (m) => m.template === "before_roast",
+    );
+    expect(letter?.text).toContain("Rwanda Nyamasheke: 0.75 lb");
+    expect(letter?.text).not.toContain("Tuesday Two");
     const { stickers } = await jamie.call(getStickers, { params, query: { roast: on } });
     // They come out of the printer in the order in which the bags are filled: coffee by coffee.
     expect(stickers.map((s) => [s.coffee, s.size])).toEqual([

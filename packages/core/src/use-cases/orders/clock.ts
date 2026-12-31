@@ -61,7 +61,9 @@ export const makeCloseRoasts =
           });
         }
         await tx.roasts.set(id, { status: "closed", roastedAt: null, roastedBy: null });
-        if (mine > 0) await tx.outbox.add({ kind: "email", email: "before_roast", about: { roastId: id } });
+        const businesses = await tx.wholesale.orders({ roastId: id, statuses: ["placed"] });
+        if (mine > 0 || businesses.length > 0)
+          await tx.outbox.add({ kind: "email", email: "before_roast", about: { roastId: id } });
         return 1;
       }),
     );

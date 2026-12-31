@@ -1,8 +1,14 @@
-import { CANNOT_LEAVE, type OrderForMail, SOMETHING_IS_OPEN } from "@eightblocks/adapters";
+import {
+  CANNOT_LEAVE,
+  GRAMS_PER_POUND,
+  type OrderForMail,
+  placesInRoast,
+  planned,
+  SOMETHING_IS_OPEN,
+} from "@eightblocks/adapters";
 import {
   addDays,
   atLocal,
-  batchesFor,
   cashPage,
   certificateUntil,
   incomeTaxPage,
@@ -484,9 +490,6 @@ const closesEarly = about(async (shop, a, context) => {
 
 // ---- The work of the next days ------------------------------------------------------------------
 
-const GRAMS_PER_POUND = 453.592;
-/** A medium roast. For a coffee that nobody has weighed yet. */
-const USUAL_LOSS_BPS = 1500;
 const ordersClosed: WriteTeam = async (context, a) => {
   const { trx } = context;
   const r = await trx
@@ -497,45 +500,30 @@ const ordersClosed: WriteTeam = async (context, a) => {
     .executeTakeFirst();
   const shop = r && (await shopRow(context, r.roastery_id));
   if (!r || !shop) return [];
-  const { rows } = await sql<{ id: string; name: string; bags: number; grams: number }>`
-    select p.id, p.name, sum(i.quantity)::int as bags, sum(i.quantity * coalesce(i.grams, 340))::int as grams
-    from order_item i join orders o on o.id = i.order_id join product_variant v on v.id = i.product_variant_id
-    join product p on p.id = v.product_id
-    where i.roast_id = ${r.id} and not o.is_test and o.status in ('placed', 'scheduled')
-    group by p.id, p.name order by grams desc`.execute(trx);
-  if (rows.length === 0) return [];
-  const losses = await context.amongNumbers((numbers) =>
-    numbers
-      .selectFrom("coffee_loss")
-      .select(["product_id", "loss_bps"])
-      .where("roastery_id", "=", shop.id)
-      .execute(),
-  );
-  const lossOf = (id: string) => losses.find((l) => l.product_id === id)?.loss_bps ?? USUAL_LOSS_BPS;
-  const green = rows.map((c) => c.grams / (1 - lossOf(c.id) / 10_000) / GRAMS_PER_POUND);
+  // The same amounts as on the page behind it.
+  const plan = await context.amongNumbers((numbers) => planned(numbers, context.now, shop.id, r.id));
+  const coffees = plan.coffees.filter((c) => c.grams > 0);
+  if (coffees.length === 0) return [];
   const machine = await trx
     .selectFrom("roaster_machine")
-    .select(["largest_batch_lb", "smallest_batch_lb", "batches_an_hour"])
+    .select("batches_an_hour")
     .where("roastery_id", "=", shop.id)
     .executeTakeFirst();
-  const batches = machine
-    ? green.reduce(
-        (n, lb) =>
-          n + batchesFor(lb, Number(machine.largest_batch_lb), Number(machine.smallest_batch_lb)).count,
-        0,
-      )
-    : null;
+  const batches = machine ? coffees.reduce((n, c) => n + (c.batches?.count ?? 0), 0) : null;
+  // The shop may have put them into an order of its own.
+  const places = await placesInRoast(trx, shop.id);
+  const [first] = [...coffees].sort((x, y) => (places.get(x.id) ?? 1000) - (places.get(y.id) ?? 1000));
   return [
     at(shop, {
       key: `orders_closed:${r.id}`,
       kind: "next_roast",
       words: w.teamNotices.tomorrows_roast({
         on: r.roast_on,
-        bags: rows.reduce((n, c) => n + c.bags, 0),
-        greenLb: green.reduce((n, lb) => n + lb, 0),
+        bags: coffees.reduce((n, c) => n + c.bags, 0),
+        greenLb: coffees.reduce((n, c) => n + c.greenGrams, 0) / GRAMS_PER_POUND,
         batches,
         hours: machine && batches && machine.batches_an_hour > 0 ? batches / machine.batches_an_hour : null,
-        first: rows[0]?.name ?? null,
+        first: first?.name ?? null,
       }),
       page: `/roasts/${r.roast_on}`,
       audience: "leads",

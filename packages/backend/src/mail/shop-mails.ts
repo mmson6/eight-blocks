@@ -1,4 +1,4 @@
-import { makeTx, ownStoreStore, shopPeople, whoHears } from "@eightblocks/adapters";
+import { GRAMS_PER_POUND, makeTx, ownStoreStore, planned, shopPeople, whoHears } from "@eightblocks/adapters";
 import {
   ALL_GOALS,
   addDays,
@@ -371,23 +371,12 @@ const beforeRoast: WriteMail = async (context, about) => {
     .where("x.id", "=", about.roastId ?? "")
     .executeTakeFirst();
   if (!roast) return [];
-  const lines = await trx
-    .selectFrom("order_item as i")
-    .innerJoin("orders as o", "o.id", "i.order_id")
-    .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
-    .innerJoin("product as p", "p.id", "v.product_id")
-    .select((e) => [
-      "p.name",
-      e.fn.sum<number>("i.quantity").as("bags"),
-      e.fn.sum<number>(e("i.quantity", "*", e.ref("v.grams"))).as("grams"),
-    ])
-    .where("i.roast_id", "=", roast.id)
-    .where("o.is_test", "=", false)
-    .where("o.status", "in", ["placed", "scheduled"])
-    .groupBy("p.name")
-    .orderBy("grams", "desc")
-    .execute();
+  // The same amounts as on the page: with what businesses ordered, what the shop has added itself, and each coffee of a set.
+  const { coffees } = await context.amongNumbers((numbers) => planned(numbers, now, roast.shop_id, roast.id));
+  const lines = coffees.filter((c) => c.grams > 0);
   if (lines.length === 0) return [];
+  const pounds = (of: (c: (typeof lines)[number]) => number) =>
+    lines.reduce((n, c) => n + of(c), 0) / GRAMS_PER_POUND;
   const people = await shopPeople(trx, roast.shop_id, ["owner", "manager", "staff"]);
   return people.map((p) => ({
     to: p.email,
@@ -396,8 +385,10 @@ const beforeRoast: WriteMail = async (context, about) => {
     mail: mails.beforeRoast({
       on: roast.roast_on,
       today: localTime(now, roast.timezone).day,
-      lines: lines.map((l) => ({ name: l.name, pounds: Number(l.grams) / 453.592 })),
-      bags: lines.reduce((n, l) => n + Number(l.bags), 0),
+      lines: lines.map((l) => ({ name: l.name, pounds: l.grams / GRAMS_PER_POUND })),
+      bags: lines.reduce((n, l) => n + l.bags, 0),
+      business: pounds((c) => c.businessGrams),
+      added: pounds((c) => c.extra.website + c.extra.wholesale + c.extra.shelf),
       planUrl: shopUrl(context, roast.slug, `/roasts/${roast.roast_on}`),
     }),
   }));

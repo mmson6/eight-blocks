@@ -733,19 +733,29 @@ export function beforeRoast(d: {
   readonly on: string;
   readonly today: string;
   readonly lines: readonly { readonly name: string; readonly pounds: number }[];
+  /** Of orders from here. 0: only businesses wait for this roast. */
   readonly bags: number;
+  /** So many pounds of it are for businesses, and so many the shop has added for its own website, for others and for the shelf. */
+  readonly business: number;
+  readonly added: number;
   readonly planUrl: string;
 }): Mail {
   const pounds = d.lines.reduce((n, l) => n + l.pounds, 0);
+  const others = [
+    ...(d.business > 0 ? [`${d.business.toFixed(2)} lb of it is for businesses`] : []),
+    ...(d.added > 0
+      ? [`${d.added.toFixed(2)} lb ${d.business > 0 ? "" : "of it "}is what you added yourself`]
+      : []),
+  ];
   const when = w.when(d.on, d.today);
   const day = when ? w.sentence(when) : w.day(d.on, d.today);
   return {
-    subject: `${day}’s roast: ${w.count(d.bags, "bag")}, ${pounds.toFixed(2)} lb`,
+    subject: `${day}’s roast: ${d.bags > 0 ? `${w.count(d.bags, "bag")}, ` : ""}${pounds.toFixed(2)} lb`,
     blocks: [
       { title: `${day}: ${pounds.toFixed(2)} lb.` },
       { facts: d.lines.map((l) => [l.name, `${l.pounds.toFixed(2)} lb`] as const) },
       {
-        text: "Orders are closed. With your own orders and the shelf it can be more: the roast plan has all of it, and the pack list is ready to print.",
+        text: `Orders are closed. ${others.length > 0 ? `${w.list(others)}. ` : ""}You can still add to it on the roast plan, and the pack list is ready to print.`,
       },
       { button: "Open the roast plan", to: d.planUrl },
     ],
