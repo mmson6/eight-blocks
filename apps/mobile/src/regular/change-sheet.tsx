@@ -33,15 +33,8 @@ import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { MOST_OF_ONE } from "../bag/bag";
 import { AddressForm } from "../checkout/address-form";
-import { addressDoubt } from "../checkout/doubt-sheet";
-import {
-  asInput,
-  checkout,
-  inOneLine,
-  missingInAddress,
-  noAddress,
-  type TypedAddress,
-} from "../checkout/state";
+import { doubtAbout } from "../checkout/doubt-sheet";
+import { asInput, inOneLine, missingInAddress, noAddress, type TypedAddress } from "../checkout/state";
 import { paths } from "../paths";
 import { renewRegulars, useRegular } from "./use-regular";
 import { firstWish, fitting, isSame, whyNot } from "./wish";
@@ -297,17 +290,10 @@ function HowItComes({
       },
       (error) => {
         if (error.code !== "address_unclear") return null;
-        const spelled = (error.details.spelled as TypedAddress | undefined) ?? null;
-        checkout.set({ address });
-        addressDoubt.set({
-          says: String(error.details.says ?? ""),
-          spelled,
-          answer: (what) => {
-            addressDoubt.set({ answer: null });
-            checkout.set({ address: null });
-            const next = what === "take" && spelled ? { ...spelled, unit: spelled.unit ?? "" } : address;
+        doubtAbout(error, address, {
+          answer: (next, isRight) => {
             setTyped(next);
-            void keep(next, what === "use");
+            void keep(next, isRight);
           },
         });
         go(paths.addressDoubt);

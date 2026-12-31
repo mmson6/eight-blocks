@@ -58,7 +58,7 @@ export function ConcernScreen() {
       sub={`About ${name}`}
       home={paths.roaster(shop)}
       footer={
-        <Button onPress={send} busy={press.busy}>
+        <Button onPress={send} busy={press.busy} off={!roaster?.id}>
           Send
         </Button>
       }

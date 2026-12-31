@@ -350,7 +350,8 @@ function BuyBar({ known }: { readonly known: Known }) {
   if (data.problem)
     return (
       <Box style={place} px={GUTTER} pb={insets.bottom + 12}>
-        <TellMe coffee={data} />
+        {/* Its answer is about this coffee, and not about the next one that somebody swipes to. */}
+        <TellMe key={data.id} coffee={data} />
       </Box>
     );
   const name = [

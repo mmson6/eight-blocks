@@ -27,8 +27,8 @@ export const checkout = makeShared<{
   readonly address: TypedAddress | null;
   /** The mail writes one of the addresses they keep in another way, and they said yes to it. */
   readonly corrected: { readonly id: string; readonly address: TypedAddress } | null;
-  /** The mail does not know it, and they said that it is right. */
-  readonly overruled: boolean;
+  /** The mail does not know this address, and they said that it is right. It is asked about any other one. */
+  readonly right: TypedAddress | null;
   readonly usePoints: boolean;
   /**
    * The checkout that this phone has begun, what was asked when it began, and what it said last: with the exact postage, and without a
@@ -41,7 +41,7 @@ export const checkout = makeShared<{
   addressId: null,
   address: null,
   corrected: null,
-  overruled: false,
+  right: null,
   usePoints: false,
   begun: null,
 });
@@ -72,6 +72,12 @@ export const asInput = (a: TypedAddress, recipient: string) => ({
 });
 
 export type AddressTo = ReturnType<typeof asInput> & { readonly overruled: boolean };
+
+/** Whether they said of this very address that it is right. A gift, or another address of theirs, is not meant by it. */
+export const isSaidRight = (right: TypedAddress | null, to: AddressTo): boolean => {
+  const line = (a: TypedAddress) => JSON.stringify(asInput(a, ""));
+  return right !== null && line(right) === line(typedOf(to));
+};
 
 export function missingInAddress(a: TypedAddress): Partial<Record<keyof TypedAddress, string>> {
   return {

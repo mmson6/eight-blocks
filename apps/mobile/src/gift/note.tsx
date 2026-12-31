@@ -16,11 +16,12 @@ import { useMe } from "@eightblocks/phone/me/me";
 import { askUser } from "@eightblocks/phone/platform/dialog";
 import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
+import { useRouter } from "expo-router";
 import { TextInput } from "react-native";
 import { onlyThis } from "../bag/checked";
 import { useBuying } from "../checkout/buying";
-import { addressDoubt } from "../checkout/doubt-sheet";
-import { asInput, checkout, type TypedAddress } from "../checkout/state";
+import { doubtAbout } from "../checkout/doubt-sheet";
+import { asInput } from "../checkout/state";
 import { paths } from "../paths";
 import { PayHost } from "../platform/pay";
 import { addressOf, gift, LONGEST_NOTE } from "./typed";
@@ -64,6 +65,7 @@ function Note({
   readonly me: ReturnType<typeof useMe> | null;
 }) {
   const go = useGo();
+  const router = useRouter();
   const { c: colors } = useLook();
   const { g } = it;
   const { wrong, setWrong, clear } = useWrongs();
@@ -71,6 +73,8 @@ function Note({
   const name = (me?.name || g.fromName).trim();
   const typed = addressOf(g.address, c.shop.shipsTo[0] ?? "");
   const again = paths.gift(c.shop.slug, c.slug);
+  /** The page before this one, where all of it was typed. */
+  const toGift = () => router.dismissTo(again);
 
   const { bag, total, paying, now, press } = useBuying({
     wish: onlyThis(wish, c.shop.id, "shipping"),
@@ -100,25 +104,16 @@ function Note({
       askUser({
         title: isSoldOut ? "The last bag just went" : "Orders for this roast have closed",
         text: "Nothing was charged. Here is what is still there.",
-        buttons: [{ name: "OK", kind: "cancel", run: () => go(again) }],
+        buttons: [{ name: "OK", kind: "cancel", run: toGift }],
       });
     },
-    look: { name: "Look again", run: () => go(again) },
+    look: { name: "Look again", run: toGift },
     from: again,
-    changeAddress: () => go(again),
+    changeAddress: toGift,
     onDoubt: (error) => {
-      const spelled = (error.details.spelled as TypedAddress | undefined) ?? null;
-      checkout.set({ address: typed });
-      addressDoubt.set({
-        says: String(error.details.says ?? ""),
-        spelled,
-        answer: (what) => {
-          addressDoubt.set({ answer: null });
-          checkout.set({ address: null });
-          if (what === "take" && spelled)
-            gift.set({ address: { ...spelled, unit: spelled.unit ?? "" }, overruled: false });
-          else gift.set({ overruled: true });
-        },
+      doubtAbout(error, typed, {
+        answer: (address, overruled) => gift.set({ address, overruled }),
+        typeAnew: toGift,
       });
       go(paths.addressDoubt);
     },

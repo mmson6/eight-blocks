@@ -13,6 +13,7 @@ import {
   onlineManager,
   QueryClient,
   type UseQueryResult,
+  useInfiniteQuery,
   useQueries,
   useQuery,
 } from "@tanstack/react-query";
@@ -85,6 +86,7 @@ export function Queries({ children }: { readonly children: ReactNode }) {
         buster: ANSWERS,
         dehydrateOptions: {
           shouldDehydrateQuery: (q) => q.state.status === "success" && q.meta?.keep === true,
+          serializeData: onlyTheBeginning,
         },
       }}
     >
@@ -145,9 +147,75 @@ export function useAskAll<const E extends EndpointSpec>(
   });
 }
 
+interface AllPages {
+  readonly pages: readonly unknown[];
+  readonly pageParams: readonly unknown[];
+}
+const isPaged = (data: unknown): data is AllPages =>
+  typeof data === "object" && data !== null && "pages" in data && "pageParams" in data;
+/** Of a long list only its first page: whoever comes next has not asked for the rest, and each page would come again every time. */
+const onlyTheBeginning = (data: unknown): unknown =>
+  isPaged(data) ? { pages: data.pages.slice(0, 1), pageParams: data.pageParams.slice(0, 1) } : data;
+
+export interface LongList<Answer> {
+  /** All pages that somebody has asked for so far. */
+  readonly of: UseQueryResult<readonly Answer[], Error>;
+  /** null: that is all of it. */
+  readonly more: (() => void) | null;
+  readonly isComing: boolean;
+}
+const PAGES = "pages";
+/**
+ * A long list, page after page, as far as somebody wants to see it. When something in it changes, all its pages come once more, each from the
+ * end of the one before it. So nothing is missing between two pages, and nothing stands there twice.
+ */
+export function useAskPages<const E extends EndpointSpec>(
+  spec: E,
+  page: (before?: string) => InputOf<E>,
+  /** Where the next page begins. null: there is none. */
+  next: (last: AnswerOf<E>) => string | null,
+  { keep = false, when = true, fresh }: Pick<AskHow, "keep" | "when" | "fresh"> = {},
+): LongList<AnswerOf<E>> {
+  const list = useInfiniteQuery<
+    AnswerOf<E>,
+    Error,
+    readonly AnswerOf<E>[],
+    readonly unknown[],
+    string | null
+  >({
+    queryKey: [...nameOf(spec, page()), PAGES],
+    queryFn: ({ pageParam }) => ask(spec, page(pageParam ?? undefined)),
+    initialPageParam: null,
+    getNextPageParam: (last) => next(last),
+    select: (all) => all.pages,
+    enabled: when,
+    ...(fresh === undefined ? {} : { staleTime: fresh * SECOND }),
+    meta: { keep },
+  });
+  const more = async () => {
+    // It ends a look at the whole list that is under way. That one is made up for.
+    const wasLooking = list.isFetching;
+    await list.fetchNextPage();
+    if (wasLooking) await list.refetch();
+  };
+  return {
+    of: list as UseQueryResult<readonly AnswerOf<E>[], Error>,
+    more: list.hasNextPage ? () => void more() : null,
+    isComing: list.isFetchingNextPage,
+  };
+}
+/** Nobody looks at the long lists anymore. */
+export const beginListsAnew = (): void => {
+  queries.setQueriesData<unknown>({ predicate: (q) => q.queryKey.at(-1) === PAGES }, onlyTheBeginning);
+};
+
 /** Something changed: these calls have a new answer. */
 export const renew = (...specs: readonly EndpointSpec[]): Promise<unknown> =>
   Promise.all(specs.map((spec) => queries.invalidateQueries({ queryKey: [spec.id] })));
+
+/** What stands on a page and is older than it may be comes once more. What is on its way already is not asked for twice. */
+export const askForWhatIsOld = (): Promise<void> =>
+  queries.refetchQueries({ type: "active", stale: true }, { cancelRefetch: false });
 
 /** All that this app has asked since its start comes once more, also what no page shows at this moment. What did not come stays as it was. */
 export const askAnew = (): Promise<void> =>

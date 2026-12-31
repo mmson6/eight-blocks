@@ -239,9 +239,10 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
           .orderBy("o.number", "desc")
           .execute();
         const open = rows.filter((r) => NOW.includes(r.status as OrderStatus));
-        const over = rows.filter((r) => !NOW.includes(r.status as OrderStatus));
-        const start = before ? over.findIndex((r) => r.number === before) + 1 : 0;
-        const page = over.slice(start, start + PAGE);
+        // The one at which the last page ended may have begun to move again. It keeps its place in the list.
+        const after = before ? rows.slice(rows.findIndex((r) => r.number === before) + 1) : rows;
+        const over = after.filter((r) => !NOW.includes(r.status as OrderStatus));
+        const page = over.slice(0, PAGE);
         const ids = [...(before ? [] : open), ...page].map((r) => r.id);
         return asSystem(trx, async () => {
           const orders = await loadOrders(trx, now, ids);
@@ -279,7 +280,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
           return {
             now: current.filter((r) => !isLost(r.id)).flatMap((r) => brief(r.id)),
             earlier: [...current.filter((r) => isLost(r.id)), ...page].flatMap((r) => brief(r.id)),
-            next: over.length > start + PAGE ? (page.at(-1)?.number ?? null) : null,
+            next: over.length > PAGE ? (page.at(-1)?.number ?? null) : null,
           };
         });
       }),

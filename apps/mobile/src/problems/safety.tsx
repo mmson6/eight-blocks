@@ -108,7 +108,7 @@ export function Safety({ order: o, item }: { readonly order: Order; readonly ite
           wrong={missing.phone}
         />
       </Fields>
-      <Photos number={o.number} help="It helps, but do not wait for it" />
+      <Photos number={o.number} about={photos.about} help="It helps, but do not wait for it" />
       <CallForHelp />
       <T k="note" tone="soft">
         We stop this batch at once and tell the roastery. You get your money back, whatever we find.

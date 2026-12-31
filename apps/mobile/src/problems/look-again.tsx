@@ -94,7 +94,7 @@ export function LookAgainScreen() {
           tall
         />
       </Fields>
-      <Photos number={number} title="A photo helps" />
+      <Photos number={number} about={photos.about} title="A photo helps" />
     </Page>
   );
 }

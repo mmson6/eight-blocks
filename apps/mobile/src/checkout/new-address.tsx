@@ -14,7 +14,7 @@ import { useState } from "react";
 import { useCheckedBag } from "../bag/checked";
 import { paths } from "../paths";
 import { AddressForm } from "./address-form";
-import { addressDoubt } from "./doubt-sheet";
+import { doubtAbout } from "./doubt-sheet";
 import { asInput, checkout, missingInAddress, noAddress, type TypedAddress } from "./state";
 
 /** Where the box goes (App 4.14, 4.15, 4.27). With an account the address is kept, without one it is only for this order. */
@@ -37,21 +37,15 @@ export function NewAddressScreen() {
           body: { ...asInput(address, state.name ?? me?.name ?? ""), id: null, isDefault: false, overruled },
         });
         await renew(listAddresses);
-        checkout.set({ addressId: id, address: null, overruled: false });
+        checkout.set({ addressId: id, address: null });
         back();
       },
       (error) => {
         if (error instanceof ApiError && error.code === "address_unclear") {
-          const spelled = (error.details.spelled as TypedAddress | undefined) ?? null;
-          checkout.set({ address });
-          addressDoubt.set({
-            says: String(error.details.says ?? ""),
-            spelled,
-            answer: (what) => {
-              addressDoubt.set({ answer: null });
-              const next = what === "take" && spelled ? { ...spelled, unit: spelled.unit ?? "" } : address;
+          doubtAbout(error, address, {
+            answer: (next, isRight) => {
               setTyped(next);
-              void keep(next, what === "use");
+              void keep(next, isRight);
             },
           });
           go(paths.addressDoubt);
@@ -86,7 +80,7 @@ export function NewAddressScreen() {
         ],
       });
     if (me) return void keep(value, false);
-    checkout.set({ address: value, overruled: false });
+    checkout.set({ address: value });
     back();
   };
   return (

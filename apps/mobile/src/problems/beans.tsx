@@ -98,7 +98,7 @@ export function Beans({ order: o, item }: { readonly order: Order; readonly item
           </Button>
         </Card>
       ) : null}
-      <Photos number={o.number} help="Beans on a white plate, near a window" />
+      <Photos number={o.number} about={photos.about} help="Beans on a white plate, near a window" />
       <Loaded of={look}>{() => <WantsRows lines={lines} value={now} onChange={setWants} />}</Loaded>
       {page ? <PersonFirst page={page} order={o} /> : null}
     </Page>

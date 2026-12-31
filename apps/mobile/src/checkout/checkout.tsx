@@ -4,7 +4,7 @@ import { Button } from "@eightblocks/phone/kit/button";
 import { Thumb } from "@eightblocks/phone/kit/coffee";
 import { EmailField, Field, Fields } from "@eightblocks/phone/kit/field";
 import { useGo } from "@eightblocks/phone/kit/go";
-import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { StillComing } from "@eightblocks/phone/kit/loaded";
 import { Page } from "@eightblocks/phone/kit/page";
 import { Switch } from "@eightblocks/phone/kit/pick";
 import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
@@ -67,7 +67,7 @@ export function CheckoutScreen() {
   if (!page.data || me === undefined || (me && !saved.data))
     return (
       <Page title="Check out" home={paths.bag}>
-        <Loaded of={page}>{() => null}</Loaded>
+        <StillComing of={[page, saved]} />
       </Page>
     );
   return <Form bag={page.data} me={me} saved={saved.data?.addresses ?? []} />;

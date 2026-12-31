@@ -1,5 +1,5 @@
 import { type AnswerOf, getPayouts, getStatement } from "@eightblocks/contracts";
-import { useAsk, useAskAll } from "@eightblocks/phone/api/query";
+import { useAsk, useAskPages } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
@@ -30,17 +30,17 @@ const subOf = (x: Line): string =>
 /** What we sent to the bank, and what comes next (6.10). On a tablet the newest one stands open beside it. */
 export function PayoutsPage() {
   const { shop, work } = useShop();
-  const [from, setFrom] = useState<readonly string[]>([]);
-  const query = (before?: string) => ({ params: { shop }, query: before ? { before } : {} });
-  const of = useAsk(getPayouts, query(), { keep: true, fresh: 60 });
-  const older = useAskAll(getPayouts, from.map(query), { fresh: 60 });
+  const { of, more, isComing } = useAskPages(
+    getPayouts,
+    (before) => ({ params: { shop }, query: before ? { before } : {} }),
+    (page) => (page.more ? (page.payouts.at(-1)?.from ?? null) : null),
+    { keep: true, fresh: 60 },
+  );
   const isWide = useShape() === "wide";
   const [chosen, setChosen] = useState<string | null>(null);
   useChosenInside("numbers", chosen ? paths.payout(chosen) : null);
-  const all = [...(of.data?.payouts ?? []), ...older.flatMap((p) => p.payouts)];
+  const all = (of.data ?? []).flatMap((p) => p.payouts);
   const shown = chosen ?? all[0]?.id ?? null;
-  const last = older.at(-1) ?? of.data;
-  const end = all.at(-1)?.from;
   return (
     <Pane
       title="Payouts"
@@ -51,52 +51,50 @@ export function PayoutsPage() {
       {...(isWide && shown ? { aside: <OneStatement key={shown} id={shown} /> } : {})}
     >
       <Loaded of={of} needs="Your payouts">
-        {(p) => (
-          <>
-            <Failed page={p} />
-            <Now page={p} hasOwnPage={!isWide} />
-            {all.length > 0 ? (
-              <Rows>
-                {all.map((x) => (
-                  <Row
-                    key={x.id}
-                    title={w.dateName(x.arrivesOn)}
-                    sub={subOf(x)}
-                    subTone={x.status === "failed" ? "danger" : "soft"}
-                    end={w.usd(x.cents)}
-                    {...(isWide
-                      ? { onPress: () => setChosen(x.id), shown: x.id === shown }
-                      : { to: paths.payout(x.id) })}
-                  />
-                ))}
+        {([p]) =>
+          p ? (
+            <>
+              <Failed page={p} />
+              <Now page={p} hasOwnPage={!isWide} />
+              {all.length > 0 ? (
+                <Rows>
+                  {all.map((x) => (
+                    <Row
+                      key={x.id}
+                      title={w.dateName(x.arrivesOn)}
+                      sub={subOf(x)}
+                      subTone={x.status === "failed" ? "danger" : "soft"}
+                      end={w.usd(x.cents)}
+                      {...(isWide
+                        ? { onPress: () => setChosen(x.id), shown: x.id === shown }
+                        : { to: paths.payout(x.id) })}
+                    />
+                  ))}
+                </Rows>
+              ) : (
+                <T tone="soft">
+                  {p.next.cents > 0
+                    ? `The first one comes on ${w.longDay(p.next.on).replace(/, \d{4}$/, "")}.`
+                    : "The first one comes after somebody has picked up their coffee."}
+                </T>
+              )}
+              <More onPress={more} busy={isComing} />
+              {p.tax && p.shopFilesTax ? (
+                <Hint icon="receipt">
+                  {`Sales tax for ${w.periodShort(p.tax.from, p.tax.until)}: ${w.usd(p.tax.cents)}, ${p.tax.sentOn <= work.today ? "sent to you" : "arrives"} on ${w.day(p.tax.sentOn, work.today)}.`}
+                </Hint>
+              ) : null}
+              <Rows inset={62}>
+                <Row
+                  title="Tax form and the whole year"
+                  sub="On the website"
+                  picture={<Tile icon="globe" />}
+                  to={paths.web("/payouts")}
+                />
               </Rows>
-            ) : (
-              <T tone="soft">
-                {p.next.cents > 0
-                  ? `The first one comes on ${w.longDay(p.next.on).replace(/, \d{4}$/, "")}.`
-                  : "The first one comes after somebody has picked up their coffee."}
-              </T>
-            )}
-            <More
-              onPress={
-                last?.more && end && older.length === from.length ? () => setFrom([...from, end]) : null
-              }
-            />
-            {p.tax && p.shopFilesTax ? (
-              <Hint icon="receipt">
-                {`Sales tax for ${w.periodShort(p.tax.from, p.tax.until)}: ${w.usd(p.tax.cents)}, ${p.tax.sentOn <= work.today ? "sent to you" : "arrives"} on ${w.day(p.tax.sentOn, work.today)}.`}
-              </Hint>
-            ) : null}
-            <Rows inset={62}>
-              <Row
-                title="Tax form and the whole year"
-                sub="On the website"
-                picture={<Tile icon="globe" />}
-                to={paths.web("/payouts")}
-              />
-            </Rows>
-          </>
-        )}
+            </>
+          ) : null
+        }
       </Loaded>
     </Pane>
   );

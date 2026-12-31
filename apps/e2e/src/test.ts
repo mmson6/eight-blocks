@@ -371,6 +371,18 @@ const sticksOut = (page: Page): Promise<string[]> =>
     ];
   });
 
+/** The check writes the two lines on a button as one word: "20" and "5 bags" become "205 bags". Read line by line they are in its name. */
+const saysItsLines = (page: Page, at: string): Promise<boolean> =>
+  page.locator(at).evaluate((e) => {
+    const words = (text: string) =>
+      ` ${text
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}$%]+/gu, " ")
+        .trim()} `;
+    // biome-ignore lint/performance/useDomNodeTextContent: its lines are what counts here
+    return words(e.getAttribute("aria-label") ?? "").includes(words((e as HTMLElement).innerText));
+  });
+
 async function noBarrier(page: Page, without: readonly string[]): Promise<void> {
   // The title of a page can come a moment after its first lines.
   await expect.poll(() => page.title(), `${page.url()} has a title`).not.toBe("");
@@ -378,12 +390,18 @@ async function noBarrier(page: Page, without: readonly string[]): Promise<void> 
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .disableRules([...without])
     .analyze();
-  // Pins stand where the places are, also close together. The list beside the map says the same (WCAG 2.5.8, "Essential").
-  const real = violations.flatMap((v) => {
-    const nodes =
-      v.id === "target-size" ? v.nodes.filter((n) => !n.target.join(" ").includes(".pin")) : v.nodes;
-    return nodes.length > 0 ? [{ ...v, nodes }] : [];
-  });
+  const real: { readonly id: string; readonly nodes: (typeof violations)[number]["nodes"] }[] = [];
+  for (const { id, nodes } of violations) {
+    const those = [];
+    for (const n of nodes) {
+      const at = n.target.join(" ");
+      // Pins stand where the places are, also close together. The list beside the map says the same (WCAG 2.5.8, "Essential").
+      if (id === "target-size" && at.includes(".pin")) continue;
+      if (id === "label-content-name-mismatch" && (await saysItsLines(page, at))) continue;
+      those.push(n);
+    }
+    if (those.length > 0) real.push({ id, nodes: those });
+  }
   expect(
     real.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
     `${page.url()} has no barrier`,

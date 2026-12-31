@@ -384,9 +384,9 @@ export function Step({
 }
 
 /** At the end of a long list, while there is more of it. */
-export const More = ({ onPress }: { readonly onPress: (() => void) | null }) =>
+export const More = ({ onPress, busy }: { readonly onPress: (() => void) | null; readonly busy: boolean }) =>
   onPress ? (
-    <Button kind="soft" small onPress={onPress}>
+    <Button kind="soft" small onPress={onPress} busy={busy}>
       Show more
     </Button>
   ) : null;

@@ -1,3 +1,4 @@
+import type { ApiError } from "@eightblocks/phone/api/ask";
 import { makeShared } from "@eightblocks/phone/api/shared";
 import { Button } from "@eightblocks/phone/kit/button";
 import { useGoInstead } from "@eightblocks/phone/kit/go";
@@ -9,15 +10,38 @@ import { paths } from "../paths";
 import { checkout, type TypedAddress } from "./state";
 
 /** What the mail says about an address (Web 2.10), and what somebody does about it. */
-export const addressDoubt = makeShared<{
+interface Doubt {
   readonly says: string;
+  /** The address that it is about. It belongs to this question only: a box for a friend must not become the place of the next order. */
+  readonly address: TypedAddress | null;
   /** The same address the way the mail writes it. */
   readonly spelled: TypedAddress | null;
-  /** The page of the address book. Without it, it is about paying. */
-  readonly answer: ((what: "use" | "take") => void) | null;
+  /** The page that asked goes on with this address. `isRight`: they say so, whatever the mail knows. Without it, it is about paying. */
+  readonly answer: ((address: TypedAddress, isRight: boolean) => void) | null;
   /** While they pay: which of the addresses that they keep it is. */
   readonly keptId: string | null;
-}>({ says: "", spelled: null, answer: null, keptId: null });
+  /** Back to where it was typed, if that is not the page below. */
+  readonly typeAnew: (() => void) | null;
+}
+const NONE: Doubt = { says: "", address: null, spelled: null, answer: null, keptId: null, typeAnew: null };
+const doubt = makeShared(NONE);
+/** For the sheet that opens next. If the same sheet was closed on another page without an answer, that page must not hear this one. */
+export const doubtAbout = (
+  error: ApiError,
+  address: TypedAddress | null,
+  how: Partial<Pick<Doubt, "answer" | "keptId" | "typeAnew">>,
+): void => {
+  const spelled = error.details.spelled as
+    | (Omit<TypedAddress, "unit"> & { unit?: string | null })
+    | undefined;
+  doubt.set({
+    ...NONE,
+    says: String(error.details.says ?? "unknown"),
+    address,
+    spelled: spelled ? { ...spelled, unit: spelled.unit ?? "" } : null,
+    ...how,
+  });
+};
 
 const line = (a: TypedAddress): string =>
   `${a.street}${a.unit ? `, ${a.unit}` : ""}, ${a.city}, ${a.region} ${a.postalCode}`;
@@ -26,27 +50,24 @@ const line = (a: TypedAddress): string =>
 export function DoubtSheet() {
   const router = useRouter();
   const goInstead = useGoInstead();
-  const { says, spelled, answer, keptId } = addressDoubt.useNow();
-  const { address } = checkout.useNow();
+  const { says, address, spelled, answer, keptId, typeAnew } = doubt.useNow();
   const use = () => {
-    if (answer) answer("use");
-    else checkout.set({ overruled: true });
+    if (!answer) checkout.set({ right: address });
+    else if (address) answer(address, true);
     router.back();
   };
   const take = () => {
-    if (answer) answer("take");
-    else if (spelled) {
-      const next = { ...spelled, unit: spelled.unit ?? "" };
-      checkout.set({
-        overruled: false,
-        ...(keptId ? { address: null, corrected: { id: keptId, address: next } } : { address: next }),
-      });
-    }
+    if (answer && spelled) answer(spelled, false);
+    else if (spelled)
+      checkout.set(keptId ? { corrected: { id: keptId, address: spelled } } : { address: spelled });
     router.back();
   };
   const change = () => {
-    if (answer) router.back();
-    else goInstead(paths.newAddress);
+    if (typeAnew) return typeAnew();
+    if (answer) return router.back();
+    // The page for a new one begins with what it was.
+    checkout.set({ address });
+    goInstead(paths.newAddress);
   };
   const typed = address ? (
     <Rows>

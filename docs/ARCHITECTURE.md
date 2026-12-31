@@ -268,7 +268,7 @@ A slow phone, two open windows, a customer who cancels while the shop presses a 
 | A step after the order has moved on | `order_step_is_possible` |
 | A refund | `refund_within_payment` locks the order while it adds up. `refund_once_for_a_report_idx`: a rule and one of us can decide a report in the same second, and it is paid once |
 | A new bag for a report | `orders_new_bag_for_report_idx` |
-| The roastery's money for an order, a week's payout | `order_transfer` has one row for each order, `payout_once` one for each shop, week and kind |
+| The roastery's money for an order, a week's payout | `order_transfer` has one row for each order, `payout_once` one for each shop, week, kind and bank |
 | Postage that is paid later | One open `postage_payment` for each order. Who begins again with another card ends the first try at Stripe (`giveUp`). If two payments go through after all, the second one goes back in the same transaction: money that has come in is written down, never refused |
 | The $3.00 | Unique indexes on `promo_redemption` for account, email, card and address |
 | Points used | `points_are_there` lets one purchase of a person wait for the other |

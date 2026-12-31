@@ -90,8 +90,20 @@ test("burnt or stale, and too early for it", async ({ phone, given }) => {
   await expect(phone.title("What is off?")).toBeVisible();
   await phone.pick("Burnt or smoky");
   await phone.see("5.39");
+  // They looked at the other page first and came back. The photo belongs to this one.
+  await phone.press("A strange smell, or something in it");
+  await expect(phone.title("Please stop drinking it")).toBeVisible();
+  await phone.press("Back");
+  await expect(phone.title("What is off?")).toBeVisible();
+  await phone.press(/^Add a photo/);
+  await photo(phone, "Choose a photo");
+  await expect(phone.button("Take photo 1 away")).toBeVisible();
   await phone.pick(/^Refund \$19\.33/);
+  const sent = phone.page.waitForRequest(
+    (r) => r.method() === "POST" && r.url().endsWith(`/orders/${number}/reports`),
+  );
   await phone.press("Send");
+  expect((await sent).postDataJSON().photos).toHaveLength(1);
   await expect(phone.title("$19.33 is on its way back")).toBeVisible();
 });
 

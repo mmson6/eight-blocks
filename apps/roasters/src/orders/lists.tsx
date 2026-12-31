@@ -1,13 +1,12 @@
 import { getRoast, listBoxes, listShopOrders, type Waiting, type WorkLine } from "@eightblocks/contracts";
-import { useAsk, useAskAll } from "@eightblocks/phone/api/query";
+import { useAsk, useAskPages } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
-import { Loaded, StaleLine } from "@eightblocks/phone/kit/loaded";
+import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Segments } from "@eightblocks/phone/kit/pick";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { useHoldsStill } from "@eightblocks/phone/kit/still";
 import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
-import { useState } from "react";
 import { View } from "react-native";
 import { Cards } from "../kit/in-tab";
 import { More, Tick, Tile } from "../kit/parts";
@@ -61,7 +60,7 @@ export function useShelf() {
 }
 
 /** A line above some cards: what they are, and how many. */
-export function Heading({ children, end }: { readonly children: string; readonly end?: string }) {
+export function Heading({ children, end }: { readonly children: string; readonly end?: string | undefined }) {
   return (
     <Box row wrap spread="between" gap={10} px={4} pt={6} style={{ rowGap: 0 }}>
       <T k="small" tone="soft" accessibilityRole="header" style={{ flexShrink: 1 }}>
@@ -316,23 +315,18 @@ function Ship() {
 }
 
 /** Page after page of a long list, as far as somebody wants to see it. */
-function usePages(what: "open" | "done") {
+function usePages(what: "to_roast" | "done") {
   const { shop } = useShop();
   const asked = useAskedNow();
-  const [from, setFrom] = useState<readonly string[]>([]);
-  const query = (before?: string) => ({
-    params: { shop },
-    query: { show: what, ...(before ? { before } : {}) },
-  });
-  const first = useAsk(listShopOrders, query(), { keep: true, fresh: 15 });
-  const more = useAskAll(listShopOrders, from.map(query), { fresh: 60 });
-  const last = from.length > 0 ? more.at(-1) : first.data;
-  const next = last?.next ?? null;
-  return {
-    first,
-    lines: linesAfter([...(first.data?.orders ?? []), ...more.flatMap((m) => m.orders)], [], asked),
-    more: next && more.length === from.length ? () => setFrom([...from, next]) : null,
-  };
+  const list = useAskPages(
+    listShopOrders,
+    (before) => ({ params: { shop }, query: { show: what, ...(before ? { before } : {}) } }),
+    (page) => page.next,
+    { keep: true, fresh: 15 },
+  );
+  // Between two answers an order can move from one page to the next.
+  const all = new Map((list.of.data ?? []).flatMap((page) => page.orders).map((l) => [l.number, l]));
+  return { ...list, lines: linesAfter([...all.values()], [], asked) };
 }
 
 /** Everything that waits for a roast, day by day (3.26). */
@@ -341,19 +335,22 @@ function ToRoast() {
   const isOn = useChosen();
   const { day } = useWork();
   const none = nextToRoast(day.data?.next ?? null, { ...work, now: day.data?.now ?? "" });
-  const { first, lines, more } = usePages("open");
-  const waits = lines.filter((l) => ["placed", "scheduled"].includes(l.status) && l.roastOn !== null);
-  const days = [...new Set(waits.map((l) => l.roastOn ?? ""))].sort();
+  const { of, lines, more, isComing } = usePages("to_roast");
+  const days = [...new Set(lines.map((l) => l.roastOn ?? ""))].sort();
   return (
-    <Loaded of={first} needs="This list">
+    <Loaded of={of} needs="This list">
       {() => (
         <>
           {days.map((on) => {
-            const some = waits.filter((l) => l.roastOn === on);
+            const some = lines.filter((l) => l.roastOn === on);
             const bags = some.reduce((n, l) => n + l.bags, 0);
+            // The last day goes on below "Show more", and half of it is no sum.
+            const isAll = more === null || on !== days.at(-1);
             return (
               <Box key={on} gap={9}>
-                <Heading end={`${w.count(bags, "bag")} for ${people(byPerson(some).length)}`}>
+                <Heading
+                  end={isAll ? `${w.count(bags, "bag")} for ${people(byPerson(some).length)}` : undefined}
+                >
                   {w.sentence(w.longDayAndHint(on, work.today))}
                 </Heading>
                 <Cards>
@@ -371,7 +368,7 @@ function ToRoast() {
             );
           })}
           {days.length === 0 ? <Empty title={none.title}>{none.text}</Empty> : null}
-          <More onPress={more} />
+          <More onPress={more} busy={isComing} />
         </>
       )}
     </Loaded>
@@ -381,7 +378,7 @@ function ToRoast() {
 function Done() {
   const { work } = useShop();
   const isOn = useChosen();
-  const { first, lines, more } = usePages("done");
+  const { of, lines, more, isComing } = usePages("done");
   const dayOf = (l: WorkLine) => (l.handed ? w.dayAt(l.handed.at, work.timeZone) : null);
   const away = lines.filter((l) => l.status === "shipped");
   const over = lines.filter((l) => l.status !== "shipped" && !l.handed);
@@ -398,10 +395,9 @@ function Done() {
     />
   );
   return (
-    <Loaded of={first} needs="This list">
+    <Loaded of={of} needs="This list">
       {() => (
         <>
-          <StaleLine of={first} />
           {away.length > 0 ? (
             <Heading end={w.count(away.length, "box", "boxes")}>On their way</Heading>
           ) : null}
@@ -422,7 +418,7 @@ function Done() {
           {lines.length === 0 ? (
             <Empty title="Nobody has picked up today.">What was picked up or sent stands here.</Empty>
           ) : null}
-          <More onPress={more} />
+          <More onPress={more} busy={isComing} />
         </>
       )}
     </Loaded>

@@ -37,6 +37,44 @@ const nameOf = (i: number): string =>
         ? LONG
         : `${FIRST[i % FIRST.length]} ${LAST[Math.floor(i / FIRST.length)]}`;
 
+test("everything that is over: the last one stands first, and further back none is missing", {
+  tag: ["@s65"],
+}, async ({ phone, given }) => {
+  const past = { shop: "blue-door", coffee: "ethiopia-guji-hambela", name: "Rae Lind" };
+  await given.ask("pastOrders", { ...past, daysAgo: 6, count: 25 });
+  // They ordered before everybody else, and come today.
+  const [dana, lee] = [
+    await given.order({ email: "dana@example.com", name: "Dana Kim", lines: [{ coffee: COFFEE.guji }] }),
+    await given.order({ email: "lee@example.com", name: "Lee Park", lines: [{ coffee: COFFEE.guji }] }),
+  ];
+  await given.ask("pastOrders", { ...past, daysAgo: -1, count: 25 });
+  await given.until(dana.number, "ready");
+  await given.until(lee.number, "ready");
+  await given.ask("handOver", { number: dana.number });
+  await workAs(phone, "ana", "/orders");
+  await phone.pick("Done");
+  const cards = (name: RegExp) =>
+    phone.page
+      .getByRole("button", { name })
+      .or(phone.page.getByRole("link", { name }))
+      .filter({ visible: true });
+  const [danas, raes] = [cards(/^Dana K/), cards(/^Rae L/)];
+  await expect(danas).toBeVisible();
+  await expect(raes).toHaveCount(19);
+  await phone.press("Show more");
+  await expect(raes).toHaveCount(39);
+  // Somebody else hands one over meanwhile, and every page moves on by one.
+  await given.ask("handOver", { number: lee.number });
+  await phone.page.clock.runFor(25_000);
+  await expect(phone.button(/^Lee P/)).toBeVisible();
+  await expect(danas).toBeVisible();
+  await expect(raes).toHaveCount(38);
+  await phone.press("Show more");
+  await expect(raes).toHaveCount(50);
+  await expect(phone.button("Show more")).toHaveCount(0);
+  await phone.isSound();
+});
+
 test("a Saturday before Christmas", { tag: ["@s65", "@s113"] }, async ({ phone, given, browser }) => {
   test.setTimeout(300_000);
   // On other days sixty bags fill the roast.
@@ -103,6 +141,18 @@ test("a Saturday before Christmas", { tag: ["@s65", "@s113"] }, async ({ phone, 
   await expect(letters).toBeVisible();
 
   await expect(phone.button(new RegExp(`^${KOREAN}`))).toHaveCount(1);
+
+  // Ninety bags wait on the shelf, and they hide nobody who waits for the next roast.
+  await given.order({
+    email: "later@example.com",
+    name: "Zoe Quinn",
+    lines: [{ coffee: COFFEE.rwanda, quantity: 2 }],
+  });
+  await phone.pick("To roast");
+  await expect(phone.button(/^Zoe Q/)).toBeVisible();
+  await expect(phone.text(/^2 bags for (1|one) person$/)).toBeVisible();
+  await phone.isSound();
+  await phone.pick(/^Shelf/);
 
   // A name that is longer than the screen, on its card and on the page with the button.
   if (phone.isTablet) await phone.type("Find a name", "Maximi");

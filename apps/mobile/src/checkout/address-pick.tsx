@@ -8,11 +8,10 @@ import { feel } from "@eightblocks/phone/platform/feel";
 import { useState } from "react";
 import { paths } from "../paths";
 import { AddressForm } from "./address-form";
-import { addressDoubt } from "./doubt-sheet";
+import { doubtAbout } from "./doubt-sheet";
 import {
   type AddressTo,
   asInput,
-  checkout,
   inOneLine,
   missingInAddress,
   noAddress,
@@ -63,19 +62,12 @@ export function useAddress(first: {
   /** The mail does not know the address. The sheet asks, and the answer sends it again. */
   const doubt = (error: ApiError, again?: (address: PickedAddress) => void): boolean => {
     if (error.code !== "address_unclear") return false;
-    const spelled = (error.details.spelled as TypedAddress | undefined) ?? null;
     const was = from ? typedOf(from) : typed;
-    checkout.set({ address: was });
-    addressDoubt.set({
-      says: String(error.details.says ?? ""),
-      spelled,
-      answer: (what) => {
-        addressDoubt.set({ answer: null });
-        checkout.set({ address: null });
-        const next = what === "take" && spelled ? { ...spelled, unit: spelled.unit ?? "" } : was;
+    doubtAbout(error, was, {
+      answer: (next, isSaidRight) => {
         setTyped(next);
-        setRight(what === "use");
-        again?.({ body: { ...asInput(next, from?.recipient ?? name), overruled: what === "use" } });
+        setRight(isSaidRight);
+        again?.({ body: { ...asInput(next, from?.recipient ?? name), overruled: isSaidRight } });
       },
     });
     // It is typed anew, starting from what it was.

@@ -53,6 +53,22 @@ export const nameAtShop = (o: Parameters<typeof counterNameOf>[0] & { readonly s
     ? ((o.ship_to as { recipient?: string } | null)?.recipient ?? o.number)
     : counterNameOf(o);
 
+/** Since when an order `o` stands where it is now. */
+export const STATUS_SINCE = sql<Date>`coalesce(
+  (select max(e.occurred_at) from order_event e where e.order_id = o.id and e.kind = any (
+    case o.status
+      when 'placed' then array['placed', 'moved', 'counter']
+      when 'scheduled' then array['scheduled', 'undone']
+      when 'roasted' then array['roasted', 'returned']
+      when 'ready' then array['ready', 'undone']
+      when 'shipped' then array['shipped', 'reshipped']
+      when 'fulfilled' then array['handed_over', 'got_it', 'delivered', 'batch_choice']
+      when 'expired' then array['expired']
+      when 'cancelled' then array['cancelled']
+      when 'refunded' then array['refunded']
+      else array['placed'] end)),
+  o.placed_at, o.created_at)`;
+
 /** The person decides which orders they may see. What stands in them is then read by our own code. */
 export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[]): Promise<OrderRecord[]> {
   if (ids.length === 0) return [];
@@ -72,22 +88,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         "t.released_at",
         "t.card_fee_cents",
       ])
-      .select(
-        sql<Date>`coalesce(
-          (select max(e.occurred_at) from order_event e where e.order_id = o.id and e.kind = any (
-            case o.status
-              when 'placed' then array['placed', 'moved', 'counter']
-              when 'scheduled' then array['scheduled', 'undone']
-              when 'roasted' then array['roasted', 'returned']
-              when 'ready' then array['ready', 'undone']
-              when 'shipped' then array['shipped', 'reshipped']
-              when 'fulfilled' then array['handed_over', 'got_it', 'delivered', 'batch_choice']
-              when 'expired' then array['expired']
-              when 'cancelled' then array['cancelled']
-              when 'refunded' then array['refunded']
-              else array['placed'] end)),
-          o.placed_at, o.created_at)`.as("status_since"),
-      )
+      .select(STATUS_SINCE.as("status_since"))
       .select(CAME_BACK.as("came_back"))
       .select(
         sql<boolean>`o.status = 'fulfilled' and coalesce((select e.kind = 'got_it' from order_event e

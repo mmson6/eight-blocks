@@ -248,6 +248,46 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect((await jamie.call(listShopOrders, { params, query: { q: dana.number } })).orders).toHaveLength(1);
   });
 
+  it("a shelf full of bags hides nobody who waits for a roast, and what is over comes by its time", async () => {
+    const early: string[] = [];
+    // One more than fits on a page of the list.
+    for (let n = 1; n <= 21; n++) early.push((await buy(`early${n}@example.com`, `Early ${n}`)).number);
+    const jamie = await team("jamie");
+    await stage.given.clock({ to: "2027-04-20T15:20:00Z" });
+    const plan = await jamie.call(getRoast, { params: { shop, on: "2027-04-20" } });
+    await jamie.call(markRoasted, {
+      params: { shop, id: plan.id },
+      body: { products: plan.coffees.map((c) => c.id), others: null },
+    });
+    await stage.given.clock({ to: "2027-04-21T13:30:00Z" });
+    await jamie.call(markReady, { params, body: { numbers: early } });
+    const late = await buy("late@example.com", "Nina West");
+    const list = async (show: "open" | "to_roast" | "done", before?: string) => {
+      const page = await jamie.call(listShopOrders, {
+        params,
+        query: { show, ...(before ? { before } : {}) },
+      });
+      return { numbers: page.orders.map((o) => o.number), next: page.next };
+    };
+    // Bags on the shelf come first among all that is open. Their list has more than one page now.
+    expect((await list("open")).numbers).not.toContain(late.number);
+    expect(await list("to_roast")).toEqual({ numbers: [late.number], next: null });
+
+    // All of them are picked up, and the one who ordered first comes last.
+    await stage.given.clock({ to: "2027-04-21T15:14:00Z" });
+    const [first = "", ...others] = early;
+    for (const number of others)
+      await jamie.call(handOver, { params: { shop, number }, body: { proof: "name" } });
+    await stage.given.clock({ minutes: 5 });
+    await jamie.call(handOver, { params: { shop, number: first }, body: { proof: "name" } });
+    const page = await list("done");
+    expect(page.numbers).toHaveLength(20);
+    expect(page.numbers[0]).toBe(first);
+    const rest = await list("done", page.next ?? "");
+    expect(rest.next).toBeNull();
+    expect([...page.numbers, ...rest.numbers].sort()).toEqual([...early].sort());
+  });
+
   it("cannot make it, and a line to the customer", async () => {
     const { email, browser } = await stage.customer();
     const { number } = await buy(email, "Dana Kim");

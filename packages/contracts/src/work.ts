@@ -693,7 +693,8 @@ export const getGiftCards = endpoint({
   answer: z.object({ shop: z.string(), today: Day, cards: z.array(GiftCard) }),
 });
 
-export const OrdersShown = z.enum(["open", "today", "next", "waiting", "to_ship", "done"]);
+/** to_roast: everything that waits for a roast, day by day. done: what is over, the last one first. */
+export const OrdersShown = z.enum(["open", "today", "next", "to_roast", "waiting", "to_ship", "done"]);
 export type OrdersShown = z.infer<typeof OrdersShown>;
 
 export const listShopOrders = endpoint({

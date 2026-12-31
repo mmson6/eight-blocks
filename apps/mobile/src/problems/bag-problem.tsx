@@ -113,6 +113,7 @@ export function BagProblem({
       {page?.photo === "no" ? null : (
         <Photos
           number={o.number}
+          about={photos.about}
           title={page?.photo === "needed" ? "Add a photo" : "A photo helps"}
           help={chosen?.help}
         />

@@ -35,6 +35,42 @@ test("the first page of orders, before and after the first one", async ({ phone,
   await expect(phone.sheet("Your bag")).toBeVisible();
 });
 
+test("older orders, as far back as somebody wants to look, and none is missing when one more is over", async ({
+  phone,
+  given,
+}) => {
+  await phone.signIn();
+  const cancel = async (number: string) => {
+    const gone = await phone.page.context().request.post(`${phone.url}/v1/shop/orders/${number}/cancel`, {
+      headers: { "x-app": "ios 1.1.0", "idempotency-key": crypto.randomUUID() },
+    });
+    expect(gone.ok(), await gone.text()).toBe(true);
+  };
+  const numbers: string[] = [];
+  for (let n = 0; n < 13; n++) numbers.push((await given.order(pickup)).number);
+  const [last = "", ...others] = numbers.reverse();
+  for (const number of others) await cancel(number);
+  await phone.tellTime();
+  await phone.open("/orders");
+  const name = /^Guji Hambela.*cancelled/i;
+  const earlier = phone.page
+    .getByRole("button", { name })
+    .or(phone.page.getByRole("link", { name }))
+    .filter({ visible: true });
+  await expect(earlier).toHaveCount(10);
+  await phone.press("Show older orders");
+  await expect(earlier).toHaveCount(12);
+  await expect(phone.button("Show older orders")).toHaveCount(0);
+
+  // One more is over, on another phone. The first page has a new end, and the one before it stands on the second.
+  await cancel(last);
+  await phone.page.clock.runFor(20_000);
+  await phone.tab("Shop");
+  await phone.tab("Orders");
+  await expect(earlier).toHaveCount(13);
+  await phone.isSound();
+});
+
 test("waiting, changed, cancelled, and where the money is", async ({ phone, given }) => {
   await phone.signIn();
   const { number } = await given.order(pickup);

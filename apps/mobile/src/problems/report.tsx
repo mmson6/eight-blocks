@@ -408,7 +408,6 @@ function OnePhoto({ order: o, report: r }: About) {
         { key },
       );
       feel.done();
-      photos.clear();
       await Promise.all([renew(getReport), renewOrders()]);
     });
   return (
@@ -430,7 +429,11 @@ function OnePhoto({ order: o, report: r }: About) {
           r.kind === "old_date" ? "then" : `the ${w.count(o.promises.reportDays, "day")} are over`
         }.`}
       />
-      <Photos number={o.number} help="The label with the roast date is the most useful one." />
+      <Photos
+        number={o.number}
+        about={photos.about}
+        help="The label with the roast date is the most useful one."
+      />
     </ReportPage>
   );
 }

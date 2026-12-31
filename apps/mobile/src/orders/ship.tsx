@@ -10,7 +10,7 @@ import { useAsk } from "@eightblocks/phone/api/query";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
 import { useGo } from "@eightblocks/phone/kit/go";
-import { Loaded } from "@eightblocks/phone/kit/loaded";
+import { StillComing } from "@eightblocks/phone/kit/loaded";
 import { Page } from "@eightblocks/phone/kit/page";
 import { Row, Rows, Sums } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
@@ -37,7 +37,7 @@ export function ShipScreen() {
   if (!page.data || (me && !saved.data))
     return (
       <Page title="Ship it instead" home={paths.order(number)}>
-        <Loaded of={page}>{() => null}</Loaded>
+        <StillComing of={[page, saved]} />
       </Page>
     );
   return <Form order={page.data} saved={saved.data?.addresses ?? []} hasAccount={Boolean(me)} />;

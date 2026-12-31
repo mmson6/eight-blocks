@@ -10,6 +10,7 @@ import {
   payPostage,
   refundByHand,
   sendToFriend,
+  undoHandOver,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -139,6 +140,32 @@ describe.skipIf(!adminUrl)("an order", () => {
     const { now, earlier } = await browser.call(listOrders, { query: {} });
     expect(now).toEqual([]);
     expect(earlier[0]).toMatchObject({ number, status: "fulfilled" });
+  });
+
+  it("stands in a list that goes back page by page, and none is missing or twice when one of them moves again", async () => {
+    const { email, browser } = await stage.customer();
+    const buy = async () => (await stage.given.order({ email, lines: [{ coffee: GUJI }] })).number;
+    const oldest = [await buy(), await buy()];
+    const picked = await buy();
+    const later: string[] = [];
+    for (let n = 0; n < 9; n++) later.push(await buy());
+    for (const number of [...oldest, ...later]) await browser.call(cancelOrder, { params: { number } });
+    await stage.given.until({ number: picked, status: "ready" });
+    await stage.given.handOver({ number: picked });
+    const list = async (before?: string) => {
+      const page = await browser.call(listOrders, { query: before ? { before } : {} });
+      return { numbers: page.earlier.map((o) => o.number), next: page.next };
+    };
+    // Ten on a page, the newest first, and it ends with the one that was picked up.
+    expect(await list()).toEqual({ numbers: [...later.reverse(), picked], next: picked });
+    const second = { numbers: [...oldest].reverse(), next: null };
+    expect(await list(picked)).toEqual(second);
+    // They tapped the wrong name at the counter and took it back: it waits again.
+    const { person } = await stage.given.signedIn({ email: "ana@bluedoorroasters.example" });
+    const ana = await stage.browser().signIn(person);
+    await ana.call(undoHandOver, { params: { shop: "blue-door", number: picked } });
+    expect((await browser.call(listOrders, { query: {} })).now.map((o) => o.number)).toEqual([picked]);
+    expect(await list(picked)).toEqual(second);
   });
 
   it("goes in a box: label, scan, delivery", async () => {

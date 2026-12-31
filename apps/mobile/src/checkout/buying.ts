@@ -26,8 +26,8 @@ import { mayPay } from "../me/may-pay";
 import { paths } from "../paths";
 import { usePaying } from "../platform/pay";
 import type { PayFor, Served } from "../platform/pay.types";
-import { addressDoubt } from "./doubt-sheet";
-import { type AddressTo, checkout, type TypedAddress, typedOf } from "./state";
+import { doubtAbout } from "./doubt-sheet";
+import { type AddressTo, checkout, isSaidRight, type TypedAddress, typedOf } from "./state";
 import { whyDeclined, whyMore } from "./why";
 
 /** They ask for a face or a finger themselves. */
@@ -73,17 +73,17 @@ export function useBuying(p: Purchase) {
   const go = useGo();
   const state = checkout.useNow();
   const { lines, shops } = asked(p.wish, {});
-  const bodyWith = (overruled: boolean) => ({
+  const bodyWith = (right: TypedAddress | null) => ({
     lines,
     shops,
     email: p.me ? null : p.email.trim(),
     name: p.name.trim(),
-    address: p.to ? { ...p.to, overruled: p.to.overruled || overruled } : null,
+    address: p.to ? { ...p.to, overruled: p.to.overruled || isSaidRight(right, p.to) } : null,
     usePoints: p.usePoints,
     ...(p.everyWeeks ? { everyWeeks: p.everyWeeks } : {}),
     ...(p.gift ? { gift: p.gift } : {}),
   });
-  const begunBag = state.begun?.asked === JSON.stringify(bodyWith(state.overruled)) ? state.begun.bag : null;
+  const begunBag = state.begun?.asked === JSON.stringify(bodyWith(state.right)) ? state.begun.bag : null;
   const bag = begunBag ?? p.bag;
   const total = bag.totalCents;
   const about: PayFor = {
@@ -135,8 +135,8 @@ export function useBuying(p: Purchase) {
 
   /** Makes the draft orders, with the exact postage and tax. If that costs more than the button says, it is asked first. */
   async function begin(): Promise<{ readonly id: string; readonly cents: number } | null> {
-    const { begun, overruled } = checkout.now();
-    const body = bodyWith(overruled);
+    const { begun, right } = checkout.now();
+    const body = bodyWith(right);
     const says = JSON.stringify(body);
     // Nothing is different, only the card: the same checkout goes on.
     if (begun?.asked === says) return { id: begun.id, cents: begun.bag.totalCents };
@@ -288,15 +288,7 @@ export function useBuying(p: Purchase) {
         return say("That took a while", "So we checked it once more. Please press the button again.");
       case "address_unclear":
         if (p.onDoubt) return p.onDoubt(error);
-        // The sheet shows it, and whoever changes it begins with what it was.
-        if (p.to) checkout.set({ address: typedOf(p.to) });
-        addressDoubt.set({
-          keptId: p.keptId ?? null,
-          says: String(details.says ?? "unknown"),
-          spelled: (details.spelled as TypedAddress | undefined) ?? null,
-          // Somebody may have closed the same sheet on another page without an answer. That page must not hear this one.
-          answer: null,
-        });
+        doubtAbout(error, p.to && typedOf(p.to), { keptId: p.keptId ?? null });
         return go(paths.addressDoubt);
       case "does_not_ship_there": {
         const states = (details.shipsTo as string[] | undefined) ?? [];

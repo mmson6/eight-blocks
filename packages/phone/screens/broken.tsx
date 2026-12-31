@@ -1,6 +1,15 @@
-import { Component, type ComponentType, type ReactNode, useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import {
+  Component,
+  type ComponentType,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { tellMistakeOfOurs } from "../api/mistakes";
-import { askAnew } from "../api/query";
+import { askAnew, askForWhatIsOld } from "../api/query";
 import { atMost } from "../api/within";
 import { Box } from "../kit/box";
 import { TroubleCard } from "../kit/loaded";
@@ -35,9 +44,24 @@ export class Broken extends Component<Around, { readonly error: unknown }> {
   }
 }
 
+/**
+ * A tab stays as it was while somebody looks at another one, or at a page on top of it, and what stands on it gets old. Whoever comes back sees how
+ * it is now.
+ */
+function useNewOnReturn(): void {
+  const wasHere = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (wasHere.current) void askForWhatIsOld();
+      wasHere.current = true;
+    }, []),
+  );
+}
+
 /** The page of a tab. When it stops, the tabs below it still lead to all others. */
 export const inATab = (Page: ComponentType) =>
   function OneTab() {
+    useNewOnReturn();
     return (
       <Broken>
         <Page />

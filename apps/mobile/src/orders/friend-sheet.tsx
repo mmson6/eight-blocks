@@ -13,6 +13,7 @@ import { Sheet } from "@eightblocks/phone/kit/sheet";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { isBrowser, isIphone } from "@eightblocks/phone/look/os";
+import { askUser } from "@eightblocks/phone/platform/dialog";
 import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
@@ -65,10 +66,24 @@ function Friend({
       else {
         const sent = await Share.share({ message: text }).catch(() => null);
         // Only an iPhone says that they changed their mind.
-        if (sent?.action === Share.dismissedAction) return end();
+        if (sent?.action === Share.dismissedAction) {
+          await end();
+          if (o.friend) say("Their page has ended");
+          return;
+        }
       }
       await renewOrders();
       back();
+    });
+  /** Somebody has a page already, and one order has only one. */
+  const shareAnew = () =>
+    askUser({
+      title: "Send a new link?",
+      text: "The page that they have now ends with it.",
+      buttons: [
+        { name: "Not now", kind: "cancel" },
+        { name: "Send a new link", run: share },
+      ],
     });
   const byEmail = () => {
     if (!w.isEmail(email ?? "")) return setMissing("Type an email, like name@example.com.");
@@ -125,7 +140,7 @@ function Friend({
             kind={o.friend ? "soft" : "main"}
             icon={isIphone ? "share" : "shareAndroid"}
             busy={busy}
-            onPress={share}
+            onPress={o.friend ? shareAnew : share}
           >
             {o.friend ? "Send a new link" : "Send the pass"}
           </Button>
@@ -135,7 +150,7 @@ function Friend({
         </Box>
       ) : (
         <Box gap={12}>
-          <Fields>
+          <Fields note={o.friend ? "The page that they have now ends with it." : undefined}>
             <EmailField
               name="Their email"
               theirs

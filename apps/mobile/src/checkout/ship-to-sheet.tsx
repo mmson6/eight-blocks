@@ -29,7 +29,7 @@ export function ShipToSheet() {
                 on={addressId ? a.id === addressId : i === 0}
                 onPress={() => {
                   // What they said about another address is no answer for this one.
-                  checkout.set({ addressId: a.id, overruled: false });
+                  checkout.set({ addressId: a.id });
                   router.back();
                 }}
               />

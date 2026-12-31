@@ -25,10 +25,9 @@ import { feel } from "@eightblocks/phone/platform/feel";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { AddressForm } from "../checkout/address-form";
-import { addressDoubt } from "../checkout/doubt-sheet";
+import { doubtAbout } from "../checkout/doubt-sheet";
 import {
   asInput,
-  checkout,
   inOneLine,
   missingInAddress,
   noAddress,
@@ -125,17 +124,10 @@ function OneAddress({
 
   const doubt = (error: ApiError, address: TypedAddress): string | null => {
     if (error.code !== "address_unclear") return null;
-    const spelled = (error.details.spelled as TypedAddress | undefined) ?? null;
-    checkout.set({ address });
-    addressDoubt.set({
-      says: String(error.details.says ?? ""),
-      spelled,
-      answer: (what) => {
-        addressDoubt.set({ answer: null });
-        checkout.set({ address: null });
-        const next = what === "take" && spelled ? { ...spelled, unit: spelled.unit ?? "" } : address;
+    doubtAbout(error, address, {
+      answer: (next, isRight) => {
         setTyped(next);
-        void keep(next, what === "use");
+        void keep(next, isRight);
       },
     });
     go(paths.addressDoubt);

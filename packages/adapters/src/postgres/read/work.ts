@@ -74,7 +74,14 @@ import {
   smallestBag,
 } from "../roast-plan";
 import { asSystem } from "../roles";
-import { COUNTER_NAME, counterNameOf, loadOrders, nameAtShop, setAsideOf } from "../stores/orders";
+import {
+  COUNTER_NAME,
+  counterNameOf,
+  loadOrders,
+  nameAtShop,
+  STATUS_SINCE,
+  setAsideOf,
+} from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
 import { roleFor } from "../team-role";
 import { makeTx } from "../unit";
@@ -1227,7 +1234,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
     orders: (
       at: At,
       o: {
-        readonly show: "open" | "today" | "next" | "waiting" | "to_ship" | "done";
+        readonly show: "open" | "today" | "next" | "to_roast" | "waiting" | "to_ship" | "done";
         readonly q: string | null;
         readonly before: string | null;
       },
@@ -1251,6 +1258,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           open,
           today: open.filter((x) => waitsForRoast(x) && x.roast_date === today),
           next: open.filter((x) => waitsForRoast(x) && next !== null && x.roast_date === next),
+          to_roast: open.filter((x) => ["placed", "scheduled"].includes(x.status) && x.roast_date !== null),
           waiting: open.filter((x) => x.fulfillment === "pickup" && x.status === "ready"),
           to_ship: open.filter(
             (x) =>
@@ -1258,15 +1266,34 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
               (x.status === "roasted" || (waitsForRoast(x) && x.roast_date === null)),
           ),
         };
-        const counts = Object.fromEntries(Object.entries(kinds).map(([k, v]) => [k, v.length])) as Record<
-          keyof typeof kinds,
+        const { to_roast: _, ...counted } = kinds;
+        const counts = Object.fromEntries(Object.entries(counted).map(([k, v]) => [k, v.length])) as Record<
+          keyof typeof counted,
           number
         >;
 
-        let ids: string[];
-        let more = false;
-        if (o.q || o.show === "done") {
-          const words = `%${(o.q ?? "").replace(/[%_\\]/g, "\\$&")}%`;
+        /** What is over, the last one first: somebody can have ordered it weeks ago and picked it up a minute ago. */
+        const over = () =>
+          asSystem(trx, () =>
+            trx
+              .selectFrom(
+                trx
+                  .selectFrom("orders")
+                  .select(["id", "number", "status", "placed_at", "created_at"])
+                  .where("roastery_id", "=", at.shopId)
+                  .where("status", "in", ["shipped", "fulfilled", "expired", "cancelled", "refunded"])
+                  .orderBy("placed_at", "desc")
+                  .limit(500)
+                  .as("o"),
+              )
+              .select(["o.id", "o.number"])
+              .orderBy(STATUS_SINCE, "desc")
+              .orderBy("o.number", "desc")
+              .execute(),
+          );
+        /** By a name or a number. */
+        const like = async (q: string) => {
+          const words = `%${q.replace(/[%_\\]/g, "\\$&")}%`;
           // A gift that waits for an address stands on the lists with the name of whoever gets it.
           const forThem = await asSystem(trx, () =>
             trx
@@ -1278,71 +1305,65 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
               .where("g.to_name", "ilike", words)
               .execute(),
           );
-          let query = trx
+          const spelled = await trx
             .selectFrom("orders")
             .select(["id", "number"])
             .where("roastery_id", "=", at.shopId)
             .where("status", "!=", "draft")
-            .orderBy("placed_at", "desc")
-            .orderBy("number", "desc");
-          query = o.q
-            ? query.where((e) =>
-                e.or([
-                  e("number", "ilike", words),
-                  e("pickup_name", "ilike", words),
-                  e("name_for_counter", "ilike", words),
-                  e(sql<string>`ship_to ->> 'recipient'`, "ilike", words),
-                  ...(forThem.length > 0
-                    ? [
-                        e(
-                          "id",
-                          "in",
-                          forThem.map((g) => g.id),
-                        ),
-                      ]
-                    : []),
-                ]),
-              )
-            : query.where("status", "in", ["shipped", "fulfilled", "expired", "cancelled", "refunded"]);
-          const spelled = await query.limit(500).execute();
-          // As it is heard: Sean finds Shaun, and Bob finds Robert. What waits comes first, then the newest.
-          const heard =
-            o.q && !/\d/.test(o.q)
-              ? findByName(
-                  o.q,
-                  await trx
-                    .selectFrom("orders")
-                    .select(["id", "number"])
-                    .select(
-                      sql<string>`coalesce(name_for_counter, pickup_name, ship_to ->> 'recipient', '')`.as(
-                        "name",
+            .where((e) =>
+              e.or([
+                e("number", "ilike", words),
+                e("pickup_name", "ilike", words),
+                e("name_for_counter", "ilike", words),
+                e(sql<string>`ship_to ->> 'recipient'`, "ilike", words),
+                ...(forThem.length > 0
+                  ? [
+                      e(
+                        "id",
+                        "in",
+                        forThem.map((g) => g.id),
                       ),
-                    )
-                    .where("roastery_id", "=", at.shopId)
-                    .where("status", "!=", "draft")
-                    .where((e) =>
-                      e.or([
-                        e("status", "in", [...OPEN]),
-                        e("placed_at", ">", new Date(now.getTime() - HEARD_DAYS * 86_400_000)),
-                      ]),
-                    )
-                    .orderBy(sql`status = any(${sql.val([...OPEN])}::text[])`, "desc")
-                    .orderBy("placed_at", "desc")
-                    .limit(5_000)
-                    .execute(),
-                  (x) => x.name,
-                )
-              : [];
-          const rows = [...new Map([...heard, ...spelled].map((x) => [x.id, x])).values()];
-          const start = o.before ? rows.findIndex((r) => r.number === o.before) + 1 : 0;
-          ids = rows.slice(start, start + PAGE).map((r) => r.id);
-          more = rows.length > start + PAGE;
-        } else {
-          const rows = kinds[o.show];
-          const start = o.before ? rows.findIndex((r) => r.number === o.before) + 1 : 0;
-          ids = rows.slice(start, start + PAGE).map((r) => r.id);
-          more = rows.length > start + PAGE;
-        }
+                    ]
+                  : []),
+              ]),
+            )
+            .orderBy("placed_at", "desc")
+            .orderBy("number", "desc")
+            .limit(500)
+            .execute();
+          // As it is heard: Sean finds Shaun, and Bob finds Robert. What waits comes first, then the newest.
+          const heard = /\d/.test(q)
+            ? []
+            : findByName(
+                q,
+                await trx
+                  .selectFrom("orders")
+                  .select(["id", "number"])
+                  .select(
+                    sql<string>`coalesce(name_for_counter, pickup_name, ship_to ->> 'recipient', '')`.as(
+                      "name",
+                    ),
+                  )
+                  .where("roastery_id", "=", at.shopId)
+                  .where("status", "!=", "draft")
+                  .where((e) =>
+                    e.or([
+                      e("status", "in", [...OPEN]),
+                      e("placed_at", ">", new Date(now.getTime() - HEARD_DAYS * 86_400_000)),
+                    ]),
+                  )
+                  .orderBy(sql`status = any(${sql.val([...OPEN])}::text[])`, "desc")
+                  .orderBy("placed_at", "desc")
+                  .limit(5_000)
+                  .execute(),
+                (x) => x.name,
+              );
+          return [...new Map([...heard, ...spelled].map((x) => [x.id, x])).values()];
+        };
+        const rows = o.q ? await like(o.q) : o.show === "done" ? await over() : kinds[o.show];
+        const start = o.before ? rows.findIndex((r) => r.number === o.before) + 1 : 0;
+        const ids = rows.slice(start, start + PAGE).map((r) => r.id);
+        const more = rows.length > start + PAGE;
         const found = await lines(trx, now, ids);
         // A café asks for its bags by its own name.
         const cafes =

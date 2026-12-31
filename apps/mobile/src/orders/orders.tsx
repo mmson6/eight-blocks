@@ -1,5 +1,5 @@
 import { type AnswerOf, listOrders, listRegularOrders, type OrderBrief } from "@eightblocks/contracts";
-import { useAsk } from "@eightblocks/phone/api/query";
+import { type LongList, useAsk, useAskPages } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { BagPicture, Thumb } from "@eightblocks/phone/kit/coffee";
@@ -14,7 +14,6 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
 import { useMe } from "@eightblocks/phone/me/me";
 import * as w from "@eightblocks/words";
-import { useState } from "react";
 import { View } from "react-native";
 import { BagSign, YouSign } from "../kit/tops";
 import { FromUs } from "../me/from-us";
@@ -29,13 +28,18 @@ type Orders = AnswerOf<typeof listOrders>;
 /** Orders (App 5.1), and before the first one (5.2). */
 export function OrdersScreen() {
   const me = useMe();
-  const page = useAsk(listOrders, { query: {} }, { when: Boolean(me), keep: true, fresh: 15 });
+  const list = useAskPages(
+    listOrders,
+    (before) => ({ query: before ? { before } : {} }),
+    (page) => page.next,
+    { when: Boolean(me), keep: true, fresh: 15 },
+  );
   const regular = useAsk(listRegularOrders, {}, { when: Boolean(me), keep: true });
-  const refresh = () => Promise.all([page.refetch(), regular.refetch()]);
+  const refresh = () => Promise.all([list.of.refetch(), regular.refetch()]);
+  const first = list.of.data?.[0];
   const isEmpty =
     me === null ||
-    (page.data &&
-      page.data.now.length + page.data.earlier.length + (regular.data?.regular.length ?? 0) === 0);
+    (first && first.now.length + first.earlier.length + (regular.data?.regular.length ?? 0) === 0);
   return (
     <Page
       isTab
@@ -53,37 +57,32 @@ export function OrdersScreen() {
       {isEmpty ? (
         <NothingYet isSignedIn={Boolean(me)} />
       ) : (
-        <Loaded of={page}>{(data) => <All orders={data} regular={regular.data?.regular ?? []} />}</Loaded>
+        <Loaded of={list.of}>
+          {(pages) => <All pages={pages} list={list} regular={regular.data?.regular ?? []} />}
+        </Loaded>
       )}
     </Page>
   );
 }
 
 function All({
-  orders,
+  pages,
+  list: { more, isComing },
   regular,
 }: {
-  readonly orders: Orders;
+  readonly pages: readonly Orders[];
+  readonly list: LongList<Orders>;
   readonly regular: AnswerOf<typeof listRegularOrders>["regular"];
 }) {
   const again = useBuyAgain();
-  const [before, setBefore] = useState<string | null>(null);
-  const older = useAsk(
-    listOrders,
-    { query: { before: before ?? "" } },
-    { when: before !== null, last: true },
-  );
-  const [all, setAll] = useState<readonly OrderBrief[]>([]);
-  // What was loaded before stays, and the next page comes below it.
-  const more = older.data?.earlier.filter((o) => !all.some((x) => x.number === o.number)) ?? [];
-  if (more.length > 0) setAll([...all, ...more]);
-  const earlier = [...orders.earlier, ...all];
-  const next = before === null ? orders.next : (older.data?.next ?? null);
+  const now = pages[0]?.now ?? [];
+  // Between two answers an order can move from one page to the next.
+  const earlier = [...new Map(pages.flatMap((p) => p.earlier).map((o) => [o.number, o])).values()];
   return (
     <>
-      {orders.now.length > 0 ? (
+      {now.length > 0 ? (
         <Box gap={12}>
-          {orders.now.map((o) => (
+          {now.map((o) => (
             <NowCard key={o.number} order={o} />
           ))}
         </Box>
@@ -128,8 +127,8 @@ function All({
           ))}
         </Rows>
       ) : null}
-      {next ? (
-        <Button kind="soft" onPress={() => setBefore(next)} busy={older.isFetching}>
+      {more ? (
+        <Button kind="soft" onPress={more} busy={isComing}>
           Show older orders
         </Button>
       ) : null}
