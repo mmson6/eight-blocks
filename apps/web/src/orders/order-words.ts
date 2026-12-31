@@ -354,7 +354,9 @@ export function stepsOf(o: Order): readonly Step[] {
       ...steps,
       ...(o.readyAt ? [{ name: "Ready", detail: moment(o.readyAt), state: "done" as const }] : []),
       ...(o.shippedAt ? [{ name: "Shipped", detail: moment(o.shippedAt), state: "done" as const }] : []),
-      { name: "A new bag instead", detail: o.newBags.at(-1)?.number ?? "", state: "done" },
+      o.moneyInstead
+        ? { name: "Money back", detail: "", state: "done" }
+        : { name: "A new bag instead", detail: w.lastNewBag(o.newBags)?.number ?? "", state: "done" },
     ];
 
   const next = (step: Omit<Step, "state">): Step => ({
@@ -432,7 +434,7 @@ export function pillOf(o: OrderBrief): Pill {
   if (o.doNotDrink)
     return { text: w.sentence(w.notToDrink(o.giftFor ? friendOf({ to: o.giftFor }) : null)), tone: "bad" };
   if (o.asks) return { text: "Please choose", tone: "look" };
-  if (o.isReplaced) return { text: "A new bag comes instead" };
+  if (o.isReplaced) return { text: o.moneyInstead ? "Refunded" : "A new bag comes instead" };
   if (o.isLate) return { text: o.get === "pickup" ? "Not ready yet" : "It has not left yet", tone: "look" };
   if (o.giftWaits && o.giftFor && o.status === "placed")
     return { text: `Waits for ${friendOf({ to: o.giftFor })}`, tone: "look" };

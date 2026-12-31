@@ -119,6 +119,9 @@ export const CityPromises = z.object({
 });
 export type CityPromises = z.infer<typeof CityPromises>;
 
+/** Another bag for one that went wrong. off: it does not come either, and the money for it went back. */
+export const NewBagState = z.enum(["comes", "there", "off"]);
+export type NewBagState = z.infer<typeof NewBagState>;
 export const BoxStatus = z.enum(["label", "in_transit", "late", "delivered", "returning", "returned"]);
 /** A box in a list, or in the bar at home. `lateBox` of our words says from it whether it is late. */
 export const BoxInList = z.object({ status: BoxStatus, expectedOn: Day.nullable() });

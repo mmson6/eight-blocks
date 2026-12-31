@@ -19,7 +19,7 @@ import {
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
-import { CAME_BACK, NAMED_NEW_TIME, NEVER_CAME, SOMETHING_IS_OPEN } from "../open-matters";
+import { CAME_BACK, NAMED_NEW_TIME, NEVER_CAME, NEW_BAG_IS_OFF, SOMETHING_IS_OPEN } from "../open-matters";
 import { asSystem } from "../roles";
 import { bookStore } from "./books";
 import { giftFrom } from "./gifts";
@@ -95,7 +95,11 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
           "said_so",
         ),
       )
-      .select([NEVER_CAME.as("never_came"), NAMED_NEW_TIME.as("named_new_time")])
+      .select([
+        NEVER_CAME.as("never_came"),
+        NEW_BAG_IS_OFF.as("new_bag_is_off"),
+        NAMED_NEW_TIME.as("named_new_time"),
+      ])
       .where("o.id", "in", [...ids])
       .orderBy("o.number")
       .execute();
@@ -165,6 +169,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         cameBack: o.came_back,
         saidSo: o.said_so,
         neverCame: o.never_came,
+        newBagIsOff: o.new_bag_is_off,
         // Without a new bag they have tasted it, and the shop had forgotten to press "Hand over".
         neverLeft: o.status === "fulfilled" && o.fulfilled_at === null && lines.some((i) => i.replaced > 0),
         isNewBag: o.replaces_order_id !== null,

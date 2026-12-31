@@ -230,6 +230,39 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
     expect((await mine()).choice).toBe("had_money");
   });
 
+  it("they felt ill after one of two bags: that one is paid back at once, and the other one with everybody else’s", async () => {
+    const { email, browser } = await stage.customer();
+    // The shop still has both. Somebody can have forgotten to press, or it is a mistake: nobody asks when it is about health.
+    const { number } = await stage.given.order({
+      email,
+      lines: [{ coffee: GUJI, quantity: 2 }],
+      ship: ["blue-door"],
+    });
+    await stage.given.until({ number, status: "roasted" });
+    const item = await itemOf(browser, number, "Guji");
+    const { reportId } = await report(browser, number, "felt_ill", { item, bags: 1, phone: "7735550118" });
+    expect(await given(number)).toHaveLength(1);
+
+    // Once one of us has written to everybody, she reads it as well: she still has a bag of it with nothing for it.
+    const jamie = await stage.us("jamie");
+    const { stops } = await jamie.call(getOurProblem, { params: { id: reportId } });
+    await jamie.call(tellAboutStop, {
+      params: { id: stops[0]?.id ?? "" },
+      body: { message: "Somebody felt ill after this coffee." },
+    });
+    await stage.settle();
+    expect(await page(browser, number)).toMatchObject({ status: "roasted", stops: [{ choice: null }] });
+    expect(await stage.mailsTo(email)).toContain("do_not_drink");
+
+    // She says nothing, and the next day the money for the other one goes back, too. Nothing is left that anybody waits for.
+    await stage.given.clock({ to: "2027-04-21T13:05:00Z" });
+    const { status, money } = await page(browser, number);
+    expect(status).toBe("refunded");
+    const back = await given(number);
+    expect(back).toHaveLength(2);
+    expect(back.reduce((n, r) => n + r.amount, 0)).toBe(money.totalCents);
+  });
+
   it("the money for a stopped roast stands on the page after it went back", async () => {
     const { email, browser } = await stage.customer();
     const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });

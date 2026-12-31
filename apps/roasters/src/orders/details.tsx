@@ -226,8 +226,8 @@ function standsAt(o: ShopOrder, zone: string): readonly Line[] {
           icon: "check",
           shade: "green",
           title:
-            o.newBags.length > 0 && !last
-              ? "A new bag is on its way"
+            o.newBagState && !last
+              ? w.NEW_BAG_FOR_THEM[o.newBagState]
               : o.get === "pickup"
                 ? `${first} picked it up${last ? ` ${w.deadline(last.at, zone, o.today).includes("today") ? `at ${w.time(last.at, zone)}` : at(last.at)}` : ""}`
                 : `Delivered${last ? ` ${at(last.at)}` : ""}`,

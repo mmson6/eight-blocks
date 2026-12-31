@@ -17,12 +17,13 @@ export function standOf(
     | "isTest"
     | "gift"
     | "neverLeft"
+    | "moneyInstead"
     | "box"
     | "arrives"
   >,
   today: string,
 ): { readonly words: string; readonly tone?: "look" | "good" | "bad" } {
-  if (o.neverLeft) return { words: w.WHY_NOBODYS.new_bag };
+  if (o.neverLeft) return { words: w.WHY_NOBODYS[o.moneyInstead ? "money_back" : "new_bag"] };
   // A bag that is gone stands here, too. Its customer knows about the stop.
   if (o.stopped && !GONE.includes(o.status)) return { words: "Do not hand it over", tone: "bad" };
   if (o.cameBack) return { words: "The box came back", tone: "look" };

@@ -53,6 +53,7 @@ export const ImportSource = words("shopify_feed", "shopify", "square", "squaresp
 export const LeftBecause = words("buys_elsewhere", "too_many_messages", "too_expensive", "no_roaster_near", "second_account");
 export const ListingNeeds = words("claim", "remove", "change", "wrong", "draft", "old", "no_hours", "orders", "theirs", "public", "down");
 export const ListingsShown = words("all", "check", "claims", "remove", "suggested", "down");
+export const NewBagState = words("comes", "there", "off");
 export const NewsAbout = words("new_coffee", "just_roasted", "closed_days");
 export const NotReady = words("license", "tax_account", "tax_rate", "phone", "agreement", "coffee", "pickup_or_shipping", "our_look");
 export const NoteAbout = words("weather", "price", "event", "holiday", "broken", "other");

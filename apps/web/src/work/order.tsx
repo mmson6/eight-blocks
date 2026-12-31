@@ -462,7 +462,7 @@ function Where({
       return (
         <Card
           state={replaced ? "Replaced" : o.get === "pickup" ? "Picked up" : "Delivered"}
-          day={given ? at(given.at) : replaced ? "A new bag is on its way" : "Done"}
+          day={given ? at(given.at) : o.newBagState ? w.NEW_BAG_FOR_THEM[o.newBagState] : "Done"}
           text={given ? w.handedBy(given, first) : replaced ? "These bags stay with you." : undefined}
         >
           {o.can.includes("undo_hand_over") && o.undoUntil ? (

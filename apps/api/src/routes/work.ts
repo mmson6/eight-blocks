@@ -162,6 +162,7 @@ const lineOf =
     arrives: l.order.arrives,
     placedAt: isoOrNull(l.order.placedAt),
     neverLeft: l.order.neverLeft ?? false,
+    moneyInstead: l.order.newBagIsOff ?? false,
     handed: l.handed && { ...l.handed, at: iso(l.handed.at) },
   });
 
@@ -615,6 +616,7 @@ export function workRoutes(open: Open, app: App) {
         waits: order.waitsForAddress ?? false,
       },
       newBags: o.newBags,
+      newBagState: o.newBagState,
       sameName: o.sameName.map(w.shortName),
       called: o.name,
       typedName: typedName(order),

@@ -55,7 +55,9 @@ const over = (how: WalletEnd): WalletShows => ({
 export function walletShows(order: WalletOrder, shop: Shop, isStopped: boolean, now: Date): WalletShows {
   if (order.status === "cancelled" || order.status === "refunded") return over("cancelled");
   if (order.status === "fulfilled")
-    return over(order.neverLeft || order.neverCame ? "replaced" : "picked_up");
+    return over(
+      !(order.neverLeft || order.neverCame) ? "picked_up" : order.newBagIsOff ? "cancelled" : "replaced",
+    );
   if (order.fulfillment !== "pickup") return over("by_mail");
   if (isStopped) return over("stopped");
   const closes = (open: WalletShows["open"]): Date | null => {

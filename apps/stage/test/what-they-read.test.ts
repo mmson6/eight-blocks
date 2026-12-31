@@ -1,6 +1,7 @@
 import {
   answerChoice,
   atCounter,
+  cancelOrder,
   cannotMake,
   chooseAfterStop,
   getOrder,
@@ -293,6 +294,30 @@ describe.skipIf(!adminUrl)("what they read", () => {
     expect((await dana.browser.call(getOrder, { params: { number } })).stops).toMatchObject([
       { kind: "safety", coffee: "Two from the hills" },
     ]);
+  });
+
+  it("the new bag does not come either: no page promises it anymore, and the letter speaks of no order that is over", async () => {
+    const dana = await buys();
+    await stage.given.until({ number: dana.number, status: "roasted" });
+    const stopId = await stop(dana.number, (await dana.order()).roastedOn);
+    await dana.browser.call(chooseAfterStop, {
+      params: { ...dana.at.params, id: stopId },
+      body: { option: "new_bag" },
+    });
+    const newBag = (await dana.order()).newBags[0];
+    expect(newBag).toMatchObject({ state: "comes" });
+    expect(await dana.order()).toMatchObject({ isReplaced: true, moneyInstead: false });
+    const jamie = await stage.team("jamie");
+    const atShop = () => jamie.call(getShopOrder, { params: { ...params, number: dana.number } });
+    expect(await atShop()).toMatchObject({ newBagState: "comes" });
+
+    await dana.browser.call(cancelOrder, { params: { number: newBag?.number ?? "" } });
+    await stage.settle();
+    expect(await dana.order()).toMatchObject({ moneyInstead: true, newBags: [{ state: "off" }] });
+    expect(await dana.inList()).toMatchObject({ isReplaced: true, moneyInstead: true });
+    expect(await atShop()).toMatchObject({ newBagState: "off" });
+    const mail = (await stage.given.mails({ to: dana.email })).find((m) => m.template === "order_cancelled");
+    expect(mail?.text).not.toContain("not affected");
   });
 
   it("the door was closed: the shop reads that the customer chooses, and not that it pays already", async () => {

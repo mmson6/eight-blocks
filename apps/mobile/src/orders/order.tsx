@@ -628,10 +628,14 @@ function ShopIsClosed({ order: o }: { readonly order: Order }) {
   );
 }
 
+/** ", roasts Tue, Apr 27", as long as that is still to come. */
+const roastsOn = (b: Order["newBags"][number], today: string): string =>
+  b.state === "comes" && b.roastOn && b.roastOn >= today ? `, roasts ${w.day(b.roastOn, today)}` : "";
+
 /** What somebody has to know before anything else on this page. */
 function Notes({ order: o }: { readonly order: Order }): ReactNode {
   const stops = o.stops.filter((s) => s.choice === null || s.kind === "safety");
-  const newBag = o.newBags.at(-1);
+  const newBag = w.lastNewBag(o.newBags);
   const lost = o.gift?.waits && o.gift.asked?.bounced ? o.gift : null;
   return (
     <Rows>
@@ -656,8 +660,8 @@ function Notes({ order: o }: { readonly order: Order }): ReactNode {
       {newBag ? (
         <Row
           icon="bag"
-          title="A new bag is on its way"
-          sub={`${newBag.number}${newBag.roastOn ? `, roasts ${w.day(newBag.roastOn, o.today)}` : ""}`}
+          title={w.NEW_BAG_IS[newBag.state]}
+          sub={`${newBag.number}${roastsOn(newBag, o.today)}`}
           to={paths.order(newBag.number)}
         />
       ) : null}

@@ -29,7 +29,7 @@ import {
   newBagOrMoney,
   type Solved,
 } from "./solve";
-import { type StopReason, stopBag } from "./stops";
+import { answeredByReport, type StopReason, stopBag } from "./stops";
 
 // A customer says that something is wrong (docs/PROBLEMS.md). The rule `decideProblem` says what happens first; here it
 // happens, in one transaction: the report, the new bag or the refund, the question to the shop, the messages.
@@ -408,21 +408,20 @@ export const makeReportProblem =
         if (phone.length < 10) throw new Refused("invalid_request", { field: "phone" });
         const reportId = await write("calling");
         // First of all it leaves the shelf, and everybody who has it hears of it.
-        if (item) {
-          await stopBag(tx, item, {
-            shop: order.shop,
-            kind: "safety",
-            by: "rule",
-            actor: null,
-            message: (kind === "foreign_object"
-              ? "something_in_it"
-              : kind === "felt_ill"
-                ? "felt_ill"
-                : "mold") satisfies StopReason,
-            now,
-            alreadySolved: order.id,
-          });
-        }
+        const stops = item
+          ? await stopBag(tx, item, {
+              shop: order.shop,
+              kind: "safety",
+              by: "rule",
+              actor: null,
+              message: (kind === "foreign_object"
+                ? "something_in_it"
+                : kind === "felt_ill"
+                  ? "felt_ill"
+                  : "mold") satisfies StopReason,
+              now,
+            })
+          : [];
         await tx.outbox.add({ kind: "alarm", about: { what: "safety", reportId } });
         if (money.coffee > 0) {
           await newBagOrMoney(tx, {
@@ -436,6 +435,7 @@ export const makeReportProblem =
             signed: "rule",
             now,
           });
+          await answeredByReport(tx, order.id, stops, now);
           await mail("refund", { reportId });
         } else {
           await mail("report_got", { reportId });

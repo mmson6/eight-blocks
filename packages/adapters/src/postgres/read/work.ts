@@ -60,7 +60,7 @@ import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
-import { boxesOf, CAME_BACK, heldBackIn, STOP_COUNTS } from "../open-matters";
+import { boxesOf, CAME_BACK, heldBackIn, NEW_BAG_STATE, STOP_COUNTS } from "../open-matters";
 import type { Role } from "../people";
 import {
   GRAMS_PER_POUND,
@@ -1729,11 +1729,11 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     .orderBy("created_at")
     .execute();
   const newBags = await trx
-    .selectFrom("orders")
-    .select("number")
-    .where("replaces_order_id", "=", order.id)
-    .where("status", "not in", ["draft", "cancelled"])
-    .orderBy("number")
+    .selectFrom("orders as n")
+    .select(["n.number", NEW_BAG_STATE.as("state")])
+    .where("n.replaces_order_id", "=", order.id)
+    .where("n.status", "!=", "draft")
+    .orderBy("n.number")
     .execute();
   const talk = await trx
     .selectFrom("support_message as m")
@@ -1919,6 +1919,8 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     regular: (await regularBehind(trx, { orderId: order.id }))?.everyWeeks ?? null,
     replaces: row.first_number,
     newBags: newBags.map((n) => n.number),
+    // One that was stopped as well counts for nothing if the next one comes.
+    newBagState: (newBags.findLast((n) => n.state !== "off") ?? newBags.at(-1))?.state ?? null,
     sameName: shelf.map(counterNameOf).filter((name) => firstOf(name) === firstOf(order.counterName)),
     postage: postageShown(order),
   };

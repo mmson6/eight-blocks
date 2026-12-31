@@ -87,6 +87,10 @@ describe("a pickup in a wallet", () => {
       walletShows({ ...ready, ...o }, shop, isStopped, now).face;
     expect(how({ status: "fulfilled" })).toEqual({ is: "over", how: "picked_up" });
     expect(how({ status: "fulfilled", neverLeft: true })).toEqual({ is: "over", how: "replaced" });
+    expect(how({ status: "fulfilled", neverLeft: true, newBagIsOff: true })).toEqual({
+      is: "over",
+      how: "cancelled",
+    });
     expect(how({ status: "cancelled" })).toEqual({ is: "over", how: "cancelled" });
     expect(how({ status: "refunded" })).toEqual({ is: "over", how: "cancelled" });
     expect(how({ fulfillment: "shipping", status: "roasted" })).toEqual({ is: "over", how: "by_mail" });

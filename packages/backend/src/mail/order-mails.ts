@@ -330,8 +330,9 @@ const orderCancelled = toCustomer(
   (_, o) => `order_cancelled:${o.id}`,
   (context) => async (o, raw) => {
     const back = await wentBack(context, raw.id);
+    // Those that still come. A new bag is cancelled for an order that was over long before.
     const others = (await ordersForMail(context.trx, context.now, { checkoutId: raw.checkoutId })).filter(
-      (x) => x.id !== raw.id && x.status !== "cancelled" && x.status !== "refunded",
+      (x) => x.id !== raw.id && !["cancelled", "refunded", "fulfilled", "expired"].includes(x.status),
     );
     return mails.orderCancelled(o, {
       amountCents: back.cents,

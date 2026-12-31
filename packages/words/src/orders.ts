@@ -210,9 +210,28 @@ export function roastsNow(d: {
 export const notToDrink = (friend: string | null): string =>
   friend ? `please tell ${friend} not to drink it` : "please do not drink it";
 
+const MONEY_WENT_BACK = "Your money for it went back";
+/** How the other bag stands, for one that went wrong (`NewBagState` in packages/contracts). For its customer, and for the shop. */
+export const NEW_BAG_IS = {
+  comes: "A new bag is on its way",
+  there: "You got a new bag for it",
+  off: MONEY_WENT_BACK,
+} as const;
+export const NEW_BAG_FOR_THEM = {
+  comes: "A new bag is on its way",
+  there: "They got another bag for it",
+  off: "The money for it went back",
+} as const;
+/** The one that counts: if the last one was stopped as well, the next one comes, and if somebody took the money, none does. */
+export const lastNewBag = <B extends { readonly state: keyof typeof NEW_BAG_IS }>(
+  bags: readonly B[],
+): B | undefined => bags.findLast((b) => b.state !== "off") ?? bags.at(-1);
+
 /** An order that is over, and they never had its bag. Or they do, and nobody at the shop has pressed "Hand over". null: it is simply theirs. */
 export function overWithout(o: {
   readonly isReplaced: boolean;
+  /** The other bag does not come either. */
+  readonly moneyInstead: boolean;
   readonly gotItAt: string | Date | null;
   readonly shippedAt: string | Date | null;
   readonly get: "pickup" | "shipping";
@@ -223,8 +242,8 @@ export function overWithout(o: {
 }): { readonly state: string; readonly title: string; readonly text: string } | null {
   if (!o.isReplaced)
     // They have told us how it tasted, so they have it.
-    return o.gotItAt ? null : { state: "Picked up", title: "Your money for it went back", text: "" };
-  const title = "A new bag comes instead";
+    return o.gotItAt ? null : { state: "Picked up", title: MONEY_WENT_BACK, text: "" };
+  const title = o.moneyInstead ? MONEY_WENT_BACK : "A new bag comes instead";
   if (o.gotItAt)
     return { state: o.get === "pickup" ? "Somebody else has it" : "It was not there", title, text: "" };
   // The mail had the box before the shop could keep it.
@@ -239,7 +258,7 @@ export function overWithout(o: {
         : friend
           ? `${sentence(friend)} can keep it`
           : "Keep it, or give it away",
-      text: "Another bag comes as well.",
+      text: o.moneyInstead ? `${MONEY_WENT_BACK}.` : "Another bag comes as well.",
     };
   }
   const state = o.items.some((i) => i.stopped) ? "Stopped" : "Replaced";

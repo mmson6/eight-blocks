@@ -34,6 +34,7 @@ describe("a bag that nobody should drink", () => {
     const over = (o: Partial<Parameters<typeof w.overWithout>[0]>) =>
       w.overWithout({
         isReplaced: true,
+        moneyInstead: false,
         gotItAt: null,
         shippedAt: null,
         get: "pickup",
@@ -64,9 +65,23 @@ describe("a bag that nobody should drink", () => {
     expect(over({ ...left, gift, stops: [{ kind: "quality", fineAgain: false }] })?.title).toBe(
       "Min can keep it",
     );
+    // The other one did not come either.
+    expect(over({ moneyInstead: true })).toMatchObject({
+      title: "Your money for it went back",
+      text: "This one never left the shop.",
+    });
+    expect(over({ ...left, moneyInstead: true })?.text).toBe("Your money for it went back.");
     // They told us how it tasted, and the shop had forgotten to press.
     expect(over({ isReplaced: false })?.title).toBe("Your money for it went back");
     expect(over({ isReplaced: false, gotItAt })).toBeNull();
+  });
+
+  it("names the new bag that counts", () => {
+    const [b, c] = [{ state: "off" } as const, { state: "comes" } as const];
+    expect(w.lastNewBag([b, c])).toBe(c);
+    expect(w.lastNewBag([c, b])).toBe(c);
+    expect(w.lastNewBag([b])).toBe(b);
+    expect(w.lastNewBag([])).toBeUndefined();
   });
 
   it("one of two coffees stayed when they picked up the other one", () => {

@@ -356,6 +356,8 @@ export interface OrderNow {
   readonly neverLeft?: boolean;
   /** Somebody else picked it up, or no box was at their door, and we believed them. Another bag comes instead. */
   readonly neverCame?: boolean;
+  /** That other bag does not come either: it was cancelled, or its money went back. */
+  readonly newBagIsOff?: boolean;
   /** When the current status began. Undo is measured from here. */
   readonly statusSince: Date;
 }

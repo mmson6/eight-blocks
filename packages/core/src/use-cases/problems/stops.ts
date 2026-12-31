@@ -59,8 +59,6 @@ export interface NewStop {
   /** What people read. A safety stop by the rule has only a word for the reason (`StopReason`), until one of us writes it. */
   readonly message: string;
   readonly now: Date;
-  /** This order has its money back already, because its report started the stop. */
-  readonly alreadySolved?: string;
   /** The device on which somebody of the shop has pressed it. */
   readonly session?: string;
 }
@@ -68,12 +66,7 @@ export interface NewStop {
 /** Off the shelf at once. The rule does not write to people by itself: a phone rings, and one of us does (Web 10.25). */
 export async function stopBatch(tx: Tx, o: NewStop): Promise<StopRecord> {
   const running = await tx.stops.running(o.productId, o.roastedOn, o.kind);
-  if (running) {
-    // Somebody else with a bag of it has told us, and their money goes back with their own report. So they have nothing to choose.
-    if (o.alreadySolved && !(await tx.stops.choiceOf(running.id, o.alreadySolved)))
-      await tx.stops.choose(running.id, o.alreadySolved, "refund", "customer", o.now);
-    return running;
-  }
+  if (running) return running;
   const stop = await tx.stops.add(o);
   await tx.stops.takeOffShelf(o.productId, o.roastedOn);
   // The next person at the counter may be asking for it already.
@@ -89,8 +82,7 @@ export async function stopBatch(tx: Tx, o: NewStop): Promise<StopRecord> {
     if (open === 0 && o.kind === "quality") continue;
     await tx.stops.addOrder(stop.id, orderId, bags);
     await tx.orders.note(orderId, "batch_stopped", o.now, { kind: "system" }, o.kind);
-    if (orderId === o.alreadySolved) await tx.stops.choose(stop.id, orderId, "refund", "customer", o.now);
-    else if (open === 0) await tx.stops.choose(stop.id, orderId, "settled", "time", o.now);
+    if (open === 0) await tx.stops.choose(stop.id, orderId, "settled", "time", o.now);
   }
   return o.by === "rule" ? stop : tellPeople(tx, stop, o.shop, o.message, o.now);
 }
@@ -109,6 +101,24 @@ export async function stopBag(
   const stops: StopRecord[] = [];
   for (const productId of coffeesIn(item)) stops.push(await stopBatch(tx, { ...o, productId, roastedOn }));
   return stops;
+}
+
+/**
+ * Their own report has brought them the money for a bag of the stopped roast. If they have no other bag of it, there is nothing left to choose. With
+ * another one they hear it like everybody, and choose for that one.
+ */
+export async function answeredByReport(
+  tx: Tx,
+  orderId: string,
+  stops: readonly StopRecord[],
+  now: Date,
+): Promise<void> {
+  const order = await tx.orders.get({ id: orderId });
+  for (const stop of stops) {
+    const isAll = openLines(stoppedItems(order, stop)).length === 0;
+    if (isAll && !(await tx.stops.choiceOf(stop.id, orderId)))
+      await tx.stops.choose(stop.id, orderId, "refund", "customer", now);
+  }
 }
 
 export async function tellPeople(

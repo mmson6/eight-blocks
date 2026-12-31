@@ -123,6 +123,7 @@ Fourteen of the 23 reports, and every stopped roast, can end with a new bag. It 
 | What about the first bag? | Wrong, torn or too light: keep it. Unsafe: close it and throw it away. Lost and found again: keep it. Stopped before they had it: it stays in the shop, and the letter says so |
 | The first bag never left the shop | Its order is over all the same, and it says so (`neverLeft`): nowhere “Picked up”, nobody hands it over or takes a hand-over back, the card on the lock screen goes, and the link of a friend ends. The bag stands in the list of those that belong to nobody. Both orders have the same four numbers, so a picture of the first one finds the new bag |
 | Does it count? | Not as an order, a sale to a customer, a first order, points, or a line on the state's form. In the shop's week its beans count, and what the shop gets for it (`app_order_amounts`, `new_bag`) |
+| The new bag does not come either | Cancelled, paid back or stopped: then the first order says that the money went back, and promises no bag anymore (`NEW_BAG_STATE`). If another one follows, that one counts |
 | Pressed twice? | One report makes one new bag (`orders_new_bag_for_report_idx`) |
 
 ## 2. Paying

@@ -424,7 +424,9 @@ export function stepsOf(o: Order): readonly Step[] {
       ...steps,
       ...(o.readyAt ? [{ name: "Ready", detail: moment(o.readyAt), state: "done" as const }] : []),
       ...(o.shippedAt ? [{ name: "Shipped", detail: moment(o.shippedAt), state: "done" as const }] : []),
-      { name: "A new bag instead", detail: o.newBags.at(-1)?.number ?? "", state: "done" },
+      o.moneyInstead
+        ? { name: "Money back", detail: "", state: "done" }
+        : { name: "A new bag instead", detail: w.lastNewBag(o.newBags)?.number ?? "", state: "done" },
     ];
 
   const next = (step: Omit<Step, "state">): Step => ({
@@ -608,7 +610,7 @@ export function earlierSays(o: OrderBrief): string {
     return asksForRefund(o) ? "Cancelled. Where is my refund?" : `${day}, cancelled`;
   if (o.status === "refunded") return `${day}, refunded`;
   if (o.status === "expired") return `${day}, not picked up`;
-  if (o.isReplaced) return `${day}, a new bag comes instead`;
+  if (o.isReplaced) return o.moneyInstead ? `${day}, refunded` : `${day}, a new bag comes instead`;
   // A roast was stopped after they had it.
   if (o.asks) return `${day}, please choose`;
   if (o.isNewBag) return `${day}, a new bag`;

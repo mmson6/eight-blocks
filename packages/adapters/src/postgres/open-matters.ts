@@ -29,6 +29,16 @@ export const NEVER_CAME = sql<boolean>`(exists (
   select 1 from problem_report r where r.order_id = o.id and r.order_item_id is null and r.status = 'approved'
     and r.reason in ('given_to_someone_else', 'not_here') and r.decided_at >= o.fulfilled_at))`;
 
+/**
+ * How another bag `n` stands, for one that went wrong. It does not come if its money went back, or if it was stopped as well: then the next one counts.
+ */
+export const NEW_BAG_STATE = sql<"comes" | "there" | "off">`(case
+  when n.status in ('cancelled', 'refunded') or (n.status = 'fulfilled' and n.fulfilled_at is null) then 'off'
+  when n.fulfilled_at is not null then 'there' else 'comes' end)`;
+/** Another bag was to come for the order `o`, and none does. */
+export const NEW_BAG_IS_OFF = sql<boolean>`coalesce((
+  select bool_and(${NEW_BAG_STATE} = 'off') from orders n where n.replaces_order_id = o.id and n.status <> 'draft'), false)`;
+
 /** This line is from a stopped roast, so nobody hands it over or mails it. `i` is the line, `v` its size. */
 const HELD = sql<boolean>`exists (
   select 1 from batch_stop s left join batch_stop_order b on b.batch_stop_id = s.id and b.order_id = i.order_id

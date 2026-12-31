@@ -12,6 +12,7 @@ import {
   Grind,
   HowToGet,
   Moment,
+  NewBagState,
   Photo,
   RegularBehind,
   ShopBrief,
@@ -219,6 +220,8 @@ export const Order = z.object({
    * or no box was at their door.
    */
   isReplaced: z.boolean(),
+  /** The other one does not come either: they have the money for it. */
+  moneyInstead: z.boolean(),
   changeUntil: Moment.nullable(),
   /** on_time, or the shop has not pressed its button in time. */
   late: z.enum(["on_time", "ask_shop", "late", "customer_chooses"]),
@@ -268,7 +271,7 @@ export const Order = z.object({
     }),
   ),
   /** New bags for this order, and the order that this new bag belongs to. */
-  newBags: z.array(z.object({ number: z.string(), roastOn: Day.nullable() })),
+  newBags: z.array(z.object({ number: z.string(), roastOn: Day.nullable(), state: NewBagState })),
   replaces: z.string().nullable(),
   regular: RegularBehind.nullable(),
   /** Coffee for somebody else (12.9). The address holds no street when the friend has typed it. */
@@ -348,8 +351,9 @@ export const OrderBrief = z.object({
   today: Day,
   placedAt: Moment,
   gotItAt: Moment.nullable(),
-  /** It is over, and they never had its bag: another one comes instead. */
+  /** It is over, and they never had its bag: another one comes instead, or their money went back for that one, too. */
   isReplaced: z.boolean(),
+  moneyInstead: z.boolean(),
   roastOn: Day.nullable(),
   /** What we promised at the checkout. */
   pickupFrom: Moment.nullable(),

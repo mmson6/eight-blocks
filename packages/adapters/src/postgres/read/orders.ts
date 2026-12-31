@@ -59,7 +59,7 @@ import { type Scoped, withActor, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
-import { boxesOf, heldBackIn, STOP_COUNTS, unsafeWith } from "../open-matters";
+import { boxesOf, heldBackIn, NEW_BAG_STATE, STOP_COUNTS, unsafeWith } from "../open-matters";
 import { asSystem } from "../roles";
 import { loadOrders, setAsideOf } from "../stores/orders";
 import { makeTx } from "../unit";
@@ -146,7 +146,11 @@ export interface OrderOnPage {
     readonly at: Date;
     readonly itemName: string | null;
   }[];
-  readonly newBags: readonly { readonly number: string; readonly roastOn: PlainDate | null }[];
+  readonly newBags: readonly {
+    readonly number: string;
+    readonly roastOn: PlainDate | null;
+    readonly state: "comes" | "there" | "off";
+  }[];
   readonly replaces: string | null;
   readonly regular: RegularBehind | null;
   readonly shipInstead: {
@@ -534,6 +538,13 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .where("o.status", "!=", "draft")
     .orderBy("o.number")
     .execute();
+  const newBags = await trx
+    .selectFrom("orders as n")
+    .select(["n.number", "n.roast_date", NEW_BAG_STATE.as("state")])
+    .where("n.replaces_order_id", "=", id)
+    .where("n.status", "!=", "draft")
+    .orderBy("n.number")
+    .execute();
   const box = await trx
     .selectFrom("shipment")
     .selectAll()
@@ -684,9 +695,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       at: r.created_at,
       itemName: [...order.items, ...order.gone].find((i) => i.id === r.order_item_id)?.name ?? null,
     })),
-    newBags: others
-      .filter((o) => o.replaces_order_id === id)
-      .map((o) => ({ number: o.number, roastOn: o.roast_date })),
+    newBags: newBags.map((n) => ({ number: n.number, roastOn: n.roast_date, state: n.state })),
     replaces: row.first_number,
     regular: await regularBehind(trx, { orderId: id }),
     shipInstead,

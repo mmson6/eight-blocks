@@ -324,7 +324,7 @@ const Stops = ({ order: o, stops }: { readonly order: Order; readonly stops: Ord
 function Notes({ order: o }: { readonly order: Order }) {
   const open = openReports(o);
   const stops = o.stops.filter((s) => s.choice === null || s.kind === "safety");
-  const newBag = o.newBags.at(-1);
+  const newBag = w.lastNewBag(o.newBags);
   const lost = o.gift?.waits && o.gift.asked?.bounced ? { ...o.gift, email: o.gift.asked.email } : null;
   if (!o.isTest && !o.replaces && !newBag && !lost && open.length === 0 && stops.length === 0) return null;
   return (
@@ -341,10 +341,12 @@ function Notes({ order: o }: { readonly order: Order }) {
         </Note>
       ) : null}
       {newBag ? (
-        <Note title="A new bag is on its way" icon="bag" live={false}>
+        <Note title={w.NEW_BAG_IS[newBag.state]} icon="bag" live={false}>
           <Inline to={paths.order(newBag.number)}>
             {newBag.number}
-            {newBag.roastOn ? `, roasts ${w.day(newBag.roastOn, o.today)}` : ""}
+            {newBag.state === "comes" && newBag.roastOn && newBag.roastOn >= o.today
+              ? `, roasts ${w.day(newBag.roastOn, o.today)}`
+              : ""}
           </Inline>
         </Note>
       ) : null}

@@ -10,6 +10,7 @@ import {
   EveryWeeks,
   HowToGet,
   Moment,
+  NewBagState,
   Photo,
 } from "./common";
 import { Standing } from "./customers";
@@ -197,6 +198,8 @@ export const WorkLine = z.object({
   placedAt: Moment.nullable(),
   /** It is over, and its bag has never left: another one goes out instead. */
   neverLeft: z.boolean(),
+  /** The other one does not go out either, because its customer took the money. */
+  moneyInstead: z.boolean(),
   /** Who has given it away, and how. "customer": they said it themselves. */
   handed: z
     .object({
@@ -859,6 +862,8 @@ export const ShopOrder = z.object({
   /** It is a new bag for this order. */
   replaces: z.string().nullable(),
   newBags: z.array(z.string()),
+  /** How the last of them stands. */
+  newBagState: NewBagState.nullable(),
   /** Others with the same first name on the same shelf. */
   sameName: z.array(z.string()),
   /** The whole name, as it is called out and as it stands on the bag. */
