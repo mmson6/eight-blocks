@@ -11,16 +11,18 @@ import { PauseForm } from "../../../../src/work/pause-form";
 
 export const metadata: Metadata = { title: "Pause new orders" };
 
-/** No new orders for a while (Web 7.16). */
+/** No new orders for a while (Web 7.16). On a break already it is another end for it. */
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "pause");
   only(leads(work));
-  if (!work.takesOrders) redirect(paths.shop(slug));
+  // We have stopped them, or they leave: nothing on this page could change that.
+  const isAway = work.status === "paused" && !work.heldBecause && !work.leaving?.isOver;
+  if (!work.takesOrders && !isAway) redirect(paths.shop(slug));
   const today = await askForPage(getToday, { params: { shop: slug } }, paths.shop(slug, "pause"));
   const next = today.roast?.status === "roasted" ? today.next : (today.roast ?? today.next);
   return (
-    <ShopPage work={work} on="Today" back="" title="Pause new orders">
+    <ShopPage work={work} on="Today" back="" title={isAway ? "Change your break" : "Pause new orders"}>
       <Split
         width={320}
         gap={[28, 64]}
@@ -38,7 +40,11 @@ export default async function Page({ params }: ShopParams) {
           </Panel>
         }
       >
-        <PauseForm shop={slug} today={work.today} />
+        <PauseForm
+          shop={slug}
+          today={work.today}
+          was={isAway ? { until: work.pausedUntil, note: work.pauseNote } : null}
+        />
       </Split>
     </ShopPage>
   );

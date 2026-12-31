@@ -74,6 +74,15 @@ describe.skipIf(!adminUrl)("our books and theirs", () => {
     expect(rung()).toEqual([{ title: "Our books and Stripe differ", loud: true }]);
   });
 
+  it("a dispute about a bag that is still in the shop: nobody writes about a pickup that never was", async () => {
+    const { number } = await stage.given.order({ email: "dana@example.com", lines: [{ coffee: GUJI }] });
+    await stage.given.until({ number, status: "ready" });
+    await stage.given.dispute({ number });
+    const mail = (await stage.given.mails({ to: ANA })).find((m) => m.template === "card_dispute");
+    expect(mail?.text).toContain("It is still with you. We answer the bank.");
+    expect(mail?.text).not.toContain("the name of the pickup");
+  });
+
   it("a dispute: the money is gone at once, the shop has nothing to do, and we hear when the bank's day comes", async () => {
     const { number } = await stage.given.order({ email: "dana@example.com", lines: [{ coffee: GUJI }] });
     await stage.given.until({ number, status: "handed_over" });

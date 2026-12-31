@@ -449,7 +449,12 @@ export function Held({ work }: { readonly work: Work }) {
           {work.pausedUntil ? "They open again by themselves in the morning." : ""}
         </span>
         <div className="note__act">
-          <TakeOrdersAgain shop={work.slug} />
+          <Row gap={10} wrap>
+            <TakeOrdersAgain shop={work.slug} />
+            <ButtonLink look="second" small to={to("pause")}>
+              Change the day
+            </ButtonLink>
+          </Row>
         </div>
       </Note>
     );

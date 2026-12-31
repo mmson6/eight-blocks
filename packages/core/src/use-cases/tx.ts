@@ -627,10 +627,11 @@ export interface Shops {
   todayAt(id: string, now: Date): Promise<PlainDate>;
   /** A shop with a team, by the word in its address. */
   withSlug(slug: string): Promise<{ readonly id: string } | null>;
+  /** On a break already: it has another end now, or only another line for the customers. "never": nothing opens there again. */
   pause(
     id: string,
     o: { readonly at: Date; readonly until: PlainDate | null; readonly note: string | null },
-  ): Promise<void>;
+  ): Promise<"begins" | "another_day" | "same_day" | "never">;
   /** "never": it has left, or gave notice and its last day for new orders is over. Then nothing opens again. */
   resume(id: string): Promise<"now" | "already" | "never">;
   paused(): Promise<
@@ -639,6 +640,8 @@ export interface Shops {
       readonly timeZone: string;
       readonly at: Date;
       readonly until: PlainDate | null;
+      /** Its end was changed. */
+      readonly changedAt: Date | null;
       readonly remindedAt: Date | null;
     }[]
   >;

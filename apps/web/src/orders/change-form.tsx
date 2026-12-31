@@ -144,6 +144,7 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
             <Field
               label={get === "pickup" ? "Name for pickup" : "Name on the box"}
               name="name"
+              maxLength={100}
               autoComplete="name"
               value={name}
               wrong={missing.name}

@@ -319,6 +319,7 @@ export function ReadableName({ order: o }: { readonly order: Order }) {
     <form onSubmit={save} noValidate className="stack" style={{ gap: 10 }}>
       <Field
         label="How may they call you out?"
+        maxLength={60}
         help="Not everybody at the counter can read your name. This one stands on your bag, too."
         value={name}
         wrong={wrong}

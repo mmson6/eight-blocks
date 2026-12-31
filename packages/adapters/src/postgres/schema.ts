@@ -2140,6 +2140,7 @@ export interface RoasteryTable {
   shelf_counted_at: Date | null;
   shelf_counted_by: string | null;
   sample_day: PlainDate | null;
+  pause_changed_at: Date | null;
 }
 
 export interface RoasteryAgreementTable {

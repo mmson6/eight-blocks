@@ -504,6 +504,7 @@ export function Checkout({
             <Field
               label={pickups.length > 0 ? "Name for pickup" : gift ? "Your name" : "Name"}
               name="name"
+              maxLength={100}
               autoComplete="name"
               value={name}
               wrong={wrong.name}

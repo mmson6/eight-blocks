@@ -804,6 +804,7 @@ Five minutes of screen time.
 - **Website:** 7.16 Pause new orders → 5.29 Orders paused → 7.17 Only some coffees are done → 7.9 Cannot make an order → 8.19 Move a whole roast → 7.14 Message a customer
 - **Shop app:** 8.2 Pause new orders → 2.5 Orders are paused → 4.19 Only some of it is roasted → 3.14 Cannot make it → 5.3 Sold out
 - **Rule:** Late counts against “on time”. Only a cancel by the roaster counts against “cancelled”.
+- **A break:** What is paid goes on. It ends at 8:00 am of its last day (`BACK_AT_MINUTES`), and lasts 180 days at most (`LONGEST_PAUSE_DAYS`). While it runs it can get another end (`makePauseShop`): nobody who waits for the shop reads that it is back, the owner reads the new day, and “Still paused?” counts from the change.
 
 #### 70. Gets paid
 

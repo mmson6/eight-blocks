@@ -12,6 +12,8 @@ export function ordersPaused(d: {
   readonly today: string;
   readonly open: number;
   readonly again: boolean;
+  /** It was on, and ends on another day now. */
+  readonly changed: boolean;
   readonly url: string;
 }): Mail {
   const when =
@@ -22,6 +24,21 @@ export function ordersPaused(d: {
     d.open === 0
       ? "Nothing is left to roast."
       : `The ${w.count(d.open, "order")} you already have still ${d.open === 1 ? "needs" : "need"} roasting.`;
+  if (d.changed)
+    return {
+      subject: d.until ? `Your break ends on ${w.day(d.until, d.today)} now` : "Your break has no end now",
+      blocks: [
+        { title: "Your break has another end." },
+        {
+          text: `${
+            d.until
+              ? `We turn orders on again on ${w.day(d.until, d.today)} at 8:00 am.`
+              : "New orders stay paused until you turn them on."
+          } You paused ${d.shop} ${when}. ${waiting}`,
+        },
+        { button: "Open my page", to: d.url },
+      ],
+    };
   return {
     subject: d.again ? "Your orders are still paused" : "New orders are paused",
     blocks: [
@@ -284,10 +301,14 @@ export function cardDispute(d: {
   /** What the bank wants to know: did they get it, or something else. */
   readonly asksIfTheyGotIt: boolean;
   readonly get: "pickup" | "shipping";
+  /** It has not left the shop, so there is nothing that proves anything. */
+  readonly isInShop: boolean;
   readonly url: string;
 }): Mail {
-  const proof =
-    d.get === "pickup" ? "the time and the name of the pickup" : "what the mail says about the box";
+  const isPickup = d.get === "pickup";
+  const we = d.isInShop
+    ? `It is still with you. We answer the bank. You can ${isPickup ? "hand it over" : "mail it"} like every other one, and your payout does not change.`
+    : `We send them ${isPickup ? "the time and the name of the pickup" : "what the mail says about the box"}. You do not need to do anything, and your payout does not change.`;
   return {
     subject: "A customer disputed a payment with their bank",
     blocks: [
@@ -295,9 +316,9 @@ export function cardDispute(d: {
       {
         text: `${
           d.asksIfTheyGotIt
-            ? `The bank asks for proof that order ${d.number} ${d.get === "pickup" ? "was picked up" : "arrived"}.`
+            ? `The bank asks for proof that order ${d.number} ${isPickup ? "was picked up" : "arrived"}.`
             : `The bank asks about the payment for order ${d.number}.`
-        } We send them ${proof}. You do not need to do anything, and your payout does not change.`,
+        } ${we}`,
       },
       { button: "See the order", to: d.url, quiet: true },
     ],

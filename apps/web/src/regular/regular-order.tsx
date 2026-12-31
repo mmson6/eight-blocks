@@ -312,10 +312,7 @@ function HowItStands({
           ? [`Paused until ${until}`, "Nothing is charged before that. We write to you when it goes on."]
           : ["Paused until you turn it on", "Nothing is charged before that."]
         : o.paused?.because === "card"
-          ? [
-              "It waits for a card that works",
-              "No card worked three times in a row, so we do not try again until you pick one.",
-            ]
+          ? ["It waits for a card that works", "Nothing is charged, and nothing comes, until you pick one."]
           : back
             ? back
             : o.notNow === "gone"

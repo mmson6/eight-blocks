@@ -53,20 +53,28 @@ export function shopStore(trx: Scoped, who: Who): Shops {
 
     async pause(id, { at, until, note }) {
       await mustWorkAt(trx, who, id, "manager");
-      await asSystem(trx, () =>
-        trx
+      return asSystem(trx, async () => {
+        const was = await trx
+          .selectFrom("roastery")
+          .select(["status", "accepts_orders", "paused_until"])
+          .where("id", "=", id)
+          .executeTakeFirstOrThrow();
+        const isOn = was.status === "paused";
+        if (isOn && !was.accepts_orders) return "never";
+        const isSame = isOn && was.paused_until === until;
+        await trx
           .updateTable("roastery")
           .set({
             status: "paused",
-            paused_at: at,
             paused_until: until,
             pause_reason: note,
-            pause_reminded_at: null,
+            ...(isOn ? {} : { paused_at: at }),
+            ...(isSame ? {} : { pause_reminded_at: null, pause_changed_at: isOn ? at : null }),
           })
           .where("id", "=", id)
-          .where("status", "=", "active")
-          .execute(),
-      );
+          .execute();
+        return isSame ? "same_day" : isOn ? "another_day" : "begins";
+      });
     },
 
     async resume(id) {
@@ -87,6 +95,7 @@ export function shopStore(trx: Scoped, who: Who): Shops {
             paused_until: null,
             pause_reason: null,
             pause_reminded_at: null,
+            pause_changed_at: null,
           })
           .where("id", "=", id)
           .execute();
@@ -98,7 +107,7 @@ export function shopStore(trx: Scoped, who: Who): Shops {
       asSystem(trx, async () => {
         const rows = await trx
           .selectFrom("roastery")
-          .select(["id", "timezone", "paused_at", "paused_until", "pause_reminded_at"])
+          .select(["id", "timezone", "paused_at", "paused_until", "pause_changed_at", "pause_reminded_at"])
           .where("status", "=", "paused")
           // One that is leaving stays closed, and we do not ask it whether it forgot.
           .where("accepts_orders", "=", true)
@@ -111,6 +120,7 @@ export function shopStore(trx: Scoped, who: Who): Shops {
                   timeZone: r.timezone,
                   at: r.paused_at,
                   until: r.paused_until,
+                  changedAt: r.pause_changed_at,
                   remindedAt: r.pause_reminded_at,
                 },
               ]

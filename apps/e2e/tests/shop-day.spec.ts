@@ -300,6 +300,13 @@ test("a break, and back again", { tag: "@s69" }, async ({ page, given, stand, se
   await expect(page.getByText(/^New orders are paused/)).toBeVisible();
   await expect(page.getByText(/The roaster gets a new belt/)).toBeVisible();
   await seeMail("5.29", TEAM.ana.email, "orders_paused");
+  // It gets an end, and nobody has to take orders for a moment for that.
+  await open(page, "Change the day");
+  await expect(page.getByLabel("What customers read")).toHaveValue("The roaster gets a new belt.");
+  await page.getByRole("radio", { name: /^Until a day you choose/ }).check();
+  await page.getByLabel("Orders are on again from").fill("2027-04-23");
+  await press(page, "Save");
+  await expect(page.getByText("New orders are paused until Fri, Apr 23")).toBeVisible();
   await press(page, "Take orders again");
   await expect(page.getByRole("link", { name: "Pause new orders" })).toBeVisible();
 

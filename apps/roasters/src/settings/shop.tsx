@@ -266,24 +266,32 @@ function State() {
     });
   return (
     <>
-      <Box row gap={12} px={16} py={10} bg={c.card} round={CARD_ROUND} style={{ minHeight: 58 }}>
-        <Dot color={state.is === "on" ? c.green : state.is === "off" ? "#D98A1F" : c.ring} />
-        <T k="row" w={600} flex>
-          {state.says}
-        </T>
-        {state.is === "on" ? (
-          <Button kind="soft" small narrow to={paths.shopAt("pause")}>
-            Pause
-          </Button>
-        ) : isPaused ? (
-          <Button small narrow busy={busy} onPress={() => void resume()}>
-            Turn on
-          </Button>
-        ) : (
-          <Button kind="soft" small narrow to={paths.web("/")}>
-            See why
-          </Button>
-        )}
+      <Box px={16} py={10} bg={c.card} round={CARD_ROUND} gap={10}>
+        <Box row gap={12} style={{ minHeight: 38 }}>
+          <Dot color={state.is === "on" ? c.green : state.is === "off" ? "#D98A1F" : c.ring} />
+          <T k="row" w={600} flex>
+            {state.says}
+          </T>
+          {state.is === "on" ? (
+            <Button kind="soft" small narrow to={paths.shopAt("pause")}>
+              Pause
+            </Button>
+          ) : isPaused ? null : (
+            <Button kind="soft" small narrow to={paths.web("/")}>
+              See why
+            </Button>
+          )}
+        </Box>
+        {isPaused ? (
+          <Box row gap={8}>
+            <Button small flex busy={busy} onPress={() => void resume()}>
+              Turn on
+            </Button>
+            <Button kind="soft" small flex to={paths.shopAt("pause")}>
+              Change the day
+            </Button>
+          </Box>
+        ) : null}
       </Box>
       <Wrong>{wrong}</Wrong>
     </>

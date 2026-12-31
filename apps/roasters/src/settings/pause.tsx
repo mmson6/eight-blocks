@@ -1,4 +1,5 @@
 import { getRoast, pauseShop, resumeShop } from "@eightblocks/contracts";
+import { LONGEST_PAUSE_DAYS } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -21,13 +22,18 @@ import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 
 type Until = "tomorrow" | "day" | "open";
-const FURTHEST = 365;
 
 /** No new orders for a while (8.2). What is paid goes on. */
 export function PausePage() {
   const { work } = useShop();
+  const [isChanging, setChanging] = useState(false);
   if (work.heldBecause) return <Held />;
-  return work.takesOrders ? <Pause /> : <Paused />;
+  if (work.takesOrders) return <Pause was={null} />;
+  return isChanging ? (
+    <Pause was={{ until: work.pausedUntil, note: work.pauseNote }} />
+  ) : (
+    <Paused onChange={() => setChanging(true)} />
+  );
 }
 
 /** "14 bags on Tuesday, 3 on Thursday" */
@@ -41,14 +47,19 @@ function usePaidBags(): string | null {
   return w.list(some.map((d) => `${w.count(d.bags, "bag")} ${w.when(d.on, work.today)}`));
 }
 
-function Pause() {
+/** `was`: they are on a break already, and it gets another end or another line for the customers. */
+function Pause({
+  was,
+}: {
+  readonly was: { readonly until: string | null; readonly note: string | null } | null;
+}) {
   const { shop, work } = useShop();
   const isPhone = useShape() === "phone";
   const leave = useLeave(paths.today);
   const { busy, wrong, run } = usePress();
-  const [until, setUntil] = useState<Until>("tomorrow");
-  const [day, setDay] = useState(w.plusDays(work.today, 7));
-  const [note, setNote, wasSent] = useTyped("pause", "");
+  const [until, setUntil] = useState<Until>(was ? (was.until ? "day" : "open") : "tomorrow");
+  const [day, setDay] = useState(was?.until ?? w.plusDays(work.today, 7));
+  const [note, setNote, wasSent] = useTyped(was ? "pause-again" : "pause", was?.note ?? "");
   const bags = usePaidBags();
   const pause = () =>
     run(async () => {
@@ -87,7 +98,7 @@ function Pause() {
   );
   return (
     <Pane
-      title={isPhone ? "Pause new orders" : "Takes orders"}
+      title={was ? "Change your break" : isPhone ? "Pause new orders" : "Takes orders"}
       home={paths.shop}
       leave="close"
       gap={14}
@@ -118,7 +129,7 @@ function Pause() {
             today={work.today}
             value={day}
             from={w.plusDays(work.today, 1)}
-            until={w.plusDays(work.today, FURTHEST)}
+            until={w.plusDays(work.today, LONGEST_PAUSE_DAYS)}
             what="Orders are on again on"
             onChange={setDay}
           />
@@ -142,7 +153,7 @@ function Pause() {
   );
 }
 
-function Paused() {
+function Paused({ onChange }: { readonly onChange: () => void }) {
   const { shop, work } = useShop();
   const leave = useLeave(paths.today);
   const { busy, wrong, run } = usePress();
@@ -184,6 +195,9 @@ function Paused() {
           <Wrong>{wrong}</Wrong>
           <Button large busy={busy} onPress={() => void resume()}>
             Take orders again
+          </Button>
+          <Button kind="plain" onPress={onChange}>
+            Change the day
           </Button>
         </>
       }

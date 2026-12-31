@@ -80,7 +80,7 @@ export function howItStands(
   if (o.paused?.because === "card")
     return {
       title: "It waits for a card.",
-      text: "No card worked three times in a row, so we do not try again until you pick one.",
+      text: "Nothing is charged, and nothing comes, until you pick one.",
       does: "card",
     };
   const back = w.isBack(o, shop);

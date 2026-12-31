@@ -316,6 +316,50 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect((await mia.call(getWork, { params })).takesOrders).toBe(true);
   });
 
+  it("a break ends on another day, and nobody reads in between that the shop is back", async () => {
+    const mia = await team("mia");
+    const { id: roasteryId } = await mia.call(getWork, { params });
+    const pause = (until: string | null, note: string | null = null) =>
+      mia.call(pauseShop, { params, body: { until, note } });
+    const toOwner = async () =>
+      (await stage.given.mails({ to: "ana@bluedoorroasters.example" }))
+        .filter((m) => m.template === "orders_paused")
+        .map((m) => m.subject);
+    await pause("2027-04-21", "We move the roaster.");
+    await stage
+      .browser()
+      .call(joinWaitlist, { body: { about: "roastery_back", roasteryId, email: "waits@example.com" } });
+    const { pausedAt } = await mia.call(getWork, { params });
+    await stage.given.clock({ days: 2 });
+    await pause("2027-04-23", "It takes a little longer.");
+    await stage.settle();
+    expect(await mia.call(getWork, { params })).toMatchObject({
+      pausedAt,
+      pausedUntil: "2027-04-23",
+      pauseNote: "It takes a little longer.",
+    });
+    expect(await toOwner()).toEqual(["Your break ends on Fri, Apr 23 now", "New orders are paused"]);
+    // Another line for the customers is no news for the owner.
+    await pause("2027-04-23", "Back on Friday!");
+    await stage.settle();
+    expect(await toOwner()).toHaveLength(2);
+    await stage.given.clock({ to: "2027-04-21T14:00:00Z" });
+    expect((await mia.call(getWork, { params })).takesOrders).toBe(false);
+    expect(await stage.mailsTo("waits@example.com")).toEqual([]);
+
+    // Now it has no end at all. "Still paused?" counts from today, and not from the first day.
+    await pause(null);
+    await stage.settle();
+    expect((await toOwner())[0]).toBe("Your break has no end now");
+    await stage.given.clock({ days: 1 });
+    expect(await toOwner()).toHaveLength(3);
+    await stage.given.clock({ days: 3 });
+    expect((await toOwner())[0]).toBe("Your orders are still paused");
+    await mia.call(resumeShop, { params });
+    await stage.settle();
+    expect(await stage.mailsTo("waits@example.com")).toEqual(["roaster_is_back"]);
+  });
+
   it("a test order goes through every step and never counts", async () => {
     const ana = await team("ana");
     const { number } = await ana.call(placeTestOrder, { params });

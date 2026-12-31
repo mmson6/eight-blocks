@@ -22,3 +22,4 @@ export { patternOf, saidBy } from "./shared/mistake";
 export { cents } from "./shared/money";
 export { plainDate } from "./shared/plain-date";
 export { TIME_ZONES } from "./shared/us";
+export { LONGEST_PAUSE_DAYS } from "./use-cases/work/longest-pause";

@@ -182,6 +182,9 @@ export function HeldShown({ held, of: Of }: { readonly held: Held; readonly of: 
             <Button large busy={busy} onPress={again}>
               Take orders again
             </Button>
+            <Button kind="soft" to={paths.shopAt("pause")}>
+              Change the day
+            </Button>
           </>
         )
       }

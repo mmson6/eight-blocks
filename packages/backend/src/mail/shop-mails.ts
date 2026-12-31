@@ -422,7 +422,7 @@ const ordersPaused: WriteMail = async (context, about) => {
   const people = await shopPeople(trx, shop.id, ["owner"]);
   return people.map((p) => ({
     to: p.email,
-    key: `orders_paused:${shop.id}:${about.at}:${about.again ?? "first"}`,
+    key: `orders_paused:${shop.id}:${about.at}:${about.again ?? about.changed ?? "first"}`,
     timeZone: shop.timezone,
     ...(about.again ? {} : { atOnce: true as const }),
     mail: mails.ordersPaused({
@@ -433,6 +433,7 @@ const ordersPaused: WriteMail = async (context, about) => {
       today: localTime(now, shop.timezone).day,
       open: Number(open.n),
       again: about.again === "yes",
+      changed: about.changed === "yes",
       url: shopUrl(context, shop.slug),
     }),
   }));

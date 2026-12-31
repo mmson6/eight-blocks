@@ -160,8 +160,11 @@ The page always says why nothing comes, and what brings it back. Only one of the
 | --- | --- | --- |
 | They paused it, with an end | “Paused until Fri, May 14. Nothing is charged before that. We write to you when it goes on.” | Turn it on now |
 | They paused it, without an end | “Paused until you turn it on. Nothing is charged before that.” | Turn it on now |
-| Three turns without a card that works | “It waits for a card that works. No card worked three times in a row, so we do not try again until you pick one.” | Use another card |
+| Three turns without a card that works, or two accounts became one and the card did not come along | “It waits for a card that works. Nothing is charged, and nothing comes, until you pick one.” | Use another card |
 | The coffee is over | “Blue Door does not have this coffee anymore. Nothing is charged. Pick another one, and it goes on.” | Pick another coffee |
+| They get it by mail, and the shop does not ship anymore | “Blue Door does not mail coffee anymore. Nothing is charged. Pick it up there instead, and it goes on.” | Pick it up instead |
+| They pick it up, and the shop has closed its counter | “Nobody can pick up at Blue Door anymore. Nothing is charged. Have it mailed instead, and it goes on.” | Have it mailed instead |
+| What it waited for is there again | “Blue Door has this coffee again”, “Blue Door mails coffee again” or “You can pick up at Blue Door again”. “Nothing is charged until you turn it on.” | Turn it on now |
 | Sold out | “Sold out right now. When Blue Door roasts it again, it goes on by itself.” | None |
 | The shop takes a break | “Blue Door takes a break. When they are back, it goes on by itself.” | None |
 | Stopped | “It has stopped. Nothing more is charged. You can start it again on the page of the coffee.” | See the coffee |

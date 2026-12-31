@@ -19,6 +19,13 @@ test("no new orders for a while, and on again", { tag: ["@s66"] }, async ({ phon
   await phone.see("8.2");
   await phone.press("Pause");
   await expect(phone.text(/^No new orders/).first()).toBeVisible();
+  // It gets an end, and nobody has to take orders for a moment for that.
+  await phone.press("Change the day");
+  if (!phone.isTablet) await phone.press("Change the day");
+  await expect(phone.title("Change your break")).toBeVisible();
+  await phone.pick(/^Until a day/);
+  await phone.press(/^Pause until /);
+  await expect(phone.text(/^No new orders until /).first()).toBeVisible();
   await phone.press(phone.isTablet ? /^Take orders again/ : "Turn on");
   await expect(phone.text("Takes orders").first()).toBeVisible();
 });

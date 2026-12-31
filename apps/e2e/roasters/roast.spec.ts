@@ -20,6 +20,8 @@ const NEXT = "2027-04-22";
 test("batch after batch: green in, roasted out, and one that lost too much", {
   tag: ["@s85", "@s131"],
 }, async ({ phone, given, browser }) => {
+  // A whole morning at the roaster, one batch after the other.
+  test.slow();
   await sixOrders(given);
   await phone.clock({ to: AT.roast });
   const guji = await coffeeId(phone, browser, given, "Guji");
