@@ -6,7 +6,8 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { isOwnTest } from "../sample/shop";
 import type { OrderRecord, Tx } from "../tx";
-import { staysInTheShop } from "./held";
+import { isAllHeld } from "./held";
+import { isAsked } from "./one-trip";
 
 // A pickup as a card in the wallet of a phone (App 5.10). Whoever has it needs neither our app nor a signal at the counter. The card is only a
 // picture of the order: here is which card belongs to which order, who has it, and when it has to say something else.
@@ -68,8 +69,12 @@ const wordFor = (id: string) => `wallet:${id}`;
 
 export function makeWallets({ unit, clock, secrets }: Deps) {
   async function seen(tx: Tx, order: OrderRecord, now: Date) {
-    const isStopped = await staysInTheShop(tx, order);
-    return { order, shows: walletShows(order, order.shop, isStopped, now) };
+    const held = await tx.stops.heldBack(order.id);
+    const isStopped = isAllHeld(order.items, held);
+    const shows = walletShows(order, order.shop, isStopped, now);
+    // One of two coffees was stopped, or nobody can make it. They come for the other one, so the card names only that.
+    const items = order.items.filter((i) => !held.includes(i.id) && !isAsked(i));
+    return { order: items.length > 0 ? { ...order, items } : order, shows };
   }
   const look = async (tx: Tx, card: WalletCardRecord, now: Date): Promise<InWallet> => ({
     card,

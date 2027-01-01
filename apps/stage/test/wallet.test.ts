@@ -173,6 +173,28 @@ describe.skipIf(!adminUrl)("a pickup in a wallet", () => {
     });
   });
 
+  it("names only the bags that they get: not the one that was stopped", async () => {
+    const d = await dana({
+      lines: [{ coffee: GUJI, quantity: 2 }, { coffee: "blue-door/rwanda-nyamasheke" }],
+    });
+    const phone = phoneWith(await takes(d.browser, d.number));
+    await phone.begins();
+    const says = async () => JSON.stringify(opened((await phone.newest()).bytes).card);
+    expect(await says()).toContain("Nyamasheke");
+    await stage.given.until({ number: d.number, status: "roasted" });
+    await stage.given.stopBatch({
+      shop: "blue-door",
+      coffee: "rwanda-nyamasheke",
+      roastedOn: "2027-04-20",
+      kind: "quality",
+      message: "It tastes of smoke.",
+    });
+    await stage.settle();
+    expect(wallets().told.length).toBeGreaterThan(0);
+    expect(await says()).not.toContain("Nyamasheke");
+    expect(await says()).toContain("Guji Hambela");
+  });
+
   it("lies at Google, too, and changes there", async () => {
     const d = await dana();
     const { opens } = await d.browser.call(makeGooglePass, { params: d.params });

@@ -129,7 +129,10 @@ const somebodyIsHere: WriteTeam = async (context, a) => {
   if (!order) return [];
   const shop = shopOf(order);
   const name = w.shortName(order.counterName);
-  const bags = orders.flatMap((o) => o.bags);
+  const all = orders.flatMap((o) => o.bags);
+  // Nobody looks for the bag of a stopped roast, as on the screen of a tablet.
+  const goes = all.filter((b) => !b.stays);
+  const bags = goes.length > 0 ? goes : all;
   const isDoor = first.kind === "door";
   const words = isDoor
     ? w.teamNotices.closed_door({ ...shop, name, opensAt: openedAt(order, context.now).toISOString() })
