@@ -72,7 +72,12 @@ The largest one, and where most mistakes were. It sets the pattern, so nothing e
 
 ## 5. Everything else that has a state
 
-The same for each. Up to four run side by side.
+The same for each. Up to four run side by side. Orders show how it looks: `order-now.ts` in `core`, `state` in the contract, and `say` with a table of words.
+
+- **Several facts decide** (a roast: its day, its status, whether it is closing; a shop: its status, why it is held, its notice): one function in `core` beside the rules of that thing, such as `roastNow`. It gives one situation with its facts, and the server sends that as `state`.
+- **One word is enough** (a refund, a payout, a paper, a conversation): the server sends that word as `state`, and no function is made for it. What a page used to add is in the word: a dispute that we have answered is `answered`, and not `open` with a date beside it.
+- **A question about several of them** (“is this report over?”) is one function in `core`, next to the list, and it is the same one for the server, the website and the apps.
+- **No contract has a field `status`.** Only the answer to a press on “Pay” and the health of a server keep theirs.
 
 - [ ] Roasts and coffees
 - [ ] Shops, pages in the list, claims and licenses
