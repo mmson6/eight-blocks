@@ -32,7 +32,6 @@ const SUITES = {
 
 const ID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/g;
 const MASKS = [
-  [/localhost:\d+/g, "localhost"],
   [/user_(\d+)_\w+/g, "user_$1"],
   [/\b(past\d+)-[0-9a-f]{8}@/g, "$1@"],
   // A link with a key in it, and any other key.
@@ -60,7 +59,8 @@ const codesIn = (text) =>
     (m[1] ?? m[2]).replaceAll(" ", ""),
   );
 const masked = (text, codes) => {
-  let it = text;
+  // First of all: the number of its port can be the code of somebody.
+  let it = text.replace(/localhost:\d+/g, "localhost");
   // Not where the same four numbers stand in something else: "60647", "EB-1008".
   for (const code of codes)
     for (const way of [code, [...code].join(" ")])
