@@ -1,0 +1,1612 @@
+00:37:07.055 [ INFO] maestro.cli.report.TestDebugReporter.logSystemInfo: Debug output path: /home/runner/work/_temp/pictures/maestro/pocket/.maestro/tests/2027-01-01_003706
+00:37:07.060 [ INFO] MAESTRO.logSystemInfo: ---- System Info ----
+00:37:07.061 [ INFO] MAESTRO.logSystemInfo: Maestro Version: 2.14.0
+00:37:07.063 [ INFO] MAESTRO.logSystemInfo: CI: github
+00:37:07.063 [ INFO] MAESTRO.logSystemInfo: OS Name: Linux
+00:37:07.063 [ INFO] MAESTRO.logSystemInfo: OS Version: 7.0.0-1020-azure
+00:37:07.064 [ INFO] MAESTRO.logSystemInfo: Architecture: amd64
+00:37:07.067 [ INFO] MAESTRO.logSystemInfo: Java Version: 17
+00:37:07.072 [ INFO] MAESTRO.logSystemInfo: Xcode Version: null
+00:37:07.080 [ INFO] MAESTRO.logSystemInfo: Flutter Version: Undefined
+00:37:07.083 [ INFO] MAESTRO.logSystemInfo: Flutter Channel: Undefined
+00:37:07.083 [ INFO] MAESTRO.logSystemInfo: ---------------------
+00:37:10.955 [ INFO] maestro.cli.command.TestCommand.runShardSuite: [shard 1] Selected device emulator-5554 using port 33897 with execution plan ExecutionPlan(flowsToRun=[/home/runner/work/eight-blocks/eight-blocks/apps/roasters/flows/pocket.yaml], sequence=FlowSequence(flows=[], continueOnFailure=true), workspaceConfig=WorkspaceConfig(flows=null, includeTags=null, excludeTags=null, executionOrder=null, baselineBranch=null, notifications=null, disableRetries=false, platform=PlatformConfiguration(android=AndroidConfiguration(disableAnimations=null), ios=IOSConfiguration(disableAnimations=null, snapshotKeyHonorModalViews=null)), testOutputDir=null))
+00:37:25.381 [ INFO] maestro.cli.runner.TestRunner.runSingle: Running flow pocket.yaml...
+00:37:25.426 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Getting device info
+00:37:28.439 [ INFO] maestro.Maestro.cachedDeviceInfo_delegate$lambda$0: Got device info: DeviceInfo(platform=ANDROID, widthPixels=720, heightPixels=1600, widthGrid=720, heightGrid=1600)
+00:37:28.818 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Define variables RUNNING
+00:37:28.837 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Define variables metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(defineVariablesCommand=DefineVariablesCommand(env={MAESTRO_OPTS=-Xmx768m, MAESTRO_CLI_NO_ANALYTICS=1, MAESTRO_FILENAME=pocket, MAESTRO_DEVICE_UDID=emulator-5554, MAESTRO_SHARD_ID=1, MAESTRO_SHARD_INDEX=0}, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:28.838 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Define variables COMPLETED
+00:37:28.840 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Apply configuration RUNNING
+00:37:28.849 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Apply configuration metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:28.849 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Apply configuration COMPLETED
+00:37:28.850 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run parts/on-the-shelf.yaml RUNNING
+00:37:28.876 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run parts/on-the-shelf.yaml metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=reset}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=order, WITH={"email":"dana@example.com","name":"Dana Kim","lines":[{"coffee":"blue-door/ethiopia-guji-hambela"}]}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(evalScriptCommand=EvalScriptCommand(scriptString=${output.dana = output.number}, label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=order, WITH={"email":"owen@example.com","name":"Owen Lund","lines":[{"coffee":"blue-door/rwanda-nyamasheke"}]}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(evalScriptCommand=EvalScriptCommand(scriptString=${output.owen = output.number}, label=null, optional=false))], condition=null, sourceDescription=two-orders.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=until, NUMBER=${output.dana}, WITH={"status":"ready"}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=until, NUMBER=${output.owen}, WITH={"status":"ready"}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts))], condition=null, sourceDescription=parts/on-the-shelf.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:28.879 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Apply configuration RUNNING
+00:37:28.881 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Apply configuration metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:28.882 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Apply configuration COMPLETED
+00:37:28.889 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run two-orders.yaml RUNNING
+00:37:28.891 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run two-orders.yaml metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=reset}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=order, WITH={"email":"dana@example.com","name":"Dana Kim","lines":[{"coffee":"blue-door/ethiopia-guji-hambela"}]}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(evalScriptCommand=EvalScriptCommand(scriptString=${output.dana = output.number}, label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=order, WITH={"email":"owen@example.com","name":"Owen Lund","lines":[{"coffee":"blue-door/rwanda-nyamasheke"}]}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(evalScriptCommand=EvalScriptCommand(scriptString=${output.owen = output.number}, label=null, optional=false))], condition=null, sourceDescription=two-orders.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:28.892 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Apply configuration RUNNING
+00:37:28.893 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Apply configuration metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:28.894 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Apply configuration COMPLETED
+00:37:28.894 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../../mobile/flows/parts/pretend.js RUNNING
+00:37:28.894 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=reset}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:33.104 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../../mobile/flows/parts/pretend.js COMPLETED
+00:37:33.118 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../../mobile/flows/parts/pretend.js RUNNING
+00:37:33.123 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=order, WITH={"email":"dana@example.com","name":"Dana Kim","lines":[{"coffee":"blue-door/ethiopia-guji-hambela"}]}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:35.340 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../../mobile/flows/parts/pretend.js COMPLETED
+00:37:35.344 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ${output.dana = output.number} RUNNING
+00:37:35.344 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ${output.dana = output.number} metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(evalScriptCommand=EvalScriptCommand(scriptString=${output.dana = output.number}, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:35.382 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ${output.dana = output.number} COMPLETED
+00:37:35.382 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../../mobile/flows/parts/pretend.js RUNNING
+00:37:35.385 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=order, WITH={"email":"owen@example.com","name":"Owen Lund","lines":[{"coffee":"blue-door/rwanda-nyamasheke"}]}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:35.897 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../../mobile/flows/parts/pretend.js COMPLETED
+00:37:35.901 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ${output.owen = output.number} RUNNING
+00:37:35.903 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ${output.owen = output.number} metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(evalScriptCommand=EvalScriptCommand(scriptString=${output.owen = output.number}, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:35.914 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ${output.owen = output.number} COMPLETED
+00:37:35.915 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run two-orders.yaml COMPLETED
+00:37:35.915 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../../mobile/flows/parts/pretend.js RUNNING
+00:37:35.923 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=until, NUMBER=EB-1001, WITH={"status":"ready"}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:39.226 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../../mobile/flows/parts/pretend.js COMPLETED
+00:37:39.231 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../../mobile/flows/parts/pretend.js RUNNING
+00:37:39.243 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=until, NUMBER=EB-1002, WITH={"status":"ready"}}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:39.853 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../../mobile/flows/parts/pretend.js COMPLETED
+00:37:39.857 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run parts/on-the-shelf.yaml COMPLETED
+00:37:39.857 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run parts/ana.yaml RUNNING
+00:37:39.931 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run parts/ana.yaml metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runFlowCommand=RunFlowCommand(commands=[MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), MaestroCommand(launchAppCommand=LaunchAppCommand(appId=market.eightblocks.roasters.test, clearState=true, clearKeychain=true, stopApp=null, permissions={all=deny}, launchArguments=null, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Continue with email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(inputTextCommand=InputTextCommand(text=ana@bluedoorroasters.example, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Email me a code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Enter the code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={CODE_FOR=ana@bluedoorroasters.example}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), MaestroCommand(inputTextCommand=InputTextCommand(text=${output.code}, label=null, optional=false)), MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Only by email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Blue Door.*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false))], condition=null, sourceDescription=parts/ana.yaml, config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:39.932 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Apply configuration RUNNING
+00:37:39.936 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Apply configuration metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(applyConfigurationCommand=ApplyConfigurationCommand(config=MaestroConfig(appId=market.eightblocks.roasters.test, name=null, tags=[], ext={}, onFlowStart=null, onFlowComplete=null, properties={}), label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:39.936 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Apply configuration COMPLETED
+00:37:39.936 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Launch app "market.eightblocks.roasters.test" with clear state and clear keychain RUNNING
+00:37:39.938 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Launch app "market.eightblocks.roasters.test" with clear state and clear keychain metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(launchAppCommand=LaunchAppCommand(appId=market.eightblocks.roasters.test, clearState=true, clearKeychain=true, stopApp=null, permissions={all=deny}, launchArguments=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:39.944 [ INFO] maestro.Maestro.clearKeychain$lambda$11: Clearing keychain
+00:37:39.946 [ INFO] maestro.Maestro.clearAppState$lambda$9: Clearing app state market.eightblocks.roasters.test
+00:37:42.888 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:42.957 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.sec.android.provider.badge.permission.READ for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.sec.android.provider.badge.permission.READ
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:42.999 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.sec.android.provider.badge.permission.WRITE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.sec.android.provider.badge.permission.WRITE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:43.071 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.htc.launcher.permission.READ_SETTINGS for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.htc.launcher.permission.READ_SETTINGS
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:43.184 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.htc.launcher.permission.UPDATE_SHORTCUT for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.htc.launcher.permission.UPDATE_SHORTCUT
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:43.249 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.sonyericsson.home.permission.BROADCAST_BADGE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.sonyericsson.home.permission.BROADCAST_BADGE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:43.293 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.sonymobile.home.permission.PROVIDER_INSERT_BADGE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.sonymobile.home.permission.PROVIDER_INSERT_BADGE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:43.366 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.anddoes.launcher.permission.UPDATE_COUNT for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.anddoes.launcher.permission.UPDATE_COUNT
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:43.618 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.majeur.launcher.permission.UPDATE_BADGE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.majeur.launcher.permission.UPDATE_BADGE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:43.739 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.huawei.android.launcher.permission.CHANGE_BADGE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.huawei.android.launcher.permission.CHANGE_BADGE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:43.822 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.huawei.android.launcher.permission.READ_SETTINGS for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.huawei.android.launcher.permission.READ_SETTINGS
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:43.905 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.huawei.android.launcher.permission.WRITE_SETTINGS for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.huawei.android.launcher.permission.WRITE_SETTINGS
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:43.971 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.READ_APP_BADGE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission android.permission.READ_APP_BADGE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:44.095 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.oppo.launcher.permission.READ_SETTINGS for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.oppo.launcher.permission.READ_SETTINGS
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:44.232 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.oppo.launcher.permission.WRITE_SETTINGS for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission com.oppo.launcher.permission.WRITE_SETTINGS
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:44.307 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission me.everything.badger.permission.BADGE_COUNT_READ for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission me.everything.badger.permission.BADGE_COUNT_READ
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:44.373 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission me.everything.badger.permission.BADGE_COUNT_WRITE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'revoke':
+java.lang.IllegalArgumentException: Unknown permission me.everything.badger.permission.BADGE_COUNT_WRITE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.revokeRuntimePermission(PermissionService.kt:760)
+	at com.android.server.pm.permission.PermissionManagerService.revokeRuntimePermission(PermissionManagerService.java:606)
+	at android.permission.PermissionManager.revokeRuntimePermissionInternal(PermissionManager.java:758)
+	at android.permission.PermissionManager.revokeRuntimePermission(PermissionManager.java:716)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2716)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:319)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:37:44.377 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app market.eightblocks.roasters.test
+00:37:44.378 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping market.eightblocks.roasters.test app during launch
+00:37:45.460 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Launch app "market.eightblocks.roasters.test" with clear state and clear keychain COMPLETED
+00:37:45.461 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Tap on "Continue with email" RUNNING
+00:37:45.463 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on "Continue with email" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Continue with email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:37:57.097 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Continue with email, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[230,1185][491,1224], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=230, y=1185, width=261, height=39))
+00:38:00.081 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+00:38:00.091 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (360, 1204) using hierarchy based logic for wait
+00:38:11.654 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+00:38:11.655 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Tap on "Continue with email" COMPLETED
+00:38:11.655 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Input text ana@bluedoorroasters.example RUNNING
+00:38:11.656 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Input text ana@bluedoorroasters.example metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(inputTextCommand=InputTextCommand(text=ana@bluedoorroasters.example, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:38:11.668 [ INFO] maestro.Maestro.inputText: Inputting text: ana@bluedoorroasters.example
+00:38:22.011 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Input text ana@bluedoorroasters.example COMPLETED
+00:38:22.012 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Tap on "Email me a code" RUNNING
+00:38:22.014 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on "Email me a code" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Email me a code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:38:24.074 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Email me a code, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[236,923][483,965], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=236, y=923, width=247, height=42))
+00:38:28.184 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+00:38:28.190 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (359, 944) using hierarchy based logic for wait
+00:38:31.329 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+00:38:31.330 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Tap on "Email me a code" COMPLETED
+00:38:31.332 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Assert that "Enter the code" is visible RUNNING
+00:38:31.335 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Enter the code" is visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Enter the code, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:38:31.831 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Assert that "Enter the code" is visible COMPLETED
+00:38:31.832 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../../mobile/flows/parts/pretend.js RUNNING
+00:38:31.835 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={CODE_FOR=ana@bluedoorroasters.example}, sourceDescription=../../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:38:32.926 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../../mobile/flows/parts/pretend.js COMPLETED
+00:38:32.927 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Input text ${output.code} RUNNING
+00:38:32.937 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Input text ${output.code} metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(inputTextCommand=InputTextCommand(text=792990, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:38:32.938 [ INFO] maestro.Maestro.inputText: Inputting text: 792990
+00:38:38.698 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Input text ${output.code} COMPLETED
+00:38:38.700 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Tap on "Only by email" RUNNING
+00:38:38.701 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on "Only by email" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Only by email, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:38:39.504 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Only by email, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[271,1497][448,1536], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=271, y=1497, width=177, height=39))
+00:38:41.310 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+00:38:41.311 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (359, 1516) using hierarchy based logic for wait
+00:38:45.275 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+00:38:45.276 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Tap on "Only by email" COMPLETED
+00:38:45.277 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Assert that "Blue Door.*" is visible RUNNING
+00:38:45.279 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Blue Door.*" is visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Blue Door.*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:38:45.575 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Assert that "Blue Door.*" is visible COMPLETED
+00:38:45.577 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run parts/ana.yaml COMPLETED
+00:38:45.578 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Tap on id: tab-orders RUNNING
+00:38:45.580 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on id: tab-orders metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=null, idRegex=tab-orders, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:38:45.857 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=, accessibilityText=Orders, hintText=, ignoreBoundsFiltering=false, resource-id=tab-orders, clickable=true, bounds=[148,1460][289,1558], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.view.View, important-for-accessibility=true, error=}, children=[TreeNode(attributes={text=, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[168,1464][270,1520], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.view.ViewGroup, important-for-accessibility=false, error=}, children=[TreeNode(attributes={text=, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[198,1471][240,1513], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=com.horcrux.svg.SvgView, important-for-accessibility=false, error=}, children=[TreeNode(attributes={text=, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[205,1478][233,1506], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=com.horcrux.svg.g, important-for-accessibility=false, error=}, children=[TreeNode(attributes={text=, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[205,1478][233,1506], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=gj7, important-for-accessibility=false, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), TreeNode(attributes={text=, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[205,1485][233,1506], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=gj7, important-for-accessibility=false, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false)], clickable=false, enabled=true, focused=false, checked=false, selected=false)], clickable=false, enabled=true, focused=false, checked=false, selected=false)], clickable=false, enabled=true, focused=false, checked=false, selected=false), TreeNode(attributes={text=Orders, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[187,1526][250,1554], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false)], clickable=true, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=148, y=1460, width=141, height=98))
+00:38:47.595 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+00:38:47.597 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (218, 1509) using hierarchy based logic for wait
+00:38:49.102 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+00:38:49.103 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Tap on id: tab-orders COMPLETED
+00:38:49.106 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Tap on "Dana K\..*" RUNNING
+00:38:49.107 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on "Dana K\..*" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Dana K\..*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:38:49.299 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Dana K., accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[77,657][224,710], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=77, y=657, width=147, height=53))
+00:38:50.651 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+00:38:50.655 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (150, 683) using hierarchy based logic for wait
+00:38:55.779 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+00:38:55.779 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Tap on "Dana K\..*" COMPLETED
+00:38:55.780 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Assert that "Did they say this name\?" is visible RUNNING
+00:38:55.780 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Did they say this name\?" is visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Did they say this name\?, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:38:55.858 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Assert that "Did they say this name\?" is visible COMPLETED
+00:38:55.858 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../mobile/flows/parts/pretend.js RUNNING
+00:38:55.859 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={DOWN=yes}, sourceDescription=../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:38:55.878 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../mobile/flows/parts/pretend.js COMPLETED
+00:38:55.878 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Tap on "Hand over" RUNNING
+00:38:55.879 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Tap on "Hand over" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(tapOnElementCommand=TapOnElementCommand(selector=ElementSelector(textRegex=Hand over, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), retryIfNoChange=false, waitUntilVisible=false, longPress=false, repeat=null, waitToSettleTimeoutMs=null, relativePoint=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:38:55.924 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tapping on element:  UiElement(treeNode=TreeNode(attributes={text=Hand over, accessibilityText=, hintText=, ignoreBoundsFiltering=false, resource-id=, clickable=false, bounds=[283,1378][436,1420], enabled=true, focused=false, checked=false, scrollable=false, selected=false, class=android.widget.TextView, important-for-accessibility=true, error=}, children=[], clickable=false, enabled=true, focused=false, checked=false, selected=false), bounds=Bounds(x=283, y=1378, width=153, height=42))
+00:38:57.279 [ INFO] maestro.Maestro.tap-HgV9Ck0: Tap aimed via settled hierarchy
+00:38:57.281 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Tapping at (359, 1399) using hierarchy based logic for wait
+00:38:58.476 [ INFO] maestro.Maestro.hierarchyBasedTap-ogj28Uc: Something has changed in the UI judging by view hierarchy. Proceed.
+00:38:58.476 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Tap on "Hand over" COMPLETED
+00:38:58.477 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Assert that "Dana has the coffee\." is visible RUNNING
+00:38:58.477 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Dana has the coffee\." is visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Dana has the coffee\., idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:38:58.607 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Assert that "Dana has the coffee\." is visible COMPLETED
+00:38:58.609 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../mobile/flows/parts/pretend.js RUNNING
+00:38:58.612 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WAIT=5000}, sourceDescription=../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:39:03.688 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../mobile/flows/parts/pretend.js COMPLETED
+00:39:03.689 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Press Home key RUNNING
+00:39:03.690 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Press Home key metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(pressKeyCommand=PressKeyCommand(code=HOME, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:39:03.691 [ INFO] maestro.Maestro.pressKey: Pressing key HOME
+00:39:06.002 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Press Home key COMPLETED
+00:39:06.003 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Kill market.eightblocks.roasters.test RUNNING
+00:39:06.003 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Kill market.eightblocks.roasters.test metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(killAppCommand=KillAppCommand(appId=market.eightblocks.roasters.test, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:39:06.013 [ INFO] maestro.Maestro.killApp$lambda$8: Killing app market.eightblocks.roasters.test
+00:39:06.201 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Kill market.eightblocks.roasters.test COMPLETED
+00:39:06.203 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../mobile/flows/parts/pretend.js RUNNING
+00:39:06.205 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={DOWN=no}, sourceDescription=../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:39:06.250 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../mobile/flows/parts/pretend.js COMPLETED
+00:39:06.252 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Run ../../mobile/flows/parts/pretend.js RUNNING
+00:39:06.263 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Run ../../mobile/flows/parts/pretend.js metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(runScriptCommand=RunScriptCommand(script=// WHAT: "reset", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,
+// because Maestro reads from "${" to the last "}" of a line. CODE_FOR: the newest sign-in code to this address.
+// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: "yes" or
+// "no", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.
+const shop = typeof SHOP === "undefined" ? "http://localhost:3000" : SHOP;
+const askFor = (address, body) => {
+  const answer = http.post(`${shop}${address}`, { body });
+  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);
+  return json(answer.body);
+};
+/** Maestro has no clock to wait for. */
+function pass(ms) {
+  const end = Date.now() + ms;
+  while (Date.now() < end);
+}
+if (typeof WHAT !== "undefined") {
+  const wish = typeof WITH === "undefined" ? {} : json(WITH);
+  if (typeof NUMBER !== "undefined") wish.number = NUMBER;
+  if (typeof CODE !== "undefined") wish.code = CODE;
+  const ask = () => askFor(WHAT === "reset" ? "/test/reset" : `/test/given/${WHAT}`, JSON.stringify(wish));
+  let said = ask();
+  const end = Date.now() + 90000;
+  while (typeof UNTIL !== "undefined" && said.status !== UNTIL && Date.now() < end) {
+    pass(2000);
+    said = ask();
+  }
+  if (said.number) output.number = said.number;
+  if (said.status) output.status = said.status;
+}
+if (typeof DOWN !== "undefined") askFor("/test/down", JSON.stringify({ on: DOWN === "yes", as: "gone" }));
+if (typeof WAIT !== "undefined") pass(Number(WAIT));
+if (typeof CODE_FOR !== "undefined") {
+  const mails = askFor("/test/given/mails", JSON.stringify({ to: CODE_FOR }));
+  output.code = mails[0].subject.replace(/\D/g, "");
+}
+, env={WHAT=statusOf, NUMBER=EB-1001, UNTIL=fulfilled}, sourceDescription=../../mobile/flows/parts/pretend.js, condition=null, label=null, optional=false, scriptDir=/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:40:12.550 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Run ../../mobile/flows/parts/pretend.js COMPLETED
+00:40:12.553 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Assert that ${output.status === "fulfilled"} is true RUNNING
+00:40:12.560 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that ${output.status === "fulfilled"} is true metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=null, notVisible=null, scriptCondition=true, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:40:12.561 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Assert that ${output.status === "fulfilled"} is true COMPLETED
+00:40:12.561 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Launch app "market.eightblocks.roasters.test" RUNNING
+00:40:12.561 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Launch app "market.eightblocks.roasters.test" metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(launchAppCommand=LaunchAppCommand(appId=market.eightblocks.roasters.test, clearState=null, clearKeychain=null, stopApp=null, permissions=null, launchArguments=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:40:13.601 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:13.631 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.sec.android.provider.badge.permission.READ for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.sec.android.provider.badge.permission.READ
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:13.672 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.sec.android.provider.badge.permission.WRITE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.sec.android.provider.badge.permission.WRITE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:13.753 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.htc.launcher.permission.READ_SETTINGS for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.htc.launcher.permission.READ_SETTINGS
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:13.789 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.htc.launcher.permission.UPDATE_SHORTCUT for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.htc.launcher.permission.UPDATE_SHORTCUT
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:13.871 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.sonyericsson.home.permission.BROADCAST_BADGE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.sonyericsson.home.permission.BROADCAST_BADGE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:13.918 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.sonymobile.home.permission.PROVIDER_INSERT_BADGE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.sonymobile.home.permission.PROVIDER_INSERT_BADGE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:14.003 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.anddoes.launcher.permission.UPDATE_COUNT for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.anddoes.launcher.permission.UPDATE_COUNT
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:14.059 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.majeur.launcher.permission.UPDATE_BADGE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.majeur.launcher.permission.UPDATE_BADGE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:14.116 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.huawei.android.launcher.permission.CHANGE_BADGE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.huawei.android.launcher.permission.CHANGE_BADGE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:14.174 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.huawei.android.launcher.permission.READ_SETTINGS for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.huawei.android.launcher.permission.READ_SETTINGS
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:14.224 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.huawei.android.launcher.permission.WRITE_SETTINGS for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.huawei.android.launcher.permission.WRITE_SETTINGS
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:14.292 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission android.permission.READ_APP_BADGE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission android.permission.READ_APP_BADGE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:14.343 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.oppo.launcher.permission.READ_SETTINGS for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.oppo.launcher.permission.READ_SETTINGS
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:14.386 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission com.oppo.launcher.permission.WRITE_SETTINGS for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission com.oppo.launcher.permission.WRITE_SETTINGS
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:14.437 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission me.everything.badger.permission.BADGE_COUNT_READ for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission me.everything.badger.permission.BADGE_COUNT_READ
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:14.482 [DEBUG] maestro.Maestro.setPermissionInternal: Failed to set permission me.everything.badger.permission.BADGE_COUNT_WRITE for app market.eightblocks.roasters.test: shell command failed (exit -1): 
+Exception occurred while executing 'grant':
+java.lang.IllegalArgumentException: Unknown permission me.everything.badger.permission.BADGE_COUNT_WRITE
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:985)
+	at com.android.server.permission.access.permission.PermissionService.access$setRuntimePermissionGranted(PermissionService.kt:108)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted(PermissionService.kt:883)
+	at com.android.server.permission.access.permission.PermissionService.setRuntimePermissionGranted$default(PermissionService.kt:788)
+	at com.android.server.permission.access.permission.PermissionService.grantRuntimePermission(PermissionService.kt:750)
+	at com.android.server.pm.permission.PermissionManagerService.grantRuntimePermission(PermissionManagerService.java:599)
+	at android.permission.PermissionManager.grantRuntimePermissionInternal(PermissionManager.java:680)
+	at android.permission.PermissionManager.grantRuntimePermission(PermissionManager.java:643)
+	at com.android.server.pm.PackageManagerShellCommand.runGrantRevokePermission(PackageManagerShellCommand.java:2704)
+	at com.android.server.pm.PackageManagerShellCommand.onCommand(PackageManagerShellCommand.java:317)
+	at com.android.modules.utils.BasicShellCommandHandler.exec(BasicShellCommandHandler.java:97)
+	at android.os.ShellCommand.exec(ShellCommand.java:38)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onShellCommand(PackageManagerService.java:6684)
+	at android.os.Binder.shellCommand(Binder.java:1151)
+	at android.os.Binder.onTransact(Binder.java:953)
+	at android.content.pm.IPackageManager$Stub.onTransact(IPackageManager.java:4729)
+	at com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact(PackageManagerService.java:6668)
+	at android.os.Binder.execTransactInternal(Binder.java:1426)
+	at android.os.Binder.execTransact(Binder.java:1365)
+
+00:40:14.484 [ INFO] maestro.Maestro.launchApp$lambda$6: Launching app market.eightblocks.roasters.test
+00:40:14.484 [ INFO] maestro.Maestro.launchApp$lambda$6: Stopping market.eightblocks.roasters.test app during launch
+00:40:14.938 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Launch app "market.eightblocks.roasters.test" COMPLETED
+00:40:14.939 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$0: Assert that "Blue Door.*" is visible RUNNING
+00:40:14.940 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$11: Assert that "Blue Door.*" is visible metadata CommandMetadata(numberOfRuns=null, evaluatedCommand=MaestroCommand(assertConditionCommand=AssertConditionCommand(condition=Condition(platform=null, visible=ElementSelector(textRegex=Blue Door.*, idRegex=null, size=null, below=null, above=null, leftOf=null, rightOf=null, containsChild=null, containsDescendants=null, traits=null, index=null, enabled=null, optional=false, selected=null, checked=null, focused=null, childOf=null, css=null), notVisible=null, scriptCondition=null, label=null), timeout=null, label=null, optional=false)), logMessages=[], insight=Insight(message=, level=NONE), aiReasoning=null, labeledCommand=null)
+00:40:23.553 [ INFO] maestro.cli.runner.MaestroCommandRunner.runCommands$lambda$2: Assert that "Blue Door.*" is visible COMPLETED
+00:40:25.820 [ INFO] maestro.cli.report.TestDebugReporter.deleteOldFiles: Performing purge of logs older than 14 days from /home/runner/work/_temp/pictures/maestro/pocket/.maestro/tests

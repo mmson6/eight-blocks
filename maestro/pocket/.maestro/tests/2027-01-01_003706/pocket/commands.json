@@ -1,0 +1,1523 @@
+[ {
+  "command" : {
+    "defineVariablesCommand" : {
+      "env" : {
+        "MAESTRO_OPTS" : "-Xmx768m",
+        "MAESTRO_CLI_NO_ANALYTICS" : "1",
+        "MAESTRO_FILENAME" : "pocket",
+        "MAESTRO_DEVICE_UDID" : "emulator-5554",
+        "MAESTRO_SHARD_ID" : "1",
+        "MAESTRO_SHARD_INDEX" : "0"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763848819,
+    "duration" : 19,
+    "sequenceNumber" : 0,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "defineVariablesCommand" : {
+        "env" : {
+          "MAESTRO_OPTS" : "-Xmx768m",
+          "MAESTRO_CLI_NO_ANALYTICS" : "1",
+          "MAESTRO_FILENAME" : "pocket",
+          "MAESTRO_DEVICE_UDID" : "emulator-5554",
+          "MAESTRO_SHARD_ID" : "1",
+          "MAESTRO_SHARD_INDEX" : "0"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "market.eightblocks.roasters.test"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763848841,
+    "duration" : 8,
+    "sequenceNumber" : 1,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "market.eightblocks.roasters.test"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runFlowCommand" : {
+      "commands" : [ {
+        "applyConfigurationCommand" : {
+          "config" : {
+            "appId" : "market.eightblocks.roasters.test"
+          },
+          "optional" : false
+        }
+      }, {
+        "runFlowCommand" : {
+          "commands" : [ {
+            "applyConfigurationCommand" : {
+              "config" : {
+                "appId" : "market.eightblocks.roasters.test"
+              },
+              "optional" : false
+            }
+          }, {
+            "runScriptCommand" : {
+              "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+              "env" : {
+                "WHAT" : "reset"
+              },
+              "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+              "optional" : false,
+              "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+            }
+          }, {
+            "runScriptCommand" : {
+              "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+              "env" : {
+                "WHAT" : "order",
+                "WITH" : "{\"email\":\"dana@example.com\",\"name\":\"Dana Kim\",\"lines\":[{\"coffee\":\"blue-door/ethiopia-guji-hambela\"}]}"
+              },
+              "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+              "optional" : false,
+              "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+            }
+          }, {
+            "evalScriptCommand" : {
+              "scriptString" : "${output.dana = output.number}",
+              "optional" : false
+            }
+          }, {
+            "runScriptCommand" : {
+              "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+              "env" : {
+                "WHAT" : "order",
+                "WITH" : "{\"email\":\"owen@example.com\",\"name\":\"Owen Lund\",\"lines\":[{\"coffee\":\"blue-door/rwanda-nyamasheke\"}]}"
+              },
+              "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+              "optional" : false,
+              "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+            }
+          }, {
+            "evalScriptCommand" : {
+              "scriptString" : "${output.owen = output.number}",
+              "optional" : false
+            }
+          } ],
+          "sourceDescription" : "two-orders.yaml",
+          "config" : {
+            "appId" : "market.eightblocks.roasters.test"
+          },
+          "optional" : false
+        }
+      }, {
+        "runScriptCommand" : {
+          "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+          "env" : {
+            "WHAT" : "until",
+            "NUMBER" : "${output.dana}",
+            "WITH" : "{\"status\":\"ready\"}"
+          },
+          "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+          "optional" : false,
+          "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+        }
+      }, {
+        "runScriptCommand" : {
+          "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+          "env" : {
+            "WHAT" : "until",
+            "NUMBER" : "${output.owen}",
+            "WITH" : "{\"status\":\"ready\"}"
+          },
+          "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+          "optional" : false,
+          "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+        }
+      } ],
+      "sourceDescription" : "parts/on-the-shelf.yaml",
+      "config" : {
+        "appId" : "market.eightblocks.roasters.test"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763848853,
+    "duration" : 11004,
+    "sequenceNumber" : 2,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "runFlowCommand" : {
+        "commands" : [ {
+          "applyConfigurationCommand" : {
+            "config" : {
+              "appId" : "market.eightblocks.roasters.test"
+            },
+            "optional" : false
+          }
+        }, {
+          "runFlowCommand" : {
+            "commands" : [ {
+              "applyConfigurationCommand" : {
+                "config" : {
+                  "appId" : "market.eightblocks.roasters.test"
+                },
+                "optional" : false
+              }
+            }, {
+              "runScriptCommand" : {
+                "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+                "env" : {
+                  "WHAT" : "reset"
+                },
+                "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+                "optional" : false,
+                "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+              }
+            }, {
+              "runScriptCommand" : {
+                "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+                "env" : {
+                  "WHAT" : "order",
+                  "WITH" : "{\"email\":\"dana@example.com\",\"name\":\"Dana Kim\",\"lines\":[{\"coffee\":\"blue-door/ethiopia-guji-hambela\"}]}"
+                },
+                "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+                "optional" : false,
+                "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+              }
+            }, {
+              "evalScriptCommand" : {
+                "scriptString" : "${output.dana = output.number}",
+                "optional" : false
+              }
+            }, {
+              "runScriptCommand" : {
+                "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+                "env" : {
+                  "WHAT" : "order",
+                  "WITH" : "{\"email\":\"owen@example.com\",\"name\":\"Owen Lund\",\"lines\":[{\"coffee\":\"blue-door/rwanda-nyamasheke\"}]}"
+                },
+                "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+                "optional" : false,
+                "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+              }
+            }, {
+              "evalScriptCommand" : {
+                "scriptString" : "${output.owen = output.number}",
+                "optional" : false
+              }
+            } ],
+            "sourceDescription" : "two-orders.yaml",
+            "config" : {
+              "appId" : "market.eightblocks.roasters.test"
+            },
+            "optional" : false
+          }
+        }, {
+          "runScriptCommand" : {
+            "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+            "env" : {
+              "WHAT" : "until",
+              "NUMBER" : "${output.dana}",
+              "WITH" : "{\"status\":\"ready\"}"
+            },
+            "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+            "optional" : false,
+            "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+          }
+        }, {
+          "runScriptCommand" : {
+            "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+            "env" : {
+              "WHAT" : "until",
+              "NUMBER" : "${output.owen}",
+              "WITH" : "{\"status\":\"ready\"}"
+            },
+            "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+            "optional" : false,
+            "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+          }
+        } ],
+        "sourceDescription" : "parts/on-the-shelf.yaml",
+        "config" : {
+          "appId" : "market.eightblocks.roasters.test"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "market.eightblocks.roasters.test"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763848880,
+    "duration" : 2,
+    "sequenceNumber" : 3,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "market.eightblocks.roasters.test"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runFlowCommand" : {
+      "commands" : [ {
+        "applyConfigurationCommand" : {
+          "config" : {
+            "appId" : "market.eightblocks.roasters.test"
+          },
+          "optional" : false
+        }
+      }, {
+        "runScriptCommand" : {
+          "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+          "env" : {
+            "WHAT" : "reset"
+          },
+          "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+          "optional" : false,
+          "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+        }
+      }, {
+        "runScriptCommand" : {
+          "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+          "env" : {
+            "WHAT" : "order",
+            "WITH" : "{\"email\":\"dana@example.com\",\"name\":\"Dana Kim\",\"lines\":[{\"coffee\":\"blue-door/ethiopia-guji-hambela\"}]}"
+          },
+          "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+          "optional" : false,
+          "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+        }
+      }, {
+        "evalScriptCommand" : {
+          "scriptString" : "${output.dana = output.number}",
+          "optional" : false
+        }
+      }, {
+        "runScriptCommand" : {
+          "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+          "env" : {
+            "WHAT" : "order",
+            "WITH" : "{\"email\":\"owen@example.com\",\"name\":\"Owen Lund\",\"lines\":[{\"coffee\":\"blue-door/rwanda-nyamasheke\"}]}"
+          },
+          "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+          "optional" : false,
+          "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+        }
+      }, {
+        "evalScriptCommand" : {
+          "scriptString" : "${output.owen = output.number}",
+          "optional" : false
+        }
+      } ],
+      "sourceDescription" : "two-orders.yaml",
+      "config" : {
+        "appId" : "market.eightblocks.roasters.test"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763848890,
+    "duration" : 7025,
+    "sequenceNumber" : 4,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "runFlowCommand" : {
+        "commands" : [ {
+          "applyConfigurationCommand" : {
+            "config" : {
+              "appId" : "market.eightblocks.roasters.test"
+            },
+            "optional" : false
+          }
+        }, {
+          "runScriptCommand" : {
+            "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+            "env" : {
+              "WHAT" : "reset"
+            },
+            "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+            "optional" : false,
+            "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+          }
+        }, {
+          "runScriptCommand" : {
+            "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+            "env" : {
+              "WHAT" : "order",
+              "WITH" : "{\"email\":\"dana@example.com\",\"name\":\"Dana Kim\",\"lines\":[{\"coffee\":\"blue-door/ethiopia-guji-hambela\"}]}"
+            },
+            "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+            "optional" : false,
+            "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+          }
+        }, {
+          "evalScriptCommand" : {
+            "scriptString" : "${output.dana = output.number}",
+            "optional" : false
+          }
+        }, {
+          "runScriptCommand" : {
+            "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+            "env" : {
+              "WHAT" : "order",
+              "WITH" : "{\"email\":\"owen@example.com\",\"name\":\"Owen Lund\",\"lines\":[{\"coffee\":\"blue-door/rwanda-nyamasheke\"}]}"
+            },
+            "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+            "optional" : false,
+            "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+          }
+        }, {
+          "evalScriptCommand" : {
+            "scriptString" : "${output.owen = output.number}",
+            "optional" : false
+          }
+        } ],
+        "sourceDescription" : "two-orders.yaml",
+        "config" : {
+          "appId" : "market.eightblocks.roasters.test"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "market.eightblocks.roasters.test"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763848892,
+    "duration" : 1,
+    "sequenceNumber" : 5,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "market.eightblocks.roasters.test"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runScriptCommand" : {
+      "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+      "env" : {
+        "WHAT" : "reset"
+      },
+      "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+      "optional" : false,
+      "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763848894,
+    "duration" : 4209,
+    "sequenceNumber" : 6,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "runScriptCommand" : {
+        "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+        "env" : {
+          "WHAT" : "reset"
+        },
+        "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+        "optional" : false,
+        "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runScriptCommand" : {
+      "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+      "env" : {
+        "WHAT" : "order",
+        "WITH" : "{\"email\":\"dana@example.com\",\"name\":\"Dana Kim\",\"lines\":[{\"coffee\":\"blue-door/ethiopia-guji-hambela\"}]}"
+      },
+      "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+      "optional" : false,
+      "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763853123,
+    "duration" : 2218,
+    "sequenceNumber" : 7,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "runScriptCommand" : {
+        "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+        "env" : {
+          "WHAT" : "order",
+          "WITH" : "{\"email\":\"dana@example.com\",\"name\":\"Dana Kim\",\"lines\":[{\"coffee\":\"blue-door/ethiopia-guji-hambela\"}]}"
+        },
+        "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+        "optional" : false,
+        "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+      }
+    }
+  }
+}, {
+  "command" : {
+    "evalScriptCommand" : {
+      "scriptString" : "${output.dana = output.number}",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763855344,
+    "duration" : 35,
+    "sequenceNumber" : 8,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "evalScriptCommand" : {
+        "scriptString" : "${output.dana = output.number}",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runScriptCommand" : {
+      "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+      "env" : {
+        "WHAT" : "order",
+        "WITH" : "{\"email\":\"owen@example.com\",\"name\":\"Owen Lund\",\"lines\":[{\"coffee\":\"blue-door/rwanda-nyamasheke\"}]}"
+      },
+      "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+      "optional" : false,
+      "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763855384,
+    "duration" : 513,
+    "sequenceNumber" : 9,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "runScriptCommand" : {
+        "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+        "env" : {
+          "WHAT" : "order",
+          "WITH" : "{\"email\":\"owen@example.com\",\"name\":\"Owen Lund\",\"lines\":[{\"coffee\":\"blue-door/rwanda-nyamasheke\"}]}"
+        },
+        "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+        "optional" : false,
+        "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+      }
+    }
+  }
+}, {
+  "command" : {
+    "evalScriptCommand" : {
+      "scriptString" : "${output.owen = output.number}",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763855903,
+    "duration" : 11,
+    "sequenceNumber" : 10,
+    "depth" : 2,
+    "evaluatedCommand" : {
+      "evalScriptCommand" : {
+        "scriptString" : "${output.owen = output.number}",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runScriptCommand" : {
+      "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+      "env" : {
+        "WHAT" : "until",
+        "NUMBER" : "${output.dana}",
+        "WITH" : "{\"status\":\"ready\"}"
+      },
+      "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+      "optional" : false,
+      "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763855915,
+    "duration" : 3307,
+    "sequenceNumber" : 11,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "runScriptCommand" : {
+        "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+        "env" : {
+          "WHAT" : "until",
+          "NUMBER" : "EB-1001",
+          "WITH" : "{\"status\":\"ready\"}"
+        },
+        "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+        "optional" : false,
+        "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runScriptCommand" : {
+      "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+      "env" : {
+        "WHAT" : "until",
+        "NUMBER" : "${output.owen}",
+        "WITH" : "{\"status\":\"ready\"}"
+      },
+      "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+      "optional" : false,
+      "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763859231,
+    "duration" : 622,
+    "sequenceNumber" : 12,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "runScriptCommand" : {
+        "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+        "env" : {
+          "WHAT" : "until",
+          "NUMBER" : "EB-1002",
+          "WITH" : "{\"status\":\"ready\"}"
+        },
+        "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+        "optional" : false,
+        "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runFlowCommand" : {
+      "commands" : [ {
+        "applyConfigurationCommand" : {
+          "config" : {
+            "appId" : "market.eightblocks.roasters.test"
+          },
+          "optional" : false
+        }
+      }, {
+        "launchAppCommand" : {
+          "appId" : "market.eightblocks.roasters.test",
+          "clearState" : true,
+          "clearKeychain" : true,
+          "permissions" : {
+            "all" : "deny"
+          },
+          "optional" : false
+        }
+      }, {
+        "tapOnElement" : {
+          "selector" : {
+            "textRegex" : "Continue with email",
+            "optional" : false
+          },
+          "retryIfNoChange" : false,
+          "waitUntilVisible" : false,
+          "longPress" : false,
+          "optional" : false
+        }
+      }, {
+        "inputTextCommand" : {
+          "text" : "ana@bluedoorroasters.example",
+          "optional" : false
+        }
+      }, {
+        "tapOnElement" : {
+          "selector" : {
+            "textRegex" : "Email me a code",
+            "optional" : false
+          },
+          "retryIfNoChange" : false,
+          "waitUntilVisible" : false,
+          "longPress" : false,
+          "optional" : false
+        }
+      }, {
+        "assertConditionCommand" : {
+          "condition" : {
+            "visible" : {
+              "textRegex" : "Enter the code",
+              "optional" : false
+            }
+          },
+          "optional" : false
+        }
+      }, {
+        "runScriptCommand" : {
+          "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+          "env" : {
+            "CODE_FOR" : "ana@bluedoorroasters.example"
+          },
+          "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+          "optional" : false,
+          "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+        }
+      }, {
+        "inputTextCommand" : {
+          "text" : "${output.code}",
+          "optional" : false
+        }
+      }, {
+        "tapOnElement" : {
+          "selector" : {
+            "textRegex" : "Only by email",
+            "optional" : false
+          },
+          "retryIfNoChange" : false,
+          "waitUntilVisible" : false,
+          "longPress" : false,
+          "optional" : false
+        }
+      }, {
+        "assertConditionCommand" : {
+          "condition" : {
+            "visible" : {
+              "textRegex" : "Blue Door.*",
+              "optional" : false
+            }
+          },
+          "optional" : false
+        }
+      } ],
+      "sourceDescription" : "parts/ana.yaml",
+      "config" : {
+        "appId" : "market.eightblocks.roasters.test"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763859857,
+    "duration" : 65720,
+    "sequenceNumber" : 13,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "runFlowCommand" : {
+        "commands" : [ {
+          "applyConfigurationCommand" : {
+            "config" : {
+              "appId" : "market.eightblocks.roasters.test"
+            },
+            "optional" : false
+          }
+        }, {
+          "launchAppCommand" : {
+            "appId" : "market.eightblocks.roasters.test",
+            "clearState" : true,
+            "clearKeychain" : true,
+            "permissions" : {
+              "all" : "deny"
+            },
+            "optional" : false
+          }
+        }, {
+          "tapOnElement" : {
+            "selector" : {
+              "textRegex" : "Continue with email",
+              "optional" : false
+            },
+            "retryIfNoChange" : false,
+            "waitUntilVisible" : false,
+            "longPress" : false,
+            "optional" : false
+          }
+        }, {
+          "inputTextCommand" : {
+            "text" : "ana@bluedoorroasters.example",
+            "optional" : false
+          }
+        }, {
+          "tapOnElement" : {
+            "selector" : {
+              "textRegex" : "Email me a code",
+              "optional" : false
+            },
+            "retryIfNoChange" : false,
+            "waitUntilVisible" : false,
+            "longPress" : false,
+            "optional" : false
+          }
+        }, {
+          "assertConditionCommand" : {
+            "condition" : {
+              "visible" : {
+                "textRegex" : "Enter the code",
+                "optional" : false
+              }
+            },
+            "optional" : false
+          }
+        }, {
+          "runScriptCommand" : {
+            "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+            "env" : {
+              "CODE_FOR" : "ana@bluedoorroasters.example"
+            },
+            "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+            "optional" : false,
+            "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+          }
+        }, {
+          "inputTextCommand" : {
+            "text" : "${output.code}",
+            "optional" : false
+          }
+        }, {
+          "tapOnElement" : {
+            "selector" : {
+              "textRegex" : "Only by email",
+              "optional" : false
+            },
+            "retryIfNoChange" : false,
+            "waitUntilVisible" : false,
+            "longPress" : false,
+            "optional" : false
+          }
+        }, {
+          "assertConditionCommand" : {
+            "condition" : {
+              "visible" : {
+                "textRegex" : "Blue Door.*",
+                "optional" : false
+              }
+            },
+            "optional" : false
+          }
+        } ],
+        "sourceDescription" : "parts/ana.yaml",
+        "config" : {
+          "appId" : "market.eightblocks.roasters.test"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "applyConfigurationCommand" : {
+      "config" : {
+        "appId" : "market.eightblocks.roasters.test"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763859932,
+    "duration" : 4,
+    "sequenceNumber" : 14,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "applyConfigurationCommand" : {
+        "config" : {
+          "appId" : "market.eightblocks.roasters.test"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "launchAppCommand" : {
+      "appId" : "market.eightblocks.roasters.test",
+      "clearState" : true,
+      "clearKeychain" : true,
+      "permissions" : {
+        "all" : "deny"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763859938,
+    "duration" : 5522,
+    "sequenceNumber" : 15,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "launchAppCommand" : {
+        "appId" : "market.eightblocks.roasters.test",
+        "clearState" : true,
+        "clearKeychain" : true,
+        "permissions" : {
+          "all" : "deny"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Continue with email",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763865462,
+    "duration" : 26192,
+    "sequenceNumber" : 16,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Continue with email",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "inputTextCommand" : {
+      "text" : "ana@bluedoorroasters.example",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763891655,
+    "duration" : 10356,
+    "sequenceNumber" : 17,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "inputTextCommand" : {
+        "text" : "ana@bluedoorroasters.example",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Email me a code",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763902012,
+    "duration" : 9318,
+    "sequenceNumber" : 18,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Email me a code",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "Enter the code",
+          "optional" : false
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763911333,
+    "duration" : 498,
+    "sequenceNumber" : 19,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Enter the code",
+            "optional" : false
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runScriptCommand" : {
+      "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+      "env" : {
+        "CODE_FOR" : "ana@bluedoorroasters.example"
+      },
+      "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+      "optional" : false,
+      "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763911834,
+    "duration" : 1092,
+    "sequenceNumber" : 20,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "runScriptCommand" : {
+        "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+        "env" : {
+          "CODE_FOR" : "ana@bluedoorroasters.example"
+        },
+        "sourceDescription" : "../../../mobile/flows/parts/pretend.js",
+        "optional" : false,
+        "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+      }
+    }
+  }
+}, {
+  "command" : {
+    "inputTextCommand" : {
+      "text" : "${output.code}",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763912927,
+    "duration" : 5771,
+    "sequenceNumber" : 21,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "inputTextCommand" : {
+        "text" : "792990",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Only by email",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763918701,
+    "duration" : 6575,
+    "sequenceNumber" : 22,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Only by email",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "Blue Door.*",
+          "optional" : false
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763925279,
+    "duration" : 295,
+    "sequenceNumber" : 23,
+    "depth" : 1,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Blue Door.*",
+            "optional" : false
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "idRegex" : "tab-orders",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763925580,
+    "duration" : 3523,
+    "sequenceNumber" : 24,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "idRegex" : "tab-orders",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Dana K\\..*",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763929106,
+    "duration" : 6673,
+    "sequenceNumber" : 25,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Dana K\\..*",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "Did they say this name\\?",
+          "optional" : false
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763935780,
+    "duration" : 78,
+    "sequenceNumber" : 26,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Did they say this name\\?",
+            "optional" : false
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runScriptCommand" : {
+      "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+      "env" : {
+        "DOWN" : "yes"
+      },
+      "sourceDescription" : "../../mobile/flows/parts/pretend.js",
+      "optional" : false,
+      "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763935859,
+    "duration" : 19,
+    "sequenceNumber" : 27,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "runScriptCommand" : {
+        "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+        "env" : {
+          "DOWN" : "yes"
+        },
+        "sourceDescription" : "../../mobile/flows/parts/pretend.js",
+        "optional" : false,
+        "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+      }
+    }
+  }
+}, {
+  "command" : {
+    "tapOnElement" : {
+      "selector" : {
+        "textRegex" : "Hand over",
+        "optional" : false
+      },
+      "retryIfNoChange" : false,
+      "waitUntilVisible" : false,
+      "longPress" : false,
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763935878,
+    "duration" : 2598,
+    "sequenceNumber" : 28,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "tapOnElement" : {
+        "selector" : {
+          "textRegex" : "Hand over",
+          "optional" : false
+        },
+        "retryIfNoChange" : false,
+        "waitUntilVisible" : false,
+        "longPress" : false,
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "Dana has the coffee\\.",
+          "optional" : false
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763938477,
+    "duration" : 126,
+    "sequenceNumber" : 29,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Dana has the coffee\\.",
+            "optional" : false
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runScriptCommand" : {
+      "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+      "env" : {
+        "WAIT" : "5000"
+      },
+      "sourceDescription" : "../../mobile/flows/parts/pretend.js",
+      "optional" : false,
+      "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763938611,
+    "duration" : 5077,
+    "sequenceNumber" : 30,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "runScriptCommand" : {
+        "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+        "env" : {
+          "WAIT" : "5000"
+        },
+        "sourceDescription" : "../../mobile/flows/parts/pretend.js",
+        "optional" : false,
+        "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+      }
+    }
+  }
+}, {
+  "command" : {
+    "pressKeyCommand" : {
+      "code" : "HOME",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763943689,
+    "duration" : 2313,
+    "sequenceNumber" : 31,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "pressKeyCommand" : {
+        "code" : "HOME",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "killAppCommand" : {
+      "appId" : "market.eightblocks.roasters.test",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763946003,
+    "duration" : 197,
+    "sequenceNumber" : 32,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "killAppCommand" : {
+        "appId" : "market.eightblocks.roasters.test",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runScriptCommand" : {
+      "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+      "env" : {
+        "DOWN" : "no"
+      },
+      "sourceDescription" : "../../mobile/flows/parts/pretend.js",
+      "optional" : false,
+      "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763946205,
+    "duration" : 44,
+    "sequenceNumber" : 33,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "runScriptCommand" : {
+        "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+        "env" : {
+          "DOWN" : "no"
+        },
+        "sourceDescription" : "../../mobile/flows/parts/pretend.js",
+        "optional" : false,
+        "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+      }
+    }
+  }
+}, {
+  "command" : {
+    "runScriptCommand" : {
+      "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+      "env" : {
+        "WHAT" : "statusOf",
+        "NUMBER" : "${output.dana}",
+        "UNTIL" : "fulfilled"
+      },
+      "sourceDescription" : "../../mobile/flows/parts/pretend.js",
+      "optional" : false,
+      "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798763946255,
+    "duration" : 66295,
+    "sequenceNumber" : 34,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "runScriptCommand" : {
+        "script" : "// WHAT: \"reset\", or one of the wishes in apps/stage/src/given*.ts. WITH: its JSON. NUMBER: the order that it is about. It stands on its own,\n// because Maestro reads from \"${\" to the last \"}\" of a line. CODE_FOR: the newest sign-in code to this address.\n// The number of an order stands in `output.number` afterwards, the code in `output.code`. CODE: what a new tablet of a shop shows. DOWN: \"yes\" or\n// \"no\", our server is gone. UNTIL: the status that an order should get, within a minute and a half. WAIT: so many milliseconds go by.\nconst shop = typeof SHOP === \"undefined\" ? \"http://localhost:3000\" : SHOP;\nconst askFor = (address, body) => {\n  const answer = http.post(`${shop}${address}`, { body });\n  if (!answer.ok) throw new Error(`${address}: ${answer.body}`);\n  return json(answer.body);\n};\n/** Maestro has no clock to wait for. */\nfunction pass(ms) {\n  const end = Date.now() + ms;\n  while (Date.now() < end);\n}\nif (typeof WHAT !== \"undefined\") {\n  const wish = typeof WITH === \"undefined\" ? {} : json(WITH);\n  if (typeof NUMBER !== \"undefined\") wish.number = NUMBER;\n  if (typeof CODE !== \"undefined\") wish.code = CODE;\n  const ask = () => askFor(WHAT === \"reset\" ? \"/test/reset\" : `/test/given/${WHAT}`, JSON.stringify(wish));\n  let said = ask();\n  const end = Date.now() + 90000;\n  while (typeof UNTIL !== \"undefined\" && said.status !== UNTIL && Date.now() < end) {\n    pass(2000);\n    said = ask();\n  }\n  if (said.number) output.number = said.number;\n  if (said.status) output.status = said.status;\n}\nif (typeof DOWN !== \"undefined\") askFor(\"/test/down\", JSON.stringify({ on: DOWN === \"yes\", as: \"gone\" }));\nif (typeof WAIT !== \"undefined\") pass(Number(WAIT));\nif (typeof CODE_FOR !== \"undefined\") {\n  const mails = askFor(\"/test/given/mails\", JSON.stringify({ to: CODE_FOR }));\n  output.code = mails[0].subject.replace(/\\D/g, \"\");\n}\n",
+        "env" : {
+          "WHAT" : "statusOf",
+          "NUMBER" : "EB-1001",
+          "UNTIL" : "fulfilled"
+        },
+        "sourceDescription" : "../../mobile/flows/parts/pretend.js",
+        "optional" : false,
+        "scriptDir" : "/home/runner/work/eight-blocks/eight-blocks/apps/mobile/flows/parts"
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "scriptCondition" : "${output.status === \"fulfilled\"}"
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798764012553,
+    "duration" : 8,
+    "sequenceNumber" : 35,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "scriptCondition" : "true"
+        },
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "launchAppCommand" : {
+      "appId" : "market.eightblocks.roasters.test",
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798764012561,
+    "duration" : 2377,
+    "sequenceNumber" : 36,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "launchAppCommand" : {
+        "appId" : "market.eightblocks.roasters.test",
+        "optional" : false
+      }
+    }
+  }
+}, {
+  "command" : {
+    "assertConditionCommand" : {
+      "condition" : {
+        "visible" : {
+          "textRegex" : "Blue Door.*",
+          "optional" : false
+        }
+      },
+      "optional" : false
+    }
+  },
+  "metadata" : {
+    "status" : "COMPLETED",
+    "timestamp" : 1798764014939,
+    "duration" : 8614,
+    "sequenceNumber" : 37,
+    "depth" : 0,
+    "evaluatedCommand" : {
+      "assertConditionCommand" : {
+        "condition" : {
+          "visible" : {
+            "textRegex" : "Blue Door.*",
+            "optional" : false
+          }
+        },
+        "optional" : false
+      }
+    }
+  }
+} ]

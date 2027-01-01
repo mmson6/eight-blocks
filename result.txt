@@ -1,0 +1,19 @@
+At first: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+pocket.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     pocket.yaml (205 s)
+roast.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     roast.yaml (61 s)
+tablet.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     tablet.yaml (54 s)
+counter.yaml: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+ok     counter.yaml (77 s)
+The pages: the phone reads HTTP/1.1 200 OK. host-17 tcp:3000 tcp:3000
+The widgets have: __expo_widgets_RoastPlan_initial_props, __expo_widgets_OnTheShelf_props, __expo_widgets_RoastPlan_props, __expo_widgets_RoastToday_props, __expo_widgets_OnTheShelf_initial_props, __expo_widgets_ThisWeek_props, __expo_widgets_NextRoasts_initial_props, __expo_widgets_NextRoasts_props, __expo_widgets_ThisWeek_initial_props, __expo_widgets_RoastToday_initial_props
+The menu behind the icon has: Sold out, Photo of a receipt, Today’s roast, Scan a code, Compose, New contact, Scan, Upload, Search, Work, Home, Add contact, New tab, New event, Images, Battery, Wi‑Fi
+Not seen: the menu behind the icon. Error: Nothing says /^Eight Blocks/
+Not seen: the widget Roast today. Error: Nothing says /^Eight Blocks/
+Not seen: the widget On the shelf. Error: Nothing says /^Eight Blocks/
+Not seen: the widget This week. Error: Nothing says /^Eight Blocks/
+Not seen: the widget Next roasts. Error: Nothing says /^Eight Blocks/
+Not seen: the widget Today, coffee by coffee. Error: Nothing says /^Eight Blocks/
+Lines in the log of the app: 1
