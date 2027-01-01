@@ -7,7 +7,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { YEAR_COLUMNS, yearTotals } from "../../../../../../src/money/money-words";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { only, seesMoney, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 import { PrintPage } from "../../../../../../src/work/buttons";
 
 export const metadata: Metadata = { title: "The year for your accountant" };
@@ -18,7 +18,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
   if (!/^20\d\d$/.test(year)) notFound();
   const here = `payouts/year/${year}`;
   const work = await workFor(slug, here);
-  only(seesMoney(work));
+  only(work.can.numbers);
   const y = await askForPage(
     getPayoutYear,
     { params: { shop: slug, year: Number(year) } },

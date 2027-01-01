@@ -23,7 +23,7 @@ import { Share } from "../../../../../src/numbers/share";
 import { Turn } from "../../../../../src/numbers/turn";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "The month" };
 
@@ -38,7 +38,7 @@ export default async function Page({
   const { slug } = await params;
   const { month, send } = await searchParams;
   const work = await workFor(slug, "review/month");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const here = paths.shop(slug, "review/month", { month });
   const asked = month && /^\d{4}-\d\d$/.test(month) ? { month } : {};
   const { page: m } = await askForPage(getMonth, { params: { shop: slug }, query: asked }, here);
@@ -52,7 +52,9 @@ export default async function Page({
       </ShopPage>
     );
   }
-  const people = leads(work) ? (await askForPage(listReaders, { params: { shop: slug } }, here)).people : [];
+  const people = work.can.manager
+    ? (await askForPage(listReaders, { params: { shop: slug } }, here)).people
+    : [];
   const name = w.monthName(`${m.month}-01`);
   const year = m.month.slice(0, 4);
   const yearBefore = String(Number(year) - 1);
@@ -174,7 +176,7 @@ export default async function Page({
               month={m.month}
               wentWell={m.note.wentWell}
               toChange={m.note.toChange}
-              mayWrite={leads(work)}
+              mayWrite={work.can.manager}
               backOn={m.comesBackOn}
             />
           </Stack>

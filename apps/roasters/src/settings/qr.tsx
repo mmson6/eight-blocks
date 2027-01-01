@@ -28,7 +28,7 @@ const shortOf = (url: string): string => url.replace(/^https?:\/\//, "").replace
 
 /** Whoever comes through this code is a customer of the shop for good (8.12). It is white by night, too, because a camera has to read it. */
 export function QrPage() {
-  const { shop, leads } = useShop();
+  const { shop, can } = useShop();
   const insets = useSafeAreaInsets();
   const { width, height } = useLook();
   const back = useBack(paths.shop);
@@ -64,7 +64,7 @@ export function QrPage() {
     </T>
   ) : null;
   // On a tablet of the shop customers read this page. This line is for whoever leads the shop.
-  const note = leads ? (
+  const note = can.manager ? (
     <Hint icon="check">
       {[
         "Whoever comes through this code is your customer for good. You pay us nothing for them.",
@@ -113,11 +113,11 @@ export function QrPage() {
               Your short address is not chosen yet.
             </T>
             <T k="body" color={SOFT} center>
-              {leads
+              {can.manager
                 ? "It is printed on cards and bags, so you choose it once and for good."
                 : "The owner chooses it once. Then the code stands here."}
             </T>
-            {leads ? <Button to={paths.web("/links")}>Choose it</Button> : null}
+            {can.manager ? <Button to={paths.web("/links")}>Choose it</Button> : null}
           </Box>
         ) : (
           <StillComing of={[of]} />

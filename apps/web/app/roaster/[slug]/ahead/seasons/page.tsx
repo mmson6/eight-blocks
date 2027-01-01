@@ -7,7 +7,7 @@ import { Nothing } from "../../../../../src/numbers/nothing";
 import { SeasonSteps } from "../../../../../src/numbers/season-steps";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { AlertToggles } from "../../../../../src/team/alert-toggles";
 
 export const metadata: Metadata = { title: "Seasons" };
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Seasons" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "ahead/seasons");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const here = paths.shop(slug, "ahead/seasons");
   const [p, team] = await Promise.all([
     askForPage(getSeasons, { params: { shop: slug } }, here),
@@ -93,7 +93,7 @@ export default async function Page({ params }: ShopParams) {
         </ChartBox>
         <Stack gap={[6, 12]} as="section">
           <Title>What to do before December, and when</Title>
-          <SeasonSteps shop={slug} steps={p.steps} opens={leads(work) ? "all" : "books"} />
+          <SeasonSteps shop={slug} steps={p.steps} opens={work.can.manager ? "all" : "books"} />
         </Stack>
         <Halves>
           <Stack gap={12}>

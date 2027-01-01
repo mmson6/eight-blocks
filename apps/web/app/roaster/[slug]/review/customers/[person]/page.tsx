@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { WriteToRegular } from "../../../../../../src/numbers/write-regular";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Write to a regular" };
 
@@ -19,7 +19,7 @@ export default async function Page({
   const { slug, person } = await params;
   const page = `review/customers/${person}`;
   const work = await workFor(slug, page);
-  only(leads(work));
+  only(work.can.manager);
   const r = await askForPage(getRegular, { params: { shop: slug, person } }, paths.shop(slug, page));
   const first = w.firstName(r.name);
   const often = r.everyWeeks === 1 ? "every week" : `every ${w.numberWord(r.everyWeeks)} weeks`;

@@ -25,7 +25,7 @@ import { setLocksNumbers, useLocksNumbers, useOwnWay } from "./numbers-lock";
 
 /** Whose phone this is, and what only this person sets (8.11). */
 export function MePage() {
-  const { work, role, leads, seesMoney, worksThere } = useShop();
+  const { work, can } = useShop();
   const isPhone = useShape() === "phone";
   const isShops = useTablet() !== null;
   if (isShops)
@@ -47,22 +47,22 @@ export function MePage() {
           <Box flex gap={2}>
             <T k="h1">{work.me.name || "You"}</T>
             <T k="small" tone="soft">
-              {`${w.roleName(role)} of ${w.shortShop(work.name)}. ${work.me.email}`}
+              {`${w.roleName(work.role)} of ${w.shortShop(work.name)}. ${work.me.email}`}
             </T>
           </Box>
         </Box>
       }
     >
       <Rows inset={62}>
-        {isPhone && worksThere ? (
+        {isPhone && can.staff ? (
           <Row title="Alerts" picture={<Tile icon="bell" />} to={paths.shopAt("alerts")} />
         ) : null}
-        {seesMoney ? <AsksWho /> : null}
-        {leads && isPhone ? (
+        {can.numbers ? <AsksWho /> : null}
+        {can.manager && isPhone ? (
           <Row title="Add a tablet for the shop" picture={<Tile icon="tablet" />} to={paths.addTablet} />
         ) : null}
       </Rows>
-      {leads && !isPhone ? <GiveItToTheShop /> : null}
+      {can.manager && !isPhone ? <GiveItToTheShop /> : null}
       <Rows inset={62}>
         {isPhone ? (
           <Row

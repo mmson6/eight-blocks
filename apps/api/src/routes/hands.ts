@@ -62,7 +62,7 @@ export function handRoutes(open: Open, app: App) {
       ...page,
       by: names.get(by) ?? null,
       people,
-      mayWeighAgain: at.role !== "accountant" && (isToday || at.role !== "staff"),
+      mayWeighAgain: at.can.staff && (isToday || at.can.manager),
     };
   });
   open(c.changeBatch, async (call) => {
@@ -77,7 +77,7 @@ export function handRoutes(open: Open, app: App) {
         ...(because === undefined ? {} : { because }),
         ...(note === undefined ? {} : { note }),
       },
-      { leads: at.role !== "staff" },
+      { leads: at.can.manager },
     );
   });
 
@@ -116,7 +116,7 @@ export function handRoutes(open: Open, app: App) {
   open(c.getShopCode, async (call) => {
     const { at } = atWork(call);
     const name = await work.code(at);
-    const leads = at.role === "owner" || at.role === "manager";
+    const leads = at.can.manager;
     return {
       url: name && `${app.config.webUrl}/${name}?qr`,
       scans: leads && name ? (await app.pages.shopTools.links(at)).scans : null,

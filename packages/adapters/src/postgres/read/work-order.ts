@@ -166,7 +166,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
       stopped: line.held.has(i.id),
     })),
     history: await historyOf(trx, order.id),
-    money: at.role === "staff" ? null : await moneyOf(trx, order, row.fee_bps, today),
+    money: at.can.numbers ? await moneyOf(trx, order, row.fee_bps, today) : null,
     box: box && {
       tracking: box.tracking_number,
       labelUrl: box.label_url,

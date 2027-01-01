@@ -6,7 +6,7 @@ import { CostForm } from "../../../../../src/numbers/cost-form";
 import { ReceiptPaper } from "../../../../../src/numbers/receipt-paper";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Add a cost" };
 
@@ -21,7 +21,7 @@ export default async function Page({
   const { slug } = await params;
   const { id, receipt: receiptId } = await searchParams;
   const work = await workFor(slug, "costs/add");
-  only(leads(work));
+  only(work.can.manager);
   const here = paths.shop(slug, "costs/add", { id, receipt: receiptId });
   const [old, { rows, own }] = await Promise.all([
     id ? askForPage(getCost, { params: { shop: slug, id } }, here) : null,

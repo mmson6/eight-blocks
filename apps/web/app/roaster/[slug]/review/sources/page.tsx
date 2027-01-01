@@ -9,7 +9,7 @@ import { SourceState } from "../../../../../src/numbers/source-state";
 import { LetUsLook, RatesForm } from "../../../../../src/numbers/sources-forms";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Where your numbers come from" };
 
@@ -110,14 +110,14 @@ export default async function Page({
   const { slug } = await params;
   const { connected } = await searchParams;
   const work = await workFor(slug, "review/sources");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(
     getSources,
     { params: { shop: slug } },
     paths.shop(slug, "review/sources", { connected }),
   );
   const fresh = p.connected.find((x) => x.source === connected);
-  const changes = leads(work);
+  const changes = work.can.manager;
   return (
     <ShopPage
       work={work}
@@ -226,7 +226,7 @@ export default async function Page({
             <RatesForm shop={slug} rates={p.rates} wholesale={p.wholesale} />
           </Stack>
         ) : null}
-        {work.role === "owner" ? (
+        {work.can.owner ? (
           <Stack gap={[6, 10]} as="section">
             <Title>Stuck?</Title>
             <div className="lined-toggle">

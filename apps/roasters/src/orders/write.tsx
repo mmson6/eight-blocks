@@ -25,7 +25,7 @@ export function WritePage({ number = "" }: { readonly number?: string }) {
   const unsent = useWordsFor(number);
   const hasNoSignal = useTrouble() !== null;
   const o = order.data;
-  if (!work.mayWrite)
+  if (!work.can.write)
     return (
       <Pane title="Write to them" home={paths.order(number)} leave="close">
         <Hint icon="lock">An owner decides who of the team writes to customers.</Hint>

@@ -59,12 +59,12 @@ export function ThingSheet() {
 }
 
 function Step({ step: s }: { readonly step: NumbersStep }) {
-  const { shop, work, leads } = useShop();
+  const { shop, work, can } = useShop();
   const says = w.stepWords(s, work.today);
   const back = useBack(paths.week());
   const instead = useGoInstead();
   const { busy, wrong, run } = usePress();
-  const { data: list } = useAsk(listShopCoffees, { params: { shop } }, { keep: true, when: leads });
+  const { data: list } = useAsk(listShopCoffees, { params: { shop } }, { keep: true, when: can.manager });
   const id = "coffeeId" in s ? s.coffeeId : null;
   const coffee = list?.coffees.find((c) => c.id === id) ?? null;
   const isPrice = s.kind === "raise_price" && coffee !== null;
@@ -83,7 +83,7 @@ function Step({ step: s }: { readonly step: NumbersStep }) {
     <Sheet
       title="For this week"
       footer={
-        leads ? (
+        can.manager ? (
           <>
             <Wrong>{wrong}</Wrong>
             <Button

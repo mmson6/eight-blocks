@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { type AlertChoice, AlertToggles } from "../../../../../src/team/alert-toggles";
 
 export const metadata: Metadata = { title: "What to tell you, and when" };
@@ -15,7 +15,7 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const here = "review/alerts";
   const work = await workFor(slug, here);
-  only(seesMoney(work));
+  only(work.can.numbers);
   const [about, team] = await Promise.all([
     askForPage(getAlertsAbout, { params: { shop: slug } }, paths.shop(slug, here)),
     askForPage(getTeam, { params: { shop: slug } }, paths.shop(slug, here)),
@@ -70,7 +70,7 @@ export default async function Page({ params }: ShopParams) {
             Everything that can wait, waits for Monday. You get an extra message only when waiting would cost
             you money.
           </P>
-          {leads(work) ? (
+          {work.can.manager ? (
             <Row>
               <TextLink to={paths.shop(slug, "team")}>Alerts about orders</TextLink>
             </Row>

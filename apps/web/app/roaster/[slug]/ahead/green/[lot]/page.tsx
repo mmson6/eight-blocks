@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { Arrivals, GoesInto, HowMuch, PricesPaid, WhereItWent } from "../../../../../../src/numbers/one-lot";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Green coffee" };
 
@@ -15,12 +15,12 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
   const { slug, lot } = await params;
   const here = `ahead/green/${lot}`;
   const work = await workFor(slug, here);
-  only(seesMoney(work));
+  only(work.can.numbers);
   const l = await askForPage(getLot, { params: { shop: slug, id: lot } }, paths.shop(slug, here));
   const to = (page: string) => paths.shop(slug, page);
   const bought = [l.code && `Lot ${l.code}`, l.supplier && `from ${l.supplier.name}`].filter(Boolean);
   const about = [l.harvest && `Harvested ${l.harvest}`, bought.join(" ")].filter(Boolean).join(". ");
-  const mayChange = leads(work);
+  const mayChange = work.can.manager;
   return (
     <ShopPage
       work={work}

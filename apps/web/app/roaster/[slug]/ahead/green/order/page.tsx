@@ -20,7 +20,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { BagsOfOrder, IOrderedIt, OrderMail } from "../../../../../../src/numbers/order-green";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Order green coffee" };
 
@@ -66,7 +66,7 @@ export default async function Page({
   const { slug } = await params;
   const { lot, supplier, bags } = await searchParams;
   const work = await workFor(slug, "ahead/green/order");
-  only(seesMoney(work));
+  only(work.can.numbers);
   if (!lot && !supplier) redirect(paths.shop(slug, "ahead/green"));
   const query = { ...(lot ? { lot } : {}), ...(supplier ? { supplier } : {}), ...(bags ? { bags } : {}) };
   const p = await askForPage(
@@ -121,7 +121,7 @@ export default async function Page({
                 </Row>
               </Stack>
             </Panel>
-            {leads(work) ? (
+            {work.can.manager ? (
               <IOrderedIt
                 shop={slug}
                 lines={p.lines.map((l) => ({ lotId: l.lotId, word: l.word, bags: l.bags }))}

@@ -164,8 +164,7 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
         const ordered = await bagsOrdered(trx, ids);
         const around =
           ids.length > 0 ? await asSystem(trx, () => aroundCoffees(trx, now, at.shopId, ids)) : null;
-        const changes =
-          at.role === "staff" ? 0 : (await ownStoreStore(trx, at.who).waiting(at.shopId)).length;
+        const changes = at.can.manager ? (await ownStoreStore(trx, at.who).waiting(at.shopId)).length : 0;
         return {
           coffees: all.map(
             (c): CoffeeOnShelf => ({

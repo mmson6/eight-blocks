@@ -69,13 +69,13 @@ function OfOne({ id }: { readonly id: string }) {
 }
 
 function Ask({ coffee: c }: { readonly coffee: CoffeeSheet }) {
-  const { shop, work, leads } = useShop();
+  const { shop, work, can } = useShop();
   const back = useBack(paths.coffees);
   const press = usePress();
   const { run } = press;
   const out = useTap();
   const hasNoSignal = useTrouble() !== null;
-  const ways = waysOf(c, { leads, today: work.today });
+  const ways = waysOf(c, { leads: can.manager, today: work.today });
   const [next, setNext] = useState<Next>(ways[0]?.next ?? "sold_out");
   const params = { shop, id: c.id };
   const name = w.shortCoffee(c.name);

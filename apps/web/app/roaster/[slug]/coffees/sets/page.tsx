@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { shelfOf } from "../../../../../src/server/shelf";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { SetForm } from "../../../../../src/shelf/set-form";
 
 export const metadata: Metadata = { title: "Make a coffee set" };
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Make a coffee set" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const [work, shelf] = await Promise.all([workFor(slug, "coffees/sets"), shelfOf(slug, "coffees/sets")]);
-  only(leads(work));
+  only(work.can.manager);
   return (
     <ShopPage
       work={work}

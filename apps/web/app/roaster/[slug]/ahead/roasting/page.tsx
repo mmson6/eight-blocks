@@ -26,7 +26,7 @@ import { eventWhen, moreBags } from "../../../../../src/numbers/ahead-words";
 import { Nothing } from "../../../../../src/numbers/nothing";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "How much to roast" };
 
@@ -89,9 +89,9 @@ function OnlyYouKnow({
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "ahead/roasting");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(getRoasting, { params: { shop: slug } }, paths.shop(slug, "ahead/roasting"));
-  const own = <OnlyYouKnow shop={slug} today={work.today} events={p.events} changes={leads(work)} />;
+  const own = <OnlyYouKnow shop={slug} today={work.today} events={p.events} changes={work.can.manager} />;
   if (!p.ready) {
     return (
       <ShopPage work={work} on="Plan ahead" tab="ahead/roasting" title="After four weeks we can look ahead">
@@ -229,7 +229,7 @@ export default async function Page({ params }: ShopParams) {
                 };
               })}
             />
-            {leads(work) ? (
+            {work.can.manager ? (
               <Row>
                 <ButtonLink look="second" small to={paths.shop(slug, "roasts")}>
                   Roast plan

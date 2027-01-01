@@ -1,9 +1,11 @@
 import {
+  audiencesOf,
   type Clock,
   deviceName,
   hearsOnPhoneAtFirst,
   isAsked,
   isAtTheCounter,
+  LEADS,
   localTime,
   type MenuCoffee,
   mayHearOnPhone,
@@ -208,7 +210,7 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
               : false;
             const stamp = `${await stampOf(trx, at.shopId, today)}${ofTeam}`;
             // Whoever does the taxes hears that something is new, and that we are there. No name, and nobody at the counter.
-            if (at.role === "accountant") {
+            if (!at.can.staff) {
               return { ...NOBODY, stamp, now, today, isOpen };
             }
             const own = await trx
@@ -323,7 +325,7 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
             .where("m.roastery_id", "=", at.shopId)
             .where((e) =>
               e.or([
-                e("m.role", "in", ["owner", "manager"]),
+                e("m.role", "in", [...LEADS]),
                 e.and([
                   e("m.role", "=", "staff"),
                   e.or([e("m.sees_review", "=", true), e("m.answers_customers", "=", true)]),
@@ -362,7 +364,7 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
               .select("m.user_id")
               .distinct()
               .where("m.roastery_id", "=", at.shopId)
-              .where("m.role", "in", ["owner", "manager"])
+              .where("m.role", "in", [...LEADS])
               .where("d.app", "=", "roaster")
               .execute();
             const tablet = await trx
@@ -404,20 +406,13 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
               .select("timezone")
               .where("id", "=", at.shopId)
               .executeTakeFirstOrThrow();
-            const mine: Readonly<Record<TeamRole, readonly ("counter" | "leads" | "owner" | "everybody")[]>> =
-              {
-                owner: ["counter", "leads", "owner", "everybody"],
-                manager: ["counter", "leads", "everybody"],
-                staff: ["counter", "everybody"],
-                accountant: ["everybody"],
-              };
             const rows = await trx
               .selectFrom("shop_note")
               .select(["id", "kind", "title", "body", "opens", "created_at", "ended_at"])
               .where("roastery_id", "=", at.shopId)
               .where((e) =>
                 e.or([
-                  e("audience", "in", [...mine[at.role]]),
+                  e("audience", "in", [...audiencesOf(at.role)]),
                   e.and([e("audience", "=", "one"), e("user_id", "=", userId)]),
                 ]),
               )

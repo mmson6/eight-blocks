@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
 import { shopOrderFor } from "../../../../src/server/shop-order";
-import { leads, only, type ShopParams, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 import { PlaceTest, RemoveTest } from "../../../../src/work/buttons";
 import { TestSteps } from "../../../../src/work/test-order";
 
@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Your test order" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "test-order");
-  only(leads(work));
+  only(work.can.manager);
   const { testOrder, fresh } = await askForPage(
     getToday,
     { params: { shop: slug } },

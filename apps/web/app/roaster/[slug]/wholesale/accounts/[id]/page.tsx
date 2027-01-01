@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 import { Account } from "../../../../../../src/wholesale/account";
 
 export const metadata: Metadata = { title: "Wholesale account" };
@@ -14,7 +14,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
   const { slug, id } = await params;
   const here = `wholesale/accounts/${id}`;
   const work = await workFor(slug, here);
-  only(leads(work));
+  only(work.can.manager);
   only(/^[0-9a-f-]{36}$/.test(id));
   const account = await askForPage(
     getBusinessAccount,

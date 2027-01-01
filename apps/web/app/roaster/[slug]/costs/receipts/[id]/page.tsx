@@ -7,7 +7,7 @@ import { ReceiptPaper } from "../../../../../../src/numbers/receipt-paper";
 import { ReceiptAnswers } from "../../../../../../src/numbers/send-receipt";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Check what we read" };
 
@@ -22,7 +22,7 @@ export default async function Page({
   const { slug, id } = await params;
   const { cost: costId } = await searchParams;
   const work = await workFor(slug, `costs/receipts/${id}`);
-  only(seesMoney(work));
+  only(work.can.numbers);
   const here = paths.shop(slug, `costs/receipts/${id}`, { cost: costId });
   const [r, asked] = await Promise.all([
     askForPage(getReceipt, { params: { shop: slug, id } }, here),
@@ -101,7 +101,7 @@ export default async function Page({
             <P>Type the payment yourself. The picture stays with it.</P>
           ) : null}
           {waits ? (
-            leads(work) ? (
+            work.can.manager ? (
               <ReceiptAnswers
                 shop={slug}
                 id={r.id}
@@ -117,7 +117,7 @@ export default async function Page({
               <Muted>
                 It belongs to {r.of.paidTo}, {w.monthDay(r.of.on)}, {w.usd(r.of.cents)}.
               </Muted>
-              {leads(work) ? (
+              {work.can.manager ? (
                 <Row>
                   <ButtonLink look="second" small to={paths.shop(slug, "costs/add", { id: r.of.id })}>
                     See the payment

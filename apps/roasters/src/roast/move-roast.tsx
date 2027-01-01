@@ -30,7 +30,7 @@ const OFF = "off";
 /** A whole roast on another day, or called off. Everybody in it hears it (4.13). */
 export function MoveRoastSheet() {
   const { on = "next" } = useLocalSearchParams<{ on: string }>();
-  const { shop, work, leads } = useShop();
+  const { shop, work, can } = useShop();
   /** On their own phone everybody is themselves already. */
   const isShops = useTablet() !== null;
   const { of, plan } = useRoast(on);
@@ -44,7 +44,7 @@ export function MoveRoastSheet() {
   const look = useAsk(
     lookAtMove,
     { params: { shop, id }, query: day ? { on: day } : {} },
-    { when: id !== "" && leads, fresh: 10, keep: true },
+    { when: id !== "" && can.manager, fresh: 10, keep: true },
   );
   if (!plan)
     return (
@@ -53,7 +53,7 @@ export function MoveRoastSheet() {
       </Sheet>
     );
   const title = `Not on ${w.nearDay(plan.on, work.today)}?`;
-  if (!leads)
+  if (!can.manager)
     return (
       <Sheet title={title}>
         <T k="h2">Only an owner or a manager moves a roast.</T>

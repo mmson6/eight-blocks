@@ -11,6 +11,8 @@ import {
   Moment,
   NewBagState,
   Photo,
+  Role,
+  TeamCan,
 } from "./common";
 import { Standing } from "./customers";
 import { endpoint } from "./endpoint";
@@ -39,9 +41,6 @@ const HowHandedOver = z.object({
   idSeen: z.boolean().default(false),
   ago: Ago,
 });
-
-export const Role = z.enum(["owner", "manager", "staff", "accountant"]);
-export type Role = z.infer<typeof Role>;
 
 export const HeldBecause = z.enum([
   "license_ran_out",
@@ -78,10 +77,12 @@ export const Work = z.object({
   today: Day,
   now: Moment,
   role: Role,
-  /** Staff sees the Monday review only if an owner lets them. */
-  seesReview: z.boolean(),
-  /** Of the staff only whoever an owner lets writes to a customer. A tablet of the shop asks who it is, and then it counts for that person. */
-  mayWrite: z.boolean(),
+  can: TeamCan.extend({
+    /** Reads the Monday review. Staff only if an owner lets them. */
+    review: z.boolean(),
+    /** Writes to a customer. Staff only if an owner lets them. A tablet of the shop asks who it is, and then it counts for that person. */
+    write: z.boolean(),
+  }),
   /** Problems that need an answer from the shop. */
   waiting: z.number(),
   me: z.object({ name: z.string(), email: z.string() }),
@@ -109,6 +110,7 @@ export const myShops = endpoint({
         name: z.string(),
         neighborhood: z.string().nullable(),
         role: Role,
+        can: TeamCan,
         takesOrders: z.boolean(),
         status: Work.shape.status,
         /** What waits there today: orders to hand over or to pack. */

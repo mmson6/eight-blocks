@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { leads, type ShopParams, seesMoney, workFor } from "../../../../src/server/work";
+import { type ShopParams, workFor } from "../../../../src/server/work";
 import { TeamPage } from "../../../../src/team/team-page";
 
 export const metadata: Metadata = { title: "Team" };
@@ -16,7 +16,7 @@ export default async function Page({ params }: ShopParams) {
     askForPage(getTeam, { params: { shop: slug } }, paths.shop(slug, "team")),
     askForPage(getPhoneAlerts, { params: { shop: slug } }, paths.shop(slug, "team")),
   ]);
-  const owner = work.role === "owner";
+  const owner = work.can.owner;
   return (
     <ShopPage work={work} on={owner ? "Team" : "Alerts"} title={owner ? "Team" : "Alerts"}>
       <TeamPage
@@ -24,9 +24,9 @@ export default async function Page({ params }: ShopParams) {
         team={team}
         today={work.today}
         owner={owner}
-        leads={leads(work)}
+        leads={work.can.manager}
         phone={phone}
-        numbers={seesMoney(work)}
+        numbers={work.can.numbers}
       />
     </ShopPage>
   );

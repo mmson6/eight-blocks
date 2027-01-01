@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { gettingReady, SetupPage } from "../../../../../src/frames/setup";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { OpenForm } from "../../../../../src/setup/open-form";
 
 export const metadata: Metadata = { title: "Check and open" };
@@ -28,7 +28,7 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const here = paths.shop(slug, "open/check");
   const work = await workFor(slug, "open/check");
-  only(leads(work));
+  only(work.can.manager);
   if (!gettingReady(work)) redirect(paths.shop(slug));
   const at = { params: { shop: slug } };
   const [s, page, shelf] = await Promise.all([

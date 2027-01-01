@@ -150,7 +150,7 @@ function Form({
   readonly onAgain: () => void;
   readonly frame: Frame;
 }) {
-  const { shop, work, leads } = useShop();
+  const { shop, work, can } = useShop();
   const isPhone = useShape() === "phone";
   const back = useBack(paths.costs());
   const { busy, wrong, run } = usePress();
@@ -180,7 +180,7 @@ function Form({
         style={{ width: "100%", height: 190, borderRadius: 20 }}
       />
     ) : null;
-  if (r.status !== "waiting" || !leads)
+  if (r.status !== "waiting" || !can.manager)
     return (
       <Page {...frame}>
         {small}
@@ -337,7 +337,7 @@ function Form({
         </Button>
       ) : null}
       <T k="note" tone="soft" center>
-        {`We keep the picture for seven years, for the tax office.${work.role === "owner" ? "" : " The owner sees it, too."}`}
+        {`We keep the picture for seven years, for the tax office.${work.can.owner ? "" : " The owner sees it, too."}`}
       </T>
     </Page>
   );

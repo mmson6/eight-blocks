@@ -13,7 +13,7 @@ export type WholesaleTab = (typeof TABS)[number][0];
 /** The four pages of wholesale (Web 13.4 to 13.7). Whoever packs sees the week, an accountant the invoices. */
 export function WholesaleTabs({ work, on }: { readonly work: Work; readonly on: WholesaleTab }) {
   const may = (tab: WholesaleTab): boolean =>
-    work.role === "staff" ? tab === "week" : work.role === "accountant" ? tab === "invoices" : true;
+    work.can.manager || tab === (work.can.numbers ? "invoices" : "week");
   const shown = TABS.filter(([tab]) => may(tab));
   if (shown.length < 2) return null;
   return (

@@ -20,7 +20,7 @@ import { BatchNote } from "../../../../../src/numbers/batch-note";
 import { ChipLinks } from "../../../../../src/numbers/links";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Roast log" };
 
@@ -94,7 +94,7 @@ export default async function Page({
   const { slug } = await params;
   const { coffee: asked } = await searchParams;
   const work = await workFor(slug, "roasts/log");
-  only(work.role !== "accountant");
+  only(work.can.staff);
   const here = paths.shop(slug, "roasts/log", { coffee: asked });
   const p = await askForPage(
     getRoastLog,
@@ -111,7 +111,7 @@ export default async function Page({
       sub="Every batch: green in, roasted out"
       actions={
         <>
-          {leads(work) ? (
+          {work.can.manager ? (
             <ButtonLink look="second" small to={paths.shop(slug, "review/files/new", { kind: "roast_log" })}>
               <Icon name="up" size={18} />
               Upload a roast file
@@ -239,7 +239,7 @@ export default async function Page({
                 };
               })}
             />
-            {leads(work) ? (
+            {work.can.manager ? (
               <Muted>
                 Already use Artisan, Cropster, or RoasTime? Upload the file and we read the two weights.
               </Muted>

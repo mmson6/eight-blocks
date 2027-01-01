@@ -60,7 +60,7 @@ export function Notices({
   readonly onOpen?: () => void;
   readonly isPage?: boolean;
 }) {
-  const { shop, work, worksThere } = useShop();
+  const { shop, work, can } = useShop();
   const go = useGo();
   const notes = useAsk(listShopNotes, { params: { shop } }, { keep: true, fresh: 0 });
   const newest = notes.data?.notes[0]?.id;
@@ -74,7 +74,7 @@ export function Notices({
         {({ today, notes: all }) =>
           all.length === 0 ? (
             <T k="body" tone="soft">
-              {worksThere
+              {can.staff
                 ? "Nothing new today. Orders, questions and everything else of the shop stands here for two weeks."
                 : "Nothing new. When we answer you, it stands here for two weeks."}
             </T>

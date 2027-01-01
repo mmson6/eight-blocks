@@ -63,16 +63,16 @@ const group = (
 });
 
 export function menuOf(work: Work): readonly MenuGroup[] {
-  const { role } = work;
+  const { can } = work;
   const numbers = ["Review", "Plan ahead", "Costs", "Tax"] as const;
-  if (role === "accountant") {
+  if (!can.staff) {
     const books = group("Business", [...numbers, "Payouts"]);
     const invoices = { name: "Wholesale" as const, to: "wholesale/invoices" };
     return [{ ...books, lines: [...books.lines, ...(work.wholesale.on ? [invoices] : [])] }];
   }
-  const lead = role !== "staff";
-  const business = lead ? numbers : work.seesReview ? (["Review"] as const) : [];
-  const you = group("You", [role === "owner" ? "Team" : "Alerts"]);
+  const lead = can.manager;
+  const business = lead ? numbers : can.review ? (["Review"] as const) : [];
+  const you = group("You", [can.owner ? "Team" : "Alerts"]);
   if (work.status === "page_only") {
     const shop = group("Shop", ["Your page", lead && "Turn on orders"]);
     // Its first page is the one that says what the page does for them (Web 6.19).

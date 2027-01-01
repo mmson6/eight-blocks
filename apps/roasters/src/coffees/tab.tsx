@@ -35,14 +35,14 @@ export function CoffeesTab() {
 const Add = () => <Round icon="plus" label="A new coffee" to={paths.newCoffee} />;
 
 function OnPhone() {
-  const { leads } = useShop();
+  const { can } = useShop();
   return (
     <Page
       isTab
       leave="none"
       left={<ShopPill />}
       right={<PhoneSigns />}
-      more={leads ? <Add /> : undefined}
+      more={can.manager ? <Add /> : undefined}
       title="Coffees"
       gap={12}
       onRefresh={renewCoffees}
@@ -53,7 +53,7 @@ function OnPhone() {
 }
 
 function OnTablet() {
-  const { leads } = useShop();
+  const { can } = useShop();
   const of = useCoffees();
   const open = useOpenIn("coffees").at(-1);
   // A set has its page on the website, so it cannot stand beside the list by itself.
@@ -65,7 +65,7 @@ function OnTablet() {
       head={
         <Box row spread="between" pb={4}>
           <T k="h1">Coffees</T>
-          {leads ? <Add /> : null}
+          {can.manager ? <Add /> : null}
         </Box>
       }
     >
@@ -76,7 +76,7 @@ function OnTablet() {
 }
 
 function List({ on = null }: { readonly on?: string | null }) {
-  const { leads } = useShop();
+  const { can } = useShop();
   const isPhone = useShape() === "phone";
   const of = useCoffees();
   const [isOpen, setIsOpen] = useState(false);
@@ -99,7 +99,7 @@ function List({ on = null }: { readonly on?: string | null }) {
               )}
               <Rows inset={62}>
                 <GreenRows />
-                {others.length > 0 && leads ? (
+                {others.length > 0 && can.manager ? (
                   <Row
                     title="Not for sale now"
                     sub={saysOthers(others)}
@@ -142,11 +142,15 @@ function saysOthers(all: readonly CoffeeLine[]): string {
 
 /** How much green coffee is there. Whoever sees no amounts of money still counts it, and takes it in. */
 function GreenRows() {
-  const { shop, seesMoney } = useShop();
-  const { data: green } = useAsk(getGreen, { params: { shop } }, { keep: true, fresh: 300, when: seesMoney });
+  const { shop, can } = useShop();
+  const { data: green } = useAsk(
+    getGreen,
+    { params: { shop } },
+    { keep: true, fresh: 300, when: can.numbers },
+  );
   // Also for whoever sees amounts: the page for a delivery opens with it when there is no signal.
   const { data: here } = useAsk(getGreenHere, { params: { shop } }, { keep: true, fresh: 300 });
-  if (seesMoney) {
+  if (can.numbers) {
     const first = green?.lots.find((l) => l.id === green.firstToRunOut) ?? green?.lots[0];
     return (
       <Row
@@ -177,14 +181,16 @@ function GreenRows() {
 export const lb = (pounds: number): string => `${Math.round(pounds).toLocaleString("en-US")} lb`;
 
 function NoCoffee() {
-  const { leads } = useShop();
+  const { can } = useShop();
   return (
     <Card gap={14}>
       <Box gap={4}>
         <T k="card">No coffee yet.</T>
-        {leads ? <T tone="soft">Take a picture of a bag. We read its label, and you check it.</T> : null}
+        {can.manager ? (
+          <T tone="soft">Take a picture of a bag. We read its label, and you check it.</T>
+        ) : null}
       </Box>
-      {leads ? (
+      {can.manager ? (
         <>
           <Button icon="camera" to={paths.newCoffee}>
             A new coffee
@@ -201,13 +207,13 @@ function NoCoffee() {
 /** Its bag, its price, and at the end how it stands. That end is a button of its own: "sold out" is said more often than anything else. */
 function CoffeeRow({ coffee: c, isOn }: { readonly coffee: CoffeeLine; readonly isOn: boolean }) {
   const { c: colors, large } = useLook();
-  const { leads, work } = useShop();
+  const { work, can } = useShop();
   const isPhone = useShape() === "phone";
   const pill = pillOf(c);
   const name = w.shortCoffee(c.name);
   const to = c.kind === "set" ? paths.web(`/coffees/sets/${c.id}`) : paths.coffee(c.id);
   // Behind the counter nobody asks for the price list. They ask when it is there again.
-  const sub = leads ? pricesOf(c) : nextOf(c, work.today);
+  const sub = can.manager ? pricesOf(c) : nextOf(c, work.today);
   const end =
     c.status === "published" ? (
       <Pill {...pill} label={`${name}: ${pill.says}. Change it`} id={c.id} />

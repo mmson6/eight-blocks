@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { FiledForm } from "../../../../../src/numbers/filed-form";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Sales tax, filed" };
 
@@ -21,7 +21,7 @@ export default async function Page({
   const { slug } = await params;
   const { from } = await searchParams;
   const work = await workFor(slug, "tax/filed");
-  only(leads(work));
+  only(work.can.manager);
   const p = await askForPage(
     getSalesTax,
     { params: { shop: slug }, query: from && /^\d{4}-\d\d-\d\d$/.test(from) ? { from } : {} },

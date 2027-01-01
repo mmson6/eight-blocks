@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { BuyerForm } from "../../../../../src/numbers/buyer-form";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Who buys wholesale" };
 
@@ -21,7 +21,7 @@ export default async function Page({
   const { slug } = await params;
   const { id, paper: said } = await searchParams;
   const work = await workFor(slug, "tax/buyer");
-  only(leads(work));
+  only(work.can.manager);
   const here = paths.shop(slug, "tax/buyer", { id });
   const p = await askForPage(getSalesTax, { params: { shop: slug }, query: {} }, here);
   if (!p.ready) notFound();

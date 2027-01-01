@@ -169,7 +169,7 @@ function GreenIn({
   readonly isFirst?: boolean;
   readonly onDone?: () => void;
 }) {
-  const { leads } = useShop();
+  const { can } = useShop();
   const { width } = useLook();
   const scale = useScale();
   const shape = useShape();
@@ -200,7 +200,7 @@ function GreenIn({
     </Button>
   );
   const change =
-    isBlend && leads ? (
+    isBlend && can.manager ? (
       <Button
         kind="pale"
         {...(isPhone ? smaller : { large: true })}

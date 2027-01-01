@@ -17,9 +17,9 @@ export interface Marks {
 }
 
 export function useMarks(): Marks {
-  const { shop, worksThere } = useShop();
+  const { shop, can } = useShop();
   const here = useHere();
-  const { data: today } = useAsk(getToday, { params: { shop } }, { keep: true, when: worksThere });
+  const { data: today } = useAsk(getToday, { params: { shop } }, { keep: true, when: can.staff });
   const { data } = useAsk(listShopNotes, { params: { shop } }, { keep: true });
   const [seen] = useKept<string | null>("seen_note", null);
   const newest = data?.notes[0];

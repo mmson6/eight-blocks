@@ -144,7 +144,7 @@ export function ProblemPage({ work, problem: p }: { readonly work: Work; readonl
   const first = w.firstName(p.name);
   const decided = p.status === "approved" || p.status === "closed";
   const mayAnswer = decided && p.pays === "roastery" && !p.agreedAt && !p.disagreedAt;
-  const lead = work.role === "owner" || work.role === "manager";
+  const lead = work.can.manager;
   const label = p.labelCents ? ` and a ${w.usd(p.labelCents)} label` : "";
   const from = p.paidOn ? `, from your ${w.monthDay(p.paidOn)} payout` : "";
   const cost =

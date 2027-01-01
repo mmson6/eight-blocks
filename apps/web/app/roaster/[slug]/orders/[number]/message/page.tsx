@@ -18,7 +18,7 @@ export default async function Page({ params }: ShopOrderParams) {
     shopOrderFor(slug, number, "message"),
   ]);
   // The owner lets only some of the staff write to customers (5.49).
-  if (!work.mayWrite) redirect(paths.shop(slug, `orders/${number}`));
+  if (!work.can.write) redirect(paths.shop(slug, `orders/${number}`));
   // It goes to whoever paid, also when somebody else gets the coffee.
   const to = order.gift ? order.customer.name : order.name;
   const first = w.firstName(to);

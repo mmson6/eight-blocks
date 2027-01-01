@@ -61,7 +61,7 @@ export function makeTeamPages({ database, clock, secrets }: WorkPageDeps) {
     team: (at: At) =>
       read(at, "member", async (trx, now, zone) => {
         const { shopId } = at;
-        const owner = at.role === "owner";
+        const owner = at.can.owner;
         const day = (moment: Date): PlainDate => localTime(moment, zone).day;
         const people = await trx
           .selectFrom("roastery_member as m")
@@ -168,7 +168,7 @@ export function makeTeamPages({ database, clock, secrets }: WorkPageDeps) {
               }
             : null,
           leavesOn: notice ? plainDate(notice.last_order_on) : null,
-          stillRight: asked !== undefined && at.role !== "staff" && at.role !== "accountant",
+          stillRight: asked !== undefined && at.can.manager,
         };
       }),
 

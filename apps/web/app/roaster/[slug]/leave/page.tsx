@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Stop selling here" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "leave");
-  only(work.role === "owner");
+  only(work.can.owner);
   const leaving = await askForPage(getLeaving, { params: { shop: slug } }, paths.shop(slug, "leave"));
   return (
     <ShopPage work={work} on="Team" back="team" title="Stop selling here">

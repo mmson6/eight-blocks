@@ -236,7 +236,7 @@ const BROUGHT = {
 } as const;
 
 function Shown({ statement: s }: { readonly statement: Statement }) {
-  const { worksThere } = useShop();
+  const { can } = useShop();
   const isPhone = useShape() === "phone";
   const { c } = useLook();
   return (
@@ -252,7 +252,7 @@ function Shown({ statement: s }: { readonly statement: Statement }) {
               title={o.customer ?? o.number}
               sub={`${o.coffee}. ${BROUGHT[o.kind]}`}
               end={w.usd(o.cents)}
-              {...(worksThere ? { to: paths.order(o.number) } : {})}
+              {...(can.staff ? { to: paths.order(o.number) } : {})}
             />
           ))}
         </Rows>

@@ -41,21 +41,20 @@ async function factsOf(shop: Me["shops"][number], seconds: number): Promise<Fact
   const params = { shop: shop.slug };
   const [work, today] = await Promise.all([
     answerOf(getWork, { params }, seconds),
-    shop.role === "accountant" ? null : answerOf(getToday, { params }, seconds),
+    shop.can.staff ? answerOf(getToday, { params }, seconds) : null,
   ]);
   const taps = keptTaps(shop.slug);
   const isRoastDay = today?.roast?.on === work.today;
-  const leads = shop.role === "owner" || shop.role === "manager";
   const [plan, week, days] = await Promise.all([
     isRoastDay
       ? orNull<RoastPlan>(answerOf(getRoast, { params: { ...params, on: work.today } }, seconds))
       : null,
-    shop.role === "staff"
+    !shop.can.numbers
       ? null
       : keptValue<boolean>("lock_numbers")
         ? ("locked" as const)
         : orNull<WeekSoFar>(answerOf(getWeekSoFar, { params }, QUARTER)),
-    leads ? orNull(answerOf(getRoastDays, { params }, QUARTER)) : null,
+    shop.can.manager ? orNull(answerOf(getRoastDays, { params }, QUARTER)) : null,
   ]);
   return {
     slug: shop.slug,
@@ -121,13 +120,8 @@ export async function bringOutside(seconds = 60): Promise<void> {
     if (shops.length > 0 && Object.keys(said).length === 0) return;
     await part("shops", () => widgets.shops(shops.map((s) => ({ slug: s.slug, name: w.shortShop(s.name) }))));
     await write(shops.length === 0 ? nobody(at) : allTurns(said, last));
-    const role = shops.find((s) => s.slug === last)?.role;
-    await part("menu", () =>
-      iconMenu({
-        isIn: role !== undefined && role !== "accountant",
-        leads: role === "owner" || role === "manager",
-      }),
-    );
+    const can = shops.find((s) => s.slug === last)?.can;
+    await part("menu", () => iconMenu({ isIn: can?.staff === true, leads: can?.manager === true }));
   } finally {
     since = 0;
   }

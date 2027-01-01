@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { SendReceipt } from "../../../../../src/numbers/send-receipt";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 import { CopyButton } from "../../../../../src/setup/copy-button";
 
 export const metadata: Metadata = { title: "A photo of a receipt" };
@@ -22,7 +22,7 @@ export default async function Page({
   const { slug } = await params;
   const { cost: costId } = await searchParams;
   const work = await workFor(slug, "costs/receipt");
-  only(leads(work));
+  only(work.can.manager);
   const here = paths.shop(slug, "costs/receipt", { cost: costId });
   const [cost, { costsAddress }] = await Promise.all([
     costId ? askForPage(getCost, { params: { shop: slug, id: costId } }, here) : null,

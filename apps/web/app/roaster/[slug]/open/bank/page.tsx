@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Connect a bank account" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "open/bank");
-  only(work.role === "owner");
+  only(work.can.owner);
   const bank = await askForPage(getBank, { params: { shop: slug } }, paths.shop(slug, "open/bank"));
   const back = gettingReady(work) ? "open" : "payouts";
   const day = (on: string) => w.day(on, work.today);

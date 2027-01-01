@@ -24,7 +24,7 @@ const MOST_BARS = 8;
 
 /** Which coffee leaves how much, side by side (6.5). */
 export function BagsPage() {
-  const { shop, leads } = useShop();
+  const { shop, can } = useShop();
   const of = useAsk(getBags, { params: { shop } }, { keep: true, fresh: 300 });
   return (
     <Pane
@@ -44,12 +44,12 @@ export function BagsPage() {
               <Row
                 title="We do not know yet."
                 sub={
-                  leads
+                  can.manager
                     ? "Type what your green coffee costs, and it stands here"
                     : "Nobody has said what the green coffee costs"
                 }
                 picture={<Tile icon="chart" />}
-                {...(leads ? { to: paths.web("/review/start/beans") } : {})}
+                {...(can.manager ? { to: paths.web("/review/start/beans") } : {})}
               />
             </Rows>
           )
@@ -61,7 +61,7 @@ export function BagsPage() {
 
 function Shown({ page: p }: { readonly page: Bags }) {
   const { c } = useLook();
-  const { leads } = useShop();
+  const { can } = useShop();
   const { data } = useCoffees();
   const isWide = useShape() === "wide";
   const scale = useScale();
@@ -72,7 +72,7 @@ function Shown({ page: p }: { readonly page: Bags }) {
       return way ? [{ id: x.id, name: x.word, price: way.price, left: way.left, look }] : [];
     })
     .sort((a, b) => b.left - a.left);
-  const priceOf = (id: string) => (leads ? { to: paths.price(id) } : {});
+  const priceOf = (id: string) => (can.manager ? { to: paths.price(id) } : {});
   const [bars, lines] = isWide ? [all.slice(0, MOST_BARS), all.slice(MOST_BARS)] : [[], all];
   const most = Math.max(1, ...all.map((x) => x.left));
   const u = p.usual;
@@ -149,7 +149,7 @@ function Shown({ page: p }: { readonly page: Bags }) {
             title={`${w.list(p.unknown.map(w.shortCoffee))} ${p.unknown.length === 1 ? "is" : "are"} not in it`}
             sub="Nobody has said what the green costs"
             picture={<Tile icon="bean" />}
-            {...(leads ? { to: paths.web("/review/start/beans") } : {})}
+            {...(can.manager ? { to: paths.web("/review/start/beans") } : {})}
           />
         </Rows>
       ) : null}

@@ -52,6 +52,18 @@ export type EveryWeeks = z.infer<typeof EveryWeeks>;
 /** The regular order behind an order or a payment (Web 12.7). */
 export const RegularBehind = z.object({ id: z.string(), everyWeeks: EveryWeeks });
 
+/** What somebody is at a shop: a word to show. What they may do there stands in `can`. */
+export const Role = z.enum(["owner", "manager", "staff", "accountant"]);
+export type Role = z.infer<typeof Role>;
+/** Which doors of a shop stand open for whoever looks (endpoint.ts). A page asks for the door of the call behind its button, and never for a role. */
+export const TeamCan = z.object({
+  staff: z.boolean(),
+  manager: z.boolean(),
+  owner: z.boolean(),
+  numbers: z.boolean(),
+});
+export type TeamCan = z.infer<typeof TeamCan>;
+
 /** Minutes after midnight. */
 export const OpenWindow = z.object({
   weekday: z.number().int().min(0).max(6),

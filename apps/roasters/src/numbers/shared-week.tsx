@@ -14,7 +14,7 @@ import { Review, Steps } from "./week";
  */
 export function SharedWeekPage() {
   const { shop, work } = useShop();
-  const of = useAsk(getSharedWeek, { params: { shop } }, { keep: true, fresh: 60, when: work.seesReview });
+  const of = useAsk(getSharedWeek, { params: { shop } }, { keep: true, fresh: 60, when: work.can.review });
   const page = of.data?.page ?? null;
   return (
     <Pane

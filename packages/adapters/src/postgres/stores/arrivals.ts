@@ -1,4 +1,4 @@
-import { type ArrivalRecord, type Arrivals, KEEP_AFTER_HOLD_DAYS, NotFound } from "@eightblocks/core";
+import { type ArrivalRecord, type Arrivals, isFor, KEEP_AFTER_HOLD_DAYS, NotFound } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
@@ -200,7 +200,7 @@ export function arrivalStore(trx: Scoped, now: () => Date): Arrivals {
         const phones = await teamPhones(trx, shopId, "here", now);
         return {
           tablets: (await tabletsAtTheCounter(trx, shopId, now)).filter((t) => t.canBeHeard).length,
-          phones: phones.filter((p) => p.wants && !p.onVacation && !p.isOffToday && p.role !== "accountant")
+          phones: phones.filter((p) => p.wants && !p.onVacation && !p.isOffToday && isFor("counter", p.role))
             .length,
           browsers: browsers.length,
         };

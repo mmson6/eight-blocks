@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { BankPayments } from "../../../../../src/numbers/bank-payments";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "What was this for?" };
 
@@ -14,9 +14,9 @@ export const metadata: Metadata = { title: "What was this for?" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "costs/bank");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(getBankPage, { params: { shop: slug } }, paths.shop(slug, "costs/bank"));
-  const changes = leads(work);
+  const changes = work.can.manager;
   const count = p.payments.length;
   return (
     <ShopPage

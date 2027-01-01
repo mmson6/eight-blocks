@@ -3,7 +3,7 @@ import { ButtonLink, Inline, Muted, Stack, State, Table } from "@eightblocks/ui"
 import * as w from "@eightblocks/words";
 import { billTone } from "../business/bill-tone";
 import { paths } from "../paths";
-import { leads } from "../server/work";
+
 import { BillButton } from "./bill-steps";
 
 /** The invoices of a shop, late ones first, with its part of ours (Web 13.7). */
@@ -35,7 +35,7 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
           const state = b.status === "on_its_way" && !b.payHere ? "They sent it" : w.billState(b);
           const to = paths.shop(slug, `wholesale/invoices/${b.number}`);
           const button =
-            b.mayRemind && leads(work) ? (
+            b.mayRemind && work.can.manager ? (
               <BillButton key="do" shop={slug} number={b.number} what="remind" name={b.company} />
             ) : (
               <ButtonLink key="do" look="second" small to={to} label={`Open ${b.number}, ${b.company}`}>

@@ -1,4 +1,4 @@
-import type { TeamRole } from "./role";
+import { COUNTER, LEADS, type TeamRole } from "./role";
 
 // Whose phone shows what of a shop (docs/JOBS_AND_MESSAGES.md, part 3). Nobody works at home by accident, and nobody at the counter waits
 // because of that.
@@ -18,8 +18,6 @@ export const TEAM_TOPICS = [
 ] as const;
 export type TeamTopic = (typeof TEAM_TOPICS)[number];
 
-const LEADS: readonly TeamRole[] = ["owner", "manager"];
-const COUNTER: readonly TeamRole[] = [...LEADS, "staff"];
 const MAY_HEAR: Readonly<Record<TeamTopic, readonly TeamRole[]>> = {
   here: COUNTER,
   sold: COUNTER,
@@ -73,6 +71,8 @@ export interface ForWhom {
 
 /** Who of the team sees it, on a phone and in the list of what happened. */
 export const isFor = (audience: Audience, role: TeamRole): boolean => IN[audience].includes(role);
+export const audiencesOf = (role: TeamRole): readonly Audience[] =>
+  (Object.keys(IN) as Audience[]).filter((audience) => isFor(audience, role));
 
 export function whoRings<P extends TeamPhone>(phones: readonly P[], to: ForWhom): readonly P[] {
   const there = to.always ? phones : phones.filter((p) => !p.onVacation && p.wants);

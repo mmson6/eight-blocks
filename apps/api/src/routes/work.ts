@@ -65,6 +65,7 @@ import {
 } from "@eightblocks/contracts";
 import {
   type Address,
+  canAs,
   cents,
   codeNow,
   isAsked,
@@ -184,6 +185,7 @@ export function atWork({ me, shop, who, us }: Pick<Entered, "me" | "shop" | "who
       who: who.kind === "support" || who.kind === "user" ? who : { kind: "user", userId: me.userId },
       shopId: shop.id,
       role: shop.role,
+      can: canAs(shop.role),
       ...(us ? { isUs: true as const } : {}),
     },
     // Whoever has said "It is me" on a tablet of the shop is the one who did it.
@@ -194,7 +196,6 @@ export function atWork({ me, shop, who, us }: Pick<Entered, "me" | "shop" | "who
 export function workRoutes(open: Open, app: App) {
   const { work, problems } = app.pages;
   const lineView = lineOf(app);
-  const mayMoney = (at: At) => at.role !== "staff";
 
   open(myShops, async ({ me }) => {
     if (!me) throw new Refused("sign_in");
@@ -224,16 +225,15 @@ export function workRoutes(open: Open, app: App) {
       leaving: f.leaving,
       today: f.today,
       now: iso(f.now),
-      role: f.role,
-      seesReview: f.seesReview,
-      mayWrite: f.mayWrite,
-      waiting: f.role === "accountant" ? 0 : f.waiting,
+      role: at.role,
+      can: { ...at.can, review: f.mayReview, write: f.mayWrite },
+      waiting: at.can.staff ? f.waiting : 0,
       me: { name: call.me?.name ?? "", email: call.me?.email ?? "" },
       others: f.others,
       lookingUntil: isoOrNull(call.lookingUntil ?? null),
       weType: call.weType === true,
       // An accountant answers nobody.
-      wholesale: f.role === "accountant" ? { ...f.wholesale, asks: 0 } : f.wholesale,
+      wholesale: at.can.staff ? f.wholesale : { ...f.wholesale, asks: 0 },
     };
   });
 
@@ -241,10 +241,10 @@ export function workRoutes(open: Open, app: App) {
     const { at } = atWork(call);
     // One of us who types a shop in reads what stands in our list: no day, no money and no customers.
     const typing = call.weType === true;
-    const money = mayMoney(at) && !typing;
-    const leads = (at.role === "owner" || at.role === "manager") && !typing;
+    const money = at.can.numbers && !typing;
+    const leads = at.can.manager && !typing;
     const [t, tools, payouts, numbers, crowd, news] = await Promise.all([
-      at.role === "accountant" || typing ? null : work.today(at),
+      !at.can.staff || typing ? null : work.today(at),
       app.pages.shopTools.menu(at),
       money ? app.pages.money.list(at, null) : null,
       money ? app.lookAtNumbers({ who: at.who, shopId: at.shopId }, menuNumbers) : null,
@@ -268,7 +268,7 @@ export function workRoutes(open: Open, app: App) {
   });
   open(getToday, async (call) => {
     const { at, member } = atWork(call);
-    const leads = (at.role === "owner" || at.role === "manager") && !at.isUs;
+    const leads = at.can.manager && !at.isUs;
     const [t, soon] = await Promise.all([work.today(at), leads ? app.whatIsSoon(member) : []]);
     return {
       now: iso(app.clock.now()),
@@ -584,7 +584,7 @@ export function workRoutes(open: Open, app: App) {
         isNew: order.orderSeq === "first",
         broughtBy: order.acquisition,
         // Never on the tablet that everybody touches, and not for staff.
-        email: own && at.role !== "staff" && !isDevice(call.me?.userId ?? "") ? order.person.email : null,
+        email: own && at.can.manager && !isDevice(call.me?.userId ?? "") ? order.person.email : null,
       },
       box: o.box && { ...o.box, printedAt: isoOrNull(o.box.printedAt) },
       emailFails: o.emailFails,
@@ -800,7 +800,7 @@ export function workRoutes(open: Open, app: App) {
     return {
       since: p.since,
       orders: p.orders,
-      shopPaidCents: mayMoney(at) ? p.shopPaid : null,
+      shopPaidCents: at.can.numbers ? p.shopPaid : null,
       wePaidCents: p.wePaid,
       stops: p.stops,
       questions: p.questions.map((q) => ({
@@ -813,14 +813,14 @@ export function workRoutes(open: Open, app: App) {
       problems: p.problems.map(({ cost, name, ...x }) => ({
         ...x,
         name: name && w.shortName(name),
-        costCents: mayMoney(at) ? cost : null,
+        costCents: at.can.numbers ? cost : null,
       })),
     };
   });
   open(getShopProblem, async (call) => {
     const { at } = atWork(call);
     const p = await problems.one(at, call.params.id);
-    const money = mayMoney(at);
+    const money = at.can.numbers;
     return {
       id: p.id,
       kind: p.kind,
@@ -919,12 +919,12 @@ export function workRoutes(open: Open, app: App) {
         shelf: b.chosen.shelf,
         bags: b.chosen.bags,
         people: b.chosen.people,
-        cents: mayMoney(at) ? b.chosen.paid : null,
+        cents: at.can.numbers ? b.chosen.paid : null,
         website: b.chosen.website,
         wholesale: b.chosen.wholesale,
         businesses: b.chosen.businesses,
         cafesHave: b.chosen.cafesHave,
-        cafesCents: mayMoney(at) ? b.chosen.cafesCents : null,
+        cafesCents: at.can.numbers ? b.chosen.cafesCents : null,
         counter: b.chosen.counter,
       },
     };
@@ -948,7 +948,7 @@ export function workRoutes(open: Open, app: App) {
       stoppedAt: iso(s.stoppedAt),
       toldAt: isoOrNull(s.toldAt),
       reopenedAt: isoOrNull(s.reopenedAt),
-      refundCents: mayMoney(at) ? refunded : null,
+      refundCents: at.can.numbers ? refunded : null,
       steps: s.steps.map((x) => ({ ...x, at: isoOrNull(x.at) })),
     };
   });

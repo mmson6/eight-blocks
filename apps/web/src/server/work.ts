@@ -15,10 +15,6 @@ export const workFor = cache(
     askForPage(getWork, { params: { shop: slug } }, paths.shop(slug, page)),
 );
 
-/** Who leads the shop: prices, days, money, a break. */
-export const leads = (work: Work): boolean => work.role === "owner" || work.role === "manager";
-export const seesMoney = (work: Work): boolean => work.role !== "staff";
-
 /** A page for some of the team only. For the others there is nothing here. */
 export function only(allowed: boolean): void {
   if (!allowed) notFound();

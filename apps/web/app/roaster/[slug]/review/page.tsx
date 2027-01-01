@@ -10,7 +10,7 @@ import { Turn } from "../../../../src/numbers/turn";
 import { WeekView, weekWithYear } from "../../../../src/numbers/week-view";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../src/server/work";
+import { only, workFor } from "../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Review" };
 
@@ -25,10 +25,10 @@ export default async function Page({
   const { slug } = await params;
   const { week } = await searchParams;
   const work = await workFor(slug, "review");
-  only(seesMoney(work) || work.seesReview);
+  only(work.can.review);
   const here = paths.shop(slug, "review", { week });
 
-  if (!seesMoney(work)) {
+  if (!work.can.numbers) {
     const { page, prepared } = await askForPage(getSharedWeek, { params: { shop: slug } }, here);
     return (
       <ShopPage
@@ -53,15 +53,17 @@ export default async function Page({
     { params: { shop: slug }, query: isDay ? { week } : {} },
     here,
   );
-  if (!start.started && leads(work)) redirect(paths.shop(slug, "review/start"));
+  if (!start.started && work.can.manager) redirect(paths.shop(slug, "review/start"));
   if (!p) {
     return (
       <ShopPage work={work} on="Review" tab="review" title="Your first review comes on Monday">
-        <BeforeFirst shop={slug} today={work.today} start={start} changes={leads(work)} />
+        <BeforeFirst shop={slug} today={work.today} start={start} changes={work.can.manager} />
       </ShopPage>
     );
   }
-  const people = leads(work) ? (await askForPage(listReaders, { params: { shop: slug } }, here)).people : [];
+  const people = work.can.manager
+    ? (await askForPage(listReaders, { params: { shop: slug } }, here)).people
+    : [];
   const at = (to: string | null) => (to === null ? null : paths.shop(slug, "review", { week: to }));
   return (
     <ShopPage
@@ -79,7 +81,7 @@ export default async function Page({
       }
     >
       <Stack gap={[36, 56]}>
-        {!start.done && leads(work) ? (
+        {!start.done && work.can.manager ? (
           <Note title="Your set-up is not finished">
             <span>
               {start.beans ? "" : "Some coffees have no price of green yet. "}
@@ -99,13 +101,13 @@ export default async function Page({
             shop={slug}
             today={work.today}
             start={start}
-            changes={leads(work)}
+            changes={work.can.manager}
             weeks={p.weeksSoFar}
             short
           />
         ) : null}
-        <WeekView p={p} shop={slug} today={work.today} sees={leads(work) ? "changes" : "reads"} />
-        {leads(work) ? (
+        <WeekView p={p} shop={slug} today={work.today} sees={work.can.manager ? "changes" : "reads"} />
+        {work.can.manager ? (
           <Muted>
             From{" "}
             {p.about ? "your files, your orders here, and typed numbers" : "your files and your orders here"}.{" "}

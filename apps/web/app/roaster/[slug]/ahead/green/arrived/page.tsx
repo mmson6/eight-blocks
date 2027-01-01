@@ -4,7 +4,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { ArrivedForm } from "../../../../../../src/numbers/arrived-form";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Green arrived" };
 
@@ -19,7 +19,7 @@ export default async function Page({
   const { slug } = await params;
   const { lot, receipt: receiptId, line } = await searchParams;
   const work = await workFor(slug, "ahead/green/arrived");
-  only(leads(work));
+  only(work.can.manager);
   const here = paths.shop(slug, "ahead/green/arrived", { lot, receipt: receiptId, line });
   const [p, receipt] = await Promise.all([
     askForPage(getArrived, { params: { shop: slug } }, here),

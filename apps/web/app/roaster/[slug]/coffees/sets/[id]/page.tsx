@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { paths } from "../../../../../../src/paths";
 import { type CoffeeParams, coffeeFor, shelfOf } from "../../../../../../src/server/shelf";
-import { leads, only, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 import { SetForm } from "../../../../../../src/shelf/set-form";
 import { standOf } from "../../../../../../src/shelf/shelf-words";
 import { CoffeeActions } from "../../../../../../src/shelf/state-forms";
@@ -17,7 +17,7 @@ export default async function Page({ params }: CoffeeParams) {
     coffeeFor(slug, id),
     shelfOf(slug, `coffees/sets/${id}`),
   ]);
-  only(leads(work));
+  only(work.can.manager);
   if (set.kind !== "set") redirect(paths.shop(slug, `coffees/${id}`));
   return (
     <ShopPage

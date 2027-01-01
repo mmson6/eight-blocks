@@ -1,4 +1,4 @@
-import { type FolderTable, localTime, OUR_TIME_ZONE, type Who } from "@eightblocks/core";
+import { canAs, type FolderTable, localTime, OUR_TIME_ZONE, type Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
@@ -33,7 +33,7 @@ export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email
         .where("d.signed_out_at", "is", null)
         .orderBy("r.name")
         .execute()
-        .then((rows) => rows.map((s) => ({ ...s, role: roleFor(s.role) })));
+        .then((rows) => rows.map((s) => ({ ...s, role: roleFor(s.role), can: canAs(roleFor(s.role)) })));
       const businesses = await trx
         .selectFrom("company_member as m")
         .innerJoin("company as c", "c.id", "m.company_id")

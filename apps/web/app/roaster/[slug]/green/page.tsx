@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Green coffee arrived" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "green");
-  only(work.role !== "accountant");
+  only(work.can.staff);
   const p = await askForPage(getGreenHere, { params: { shop: slug } }, paths.shop(slug, "green"));
   return (
     <ShopPage

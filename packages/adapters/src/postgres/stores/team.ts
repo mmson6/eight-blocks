@@ -1,5 +1,6 @@
 import {
   type AccessRequest,
+  mayWriteAs,
   NotFound,
   type Team,
   type TeamRole,
@@ -51,7 +52,7 @@ export function teamStore(trx: Scoped, who: Who): Team {
         .where("roastery_id", "=", shopId)
         .where("user_id", "=", userId)
         .executeTakeFirst();
-      return m !== undefined && (m.role === "owner" || m.role === "manager" || m.answers_customers);
+      return m !== undefined && mayWriteAs(roleFor(m.role), m.answers_customers);
     },
 
     member: (shopId, userId) =>

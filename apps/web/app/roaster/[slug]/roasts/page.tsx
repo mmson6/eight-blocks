@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Roast plan" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "roasts");
-  only(work.role !== "accountant");
+  only(work.can.staff);
   let on: string | null = null;
   try {
     on = (await ask(getRoast, { params: { shop: slug, on: "next" } })).on;

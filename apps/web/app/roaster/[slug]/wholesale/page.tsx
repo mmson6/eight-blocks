@@ -5,7 +5,7 @@ import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
 import { site } from "../../../../src/server/site";
-import { leads, only, type ShopParams, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 import { Accounts, Begin } from "../../../../src/wholesale/accounts";
 
 export const metadata: Metadata = { title: "Wholesale" };
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Wholesale" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "wholesale");
-  only(leads(work));
+  only(work.can.manager);
   const page = await askForPage(
     listBusinessAccounts,
     { params: { shop: slug } },

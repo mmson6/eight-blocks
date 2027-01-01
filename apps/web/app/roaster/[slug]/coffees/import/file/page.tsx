@@ -1,7 +1,7 @@
 import { Muted, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
-import { leads, only, type ShopParams, workFor } from "../../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../../src/server/work";
 import { FileForm } from "../../../../../../src/shelf/import-forms";
 
 export const metadata: Metadata = { title: "Bring in a file" };
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Bring in a file" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "coffees/import/file");
-  only(leads(work));
+  only(work.can.manager);
   return (
     <ShopPage work={work} on="Coffees" back="coffees/import" title="Which system do you use?">
       <Split

@@ -24,7 +24,7 @@ import { Share } from "../../../../../src/numbers/share";
 import { MilesForm, ShelfForm } from "../../../../../src/numbers/year-forms";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "For the accountant" };
 
@@ -123,14 +123,14 @@ export default async function Page({
   const { slug } = await params;
   const { year, send } = await searchParams;
   const work = await workFor(slug, "tax/year");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const here = paths.shop(slug, "tax/year", { year });
   const y = await askForPage(
     getYear,
     { params: { shop: slug }, query: year && /^20\d\d$/.test(year) ? { year: Number(year) } : {} },
     here,
   );
-  const changes = leads(work);
+  const changes = work.can.manager;
   const [paid, people, shelf] = await Promise.all([
     y.soldHere && y.year >= 2026
       ? askForPage(getPayoutYear, { params: { shop: slug, year: y.year } }, here)
@@ -266,7 +266,7 @@ export default async function Page({
             </a>
             {hasAccountant ? (
               <Share shop={slug} what="year" of={String(y.year)} people={people} open={send !== undefined} />
-            ) : work.role === "owner" ? (
+            ) : work.can.owner ? (
               <ButtonLink look="second" to={paths.shop(slug, "team")}>
                 Invite my accountant
               </ButtonLink>

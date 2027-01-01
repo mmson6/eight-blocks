@@ -136,7 +136,7 @@ const COUNT_FROM = 600_000;
 const COUNT_UNTIL = 8 * 3_600_000;
 
 export function dayOf(o: {
-  readonly work: Pick<Work, "today" | "timeZone" | "role">;
+  readonly work: Pick<Work, "today" | "timeZone">;
   readonly today: Today;
   readonly here: readonly Waiting[];
   /** The plan of today's roast, once it is on the device. */

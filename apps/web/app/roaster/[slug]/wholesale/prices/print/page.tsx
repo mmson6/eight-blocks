@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
 import { site } from "../../../../../../src/server/site";
-import { leads, only, type ShopParams, workFor } from "../../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../../src/server/work";
 import { PaperPage } from "../../../../../../src/work/paper";
 
 export const metadata: Metadata = { title: "Wholesale price list" };
@@ -17,7 +17,7 @@ const LEVELS: Readonly<Record<string, string>> = { light: "light", medium: "medi
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "wholesale/prices/print");
-  only(leads(work));
+  only(work.can.manager);
   const p = await askForPage(
     getWholesalePrices,
     { params: { shop: slug } },

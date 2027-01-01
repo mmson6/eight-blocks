@@ -20,7 +20,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { WorthALook } from "../../../../../src/numbers/worth-a-look";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Regular costs" };
 
@@ -28,9 +28,9 @@ export const metadata: Metadata = { title: "Regular costs" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "costs/regular");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(getRegularCosts, { params: { shop: slug } }, paths.shop(slug, "costs/regular"));
-  const changes = leads(work);
+  const changes = work.can.manager;
   const edit = (page: string, id: string, name: string) =>
     changes ? (
       <ButtonLink key="edit" look="second" small to={paths.shop(slug, page, { id })} label={`Edit ${name}`}>

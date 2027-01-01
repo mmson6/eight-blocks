@@ -75,7 +75,7 @@ export function ShopOrderPage({
               ) : (
                 <Muted as="p" size={14}>
                   We keep the contact details of customers we bring.
-                  {work.mayWrite ? " Ask us and we pass on a message." : ""}
+                  {work.can.write ? " Ask us and we pass on a message." : ""}
                 </Muted>
               )}
               {o.emailFails ? (
@@ -89,7 +89,7 @@ export function ShopOrderPage({
                   can read it.
                 </Muted>
               ) : null}
-              {work.mayWrite ? (
+              {work.can.write ? (
                 <div>
                   <ButtonLink look="second" small to={to(`orders/${o.number}/message`)}>
                     Send a message

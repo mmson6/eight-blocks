@@ -54,7 +54,7 @@ export function useGoIn() {
     if (shops.length === 0) return goOn(paths.none);
     if (!only) return goOn(paths.which);
     // Nothing of a shop rings for whoever does the taxes, so nobody asks them.
-    if (shops.find((s) => s.slug === only)?.role === "accountant") return goOn(paths.today);
+    if (shops.find((s) => s.slug === only)?.can.staff === false) return goOn(paths.today);
     // The phone asks once whether we may, and only after it has said what for.
     goOn((await mayNotify().catch(() => "no")) === "not_asked" ? paths.tellMe : paths.today);
   }, [goOn]);

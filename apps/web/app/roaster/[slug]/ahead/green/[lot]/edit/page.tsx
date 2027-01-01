@@ -4,7 +4,7 @@ import { ShopPage } from "../../../../../../../src/frames/shop";
 import { LotForm } from "../../../../../../../src/numbers/lot-form";
 import { paths } from "../../../../../../../src/paths";
 import { askForPage } from "../../../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Edit a green coffee" };
 
@@ -13,7 +13,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
   const { slug, lot } = await params;
   const here = `ahead/green/${lot}/edit`;
   const work = await workFor(slug, here);
-  only(leads(work));
+  only(work.can.manager);
   const l = await askForPage(getLot, { params: { shop: slug, id: lot } }, paths.shop(slug, here));
   return (
     <ShopPage work={work} on="Plan ahead" back={`ahead/green/${lot}`} title={l.name}>

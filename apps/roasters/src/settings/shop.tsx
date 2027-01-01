@@ -92,38 +92,42 @@ export function stateOf(work: Work): {
 
 /** What stands behind the name of the shop, for this person on this device. */
 function useLines(): readonly (readonly Line[])[] {
-  const { shop, work, leads, worksThere, role } = useShop();
+  const { shop, work, can } = useShop();
   const isShops = useTablet() !== null;
   const isPhone = useShape() === "phone";
   const { day } = useWork();
   const menu = useAsk(getShopMenu, { params: { shop } }, { keep: true, fresh: 60 }).data;
-  const days = useAsk(getRoastDays, { params: { shop } }, { keep: true, fresh: 60, when: leads }).data;
-  const devices = useAsk(listShopDevices, { params: { shop } }, { keep: true, fresh: 60, when: leads }).data;
+  const days = useAsk(getRoastDays, { params: { shop } }, { keep: true, fresh: 60, when: can.manager }).data;
+  const devices = useAsk(
+    listShopDevices,
+    { params: { shop } },
+    { keep: true, fresh: 60, when: can.manager },
+  ).data;
   const { pickup } = useOffers();
   const closes = day.data?.closing?.at;
   const off = days?.daysOff.find((d) => d.until >= work.today);
   const only = (when: boolean, line: Line): readonly Line[] => (when ? [line] : []);
   return [
     [
-      ...only(leads && !isPhone, {
+      ...only(can.manager && !isPhone, {
         key: "pause",
         icon: "pause",
         title: "Orders",
         end: stateOf(work).is === "on" ? "On" : "Off",
       }),
-      ...only(leads, {
+      ...only(can.manager, {
         key: "days-off",
         icon: "sun",
         title: "Days off",
         end: off ? w.days(off.from, off.until) : days ? "None" : undefined,
       }),
-      ...only(leads, {
+      ...only(can.manager, {
         key: "pickup",
         icon: "clock",
         title: "Pickup",
         end: !pickup ? "Off" : closes ? `Until ${w.time(closes, work.timeZone)}` : undefined,
       }),
-      ...only(worksThere, {
+      ...only(can.staff, {
         key: "roast-days",
         icon: "calendar",
         title: "Roast days",
@@ -136,23 +140,23 @@ function useLines(): readonly (readonly Line[])[] {
       }),
     ],
     [
-      ...only(role === "owner" && !isShops, {
+      ...only(can.owner && !isShops, {
         key: "team",
         icon: "people",
         title: "Team",
         end: menu ? w.count(menu.team, "person", "people") : undefined,
       }),
-      ...only(leads, {
+      ...only(can.manager, {
         key: "tablets",
         icon: "tablet",
         title: "Tablets",
         end: devices ? String(devices.devices.length) : undefined,
       }),
-      ...only(worksThere && !isPhone && !isShops, { key: "alerts", icon: "bell", title: "Alerts" }),
-      ...only(worksThere, { key: "printers", icon: "printer", title: "Printers" }),
+      ...only(can.staff && !isPhone && !isShops, { key: "alerts", icon: "bell", title: "Alerts" }),
+      ...only(can.staff, { key: "printers", icon: "printer", title: "Printers" }),
     ],
     [
-      ...only(worksThere, {
+      ...only(can.staff, {
         key: "problems",
         icon: "warning",
         title: isShops ? "Questions" : "Problems",
@@ -160,19 +164,19 @@ function useLines(): readonly (readonly Line[])[] {
         to: paths.problems,
       }),
       // Whoever leads the shop has it in the tab Numbers.
-      ...only(role === "staff" && work.seesReview && !isShops, {
+      ...only(!can.numbers && can.review && !isShops, {
         key: "review",
         icon: "chart",
         title: "The Monday review",
       }),
       { key: "qr", icon: "qr", title: "QR code", to: paths.shopAt("qr") },
-      ...only(!isShops && role !== "staff", {
+      ...only(!isShops && can.numbers, {
         key: "more",
         icon: "globe",
         title: "Everything else",
         sub: !isPhone
           ? undefined
-          : worksThere
+          : can.staff
             ? "Tax, set-up, imports, wholesale, news"
             : "Tax, plans, costs, and invoices",
         to: paths.web("/menu"),
@@ -202,7 +206,7 @@ export function ShopSubPage({ page = "", about }: { readonly page?: string; read
 export const MyPage = () => <ShopSubPage page="me" />;
 
 function OnPhone() {
-  const { work, leads, worksThere } = useShop();
+  const { work, can } = useShop();
   const { c } = useLook();
   const { day } = useWork();
   const lines = useLines();
@@ -225,7 +229,7 @@ function OnPhone() {
           <Box flex gap={1}>
             <T k="h2">{work.name}</T>
             <T k="small" tone="soft">
-              {!worksThere
+              {!can.staff
                 ? "You see the numbers"
                 : !pickup
                   ? "It sends boxes"
@@ -237,7 +241,7 @@ function OnPhone() {
         </Box>
       }
     >
-      {leads ? <State /> : null}
+      {can.manager ? <State /> : null}
       {lines.map((some) =>
         some.length > 0 ? (
           <Rows key={some[0]?.key} inset={62}>
@@ -305,11 +309,11 @@ function State() {
 }
 
 function OnTablet({ first, about }: { readonly first: PageName | null; readonly about?: string }) {
-  const { work, leads } = useShop();
+  const { work, can } = useShop();
   const isShops = useTablet() !== null;
   const lines = useLines();
   const go = useGo();
-  const start = first ?? (leads ? "pickup" : "help");
+  const start = first ?? (can.manager ? "pickup" : "help");
   const [open, setOpen] = useState<PageName>(start);
   useChosenInside(useFirstTab(), open === start ? null : paths.shopAt(open));
   const Of: SubPage = PAGES[open];

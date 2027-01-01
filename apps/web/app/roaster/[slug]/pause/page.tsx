@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 import { PauseForm } from "../../../../src/work/pause-form";
 
 export const metadata: Metadata = { title: "Pause new orders" };
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Pause new orders" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "pause");
-  only(leads(work));
+  only(work.can.manager);
   // We have stopped them, or they leave: nothing on this page could change that.
   const isAway = work.status === "paused" && !work.heldBecause && !work.leaving?.isOver;
   if (!work.takesOrders && !isAway) redirect(paths.shop(slug));

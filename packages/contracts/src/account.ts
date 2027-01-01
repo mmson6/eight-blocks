@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AddressInput } from "./buying";
-import { Cents, CoffeeLook, Day, Done, Moment } from "./common";
+import { Cents, CoffeeLook, Day, Done, Moment, Role, TeamCan } from "./common";
 import { endpoint } from "./endpoint";
 import { FolderTable } from "./numbers-pages";
 import { MarketName } from "./shop";
@@ -27,7 +27,8 @@ export const whoAmI = endpoint({
           z.object({
             slug: z.string(),
             name: z.string(),
-            role: z.enum(["owner", "manager", "staff", "accountant"]),
+            role: Role,
+            can: TeamCan,
           }),
         ),
         /** Offices and cafés that this person orders for (13.8). */

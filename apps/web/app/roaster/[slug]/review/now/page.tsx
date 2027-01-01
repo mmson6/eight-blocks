@@ -20,7 +20,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { PlaceMark } from "../../../../../src/numbers/todo";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "This week so far" };
 
@@ -37,7 +37,7 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const here = "review/now";
   const work = await workFor(slug, here);
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(getWeekSoFar, { params: { shop: slug } }, paths.shop(slug, here));
   const { today, timeZone } = work;
   const trouble =
@@ -64,7 +64,7 @@ export default async function Page({ params }: ShopParams) {
         {trouble ? (
           <Note kind="look" title={trouble.title} live={false}>
             <span>{trouble.text}</span>
-            {leads(work) ? (
+            {work.can.manager ? (
               <div className="note__act">
                 <ButtonLink look="second" small to={paths.shop(slug, "review/sources")}>
                   Where your numbers come from

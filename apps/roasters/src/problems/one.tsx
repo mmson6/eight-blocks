@@ -203,7 +203,7 @@ function Asks({ problem: p, question: q }: { readonly problem: Problem; readonly
 
 /** What was said, what we did, and what it costs (7.3). */
 function Solved({ problem: p }: { readonly problem: Problem }) {
-  const { shop, work, leads, worksThere } = useShop();
+  const { shop, work, can } = useShop();
   const leave = useLeave(paths.problems);
   const { busy, wrong, run } = usePress();
   const isPhone = useShape() === "phone";
@@ -243,13 +243,13 @@ function Solved({ problem: p }: { readonly problem: Problem }) {
             <Button large busy={busy} onPress={() => void agree()}>
               That is right
             </Button>
-            {leads && p.disagreeBy ? (
+            {can.manager && p.disagreeBy ? (
               <Button kind="soft" to={paths.disagree(p.id)}>
                 I disagree
               </Button>
             ) : null}
           </>
-        ) : worksThere ? (
+        ) : can.staff ? (
           <Button kind="soft" to={paths.order(p.number)}>
             Open the order
           </Button>

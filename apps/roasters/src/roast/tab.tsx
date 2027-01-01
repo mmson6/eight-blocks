@@ -217,11 +217,11 @@ function WhyThisDay({ plan }: { readonly plan: RoastPlan }) {
 }
 
 function Coffees({ plan, on }: { readonly plan: RoastPlan; readonly on: string | null }) {
-  const { work, leads } = useShop();
+  const { work, can } = useShop();
   if (plan.coffees.length === 0)
     return (
       <Empty title={`Nobody has ordered for ${w.when(plan.on, work.today)}.`}>
-        {leads
+        {can.manager
           ? "Roast for your own shelf, or call it off."
           : "What people order stands here, coffee by coffee."}
       </Empty>

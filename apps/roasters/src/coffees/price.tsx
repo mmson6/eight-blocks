@@ -46,7 +46,7 @@ const [STEP, LEAST, MOST] = [50, 100, 1_000_000];
 const FIRST = { label: "12 oz", grams: 340 } as const;
 
 function Prices({ coffee: c, asked }: { readonly coffee: CoffeeSheet; readonly asked: string | null }) {
-  const { shop, seesMoney } = useShop();
+  const { shop, can } = useShop();
   const leave = useLeave(paths.coffee(c.id));
   const { busy, wrong, run } = usePress();
   const [last, setLast] = useTyped(`price/${c.id}/size`, w.mainSize(c)?.id ?? "");
@@ -154,7 +154,7 @@ function Prices({ coffee: c, asked }: { readonly coffee: CoffeeSheet; readonly a
               ? `Now ${w.usd(was)}. Placed orders keep it. Regular orders pay it once more, then ${w.usd(cents)}.`
               : "Placed orders keep their price. Regular orders pay the old one once more."}
       </T>
-      {seesMoney && size && cents && !isTooMuch ? <Leaves coffee={c} size={size} cents={cents} /> : null}
+      {can.numbers && size && cents && !isTooMuch ? <Leaves coffee={c} size={size} cents={cents} /> : null}
     </Pane>
   );
 }

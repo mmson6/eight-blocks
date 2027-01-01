@@ -26,11 +26,11 @@ import { addressOf, type TabInfo, tabsOf } from "./tabs";
 
 /** Which tab is open, and the way to another one. A second tap on the open one leads back to its beginning. */
 function useTabs() {
-  const { role } = useShop();
+  const { can } = useShop();
   const router = useRouter();
   const path = usePathname();
   const marks = useMarks();
-  const theirs = tabsOf(role);
+  const theirs = tabsOf(can);
   const first = theirs[0]?.name ?? "index";
   const top = useOpenIn(first).at(-1);
   const isApart = top !== undefined && pageAt(top)?.place.isApart === true;
@@ -219,9 +219,9 @@ export function BelowTheScan() {
 }
 /** Somebody may stand here with a code on their phone. */
 function useScans(): boolean {
-  const { worksThere } = useShop();
+  const { can } = useShop();
   const { pickup } = useOffers();
-  return worksThere && pickup;
+  return can.staff && pickup;
 }
 
 function PhoneBar() {

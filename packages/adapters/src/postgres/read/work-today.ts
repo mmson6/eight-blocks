@@ -1,11 +1,13 @@
 import {
   atLocal,
   awaitedOn,
+  canAs,
   canSellAgain,
   isAsked,
   isAtTheCounter,
   localTime,
   mailTakesIt,
+  mayWriteAs,
   type NobodysBecause,
   NotFound,
   newTimes,
@@ -48,7 +50,7 @@ export function todayPages(base: WorkBase) {
         // A tablet of the shop can do what staff can, and for ten minutes what somebody can who has said "It is me".
         const member =
           at.isUs || userId === null
-            ? { role: null, sees_review: at.role === "accountant", answers_customers: false }
+            ? { role: null, sees_review: false, answers_customers: false }
             : await trx
                 .selectFrom("roastery_member")
                 .select(["role", "sees_review", "answers_customers"])
@@ -56,7 +58,6 @@ export function todayPages(base: WorkBase) {
                 .where("user_id", "=", userId)
                 .executeTakeFirst();
         if (!member) throw new NotFound("roastery");
-        const mayWrite = ["owner", "manager", "device"].includes(member.role ?? "");
         return asSystem(trx, async () => {
           const shop = await shopOf(trx, now, at.shopId);
           const r = await trx
@@ -118,9 +119,11 @@ export function todayPages(base: WorkBase) {
                   isOver: !r.accepts_orders || shop.status === "offboarded",
                 }
               : null,
-            role: at.role,
-            seesReview: member.sees_review,
-            mayWrite: mayWrite || member.answers_customers,
+            mayReview: at.can.numbers || member.sees_review,
+            // A tablet of the shop asks who it is, and then it counts for that person.
+            mayWrite:
+              member.role !== null &&
+              (member.role === "device" || mayWriteAs(member.role, member.answers_customers)),
             today: localTime(now, shop.timeZone).day,
             now,
             waiting: Number(open.n),
@@ -161,6 +164,7 @@ export function todayPages(base: WorkBase) {
             slug: r.slug,
             name: r.name,
             role: roleFor(r.role),
+            can: canAs(roleFor(r.role)),
             status: r.status,
             takesOrders: shops.get(r.id)?.takesOrders ?? false,
             neighborhood: shops.get(r.id)?.neighborhood?.name ?? null,

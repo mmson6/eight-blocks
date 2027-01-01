@@ -129,8 +129,7 @@ export function licenseWords(papers: Setup["papers"], work: Pick<Work, "today">)
 }
 
 /** Who can end it. A manager cannot end that a shop leaves us, and staff can end none of it. */
-const mayEnd = (held: Held, role: Work["role"]): boolean =>
-  role === "owner" || (role === "manager" && held !== "leaving");
+const mayEnd = (held: Held, can: Work["can"]): boolean => (held === "leaving" ? can.owner : can.manager);
 
 /** The same as one line, where somebody at the counter is more urgent. */
 export function heldRow(held: Held, work: Work): DayRow {
@@ -142,19 +141,19 @@ export function heldRow(held: Held, work: Work): DayRow {
     shade: "amber",
     title: sign,
     sub: title,
-    ...(mayEnd(held, work.role) ? { to } : {}),
+    ...(mayEnd(held, work.can) ? { to } : {}),
   };
 }
 
 /** Orders wait, and what is paid goes on (2.5, 2.10). Staff reads why, and has no button. */
 export function HeldShown({ held, of: Of }: { readonly held: Held; readonly of: ComponentType<Big> }) {
-  const { shop, work, leads } = useShop();
+  const { shop, work, can } = useShop();
   const amber = useAmber();
   const { busy, wrong, run } = usePress();
   const papers = useAsk(
     getSetup,
     { params: { shop } },
-    { fresh: 60, when: leads && held === "license_ran_out" },
+    { fresh: 60, when: can.manager && held === "license_ran_out" },
   ).data?.papers;
   const { sign, title, sub, button, page, help } = {
     ...wordsOf(held, work),
@@ -172,7 +171,7 @@ export function HeldShown({ held, of: Of }: { readonly held: Held; readonly of: 
       title={title}
       sub={sub}
       buttons={
-        !mayEnd(held, work.role) ? null : page || help ? (
+        !mayEnd(held, work.can) ? null : page || help ? (
           <Button large to={page ? paths.web(page) : paths.writeToUs}>
             {button ?? "Open it"}
           </Button>
@@ -224,7 +223,7 @@ export function TryItOnce({ testOrder }: { readonly testOrder: string | null }) 
   );
 }
 export function FirstRows() {
-  const { shop, work, leads, role } = useShop();
+  const { shop, work, can } = useShop();
   return (
     <Rows inset={62}>
       <Row
@@ -241,7 +240,7 @@ export function FirstRows() {
         to={paths.ours(`/${work.market.slug}/roasters/${shop}`)}
         picture={<Tile icon="store" />}
       />
-      {role === "owner" ? (
+      {can.owner ? (
         <Row
           strong
           title="Invite your team"
@@ -250,7 +249,7 @@ export function FirstRows() {
           picture={<Tile icon="people" />}
         />
       ) : null}
-      {leads ? (
+      {can.manager ? (
         <Row
           strong
           title="Add a tablet for the shop"
@@ -265,8 +264,8 @@ export function FirstRows() {
 
 /** The seven steps before a shop opens (2.11). Each is a page of the website, in here. */
 export function useSetup() {
-  const { shop, leads } = useShop();
-  const setup = useAsk(getSetup, { params: { shop } }, { keep: true, fresh: 10, when: leads });
+  const { shop, can } = useShop();
+  const setup = useAsk(getSetup, { params: { shop } }, { keep: true, fresh: 10, when: can.manager });
   const s = setup.data;
   const days = (s?.roastDays ?? []).map((d) => `${w.weekdayLong(d.weekday)}s`);
   const steps = s
@@ -365,8 +364,8 @@ export function SetupWords({
   readonly all: number;
 }) {
   const { c } = useLook();
-  const { leads, work } = useShop();
-  if (!leads)
+  const { work, can } = useShop();
+  if (!can.manager)
     return (
       <T k="body" tone="soft">
         The owner or a manager does the last steps. Then your work begins here.
@@ -416,9 +415,9 @@ export const setupTitle = (
     : (ourLook(setup, left, work)?.title ??
       `${w.sentence(w.numberWord(left))} ${left === 1 ? "thing" : "things"} until you open.`);
 export function SetupRows() {
-  const { leads } = useShop();
+  const { can } = useShop();
   const { setup, steps } = useSetup();
-  if (!leads) return null;
+  if (!can.manager) return null;
   const line = (s: (typeof steps)[number]) => (
     <Row
       key={s.key}

@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { gettingReady, SetupPage } from "../../../../../src/frames/setup";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "We look once, then you are open" };
 
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "We look once, then you are open" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "open/wait");
-  only(leads(work));
+  only(work.can.manager);
   if (!gettingReady(work)) redirect(paths.shop(slug));
   const s = await askForPage(getSetup, { params: { shop: slug } }, paths.shop(slug, "open/wait"));
   const { opening: o } = s;

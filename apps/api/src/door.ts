@@ -1,7 +1,7 @@
 import type { Role, SignedIn } from "@eightblocks/adapters";
 import type { App } from "@eightblocks/backend";
-import type { Door, EndpointSpec } from "@eightblocks/contracts";
-import { isDevice, NotFound, Refused, VISITOR, type Who } from "@eightblocks/core";
+import type { EndpointSpec } from "@eightblocks/contracts";
+import { canAs, isDevice, NotFound, Refused, VISITOR, type Who } from "@eightblocks/core";
 import type { FastifyRequest } from "fastify";
 
 /** Who came in, and as what. */
@@ -45,14 +45,6 @@ export function headersOf(request: FastifyRequest): Headers {
   }
   return headers;
 }
-
-const SHOP_ROLES: Readonly<Partial<Record<Door, readonly Role[]>>> = {
-  staff: ["owner", "manager", "staff"],
-  manager: ["owner", "manager"],
-  owner: ["owner"],
-  member: ["owner", "manager", "staff", "accountant"],
-  numbers: ["owner", "manager", "accountant"],
-};
 
 /** What a tablet of a shop asks outside of its shop: which one it is, and where its notices go. */
 const DEVICE_MAY: readonly string[] = ["myShops", "keepTeamPhone", "dropTeamPhone"];
@@ -173,8 +165,9 @@ export async function enter(
       // Somebody else's shop looks like one that does not exist.
       if (!at) throw new NotFound("roastery");
       // A tablet that everybody touches: what only a person may do waits for a yes on a phone.
-      if (at.isDevice && (person || !SHOP_ROLES[door]?.includes("staff"))) throw new Refused("its_me_needed");
-      if (!SHOP_ROLES[door]?.includes(at.role)) throw new Refused("not_yours", { needs: door });
+      const opensFor = (role: Role): boolean => door === "member" || canAs(role)[door];
+      if (at.isDevice && (person || !opensFor("staff"))) throw new Refused("its_me_needed");
+      if (!opensFor(at.role)) throw new Refused("not_yours", { needs: door });
       return {
         who: at.actsFor ? { kind: "user", userId: at.actsFor } : asMyself,
         me,

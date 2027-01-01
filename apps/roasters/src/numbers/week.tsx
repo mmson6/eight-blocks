@@ -25,7 +25,7 @@ export type WeekPageAnswer = NonNullable<AnswerOf<typeof getWeek>["page"]>;
 
 /** A week as the Monday review tells it (6.2). `of`: its Monday. */
 export function WeekPage({ of: asked = "" }: { readonly of?: string }) {
-  const { shop, work, leads } = useShop();
+  const { shop, work, can } = useShop();
   const isShops = useTablet() !== null;
   const [monday, setMonday] = useState(asked);
   const of = useAsk(
@@ -89,12 +89,12 @@ export function WeekPage({ of: asked = "" }: { readonly of?: string }) {
               <Row
                 title="There is no review yet."
                 sub={
-                  leads
+                  can.manager
                     ? "Three rough numbers are enough for the first one"
                     : "It begins when somebody has typed three rough numbers"
                 }
                 picture={<Tile icon="chart" />}
-                {...(leads ? { to: paths.web("/review/start") } : {})}
+                {...(can.manager ? { to: paths.web("/review/start") } : {})}
               />
             </Rows>
           )
@@ -146,7 +146,7 @@ export function Review({
   readonly steps: React.ReactNode;
 }) {
   const isPhone = useShape() === "phone";
-  const { leads } = useShop();
+  const { can } = useShop();
   const scale = useScale();
   const size = isPhone ? 34 : 60 * scale;
   const bars = p.bars.slice(-12);
@@ -167,7 +167,7 @@ export function Review({
             title={`${w.sentence(w.list(names))} ${names.length === 1 && p.missing[0]?.place === "wholesale" ? "is" : "are"} missing`}
             sub="So the real number is higher"
             picture={<Tile icon="warning" shade="amber" />}
-            {...(leads ? { to: paths.missing(p.missing[0]?.place, p.from) } : {})}
+            {...(can.manager ? { to: paths.missing(p.missing[0]?.place, p.from) } : {})}
           />
         </Rows>
       ) : null}

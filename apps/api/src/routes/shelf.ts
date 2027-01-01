@@ -159,7 +159,7 @@ export function shelfRoutes(open: Open, app: App) {
     page: (at: OpenNumbers) => T,
   ): Promise<T> | null => {
     const { at } = atWork(call);
-    return at.role === "staff" || call.weType
+    return !at.can.numbers || call.weType
       ? null
       : app.lookAtNumbers({ who: at.who, shopId: at.shopId }, page);
   };
@@ -278,7 +278,7 @@ export function shelfRoutes(open: Open, app: App) {
     const { at, member } = atWork(call);
     const { state } = call.body;
     // What is on the page is the owner's to say. Staff says that nothing is left, or that there is some again.
-    if (at.role === "staff") {
+    if (!at.can.manager) {
       const { coffee } = await shelf.coffee(at, call.params.id);
       if ((state !== "on_sale" && state !== "sold_out") || coffee.status !== "published") {
         throw new Refused("not_yours", { needs: "manager" });

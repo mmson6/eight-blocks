@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { daysOf } from "../../../../../src/server/setup";
-import { leads, only, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 import { DayForm } from "../../../../../src/setup/day-form";
 import { weekdayFrom } from "../../../../../src/setup/day-words";
 
@@ -22,7 +22,7 @@ export default async function Page({ params }: Props) {
   const weekday = weekdayFrom(day);
   if (weekday === null) notFound();
   const [work, days] = await Promise.all([workFor(slug, `days/${day}`), daysOf(slug, `days/${day}`)]);
-  only(leads(work));
+  only(work.can.manager);
   const rhythm = days.days.find((d) => d.weekday === weekday) ?? null;
   return (
     <ShopPage

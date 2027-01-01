@@ -53,8 +53,8 @@ export function useLeave(home: Href): () => void {
 /** What belongs to none of the tabs lies in the first one that somebody has: whoever does the taxes has only Numbers. */
 export function useFirstTab(): TabInfo["name"] {
   const { me, shop } = useWhether();
-  const role = me?.shops.find((s) => s.slug === shop)?.role;
-  return (role && tabsOf(role)[0]?.name) ?? "index";
+  const can = me?.shops.find((s) => s.slug === shop)?.can;
+  return (can && tabsOf(can)[0]?.name) ?? "index";
 }
 
 /** Puts a page into its tab without going there yet. Returns the address of the tab. */

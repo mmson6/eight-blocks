@@ -4,7 +4,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { NoteForm } from "../../../../../src/numbers/note-form";
 import { paths } from "../../../../../src/paths";
 import { ask } from "../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Add a note" };
 
@@ -23,7 +23,7 @@ export default async function Page({
   const { slug } = await params;
   const { on, id, back } = await searchParams;
   const work = await workFor(slug, "review/note");
-  only(leads(work));
+  only(work.can.manager);
   const day = isDay(on) && on <= work.today ? on : work.today;
   // The note stands on the page of its week. A stranger's id finds nothing there, and the form is empty.
   const old =

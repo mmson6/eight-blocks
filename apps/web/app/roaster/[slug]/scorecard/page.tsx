@@ -4,7 +4,7 @@ import { ScorecardOfShop } from "../../../../src/customers/scorecard";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Scorecard" };
 
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Scorecard" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "scorecard");
-  only(leads(work));
+  only(work.can.manager);
   const card = await askForPage(getScorecard, { params: { shop: slug } }, paths.shop(slug, "scorecard"));
   return (
     <ShopPage work={work} on="Scorecard" title="Scorecard">

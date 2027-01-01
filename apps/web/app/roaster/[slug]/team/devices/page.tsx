@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { Devices } from "../../../../../src/team/devices";
 
 export const metadata: Metadata = { title: "Tablets and phones of the shop" };
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Tablets and phones of the shop" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "team/devices");
-  only(leads(work));
+  only(work.can.manager);
   const { now, devices } = await askForPage(
     listShopDevices,
     { params: { shop: slug } },
@@ -21,7 +21,7 @@ export default async function Page({ params }: ShopParams) {
   return (
     <ShopPage
       work={work}
-      on={work.role === "owner" ? "Team" : "Alerts"}
+      on={work.can.owner ? "Team" : "Alerts"}
       back="team"
       title="Tablets and phones of the shop"
     >

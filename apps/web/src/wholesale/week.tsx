@@ -3,7 +3,6 @@ import { ButtonLink, Muted, Row, Stack, Text, TextLink } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { paths } from "../paths";
-import { leads } from "../server/work";
 
 import { Asks } from "./asks";
 
@@ -38,7 +37,7 @@ export function Week({ work, week: p }: { readonly work: Work; readonly week: Wh
   });
   return (
     <Stack gap={[24, 32]}>
-      {leads(work) ? <Asks shop={slug} asks={p.asks} today={p.today} /> : null}
+      {work.can.manager ? <Asks shop={slug} asks={p.asks} today={p.today} /> : null}
       <Stack gap={12}>
         <Row between gap={16}>
           <TextLink to={to("wholesale/week", { from: w.plusDays(p.monday, -7) })}>Week before</TextLink>
