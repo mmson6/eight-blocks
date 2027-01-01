@@ -8,7 +8,7 @@ const guji = {
   number: "EB-1042-A",
   coffee: "Ethiopia Guji Hambela",
   shop: "Blue Door Roasters",
-  status: "placed",
+  state: { is: "in_a_roast", on: "2027-04-20", isOver: false, isOpen: true } as const,
   get: "pickup",
   roastOn: "2027-04-20",
   pickupFrom: "2027-04-21T15:00:00.000Z",

@@ -3,14 +3,14 @@ import {
   ActionNotAllowed,
   allowedActions,
   applyAction,
-  type OrderNow,
+  type OrderState,
   type OrderStatus,
   RULES,
 } from "./transitions";
 
 const at = (text: string) => new Date(text);
 const CUTOFF = at("2027-04-19T18:00:00-05:00");
-const order = (over: Partial<OrderNow> = {}): OrderNow => ({
+const order = (over: Partial<OrderState> = {}): OrderState => ({
   status: "placed",
   fulfillment: "pickup",
   changeUntil: CUTOFF,

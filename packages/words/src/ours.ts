@@ -1,3 +1,4 @@
+import { bagOf, type OrderNow, type OrderPlace, placeOf } from "@eightblocks/core/live";
 import {
   count,
   day,
@@ -20,6 +21,7 @@ import {
 import { GIFT_NOTES } from "./gifts";
 import { whoTapped } from "./history";
 import { PROBLEMS_AT_SHOP } from "./orders";
+import { type Says, say } from "./says";
 
 // Sentences for our own pages (Web group 10). The server sends ids, kinds and numbers, never a sentence.
 
@@ -403,7 +405,7 @@ export function whyThisFee(o: FeeLike): string {
 }
 
 interface AheadLike {
-  readonly status: string;
+  readonly state: OrderNow<Date | string>;
   readonly get: string;
   readonly roastOn: string | null;
   readonly pickupFrom: string | null;
@@ -415,35 +417,57 @@ export function whatIsNext(
   o: AheadLike,
   today: string,
 ): { readonly name: string; readonly when: string } | null {
-  switch (o.status) {
-    case "placed":
-    case "scheduled":
-      if (!o.roastOn) return { name: o.get === "pickup" ? "Goes on the shelf" : "Ships", when: "" };
-      return { name: o.get === "pickup" ? "Roasts" : "Roasts and ships", when: day(o.roastOn, today) };
+  const place = placeOf(o.state);
+  switch (place.is) {
+    case "from_the_shelf":
+      return { name: o.get === "pickup" ? "Goes on the shelf" : "Ships", when: "" };
+    case "waits_for_address":
+    case "in_a_roast":
+      return {
+        name: o.get === "pickup" ? "Roasts" : "Roasts and ships",
+        when: o.roastOn ? day(o.roastOn, today) : "",
+      };
     case "roasted":
+    case "came_back":
       return o.get === "pickup"
         ? { name: "Ready for pickup", when: o.pickupFrom ? dayAndTime(o.pickupFrom, o.timeZone, today) : "" }
         : { name: "Ships", when: "" };
     case "ready":
       return { name: "Waits for its customer", when: "" };
-    case "shipped":
+    case "on_its_way":
+    case "late_in_the_mail":
       return { name: "Arrives", when: o.arrives ? days(o.arrives.from, o.arrives.until) : "" };
     default:
       return null;
   }
 }
 
-export const ORDER_STATES: Readonly<Record<string, string>> = {
-  placed: "New",
-  scheduled: "In a roast",
-  roasted: "Roasted",
-  ready: "Ready",
-  shipped: "On its way",
-  fulfilled: "Done",
-  expired: "Nobody came",
-  cancelled: "Cancelled",
-  refunded: "Refunded",
+const isNew = () => "New";
+const isAway = () => "On its way";
+const isDone = () => "Done";
+const nobodyCame = () => "Nobody came";
+const STANDS: Says<OrderPlace<Date | string>, [], string> = {
+  waits_for_address: isNew,
+  from_the_shelf: isNew,
+  in_a_roast: ({ isOpen }) => (isOpen ? "New" : "In a roast"),
+  roasted: () => "Roasted",
+  came_back: () => "Came back",
+  ready: () => "Ready",
+  stays_in_shop: () => "Stopped",
+  on_its_way: isAway,
+  late_in_the_mail: isAway,
+  goes_back: isAway,
+  given_up: isAway,
+  with_them: isDone,
+  never_had_it: isDone,
+  left_all_the_same: isDone,
+  still_there: nobodyCame,
+  given_away: nobodyCame,
+  cancelled: () => "Cancelled",
+  refunded: () => "Refunded",
 };
+/** One word about an order, for us. */
+export const howItStands = (o: Pick<AheadLike, "state">): string => say(STANDS, placeOf(o.state));
 
 // ---- Ready answers (Web 10.26) ------------------------------------------------------------------------
 
@@ -463,7 +487,7 @@ interface KnownLike {
   readonly number: string;
   readonly coffee: string;
   readonly shop: string;
-  readonly status: string;
+  readonly state: OrderNow<Date | string>;
   readonly get: string;
   readonly roastOn: string | null;
   readonly pickupFrom: string | null;
@@ -472,7 +496,7 @@ interface KnownLike {
 }
 function readyWords(o: KnownLike, timeZone: string, today: string): string | undefined {
   if (o.get === "shipping") return o.arrives ? `arrives ${days(o.arrives.from, o.arrives.until)}` : undefined;
-  if (o.status === "ready") return "is ready for you now";
+  if (placeOf(o.state).is === "ready") return "is ready for you now";
   return o.pickupFrom ? `is ready ${dayAndTime(o.pickupFrom, timeZone, today)}` : undefined;
 }
 
@@ -508,16 +532,19 @@ export function knowFirst(
   today: string,
 ): string {
   const shop = shortShop(o.shop);
+  const place = placeOf(o.state);
+  const isReady = place.is === "ready";
+  // Nobody has said that it was roasted.
+  const isLate = place.is === "in_a_roast" && place.isOver;
+  const roast = isLate ? "was to roast" : bagOf(o.state) === "to_come" ? "roasts" : "roasted";
   const line = [
     o.coffee,
-    o.roastOn
-      ? `${o.roastOn < today || ROASTED.includes(o.status) ? "roasted" : "roasts"} ${day(o.roastOn, today)}`
-      : null,
+    o.roastOn ? `${roast} ${day(o.roastOn, today)}` : null,
     o.get === "shipping"
       ? o.arrives && `arrives ${days(o.arrives.from, o.arrives.until)}`
-      : o.pickupFrom && o.status !== "ready"
+      : o.pickupFrom && !isReady
         ? `ready ${dayAndTime(o.pickupFrom, timeZone, today)}`
-        : o.status === "ready"
+        : isReady
           ? "on the shelf"
           : null,
     o.get === "pickup" && o.holdUntil ? `held until ${day(o.holdUntil, today)}` : null,
@@ -528,7 +555,6 @@ export function knowFirst(
       : "";
   return `${sentence(line.filter(Boolean).join(", "))}.${closed}`;
 }
-const ROASTED = ["roasted", "ready", "shipped", "fulfilled", "expired"];
 
 // ---- Problems (Web 10.5, 10.6, 10.24, 10.25) ------------------------------------------------------------
 

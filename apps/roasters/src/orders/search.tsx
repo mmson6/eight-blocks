@@ -1,4 +1,5 @@
-import { listShopOrders } from "@eightblocks/contracts";
+import { listShopOrders, type WorkLine } from "@eightblocks/contracts";
+import { isInTheShop } from "@eightblocks/core/live";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { makeShared } from "@eightblocks/phone/api/shared";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -16,11 +17,11 @@ import { useShop } from "../shop/shop";
 import { CafeCard, colorsIn, PersonOf } from "./cards";
 import { doneSays } from "./done-says";
 import { Empty, Heading, useShelf } from "./lists";
-import { byPerson, foundPeople } from "./people";
+import { byPerson, foundPeople, nobodyCame } from "./people";
 import { useChosen } from "./shown";
 
 const MOST_LETTERS = 80;
-const IS_OPEN = ["placed", "scheduled", "roasted", "ready"];
+const isOpen = (l: WorkLine): boolean => isInTheShop(l.state) && !nobodyCame(l);
 
 /** Whoever has this name, or one that sounds like it, and orders with this number (3.2). Without a signal: only who is on the shelf. */
 export function Found({ words }: { readonly words: string }) {
@@ -55,10 +56,7 @@ export function Found({ words }: { readonly words: string }) {
   return (
     <Loaded of={found}>
       {({ orders, cafes }) => {
-        const [open, over] = [
-          orders.filter((l) => IS_OPEN.includes(l.status)),
-          orders.filter((l) => !IS_OPEN.includes(l.status)),
-        ];
+        const [open, over] = [orders.filter(isOpen), orders.filter((l) => !isOpen(l))];
         return (
           <>
             {foundPeople(open).map((p) => (

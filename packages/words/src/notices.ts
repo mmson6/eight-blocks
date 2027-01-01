@@ -47,8 +47,6 @@ export interface OrderInNotice {
   readonly hours: readonly OpenWindow[];
   readonly closedDays: readonly ClosedDays[];
   readonly gift?: { readonly to: string } | null;
-  /** The hour or the day that we had named is over, and it is still in the shop. */
-  readonly isOverdue?: boolean;
 }
 
 const many = (o: OrderInNotice): boolean => !o.gift && eachCoffee(o.bags).length > 1;
@@ -87,9 +85,10 @@ export const notices = {
       )
       .join(" "),
   }),
-  just_roasted: (o: OrderInNotice): NoticeWords => ({
+  /** `isLate`: the hour or the day that we had named is over. */
+  just_roasted: (o: OrderInNotice, isLate: boolean): NoticeWords => ({
     title: "Just roasted",
-    body: o.isOverdue
+    body: isLate
       ? `Your ${coffee(o)} is late. You hear from us when it ${o.get === "shipping" ? "leaves" : "is on the shelf"}.`
       : o.get === "shipping"
         ? `Your ${coffee(o)} leaves with the mail${o.arrives ? ` and arrives ${days(o.arrives.from, o.arrives.until)}` : ""}.`

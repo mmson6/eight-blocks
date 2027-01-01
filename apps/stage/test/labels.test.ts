@@ -135,7 +135,8 @@ describe.skipIf(!adminUrl)("a label that nobody uses", () => {
       note: null,
       postalCode: null,
     });
-    expect((await one.browser.call(getOrder, { params: { number: one.number } })).status).toBe("placed");
+    const { state } = await one.browser.call(getOrder, { params: { number: one.number } });
+    expect(state).toMatchObject({ is: "asks", about: "moved", meanwhile: { is: "in_a_roast" } });
     const { history } = await ana.call(getShopOrder, { params: { shop, number: one.number } });
     expect(history.at(-1)).toMatchObject({ what: "shipped" });
   });

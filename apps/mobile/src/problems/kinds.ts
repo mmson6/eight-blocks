@@ -1,4 +1,5 @@
 import type { Order, ProblemKind } from "@eightblocks/contracts";
+import { mayHaveIt, placeOf } from "@eightblocks/core/live";
 import type { Href } from "expo-router";
 import { paths } from "../paths";
 
@@ -57,11 +58,8 @@ interface Line {
 /** What can be wrong with this order right now. A line that cannot fit is not there. */
 export function linesFor(o: Order, item: string | null): { readonly coffee: Line[]; readonly rest: Line[] } {
   const page = (what: ProblemOf): Href => paths.problemOf(o.number, what, item ? { item } : {});
-  const isInHand =
-    !o.isReplaced &&
-    (["roasted", "ready", "shipped", "fulfilled", "expired"].includes(o.status) || o.gotItAt !== null);
   return {
-    coffee: isInHand
+    coffee: mayHaveIt(o.state)
       ? [
           { name: "Wrong coffee or grind", to: page("wrong") },
           { name: "Missing, torn, or an old date", to: page("bag") },
@@ -71,7 +69,7 @@ export function linesFor(o: Order, item: string | null): { readonly coffee: Line
       : [],
     rest: [
       // Another bag goes out instead, and what happens to that one is told on its own page.
-      ...(o.isReplaced
+      ...("instead" in placeOf(o.state)
         ? []
         : [
             o.get === "shipping"

@@ -468,6 +468,8 @@ export function shopProblem(
     readonly isCalled: boolean;
     /** The door was closed, or nothing was ready, and the customer has not said yet what they want. Until then nothing is taken from the shop. */
     readonly asks: { readonly ships: boolean } | null;
+    /** They have it mailed now, because they came for nothing. */
+    readonly isMailed: boolean;
     readonly silent: boolean;
     readonly batch: boolean;
     /** Somebody could get ill, so these roasts are stopped since this minute. */
@@ -485,7 +487,9 @@ export function shopProblem(
     ? `We are sending ${w.newBags(bags)}${d.newBag.roastOn ? ` from your ${w.day(d.newBag.roastOn, o.today)} roast` : ""}. ${bags === 1 ? "It is" : "They are"} on your roast plan as ${d.newBag.number}.`
     : d.refundCents
       ? `We gave ${who} ${w.usd(d.refundCents)} back.`
-      : null;
+      : d.isMailed
+        ? `${who} has it mailed now.`
+        : null;
   const isDecided = solved !== null && d.shopPays && !d.waits && !d.asks;
   const cost = d.waits
     ? "One of us is reading it and answers today."
@@ -496,7 +500,7 @@ export function shopProblem(
           ? `We call ${who} today, too.`
           : `We answered ${who}, and gave nothing back. It costs you nothing.`
         : d.shopPays
-          ? `${solved} It comes out of your next payout${d.silent ? `, because nobody answered us in ${w.count(o.promises.shopHours, "hour")}` : ""}.`
+          ? `${solved} ${d.isMailed ? "The postage" : "It"} comes out of your next payout${d.silent ? `, because nobody answered us in ${w.count(o.promises.shopHours, "hour")}` : ""}.`
           : `${solved} We pay for it. You are not charged.`;
   const [stop] = d.stopped;
   return {

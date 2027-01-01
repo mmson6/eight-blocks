@@ -11,7 +11,7 @@ You look for what would hurt somebody if this change went in. You do not polish 
 5. A page or message says something false, and whoever believes it loses money, a trip or a bag.
 6. It breaks an app that people already have, or it cannot be taken back.
 7. A test was changed or deleted so that the change passes. `pnpm sound --change` lists every old test that it touches. For each one: who wanted the new behavior, and which test holds it now?
-8. It makes the code harder to keep: a second home for a rule, a screen that decides something, a way around a sealed state (turning it into text counts, too) or around a limit of the linter, a test that fails the three questions of `.claude/rules/tests.md`, or something built for later. Functions that were cut in pieces only to please the linter count, too: each piece needs a subject of its own.
+8. It makes the code harder to keep: a second home for a rule, a screen that decides something, a fact beside the state from which a page decides for itself, a way around a limit of the linter, a test that fails the three questions of `.claude/rules/tests.md`, or something built for later. Functions that were cut in pieces only to please the linter count, too: each piece needs a subject of its own.
 
 Everything else is a Nit at most: wording, one and many, the form of a date, layout, names, a missing test, and what needs two unlikely things at the same moment.
 

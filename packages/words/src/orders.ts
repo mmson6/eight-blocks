@@ -1,9 +1,9 @@
+import { neverLeft, type OrderNow } from "@eightblocks/core/live";
 import {
   day,
   dayAndTime,
   dayAt,
   days,
-  daysBetween,
   firstName,
   list,
   minutesAt,
@@ -151,11 +151,10 @@ export const WHY_NOBODYS = {
 /** The same for one bag, with where it comes from. */
 export const whyNobodys = (o: {
   readonly because: keyof typeof WHY_NOBODYS;
-  /** Every bag of it. */
-  readonly stays: boolean;
+  readonly items: readonly { readonly stopped: boolean }[];
   readonly cameBack: boolean;
 }): string =>
-  o.stays
+  o.items.every((i) => i.stopped)
     ? "Its roast was stopped"
     : `${o.cameBack ? "The mail brought it back. " : ""}${WHY_NOBODYS[o.because]}`;
 
@@ -206,21 +205,6 @@ export function notAffected(shops: readonly string[], shop: string): string {
 }
 export const bagsIn = (items: readonly { readonly quantity: number }[]): number =>
   items.reduce((n, i) => n + i.quantity, 0);
-const IN_THE_SHOP: readonly string[] = ["placed", "scheduled", "roasted", "ready", "expired"];
-/** Nobody has handed anything of it over, and the mail has not got it. */
-export const isInTheShop = (status: string): boolean => IN_THE_SHOP.includes(status);
-/** The same, also after the money went back. */
-export const neverLeft = (o: {
-  readonly status: string;
-  readonly gotItAt: string | Date | null;
-  readonly shippedAt: string | Date | null;
-}): boolean => isInTheShop(o.status) || (o.gotItAt === null && o.shippedAt === null);
-/**
- * Every bag of it is from a stopped roast. So nobody hands one over or mails it, and no page says "Come by" (docs/PROBLEMS.md, part 4). If only
- * one of two coffees was stopped, they come for the other one.
- */
-export const staysInTheShop = (o: MayBeStopped): boolean =>
-  isInTheShop(o.status) && o.items.length > 0 && o.items.every((i) => i.stopped);
 interface MayHaveStayed {
   readonly stopped: boolean;
   /** Its roast was stopped before the others left, so it is still in the shop. */
@@ -240,18 +224,6 @@ export const besideStopped = (i: MayHaveStayed): string | null =>
 /** The stop about which they have to choose. null: nobody has told them yet what is wrong. */
 export const openStop = (o: Pick<MayBeStopped, "stops">): MayBeStopped["stops"][number] | null =>
   o.stops.find((s) => s.choice === null) ?? null;
-export const stays = (o: MayBeStopped): { readonly title: string; readonly text: string } => {
-  const bags = bagsIn(o.items);
-  return {
-    title: bags === 1 ? "This bag stays in the shop" : "These bags stay in the shop",
-    text: `${
-      openStop(o)
-        ? `You choose: ${newBags(bags)}, or your money back.`
-        : "We look at this roast first. Please wait for our email."
-    }${o.stops.some((s) => s.kind === "safety" && !s.fineAgain) ? ` ${ifTheyHaveIt(o.gift, bags)}.` : ""}`,
-  };
-};
-
 /**
  * "Your Guji now roasts Thu, Apr 22 and is ready Fri, Apr 23, 10:00 am." Another bag of the same order can come from the shelf, or from another roast:
  * then the order waits for this one.
@@ -283,7 +255,7 @@ export function roastsNow(d: {
 export const notToDrink = (friend: string | null): string =>
   friend ? `please tell ${friend} not to drink it` : "please do not drink it";
 
-const MONEY_WENT_BACK = "Your money for it went back";
+export const MONEY_WENT_BACK = "Your money for it went back";
 /** How the other bag stands, for one that went wrong (`NewBagState` in packages/contracts). For its customer, and for the shop. */
 export const newBagIs = (b: { readonly state: "comes" | "there" | "off"; readonly bags: number }): string =>
   ({
@@ -301,50 +273,6 @@ export const lastNewBag = <B extends { readonly state: keyof typeof NEW_BAG_FOR_
   bags: readonly B[],
 ): B | undefined => bags.findLast((b) => b.state !== "off") ?? bags.at(-1);
 
-/** An order that is over, and they never had its bag. Or they do, and nobody at the shop has pressed "Hand over". null: it is simply theirs. */
-export function overWithout(o: {
-  readonly isReplaced: boolean;
-  /** The other bag does not come either. */
-  readonly moneyInstead: boolean;
-  readonly newBags: readonly Parameters<typeof newBagIs>[0][];
-  readonly gotItAt: string | Date | null;
-  readonly shippedAt: string | Date | null;
-  readonly get: "pickup" | "shipping";
-  readonly items: readonly { readonly stopped: boolean }[];
-  readonly stops: readonly { readonly kind: "quality" | "safety"; readonly fineAgain: boolean }[];
-  /** It is with somebody else. */
-  readonly gift: { readonly to: string } | null;
-}): { readonly state: string; readonly title: string; readonly text: string } | null {
-  if (!o.isReplaced)
-    // They have told us how it tasted, so they have it.
-    return o.gotItAt ? null : { state: "Picked up", title: MONEY_WENT_BACK, text: "" };
-  const others = lastNewBag(o.newBags)?.bags ?? 1;
-  const title = o.moneyInstead ? MONEY_WENT_BACK : comesInstead(others);
-  if (o.gotItAt)
-    return { state: o.get === "pickup" ? "Somebody else has it" : "It was not there", title, text: "" };
-  // The mail had the box before the shop could keep it.
-  if (o.shippedAt) {
-    const friend = friendOf(o.gift);
-    return {
-      state: "The first box comes all the same",
-      title: o.stops.some((s) => s.kind === "safety" && !s.fineAgain)
-        ? friend
-          ? sentence(notToDrink(friend))
-          : "Please do not drink what is in it"
-        : friend
-          ? `${sentence(friend)} can keep it`
-          : "Keep it, or give it away",
-      text: o.moneyInstead
-        ? `${MONEY_WENT_BACK}.`
-        : others === 1
-          ? "Another bag comes as well."
-          : "The new bags come as well.",
-    };
-  }
-  const state = o.items.some((i) => i.stopped) ? "Stopped" : "Replaced";
-  return { state, title, text: "This one never left the shop." };
-}
-
 /** Where a bag of a stopped roast is. `friend`: it was a gift, and is with them. */
 export interface WhereItIs {
   readonly isInShop: boolean;
@@ -354,17 +282,16 @@ export interface WhereItIs {
   /** Whoever drinks it, also while it is in the shop. */
   readonly gift: { readonly to: string } | null;
 }
-export function whereItIs(
-  o: Parameters<typeof neverLeft>[0] & {
-    readonly gift: {
-      readonly to: string;
-      readonly answeredBy: string | null;
-      /** null: ninety days are over, and we do not know their email anymore. */
-      readonly asked: object | null;
-    } | null;
-  },
-): WhereItIs {
-  const isInShop = neverLeft(o);
+export function whereItIs(o: {
+  readonly state: OrderNow<Date | string>;
+  readonly gift: {
+    readonly to: string;
+    readonly answeredBy: string | null;
+    /** null: ninety days are over, and we do not know their email anymore. */
+    readonly asked: object | null;
+  } | null;
+}): WhereItIs {
+  const isInShop = neverLeft(o.state);
   return {
     isInShop,
     friend: isInShop ? null : friendOf(o.gift),
@@ -485,35 +412,6 @@ export const MESSAGE_STARTS = [
 
 // ---- A box on its way ---------------------------------------------------------------------------------
 
-/** How far a box is behind the last day that we had promised. */
-export interface LateBox {
-  readonly days: number;
-  /** The day that USPS names now. null: it has named none, or that one is over, too. */
-  readonly now: string | null;
-  /** The last day that we had promised. */
-  readonly was: string;
-}
-interface BoxOnItsWay {
-  readonly today: string;
-  readonly arrives: { readonly from: string; readonly until: string } | null;
-  readonly box: { readonly status: string; readonly expectedOn: string | null } | null;
-}
-/** The day on which it comes: the one that USPS names, or the first of our days that is not over. null: nobody has named one. */
-export function comesOn({ today, arrives, box }: BoxOnItsWay): string | null {
-  const named = box?.expectedOn ?? null;
-  if (named && named >= today) return named;
-  if (!arrives) return named;
-  return arrives.from >= today ? arrives.from : arrives.until;
-}
-/** null: it is in time, it is back on its way to the shop, or it is there. USPS never says "late", and it can be silent for days. */
-export function lateBox(o: BoxOnItsWay): LateBox | null {
-  if (!o.arrives || !o.box || !["in_transit", "late"].includes(o.box.status)) return null;
-  const was = o.arrives.until;
-  const named = o.box.expectedOn;
-  const now = named && named >= o.today ? named : null;
-  const days = Math.max(daysBetween(was, o.today), now ? daysBetween(was, now) : 0);
-  return days > 0 ? { days, now, was } : null;
-}
 /**
  * "handed it to USPS at 4:12 pm": the hour of its first scan. In the night a machine scans it, and nobody of the shop stood there, so then there is
  * no hour.
@@ -562,6 +460,3 @@ export function lateThen(d: {
     ? `You do not have to wait for that: from ${from} on ${link("you can choose")} ${what}.`
     : `If it is not here by ${from}, ${link("you choose")}: ${what}.`;
 }
-/** It goes back to the shop, or is there again. */
-export const comesBack = (o: { readonly box: { readonly status: string } | null }): boolean =>
-  o.box?.status === "returning" || o.box?.status === "returned";

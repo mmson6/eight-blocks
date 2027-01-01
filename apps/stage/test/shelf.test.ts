@@ -221,7 +221,7 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     await ana.call(setCoffeeState, { params: { shop, id }, body: { state: "archived" } });
     expect((await page("rwanda-nyamasheke")).body).toMatchObject({ problem: "gone" });
     expect(await ana.call(getShopOrder, { params: { shop, number } })).toMatchObject({
-      status: "placed",
+      state: { is: "in_a_roast", isOpen: true },
       items: [{ name: "Rwanda Nyamasheke" }],
     });
   });

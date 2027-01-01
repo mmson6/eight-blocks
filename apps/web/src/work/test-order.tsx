@@ -1,4 +1,5 @@
-import type { ShopOrder } from "@eightblocks/contracts";
+import type { OrderPlace, ShopOrder } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import { ButtonLink, Icon, Muted, Stack, Text, TextLink } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
@@ -7,7 +8,13 @@ import { ItIsReady, RoastTest } from "./buttons";
 import { HandOver } from "./hand-over";
 import { forCounter } from "./where";
 
-const PLACE = { placed: 1, scheduled: 1, roasted: 2, ready: 3, fulfilled: 4 } as const;
+/** So many of the steps are done. Whatever ends it otherwise is the end. */
+const STEPS_DONE: Partial<Record<OrderPlace["is"], number>> = {
+  in_a_roast: 1,
+  from_the_shelf: 1,
+  roasted: 2,
+  ready: 3,
+};
 
 interface Step {
   readonly you: string;
@@ -26,7 +33,7 @@ export function TestSteps({
   readonly order: ShopOrder;
   readonly timeZone: string;
 }) {
-  const at = PLACE[o.status as keyof typeof PLACE] ?? 4;
+  const at = STEPS_DONE[placeOf(o.state).is] ?? 4;
   const theirs = paths.order(o.number);
   const steps: readonly Step[] = [
     {

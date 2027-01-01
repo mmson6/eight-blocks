@@ -7,6 +7,7 @@ import {
   localTime,
   type MenuCoffee,
   mayHearOnPhone,
+  type OrderNow,
   type OrderRecord,
   type OtherDay,
   type PlainDate,
@@ -23,6 +24,7 @@ import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
 import { heldBackIn } from "../open-matters";
+import { ordersNow } from "../order-now";
 import { asSystem } from "../roles";
 import { stampOf, stampOfTeam } from "../shop-stamp";
 import { loadOrders } from "../stores/orders";
@@ -43,8 +45,8 @@ export interface WaitingPerson {
   readonly opensAt: Date | null;
   readonly orders: readonly {
     readonly order: OrderRecord;
+    readonly state: OrderNow;
     readonly stopped: boolean;
-    readonly stays: boolean;
     /** The coffees whose roast was stopped. */
     readonly staysHere: readonly string[];
     /** By the id of the product. */
@@ -161,6 +163,7 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
       trx,
       orders.map((o) => o.id),
     );
+    const stateOf = await ordersNow(trx, orders, now);
     const seen = new Map<string, WaitingPerson>();
     for (const r of rows) {
       const order = orders.find((o) => o.id === r.order_id);
@@ -172,8 +175,8 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
       const goes = order.items.filter((i) => !stays.includes(i.id));
       const one = {
         order: goes.length > 0 ? { ...order, items: goes } : order,
+        state: stateOf(order.id),
         stopped: stays.length > 0,
-        stays: goes.length === 0,
         staysHere: order.items.filter((i) => stays.includes(i.id)).map((i) => i.name),
         coffees,
       };

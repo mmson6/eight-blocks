@@ -86,7 +86,7 @@ describe.skipIf(!adminUrl)("a gift", () => {
     expect(receipt.text).toContain("A gift for Min, with your card in the box.");
 
     expect(await mine(dana.browser, number)).toMatchObject({
-      gift: { to: "Min Park", note: NOTE, waits: false, answeredBy: "giver", asked: null },
+      gift: { to: "Min Park", note: NOTE, answeredBy: "giver", asked: null },
       shipTo: { recipient: "Min Park", street: "1417 Oak St, Apt 3" },
     });
     // The address is not one of Dana’s, and the name stays hers.
@@ -95,14 +95,14 @@ describe.skipIf(!adminUrl)("a gift", () => {
     const ana = await stage.team("ana");
     const seen = await ana.call(getShopOrder, { params: { ...shop, number } });
     expect(seen).toMatchObject({
-      gift: { from: "Dana Kim", to: "Min Park", note: NOTE, waits: false },
+      gift: { from: "Dana Kim", to: "Min Park", note: NOTE },
       customer: { name: "Dana K.", isNew: true },
     });
     const { orders: lines } = await ana.call(listShopOrders, {
       params: shop,
       query: { show: "open", q: "min" },
     });
-    expect(lines).toEqual([expect.objectContaining({ number, name: "Min P.", gift: "ready" })]);
+    expect(lines).toEqual([expect.objectContaining({ number, name: "Min P.", isGift: true })]);
     const bags = await ana.call(getStickers, { params: shop, query: { order: number } });
     expect(JSON.stringify(bags)).toContain("Min P.");
     // The card for the box: the note and who it is from. Not for one that waits, and no price.
@@ -155,7 +155,7 @@ describe.skipIf(!adminUrl)("a gift", () => {
       const t = await token();
       const page = await look(t);
       expect(page).toMatchObject({
-        state: "asks",
+        state: { is: "waits_for_address" },
         from: "Dana",
         to: "Min Park",
         note: NOTE,
@@ -171,12 +171,12 @@ describe.skipIf(!adminUrl)("a gift", () => {
       expect(JSON.stringify(page)).not.toMatch(/cents|dana@|customer1@/i);
 
       expect(await mine(dana.browser, number)).toMatchObject({
-        status: "placed",
+        state: { is: "waits_for_address" },
         shipTo: null,
-        gift: { waits: true, answeredBy: null, asked: { email: MIN, bounced: false } },
+        gift: { answeredBy: null, asked: { email: MIN, bounced: false } },
       });
       const { now } = await dana.browser.call(listOrders, { query: {} });
-      expect(now).toEqual([expect.objectContaining({ number, giftFor: "Min Park", giftWaits: true })]);
+      expect(now).toMatchObject([{ number, giftFor: "Min Park", state: { is: "waits_for_address" } }]);
 
       // The shop keeps the place, and roasts nothing for it yet.
       const ana = await stage.team("ana");
@@ -189,7 +189,7 @@ describe.skipIf(!adminUrl)("a gift", () => {
       expect(after.gifts).toEqual([]);
       expect(after.orders).toBe(before.orders + 1);
       expect(await look(t)).toMatchObject({
-        state: "answered",
+        state: { is: "is_made" },
         mayChange: true,
         grind: "drip",
         address: { street: "1417 Oak St", unit: "Apt 3" },
@@ -197,13 +197,13 @@ describe.skipIf(!adminUrl)("a gift", () => {
       expect(await ana.call(getShopOrder, { params: { ...shop, number } })).toMatchObject({
         name: "Min Park",
         town: "Evanston, IL",
-        gift: { waits: false },
+        state: { is: "in_a_roast" },
       });
 
       const seen = await mine(dana.browser, number);
       expect(seen).toMatchObject({
         shipTo: { recipient: "Min Park", city: "Evanston", region: "IL", street: "", unit: null },
-        gift: { waits: false, answeredBy: "friend" },
+        gift: { answeredBy: "friend" },
         items: [{ grind: "drip" }],
       });
       expect(seen.allowed).toContain("cancel");
@@ -228,12 +228,12 @@ describe.skipIf(!adminUrl)("a gift", () => {
       await at(CLOSE);
       const late = await answer(t, { grind: "drip" });
       expect([late.status, late.code]).toEqual([409, "too_late"]);
-      expect(await look(t)).toMatchObject({ state: "answered", mayChange: false });
+      expect(await look(t)).toMatchObject({ state: { is: "is_made" }, mayChange: false });
       await stage.given.until({ number, status: "shipped" });
-      expect(await look(t)).toMatchObject({ state: "on_the_way" });
+      expect(await look(t)).toMatchObject({ state: { is: "on_its_way" } });
       expect((await mail(MIN, "gift_shipped")).subject).toBe("Your coffee from Dana is on its way");
       await stage.given.box({ number, what: "delivered" });
-      expect(await look(t)).toMatchObject({ state: "there" });
+      expect(await look(t)).toMatchObject({ state: { is: "with_them" } });
       expect(await stage.mailsTo(MIN)).toEqual(["gift_ask", "gift_shipped"]);
     });
 
@@ -264,9 +264,9 @@ describe.skipIf(!adminUrl)("a gift", () => {
       const first = await token();
       await at(CLOSE);
       expect(await mine(dana.browser, number)).toMatchObject({
-        status: "placed",
+        state: { is: "waits_for_address" },
         roastOn: "2027-04-27",
-        gift: { waits: true, asked: { email: MIN, answerBy: "2027-04-26T23:00:00.000Z" } },
+        gift: { asked: { email: MIN, answerBy: "2027-04-26T23:00:00.000Z" } },
       });
       const again = await mail(MIN, "gift_ask");
       expect(again.subject).toBe("Your coffee from Dana still waits");
@@ -287,18 +287,18 @@ describe.skipIf(!adminUrl)("a gift", () => {
       const t = await token();
       await stage.given.clock({ days: 3 });
       expect(await mine(dana.browser, number)).toMatchObject({
-        status: "cancelled",
+        state: { is: "cancelled" },
         refunds: [{ reason: "gift_unanswered" }],
       });
       const told = await mail(dana.email, "gift_over");
       expect(told.subject).toBe("Min did not answer, so your money is back");
       expect(told.text).toMatch(/^\$[\d.]+ is on its way back\./m);
       expect(await stage.mailsTo(dana.email)).toEqual(["receipt", "gift_over"]);
-      expect(await look(t)).toMatchObject({ state: "over" });
+      expect(await look(t)).toMatchObject({ state: { is: "over" } });
       expect((await answer(t)).code).toBe("too_late");
       // Nobody waits for an address anymore, in no list.
       const { earlier } = await dana.browser.call(listOrders, { query: {} });
-      expect(earlier[0]).toMatchObject({ number, status: "cancelled", giftWaits: false });
+      expect(earlier[0]).toMatchObject({ number, state: { is: "cancelled" } });
       // The books are even, and the shop has cancelled nothing.
       const books = await stage.books(number);
       expect(books).toEqual({});
@@ -315,7 +315,7 @@ describe.skipIf(!adminUrl)("a gift", () => {
       await stage.world.run(sql`
         update product set on_sale_until = '2027-04-20' where slug = 'ethiopia-guji-hambela'`);
       await at(CLOSE);
-      expect(await mine(dana.browser, number)).toMatchObject({ status: "cancelled" });
+      expect(await mine(dana.browser, number)).toMatchObject({ state: { is: "cancelled" } });
       expect(await stage.mailsTo(dana.email)).toEqual(["receipt", "gift_over"]);
     });
 
@@ -343,7 +343,7 @@ describe.skipIf(!adminUrl)("a gift", () => {
       // The letter to the wrong address opens nothing anymore.
       const wrong = await stage.browser().ask(lookAtGift, { params: { token: tokenIn(letter.text) } });
       expect(wrong.status).toBe(404);
-      expect(await look(await token())).toMatchObject({ state: "asks" });
+      expect(await look(await token())).toMatchObject({ state: { is: "waits_for_address" } });
       expect((await again(null)).status).toBe(200);
       expect((await again(null)).status).toBe(200);
       expect((await again(null)).code).toBe("too_often");
@@ -371,7 +371,7 @@ describe.skipIf(!adminUrl)("a gift", () => {
       });
       expect(await mine(dana.browser, two.number)).toMatchObject({
         shipTo: { street: "1417 Oak St" },
-        gift: { waits: false, answeredBy: "giver" },
+        gift: { answeredBy: "giver" },
       });
       // Min hears that it is settled, and cannot say it anymore. The street stands nowhere on the page.
       const page = await look(t);
@@ -381,7 +381,7 @@ describe.skipIf(!adminUrl)("a gift", () => {
 
       const { refundCents } = await dana.browser.call(cancelOrder, { params: { number: one.number } });
       expect(refundCents).toBeGreaterThan(2000);
-      expect(await mine(dana.browser, one.number)).toMatchObject({ status: "cancelled" });
+      expect(await mine(dana.browser, one.number)).toMatchObject({ state: { is: "cancelled" } });
     });
   });
 
@@ -545,7 +545,7 @@ describe.skipIf(!adminUrl)("a gift", () => {
       expect(theirs).toContain("A piece of metal was in one of these bags.");
       expect(theirs).toContain(`/stopped/${stopId}`);
       expect(theirs).not.toMatch(/\$/);
-      expect(await look(t)).toMatchObject({ state: "there", doNotDrink: stopId, isNewBag: false });
+      expect(await look(t)).toMatchObject({ state: { is: "do_not_drink", another: false }, stop: stopId });
 
       // A new bag goes to Min. Until it is there, the page warns about the first one.
       await stage.given.clock({ minutes: 20 });
@@ -554,12 +554,11 @@ describe.skipIf(!adminUrl)("a gift", () => {
         body: { option: "new_bag" },
       });
       const [again] = (await mine(dana.browser, number)).newBags;
-      expect(await look(t)).toMatchObject({ state: "answered", doNotDrink: stopId, isNewBag: true });
+      expect(await look(t)).toMatchObject({ state: { is: "do_not_drink", another: true }, stop: stopId });
       await stage.given.until({ number: again?.number ?? "", status: "delivered" });
       expect(await look(t)).toMatchObject({
-        state: "there",
-        doNotDrink: null,
-        isNewBag: true,
+        state: { is: "with_them" },
+        first: { why: "roast" },
         mayChange: false,
       });
       expect((await stage.mailsTo(MIN)).filter((m) => m === "do_not_drink")).toHaveLength(1);
@@ -584,7 +583,7 @@ describe.skipIf(!adminUrl)("a gift", () => {
     const bag = await theo.call(getShopOrder, {
       params: { shop: "cedar-and-sons", number: newBags[0]?.number ?? "" },
     });
-    expect(bag).toMatchObject({ gift: { to: "Min Park", waits: false }, replaces: number });
+    expect(bag).toMatchObject({ gift: { to: "Min Park" }, replaces: number });
 
     const second = await stage.customer();
     const mike = await stage.us("mike");

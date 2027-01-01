@@ -1,6 +1,7 @@
 "use client";
 
 import { addressWasRight, answerChoice, type Order } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import { Button, Choices, Muted, Note, P, Sheet, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -264,7 +265,7 @@ function itCameBack(o: Order, c: Choice): ChoicePage {
   const back = w.usd(c.refundCents);
   const card = w.toCard(o.payment.card);
   const hold = w.count(o.promises.holdDays, "day");
-  const isBack = o.box?.status === "returned";
+  const isBack = placeOf(o.state).is === "came_back";
   const says = c.note ? `USPS says: ${withoutDot(c.note)}. ` : "";
   const pickUp = {
     value: "pick_up",
@@ -347,19 +348,18 @@ function doorWasShut(o: Order, c: Choice): ChoicePage {
 function itDoesNotCome(o: Order, c: Choice): ChoicePage {
   const { today, box } = o;
   const bags = w.bagsIn(o.items);
-  const late = w.lateBox(o);
+  const place = placeOf(o.state);
+  const late = place.is === "late_in_the_mail" ? place : { days: o.promises.lateDays, now: null };
   const seen = box?.newsAt
     ? `USPS last saw it on ${w.day(w.dayAt(box.newsAt, o.shop.timeZone), today)}${box.news ? `: ${withoutDot(box.news)}` : ""}. `
     : "USPS has not told us where it is. ";
-  const [title, text] = w.comesBack(o)
-    ? [
-        `Your box did not get back to ${w.shortShop(o.shop.name)}`,
-        "We count it as lost, and you do not have to wait any longer.",
-      ]
-    : [
-        `Your box is ${w.daysLong(late?.days ?? o.promises.lateDays)} late`,
-        w.lateAsk(late?.now ?? null, today),
-      ];
+  const [title, text] =
+    place.is === "goes_back"
+      ? [
+          `Your box did not get back to ${w.shortShop(o.shop.name)}`,
+          "We count it as lost, and you do not have to wait any longer.",
+        ]
+      : [`Your box is ${w.daysLong(late.days)} late`, w.lateAsk(late.now, today)];
   const silent =
     c.withoutAnswer === "refund"
       ? ` If we do not hear from you by ${until(o, c)}, your money goes back by itself.`

@@ -1,4 +1,5 @@
 import type { Order } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import { Thumb } from "@eightblocks/phone/kit/coffee";
 import { StaleLine } from "@eightblocks/phone/kit/loaded";
 import { Page } from "@eightblocks/phone/kit/page";
@@ -24,8 +25,12 @@ export function MoneyBack({
   const total = back.reduce((n, r) => n + r.amountCents, 0);
   const last = back.at(-1);
   const closed = w.closedCard(o);
+  const untold = w.untoldDanger(o);
   // The money may be back, and the bag still stands in their kitchen.
   const first = [
+    ...(untold
+      ? [<Row key="untold" icon="warning" sign="red" title={untold.title} sub={untold.text} />]
+      : []),
     ...o.stops.filter((s) => s.kind === "safety" && !s.fineAgain).map((s) => stopRow(o, s)),
     ...openReports(o),
   ];
@@ -36,7 +41,7 @@ export function MoneyBack({
         strong
         picture={o.items[0] ? <Thumb look={o.items[0].look} /> : undefined}
         title={coffeesOf(o.items)}
-        sub={o.status === "cancelled" ? "Cancelled" : "Refunded"}
+        sub={placeOf(o.state).is === "cancelled" ? "Cancelled" : "Refunded"}
         {...(o.replaces ? {} : { end: w.usd(o.money.totalCents), to: paths.receipt(o.number) })}
       />
     </Rows>

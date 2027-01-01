@@ -205,7 +205,7 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
       body: { why: "other", bags: [{ item, bags: 1 }], amountCents: one.amountCents },
     });
     const after = await jamie.call(getPayment, { params: { number: b ?? "" } });
-    expect(after.orders[1]).toMatchObject({ status: "placed", refundedCents: one.amountCents });
+    expect(after.orders[1]).toMatchObject({ state: { is: "in_a_roast" }, refundedCents: one.amountCents });
     expect(after.history.filter((h) => h.what === "refund")).toHaveLength(2);
 
     // The rest of it, for a reason that leaves the postage. Nobody may roast it anymore, because nobody pays for it.
@@ -214,7 +214,7 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     const body = { why: "taste" as const, amountCents: rest.amountCents };
     await jamie.call(refundByHand, { params: { number: b ?? "" }, body });
     const over = await jamie.call(getPayment, { params: { number: b ?? "" } });
-    expect(over.orders[1]).toMatchObject({ status: "refunded" });
+    expect(over.orders[1]).toMatchObject({ state: { is: "refunded" } });
   });
 
   it("knows one customer, signs them out, stops the account and lets it go again", async () => {
@@ -328,7 +328,7 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
       body: { about: "Can I come earlier?", body: "It is ready on Wednesday." },
     });
     const opened = await jamie.call(getLetter, { params: talk });
-    expect(opened.knows).toMatchObject([{ number, shop: "Blue Door Roasters", status: "placed" }]);
+    expect(opened.knows).toMatchObject([{ number, shop: "Blue Door Roasters", state: { is: "in_a_roast" } }]);
     expect(opened.answers.map((a) => a.about)).toContain("Can I come earlier?");
     await jamie.call(answerLetter, {
       params: { id: talk.id },

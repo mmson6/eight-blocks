@@ -109,7 +109,7 @@ describe.skipIf(!adminUrl)("an order that goes on without one of its bags", () =
     await withoutRwanda();
     const without = [{ name: "Rwanda Nyamasheke", size: "12 oz", quantity: 1, cents: 2300 }];
     const page = await his();
-    expect(page).toMatchObject({ status: "placed", choice: null, without });
+    expect(page).toMatchObject({ state: { is: "in_a_roast", isOpen: true }, choice: null, without });
     expect(page.items.map((i) => [i.name, i.quantity])).toEqual([["Ethiopia Guji Hambela", 2]]);
     const { now } = await owen.browser.call(listOrders, { query: {} });
     expect(now[0]?.coffees).toEqual([{ name: "Ethiopia Guji Hambela", quantity: 2 }]);
@@ -155,7 +155,7 @@ describe.skipIf(!adminUrl)("an order that goes on without one of its bags", () =
     await ana.call(handOver, { params: at, body: { proof: "name" } });
     const without = [{ name: "Rwanda Nyamasheke", quantity: 1, cents: 2300 }];
     const page = await his();
-    expect(page).toMatchObject({ status: "fulfilled", without });
+    expect(page).toMatchObject({ state: { is: "with_them" }, without });
     expect(page.items.map((i) => [i.name, i.quantity])).toEqual([["Ethiopia Guji Hambela", 2]]);
     expect(await atHome()).toEqual([["Ethiopia Guji Hambela", TUE]]);
     expect(await sold()).toEqual([{ name: "Ethiopia Guji Hambela", quantity: 2, subtotal: 4400, fee: 880 }]);

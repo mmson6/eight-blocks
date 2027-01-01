@@ -1,4 +1,5 @@
 import type { CoffeeCard, Order, Report } from "@eightblocks/contracts";
+import { bagOf } from "@eightblocks/core/live";
 import { ButtonLink, Inline, Muted, Note, P, Section, Stack, Text, Timeline } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
@@ -121,12 +122,12 @@ function NewBagComes({ bag: n, ...props }: Props & { readonly bag: NonNullable<R
           {
             name: isPickup ? "Roasts" : "Roasts and ships",
             detail: roast ?? "We write to you",
-            state: ["placed", "scheduled"].includes(n.status) ? "next" : "done",
+            state: bagOf(n.state) === "to_come" ? "next" : "done",
           },
           {
             name: isPickup ? "Ready" : "Arrives",
             detail: comes ?? "We write to you",
-            state: n.status === "fulfilled" ? "done" : "later",
+            state: bagOf(n.state) === "with_them" ? "done" : "later",
           },
         ]}
       />

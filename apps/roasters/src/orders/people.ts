@@ -1,3 +1,4 @@
+import { isRoasted, placeOf } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { PersonBadge } from "../kit/person-card";
 import { isHanded, type LineHere } from "../taps/after";
@@ -32,13 +33,15 @@ export function byPerson(lines: readonly LineHere[]): readonly Person[] {
     lines: some,
   }));
 }
+/** Its seven days are over, and nobody came for it. */
+export const nobodyCame = (l: Pick<LineHere, "state">): boolean =>
+  ["still_there", "given_away"].includes(placeOf(l.state).is);
+const isReady = (l: Pick<LineHere, "state">): boolean => placeOf(l.state).is === "ready";
 /** Whoever looks for a name finds all bags on the shelf at once, so that nobody forgets the second one. Any other order stands by itself. */
 export const foundPeople = (lines: readonly LineHere[]): readonly Person[] =>
   byPerson(lines).flatMap((p) => {
-    const there = p.lines.filter((l) => l.status === "ready");
-    const rest = p.lines
-      .filter((l) => l.status !== "ready")
-      .map((l) => ({ ...p, key: l.number, lines: [l] }));
+    const there = p.lines.filter(isReady);
+    const rest = p.lines.filter((l) => !isReady(l)).map((l) => ({ ...p, key: l.number, lines: [l] }));
     return there.length > 0 ? [{ ...p, lines: there }, ...rest] : rest;
   });
 /**
@@ -54,7 +57,7 @@ export function withTheirOthers(lines: readonly LineHere[], number: string): rea
       isSamePerson(l, mine) &&
       !l.friend &&
       !isHanded(l) &&
-      (l.status === "ready" || l.here?.what === "ready"),
+      (isReady(l) || l.here?.what === "ready"),
   );
   return [number, ...others.map((l) => l.number)];
 }
@@ -75,17 +78,19 @@ const isNear = (on: string, today: string) => {
 
 /** One word about it, and only the one that matters most. */
 export function badgeOf(line: LineHere, today: string): PersonBadge | null {
-  if (line.stays) return { says: "Stopped", shade: "red" };
+  const { is } = placeOf(line.state);
+  if (is === "stays_in_shop") return { says: "Stopped", shade: "red" };
   if (line.stopped) return { says: "Not all of it", shade: "red" };
   if (line.isTest) return { says: "Test", shade: "gray" };
-  if (line.cameBack) return { says: "Came back", shade: "amber" };
-  if (line.asks) return { says: "We asked them", shade: "amber" };
-  if (line.status === "expired")
+  if (is === "came_back" && !isRoasted(line.state)) return { says: "Came back", shade: "amber" };
+  if (line.state.is === "asks") return { says: "We asked them", shade: "amber" };
+  if (nobodyCame(line))
     return { says: line.holdUntil ? `Since ${w.monthDay(line.holdUntil)}` : "Nobody came", shade: "amber" };
   if (line.wasBoxed) return { says: "In a box", icon: "gift", shade: "amber" };
-  if (line.gift) return { says: line.gift === "waits" ? "Waits for an address" : "Gift", icon: "gift" };
+  if (line.isGift)
+    return { says: is === "waits_for_address" ? "Waits for an address" : "Gift", icon: "gift" };
   if (line.isNewBag) return { says: "A new bag", shade: "amber" };
-  if (line.status === "ready" && line.holdUntil && isNear(line.holdUntil, today))
+  if (is === "ready" && line.holdUntil && isNear(line.holdUntil, today))
     return {
       says: line.holdUntil === today ? "Last day" : `Last day ${w.weekdayName(line.holdUntil).slice(0, 3)}`,
       shade: "amber",

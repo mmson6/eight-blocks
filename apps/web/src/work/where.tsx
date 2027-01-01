@@ -1,4 +1,5 @@
-import type { ShopOrder, Work } from "@eightblocks/contracts";
+import type { OrderPlace, ShopOrder, Work } from "@eightblocks/contracts";
+import { bagOf, type InTheMail, isInTheShop, placeOf } from "@eightblocks/core/live";
 import { ButtonLink, Figure, Muted, Note, Panel, Stack, Text } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
@@ -62,31 +63,11 @@ const at = ({ work, order }: Props, moment: string): string =>
   w.dayAndTime(moment, work.timeZone, order.today);
 
 export function WhereItStands(props: Props) {
-  const { order: o } = props;
-  const isOver = o.status === "cancelled" || o.status === "refunded";
-  const isReplaced = o.status === "fulfilled" && w.theyGet(o) !== null;
-  if (w.isAllStopped(o.items) && !isOver && !isReplaced) return <Stopped {...props} />;
-  const isBack = o.box?.status === "returned";
-  if (o.asks && o.asks.chosen === null && !isBack) return <WeAsked {...props} asks={o.asks} />;
-  switch (o.status) {
-    case "placed":
-    case "scheduled":
-      if (o.gift?.waits && o.status === "placed") return <WaitsForFriend {...props} to={o.gift.to} />;
-      return o.roastOn ? <InARoast {...props} on={o.roastOn} /> : <FromTheShelf {...props} />;
-    case "roasted":
-      if (isBack) return <CameBack {...props} />;
-      return o.get === "pickup" ? <RoastedForPickup {...props} /> : <RoastedForTheMail {...props} />;
-    case "ready":
-      return <OnTheShelf {...props} />;
-    case "shipped":
-      return <WithTheMail {...props} />;
-    case "fulfilled":
-      return <TheyHaveIt {...props} />;
-    case "expired":
-      return <NobodyCame {...props} />;
-    default:
-      return <Over {...props} />;
-  }
+  const { state, asks, items } = props.order;
+  const place = placeOf(state);
+  if (w.isAllStopped(items) && bagOf(state) !== "gone") return <Stopped {...props} />;
+  if (asks && place.is !== "came_back") return <WeAsked {...props} asks={asks} />;
+  return w.say(STANDS, place, props);
 }
 
 // ---- The buttons. Each of them is only there if the server takes it. ----
@@ -97,7 +78,7 @@ const Give = ({ work, order: o, code }: Props) =>
       shop={work.slug}
       order={forCounter(o)}
       needsCode={o.needsCode}
-      look={o.status === "ready" || o.status === "expired" ? "main" : "second"}
+      look={["ready", "still_there", "given_away"].includes(placeOf(o.state).is) ? "main" : "second"}
       small={false}
       full="phone"
       code={code}
@@ -106,12 +87,15 @@ const Give = ({ work, order: o, code }: Props) =>
   ) : null;
 const Ready = ({ work, order: o }: Props) =>
   o.can.includes("mark_ready") ? <ItIsReady shop={work.slug} number={o.number} /> : null;
-const Label = ({ work, order: o }: Props) =>
-  o.can.includes("print_label") ? (
+const Label = ({ work, order: o }: Props) => {
+  const place = placeOf(o.state);
+  const isNew = place.is === "came_back" && place.wants === "ship";
+  return o.can.includes("print_label") ? (
     <ButtonLink to={paths.shop(work.slug, "labels")} full="phone">
-      {o.asks?.chosen === "ship" ? "Print the new label" : "Print the label"}
+      {isNew ? "Print the new label" : "Print the label"}
     </ButtonLink>
   ) : null;
+};
 const Wrong = ({ work, order: o }: Props) =>
   o.can.includes("bag_wrong") && !o.isTest ? <BagIsWrong shop={work.slug} order={o} /> : null;
 
@@ -120,9 +104,7 @@ const Wrong = ({ work, order: o }: Props) =>
 const Stopped = ({ order: o }: Props) => (
   <Note kind="bad" title="Its roast was stopped">
     <span>
-      {o.status === "fulfilled" || o.status === "shipped"
-        ? null
-        : "Please do not hand it over and do not ship it. "}
+      {isInTheShop(o.state) ? "Please do not hand it over and do not ship it. " : null}
       {w.wantsForIt(o)}.
     </span>
   </Note>
@@ -143,17 +125,18 @@ function WeAsked({ asks, ...props }: Props & { readonly asks: NonNullable<ShopOr
   );
 }
 
-const WaitsForFriend = ({ order: o, to }: Props & { readonly to: string }) => (
+const WaitsForFriend = ({ order: o }: Props) => (
   <Card
     state="A gift that waits for an address"
     day={o.roastOn ? day(o, o.roastOn) : "Not in a roast yet"}
-    text={`Please do not roast for it yet. It is in this roast if ${w.firstName(to)} says where it goes before orders close. Otherwise it moves to the next one by itself.`}
+    text={`Please do not roast for it yet. It is in this roast if ${w.firstName(o.gift?.to ?? "") || "their friend"} says where it goes before orders close. Otherwise it moves to the next one by itself.`}
   />
 );
 
-function InARoast({ on, ...props }: Props & { readonly on: string }) {
+type In<Is extends OrderPlace["is"]> = Extract<OrderPlace, { readonly is: Is }>;
+function InARoast({ now, ...props }: Props & { readonly now: In<"in_a_roast"> }) {
   const { work, order: o } = props;
-  const isLate = on < o.today;
+  const { on, isOver: isLate } = now;
   const pickup = o.pickupFrom
     ? `${o.pickupFrom < o.now ? "Promised for" : "Pickup from"} ${at(props, o.pickupFrom)}`
     : undefined;
@@ -240,19 +223,14 @@ const OnTheShelf = (props: Props) => (
   </Card>
 );
 
-function WithTheMail({ order: o }: Props) {
+function WithTheMail({ order: o, box }: Props & { readonly box: InTheMail }) {
   const instead = w.theyGet(o);
-  const isComingBack = w.comesBack(o);
-  const late = w.lateBox(o);
-  const arrives =
-    o.arrives && !isComingBack ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}` : "With USPS";
-  const isLate = late?.now
-    ? `Late. It arrives ${day(o, late.now)} now`
-    : late && `${w.daysLate(late.days)}${instead ? "" : ". We look for it"}`;
+  const isBack = box.is === "goes_back";
+  const arrives = o.arrives && !isBack ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}` : "With USPS";
   return (
     <Card
-      state={isComingBack ? "On its way back to you" : (instead ?? "On its way")}
-      day={isLate ?? arrives}
+      state={isBack ? "On its way back to you" : (instead ?? "On its way")}
+      day={box.is === "late_in_the_mail" ? lateSays(o, box, instead === null) : arrives}
       text={o.box?.news}
     >
       {o.box?.tracking ? (
@@ -263,35 +241,37 @@ function WithTheMail({ order: o }: Props) {
     </Card>
   );
 }
+const lateSays = (o: ShopOrder, late: In<"late_in_the_mail">, isWaitedFor: boolean): string =>
+  late.now
+    ? `Late. It arrives ${day(o, late.now)} now`
+    : `${w.daysLate(late.days)}${isWaitedFor ? ". We look for it" : ""}`;
+
+/** They never had it, and got something in its place. */
+function NeverHadIt({ now, order: o }: Props & { readonly now: In<"never_had_it"> }) {
+  const instead = w.theyGet(o) ?? "";
+  switch (now.because) {
+    case "somebody_else":
+      return <Card state="Somebody else picked it up" day={instead} />;
+    case "not_there":
+      return (
+        <Card
+          state="It was not there"
+          day={instead}
+          text={`USPS says that it was delivered, and ${w.decides(o)} does not have it.`}
+        />
+      );
+    case "never_left":
+      return <Card state="Replaced" day={instead} text="These bags stay with you." />;
+  }
+}
 
 function TheyHaveIt(props: Props) {
   const { work, order: o } = props;
-  const first = w.decides(o);
-  const instead = w.theyGet(o);
-  const has = w.whoHasIt(o);
-  if (has)
-    return (
-      <Card
-        state={has === "somebody" ? "Somebody else picked it up" : "It was not there"}
-        day={instead ?? w.WHY_NOBODYS.money_back}
-        text={
-          has === "nobody" ? `USPS says that it was delivered, and ${first} does not have it.` : undefined
-        }
-      />
-    );
+  const state = o.get === "pickup" ? "Picked up" : "Delivered";
   const given = o.history.findLast((h) => ["handed_over", "got_it", "delivered"].includes(h.what));
-  if (!given)
-    return instead ? (
-      <Card state="Replaced" day={instead} text="These bags stay with you." />
-    ) : (
-      <Card state={o.get === "pickup" ? "Picked up" : "Delivered"} day="Done" />
-    );
+  if (!given) return <Card state={state} day="Done" />;
   return (
-    <Card
-      state={o.get === "pickup" ? "Picked up" : "Delivered"}
-      day={at(props, given.at)}
-      text={w.handedBy(given, first)}
-    >
+    <Card state={state} day={at(props, given.at)} text={w.handedBy(given, w.decides(o))}>
       {o.can.includes("undo_hand_over") && o.undoUntil ? (
         <>
           <UndoHandOver shop={work.slug} number={o.number} />
@@ -304,16 +284,15 @@ function TheyHaveIt(props: Props) {
   );
 }
 
-function NobodyCame(props: Props) {
+function NobodyCame({ now, ...props }: Props & { readonly now: In<"still_there" | "given_away"> }) {
   const { order: o } = props;
-  const isKept = o.keptUntil && o.keptUntil >= o.today;
   const mayCome = o.can.includes("hand_over")
     ? ` ${w.decides(o)} may still come for it, or pay to have it mailed.`
     : "";
   return (
     <Card
       state="Nobody came"
-      day={isKept && o.keptUntil ? `Please keep it until ${day(o, o.keptUntil)}` : "It is yours now"}
+      day={now.is === "still_there" ? `Please keep it until ${day(o, now.until)}` : "It is yours now"}
       text={`The order is closed${o.replaces ? "" : ", and you are paid"}.${mayCome}`}
     >
       <Give {...props} />
@@ -322,28 +301,22 @@ function NobodyCame(props: Props) {
   );
 }
 
-const Over = ({ order: o }: Props) =>
-  o.status === "cancelled" ? (
-    <Card state="Cancelled" day="Nothing to do" />
-  ) : (
-    <Card
-      state="The money went back"
-      day="This order is over"
-      text={
-        o.money && o.money.receiveCents > 0 ? "The money is on us. You are paid all the same." : undefined
-      }
-    />
-  );
+const Refunded = ({ order: o }: Props) => (
+  <Card
+    state="The money went back"
+    day="This order is over"
+    text={o.money && o.money.receiveCents > 0 ? "The money is on us. You are paid all the same." : undefined}
+  />
+);
 
 /** The mail brought the box back. Either it goes out once more, or it waits at the counter, or nobody has said yet. */
-function CameBack(props: Props) {
+function CameBack({ now, ...props }: Props & { readonly now: In<"came_back"> }) {
   const { work, order: o } = props;
   const first = w.decides(o);
-  const chosen = o.asks?.kind === "returned" ? o.asks.chosen : null;
   const [what, then] =
-    chosen === "ship"
+    now.wants === "ship"
       ? ["Send it again", `${first} chose that, and the new postage is paid.`]
-      : chosen === "pick_up" || o.get === "pickup"
+      : now.wants === "pick_up" || o.get === "pickup"
         ? [`It waits here for ${first}`, "Set it aside at the counter, then say that it is ready."]
         : [
             `${first} has not chosen yet`,
@@ -365,3 +338,26 @@ function CameBack(props: Props) {
     </Card>
   );
 }
+
+const STANDS: w.Says<OrderPlace, [Props], ReactNode> = {
+  waits_for_address: (_, p) => <WaitsForFriend {...p} />,
+  from_the_shelf: (_, p) => <FromTheShelf {...p} />,
+  in_a_roast: (now, p) => <InARoast {...p} now={now} />,
+  roasted: (_, p) => (p.order.get === "pickup" ? <RoastedForPickup {...p} /> : <RoastedForTheMail {...p} />),
+  came_back: (now, p) => <CameBack {...p} now={now} />,
+  ready: (_, p) => <OnTheShelf {...p} />,
+  stays_in_shop: (_, p) => <Stopped {...p} />,
+  on_its_way: (box, p) => <WithTheMail {...p} box={box} />,
+  late_in_the_mail: (box, p) => <WithTheMail {...p} box={box} />,
+  goes_back: (box, p) => <WithTheMail {...p} box={box} />,
+  given_up: ({ box }, p) => <WithTheMail {...p} box={box} />,
+  with_them: (_, p) => <TheyHaveIt {...p} />,
+  never_had_it: (now, p) => <NeverHadIt {...p} now={now} />,
+  left_all_the_same: (_, p) => (
+    <Card state="Replaced" day={w.theyGet(p.order) ?? ""} text="The first box left all the same." />
+  ),
+  still_there: (now, p) => <NobodyCame {...p} now={now} />,
+  given_away: (now, p) => <NobodyCame {...p} now={now} />,
+  cancelled: () => <Card state="Cancelled" day="Nothing to do" />,
+  refunded: (_, p) => <Refunded {...p} />,
+};

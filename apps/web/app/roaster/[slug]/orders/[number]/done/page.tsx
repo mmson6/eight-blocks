@@ -1,3 +1,4 @@
+import { bagOf } from "@eightblocks/core/live";
 import { ButtonLink, Muted, Note, Panel, Row, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -18,7 +19,7 @@ export default async function Page({ params }: ShopOrderParams) {
     shopOrderFor(slug, number, "done"),
   ]);
   const given = order.history.findLast((h) => h.what === "handed_over");
-  if (order.status !== "fulfilled" || !given) redirect(paths.shop(slug, `orders/${order.number}`));
+  if (bagOf(order.state) !== "with_them" || !given) redirect(paths.shop(slug, `orders/${order.number}`));
   const first = w.firstName(order.name);
   // The bag of a stopped roast has stayed here.
   const coffees = w.bagsOnList(w.thatGo(order.items));

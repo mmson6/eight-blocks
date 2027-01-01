@@ -1,4 +1,5 @@
 import type { Order } from "@eightblocks/contracts";
+import { bagOf, placeOf } from "@eightblocks/core/live";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
 import { Page } from "@eightblocks/phone/kit/page";
@@ -21,7 +22,7 @@ export function Counter({ order: o, first }: { readonly order: Order; readonly f
   const { busy, wrong, send } = useReport(o);
   const shop = w.shortShop(o.shop.name);
   const options: readonly { readonly value: AtCounter; readonly title: string; readonly sub?: string }[] = [
-    ...(o.status === "ready"
+    ...(placeOf(o.state).is === "ready"
       ? [
           {
             value: "shop_closed",
@@ -37,7 +38,7 @@ export function Counter({ order: o, first }: { readonly order: Order; readonly f
         ]
       : []),
     { value: "wrong", title: "It is the wrong bag" },
-    ...(o.status === "fulfilled"
+    ...(bagOf(o.state) === "with_them"
       ? [
           {
             value: "given_to_someone_else",

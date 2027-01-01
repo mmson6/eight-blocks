@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { type ArrivalNow, HERE, hereState, isAtTheCounter } from "./here";
-import type { OrderNow } from "./transitions";
+import type { OrderState } from "./transitions";
 
 const at = (minutes: number, seconds = 0) => new Date(Date.UTC(2027, 3, 21, 15, 12 + minutes, seconds));
 const rang: ArrivalNow = {
@@ -45,7 +45,7 @@ describe("I am here", () => {
   });
 
   it("is for a bag that is there: on the shelf, just bought, or kept after its seven days", () => {
-    const order = (o: Partial<OrderNow>): OrderNow => ({
+    const order = (o: Partial<OrderState>): OrderState => ({
       status: "ready",
       fulfillment: "pickup",
       changeUntil: at(-3000),

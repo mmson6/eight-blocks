@@ -6,6 +6,7 @@ import {
   reportProblem,
   turnedUp,
 } from "@eightblocks/contracts";
+import { bagOf } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -117,7 +118,7 @@ function NewBag({ order: o, report: r, bag: n }: About & { readonly bag: NonNull
   const roast = n.roastOn ? w.day(n.roastOn, o.today) : null;
   const shop = w.shortShop(o.shop.name);
   const isPickup = o.get === "pickup";
-  const isDone = n.status === "fulfilled";
+  const isDone = bagOf(n.state) === "with_them";
   return (
     <ReportPage
       order={o}
@@ -145,7 +146,7 @@ function NewBag({ order: o, report: r, bag: n }: About & { readonly bag: NonNull
           {
             name: isPickup ? "Roasts" : "Roasts and ships",
             detail: roast ?? "You get a notice",
-            state: ["placed", "scheduled"].includes(n.status) ? "next" : "done",
+            state: bagOf(n.state) === "to_come" ? "next" : "done",
           },
           isPickup
             ? {

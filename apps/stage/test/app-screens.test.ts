@@ -118,6 +118,6 @@ describe.skipIf(!adminUrl)("the screens of the app", () => {
     await answer("Yours is ready on Wednesday from 10:00 am.");
     await helped(true);
     expect(await talk()).toMatchObject({ status: "closed", wasAllRight: true, solvedAt: expect.any(String) });
-    expect((await dana.browser.call(getOrder, { params: { number } })).status).toBe("placed");
+    expect((await dana.browser.call(getOrder, { params: { number } })).state.is).toBe("in_a_roast");
   });
 });

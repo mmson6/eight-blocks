@@ -1,4 +1,5 @@
 import type { Today, Work, WorkLine } from "@eightblocks/contracts";
+import { isHeld } from "@eightblocks/core/live";
 import { ButtonLink, Line, Lines, Muted, Note, Row, Stack, Text, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { paths } from "../paths";
@@ -91,7 +92,7 @@ const COUNT_FROM_MS = 3_600_000;
 /** Before the shop closes somebody counts: a bag that is gone was handed over, and nobody has pressed the button (roasters 2.9). */
 export function CountTheShelf({ work, today: t }: { readonly work: Work; readonly today: Today }) {
   // A bag of a stopped roast is put away, and nobody has handed it over because of that.
-  const pickups = t.pickups.filter((o) => !o.stays);
+  const pickups = t.pickups.filter((o) => !isHeld(o.state));
   if (!t.closing || pickups.length === 0) return null;
   const left = Date.parse(t.closing.at) - Date.parse(t.now);
   if (left > COUNT_FROM_MS || t.closing.counted) return null;
@@ -166,7 +167,7 @@ export function OffTheShelf({ work, today: t }: { readonly work: Work; readonly 
           <Line
             key={o.number}
             title={o.name}
-            sub={`${o.coffees}. ${w.whyNobodys(o)}${o.stays ? ", so nobody else gets it" : ""}`}
+            sub={`${o.coffees}. ${w.whyNobodys(o)}${w.isAllStopped(o.items) ? ", so nobody else gets it" : ""}`}
             to={paths.shop(work.slug, `orders/${o.number}`)}
             below={o.sellable > 0}
           >

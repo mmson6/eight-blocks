@@ -1,4 +1,5 @@
 import { getShopOrder, type LineItem } from "@eightblocks/contracts";
+import { isHeld } from "@eightblocks/core/live";
 import { useAsk, useAskAll } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -115,12 +116,12 @@ export function BothPage({
       />
     );
   const name = w.firstName(first.called);
-  const stopped = lines.find((l) => l.stays);
-  if (stopped && lines.every((l) => l.stays)) {
+  const stopped = lines.find((l) => isHeld(l.state));
+  if (stopped && lines.every((l) => isHeld(l.state))) {
     const t = theirsOf(undefined, stopped);
     if (t) return <Stopped theirs={t} />;
   }
-  const chosen = lines.filter((l) => !without.includes(l.number) && !l.stays);
+  const chosen = lines.filter((l) => !without.includes(l.number) && !isHeld(l.state));
   const bagsOf = (some: readonly LineHere[]) => some.reduce((n, l) => n + bagsIn(w.thatGo(l.items)), 0);
   const [loose, named] = [lines.filter((l) => isLoose(l.number)), lines.filter((l) => !isLoose(l.number))];
   const areThere = (n: number) => `${w.count(n, "bag")} ${n === 1 ? "is" : "are"}`;
@@ -190,10 +191,10 @@ export function BothPage({
                 whence(l, work.today),
               ].filter(Boolean)}
               colors={colorsIn([l])}
-              badge={l.stays ? { says: "Stopped. It stays here", shade: "red" } : null}
-              {...(l.stays ? { end: null } : { ticked: on })}
-              quiet={l.stays}
-              {...(l.stays
+              badge={isHeld(l.state) ? { says: "Stopped. It stays here", shade: "red" } : null}
+              {...(isHeld(l.state) ? { end: null } : { ticked: on })}
+              quiet={isHeld(l.state)}
+              {...(isHeld(l.state)
                 ? {}
                 : {
                     onPress: () =>

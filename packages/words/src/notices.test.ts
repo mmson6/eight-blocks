@@ -37,13 +37,13 @@ describe("a notice about an order", () => {
     [notices.order_in([two]), "Order in", "Guji Hambela and Pink Bourbon roast Tue, Apr 20."],
     [notices.order_in([{ ...order, roastOn: null }]), "Order in", "Blue Door sets your Guji Hambela aside."],
     [
-      notices.just_roasted(order),
+      notices.just_roasted(order, false),
       "Just roasted",
       // Read on the next morning, "tomorrow" would be the wrong day.
       "Your Guji Hambela is ready Wednesday from 10:00 am.",
     ],
     [
-      notices.just_roasted({ ...box, roastedOn: "2027-04-19" }),
+      notices.just_roasted({ ...box, roastedOn: "2027-04-19" }, false),
       "Just roasted",
       "Your Pink Bourbon leaves with the mail and arrives Apr 22 to 23.",
     ],
@@ -94,12 +94,12 @@ describe("a notice about an order", () => {
     ],
     // Days that are over say nothing.
     [
-      notices.just_roasted({ ...order, today: "2027-04-23", isOverdue: true }),
+      notices.just_roasted({ ...order, today: "2027-04-23" }, true),
       "Just roasted",
       "Your Guji Hambela is late. You hear from us when it is on the shelf.",
     ],
     [
-      notices.just_roasted({ ...box, today: "2027-04-23", arrives: null, isOverdue: true }),
+      notices.just_roasted({ ...box, today: "2027-04-23", arrives: null }, true),
       "Just roasted",
       "Your Pink Bourbon is late. You hear from us when it leaves.",
     ],

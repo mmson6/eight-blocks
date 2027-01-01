@@ -49,11 +49,10 @@ describe.skipIf(!adminUrl)("an order", () => {
     const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
     const order = await page(browser, number);
     expect(order).toMatchObject({
-      status: "placed",
+      state: { is: "in_a_roast", isOpen: true },
       get: "pickup",
       roastOn: "2027-04-20",
       changeUntil: "2027-04-19T23:00:00.000Z",
-      late: "on_time",
       pickup: { name: "Dana Kim" },
       money: { coffeeCents: 2200, discountCents: 300, taxCents: 33, totalCents: 1933 },
       shipInstead: { cents: 550 },
@@ -85,7 +84,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(await browser.call(cancelOrder, { params: { number } })).toEqual({ refundCents: 1933 });
     await stage.settle();
     expect(await page(browser, number)).toMatchObject({
-      status: "cancelled",
+      state: { is: "cancelled" },
       allowed: [],
       refunds: [{ amountCents: 1933, status: "arrived", reason: "cancelled", statementBy: "2027-04-25" }],
     });
@@ -109,15 +108,15 @@ describe.skipIf(!adminUrl)("an order", () => {
     const { email, browser } = await stage.customer();
     const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
     await stage.given.until({ number, status: "roasted" });
-    expect(await page(browser, number)).toMatchObject({ status: "roasted", roastedOn: "2027-04-20" });
+    expect(await page(browser, number)).toMatchObject({ state: { is: "roasted" }, roastedOn: "2027-04-20" });
     await stage.given.until({ number, status: "ready" });
-    expect(await page(browser, number)).toMatchObject({ status: "ready", holdUntil: "2027-04-28" });
+    expect(await page(browser, number)).toMatchObject({ state: { is: "ready" }, holdUntil: "2027-04-28" });
     await stage.given.handOver({ number });
-    expect(await page(browser, number)).toMatchObject({ status: "fulfilled" });
+    expect(await page(browser, number)).toMatchObject({ state: { is: "with_them" } });
     expect(await stage.mailsTo(email)).toEqual(["receipt", "just_roasted", "ready", "picked_up"]);
     const { now, earlier } = await browser.call(listOrders, { query: {} });
     expect(now).toEqual([]);
-    expect(earlier[0]).toMatchObject({ number, status: "fulfilled" });
+    expect(earlier[0]).toMatchObject({ number, state: { is: "with_them" } });
   });
 
   it("stands in a list that goes back page by page, and none is missing or twice when one of them moves again", async () => {
@@ -164,8 +163,8 @@ describe.skipIf(!adminUrl)("an order", () => {
     await stage.given.until({ number, status: "delivered" });
     const order = await page(browser, number);
     expect(order).toMatchObject({
-      status: "fulfilled",
-      box: { status: "delivered", news: "Left at the front door" },
+      state: { is: "with_them" },
+      box: { news: "Left at the front door" },
     });
     expect(await stage.mailsTo(email)).toEqual(["receipt", "just_roasted", "shipped", "delivered"]);
   });
@@ -185,7 +184,9 @@ describe.skipIf(!adminUrl)("an order", () => {
     await stage.given.clock({ minutes: 60 });
     // The news about its way comes after the last one.
     for (const what of ["scanned", "delivered", "moving"] as const) await stage.given.box({ number, what });
-    expect(await page(browser, number)).toMatchObject({ status: "refunded", box: { status: "delivered" } });
+    expect(await page(browser, number)).toMatchObject({
+      state: { is: "refunded", bag: { is: "with_them" } },
+    });
     expect(await stage.mailsTo(email)).not.toContain("shipped");
     const { history } = await mike.call(getPayment, { params: { number } });
     const steps = history.map((h) => h.what);
@@ -209,7 +210,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     await stage.settle();
     expect(await page(browser, number)).toMatchObject({
       get: "shipping",
-      status: "placed",
+      state: { is: "in_a_roast", isOpen: true },
       shipTo: { unit: "Apt 2" },
       shipInstead: null,
       arrives: { from: "2027-04-23", until: "2027-04-24" },
@@ -262,7 +263,10 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(asked.body).toMatchObject({ status: "bank_asks" });
     expect((await mailIt()).body).toMatchObject({ status: "paid" });
     await stage.settle();
-    expect(await page(browser, number)).toMatchObject({ get: "shipping", status: "placed" });
+    expect(await page(browser, number)).toMatchObject({
+      get: "shipping",
+      state: { is: "in_a_roast", isOpen: true },
+    });
     expect(await browser.call(cancelOrder, { params: { number } })).toEqual({ refundCents: 1933 + 550 });
     await stage.settle();
     expect(await stage.books(number)).toEqual({});
@@ -282,7 +286,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(answers.filter((a) => a.status >= 500)).toEqual([]);
     await stage.settle();
     const order = await page(browser, number);
-    expect(order).toMatchObject({ get: "shipping", status: "placed" });
+    expect(order).toMatchObject({ get: "shipping", state: { is: "in_a_roast", isOpen: true } });
     // Whatever went through too often is on its way back, and one postage stays for the label.
     expect((await stage.books(number)).postage_payable).toBe(-550);
     await browser.call(cancelOrder, { params: { number } });
@@ -301,7 +305,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     await stage.settle();
     expect(await page(browser, number)).toMatchObject({
       get: "pickup",
-      status: "placed",
+      state: { is: "in_a_roast", isOpen: true },
       refunds: [{ amountCents: 550, reason: "became_pickup" }],
     });
   });
@@ -319,14 +323,14 @@ describe.skipIf(!adminUrl)("an order", () => {
     const { email, browser } = await stage.customer();
     const { number } = await stage.given.order({ email, lines: [{ coffee: MARCALA }] });
     expect(await page(browser, number)).toMatchObject({
-      status: "placed",
+      state: { is: "from_the_shelf" },
       changeUntil: null,
       roastOn: null,
       roastedOn: "2027-04-13",
     });
     await stage.given.until({ number, status: "ready" });
     const order = await page(browser, number);
-    expect(order).toMatchObject({ status: "ready", holdUntil: "2027-04-22" });
+    expect(order).toMatchObject({ state: { is: "ready" }, holdUntil: "2027-04-22" });
     expect(order.allowed).not.toContain("cancel");
     const late = await browser.ask(cancelOrder, { params: { number } });
     expect(late).toMatchObject({ status: 409, code: "too_late" });
@@ -341,11 +345,10 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(await stage.mailsTo(email)).toContain("still_waiting");
     await stage.given.clock({ to: "2027-04-28T13:20:00Z" });
     expect(await stage.mailsTo(email)).toContain("last_day");
-    expect(await page(browser, number)).toMatchObject({ status: "ready" });
+    expect(await page(browser, number)).toMatchObject({ state: { is: "ready" } });
     await stage.given.clock({ to: "2027-04-28T20:15:00Z" });
     expect(await page(browser, number)).toMatchObject({
-      status: "expired",
-      keptUntil: "2027-05-05",
+      state: { is: "still_there", until: "2027-05-05" },
       allowed: ["say_got_it", "ship_instead"],
     });
     const [mail] = await stage.given.mails({ to: "ana@bluedoorroasters.example" });
@@ -353,7 +356,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     // They come after all, a few days later. The money of the shop is released only once.
     await stage.given.clock({ days: 3 });
     await stage.given.handOver({ number });
-    expect(await page(browser, number)).toMatchObject({ status: "fulfilled" });
+    expect(await page(browser, number)).toMatchObject({ state: { is: "with_them" } });
   });
 
   it("the roast moves: silence is a yes once, and the second time the money goes back", async () => {
@@ -371,12 +374,15 @@ describe.skipIf(!adminUrl)("an order", () => {
       },
     });
     await stage.given.clock({ to: "2027-04-20T23:30:00Z" });
-    expect(await page(browser, number)).toMatchObject({ status: "scheduled", choice: null });
+    expect(await page(browser, number)).toMatchObject({
+      state: { is: "in_a_roast", isOpen: false },
+      choice: null,
+    });
     await stage.given.moveRoast({ shop: "blue-door", on: "2027-04-21", to: "2027-04-24", reason: "illness" });
     expect(await page(browser, number)).toMatchObject({ choice: { kind: "moved", withoutAnswer: "refund" } });
     await stage.given.clock({ to: "2027-04-22T23:30:00Z" });
     expect(await page(browser, number)).toMatchObject({
-      status: "refunded",
+      state: { is: "refunded", bag: null },
       refunds: [{ amountCents: 1933, reason: "moved" }],
     });
     expect(await stage.books(number)).toEqual({});
@@ -398,7 +404,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     });
     await browser.call(answerChoice, { params: { number }, body: { option: "swap" } });
     expect(await page(browser, number)).toMatchObject({
-      status: "placed",
+      state: { is: "in_a_roast", isOpen: true },
       roastOn: "2027-04-27",
       items: [{ name: "Rwanda Nyamasheke" }],
       money: { coffeeCents: 2300, discountCents: 400, totalCents: 1933 },
@@ -458,7 +464,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     await browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
     await stage.settle();
     const after = await page(browser, number);
-    expect(after.status).toBe("placed");
+    expect(after.state.is).toBe("in_a_roast");
     // $22.00 of $45.00: with its share of the $3.00 and of the tax.
     expect(after.refunds).toMatchObject([{ amountCents: 2086, reason: "cannot_make" }]);
   });
@@ -487,10 +493,17 @@ describe.skipIf(!adminUrl)("an order", () => {
     );
     await stage.given.clock({ to: "2027-04-21T15:05:00Z" });
     expect((await stage.given.mails({ to: ana }))[0]?.subject).toMatch(/^Is it ready\?/);
-    expect(await page(browser, number)).toMatchObject({ late: "late", choice: null });
+    expect(await page(browser, number)).toMatchObject({
+      state: { is: "not_ready", place: { is: "in_a_roast", isOpen: false }, isEarly: false },
+      choice: null,
+    });
     await stage.given.clock({ to: "2027-04-22T15:05:00Z" });
     expect(await page(browser, number)).toMatchObject({
-      late: "customer_chooses",
+      state: {
+        is: "asks",
+        about: "not_ready",
+        meanwhile: { is: "not_ready", place: { is: "in_a_roast", isOpen: false }, isEarly: false },
+      },
       choice: { kind: "not_ready", options: ["wait", "refund"], withoutAnswer: "wait" },
     });
     expect(await stage.mailsTo(email)).toContain("not_ready");
@@ -511,7 +524,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     await stage.given.clock({ days: 3 });
     await stage.given.box({ number, what: "returning", note: "The address is not complete" });
     expect(await page(browser, number)).toMatchObject({
-      status: "shipped",
+      state: { is: "asks", about: "returned", meanwhile: { is: "goes_back", wants: null } },
       choice: { kind: "returned", options: ["ship", "pick_up"], fault: "address", withoutAnswer: "pick_up" },
     });
     expect(await stage.mailsTo(email)).toContain("box_back");
@@ -522,13 +535,17 @@ describe.skipIf(!adminUrl)("an order", () => {
     await stage.given.clock({ days: 1 });
     await stage.given.box({ number, what: "returned" });
     expect(await page(browser, number)).toMatchObject({
-      status: "roasted",
+      state: { is: "asks", about: "returned", meanwhile: { is: "came_back", wants: null } },
       choice: { options: ["ship", "pick_up", "refund"], fault: "carrier" },
     });
     await browser.call(answerChoice, { params: { number }, body: { option: "ship" } });
-    expect(await page(browser, number)).toMatchObject({ status: "roasted", choice: null, get: "shipping" });
+    expect(await page(browser, number)).toMatchObject({
+      state: { is: "came_back", wants: "ship" },
+      choice: null,
+      get: "shipping",
+    });
     await stage.given.until({ number, status: "shipped" });
-    expect(await page(browser, number)).toMatchObject({ status: "shipped" });
+    expect(await page(browser, number)).toMatchObject({ state: { is: "on_its_way" } });
   });
 
   describe("a box that comes back to a shop without a counter", () => {
@@ -565,7 +582,7 @@ describe.skipIf(!adminUrl)("an order", () => {
       await stage.given.box({ number, what: "returned" });
       await stage.given.clock({ days: 3 });
       expect(await page(browser, number)).toMatchObject({
-        status: "refunded",
+        state: { is: "refunded", bag: { is: "is_back" } },
         refunds: [{ amountCents: coffee }],
       });
       expect(await letter(email, "refund")).toContain("The postage is used up.");
@@ -581,7 +598,7 @@ describe.skipIf(!adminUrl)("an order", () => {
       await stage.given.box({ number, what: "returned" });
       await stage.given.clock({ days: 3 });
       expect(await page(browser, number)).toMatchObject({
-        status: "refunded",
+        state: { is: "refunded", bag: { is: "is_back" } },
         refunds: [{ amountCents: money.totalCents }],
       });
     });
@@ -604,7 +621,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     const first = await sent();
     expect(await page(browser, first)).toMatchObject({
       shipInstead: { cents: 550, leavesOn: null, arrives: null },
-      planned: null,
+      state: { is: "asks", about: "returned", meanwhile: { is: "goes_back", wants: null } },
     });
     const address = { ...PALMER, street: "1500 N Wells St", unit: "Apt 4", postalCode: "60610" };
     expect(
@@ -614,35 +631,50 @@ describe.skipIf(!adminUrl)("an order", () => {
       }),
     ).toMatchObject({ status: "paid" });
     await stage.settle();
-    expect(await page(browser, first)).toMatchObject({ status: "shipped", choice: null, planned: "ship" });
+    expect(await page(browser, first)).toMatchObject({
+      state: { is: "goes_back", wants: "ship" },
+      choice: null,
+    });
     // Time passes, and nothing happens before the box is there.
     await stage.given.clock({ days: 3 });
-    expect(await page(browser, first)).toMatchObject({ status: "shipped", planned: "ship" });
+    expect(await page(browser, first)).toMatchObject({ state: { is: "goes_back", wants: "ship" } });
     await stage.given.box({ number: first, what: "returned" });
     expect(await page(browser, first)).toMatchObject({
-      status: "roasted",
+      state: { is: "came_back", wants: "ship" },
       get: "shipping",
       shipTo: { street: "1500 N Wells St", unit: "Apt 4" },
-      planned: null,
     });
     await stage.given.until({ number: first, status: "shipped" });
-    expect(await page(browser, first)).toMatchObject({ status: "shipped" });
+    expect(await page(browser, first)).toMatchObject({ state: { is: "on_its_way" } });
 
     // Or they come and get it.
     const second = await sent();
     await browser.call(answerChoice, { params: { number: second }, body: { option: "pick_up" } });
-    expect(await page(browser, second)).toMatchObject({ status: "shipped", planned: "pick_up" });
+    expect(await page(browser, second)).toMatchObject({ state: { is: "goes_back", wants: "pick_up" } });
     await stage.given.box({ number: second, what: "returned" });
-    expect(await page(browser, second)).toMatchObject({ status: "roasted", get: "pickup" });
+    expect(await page(browser, second)).toMatchObject({
+      state: { is: "came_back", wants: "pick_up" },
+      get: "pickup",
+    });
 
     // Nobody answers: the two days begin when the box is there.
     const third = await sent();
     await stage.given.clock({ days: 4 });
-    expect(await page(browser, third)).toMatchObject({ status: "shipped", choice: { kind: "returned" } });
+    expect(await page(browser, third)).toMatchObject({
+      state: { is: "asks", about: "returned", meanwhile: { is: "goes_back", wants: null } },
+      choice: { kind: "returned" },
+    });
     await stage.given.box({ number: third, what: "returned" });
-    expect(await page(browser, third)).toMatchObject({ status: "roasted", choice: { kind: "returned" } });
+    expect(await page(browser, third)).toMatchObject({
+      state: { is: "asks", about: "returned", meanwhile: { is: "came_back", wants: null } },
+      choice: { kind: "returned" },
+    });
     await stage.given.clock({ days: 3 });
-    expect(await page(browser, third)).toMatchObject({ status: "roasted", get: "pickup", choice: null });
+    expect(await page(browser, third)).toMatchObject({
+      state: { is: "came_back", wants: "pick_up" },
+      get: "pickup",
+      choice: null,
+    });
   });
 
   it("the box is three days late: a new bag, and we ask the mail for the money", async () => {
@@ -666,7 +698,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     ]);
     const bag = await page(browser, order.newBags[0]?.number ?? "");
     expect(bag).toMatchObject({
-      status: "placed",
+      state: { is: "in_a_roast", isOpen: true },
       replaces: number,
       money: { totalCents: 0 },
       get: "shipping",

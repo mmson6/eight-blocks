@@ -1,4 +1,5 @@
 import type { ShopOrder, Work } from "@eightblocks/contracts";
+import { isInTheShop, isUnderWay, placeOf } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Inline,
@@ -23,10 +24,13 @@ import { CannotMake } from "./cannot-make";
 import { HideName } from "./what-happened";
 import { WhereItStands } from "./where";
 
+/** A gift, and nobody has said yet where it goes. */
+export const waitsForAddress = (o: ShopOrder): boolean => placeOf(o.state).is === "waits_for_address";
+
 export const orderSub = (o: ShopOrder): string =>
   [
     o.number,
-    o.get === "pickup" ? "pickup" : o.gift?.waits ? "no address yet" : `ship to ${o.town ?? "them"}`,
+    o.get === "pickup" ? "pickup" : waitsForAddress(o) ? "no address yet" : `ship to ${o.town ?? "them"}`,
     o.isTest ? "test order" : null,
     o.gift ? `a gift from ${w.firstName(o.gift.from)}` : null,
     o.regular ? w.everyWeeks(o.regular) : null,
@@ -135,7 +139,7 @@ export function ShopOrderPage({
           ))}
           {o.without.length > 0 ? <Muted>{w.notInIt(o.without)}</Muted> : null}
         </Stack>
-        {o.gift && !["cancelled", "refunded"].includes(o.status) ? <TheGift work={work} order={o} /> : null}
+        {o.gift && !isPaidBack(o) ? <TheGift work={work} order={o} /> : null}
         {o.newBags.length > 0 ? (
           <Text as="p" size={15}>
             A new bag for it:{" "}
@@ -173,22 +177,25 @@ export function ShopOrderPage({
   );
 }
 
+const isPaidBack = (o: ShopOrder): boolean => ["cancelled", "refunded"].includes(placeOf(o.state).is);
+
 /** What whoever stands behind the counter has to know before anything else (roasters 3.21). */
 function Told({ work, order: o }: { readonly work: Work; readonly order: ShopOrder }) {
-  if (["cancelled", "refunded"].includes(o.status)) return null;
-  const isOver = ["fulfilled", "shipped"].includes(o.status);
+  if (isPaidBack(o)) return null;
+  const isHere = isInTheShop(o.state);
+  const { is } = placeOf(o.state);
   const lines = [
     o.atBankSince
       ? `They asked their bank for the money ${w.when(w.dayAt(o.atBankSince, work.timeZone), o.today)}. We answer the bank, and you have nothing to do.`
       : null,
-    w.staysHere(o.items) && !isOver
+    w.staysHere(o.items) && isHere
       ? `${w.staysHere(o.items)}. ${w.whyItStays(o.items)}. The rest may go.`
       : null,
-    o.friend && !isOver ? `Somebody else picks it up. They say “${o.called}”, and they have the code.` : null,
-    o.newTime && o.pickupFrom && ["placed", "scheduled", "roasted"].includes(o.status)
+    o.friend && isHere ? `Somebody else picks it up. They say “${o.called}”, and they have the code.` : null,
+    o.newTime && o.pickupFrom && isHere && !["ready", "still_there", "given_away"].includes(is)
       ? `You told them that it is ready ${w.dayAndTime(o.pickupFrom, work.timeZone, o.today)}.`
       : null,
-    o.neighbor && o.status === "ready"
+    o.neighbor && is === "ready"
       ? `${o.neighbor.name} picked up at ${w.time(o.neighbor.at, work.timeZone)}. That is the name next to it on the shelf, if you cannot find it.`
       : null,
   ].filter((line) => line !== null);
@@ -215,13 +222,13 @@ function TheGift({ work, order: o }: { readonly work: Work; readonly order: Shop
             A gift from {g.from} for {g.to}
           </SmallTitle>
           <Text size={15}>
-            {g.waits
+            {waitsForAddress(o)
               ? `We asked ${them} where it goes. Once we know, you can print the card for the box here.`
               : "Put the card in the box, and nothing with a price."}
           </Text>
           {g.note ? <Muted size={15}>“{g.note}”</Muted> : null}
         </Stack>
-        {g.waits ? null : (
+        {waitsForAddress(o) ? null : (
           <div>
             <ButtonLink look="second" small to={paths.shop(work.slug, "cards", { order: o.number })}>
               Print the card
@@ -278,9 +285,9 @@ function Receive({ order: o }: { readonly order: ShopOrder }) {
             {first} paid {w.usd(m.oursCents)} less. That is on us, not you.
           </Muted>
         ) : null}
-        {m.paidOn && !o.isTest && !["cancelled", "refunded"].includes(o.status) ? (
+        {m.paidOn && !o.isTest && !isPaidBack(o) ? (
           <Muted size={14}>
-            {["fulfilled", "expired"].includes(o.status) ? "With" : "Probably with"} the payout on{" "}
+            {isInTheShop(o.state) || isUnderWay(o.state) ? "Probably with" : "With"} the payout on{" "}
             {w.day(m.paidOn, o.today)}.
           </Muted>
         ) : null}

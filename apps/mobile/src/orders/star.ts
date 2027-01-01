@@ -1,9 +1,9 @@
-import type { Order } from "@eightblocks/contracts";
+import type { Order, OrderNow, OrderPlace } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import { dayInWords, zoneOf } from "./words";
 
-// The top of an order's page: where it is right now, from what the server says (App 5.4 to 5.17, 5.45). Nothing here decides what is possible:
-// that is `allowed`, `late` and `choice`.
+// The top of an order's page (App 5.4 to 5.17, 5.45): one text for each situation.
 
 export interface Star {
   /** Above everything: where the order is right now. */
@@ -17,55 +17,89 @@ export interface Star {
   readonly text?: string | undefined;
 }
 type Choice = NonNullable<Order["choice"]>;
+type In<Is extends OrderNow["is"]> = Extract<OrderNow, { readonly is: Is }>;
 
 const on = (o: Order, moment: string): string => w.dayAt(moment, zoneOf(o));
 const at = (o: Order, moment: string): string => w.time(moment, zoneOf(o));
 const both = (o: Order, moment: string): string => w.dayAndTime(moment, zoneOf(o), o.today);
 const shopOf = (o: Order): string => w.shortShop(o.shop.name);
 
-/** `isComing`: on a day between the first and the last one they have said that they come today. */
-export function starOf(o: Order, isComing = false): Star {
-  if (w.isUnsafe(o) && (o.status === "shipped" || (o.gotItAt && !o.isReplaced))) return notToDrink(o);
-  if (w.staysInTheShop(o)) {
-    const { title, text } = w.stays(o);
-    return { over: "Stopped", title: `${title}.`, text };
-  }
-  if (o.gift?.waits && o.status === "placed") return waitsForFriend(o, o.gift);
-  switch (o.status) {
-    case "draft":
-      return { over: o.number, title: "This order was not paid." };
-    case "placed":
-    case "scheduled":
-    case "roasted":
-      if (o.late !== "on_time") return notReady(o);
-      if (o.newTime) return newTime(o);
-      return o.status === "roasted" ? roasted(o) : o.roastOn ? inARoast(o, o.roastOn) : fromTheShelf(o);
-    case "ready":
-      return ready(o, isComing);
-    case "shipped":
-      return shipped(o);
-    case "fulfilled":
-      return o.gotItAt && !w.overWithout(o) ? theyHaveIt(o, o.gotItAt) : theyNeverHadIt(o);
-    case "expired":
-      return notPickedUp(o);
-    case "cancelled":
-      return { over: "Cancelled", title: "This order was cancelled." };
-    case "refunded":
-      return { over: "Refunded", title: "Your money went back." };
-  }
-}
+const withDot = ({ state, title, text }: ReturnType<typeof w.stays>): Star => ({
+  over: state,
+  title: `${title}.`,
+  text,
+});
 
-function notToDrink(o: Order): Star {
+const STAR: w.Says<OrderNow, [Order, boolean], Star> = {
+  // That one is told with what comes in its place.
+  do_not_drink: ({ place }, o, isComing) =>
+    place.is === "left_all_the_same" ? w.say(STAR, place, o, isComing) : notToDrink(place, o),
+  asks: ({ meanwhile }, o, isComing) => {
+    const c = o.choice;
+    switch (c?.kind) {
+      case "moved":
+        return itsRoastMoved(o, c);
+      case "cannot_make":
+        return nobodyCanMakeIt(o, c);
+      case "returned":
+        return itCameBack(o, c, placeOf(meanwhile).is === "came_back");
+      case "late":
+        return itDoesNotCome(o, meanwhile);
+      case "shop_closed":
+        return itWasClosed(o, c);
+      // "Wait, or your money" needs no other top than before. And what we ask about a stopped roast has a page of its own.
+      default:
+        return w.say(STAR, meanwhile, o, isComing);
+    }
+  },
+  not_ready: (now, o) => notReady(o, now.isEarly),
+  new_time: newTime,
+  waits_for_address: (_, o) => waitsForFriend(o),
+  from_the_shelf: (_, o) => fromTheShelf(o),
+  in_a_roast: (now, o) => inARoast(o, now.on),
+  roasted: (_, o) => roasted(o),
+  came_back: (_, o) => roasted(o),
+  ready,
+  stays_in_shop: (now, o) => withDot(w.stays(now, o)),
+  on_its_way: onItsWay,
+  late_in_the_mail: lateBox,
+  goes_back: goesBack,
+  given_up: (now) => withDot(w.givenUp(now)),
+  with_them: (now, o) => (now.at ? theyHaveIt(o, now.at) : withDot(w.TASTED)),
+  never_had_it: (now, o) => withDot(w.neverHadIt(now, o)),
+  left_all_the_same: (now, o) => withDot(w.leftAllTheSame(now, o)),
+  still_there: (now, o) => ({
+    over: notPickedUp(o),
+    title: "It was not picked up.",
+    aside: {
+      title: `Still yours until ${w.monthDay(now.until)}`,
+      text: "Come by, or have it shipped once",
+    },
+    text: `${held(o)}, so there is no refund. The bag is still there. You can come for it, or have it shipped once for the postage.`,
+  }),
+  given_away: (_, o) => ({
+    over: notPickedUp(o),
+    title: "The bag is gone.",
+    text: `${held(o)} and kept it for one more week. Coffee does not keep, so it was given away.`,
+  }),
+  cancelled: () => ({ over: "Cancelled", title: "This order was cancelled." }),
+  refunded: () => ({ over: "Refunded", title: "Your money went back." }),
+};
+/** `isComing`: on a day between the first and the last one they have said that they come today. */
+export const starOf = (o: Order, isComing = false): Star => w.say(STAR, o.state, o, isComing);
+
+function notToDrink(place: OrderPlace, o: Order): Star {
   const how = o.get === "pickup" ? "Picked up" : "Delivered";
+  const isThere = place.is === "with_them" || o.gotItAt !== null;
   return {
-    over: o.gotItAt ? `${how} ${w.day(on(o, o.gotItAt), o.today)}` : "On its way",
+    over: isThere ? `${how}${o.gotItAt ? ` ${w.day(on(o, o.gotItAt), o.today)}` : ""}` : "On its way",
     title: o.gift ? `Please tell ${w.friendOf(o.gift)} not to drink it.` : "Please do not drink this one.",
   };
 }
 
-function waitsForFriend(o: Order, gift: NonNullable<Order["gift"]>): Star {
-  const them = w.friendOf(gift);
-  const { asked } = gift;
+function waitsForFriend(o: Order): Star {
+  const them = w.friendOf(o.gift);
+  const asked = o.gift?.asked;
   const roast = o.roastOn ? w.day(o.roastOn, o.today) : "the next day";
   return {
     over: `A gift for ${them}`,
@@ -79,7 +113,7 @@ function waitsForFriend(o: Order, gift: NonNullable<Order["gift"]>): Star {
 }
 
 /** The shop did not press its button in time. The page says so, so nobody drives there for nothing (App 5.45). */
-function notReady(o: Order): Star {
+function notReady(o: Order, isEarly: boolean): Star {
   const shop = shopOf(o);
   const aside = { title: "Not ready yet", text: `We asked ${shop}` };
   if (o.get === "pickup") {
@@ -99,8 +133,7 @@ function notReady(o: Order): Star {
       text: `${shop} should have given it to the mail by now. We asked them, and you get a notice the moment it leaves.`,
     };
   return {
-    // Its roast day is over, and nobody has said that it is roasted. The promised hour has not come yet.
-    over: o.late === "ask_shop" ? "Not packed yet" : "A little late",
+    over: isEarly ? "Not packed yet" : "A little late",
     day: w.dayNumber(o.arrives.from),
     aside: { ...aside, title: "It has not left yet" },
     text: "You get a notice the moment it leaves.",
@@ -108,10 +141,9 @@ function notReady(o: Order): Star {
 }
 
 /** The shop has said another hour, before the first one was over (App C.9). */
-function newTime(o: Order): Star {
+function newTime({ was }: In<"new_time">, o: Order): Star {
   const ready = o.pickupFrom ?? o.now;
   const day = on(o, ready);
-  const was = o.newTime?.was ?? null;
   const said = dayInWords(day, o.today);
   return {
     over: `${shopOf(o)} needs a little longer`,
@@ -178,21 +210,26 @@ function roasted(o: Order): Star {
 /** Today is not like the other days: the power is out, or it is December 24 (App C.10). */
 export const otherHours = (o: Order): Order["shop"]["otherDays"][number] | null =>
   o.shop.otherDays.find((d) => d.day === o.today) ?? null;
-export const isLastDay = (o: Order): boolean => o.holdUntil !== null && o.holdUntil <= o.today;
+export function isLastDay(o: Order): boolean {
+  const place = placeOf(o.state);
+  return place.is === "ready" && place.isLastDay;
+}
 /** Neither the first day nor the last one. Then it is not on the lock screen by itself (App C.7). */
-export const isBetween = (o: Order): boolean =>
-  o.status === "ready" && !isLastDay(o) && o.readyAt !== null && on(o, o.readyAt) < o.today;
+export function isBetween(o: Order): boolean {
+  const place = placeOf(o.state);
+  return place.is === "ready" && !place.isLastDay && o.readyAt !== null && on(o, o.readyAt) < o.today;
+}
 
-function readySince(o: Order): string {
-  if (isLastDay(o)) return "Last day";
+function readySince(o: Order, isLast: boolean): string {
+  if (isLast) return "Last day";
   const other = otherHours(o);
   if (other?.isDifferent) return w.isShut(other) ? "Closed today" : "Other hours today";
   if (!o.readyAt) return "Ready for pickup";
   const day = on(o, o.readyAt);
   return `Ready since ${day === o.today ? at(o, o.readyAt) : w.day(day, o.today)}`;
 }
-function ready(o: Order, isComing: boolean): Star {
-  const over = readySince(o);
+function ready({ isLastDay: isLast }: In<"ready">, o: Order, isComing: boolean): Star {
+  const over = readySince(o, isLast);
   const open = w.openNext(o.shop.hours, o.now, zoneOf(o), o.shop.closedDays);
   const waits = isBetween(o) && o.holdUntil && !isComing ? `It waits until ${w.dateName(o.holdUntil)}.` : "";
   const text = o.shop.street ?? o.shop.address;
@@ -208,7 +245,7 @@ function ready(o: Order, isComing: boolean): Star {
       title: waits,
       aside: { title: open.now ? `Open until ${closes}` : `Open ${day} from ${opens}`, text },
     };
-  if (isLastDay(o) && open.day === o.today)
+  if (isLast && open.day === o.today)
     return {
       over,
       title: `Held until ${closes} today.`,
@@ -217,15 +254,7 @@ function ready(o: Order, isComing: boolean): Star {
   return { over, title: open.now ? `Come by until ${closes}.` : `Come by ${day}, ${opens} to ${closes}.` };
 }
 
-function shipped(o: Order): Star {
-  if (o.isReplaced) {
-    const { state, title, text } = w.insteadOfTheBox(o);
-    return { over: state, title: `${title}.`, text };
-  }
-  if (w.comesBack(o)) return goesBack(o);
-  const late = w.lateBox(o);
-  if (late) return lateBox(o, late);
-  const due = w.comesOn(o);
+function onItsWay({ due }: In<"on_its_way">, o: Order): Star {
   return {
     over: "On its way",
     day: w.dayNumber(due ?? o.today),
@@ -241,9 +270,8 @@ function newsOf(o: Order): string {
   const says = news?.replace(/[.]$/, "") ?? "";
   return says && newsAt ? `${says}, ${both(o, newsAt)}` : says;
 }
-const isBack = (o: Order): string =>
-  o.box?.status === "returned" ? "Your box is back." : "Your box is going back.";
-function goesBack(o: Order): Star {
+const GOES_BACK = "Your box is going back.";
+function goesBack({ wants }: In<"goes_back">, o: Order): Star {
   const shop = shopOf(o);
   const plan = {
     ship: `${shop} sends it out again the day it is there. You get a notice.`,
@@ -251,21 +279,21 @@ function goesBack(o: Order): Star {
   };
   return {
     over: "USPS could not deliver it",
-    title: isBack(o),
+    title: GOES_BACK,
     aside: { title: `At ${shop}`, text: o.box?.news ?? "" },
-    text: o.planned === "ship" || o.planned === "pick_up" ? plan[o.planned] : undefined,
+    text: wants ? plan[wants] : undefined,
   };
 }
 const lastSeen = (o: Order): string =>
   o.box?.newsAt
     ? `USPS last saw it on ${w.day(on(o, o.box.newsAt), o.today)}${o.box.news ? `: ${o.box.news.replace(/[.]$/, "")}` : ""}. `
     : "USPS has not told us where it is. ";
-function lateBox(o: Order, late: w.LateBox): Star {
+function lateBox(late: In<"late_in_the_mail">, o: Order): Star {
   const { today } = o;
   // From this day on they choose. Whoever waits all the same is asked again a few days later.
-  const asks = w.plusDays(late.was, o.promises.lateDays);
+  const asks = late.chooseFrom;
   const isFine = today < asks ? "The coffee is fine. It rests for a week after roasting anyway. " : "";
-  const then = `${isFine}${w.lateThen({ ...late, asks, today, bags: w.bagsIn(o.items) })}`;
+  const then = `${isFine}${w.lateThen({ now: late.now, asks, today, bags: w.bagsIn(o.items) })}`;
   const over = w.daysLate(late.days);
   if (!late.now) return { over, title: "Your box is late.", text: `${lastSeen(o)}${then}` };
   const was = w.onDay(late.was, today);
@@ -280,10 +308,6 @@ function lateBox(o: Order, late: w.LateBox): Star {
   };
 }
 
-function theyNeverHadIt(o: Order): Star {
-  const { state, title, text } = w.overWithout(o) ?? { state: "", title: "", text: "" };
-  return { over: state, title: `${title}.`, text };
-}
 function bestDays(o: Order): Star["aside"] {
   const best = w.firstWithBest(o.items)?.best;
   if (!best) return undefined;
@@ -315,49 +339,17 @@ function theyHaveIt(o: Order, gotItAt: string): Star {
   };
 }
 
-function notPickedUp(o: Order): Star {
-  const over = o.holdUntil ? `Held until ${w.day(o.holdUntil, o.today)}` : "Not picked up";
-  const held = `${shopOf(o)} held it for ${w.count(o.promises.holdDays, "day")}`;
-  if (o.keptUntil && o.keptUntil >= o.today)
-    return {
-      over,
-      title: "It was not picked up.",
-      aside: {
-        title: `Still yours until ${w.monthDay(o.keptUntil)}`,
-        text: "Come by, or have it shipped once",
-      },
-      text: `${held}, so there is no refund. The bag is still there. You can come for it, or have it shipped once for the postage.`,
-    };
-  return {
-    over,
-    title: "The bag is gone.",
-    text: `${held} and kept it for one more week. Coffee does not keep, so it was given away.`,
-  };
-}
+const notPickedUp = (o: Order): string =>
+  o.holdUntil ? `Held until ${w.day(o.holdUntil, o.today)}` : "Not picked up";
+const held = (o: Order): string => `${shopOf(o)} held it for ${w.count(o.promises.holdDays, "day")}`;
 
 // ---- Something changed after paying: the top says what, and the page below asks (App 5.22, 5.31, 5.32) ----
 
-export function choiceStar(o: Order): Star {
-  const c = o.choice;
-  switch (c?.kind) {
-    case "moved":
-      return itsRoastMoved(o, c);
-    case "cannot_make":
-      return nobodyCanMakeIt(o, c);
-    case "returned":
-      return itCameBack(o, c);
-    case "late":
-      return itDoesNotCome(o);
-    case "shop_closed":
-      return {
-        over: "Closed, or not ready?",
-        title: "Sorry, this is not on you.",
-        text: `We told ${shopOf(o)} right away${c.holdUntil ? `, and your bag waits longer, until ${w.day(c.holdUntil, o.today)}` : ""}.`,
-      };
-    default:
-      return starOf(o);
-  }
-}
+const itWasClosed = (o: Order, c: Choice): Star => ({
+  over: "Closed, or not ready?",
+  title: "Sorry, this is not on you.",
+  text: `We told ${shopOf(o)} right away${c.holdUntil ? `, and your bag waits longer, until ${w.day(c.holdUntil, o.today)}` : ""}.`,
+});
 
 function itsRoastMoved(o: Order, c: Choice): Star {
   const { today } = o;
@@ -409,7 +401,7 @@ function nobodyCanMakeIt(o: Order, c: Choice): Star {
   };
 }
 
-function itCameBack(o: Order, c: Choice): Star {
+function itCameBack(o: Order, c: Choice, isThere: boolean): Star {
   const says = c.note ? `USPS says: ${c.note.replace(/[.]$/, "")}. ` : "";
   const why =
     c.fault === "carrier"
@@ -417,23 +409,23 @@ function itCameBack(o: Order, c: Choice): Star {
       : "If the address was right, it was USPS. Then we send it again for free, or you get your money back.";
   return {
     over: "USPS could not deliver it",
-    title: isBack(o),
+    title: isThere ? "Your box is back." : GOES_BACK,
     aside: { title: `At ${shopOf(o)}`, text: "" },
     text: `${says}Your coffee is fine. ${why}`,
   };
 }
 
-function itDoesNotCome(o: Order): Star {
-  if (w.comesBack(o))
+function itDoesNotCome(o: Order, now: OrderNow): Star {
+  if (now.is === "goes_back")
     return {
       over: "Lost on its way back",
       title: `Your box did not get back to ${shopOf(o)}.`,
       text: `${lastSeen(o)}We count it as lost, and you do not have to wait any longer.`,
     };
-  const late = w.lateBox(o);
+  const late = now.is === "late_in_the_mail" ? now : { days: o.promises.lateDays, now: null };
   return {
-    over: w.daysLate(late?.days ?? o.promises.lateDays),
+    over: w.daysLate(late.days),
     title: "Your box is late.",
-    text: `${lastSeen(o)}${w.lateAsk(late?.now ?? null, o.today)}`,
+    text: `${lastSeen(o)}${w.lateAsk(late.now, o.today)}`,
   };
 }

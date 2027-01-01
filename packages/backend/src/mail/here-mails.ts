@@ -1,5 +1,5 @@
-import { makeTx } from "@eightblocks/adapters";
-import { plainDate, SYSTEM, windowsOn } from "@eightblocks/core";
+import { makeTx, type OrderForMail } from "@eightblocks/adapters";
+import { canBeFetched, placeOf, plainDate, SYSTEM, windowsOn } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import type { MailContext, WriteMail } from "./mail-room";
@@ -15,11 +15,14 @@ const hasFriend = async ({ trx }: MailContext, orderId: string): Promise<boolean
     .where("ended_at", "is", null)
     .executeTakeFirst()) !== undefined;
 
+const isOnTheShelf = ({ state }: OrderForMail): boolean =>
+  ["ready", "still_there"].includes(placeOf(state).is);
+
 const newTime = toCustomer(
   (about, o) => `new_time:${o.id}:${about.at}`,
   (context, about) => async (o, raw) => {
     // It is on the shelf in the meantime, or the shop has said another one.
-    if (!["placed", "scheduled", "roasted"].includes(raw.status)) return null;
+    if (!canBeFetched(raw.state) || isOnTheShelf(raw)) return null;
     if (raw.pickupFrom?.toISOString() !== about.at) return null;
     const withFriend = await hasFriend(context, raw.id);
     const was = about.was || null;
@@ -31,13 +34,11 @@ const newTime = toCustomer(
   { atOnce: true },
 );
 
-const isOnTheShelf = (o: { readonly status: string }): boolean => ["ready", "expired"].includes(o.status);
 const otherHours = toCustomer(
   (about, o) => `other_hours:${o.id}:${about.on}:${about.at}${about.after ? ":back" : ""}`,
   (context, about) => async (o, raw) => {
     const on = plainDate(about.on ?? o.today);
-    if (on < o.today || !["placed", "scheduled", "roasted", "ready", "expired"].includes(raw.status))
-      return null;
+    if (on < o.today || !canBeFetched(raw.state)) return null;
     const row = await context.trx
       .selectFrom("other_day")
       .select(["is_closed", "opens", "closes", "note"])
@@ -76,7 +77,7 @@ const otherHours = toCustomer(
 const shopMoved = toCustomer(
   (about, o) => `shop_moved:${o.id}:${about.at}`,
   (context) => async (o, raw) => {
-    if (!["placed", "scheduled", "roasted", "ready", "expired"].includes(raw.status)) return null;
+    if (!canBeFetched(raw.state)) return null;
     const withFriend = await hasFriend(context, raw.id);
     const readyFrom = isOnTheShelf(raw) ? null : o.pickupFrom;
     return {

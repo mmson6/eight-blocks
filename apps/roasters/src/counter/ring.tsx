@@ -1,4 +1,5 @@
 import { answerHere, type Waiting } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import { ask, wentWrong } from "@eightblocks/phone/api/ask";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -150,9 +151,9 @@ const useFieldOf = (h: Waiting): Field => {
   const amber = useAmber();
   return h.kind === "door" ? amber : fieldOf(lookOf(h).color);
 };
-/** Where to look. A ready bag that was bought a moment ago has no name on it yet. */
+/** Where to look. A ready bag that was bought a moment ago stands with those that anybody can buy, and has no name on it yet. */
 const whereFor = (h: Waiting) => {
-  const isLoose = h.orders.filter((o) => o.fromShelf).length;
+  const isLoose = h.orders.filter((o) => placeOf(o.state).is === "from_the_shelf").length;
   if (isLoose === h.orders.length) return `Look ${WITH_THE_READY}`;
   return `Look under ${letterOf(h.name)}${isLoose > 0 ? `, and ${WITH_THE_READY}` : ""}`;
 };

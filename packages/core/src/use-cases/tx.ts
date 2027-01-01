@@ -2,7 +2,8 @@ import type { Account, Entry, EntryKind } from "../books/entries";
 import type { OpenRoast } from "../orders/bag";
 import type { BoxMeans } from "../orders/box-news";
 import type { ChoiceKind, ChoiceOption } from "../orders/choices";
-import type { OrderEventKind, OrderNow, OrderStatus } from "../orders/transitions";
+import type { OrderNow } from "../orders/order-now";
+import type { OrderEventKind, OrderState, OrderStatus } from "../orders/transitions";
 import type { CardSeen } from "../ports/payment-gateway";
 import type { Address, BoxMeasured, BoxNews, LabelBought } from "../ports/shipping-labels";
 import type { CardRate } from "../pricing/card-fee";
@@ -363,7 +364,7 @@ export interface Checkouts {
   rememberWhoBrought(checkoutId: string, at: Date): Promise<void>;
 }
 
-export interface OrderRecord extends OrderNow {
+export interface OrderRecord extends OrderState {
   readonly id: string;
   readonly number: string;
   readonly checkoutId: string;
@@ -505,6 +506,8 @@ export interface NewBagOrder {
 export interface Orders {
   /** Locks it until the transaction ends. Only an order that `who` may see: their own, or one of their shop. */
   get(ref: { readonly number: string } | { readonly id: string }): Promise<OrderRecord>;
+  /** What is true about it right now (`orderNow`). */
+  stateOf(order: OrderRecord): Promise<OrderNow>;
   ofCheckout(checkoutId: string): Promise<OrderRecord[]>;
   /** Orders with a bag in this roast, in these states. Their own day can be that of a later one ("one trip", Web 2.8). */
   ofRoast(roastId: string, statuses: readonly OrderStatus[]): Promise<OrderRecord[]>;

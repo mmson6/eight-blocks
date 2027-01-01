@@ -84,4 +84,6 @@ test("kinds that one field tells apart are compared each with its own", () => {
     breaks(before, { gets: { anyOf: [kind("ship", { address: text }), kind("pickup", { who: text })] } }),
     ["POST /v1/a: answer.name is needed and may be missing"],
   );
+  const more = { gets: { anyOf: [...before.gets.anyOf, kind("courier", {})] } };
+  assert.deepEqual(breaks(before, more), ["POST /v1/a: answer may be kind=courier"]);
 });

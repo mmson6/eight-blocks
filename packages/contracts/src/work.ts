@@ -1,6 +1,5 @@
 import { z } from "zod";
 import {
-  BoxInList,
   Cents,
   CityPromises,
   CoffeeLook,
@@ -15,7 +14,8 @@ import {
 } from "./common";
 import { Standing } from "./customers";
 import { endpoint } from "./endpoint";
-import { LeftOut, OrderStatus, ProblemKind, ReportStatus, StopReason, TalkLine } from "./orders";
+import { OrderNow } from "./order-now";
+import { LeftOut, ProblemKind, ReportStatus, StopReason, TalkLine } from "./orders";
 
 // The day of a roastery (Web group 7 and 14). Everything here is seen by the team only. Amounts are left out for staff:
 // `money` is null for them.
@@ -160,7 +160,7 @@ export const WorkLine = z.object({
   coffees: z.string(),
   bags: z.number(),
   get: HowToGet,
-  status: OrderStatus,
+  state: OrderNow,
   roastOn: Day.nullable(),
   roastedOn: Day.nullable(),
   readyAt: Moment.nullable(),
@@ -168,20 +168,12 @@ export const WorkLine = z.object({
   town: z.string().nullable(),
   /** Its label is printed, and the mail has not scanned it. */
   label: z.boolean(),
-  /** Where its box is, once the mail has it. */
-  box: BoxInList.nullable(),
-  /** A box that came back stands in the shop. */
-  cameBack: z.boolean(),
-  /** The customer has to answer a question first. */
-  asks: z.boolean(),
   isTest: z.boolean(),
   isNewBag: z.boolean(),
   /** One bag of it must not leave the shop, because its roast was stopped. `items` says which one. */
   stopped: z.boolean(),
-  /** None of its bags may. */
-  stays: z.boolean(),
-  /** A card goes in the box, and no price. `waits`: nobody has said where it goes. */
-  gift: z.enum(["waits", "ready"]).nullable(),
+  /** A card goes in the box, and no price. */
+  isGift: z.boolean(),
   /** The whole name, as it is called out: "Dana Kim". */
   called: z.string(),
   /** The same for all orders of one person at this shop, and for nobody else, also if two have the same name. It says nothing about them. */
@@ -205,10 +197,6 @@ export const WorkLine = z.object({
   /** When a box should be there. */
   arrives: z.object({ from: Day, until: Day }).nullable(),
   placedAt: Moment.nullable(),
-  /** It is over, and its bag has never left: another one goes out instead. */
-  neverLeft: z.boolean(),
-  /** The other one does not go out either, because its customer took the money. */
-  moneyInstead: z.boolean(),
   /** Who has given it away, and how. "customer": they said it themselves. */
   handed: z
     .object({
@@ -453,6 +441,8 @@ export const Today = z.object({
     WorkLine.extend({
       /** new_bag: another one comes for it, in an order of its own. */
       because: z.enum(["money_back", "new_bag", "nobody_came"]),
+      /** The mail brought it back. */
+      cameBack: z.boolean(),
       /** So many of them are fresh enough to be sold again, without the old name. */
       sellable: z.number(),
     }),
@@ -772,11 +762,13 @@ export const ShopStep = z.enum([
   "bag_wrong",
   /** It is still here, although somebody had pressed “Hand over” (roasters 3.25). */
   "still_here",
+  /** The mail brought it back, and the bags in it are damaged (Web 7.20). */
+  "box_damaged",
 ]);
 
 export const ShopOrder = z.object({
   number: z.string(),
-  status: OrderStatus,
+  state: OrderNow,
   get: HowToGet,
   today: Day,
   now: Moment,
@@ -792,7 +784,6 @@ export const ShopOrder = z.object({
   pickupFrom: Moment.nullable(),
   readyAt: Moment.nullable(),
   holdUntil: Day.nullable(),
-  keptUntil: Day.nullable(),
   leavesOn: Day.nullable(),
   arrives: DayRange.nullable(),
   town: z.string().nullable(),
@@ -849,7 +840,6 @@ export const ShopOrder = z.object({
   }),
   box: z
     .object({
-      status: z.enum(["buying", "label", "in_transit", "late", "delivered", "returning", "returned"]),
       tracking: z.string().nullable(),
       labelUrl: z.string().nullable(),
       /** null: USPS is still making its label. */
@@ -861,14 +851,13 @@ export const ShopOrder = z.object({
     .nullable(),
   /** What we wrote to the customer came back: say it at the counter. */
   emailFails: z.boolean(),
-  /** We asked the customer something. */
+  /** We asked the customer something, and they have not answered yet. */
   asks: z
     .object({
       kind: z.enum(["moved", "cannot_make", "returned", "shop_closed", "not_ready", "late"]),
       answerBy: Moment,
       /** What happens if they say nothing. The second time it is the money. */
       withoutAnswer: z.string(),
-      chosen: z.string().nullable(),
     })
     .nullable(),
   /** The next roast with this coffee, for "Move it to the next roast". */
@@ -880,17 +869,12 @@ export const ShopOrder = z.object({
   /** They get it every so many weeks. */
   regular: EveryWeeks.nullable(),
   /** Whose gift it is, for whom, and what stands on the card in the box (12.9). */
-  gift: z
-    .object({ from: z.string(), to: z.string(), note: z.string().nullable(), waits: z.boolean() })
-    .nullable(),
+  gift: z.object({ from: z.string(), to: z.string(), note: z.string().nullable() }).nullable(),
   /** It is a new bag for this order. */
   replaces: z.string().nullable(),
   newBags: z.array(z.string()),
   /** How the last of them stands. */
   newBagState: NewBagState.nullable(),
-  /** Nobody waits for any of it anymore: they get another bag instead, or the money. With only one of two bags settled the other one still counts. */
-  isReplaced: z.boolean(),
-  moneyInstead: z.boolean(),
   /**
    * The stop that keeps a bag of it here, and what its customer wants for that bag. `told`: false until we have written to them. settled: they had
    * something for it before.
@@ -1422,7 +1406,6 @@ export const getShopProblem = endpoint({
       .object({
         number: z.string(),
         roastOn: Day.nullable(),
-        status: OrderStatus,
         /** "I have one on the shelf" */
         mayTakeFromShelf: z.boolean(),
       })

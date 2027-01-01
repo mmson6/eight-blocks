@@ -1,4 +1,5 @@
 import { type Here, type Order, reportProblem } from "@eightblocks/contracts";
+import { bagOf, canBeFetched, isRoasted, meanwhileOf, placeOf } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -34,9 +35,9 @@ import { useIntoWallet } from "./into-wallet";
 import { MoneyBack } from "./money-back";
 import { openReports } from "./open-reports";
 import { useOrderMenu } from "./order-menu";
-import { choiceStar, isLastDay, otherHours, type Star, starOf } from "./star";
+import { isLastDay, otherHours, type Star, starOf } from "./star";
 import { stopRow } from "./stopped";
-import { isJustBought, mayRingFor, useAtCounter, useImHere, useSayHere, waitsThere } from "./use-counter";
+import { mayRingFor, useAtCounter, useImHere, useSayHere, waitsThere } from "./use-counter";
 import { renewOrders, useOrder } from "./use-order";
 import { lookOf, stepsOf, whereToStand, zoneOf } from "./words";
 
@@ -53,7 +54,7 @@ export function OrderScreen() {
   const here = useAtCounter(number, isWaiting);
   const coming = useComing(o);
   // It stands somewhere else after an answer, and the top says where.
-  const stands = o ? `${o.status}/${o.choice?.kind}/${o.planned}/${o.shipTo?.street}` : "";
+  const stands = o ? `${JSON.stringify(o.state)}/${o.shipTo?.street}` : "";
   const before = useRef("");
   useEffect(() => {
     if (before.current && stands && before.current !== stands) scroll.current?.scrollTo({ y: 0 });
@@ -65,9 +66,10 @@ export function OrderScreen() {
         <Loaded of={page}>{() => null}</Loaded>
       </Page>
     );
-  if (o.status === "cancelled" || o.status === "refunded") return <MoneyBack order={o} page={page} />;
-  const star = o.choice ? choiceStar(o) : starOf(o, coming.isComing);
-  const stays = w.staysInTheShop(o);
+  const place = placeOf(o.state);
+  if (place.is === "cancelled" || place.is === "refunded") return <MoneyBack order={o} page={page} />;
+  const star = starOf(o, coming.isComing);
+  const stays = place.is === "stays_in_shop";
   const field = fieldOf(lookOf(o).color);
   return (
     <Page
@@ -95,7 +97,7 @@ export function OrderScreen() {
         <ChoicePart order={o} />
       ) : stays ? (
         <ChooseAfterStop order={o} />
-      ) : w.isUnsafe(o) && o.gotItAt && !o.isReplaced ? null : (
+      ) : o.state.is === "do_not_drink" && place.is === "with_them" ? null : (
         <Buttons order={o} coming={coming} />
       )}
       {o.choice || stays ? null : <AtTheShop order={o} />}
@@ -123,7 +125,7 @@ function Top({ star: s, order: o }: { readonly star: Star; readonly order: Order
   const isDay = s.day !== undefined;
   const k = Math.min(text, 1.25);
   const height = (isDay ? HEIGHT : 446) * k + insets.top - 54 + TOP_ROUND;
-  const isReady = o.status === "ready" && !w.staysInTheShop(o);
+  const isReady = placeOf(o.state).is === "ready";
   return (
     <On field={field}>
       <View style={{ minHeight: height, backgroundColor: field.field, overflow: "hidden" }}>
@@ -224,6 +226,7 @@ function Buttons({
   const imHere = useImHere();
   const mayShip = o.allowed.includes("ship_instead") && o.shipInstead !== null;
   const postage = o.shipInstead ? w.usd(o.shipInstead.cents) : "";
+  const now = meanwhileOf(o.state);
   const directions = (kind: "main" | "soft") => (
     <Button flex kind={kind} onPress={() => go(paths.directions(o.shop.slug))}>
       Directions
@@ -234,12 +237,7 @@ function Buttons({
       I am here
     </Button>
   );
-  if (
-    o.newTime &&
-    o.late === "on_time" &&
-    o.pickupFrom &&
-    !["ready", "fulfilled", "expired"].includes(o.status)
-  )
+  if (now.is === "new_time" && o.pickupFrom)
     return (
       <Box gap={12}>
         <Card gap={3}>
@@ -253,18 +251,17 @@ function Buttons({
         </T>
       </Box>
     );
-  if (o.late !== "on_time") {
-    return o.chooseFrom ? (
+  if (now.is === "not_ready")
+    return now.chooseFrom ? (
       <T k="small" tone="soft">
-        {`Not ready by ${w.deadline(o.chooseFrom, zoneOf(o), o.today)}? Then you choose: wait, or all your money back.`}
+        {`Not ready by ${w.deadline(now.chooseFrom, zoneOf(o), o.today)}? Then you choose: wait, or all your money back.`}
       </T>
     ) : null;
-  }
-  switch (o.status) {
-    case "placed":
-      if (o.gift?.waits)
-        return <Button to={paths.askFriend(o.number)}>{`Write to ${w.friendOf(o.gift)} again`}</Button>;
-      return isJustBought(o) && mayRingFor(o) ? (
+  switch (placeOf(now).is) {
+    case "waits_for_address":
+      return <Button to={paths.askFriend(o.number)}>{`Write to ${w.friendOf(o.gift)} again`}</Button>;
+    case "from_the_shelf":
+      return mayRingFor(o) ? (
         <Button kind="soft" onPress={() => void imHere(o)}>
           I am here
         </Button>
@@ -298,8 +295,8 @@ function Buttons({
           {hereButton()}
         </Box>
       );
-    case "expired":
-      return waitsThere(o) ? (
+    case "still_there":
+      return (
         <Box gap={10}>
           {mayShip ? <Button to={paths.ship(o.number)}>{`Ship it, ${postage}`}</Button> : null}
           {o.friend ? (
@@ -312,9 +309,9 @@ function Buttons({
             </Button>
           )}
         </Box>
-      ) : null;
-    case "fulfilled":
-      return o.gotItAt && !o.gift && !o.isReplaced ? (
+      );
+    case "with_them":
+      return o.gotItAt && !o.gift ? (
         <Button to={paths.shelf}>
           {w.bagsTheyHave(o) > 1 ? "See them on my shelf" : "See it on my shelf"}
         </Button>
@@ -347,13 +344,18 @@ function AtTheShop({ order: o }: { readonly order: Order }) {
 
 /** Lines below, by what the state of the order lets somebody do. */
 function Below({ order: o }: { readonly order: Order }) {
-  const best = w.isUnsafe(o) || w.staysInTheShop(o) ? undefined : w.firstWithBest(o.items);
-  const isWaiting = ["placed", "scheduled"].includes(o.status);
+  const { is } = placeOf(o.state);
+  const bag = bagOf(o.state);
+  const nobodyGetsIt = o.state.is === "do_not_drink" || is === "stays_in_shop";
+  const best = nobodyGetsIt ? undefined : w.firstWithBest(o.items);
+  const isWaiting = bag === "to_come";
+  const nobodyCame = is === "still_there" || is === "given_away";
+  const isReplaced = is === "never_had_it" || is === "left_all_the_same";
   const timeline = <Timeline steps={stepsOf(o)} />;
   const bestDays = best?.best && best.roastedOn ? <Best item={best} today={o.today} /> : null;
   return (
     <>
-      {["ready", "shipped", "fulfilled"].includes(o.status) ? (
+      {is === "ready" || isReplaced || bag === "with_the_mail" || bag === "with_them" ? (
         <>
           <WhatToDo order={o} />
           {timeline}
@@ -382,7 +384,7 @@ function Below({ order: o }: { readonly order: Order }) {
         <Rows>
           {o.allowed.includes("change") ? (
             <Row
-              title={o.gift?.waits ? "I know the address" : "Change this order"}
+              title={is === "waits_for_address" ? "I know the address" : "Change this order"}
               sub={o.changeUntil ? `Until ${w.dayAndTime(o.changeUntil, zoneOf(o), o.today)}` : undefined}
               to={paths.change(o.number)}
             />
@@ -394,7 +396,7 @@ function Below({ order: o }: { readonly order: Order }) {
       ) : null}
       {o.isTest ? null : (
         <Rows>
-          {o.status === "expired" ? (
+          {nobodyCame ? (
             <Row icon="help" sign="gray" title="Something went wrong" to={paths.talk(o.number)} />
           ) : isWaiting ? (
             <Row
@@ -450,14 +452,15 @@ function WhatToDo({ order: o }: { readonly order: Order }) {
 
 /** For a bag that somebody picks up. */
 function AtTheCounter({ order: o }: { readonly order: Order }) {
-  const stays = w.staysInTheShop(o);
-  const isOpen = o.get === "pickup" && o.status !== "fulfilled";
-  const mayShip = o.allowed.includes("ship_instead") && (o.status === "ready" || o.status === "roasted");
+  const { is } = placeOf(o.state);
+  const bag = bagOf(o.state);
+  const isOpen = o.get === "pickup" && (bag === "to_come" || bag === "in_the_shop");
+  const mayShip = o.allowed.includes("ship_instead") && (is === "ready" || isRoasted(o.state));
   // A name on it is no help anymore once it stands there for a friend, or once nobody has come.
-  const mayName = o.friend ? o.status !== "ready" && o.status !== "expired" : true;
+  const mayName = o.friend ? is !== "ready" && is !== "still_there" : true;
   return (
     <>
-      {isOpen || o.status === "expired" ? (
+      {isOpen ? (
         <Row
           icon="pin"
           title={o.shop.name}
@@ -465,7 +468,7 @@ function AtTheCounter({ order: o }: { readonly order: Order }) {
           to={paths.directions(o.shop.slug)}
         />
       ) : null}
-      {(isOpen || o.status === "expired") && !stays && mayName ? (
+      {o.get === "pickup" && canBeFetched(o.state) && mayName ? (
         <Row
           icon="person"
           sign="gray"
@@ -473,7 +476,7 @@ function AtTheCounter({ order: o }: { readonly order: Order }) {
           to={paths.friend(o.number)}
         />
       ) : null}
-      {o.counterName?.says === null && o.status !== "fulfilled" && !stays ? (
+      {o.counterName?.says === null ? (
         <Row
           icon="talk"
           sign="yellow"
@@ -491,7 +494,7 @@ function AtTheCounter({ order: o }: { readonly order: Order }) {
           to={paths.ship(o.number)}
         />
       ) : null}
-      {o.status === "ready" && !stays ? <ShopIsClosed order={o} /> : null}
+      {is === "ready" ? <ShopIsClosed order={o} /> : null}
     </>
   );
 }
@@ -499,7 +502,9 @@ function AtTheCounter({ order: o }: { readonly order: Order }) {
 /** For a box. */
 function ByMail({ order: o }: { readonly order: Order }) {
   const { box, shipTo } = o;
-  const isOnItsWay = o.status === "shipped";
+  const { is } = placeOf(o.state);
+  const bag = bagOf(o.state);
+  const isOnItsWay = bag === "with_the_mail";
   return (
     <>
       {box?.tracking && isOnItsWay ? (
@@ -511,7 +516,7 @@ function ByMail({ order: o }: { readonly order: Order }) {
           onPress={() => void Linking.openURL(w.tracking(box.tracking ?? ""))}
         />
       ) : null}
-      {o.get === "shipping" && shipTo && o.status !== "fulfilled" ? (
+      {o.get === "shipping" && shipTo && bag !== "with_them" && bag !== "gone" ? (
         <Row
           icon="pin"
           sign="gray"
@@ -523,7 +528,7 @@ function ByMail({ order: o }: { readonly order: Order }) {
           sub={shipTo.recipient}
         />
       ) : null}
-      {isOnItsWay && box?.status === "late" ? (
+      {is === "late_in_the_mail" ? (
         <Row icon="help" sign="gray" title="I need it sooner" to={paths.talk(o.number)} />
       ) : null}
     </>
@@ -532,7 +537,7 @@ function ByMail({ order: o }: { readonly order: Order }) {
 
 /** We say that they have it. If they do not, this is where they tell us. */
 function TheyHaveIt({ order: o }: { readonly order: Order }) {
-  if (o.status !== "fulfilled" || !o.gotItAt || o.isReplaced) return null;
+  if (placeOf(o.state).is !== "with_them" || !o.gotItAt) return null;
   if (o.get === "shipping")
     return (
       <Row
@@ -588,7 +593,10 @@ function WhatsIn({ order: o }: { readonly order: Order }) {
           strong
           picture={<Thumb look={i.look} />}
           title={i.quantity > 1 ? `${i.quantity} ${w.shortCoffee(i.name)}` : w.shortCoffee(i.name)}
-          sub={[o.gift?.waits ? i.size : `${i.size}, ${w.grind(i.grind)}`, w.besideStopped(i)]
+          sub={[
+            placeOf(o.state).is === "waits_for_address" ? i.size : `${i.size}, ${w.grind(i.grind)}`,
+            w.besideStopped(i),
+          ]
             .filter(Boolean)
             .join(". ")}
           end={w.usd(i.cents)}
@@ -661,7 +669,7 @@ function Notes({ order: o }: { readonly order: Order }): ReactNode {
   const stops = o.stops.filter((s) => s.choice === null || s.kind === "safety");
   const newBag = w.lastNewBag(o.newBags);
   const isOne = w.bagsIn(o.items) === 1;
-  const lost = o.gift?.waits && o.gift.asked?.bounced ? o.gift : null;
+  const lost = placeOf(o.state).is === "waits_for_address" && o.gift?.asked?.bounced ? o.gift : null;
   return (
     <Rows>
       {o.isTest ? (

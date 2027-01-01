@@ -81,7 +81,7 @@ describe.skipIf(!adminUrl)("a bag that nobody can make", () => {
     await stage.given.clock({ minutes: 11 });
     expect(await stage.mailsTo(owen.email)).not.toContain("just_roasted");
     expect(await his()).toMatchObject({
-      status: "scheduled",
+      state: { is: "asks", about: "cannot_make", meanwhile: { is: "in_a_roast", isOpen: false } },
       choice: { kind: "cannot_make", coffees: ["Rwanda Nyamasheke"], isPart: true },
     });
     const asked = (await stage.given.mails({ to: owen.email })).find((m) => m.template === "cannot_make");
@@ -91,7 +91,7 @@ describe.skipIf(!adminUrl)("a bag that nobody can make", () => {
     await stage.given.clock({ to: `${TUE}T23:30:00Z` });
     expect((await ana.call(getToday, { params: { shop } })).late).toEqual([]);
     await answer("refund");
-    expect(await his()).toMatchObject({ status: "roasted", choice: null });
+    expect(await his()).toMatchObject({ state: { is: "roasted" }, choice: null });
     expect(await backSoFar()).toBeGreaterThan(0);
     expect((await ana.call(getToday, { params: { shop } })).toSetAside.map((l) => l.number)).toEqual([
       number,
@@ -110,7 +110,7 @@ describe.skipIf(!adminUrl)("a bag that nobody can make", () => {
     const { choice, money } = await his();
     await ana.call(handOver, { params: { shop, number }, body: { proof: "name" } });
     await stage.settle();
-    expect(await his()).toMatchObject({ status: "fulfilled", choice: null });
+    expect(await his()).toMatchObject({ state: { is: "with_them" }, choice: null });
     expect(await backSoFar()).toBe(choice?.refundCents);
     expect(await backSoFar()).toBeLessThan(money.totalCents);
   });
@@ -148,7 +148,7 @@ describe.skipIf(!adminUrl)("a bag that nobody can make", () => {
     expect((await stage.browser().call(getFriendPickup, { params: { token } })).state).not.toBe("ready");
     await owen.browser.call(answerChoice, { params: { number: sold }, body: { option: "next_roast" } });
     const after = await mine();
-    expect(after).toMatchObject({ status: "placed", choice: null, roastedOn: null });
+    expect(after).toMatchObject({ state: { is: "in_a_roast", isOpen: true }, choice: null, roastedOn: null });
     expect(after.roastOn).not.toBeNull();
     const next = await ana.call(getRoast, { params: { shop, on: after.roastOn ?? "" } });
     expect(next.pack.map((p) => p.coffee)).toContain("Honduras Marcala");
@@ -195,7 +195,7 @@ describe.skipIf(!adminUrl)("a bag that nobody can make", () => {
     expect(choice?.roastOn).not.toBeNull();
     await owen.browser.call(answerChoice, { params: his, body: { option: "next_roast" } });
     expect(await owen.browser.call(getOrder, { params: his })).toMatchObject({
-      status: "placed",
+      state: { is: "in_a_roast", isOpen: true },
       roastOn: choice?.roastOn,
     });
   });

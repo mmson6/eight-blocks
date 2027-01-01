@@ -119,21 +119,21 @@ test("one person with two bags: one tap for both, and both can be taken back", {
   await phone.clock({ to: AT.counter });
   const both = async () => {
     const at = (number = "") =>
-      byAnother<{ status: string }>(
+      byAnother<{ state: { is: string } }>(
         phone,
         browser,
         given,
         TEAM.mia,
         `GET /roaster/blue-door/orders/${number}`,
       );
-    return [(await at(n.Owen)).status, (await at(two.number)).status];
+    return [(await at(n.Owen)).state.is, (await at(two.number)).state.is];
   };
   await shopTablet(phone, browser, given, { place: "counter", path: "/orders" });
   await arrives(phone, browser, given, OWEN, n.Owen);
   await phone.wait(11);
   await phone.press("Hand over");
   await expect(phone.text("Owen has the coffee.")).toBeVisible();
-  expect(await both()).toEqual(["fulfilled", "fulfilled"]);
+  expect(await both()).toEqual(["with_them", "with_them"]);
   // Nothing of it is on the shelf anymore, and still it is known who got what.
   await phone.wait(11);
   await expect(phone.text("Owen has the coffee.")).toBeVisible();
@@ -153,7 +153,7 @@ test("one person with two bags: one tap for both, and both can be taken back", {
   const button = phone.page.getByRole("button", { name: "Hand over" });
   await phone.press("Hand over", page.locator("div", { hasText: "Owen" }).filter({ has: button }).last());
   await expect(phone.text("Owen has the coffee.")).toBeVisible();
-  expect(await both()).toEqual(["fulfilled", "fulfilled"]);
+  expect(await both()).toEqual(["with_them", "with_them"]);
   await phone.press("Undo");
   await expect.poll(both).toEqual(["ready", "ready"]);
 });

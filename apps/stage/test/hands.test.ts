@@ -327,7 +327,7 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     // The answer was lost, and it comes once more.
     expect(await send(jamie, { ...give, ago: 700 } as WaitingTap)).toEqual([["known", null]]);
     expect(await ana.call(getShopOrder, { params: { ...params, number: dana.number } })).toMatchObject({
-      status: "fulfilled",
+      state: { is: "with_them" },
     });
     // It said "0000" without a signal, and that was the code of nobody. The bag is gone, and the shop hears it.
     const notes = async () => (await ana.call(listShopNotes, { params })).notes.map((x) => x.title);
@@ -364,7 +364,7 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     await stage.rows(sql`update orders set status = 'refunded' where number = ${omar}`);
     expect(await send(jamie, tap({ what: "ready", numbers }, 5))).toEqual([["done", null]]);
     const statusOf = async (number: string) =>
-      (await jamie.call(getShopOrder, { params: { ...params, number } })).status;
+      (await jamie.call(getShopOrder, { params: { ...params, number } })).state.is;
     expect([await statusOf(dana), await statusOf(omar), await statusOf(lee)]).toEqual([
       "ready",
       "refunded",

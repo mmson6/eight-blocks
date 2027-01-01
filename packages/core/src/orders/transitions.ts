@@ -337,7 +337,7 @@ export const RULES: readonly Rule[] = [
   },
 ];
 
-export interface OrderNow {
+export interface OrderState {
   readonly status: OrderStatus;
   readonly fulfillment: Fulfillment;
   /** The order-by time of its roast. null: the bag was roasted before it was sold. */
@@ -373,7 +373,7 @@ const WITHOUT_ADDRESS: readonly OrderAction[] = [
   "refund_part",
 ];
 
-const allows = (rule: Rule, order: OrderNow, actor: Actor, now: Date): boolean =>
+const allows = (rule: Rule, order: OrderState, actor: Actor, now: Date): boolean =>
   (order.waitsForAddress !== true || WITHOUT_ADDRESS.includes(rule.action)) &&
   rule.by.includes(actor) &&
   rule.from.includes(order.status) &&
@@ -392,7 +392,7 @@ const allows = (rule: Rule, order: OrderNow, actor: Actor, now: Date): boolean =
     now.getTime() - order.statusSince.getTime() <= rule.withinDays * 86_400_000);
 
 /** What this actor may do right now. The API sends this list; screens show only these buttons. */
-export function allowedActions(order: OrderNow, actor: Actor, now: Date): OrderAction[] {
+export function allowedActions(order: OrderState, actor: Actor, now: Date): OrderAction[] {
   return [...new Set(RULES.filter((rule) => allows(rule, order, actor, now)).map((rule) => rule.action))];
 }
 
@@ -404,7 +404,7 @@ export class ActionNotAllowed extends Error {
 }
 
 /** The status after the action, or an error if it may not happen. */
-export function applyAction(order: OrderNow, action: OrderAction, actor: Actor, now: Date): OrderStatus {
+export function applyAction(order: OrderState, action: OrderAction, actor: Actor, now: Date): OrderStatus {
   const rule = RULES.find((r) => r.action === action && allows(r, order, actor, now));
   if (!rule) throw new ActionNotAllowed(action, order.status);
   return rule.to === "same" ? order.status : rule.to;

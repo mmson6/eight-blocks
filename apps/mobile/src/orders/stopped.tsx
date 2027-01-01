@@ -1,4 +1,5 @@
 import { type AnswerOf, chooseAfterStop, getMyStop, getStop, type Order } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -28,7 +29,7 @@ export function stopRow(o: Order, s: Order["stops"][number]) {
   const isDanger = s.kind === "safety" && !s.fineAgain;
   const then = isDanger ? "Read what to do" : `${w.sentence(w.newBags(s.bags))}, or your money back`;
   // They still come for the rest of the order.
-  const stayed = s.kind === "quality" && where.isInShop && !w.staysInTheShop(o);
+  const stayed = s.kind === "quality" && where.isInShop && placeOf(o.state).is !== "stays_in_shop";
   return (
     <Row
       key={s.id}

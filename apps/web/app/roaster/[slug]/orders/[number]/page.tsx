@@ -1,3 +1,4 @@
+import { isInTheShop } from "@eightblocks/core/live";
 import { ButtonLink, Icon } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -6,7 +7,7 @@ import { paths } from "../../../../../src/paths";
 import { type Words, word } from "../../../../../src/server/order";
 import { type ShopOrderParams, shopOrderFor } from "../../../../../src/server/shop-order";
 import { workFor } from "../../../../../src/server/work";
-import { orderSub, ShopOrderPage } from "../../../../../src/work/order";
+import { orderSub, ShopOrderPage, waitsForAddress } from "../../../../../src/work/order";
 
 export const metadata: Metadata = { title: "An order" };
 
@@ -19,7 +20,7 @@ export default async function Page({
   const code = await word(searchParams, "code");
   const page = `orders/${number}${code ? `?code=${encodeURIComponent(code)}` : ""}`;
   const [work, order] = await Promise.all([workFor(slug, page), shopOrderFor(slug, number)]);
-  const over = ["fulfilled", "expired", "cancelled", "refunded", "shipped"].includes(order.status);
+  const needsSticker = isInTheShop(order.state) && !waitsForAddress(order);
   return (
     <ShopPage
       work={work}
@@ -28,12 +29,12 @@ export default async function Page({
       title={w.shortName(order.name)}
       sub={orderSub(order)}
       actions={
-        over || order.gift?.waits ? null : (
+        needsSticker ? (
           <ButtonLink look="second" small to={paths.shop(slug, "stickers", { order: order.number })}>
             <Icon name="print" size={18} />
             Print the sticker
           </ButtonLink>
-        )
+        ) : null
       }
     >
       <ShopOrderPage

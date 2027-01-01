@@ -68,7 +68,7 @@ import {
   undoHandOver,
   undoRoasted,
 } from "@eightblocks/contracts";
-import { addDays, localTime } from "@eightblocks/core";
+import { addDays, localTime, placeOf } from "@eightblocks/core";
 import { makeAround } from "./around";
 import { gatherCafes } from "./cafes";
 import { makeCounterCrowd } from "./counter-crowd";
@@ -549,7 +549,9 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     });
     if (!isFine(list)) return;
     const { orders } = list.body;
-    const roasted = orders.filter((l) => l.get === "pickup" && l.status === "roasted").map((l) => l.number);
+    const roasted = orders
+      .filter((l) => l.get === "pickup" && placeOf(l.state).is === "roasted")
+      .map((l) => l.number);
     if (roasted.length > 1 && dice.chance(0.5)) {
       await ask(browser, markReady, { params: { shop }, body: { numbers: roasted } });
       return;
@@ -558,7 +560,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       const params = { shop, number };
       const page = await ask(browser, getShopOrder, { params });
       if (!isFine(page)) continue;
-      if (page.body.box?.status === "returned" && dice.chance(0.3)) {
+      if (page.body.can.includes("box_damaged") && dice.chance(0.3)) {
         await ask(browser, boxDamaged, { params });
         continue;
       }

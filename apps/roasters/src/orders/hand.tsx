@@ -6,6 +6,7 @@ import {
   type Today,
   type Waiting,
 } from "@eightblocks/contracts";
+import { isRoasted } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -98,6 +99,7 @@ function toldAbout(
 ): Told[] {
   const first = w.firstName(o?.called ?? line?.called ?? "");
   const items = o?.lineItems ?? line?.items ?? [];
+  const state = o?.state ?? line?.state;
   const stays = w.staysHere(items);
   const all: (Told | false | undefined | null | "")[] = [
     // One bag of it must not leave the shop, whatever else there is to know.
@@ -127,7 +129,7 @@ function toldAbout(
     },
     o?.needsCode &&
       !isKnown && { key: "code", icon: "qr", title: "Ask for the code.", sub: "You want it each time" },
-    o?.asks?.chosen === null && {
+    o?.asks && {
       key: "asks",
       icon: "clock",
       title: `We asked ${first} something.`,
@@ -152,7 +154,8 @@ function toldAbout(
         title: w.notInIt(o.without),
         sub: `${first} has read it, too`,
       },
-    (o?.status ?? line?.status) === "roasted" &&
+    state &&
+      isRoasted(state) &&
       line?.here?.what !== "ready" && {
         key: "shelf",
         icon: "orders",

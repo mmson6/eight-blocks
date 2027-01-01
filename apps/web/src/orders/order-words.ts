@@ -1,8 +1,7 @@
-import type { Order, OrderBrief } from "@eightblocks/contracts";
+import type { Order, OrderBrief, OrderNow, OrderPlace } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 
-// What the page of an order says, from what the server says about it (Web 3.1 to 3.4, 3.40 to 3.43). Nothing here
-// decides what is possible: that is `allowed`, `late` and `choice`.
+// What the page of an order says, and its line in the list (Web 3.1 to 3.4, 3.7, 3.40 to 3.43): one text for each situation.
 
 export interface Star {
   /** A few words above the title: where the order is right now. */
@@ -12,6 +11,8 @@ export interface Star {
   readonly day: string | null;
   readonly text: string;
 }
+
+type In<Is extends OrderNow["is"]> = Extract<OrderNow, { readonly is: Is }>;
 
 const on = (o: Order, moment: string): string => w.dayAt(moment, o.shop.timeZone);
 const at = (o: Order, moment: string): string => w.time(moment, o.shop.timeZone);
@@ -23,40 +24,53 @@ export const directionsTo = (shop: {
   readonly town: string | null;
 }): string => w.directions([shop.name, shop.street, shop.town].filter(Boolean).join(", "));
 
-/** Where the order is right now: the top of its page. */
-export function starOf(o: Order): Star {
-  if (w.isUnsafe(o) && (o.status === "shipped" || (o.gotItAt && !o.isReplaced))) return notToDrink(o);
-  if (w.staysInTheShop(o)) return { state: "Stopped", day: null, ...w.stays(o) };
-  if (o.gift?.waits && o.status === "placed") return waitsForFriend(o, o.gift);
-  switch (o.status) {
-    case "draft":
-      return { state: "Not paid", title: "This order was not paid", day: null, text: "" };
-    case "placed":
-    case "scheduled":
-    case "roasted":
-      if (o.late !== "on_time") return notReady(o);
-      if (o.newTime) return newTime(o);
-      return o.status === "roasted" ? roasted(o) : o.roastOn ? inARoast(o, o.roastOn) : fromTheShelf(o);
-    case "ready":
-      return ready(o);
-    case "shipped":
-      return shipped(o);
-    case "fulfilled":
-      return o.gotItAt && !w.overWithout(o)
-        ? theyHaveIt(o, o.gotItAt)
-        : { state: "", title: "", text: "", ...w.overWithout(o), day: null };
-    case "expired":
-      return notPickedUp(o);
-    case "cancelled":
-    case "refunded":
-      return moneyBack(o, o.status === "cancelled");
-  }
-}
+const plain = ({ state, title, text }: Omit<Star, "day">): Star => ({ state, title, day: null, text });
 
-function notToDrink(o: Order): Star {
+/** Where the order is right now: the top of its page. */
+const STAR: w.Says<OrderNow, [Order], Star> = {
+  // That one is told with what comes in its place.
+  do_not_drink: ({ place }, o) =>
+    place.is === "left_all_the_same" ? w.say(STAR, place, o) : notToDrink(place, o),
+  // What we ask stands below.
+  asks: (now, o) => w.say(STAR, now.meanwhile, o),
+  not_ready: (now, o) => notReady(o, now.isEarly),
+  new_time: newTime,
+  waits_for_address: (_, o) => waitsForFriend(o),
+  from_the_shelf: (_, o) => fromTheShelf(o),
+  in_a_roast: (now, o) => inARoast(o, now.on),
+  roasted: (_, o) => roasted(o),
+  came_back: (_, o) => roasted(o),
+  ready: (_, o) => ready(o),
+  stays_in_shop: (now, o) => plain(w.stays(now, o)),
+  on_its_way: onItsWay,
+  late_in_the_mail: lateBox,
+  goes_back: goesBack,
+  given_up: (now) => plain(w.givenUp(now)),
+  with_them: (now, o) => (now.at ? theyHaveIt(o, now.at) : plain(w.TASTED)),
+  never_had_it: (now, o) => plain(w.neverHadIt(now, o)),
+  left_all_the_same: (now, o) => plain(w.leftAllTheSame(now, o)),
+  still_there: (now, o) => ({
+    state: notPickedUp(o),
+    title: `It is still yours until ${w.monthDay(now.until)}`,
+    day: now.until,
+    text: `${held(o)}, so there is no refund. The bag is still there: come by, or have it shipped once.`,
+  }),
+  given_away: (_, o) => ({
+    state: notPickedUp(o),
+    title: "The bag is gone",
+    day: null,
+    text: `${held(o)} and kept it for one more week. Coffee does not keep, so it was given away.`,
+  }),
+  cancelled: (_, o) => moneyBack(o, "Cancelled", "This order was cancelled"),
+  refunded: (_, o) => moneyBack(o, "Refunded", "Your money went back"),
+};
+export const starOf = (o: Order): Star => w.say(STAR, o.state, o);
+
+function notToDrink(place: OrderPlace, o: Order): Star {
   const how = o.get === "pickup" ? "Picked up" : "Delivered";
+  const isThere = place.is === "with_them" || o.gotItAt !== null;
   return {
-    state: o.gotItAt ? `${how} ${w.day(on(o, o.gotItAt), o.today)}` : "On its way",
+    state: isThere ? `${how}${o.gotItAt ? ` ${w.day(on(o, o.gotItAt), o.today)}` : ""}` : "On its way",
     title: o.gift ? `Please tell ${w.friendOf(o.gift)} not to drink it` : "Please do not drink this one",
     day: null,
     text: "",
@@ -64,9 +78,9 @@ function notToDrink(o: Order): Star {
 }
 
 /** A gift, and nobody has said where it goes (docs/FLOWS.md, situation 38). */
-function waitsForFriend(o: Order, gift: NonNullable<Order["gift"]>): Star {
-  const them = w.friendOf(gift);
-  const { asked } = gift;
+function waitsForFriend(o: Order): Star {
+  const them = w.friendOf(o.gift);
+  const asked = o.gift?.asked;
   const roast = o.roastOn ? w.day(o.roastOn, o.today) : "the next roast";
   return {
     state: `A gift for ${them}`,
@@ -79,10 +93,8 @@ function waitsForFriend(o: Order, gift: NonNullable<Order["gift"]>): Star {
 }
 
 /** The shop did not press its button in time. The page says so, so nobody drives there for nothing (Web 3.43). */
-function notReady(o: Order): Star {
+function notReady(o: Order, isEarly: boolean): Star {
   const shop = w.shortShop(o.shop.name);
-  // Its roast day is over, and nobody has said that it is roasted. The promised hour has not come yet.
-  const isEarly = o.late === "ask_shop";
   if (o.get === "shipping")
     return {
       state: isEarly ? "Not packed yet" : "A little late",
@@ -105,9 +117,8 @@ function notReady(o: Order): Star {
 }
 
 /** The shop has said another hour, before the first one was over (App C.9). */
-function newTime(o: Order): Star {
+function newTime({ was }: In<"new_time">, o: Order): Star {
   const hour = o.pickupFrom ?? o.now;
-  const was = o.newTime?.was;
   return {
     state: `${w.shortShop(o.shop.name)} needs a little longer`,
     title: `Ready ${both(o, hour)}`,
@@ -193,12 +204,7 @@ function ready(o: Order): Star {
   return { state, title, day: open.day, text };
 }
 
-function shipped(o: Order): Star {
-  if (o.isReplaced) return { ...w.insteadOfTheBox(o), day: null };
-  if (w.comesBack(o)) return goesBack(o);
-  const late = w.lateBox(o);
-  if (late) return lateBox(o, late);
-  const due = w.comesOn(o);
+function onItsWay({ due }: In<"on_its_way">, o: Order): Star {
   return {
     state: "On its way",
     title: due ? `Arrives ${w.longDay(due)}` : "Your box is on its way",
@@ -212,10 +218,9 @@ function newsOf(o: Order): string {
   if (!news) return "";
   return newsAt ? `${news.replace(/[.]$/, "")} on ${both(o, newsAt)}.` : w.withDot(news);
 }
-function lateBox(o: Order, late: w.LateBox): Star {
+function lateBox(late: In<"late_in_the_mail">, o: Order): Star {
   const { today } = o;
-  const asks = w.plusDays(late.was, o.promises.lateDays);
-  const then = w.lateThen({ ...late, asks, today, bags: w.bagsIn(o.items) });
+  const then = w.lateThen({ now: late.now, asks: late.chooseFrom, today, bags: w.bagsIn(o.items) });
   const state = w.daysLate(late.days);
   if (!late.now) return { state, title: "Your box is late", day: null, text: `${newsOf(o)} ${then}`.trim() };
   const leftLate = o.box?.leftLate ?? false;
@@ -227,7 +232,7 @@ function lateBox(o: Order, late: w.LateBox): Star {
     text: `${why}. The coffee is fine, it rests for a week after roasting anyway. ${then}`,
   };
 }
-function goesBack(o: Order): Star {
+function goesBack({ wants }: In<"goes_back">, o: Order): Star {
   const plan = {
     ship: `${w.shortShop(o.shop.name)} sends it out again the day it is there. We email you.`,
     pick_up: "It waits for you at the shop. We email you the day it is there.",
@@ -237,7 +242,7 @@ function goesBack(o: Order): Star {
     state: "Coming back",
     title: "Your box is going back",
     day: null,
-    text: `${news}${o.planned === "ship" || o.planned === "pick_up" ? plan[o.planned] : ""}`.trim(),
+    text: `${news}${wants ? plan[wants] : ""}`.trim(),
   };
 }
 
@@ -269,33 +274,14 @@ function theyHaveIt(o: Order, gotItAt: string): Star {
   };
 }
 
-function notPickedUp(o: Order): Star {
-  const state = `Not picked up by ${o.holdUntil ? w.day(o.holdUntil, o.today) : "the last day"}`;
-  const held = `${w.shortShop(o.shop.name)} held it for ${w.count(o.promises.holdDays, "day")}`;
-  if (o.keptUntil && o.keptUntil >= o.today)
-    return {
-      state,
-      title: `It is still yours until ${w.monthDay(o.keptUntil)}`,
-      day: o.keptUntil,
-      text: `${held}, so there is no refund. The bag is still there: come by, or have it shipped once.`,
-    };
-  return {
-    state,
-    title: "The bag is gone",
-    day: null,
-    text: `${held} and kept it for one more week. Coffee does not keep, so it was given away.`,
-  };
-}
+const notPickedUp = (o: Order): string =>
+  `Not picked up by ${o.holdUntil ? w.day(o.holdUntil, o.today) : "the last day"}`;
+const held = (o: Order): string =>
+  `${w.shortShop(o.shop.name)} held it for ${w.count(o.promises.holdDays, "day")}`;
 
-function moneyBack(o: Order, isCancelled: boolean): Star {
+function moneyBack(o: Order, state: string, title: string): Star {
   const back = o.refunds.filter((r) => r.status !== "failed").reduce((n, r) => n + r.amountCents, 0);
-  const title =
-    back > 0
-      ? `${w.usd(back)} is on its way back`
-      : isCancelled
-        ? "This order was cancelled"
-        : "Your money went back";
-  return { state: isCancelled ? "Cancelled" : "Refunded", title, day: null, text: "" };
+  return plain({ state, title: back > 0 ? `${w.usd(back)} is on its way back` : title, text: "" });
 }
 
 export const stepsOf = (o: Order): readonly w.OrderStep[] => w.orderSteps(o, "We email you");
@@ -304,49 +290,55 @@ export interface Pill {
   readonly text: string;
   readonly tone?: "good" | "bad" | "look" | "on";
 }
+const CHOOSE: Pill = { text: "Please choose", tone: "look" };
+const friendOf = (o: OrderBrief): string | null => (o.giftFor ? w.friendOf({ to: o.giftFor }) : null);
+const notPickedUpYet: Pill = { text: "Not picked up", tone: "look" };
+const instead = (now: In<"given_up" | "never_had_it" | "left_all_the_same">): Pill => ({
+  text: now.instead === "money" ? "Refunded" : w.comesInstead(now.bags),
+});
+
+const PILL: w.Says<OrderNow, [OrderBrief], Pill> = {
+  do_not_drink: (_, o) => ({ text: w.sentence(w.notToDrink(friendOf(o))), tone: "bad" }),
+  asks: () => CHOOSE,
+  not_ready: (_, o) => ({ text: o.get === "pickup" ? "Not ready yet" : "It has not left yet", tone: "look" }),
+  new_time: (now, o) => w.say(PILL, now.place, o),
+  waits_for_address: (_, o) => ({ text: `Waits for ${friendOf(o)}`, tone: "look" }),
+  from_the_shelf: () => ({ text: "Being set aside", tone: "on" }),
+  in_a_roast: (now, o) => ({ text: `Roasts ${w.day(now.on, o.today)}`, tone: "on" }),
+  roasted: (_, o) => ({
+    text: o.get === "pickup" ? "Roasted, almost ready" : "Roasted, being packed",
+    tone: "on",
+  }),
+  came_back: (_, o) => PILL.roasted({ is: "roasted" }, o),
+  ready: () => ({ text: "Ready for pickup", tone: "on" }),
+  stays_in_shop: (now) => (now.isTold ? CHOOSE : { text: "It stays in the shop", tone: "look" }),
+  on_its_way: (now, o) => {
+    const named = now.isNamed && now.due ? w.day(now.due, o.today) : null;
+    const days = named ?? (o.arrives && w.days(o.arrives.from, o.arrives.until));
+    return { text: days ? `On its way, ${days}` : "On its way", tone: "on" };
+  },
+  late_in_the_mail: (now, o) => ({
+    text: now.now ? `Late, now ${w.day(now.now, o.today)}` : "Your box is late",
+    tone: "look",
+  }),
+  goes_back: () => ({ text: "Going back to the shop", tone: "look" }),
+  given_up: instead,
+  with_them: (now, o) => {
+    if (o.get === "pickup") return { text: "Picked up" };
+    const day = now.at ? w.dayAt(now.at, o.shop.timeZone) : null;
+    return {
+      text: day && w.daysBetween(day, o.today) < 14 ? `Delivered ${w.day(day, o.today)}` : "Delivered",
+    };
+  },
+  never_had_it: instead,
+  left_all_the_same: instead,
+  still_there: () => notPickedUpYet,
+  given_away: () => notPickedUpYet,
+  cancelled: () => ({ text: "Cancelled" }),
+  refunded: () => ({ text: "Refunded", tone: "look" }),
+};
 /** One order in the list (Web 3.7). */
-export function pillOf(o: OrderBrief): Pill {
-  if (o.doNotDrink)
-    return { text: w.sentence(w.notToDrink(o.giftFor ? w.friendOf({ to: o.giftFor }) : null)), tone: "bad" };
-  if (o.asks) return { text: "Please choose", tone: "look" };
-  if (o.isReplaced) return { text: o.moneyInstead ? "Refunded" : w.comesInstead(w.bagsIn(o.coffees)) };
-  if (o.isLate) return { text: o.get === "pickup" ? "Not ready yet" : "It has not left yet", tone: "look" };
-  if (o.giftWaits && o.giftFor && o.status === "placed")
-    return { text: `Waits for ${w.friendOf({ to: o.giftFor })}`, tone: "look" };
-  switch (o.status) {
-    case "ready":
-      return { text: "Ready for pickup", tone: "on" };
-    case "roasted":
-      return { text: o.get === "pickup" ? "Roasted, almost ready" : "Roasted, being packed", tone: "on" };
-    case "shipped": {
-      if (w.comesBack(o)) return { text: "Going back to the shop", tone: "look" };
-      const late = w.lateBox(o);
-      if (late)
-        return {
-          text: late.now ? `Late, now ${w.day(late.now, o.today)}` : "Your box is late",
-          tone: "look",
-        };
-      const due = o.box?.expectedOn ? w.comesOn(o) : null;
-      const days = due ? w.day(due, o.today) : o.arrives && w.days(o.arrives.from, o.arrives.until);
-      return { text: days ? `On its way, ${days}` : "On its way", tone: "on" };
-    }
-    case "fulfilled": {
-      if (o.get === "pickup") return { text: "Picked up" };
-      const day = o.gotItAt ? w.dayAt(o.gotItAt, o.shop.timeZone) : null;
-      return {
-        text: day && w.daysBetween(day, o.today) < 14 ? `Delivered ${w.day(day, o.today)}` : "Delivered",
-      };
-    }
-    case "expired":
-      return { text: "Not picked up", tone: "look" };
-    case "cancelled":
-      return { text: "Cancelled" };
-    case "refunded":
-      return { text: "Refunded", tone: "look" };
-    default:
-      return { text: o.roastOn ? `Roasts ${w.day(o.roastOn, o.today)}` : "Being set aside", tone: "on" };
-  }
-}
+export const pillOf = (o: OrderBrief): Pill => w.say(PILL, o.state, o);
 
 /** "Colombia Pink Bourbon, 2 bags", or the names of all coffees. */
 export const coffeesOf = (

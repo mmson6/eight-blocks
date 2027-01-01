@@ -1,9 +1,9 @@
 import type { OrderForMail } from "@eightblocks/adapters";
-import { giftOpenUntil, giftWord } from "@eightblocks/core";
+import { giftOpenUntil, giftWord, placeOf } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import type { MailContext, WriteMail } from "./mail-room";
-import { boxOf, cardName, inMail, namedDay, oneOrder, toCustomer, wentBack } from "./order-mails";
+import { cardName, inMail, namedDay, oneOrder, toCustomer, wentBack } from "./order-mails";
 
 // Coffee for somebody else (Web 12.9, 12.12, 5.53).
 
@@ -11,12 +11,13 @@ import { boxOf, cardName, inMail, namedDay, oneOrder, toCustomer, wentBack } fro
 export const friendUrl = ({ secrets, config }: MailContext, order: OrderForMail): string =>
   `${config.webUrl}/gift/${secrets.sign(giftWord(order.id, order.gift?.asked?.letter ?? 0))}`;
 
+const waitsForAddress = ({ state }: OrderForMail): boolean => placeOf(state).is === "waits_for_address";
+
 const giftAsk: WriteMail = async (context, about) => {
   const order = await oneOrder(context, about.orderId);
   const asked = order?.gift?.asked;
   // Somebody has said it in the meantime, or a newer letter is on its way.
-  if (!order?.gift?.waits || !asked || String(asked.letter) !== about.letter || order.status !== "placed")
-    return [];
+  if (!order?.gift || !asked || String(asked.letter) !== about.letter || !waitsForAddress(order)) return [];
   return [
     {
       to: asked.email,
@@ -41,7 +42,7 @@ const giftShipped: WriteMail = async (context, about) => {
   const order = await oneOrder(context, about.orderId);
   if (order?.gift?.answeredBy !== "friend" || !order.gift.asked) return [];
   // It waited for the morning, and in the night the mail has turned the box around. Then only the giver hears of it, and chooses.
-  if (["returning", "returned"].includes((await boxOf(context, order.id))?.status ?? "")) return [];
+  if (["goes_back", "came_back"].includes(placeOf(order.state).is)) return [];
   return [
     {
       to: order.gift.asked.email,
@@ -52,7 +53,7 @@ const giftShipped: WriteMail = async (context, about) => {
         from: w.firstName(order.gift.from) || "a friend",
         url: friendUrl(context, order),
         isNewBag: order.isNewBag,
-        on: await namedDay(context, order),
+        on: namedDay(order),
       }),
     },
   ];
@@ -74,7 +75,7 @@ const giftOver = toCustomer(
 const giftUnreachable = toCustomer(
   (_, o) => `gift_unreachable:${o.id}:${o.gift?.asked?.letter ?? 0}`,
   () => (o, raw) =>
-    raw.gift?.waits && raw.gift.asked?.bounced && raw.status === "placed"
+    raw.gift?.asked?.bounced && waitsForAddress(raw)
       ? mails.giftUnreachable(o, {
           to: w.firstName(raw.gift.to) || "Your friend",
           email: raw.gift.asked.email,

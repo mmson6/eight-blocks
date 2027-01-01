@@ -75,7 +75,9 @@ describe.skipIf(!adminUrl)("a ready bag was sold", () => {
     const after = await pulse();
     expect(after.toSetAside).toEqual([]);
     expect(after.stamp).not.toBe(stamp);
-    expect(await elena.browser.call(getOrder, { params: { number } })).toMatchObject({ status: "placed" });
+    expect(await elena.browser.call(getOrder, { params: { number } })).toMatchObject({
+      state: { is: "in_a_roast", isOpen: true },
+    });
     // It was the wrong bag.
     await tick(keep.bags, false);
     expect((await today()).toKeep).toHaveLength(1);

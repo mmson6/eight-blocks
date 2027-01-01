@@ -17,6 +17,7 @@ import {
   OFTEN_WRONG,
   type PlainDate,
   payoutDay,
+  placeOf,
   type StoreDifference,
   SYSTEM,
   scorecardOf,
@@ -132,13 +133,15 @@ const shopProblem: WriteMail = async (context, about) => {
     .orderBy("first_scan_at", "desc")
     .limit(1)
     .executeTakeFirst();
-  const asked = await trx
+  const last = await trx
     .selectFrom("order_choice")
-    .select("options")
+    .select(["options", "chosen"])
     .where("order_id", "=", order.id)
     .where("kind", "=", "shop_closed")
-    .where("chosen", "is", null)
+    .orderBy("created_at", "desc")
+    .limit(1)
     .executeTakeFirst();
+  const asked = last && offersOf(last.options).reportId === r.id ? last : null;
   const isUnsafe = UNSAFE.includes(r.reason);
   // It turned up in the meantime, or they took it back. Then there is nothing to hear.
   if (r.status === "closed" && !isUnsafe && !bag && !back?.cents) return [];
@@ -161,10 +164,8 @@ const shopProblem: WriteMail = async (context, about) => {
       shopPays: r.cost_on === "roastery",
       waits: r.status === "open" || r.status === "waits_for_shop",
       isCalled: r.status === "calling",
-      asks:
-        asked !== undefined && offersOf(asked.options).reportId === r.id
-          ? { ships: order.shipCents !== null }
-          : null,
+      asks: asked && !asked.chosen ? { ships: order.shipCents !== null } : null,
+      isMailed: asked?.chosen === "ship",
       silent: about.silent === "yes",
       batch: about.batch === "yes" && !isUnsafe,
       stopped: stops.map((s) => ({
@@ -256,7 +257,7 @@ const shopQuestion: WriteMail = async (context, about) => {
 
 const nobodyCame: WriteMail = async (context, about) => {
   const order = await oneOrder(context, about.orderId);
-  if (order?.status !== "expired") return [];
+  if (!order || !["still_there", "given_away"].includes(placeOf(order.state).is)) return [];
   const people = await shopPeople(context.trx, order.shopId, TEAM);
   return people.map((p) => ({
     to: p.email,

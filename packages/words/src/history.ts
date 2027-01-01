@@ -1,3 +1,5 @@
+import { bagOf, isUnderWay, type OrderNow, placeOf } from "@eightblocks/core/live";
+import { isAllStopped } from "./at-shop";
 import { day, dayAndTime, deadline, firstName, goesOn, sentence } from "./base";
 import { GIFT_NOTES } from "./gifts";
 import { PROBLEMS_AT_SHOP } from "./orders";
@@ -13,15 +15,14 @@ interface Entry {
   readonly note: string | null;
 }
 interface ItsStory {
-  readonly status: string;
+  readonly state: OrderNow<Date | string>;
   readonly get: "pickup" | "shipping";
   readonly today: string;
   readonly roastOn: string | null;
   readonly history: readonly Entry[];
-  /** We asked the customer something, and `chosen` is null until they have answered. */
-  readonly asks?: { readonly kind: string; readonly answerBy: string; readonly chosen: string | null } | null;
-  /** `waits`: nobody has said where it goes. */
-  readonly gift?: { readonly to: string; readonly waits: boolean } | null;
+  /** We asked the customer something, and they have not answered yet. */
+  readonly asks?: { readonly kind: string; readonly answerBy: string } | null;
+  readonly gift?: { readonly to: string } | null;
   readonly items?: readonly { readonly stopped: boolean }[];
   /** The stop that keeps its bags here, or that came when they had left. */
   readonly stop?: { readonly choice: string | null } | null;
@@ -40,12 +41,12 @@ const TABLETS: Readonly<Record<string, string>> = {
   Tablet: "on the shop’s tablet",
   "The shop’s phone": "on the shop’s phone",
 };
-const placeOf = (by: string): string | undefined => TABLETS[by.replace(/ \d+$/, "")];
+const tabletOf = (by: string): string | undefined => TABLETS[by.replace(/ \d+$/, "")];
 /** "by Jamie", or "at the counter" for what somebody tapped there on the tablet of the shop. */
-export const byWhom = (by: string): string => placeOf(by) ?? `by ${by}`;
+export const byWhom = (by: string): string => tabletOf(by) ?? `by ${by}`;
 /** "Jamie", or "Somebody at the counter" */
 export const whoTapped = (by: string): string => {
-  const place = placeOf(by);
+  const place = tabletOf(by);
   return place ? `Somebody ${place}` : by;
 };
 
@@ -150,14 +151,13 @@ function nameOf(h: Entry, get: ItsStory["get"]): string | null {
   return NOTED[`${what}:${note}`] ?? GIFT_NOTES[note ?? ""] ?? HAPPENED[what] ?? null;
 }
 
-const OVER: readonly string[] = ["fulfilled", "expired", "cancelled", "refunded"];
 /** Until then nobody can say how it goes on. */
 const nextWord = (o: ItsStory, zone: string): HistoryStep | null => {
-  if (o.gift?.waits)
-    return { name: `${firstName(o.gift.to) || "The friend"} says where it goes`, state: "next" };
-  if (o.items && o.items.length > 0 && o.items.every((i) => i.stopped) && !o.stop?.choice)
+  if (placeOf(o.state).is === "waits_for_address")
+    return { name: `${firstName(o.gift?.to ?? "") || "The friend"} says where it goes`, state: "next" };
+  if (isAllStopped(o.items ?? []) && !o.stop?.choice)
     return { name: "They choose", detail: "a new bag or the money", state: "next" };
-  return o.asks?.chosen === null && ["cannot_make", "returned"].includes(o.asks.kind)
+  return o.asks && ["cannot_make", "returned"].includes(o.asks.kind)
     ? { name: "They choose", detail: `until ${deadline(o.asks.answerBy, zone, o.today)}`, state: "next" }
     : null;
 };
@@ -195,22 +195,22 @@ export function shopHistory(o: ItsStory, zone: string): HistoryStep[] {
     const last = past.at(-1);
     if (last?.name !== step.name || last.detail !== step.detail) past.push(step);
   }
-  if (OVER.includes(o.status)) return past;
+  const { is } = placeOf(o.state);
+  if (!isUnderWay(o.state) || is === "still_there") return past;
   const waitsFor = nextWord(o, zone);
   if (waitsFor) return [...past, waitsFor];
-  const waits = ["placed", "scheduled"].includes(o.status);
   const later: HistoryStep[] = [
-    ...(waits && o.roastOn
+    ...(is === "in_a_roast" && o.roastOn
       ? [{ name: "Roast", detail: day(o.roastOn, o.today), state: "next" as const }]
       : []),
     ...(o.get === "pickup"
       ? [
-          ...(o.status === "ready" ? [] : [{ name: "Ready", state: "later" as const }]),
+          ...(is === "ready" ? [] : [{ name: "Ready", state: "later" as const }]),
           { name: "Handed over", detail: "We record who, when, and how", state: "later" as const },
         ]
       : [
           ...(hasLabel(o.history) ? [] : [{ name: "Label", state: "later" as const }]),
-          ...(o.status === "shipped" ? [] : [{ name: "USPS has it", state: "later" as const }]),
+          ...(bagOf(o.state) === "with_the_mail" ? [] : [{ name: "USPS has it", state: "later" as const }]),
           { name: "Delivered", state: "later" as const },
         ]),
   ];

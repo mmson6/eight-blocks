@@ -1,4 +1,5 @@
-import type { ShopOrder } from "@eightblocks/contracts";
+import type { OrderPlace, ShopOrder } from "@eightblocks/contracts";
+import { bagOf, type InTheMail, isInTheShop, placeOf } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { Shade } from "../kit/parts";
 
@@ -21,39 +22,14 @@ export interface StandLine {
   readonly title: string;
   readonly sub?: string | undefined;
 }
+type Lines = readonly StandLine[];
+type In<Is extends OrderPlace["is"]> = Extract<OrderPlace, { readonly is: Is }>;
+
 /** Where an order stands, in one or two lines: the first thing on its page (roasters 3.9, 3.13, 3.16). */
-export function standsAt(o: ShopOrder, zone: string): readonly StandLine[] {
-  const isOver = o.status === "cancelled" || o.status === "refunded";
-  if (w.isAllStopped(o.items) && !isOver && !w.theyGet(o)) return [stopped(o)];
-  if (o.asks && o.asks.chosen === null) return weAsked(o, o.asks, zone);
-  switch (o.status) {
-    case "placed":
-    case "scheduled":
-      if (o.gift?.waits) return [waitsForFriend(o.gift.to)];
-      return o.roastOn ? inARoast(o, o.roastOn, zone) : [fromTheShelf(o)];
-    case "roasted":
-      return [o.box?.status === "returned" ? cameBack(o) : roasted(o)];
-    case "ready":
-      return [
-        {
-          icon: "orders",
-          title: o.holdUntil ? `On the shelf until ${day(o, o.holdUntil)}` : "On the shelf",
-          sub: o.readyAt ? `Since ${at(o, o.readyAt, zone)}` : undefined,
-        },
-      ];
-    case "shipped":
-      return w.comesBack(o) ? [comingBack(o)] : onItsWay(o);
-    case "fulfilled":
-      return [theyHaveIt(o, zone)];
-    case "expired":
-      return [nobodyCame(o)];
-    case "cancelled":
-      return [{ icon: "undo", title: "Cancelled", sub: "You have nothing to do" }];
-    case "refunded":
-      return [{ icon: "undo", title: "The money went back", sub: whoPays(o) }];
-    default:
-      return [];
-  }
+export function standsAt(o: ShopOrder, zone: string): Lines {
+  if (w.isAllStopped(o.items) && bagOf(o.state) !== "gone" && !w.theyGet(o)) return [stopped(o)];
+  if (o.asks) return weAsked(o, o.asks, zone);
+  return w.say(STANDS, placeOf(o.state), o, zone);
 }
 
 const day = (o: ShopOrder, on: string): string => w.day(on, o.today);
@@ -66,17 +42,16 @@ const whoPays = (o: ShopOrder): string =>
   o.money && o.money.receiveCents > 0 ? "That is on us. You are paid all the same" : "This order is over";
 
 function stopped(o: ShopOrder): StandLine {
-  const isGone = o.status === "fulfilled" || o.status === "shipped";
   return {
     icon: "warning",
     shade: "red",
     title: "Its roast was stopped",
-    sub: `${isGone ? "" : "Nobody hands it over or mails it. "}${w.wantsForIt(o)}`,
+    sub: `${isInTheShop(o.state) ? "Nobody hands it over or mails it. " : ""}${w.wantsForIt(o)}`,
   };
 }
 
 function weAsked(o: ShopOrder, asks: NonNullable<ShopOrder["asks"]>, zone: string): readonly StandLine[] {
-  const isBack = o.box?.status === "returned";
+  const place = placeOf(o.state);
   const first = w.decides(o);
   const line = {
     icon: "talk",
@@ -85,7 +60,7 @@ function weAsked(o: ShopOrder, asks: NonNullable<ShopOrder["asks"]>, zone: strin
   } as const;
   return asks.kind === "returned"
     ? [
-        isBack ? cameBack(o) : comingBack(o),
+        place.is === "came_back" ? cameBack(place, o) : comingBack(o),
         { ...line, title: `We asked ${first}: a new address, or pick it up here` },
       ]
     : [{ ...line, title: `We asked ${first} what to do` }];
@@ -105,15 +80,14 @@ const fromTheShelf = (o: ShopOrder): StandLine => ({
     : { title: "From the bags that are ready, by mail", sub: leaves(o) ?? "It goes out today" }),
 });
 
-function inARoast(o: ShopOrder, roastOn: string, zone: string): readonly StandLine[] {
-  const isLate = roastOn < o.today;
+function inARoast(now: In<"in_a_roast">, o: ShopOrder, zone: string): Lines {
   const ready =
     o.pickupFrom && `${o.pickupFrom < o.now ? "Promised for" : "Ready"} ${at(o, o.pickupFrom, zone)}`;
   const sub = o.get === "pickup" ? (ready ?? undefined) : leaves(o);
-  if (isLate)
-    return [{ icon: "flame", shade: "amber", title: `It should have been roasted ${day(o, roastOn)}`, sub }];
-  const roasts: StandLine = { icon: "flame", title: `Roasts ${w.whenAndDate(roastOn, o.today)}`, sub };
-  if (o.status !== "placed") return [roasts];
+  if (now.isOver)
+    return [{ icon: "flame", shade: "amber", title: `It should have been roasted ${day(o, now.on)}`, sub }];
+  const roasts: StandLine = { icon: "flame", title: `Roasts ${w.whenAndDate(now.on, o.today)}`, sub };
+  if (!now.isOpen) return [roasts];
   return [
     roasts,
     {
@@ -137,34 +111,40 @@ function roasted(o: ShopOrder): StandLine {
   };
 }
 
-function onItsWay(o: ShopOrder): readonly StandLine[] {
-  const instead = w.theyGet(o);
-  const late = w.lateBox(o);
+function onItsWay(box: InTheMail, o: ShopOrder): StandLine {
+  if (box.is === "goes_back") return comingBack(o);
   const arrives = o.arrives ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}` : "On its way";
-  const isLate = late?.now
-    ? `Late. It arrives ${day(o, late.now)} now`
-    : late && `${w.daysLate(late.days)}${instead ? "" : ". We look for it"}`;
-  const box: StandLine = { icon: "truck", title: isLate ?? arrives, sub: usps(o) };
-  // If the first one still turns up, it is theirs, too.
-  return instead ? [box, { icon: "repeat", title: instead, sub: "You are paid for this one" }] : [box];
+  const late = (b: In<"late_in_the_mail">) =>
+    b.now
+      ? `Late. It arrives ${day(o, b.now)} now`
+      : `${w.daysLate(b.days)}${w.theyGet(o) ? "" : ". We look for it"}`;
+  return { icon: "truck", title: box.is === "late_in_the_mail" ? late(box) : arrives, sub: usps(o) };
+}
+/** If the first one still turns up, it is theirs, too. */
+const givenUp = ({ box }: In<"given_up">, o: ShopOrder): Lines => [
+  onItsWay(box, o),
+  ...(box.is === "goes_back"
+    ? []
+    : [{ icon: "repeat", title: w.theyGet(o) ?? "", sub: "You are paid for this one" } as const]),
+];
+
+function neverHadIt({ because }: In<"never_had_it">, o: ShopOrder): StandLine {
+  const instead = w.theyGet(o) ?? "";
+  if (because === "never_left") return { icon: "repeat", title: instead, sub: "This one stays with you" };
+  return {
+    icon: because === "not_there" ? "truck" : "people",
+    shade: "amber",
+    title:
+      because === "not_there"
+        ? `USPS says it is there, and ${w.decides(o)} does not have it`
+        : "Somebody else picked it up",
+    sub: instead,
+  };
 }
 
 function theyHaveIt(o: ShopOrder, zone: string): StandLine {
   const first = w.decides(o);
-  const instead = w.theyGet(o);
   const last = o.history.findLast((h) => ["handed_over", "got_it", "delivered"].includes(h.what));
-  const has = w.whoHasIt(o);
-  if (has)
-    return {
-      icon: has === "nobody" ? "truck" : "people",
-      shade: "amber",
-      title:
-        has === "nobody"
-          ? `USPS says it is there, and ${first} does not have it`
-          : "Somebody else picked it up",
-      sub: instead ?? w.WHY_NOBODYS.money_back,
-    };
-  if (instead && !last) return { icon: "repeat", title: instead, sub: "This one stays with you" };
   const isToday = last && w.dayAt(last.at, zone) === o.today;
   const when = last ? ` ${at(o, last.at, zone)}` : "";
   return {
@@ -178,15 +158,15 @@ function theyHaveIt(o: ShopOrder, zone: string): StandLine {
   };
 }
 
-function nobodyCame(o: ShopOrder): StandLine {
+function nobodyCame(now: In<"still_there" | "given_away">, o: ShopOrder): StandLine {
   const paid = o.replaces ? "" : "You are paid. ";
-  const isKept = o.keptUntil !== null && o.keptUntil >= o.today;
   return {
     icon: "clock",
     shade: "amber",
-    title: isKept
-      ? `Nobody came. Keep it until ${day(o, o.keptUntil ?? "")}`
-      : "Nobody came. It is yours now",
+    title:
+      now.is === "still_there"
+        ? `Nobody came. Keep it until ${day(o, now.until)}`
+        : "Nobody came. It is yours now",
     sub: o.can.includes("hand_over")
       ? `${paid}${w.decides(o)} can still come, or pay to have it mailed`
       : `${paid}This order is over`,
@@ -198,13 +178,41 @@ const comingBack = (o: ShopOrder): StandLine => ({
   title: "On its way back to you",
   sub: usps(o),
 });
-function cameBack(o: ShopOrder): StandLine {
-  const chosen = o.asks?.kind === "returned" ? o.asks.chosen : null;
-  const waits = chosen === "pick_up" || o.get === "pickup" ? `, and waits here for ${w.decides(o)}` : "";
+function cameBack({ wants }: In<"came_back">, o: ShopOrder): StandLine {
+  const waits = wants === "pick_up" || o.get === "pickup" ? `, and waits here for ${w.decides(o)}` : "";
   return {
     icon: "truck",
     shade: "amber",
-    title: `The box came back${chosen === "ship" ? ", and goes out again" : waits}`,
-    sub: `${o.box?.news ? `USPS: ${o.box.news}. ` : ""}${chosen === "ship" ? "The new postage is paid. " : ""}It costs you nothing`,
+    title: `The box came back${wants === "ship" ? ", and goes out again" : waits}`,
+    sub: `${o.box?.news ? `USPS: ${o.box.news}. ` : ""}${wants === "ship" ? "The new postage is paid. " : ""}It costs you nothing`,
   };
 }
+
+const STANDS: w.Says<OrderPlace, [ShopOrder, string], Lines> = {
+  waits_for_address: (_, o) => [waitsForFriend(o.gift?.to ?? "")],
+  from_the_shelf: (_, o) => [fromTheShelf(o)],
+  in_a_roast: inARoast,
+  roasted: (_, o) => [roasted(o)],
+  came_back: (now, o) => [cameBack(now, o)],
+  ready: (_, o, zone) => [
+    {
+      icon: "orders",
+      title: o.holdUntil ? `On the shelf until ${day(o, o.holdUntil)}` : "On the shelf",
+      sub: o.readyAt ? `Since ${at(o, o.readyAt, zone)}` : undefined,
+    },
+  ],
+  stays_in_shop: (_, o) => [stopped(o)],
+  on_its_way: (box, o) => [onItsWay(box, o)],
+  late_in_the_mail: (box, o) => [onItsWay(box, o)],
+  goes_back: (_, o) => [comingBack(o)],
+  given_up: givenUp,
+  with_them: (_, o, zone) => [theyHaveIt(o, zone)],
+  never_had_it: (now, o) => [neverHadIt(now, o)],
+  left_all_the_same: (_, o) => [
+    { icon: "repeat", title: w.theyGet(o) ?? "", sub: "The first box left all the same" },
+  ],
+  still_there: (now, o) => [nobodyCame(now, o)],
+  given_away: (now, o) => [nobodyCame(now, o)],
+  cancelled: () => [{ icon: "undo", title: "Cancelled", sub: "You have nothing to do" }],
+  refunded: (_, o) => [{ icon: "undo", title: "The money went back", sub: whoPays(o) }],
+};

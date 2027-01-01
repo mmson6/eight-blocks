@@ -1,4 +1,5 @@
-import type { Order } from "@eightblocks/contracts";
+import type { Order, OrderNow } from "@eightblocks/contracts";
+import { bagOf, isUnderWay, meanwhileOf, neverLeft, placeOf } from "@eightblocks/core/live";
 import {
   ButtonLink,
   type Fact,
@@ -19,7 +20,7 @@ import {
   ToolTitle,
 } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
-import type { ReactNode } from "react";
+import type { FC, ReactNode } from "react";
 import { Totals } from "../bag/totals";
 import { LookSoon } from "../browser/look-soon";
 import { paths } from "../paths";
@@ -43,15 +44,22 @@ export function OrderPage({
   readonly answer?: string | undefined;
   readonly cancel?: boolean;
 }) {
-  const over = o.status === "cancelled" || o.status === "refunded";
+  const { is } = placeOf(o.state);
+  const over = is === "cancelled" || is === "refunded";
   const question = o.choice && o.choice.kind !== "moved" && o.choice.kind !== "not_ready";
   if (over || question) {
     // The money may be back, and the bag still stands in their kitchen.
     const danger = o.stops.filter((s) => s.kind === "safety" && !s.fineAgain);
+    const untold = w.untoldDanger(o);
     return (
       <div className="narrow">
         <Stack gap={[24, 32]}>
           {danger.length > 0 ? <Stops order={o} stops={danger} /> : null}
+          {untold ? (
+            <Note kind="bad" title={untold.title} live={false}>
+              {untold.text}
+            </Note>
+          ) : null}
           {over && openReports(o).length > 0 ? <OpenReports order={o} /> : null}
           {over ? <MoneyBack order={o} /> : <ChoiceForm order={o} answer={answer} />}
         </Stack>
@@ -64,10 +72,7 @@ export function OrderPage({
       <Stack gap={[40, 72]}>
         <Stack gap={[24, 32]}>
           <Notes order={o} />
-          {o.counterName?.says === null &&
-          o.status !== "fulfilled" &&
-          !["shipped", "expired"].includes(o.status) &&
-          !w.staysInTheShop(o) ? (
+          {o.counterName?.says === null ? (
             <Panel>
               <ReadableName order={o} />
             </Panel>
@@ -86,7 +91,7 @@ export function OrderPage({
           gap={[36, 88]}
           side={
             <Stack gap={16}>
-              {o.get === "pickup" && o.shop.at && o.status !== "fulfilled" ? (
+              {o.get === "pickup" && o.shop.at && isUnderWay(o.state) ? (
                 <PlaceMap
                   className="map--order"
                   label={`Map: ${o.shop.name}`}
@@ -149,148 +154,166 @@ export function StarPart({
   );
 }
 
-function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel: boolean }) {
-  const page = (name: string, query = {}) => paths.order(o.number, name, query);
-  const shipFor = o.shipInstead ? w.usd(o.shipInstead.cents) : "";
-  const mayShip = o.allowed.includes("ship_instead") && o.shipInstead !== null;
-  // Nothing of it leaves the shop, so there is one thing left to do. What was wrong with it stands on the next page.
-  if (w.staysInTheShop(o)) {
-    const stop = w.openStop(o);
-    return stop ? (
-      <ButtonLink to={page(`stopped/${stop.id}`)} className="grow-phone">
-        Choose
-      </ButtonLink>
-    ) : (
-      <ButtonLink to={page("talk")} look="second">
-        Ask us
-      </ButtonLink>
-    );
-  }
-  const directions = (look: "main" | "second") => (
-    <ButtonLink to={directionsTo(o.shop)} look={look} outside className="grow-phone">
-      Directions
-    </ButtonLink>
-  );
-  if (o.late !== "on_time") {
-    return (
-      <ButtonLink to={page("talk")} look="second">
-        Ask us
-      </ButtonLink>
-    );
-  }
-  // The friend's page has the button then, and this one has not (App C.8).
-  const friend = o.isTest ? null : (
-    <ButtonLink to={page("friend")} look="second" className="grow-phone">
+interface Props {
+  readonly order: Order;
+  readonly cancel: boolean;
+}
+const page = (o: Order, name: string, query = {}) => paths.order(o.number, name, query);
+
+const AskUs = ({ order: o }: Props) => (
+  <ButtonLink to={page(o, "talk")} look="second">
+    Ask us
+  </ButtonLink>
+);
+const Directions = ({ order: o, look }: { readonly order: Order; readonly look: "main" | "second" }) => (
+  <ButtonLink to={directionsTo(o.shop)} look={look} outside className="grow-phone">
+    Directions
+  </ButtonLink>
+);
+/** The friend's page has the button then, and this one has not (App C.8). */
+const Friend = ({ order: o }: { readonly order: Order }) =>
+  o.isTest ? null : (
+    <ButtonLink to={page(o, "friend")} look="second" className="grow-phone">
       {o.friend ? "Your friend picks it up" : "A friend picks it up"}
     </ButtonLink>
   );
-  switch (o.status) {
-    case "placed":
-    case "scheduled":
-      if (o.gift?.waits)
-        return (
-          <>
-            <AskFriend order={o} look={o.gift.asked?.bounced ? "main" : "second"} />
-            {o.allowed.includes("change") ? (
-              <ButtonLink to={page("change")} look="second">
-                I know the address
-              </ButtonLink>
-            ) : null}
-            <CancelOrder order={o} open={cancel} />
-          </>
-        );
-      return (
-        <>
-          {o.allowed.includes("change") ? (
-            <ButtonLink to={page("change")} look="second">
-              Change this order
-            </ButtonLink>
-          ) : null}
-          {o.get === "pickup" && o.roastOn === null && !o.friend && !o.isTest ? (
-            <ImHere number={o.number} look="second" />
-          ) : null}
-          <CancelOrder order={o} open={cancel} />
-          <IntoWallet order={o} />
-          {o.replaces || o.isTest ? null : (
-            <ButtonLink to={page("receipt")} look="second">
-              Receipt
-            </ButtonLink>
-          )}
-        </>
-      );
-    case "roasted":
-      return o.get === "pickup" ? (
-        <>
-          {friend}
-          <IntoWallet order={o} />
-          {mayShip ? (
-            <ButtonLink to={page("ship")} look="second">
-              Ship it instead, {shipFor}
-            </ButtonLink>
-          ) : null}
-        </>
-      ) : (
-        <BuyAgain again={o.again} look="second" />
-      );
-    case "ready":
-      return (
-        <>
-          {o.friend || o.isTest ? null : <ImHere number={o.number} />}
-          {directions(o.friend || o.isTest ? "main" : "second")}
-          {friend}
-          <ButtonLink to={page("code")} look="second" className="grow-phone">
-            Show my code
-          </ButtonLink>
-          <IntoWallet order={o} />
-        </>
-      );
-    case "shipped":
-      return (
-        <>
-          {o.box?.tracking ? (
-            <ButtonLink to={w.tracking(o.box.tracking)} outside className="grow-phone">
-              Track with USPS <Icon name="out" size={18} />
-            </ButtonLink>
-          ) : null}
-          <BuyAgain again={o.again} look="second" grow />
-        </>
-      );
-    case "fulfilled":
-      return (
-        <>
-          <BuyAgain again={o.again} grow={o.get === "shipping"} />
-          {o.gotItAt && !o.isReplaced ? (
-            o.get === "shipping" ? (
-              <ButtonLink to={page("problem/missing")} look="second" className="grow-phone">
-                {o.gift ? `${w.friendOf(o.gift)} does not have it` : "It is not here"}
-              </ButtonLink>
-            ) : o.allowed.includes("undo_got_it") ? (
-              <UndoGotIt number={o.number} />
-            ) : (
-              <ButtonLink to={page("problem/counter", { what: "given_to_someone_else" })} look="second">
-                That was not me
-              </ButtonLink>
-            )
-          ) : null}
-        </>
-      );
-    case "expired":
-      return o.keptUntil && o.keptUntil >= o.today ? (
-        <>
-          {o.friend || o.isTest ? null : <ImHere number={o.number} />}
-          {mayShip ? (
-            <ButtonLink to={page("ship")} look="second">
-              Ship it to me, {shipFor}
-            </ButtonLink>
-          ) : null}
-          {directions("second")}
-        </>
-      ) : (
-        <BuyAgain again={o.again} />
-      );
-    default:
-      return null;
-  }
+const Ship = ({ order: o, says }: { readonly order: Order; readonly says: string }) =>
+  o.allowed.includes("ship_instead") && o.shipInstead ? (
+    <ButtonLink to={page(o, "ship")} look="second">
+      {says}, {w.usd(o.shipInstead.cents)}
+    </ButtonLink>
+  ) : null;
+
+/** Nothing of it leaves the shop, so there is one thing left to do. What was wrong with it stands on the next page. */
+function ItStays(props: Props) {
+  const { order: o } = props;
+  const stop = w.openStop(o);
+  return stop ? (
+    <ButtonLink to={page(o, `stopped/${stop.id}`)} className="grow-phone">
+      Choose
+    </ButtonLink>
+  ) : (
+    <AskUs {...props} />
+  );
+}
+const WaitsForFriend = ({ order: o, cancel }: Props) => (
+  <>
+    <AskFriend order={o} look={o.gift?.asked?.bounced ? "main" : "second"} />
+    {o.allowed.includes("change") ? (
+      <ButtonLink to={page(o, "change")} look="second">
+        I know the address
+      </ButtonLink>
+    ) : null}
+    <CancelOrder order={o} open={cancel} />
+  </>
+);
+const NotRoasted = ({ order: o, cancel }: Props) => (
+  <>
+    {o.allowed.includes("change") ? (
+      <ButtonLink to={page(o, "change")} look="second">
+        Change this order
+      </ButtonLink>
+    ) : null}
+    {o.get === "pickup" && o.roastOn === null && !o.friend && !o.isTest ? (
+      <ImHere number={o.number} look="second" />
+    ) : null}
+    <CancelOrder order={o} open={cancel} />
+    <IntoWallet order={o} />
+    {o.replaces || o.isTest ? null : (
+      <ButtonLink to={page(o, "receipt")} look="second">
+        Receipt
+      </ButtonLink>
+    )}
+  </>
+);
+const Roasted = ({ order: o }: Props) =>
+  o.get === "pickup" ? (
+    <>
+      <Friend order={o} />
+      <IntoWallet order={o} />
+      <Ship order={o} says="Ship it instead" />
+    </>
+  ) : (
+    <BuyAgain again={o.again} look="second" />
+  );
+const Ready = ({ order: o }: Props) => (
+  <>
+    {o.friend || o.isTest ? null : <ImHere number={o.number} />}
+    <Directions order={o} look={o.friend || o.isTest ? "main" : "second"} />
+    <Friend order={o} />
+    <ButtonLink to={page(o, "code")} look="second" className="grow-phone">
+      Show my code
+    </ButtonLink>
+    <IntoWallet order={o} />
+  </>
+);
+const WithTheMail = ({ order: o }: Props) => (
+  <>
+    {o.box?.tracking ? (
+      <ButtonLink to={w.tracking(o.box.tracking)} outside className="grow-phone">
+        Track with USPS <Icon name="out" size={18} />
+      </ButtonLink>
+    ) : null}
+    <BuyAgain again={o.again} look="second" grow />
+  </>
+);
+/** We say that they have it. If they do not, this is where they tell us. */
+function WithThem({ order: o }: Props) {
+  const isNot =
+    o.get === "shipping" ? (
+      <ButtonLink to={page(o, "problem/missing")} look="second" className="grow-phone">
+        {o.gift ? `${w.friendOf(o.gift)} does not have it` : "It is not here"}
+      </ButtonLink>
+    ) : o.allowed.includes("undo_got_it") ? (
+      <UndoGotIt number={o.number} />
+    ) : (
+      <ButtonLink to={page(o, "problem/counter", { what: "given_to_someone_else" })} look="second">
+        That was not me
+      </ButtonLink>
+    );
+  return (
+    <>
+      <BuyAgain again={o.again} grow={o.get === "shipping"} />
+      {o.gotItAt ? isNot : null}
+    </>
+  );
+}
+const NeverHadIt = ({ order: o }: Props) => <BuyAgain again={o.again} grow={o.get === "shipping"} />;
+const StillThere = ({ order: o }: Props) => (
+  <>
+    {o.friend || o.isTest ? null : <ImHere number={o.number} />}
+    <Ship order={o} says="Ship it to me" />
+    <Directions order={o} look="second" />
+  </>
+);
+const GivenAway = ({ order: o }: Props) => <BuyAgain again={o.again} />;
+const None = () => null;
+
+const BUTTONS: Readonly<Record<Exclude<OrderNow["is"], "asks" | "do_not_drink" | "new_time">, FC<Props>>> = {
+  not_ready: AskUs,
+  waits_for_address: WaitsForFriend,
+  from_the_shelf: NotRoasted,
+  in_a_roast: NotRoasted,
+  roasted: Roasted,
+  came_back: Roasted,
+  ready: Ready,
+  stays_in_shop: ItStays,
+  on_its_way: WithTheMail,
+  late_in_the_mail: WithTheMail,
+  goes_back: WithTheMail,
+  given_up: WithTheMail,
+  with_them: WithThem,
+  never_had_it: NeverHadIt,
+  left_all_the_same: NeverHadIt,
+  still_there: StillThere,
+  given_away: GivenAway,
+  cancelled: None,
+  refunded: None,
+};
+function Buttons(props: Props) {
+  const now = meanwhileOf(props.order.state);
+  const These = BUTTONS[now.is === "new_time" || now.is === "do_not_drink" ? now.place.is : now.is];
+  return <These {...props} />;
 }
 
 /** A batch did not turn out right, or nobody should drink it. */
@@ -307,7 +330,7 @@ const Stops = ({ order: o, stops }: { readonly order: Order; readonly stops: Ord
         >
           <span>
             {/* They still come for the rest of the order. */}
-            {s.stayed || (w.neverLeft(o) && !w.staysInTheShop(o))
+            {s.stayed || (neverLeft(o.state) && placeOf(o.state).is !== "stays_in_shop")
               ? "That one stays in the shop. "
               : `It is about the bags roasted ${w.day(s.roastedOn, o.today)}. `}
             <Inline to={paths.order(o.number, `stopped/${s.id}`)}>
@@ -326,7 +349,8 @@ function Notes({ order: o }: { readonly order: Order }) {
   const stops = o.stops.filter((s) => s.choice === null || s.kind === "safety");
   const newBag = w.lastNewBag(o.newBags);
   const isOne = w.bagsIn(o.items) === 1;
-  const lost = o.gift?.waits && o.gift.asked?.bounced ? { ...o.gift, email: o.gift.asked.email } : null;
+  const isLost = placeOf(o.state).is === "waits_for_address" && o.gift?.asked?.bounced;
+  const lost = isLost && o.gift?.asked ? { ...o.gift, email: o.gift.asked.email } : null;
   if (!o.isTest && !o.replaces && !newBag && !lost && open.length === 0 && stops.length === 0) return null;
   return (
     <Stack gap={12}>
@@ -384,8 +408,10 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
   const { today } = o;
   const zone = o.shop.timeZone;
   const one = o.items.length === 1 ? o.items[0] : undefined;
+  const now = meanwhileOf(o.state);
+  const { is } = placeOf(o.state);
   // Whoever gets a gift says how it is ground.
-  const ground = (i: Order["items"][number]) => (o.gift?.waits ? "" : `, ${w.grind(i.grind)}`);
+  const ground = (i: Order["items"][number]) => (is === "waits_for_address" ? "" : `, ${w.grind(i.grind)}`);
   const sizeOf = (i: Order["items"][number]) =>
     `${i.quantity > 1 ? `${w.count(i.quantity, "bag")} of ${i.size}` : i.size}${ground(i)}`;
   const hours = w.doorLines(o.shop, today);
@@ -419,7 +445,7 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
         `${x.quantity > 1 ? `${x.quantity} ` : ""}${x.name}, ${x.size}. The money went back`,
       ],
     ),
-    o.get === "pickup" && !o.isReplaced
+    o.get === "pickup" && is !== "never_had_it"
       ? [
           o.gotItAt ? "Picked up at" : "Pick up at",
           <>
@@ -441,7 +467,7 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
           </>,
         ]
       : null,
-    o.get === "shipping" && o.shipTo && o.status !== "fulfilled"
+    o.get === "shipping" && o.shipTo && isUnderWay(o.state)
       ? [
           "Ship to",
           <>
@@ -466,11 +492,11 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
           </>,
         ]
       : null,
-    o.gift?.waits && o.gift.asked ? ["We wrote to", o.gift.asked.email] : null,
+    is === "waits_for_address" && o.gift?.asked ? ["We wrote to", o.gift.asked.email] : null,
     o.allowed.includes("cancel") && o.changeUntil
       ? ["Cancel until", w.dayAndTime(o.changeUntil, zone, today)]
       : null,
-    o.friend && o.status !== "fulfilled"
+    o.friend && isUnderWay(o.state)
       ? [
           "Picked up by",
           <Inline key="friend" to={paths.order(o.number, "friend")}>
@@ -486,11 +512,11 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
           </Inline>,
         ]
       : null,
-    o.status === "ready" && o.holdUntil ? ["Held until", w.day(o.holdUntil, today)] : null,
-    o.late !== "on_time" && o.chooseFrom && !o.choice
+    is === "ready" && o.holdUntil ? ["Held until", w.day(o.holdUntil, today)] : null,
+    now.is === "not_ready" && now.chooseFrom && !o.choice
       ? [
           "If it takes longer",
-          `From ${w.deadline(o.chooseFrom, zone, today)}, you choose: wait, or all your money back`,
+          `From ${w.deadline(now.chooseFrom, zone, today)}, you choose: wait, or all your money back`,
         ]
       : null,
     ["Order", o.number],
@@ -506,7 +532,9 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
 /** Below the facts: when something is not as it should be. */
 function Below({ order: o }: { readonly order: Order }) {
   if (o.isTest) return null;
-  const waits = ["placed", "scheduled"].includes(o.status) && o.late === "on_time";
+  const waits = bagOf(o.state) === "to_come" && meanwhileOf(o.state).is !== "not_ready";
+  const { is } = placeOf(o.state);
+  const nobodyCame = is === "still_there" || is === "given_away";
   const asks = o.askAbout ? (
     <Panel>
       <Stack gap={12}>
@@ -530,13 +558,13 @@ function Below({ order: o }: { readonly order: Order }) {
           </ButtonLink>
         ) : (
           <ButtonLink
-            to={o.status === "expired" ? paths.order(o.number, "talk") : paths.order(o.number, "problem")}
+            to={nobodyCame ? paths.order(o.number, "talk") : paths.order(o.number, "problem")}
             look="second"
           >
-            {o.status === "expired" ? "Something went wrong" : "Something is wrong"}
+            {nobodyCame ? "Something went wrong" : "Something is wrong"}
           </ButtonLink>
         )}
-        {o.status === "ready" ? <ShopIsClosed order={o} /> : null}
+        {is === "ready" ? <ShopIsClosed order={o} /> : null}
         {o.talkId && !waits ? (
           <ButtonLink to={paths.order(o.number, "talk")} look="second">
             Our conversation

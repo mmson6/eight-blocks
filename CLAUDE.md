@@ -12,13 +12,14 @@ Eight Blocks is a marketplace for local coffee roasteries. Agents write, review 
 ## Each thing has one home
 
 1. **What happened:** the database, read in `packages/adapters`.
-2. **What is true right now, and what is possible:** one function for each kind of thing, in `packages/core`, such as `orderNow`. The server and the apps call the same one, an app also without a signal.
+2. **What is true right now, and what is possible:** one function for each kind of thing, in `packages/core`, such as `orderNow`. The server asks it and sends its answer (`state`).
 3. **How we say it:** `packages/words`, one text for each situation and each reader.
 4. **How it looks:** the website, the two apps, emails, notices, widgets.
 
-- **A screen decides nothing.** What the API sends about the state of a thing is sealed, and only its function in `core` opens it. If the compiler says that you cannot read `status`, ask that function. If its answer does not say enough, make it say more.
-- **A situation carries the facts it was decided from,** so nobody works them out a second time.
-- **Words are an object with one text for each situation** (`Says`). One that is forgotten does not compile.
+- **A screen decides nothing.** The API sends the answer and never the facts behind it, such as `status`. If the answer does not say enough, make the function say more. Then every page, email, widget and app that people already have gets it at once.
+- **A situation carries the facts that its texts need,** so nobody works them out a second time. Two situations that somebody has to ask about together get one helper beside the function, such as `isInTheShop`.
+- **Words are an object with one text for each situation** (`Says`, read with `say`). One that is forgotten does not compile. Words that only one page says stand beside that page.
+- **Whoever may know less gets less:** the friend who picks up, whoever gets a gift and a card in a wallet have a function of their own (`codeNow`, `giftNow`, `walletShows`), and never the state of the order.
 - **Who may do what** comes from the server (`can`), for the roles of a team as well.
 - Two pieces of code that look alike may stand side by side until there is a third. A business rule may not, not even once.
 
@@ -68,7 +69,7 @@ The rest of these, with the function that holds each one, is in `.claude/rules/d
 5. **Side effects go through the outbox.** No email and no vendor call inside a request transaction.
 6. **Every database call goes through `withActor`, a reading one through `withLook`** (in a use case: `unit.run`, `unit.look`), with the narrowest actor that works. What runs in `unit.run` can begin again, so it remembers nothing outside of itself. A new table declares its row-level security in the same migration.
 7. **An order changes only through `applyAction`** (`packages/core/src/orders/transitions.ts`).
-8. **A migration that has run on a server is never edited.** A change is a new file: first add, later remove. A call that a released app uses only ever gets more fields (`pnpm api:check`).
+8. **A migration that has run on a server is never edited.** A change is a new file: first add, later remove. A call that a released app uses only ever gets more fields, and never a new situation (`pnpm api:check`).
 9. **Nothing names a city.** Place-bound data hangs off `market`, and times use the roastery's time zone.
 10. **It works for many.** A list is read by key and has an end. A call asks the database as often for many rows as for a few. What runs every minute reads through an index. The API keeps nothing in memory that another server would miss. Slow work goes to the worker.
 

@@ -64,10 +64,16 @@ export function madeUp<S extends z.ZodType>(kind: S, seed: number, words: Words 
       case "optional":
       case "default":
         return next() < 0.4 ? undefined : make(def.innerType as z.ZodType, field);
-      case "object":
-        return Object.fromEntries(
+      case "object": {
+        const made = Object.fromEntries(
           Object.entries(def.shape ?? {}).map(([name, of]) => [name, make(of, name)]),
         );
+        const { from, until } = made;
+        // No days end before they begin.
+        return typeof from === "string" && typeof until === "string" && from > until
+          ? { ...made, from: until, until: from }
+          : made;
+      }
       case "array":
         return Array.from({ length: one([0, 1, 1, 2, 3]) }, () => make(def.element as z.ZodType, field));
       case "record": {
@@ -108,10 +114,12 @@ export function differences<T>(o: {
   readonly before: (thing: T) => unknown;
   readonly after: (thing: T) => unknown;
   readonly times?: number;
-}): { readonly answers: number; readonly found: readonly string[] } {
+}): { readonly answers: number; readonly stops: number; readonly found: readonly string[] } {
+  const sorted = (_: string, of: unknown): unknown =>
+    of && typeof of === "object" && !Array.isArray(of) ? Object.fromEntries(Object.entries(of).sort()) : of;
   const says = (ask: (thing: T) => unknown, thing: T): string => {
     try {
-      return JSON.stringify(ask(thing)) ?? "nothing";
+      return JSON.stringify(ask(thing), sorted) ?? "nothing";
     } catch (error) {
       return `stops: ${(error as Error).message}`;
     }
@@ -126,5 +134,6 @@ export function differences<T>(o: {
     if (before !== after && !found.has(`${before}${after}`))
       found.set(`${before}${after}`, `${seed}\n  before: ${before}\n  after:  ${after}`);
   }
-  return { answers: answers.size, found: [...found.values()] };
+  const stops = [...answers].filter((a) => a.startsWith("stops: ")).length;
+  return { answers: answers.size, stops, found: [...found.values()] };
 }

@@ -66,8 +66,9 @@ const NO_MODULE = ["shared", "ports", "use-cases", "testing"];
 /** One file joins things together. Everybody else takes what they need as an argument. */
 const ONLY_IN = { awilix: "packages/backend/src/container.ts" };
 
-/** What may be used all the same: sums without a server, for a page that answers while somebody types. */
+/** What may be used all the same: the rules that need no server, and what is true about a thing (`orderNow`), with its types. */
 const ALLOWED_IMPORTS = {
+  "packages/contracts": ["@eightblocks/core/live"],
   "apps/web": ["@eightblocks/core/live"],
   "apps/mobile": ["@eightblocks/core/live"],
   "apps/roasters": ["@eightblocks/core/live"],

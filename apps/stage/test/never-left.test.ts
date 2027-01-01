@@ -69,14 +69,13 @@ describe.skipIf(!adminUrl)("a bag that never left the shop", () => {
       body: { option: "new_bag" },
     });
     expect(await dana.browser.call(getOrder, dana.at)).toMatchObject({
-      status: "fulfilled",
-      isReplaced: true,
+      state: { is: "never_had_it", because: "never_left" },
       gotItAt: null,
       wallet: null,
     });
     const { now, earlier } = await dana.browser.call(listOrders, { query: {} });
-    expect(earlier).toMatchObject([{ number: dana.number, isReplaced: true, gotItAt: null }]);
-    expect(now).toMatchObject([{ isNewBag: true, isReplaced: false }]);
+    expect(earlier).toMatchObject([{ number: dana.number, state: { is: "never_had_it" } }]);
+    expect(now).toMatchObject([{ isNewBag: true, state: { is: "in_a_roast" } }]);
     expect(await friend()).toBe("over");
 
     // The new bag has the same code. So the picture of the first one is good for it, too.
@@ -98,7 +97,7 @@ describe.skipIf(!adminUrl)("a bag that never left the shop", () => {
       (await jamie.call(listShopOrders, { params, query: { show: "done" } })).orders.find(
         (o) => o.number === dana.number,
       );
-    expect(await line()).toMatchObject({ status: "fulfilled", neverLeft: true, handed: null });
+    expect(await line()).toMatchObject({ state: { is: "never_had_it" }, handed: null });
 
     // A tablet without a signal had given it away before she chose. Then she has both, and everybody reads it.
     const tap = {
@@ -112,7 +111,7 @@ describe.skipIf(!adminUrl)("a bag that never left the shop", () => {
     };
     const { taps } = await jamie.call(sendTaps, { params, body: { taps: [tap] } });
     expect(taps).toMatchObject([{ state: "done", code: null }]);
-    expect(await line()).toMatchObject({ neverLeft: false, handed: { by: "Jamie" } });
+    expect(await line()).toMatchObject({ state: { is: "with_them" }, handed: { by: "Jamie" } });
     expect((await dana.browser.call(getOrder, dana.at)).gotItAt).not.toBeNull();
   });
 });

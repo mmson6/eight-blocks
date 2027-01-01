@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { Cents, Day, Done, EveryWeeks, Grind, HowToGet, Moment } from "./common";
 import { endpoint } from "./endpoint";
-import { LeftOut, OrderStatus, ProblemKind, ReportStatus, TalkLine } from "./orders";
+import { OrderNow } from "./order-now";
+import { LeftOut, ProblemKind, ReportStatus, TalkLine } from "./orders";
 
 // Our own pages, the day (Web 10.1 to 10.4, 10.18, 10.20, 10.21, 10.26). `us`: whoever answers customers. `us_everything`:
 // whoever may also move money and change rules.
@@ -169,7 +170,7 @@ const byNumber = z.object({ number: z.string().max(20) });
 export const PaymentOrder = z.object({
   number: z.string(),
   shop: z.object({ slug: z.string(), name: z.string() }),
-  status: OrderStatus,
+  state: OrderNow,
   get: HowToGet,
   roastOn: Day.nullable(),
   pickupFrom: Moment.nullable(),
@@ -211,7 +212,6 @@ export const PaymentOrder = z.object({
     .object({
       to: z.string(),
       email: z.string().nullable(),
-      waits: z.boolean(),
       answeredBy: z.enum(["friend", "giver"]).nullable(),
     })
     .nullable(),
@@ -509,7 +509,7 @@ const Knows = z.object({
   number: z.string(),
   coffee: z.string(),
   shop: z.string(),
-  status: OrderStatus,
+  state: OrderNow,
   get: HowToGet,
   roastOn: Day.nullable(),
   pickupFrom: Moment.nullable(),

@@ -1,4 +1,5 @@
 import { getOrder, type Order } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import { useAskAll } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -53,7 +54,7 @@ export function CounterScreen() {
     void say("counter");
   }, [ring, isThere, router, say]);
   // Its roast was stopped, so there is nothing for them at the counter. The page of the order says what to do.
-  if (o && w.staysInTheShop(o)) return <Instead to={paths.order(number)} />;
+  if (o && placeOf(o.state).is === "stays_in_shop") return <Instead to={paths.order(number)} />;
   if (!o?.pickup)
     return (
       <Page leave="close" home={paths.order(number)}>

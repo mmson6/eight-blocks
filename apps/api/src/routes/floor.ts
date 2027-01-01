@@ -34,7 +34,7 @@ import {
 import { localTime, plainDate, roastedOnOf } from "@eightblocks/core";
 import * as w from "@eightblocks/words";
 import type { Open } from "../open";
-import { iso, isoOrNull, lookOf, photoOf } from "../views";
+import { iso, isoOrNull, lookOf, photoOf, sent } from "../views";
 import { signedIn } from "./account";
 import { atWork } from "./work";
 
@@ -47,8 +47,9 @@ const waitingView = (app: App, p: PulseNow["here"][number]): Waiting => ({
   since: iso(p.since),
   seen: p.seen,
   opensAt: isoOrNull(p.opensAt),
-  orders: p.orders.map(({ order, stopped, stays, staysHere, coffees }) => ({
+  orders: p.orders.map(({ order, state, stopped, staysHere, coffees }) => ({
     number: order.number,
+    state: sent(state),
     coffees: order.items.map((i) => {
       const coffee = coffees.get(i.productId) ?? null;
       return {
@@ -62,9 +63,7 @@ const waitingView = (app: App, p: PulseNow["here"][number]): Waiting => ({
       };
     }),
     stopped,
-    stays,
     staysHere: [...staysHere],
-    fromShelf: order.status === "placed" && order.roastId === null,
     roastedOn: roastedOnOf(order.items),
   })),
 });

@@ -6,7 +6,8 @@ type Shelf = NonNullable<Input["shelf"]>;
 const bag = (id: string, from: string, more: object = {}) =>
   ({ id, state: "open", best: { from, until: "2027-05-14" }, cups: 9, ...more }) as Shelf["bags"][number];
 const next = (hurry: boolean) => ({ bag: "a", hurry }) as NonNullable<Shelf["next"]>;
-const live = (state: string) => ({ number: "EB-1", state }) as NonNullable<Input["live"]>;
+const live = (is: string) =>
+  ({ number: "EB-1", state: { is, mayWait: false } }) as NonNullable<Input["live"]>;
 const today = "2027-04-27";
 const OLD = bag("a", "2027-04-20");
 const FRESH = bag("b", today);
@@ -19,11 +20,11 @@ describe("the first thing on Today", () => {
     const all = shelf({ bags: [OLD, FRESH], next: next(true) });
     expect(is({ live: live("ready"), shelf: all })).toEqual({ is: "ready", number: "EB-1" });
     expect(is({ shelf: all })).toMatchObject({ is: "low", bag: OLD });
-    expect(is({ live: live("roasts"), shelf: { ...all, next: null } })).toMatchObject({
+    expect(is({ live: live("in_a_roast"), shelf: { ...all, next: null } })).toMatchObject({
       is: "best",
       bag: FRESH,
     });
-    expect(is({ live: live("on_the_way"), shelf: shelf({}) })).toEqual({ is: "order", number: "EB-1" });
+    expect(is({ live: live("on_its_way"), shelf: shelf({}) })).toEqual({ is: "order", number: "EB-1" });
   });
 
   it("is an order about which they have to choose, also while the coffee at home ends", () => {

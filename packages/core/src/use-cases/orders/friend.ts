@@ -1,3 +1,4 @@
+import { canBeFetched, placeOf, standsThere, waitsForThem } from "../../orders/order-now";
 import type { Secrets } from "../../ports/secrets";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
@@ -5,7 +6,6 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import type { OrderRecord, Tx } from "../tx";
 import { type HereNow, type HereSays, hereNow, isOpenNow, notYet, ring } from "./arrivals";
-import { isAllHeld } from "./held";
 import { isAsked } from "./one-trip";
 
 // Somebody else picks it up (App C.8). Whoever has the link sees the name, the bag, the code and the way, and nothing about the money. It ends
@@ -64,21 +64,22 @@ export function makeFriendPickup({ unit, clock, secrets }: Deps) {
     const f = await tx.friends.byToken(hashOf(token));
     if (!f) return NOTHING;
     const order = await tx.orders.get({ id: f.orderId });
-    // Another bag comes instead. Whoever has bought it sends a new link for that one.
-    if (order.neverLeft || order.neverCame) return NOTHING;
-    if (order.status === "fulfilled") {
+    const state = await tx.orders.stateOf(order);
+    const place = placeOf(state);
+    if (place.is === "with_them") {
       const isFresh = now.getTime() - order.statusSince.getTime() < SHOWN_AFTER;
       return isFresh ? { state: "picked_up", order, here: null } : NOTHING;
     }
-    if (f.endedAt !== null || !WAITS.includes(order.status) || order.fulfillment !== "pickup") return NOTHING;
+    // Or another bag comes instead. Whoever has bought it sends a new link for that one.
+    const isOver = !canBeFetched(state) && place.is !== "stays_in_shop";
+    if (f.endedAt !== null || isOver || order.fulfillment !== "pickup") return NOTHING;
     const here = await hereNow(tx, order, now);
-    const held = await tx.stops.heldBack(order.id);
-    if (isAllHeld(order.items, held)) return { state: "stays", order, here };
+    if (place.is === "stays_in_shop") return { state: "stays", order, here };
+    const isThere = standsThere(state);
+    if (!isThere && waitsForThem(state)) return { state: "asks", order, here };
     // One of two coffees was stopped, or nobody can make it, and the friend comes for the other one.
+    const held = await tx.stops.heldBack(order.id);
     const items = order.items.filter((i) => !held.includes(i.id) && !isAsked(i));
-    if (items.length === 0) return { state: "asks", order, here };
-    // A bag from the shelf waits there from the first minute.
-    const isThere = order.status === "ready" || order.status === "expired" || order.roastId === null;
     return { state: isThere ? "ready" : "waits", order: { ...order, items }, here };
   }
 

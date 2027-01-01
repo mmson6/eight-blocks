@@ -6,7 +6,28 @@ export { batchesFor, isUnusual, type LossRange, lossOf } from "./business/roast-
 export { type WhatIfBase, type WhatIfChange, type WhatIfResult, whatIf } from "./business/what-if";
 export { OUR_PATHS } from "./directory/link-name";
 export { firstNewsAt } from "./orders/first-news";
+export type { GiftNow } from "./orders/gift-now";
+export { comesOn, type OnItsWay } from "./orders/mail-days";
 export { type MailHolidayName, usualMailHolidays } from "./orders/mail-holidays";
+export {
+  type BagIs,
+  bagOf,
+  canBeFetched,
+  type InTheMail,
+  isBehind,
+  isHeld,
+  isInTheShop,
+  isRoasted,
+  isUnderWay,
+  mailOf,
+  mayHaveIt,
+  meanwhileOf,
+  neverLeft,
+  type OrderNow,
+  type OrderPlace,
+  placeOf,
+  waitsForThem,
+} from "./orders/order-now";
 export { UNDO_READY_MINUTES } from "./orders/transitions";
 export {
   AGAIN_WITHIN_DAYS,

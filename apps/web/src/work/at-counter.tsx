@@ -10,6 +10,7 @@ import {
   undoHandOver,
   type Waiting,
 } from "@eightblocks/contracts";
+import { isHeld, placeOf } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -181,8 +182,10 @@ function Here({
 }) {
   const { busy, wrong, run } = useCall();
   const first = h.name.split(" ")[0] ?? h.name;
-  const good = h.orders.filter((o) => !o.stays);
-  const stopped = h.orders.filter((o) => o.stays);
+  const good = h.orders.filter((o) => !isHeld(o.state));
+  const stopped = h.orders.filter((o) => isHeld(o.state));
+  /** Bought a moment ago, and it has no name on it yet. */
+  const isLoose = (o: Waiting["orders"][number]) => placeOf(o.state).is === "from_the_shelf";
   /** With two coffees only one can be stopped. */
   const part = good.flatMap((o) => o.staysHere);
   const order = (n: string) => paths.shop(shop, `orders/${n}`);
@@ -233,10 +236,10 @@ function Here({
               </Text>
             ))
           )}
-          {!door && h.orders.some((o) => o.fromShelf) ? (
+          {!door && h.orders.some(isLoose) ? (
             <P>
-              {h.orders.every((o) => o.fromShelf) ? "It stands" : "One of them stands"} with the bags that
-              anybody can buy.
+              {h.orders.every(isLoose) ? "It stands" : "One of them stands"} with the bags that anybody can
+              buy.
             </P>
           ) : null}
           {h.kind === "not_found" ? <P>Nobody has found the bag so far.</P> : null}

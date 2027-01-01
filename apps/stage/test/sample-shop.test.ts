@@ -95,13 +95,13 @@ describe.skipIf(!adminUrl)("the shop for trying", () => {
 
     // Their own order stands in the app for customers, too, and its code opens it at the counter.
     const mine = (await b.call(listOrders, { query: {} })).now;
-    expect(mine).toMatchObject([{ status: "ready", isTest: false }]);
+    expect(mine).toMatchObject([{ state: { is: "ready" }, isTest: false }]);
     const number = mine[0]?.number ?? "";
     const { pickup } = await b.call(getOrder, { params: { number } });
     const { found } = await b.call(lookAtCode, { params, body: { code: pickup?.code ?? "" } });
     expect(found.map((f) => f.number)).toEqual([number]);
     await b.call(handOver, { params: { ...params, number }, body: { proof: "code", code: pickup?.code } });
-    expect((await b.call(getOrder, { params: { number } })).status).toBe("fulfilled");
+    expect((await b.call(getOrder, { params: { number } })).state.is).toBe("with_them");
 
     // The roast goes through its whole day.
     const products = roast.coffees.map((c) => c.id);

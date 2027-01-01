@@ -421,12 +421,12 @@ test("a shop wants the code each time: “Hand over” under a notice asks for i
     [`/roaster/blue-door/orders/${number}`, number] as const,
   );
   await expect(phone.button("Ask for the code")).toBeVisible();
-  const { status } = await byAnother<{ status: string }>(
+  const { state } = await byAnother<{ state: { is: string } }>(
     phone,
     browser,
     given,
     TEAM.mia,
     `GET /roaster/blue-door/orders/${number}`,
   );
-  expect(status).toBe("ready");
+  expect(state.is).toBe("ready");
 });

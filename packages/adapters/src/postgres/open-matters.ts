@@ -1,4 +1,3 @@
-import type { PlainDate } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "./actor";
 
@@ -64,6 +63,12 @@ export const UNSAFE = sql<boolean>`exists (
   select 1 from batch_stop s where s.kind = 'safety' and s.reopened_at is null and s.roasted_on = i.roasted_on
     and (v.product_id = s.product_id
          or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', s.product_id::text))))`;
+
+/** Every bag of the order `o` is one of those (`HELD`). If only one of two coffees was stopped, the other one may go. */
+export const ALL_STOPPED = sql<boolean>`(
+  exists (select 1 from order_item i where i.order_id = o.id and i.quantity > 0)
+  and not exists (select 1 from order_item i join product_variant v on v.id = i.product_variant_id
+                  where i.order_id = o.id and i.quantity > 0 and not ${HELD}))`;
 
 /** The last thing that the mail did with the order `o` was to bring its box back to the shop. */
 export const CAME_BACK = sql<boolean>`coalesce((
@@ -176,47 +181,6 @@ export async function stoppedIn(
     all.set(r.id, { ...one, bags: one.bags + (items.find((i) => i.id === r.item)?.quantity ?? 0) });
   }
   return [...all.values()].sort((a, b) => b.bags - a.bags || a.coffee.localeCompare(b.coffee));
-}
-
-type BoxStatus = "label" | "in_transit" | "late" | "delivered" | "returning" | "returned";
-/** The last box of an order. */
-export interface BoxNow {
-  readonly status: BoxStatus;
-  readonly expectedOn: PlainDate | null;
-}
-/** The last box of each of these orders, with the day that the mail names for it. */
-export async function boxesOf(
-  trx: Scoped,
-  orderIds: readonly string[],
-): Promise<ReadonlyMap<string, BoxNow>> {
-  if (orderIds.length === 0) return new Map();
-  const { rows } = await sql<{ order_id: string; status: BoxStatus; expected_on: PlainDate | null }>`
-    select distinct on (order_id) order_id, status, expected_on from shipment
-    where order_id = any(${orderIds}::uuid[]) and status not in ('buying', 'cancelled')
-    order by order_id, created_at desc`.execute(trx);
-  return new Map(rows.map((r) => [r.order_id, { status: r.status, expectedOn: r.expected_on }]));
-}
-
-/** So long somebody can still have a bag of it at home. */
-const WARNED_DAYS = 60;
-/** Which of these orders brought somebody a bag that nobody should drink, or have it on its way to them. */
-export async function unsafeWith(
-  trx: Scoped,
-  orderIds: readonly string[],
-  now: Date,
-): Promise<ReadonlySet<string>> {
-  if (orderIds.length === 0) return new Set();
-  const since = new Date(now.getTime() - WARNED_DAYS * 86_400_000);
-  const { rows } = await sql<{ id: string }>`
-    select distinct o.id from orders o
-    join order_item i on i.order_id = o.id
-    join product_variant v on v.id = i.product_variant_id
-    where o.id = any(${orderIds}::uuid[]) and i.quantity > 0 and ${UNSAFE} and not ${STAYED_IN_THE_SHOP}
-      and i.roasted_on >= ${since}::date
-      and (o.fulfilled_at is not null or exists (
-        select 1 from shipment b where b.order_id = o.id and b.first_scan_at is not null
-          and b.status in ('in_transit', 'late', 'delivered')))`.execute(trx);
-  return new Set(rows.map((r) => r.id));
 }
 
 /** Bags of this order that nobody can make, and the customer has not said what they want instead. */

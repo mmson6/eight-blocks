@@ -1,13 +1,12 @@
 import {
   bestDays,
+  boxArrives,
   canBeBought,
   closestRoasts,
   type FlavorFamily,
   forLists,
   type InList,
   inOrder,
-  isAllHeld,
-  latenessOf,
   localTime,
   type MenuCoffee,
   type NextRoast,
@@ -15,14 +14,11 @@ import {
   nextRoasts,
   OUR_TIME_ZONE,
   oneFromEach,
-  openLines,
   openToday,
   type PlainDate,
   readyNow,
-  roastedOnOf,
   roastedThisWeek,
   runsOut,
-  stillArrives,
   type Who,
 } from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
@@ -30,7 +26,8 @@ import type { Scoped } from "../actor";
 import { loadShelf } from "../home-shelf";
 import { looksOf, PLAIN } from "../looks";
 import { loadMenu } from "../menu";
-import { boxesOf, CUSTOMER_CHOOSES, heldBackIn, missingNow } from "../open-matters";
+import { CUSTOMER_CHOOSES, heldBackIn, missingNow } from "../open-matters";
+import { ordersNow } from "../order-now";
 import type { DB } from "../schema";
 import { loadOrders } from "../stores/orders";
 import { shoppingStore } from "../stores/shopping";
@@ -334,114 +331,53 @@ export function homePages(base: ShopBase) {
       }),
   };
 
+  /** The order that needs this person first: a question, then a bag that waits, then what comes next. */
   async function liveOrder(trx: Scoped, userId: string) {
     const nearest = await trx
       .selectFrom("orders as o")
-      .innerJoin("roastery as r", "r.id", "o.roastery_id")
-      .leftJoin("roast as x", "x.id", "o.roast_id")
+      .select("o.id")
       .where("o.user_id", "=", userId)
       .where("o.is_test", "=", false)
       .where("o.status", "in", ["placed", "scheduled", "roasted", "ready", "shipped"])
-      .select([
-        "o.id",
-        "o.number",
-        "o.status",
-        "o.fulfillment",
-        "o.roast_date",
-        "o.placed_at",
-        "o.created_at",
-        "o.hold_until",
-        "o.arrives_from",
-        "o.arrives_until",
-        "o.leaves_on",
-        sql<Date | null>`coalesce(o.ready_by, x.pickup_from)`.as("pickup_from"),
-        "r.name",
-        "r.timezone",
-        CUSTOMER_CHOOSES.as("asks"),
-      ])
-      // What needs this person first: a question, then a bag that waits, then what comes next.
       .orderBy(sql`case when ${CUSTOMER_CHOOSES} then 0 when o.status = 'ready' then 1 else 2 end`)
       .orderBy(sql`coalesce(o.arrives_from, o.roast_date)`)
       .orderBy("o.created_at")
       .limit(5)
       .execute();
-    const boxed = nearest.filter((x) => x.status === "shipped").map((x) => x.id);
+    const ids = nearest.map((o) => o.id);
+    const orders = await loadOrders(trx, now(), ids);
+    const stateOf = await ordersNow(trx, orders, now());
     // They have another bag for it, or their money, so nobody waits for this box.
-    const settled = (await loadOrders(trx, now(), boxed)).filter((x) => openLines(x.items).length === 0);
-    const o = nearest.find((x) => x.asks || !settled.some((s) => s.id === x.id));
-    if (!o) return null;
-    const items = await trx
-      .selectFrom("order_item as i")
-      .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
-      .where("i.order_id", "=", o.id)
-      .where("i.quantity", ">", 0)
-      .select((e) => [
-        "i.id",
-        "i.name_snapshot",
-        "i.roasted_on",
-        e
-          .selectFrom("product_photo as p")
-          .select("p.file_key")
-          .whereRef("p.product_id", "=", "v.product_id")
-          .where("p.status", "=", "ready")
-          .orderBy("p.sort_order")
-          .limit(1)
-          .as("photo"),
-        "v.product_id",
-      ])
-      .orderBy("i.id")
-      .execute();
+    const id = ids.find((id) => stateOf(id).is !== "given_up");
+    const order = orders.find((o) => o.id === id);
+    if (!id || !order) return null;
+    const state = stateOf(id);
+    const zone = order.shop.timeZone;
     // A question names the coffee that it is about. Everything else names what they get: a bag of a stopped roast stays in the shop.
-    const held = (await heldBackIn(trx, [o.id])).get(o.id) ?? [];
-    const asked = o.asks ? [...held, ...(await missingNow(trx, o.id))] : [];
-    const some = items.filter((i) => (o.asks ? asked.includes(i.id) : !held.includes(i.id)));
-    const named = some.length > 0 ? some : items;
+    const held = (await heldBackIn(trx, [id])).get(id) ?? [];
+    const asks = state.is === "asks";
+    const asked = asks ? [...held, ...(await missingNow(trx, id))] : [];
+    const some = order.items.filter((i) => (asks ? asked.includes(i.id) : !held.includes(i.id)));
+    const named = some.length > 0 ? some : order.items;
     const first = named[0];
-    // Only from its roast day on, so that nobody else waits for this question.
-    const isDue = o.roast_date === null || o.roast_date <= localTime(now(), o.timezone).day;
-    const [whole] = isDue && !o.asks ? await loadOrders(trx, now(), [o.id]) : [];
-    const isLate =
-      whole !== undefined && latenessOf(whole, now()) !== "on_time" && !isAllHeld(whole.items, held);
-    const box = o.status === "shipped" ? ((await boxesOf(trx, [o.id])).get(o.id) ?? null) : null;
-    const looks = await looksOf(trx, first ? [first.product_id] : []);
-    const { color, cut } = looks.get(first?.product_id ?? "") ?? PLAIN;
+    const looks = await looksOf(trx, first ? [first.productId] : []);
+    const { color, cut, photo } = looks.get(first?.productId ?? "") ?? PLAIN;
     return {
-      number: o.number,
-      shop: o.name,
-      timeZone: o.timezone,
-      coffee: first?.name_snapshot ?? "",
+      number: order.number,
+      shop: order.shop.name,
+      timeZone: zone,
+      coffee: first?.name ?? "",
       more: named.length - 1,
-      photo: first?.photo ? { url: fileUrl(first.photo), alt: first.name_snapshot } : null,
+      photo: photo ? { url: fileUrl(photo), alt: first?.name ?? "" } : null,
       look: { color, bag: bagUrl(cut) },
-      get: o.fulfillment,
-      state: o.asks
-        ? ("asks" as const)
-        : isLate
-          ? ("late" as const)
-          : o.status === "ready"
-            ? ("ready" as const)
-            : o.status === "shipped"
-              ? ("on_the_way" as const)
-              : o.status === "roasted" || first?.roasted_on
-                ? ("roasted" as const)
-                : ("roasts" as const),
-      orderedOn: day(o.placed_at ?? o.created_at, o.timezone),
-      roastOn: o.roast_date,
-      pickupFrom: o.fulfillment === "pickup" ? o.pickup_from && iso(o.pickup_from) : null,
-      holdUntil: o.hold_until,
-      arrives: stillArrives(
-        {
-          status: o.status,
-          leavesOn: o.leaves_on,
-          arrives:
-            o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
-          roastedOn: roastedOnOf(items.map((i) => ({ roastedOn: i.roasted_on }))),
-        },
-        o.timezone,
-        now(),
-      ),
-      box,
-      today: localTime(now(), o.timezone).day,
+      get: order.fulfillment,
+      state,
+      orderedOn: day(order.placedAt ?? now(), zone),
+      roastOn: order.roastOn,
+      pickupFrom: order.fulfillment === "pickup" && order.pickupFrom ? iso(order.pickupFrom) : null,
+      holdUntil: order.holdUntil,
+      arrives: boxArrives(order, now()),
+      today: localTime(now(), zone).day,
     };
   }
 

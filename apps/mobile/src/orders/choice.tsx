@@ -1,4 +1,5 @@
 import { addressWasRight, type Order } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -209,7 +210,7 @@ function linesFor(
     case "returned": {
       const where = o.shop.neighborhood ?? shop;
       const isCarrier = c.fault === "carrier";
-      const isBack = o.box?.status === "returned";
+      const isBack = placeOf(o.state).is === "came_back";
       const hold = w.count(o.promises.holdDays, "day");
       return {
         lines: only([

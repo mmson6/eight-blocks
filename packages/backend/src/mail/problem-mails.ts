@@ -1,12 +1,16 @@
 import { labelledAt, loadMenu, makeTx, type OrderForMail } from "@eightblocks/adapters";
 import {
   boughtAs,
+  isBehind,
+  isInTheShop,
   localTime,
   type MenuCoffee,
   moneyForCoffee,
+  neverLeft,
   newBagsFor,
   OUR_TIME_ZONE,
   openLines,
+  placeOf,
   priceOfBags,
   SYSTEM,
   stayedThere,
@@ -39,12 +43,11 @@ const itCameBackDamaged = (o: OrderForMail): string => {
   return `Your ${what} came back to ${w.shortShop(o.shop)}, and the ${isOne ? "bag in it was" : "bags in it were"} damaged on the way.`;
 };
 
-const STILL_COMES = ["placed", "scheduled", "roasted", "ready", "expired"];
 /** Without the other bag it can be there sooner than we had said. */
 function restComes(o: OrderForMail): string {
-  if (o.isOverdue) return "still comes, later than planned";
+  if (isBehind(o.state)) return "still comes, later than planned";
   if (o.get === "pickup") {
-    if (o.status === "ready" || o.status === "expired") return "is on the shelf for you";
+    if (["ready", "still_there"].includes(placeOf(o.state).is)) return "is on the shelf for you";
     const { pickupFrom } = o;
     return pickupFrom && w.dayAt(pickupFrom, o.timeZone) >= o.today
       ? `is ready ${w.dayAndTime(pickupFrom, o.timeZone, o.today)}`
@@ -61,7 +64,7 @@ function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
   const some = [...o.without, ...o.bags].filter((b) => items.includes(b.id)).map((b) => b.name);
   const isPart = some.length > 0;
   const coffee = isPart ? w.list([...new Set(some)]) : "coffee";
-  const rest = isPart && STILL_COMES.includes(o.status) ? ` The rest of your order ${restComes(o)}.` : "";
+  const rest = isPart && isInTheShop(o.state) ? ` The rest of your order ${restComes(o)}.` : "";
   const friend = o.gift ? w.firstName(o.gift.to) || "your friend" : null;
   if (about.stopId)
     return `${o.shop} called ${isPart ? `the roast of your ${coffee}` : "this roast"} back.${rest}`;
@@ -360,15 +363,6 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     .where("order_id", "=", order.id)
     .executeTakeFirst();
   if (!s?.choose_by || !mine) return null;
-  const shipped = await trx
-    .selectFrom("order_event")
-    .select(["kind", "occurred_at"])
-    .where("order_id", "=", order.id)
-    .where("kind", "in", ["shipped", "returned"])
-    .orderBy("occurred_at", "desc")
-    .orderBy("id", "desc")
-    .limit(1)
-    .executeTakeFirst();
   const tx = makeTx(trx, SYSTEM, clock, secrets);
   const record = await tx.orders.get({ id: order.id });
   const stopped = stoppedItems(record, { productId: s.product_id, roastedOn: s.roasted_on });
@@ -401,12 +395,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     choice: mine.choice,
     canHaveNewBag: plan !== null,
     isInShop:
-      w.neverLeft({
-        status: record.status,
-        gotItAt: order.gotItAt,
-        // What came back is in the shop again.
-        shippedAt: shipped?.kind === "shipped" ? shipped.occurred_at : null,
-      }) ||
+      neverLeft(order.state) ||
       stayedThere(
         { ...order, labelAt: await labelledAt(trx, order.id) },
         { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at },

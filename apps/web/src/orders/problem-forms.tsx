@@ -11,6 +11,7 @@ import {
   reportProblem,
   sendPhoto,
 } from "@eightblocks/contracts";
+import { bagOf, placeOf } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -615,8 +616,8 @@ export function Counter({ order: o, first }: { readonly order: Order; readonly f
   const router = useRouter();
   const { busy, wrong, send } = useReport(o);
   const shop = w.shortShop(o.shop.name);
-  const waits = o.status === "ready";
-  const over = o.status === "fulfilled";
+  const waits = placeOf(o.state).is === "ready";
+  const over = bagOf(o.state) === "with_them";
   const options: { value: AtCounter; title: string; detail?: ReactNode }[] = [
     ...(waits
       ? [

@@ -1,11 +1,10 @@
 import {
-  addDays,
   allowedActions,
   arrivesAt,
   type Clock,
   coffeesIn,
   HANDLING,
-  KEEP_AFTER_HOLD_DAYS,
+  isBackHere,
   localTime,
   type MenuCoffee,
   missingIn,
@@ -160,10 +159,6 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
       order.status === "fulfilled" && isPickup && allowed.includes("undo_hand_over")
         ? new Date(order.statusSince.getTime() + UNDO_MINUTES * 60_000)
         : null,
-    keptUntil:
-      order.status === "expired"
-        ? addDays(localTime(order.statusSince, shop.timeZone).day, KEEP_AFTER_HOLD_DAYS)
-        : null,
     arrives: order.arrives ?? (leavesOn && (await arrivesAt(tx, order, leavesOn))),
     items: order.items.map((i) => ({
       item: i,
@@ -173,7 +168,6 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     history: await historyOf(trx, order.id),
     money: at.role === "staff" ? null : await moneyOf(trx, order, row.fee_bps, today),
     box: box && {
-      status: box.status as Exclude<typeof box.status, "cancelled">,
       tracking: box.tracking_number,
       labelUrl: box.label_url,
       printedAt: box.status === "buying" ? null : box.created_at,
@@ -246,19 +240,13 @@ async function emailFails(trx: Scoped, orderId: string): Promise<boolean> {
 async function choiceOf(trx: Scoped, orderId: string) {
   const choice = await trx
     .selectFrom("order_choice")
-    .select(["kind", "answer_by", "chosen", "default_option"])
+    .select(["kind", "answer_by", "default_option"])
     .where("order_id", "=", orderId)
-    .where("chosen", "is distinct from", "outdated")
-    .orderBy("created_at", "desc")
+    .where("chosen", "is", null)
     .limit(1)
     .executeTakeFirst();
   return choice
-    ? {
-        kind: choice.kind,
-        answerBy: choice.answer_by,
-        withoutAnswer: choice.default_option,
-        chosen: choice.chosen,
-      }
+    ? { kind: choice.kind, answerBy: choice.answer_by, withoutAnswer: choice.default_option }
     : null;
 }
 
@@ -353,6 +341,7 @@ async function whatTheyCanDo(
   if (order.fulfillment === "pickup" && allowed.includes("none_left")) steps.push("bag_wrong");
   if (needsLabel(order, box, now)) steps.push("print_label");
   if (box === "label") steps.push("cancel_label");
+  if (isBackHere(order, box)) steps.push("box_damaged");
   if (!stands(order) && ["placed", "scheduled"].includes(order.status)) steps.push("roast_test");
   // Nothing of a stopped roast leaves the shop. And a customer who chooses already is not asked the same again.
   const missing = missingIn(await tx.choices.openOf(order.id));

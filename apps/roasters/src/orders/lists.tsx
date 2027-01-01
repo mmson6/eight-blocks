@@ -1,4 +1,5 @@
 import { getRoast, listBoxes, listShopOrders, type Waiting, type WorkLine } from "@eightblocks/contracts";
+import { bagOf } from "@eightblocks/core/live";
 import { useAsk, useAskPages } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
@@ -25,7 +26,7 @@ import { doneSays } from "./done-says";
 import { letterFor } from "./first-letters";
 import { standsFor } from "./letter-cards";
 import { MailRow } from "./mail";
-import { byPerson, inOrder, sharedNames } from "./people";
+import { byPerson, inOrder, nobodyCame, sharedNames } from "./people";
 import { type Shown, show, useChosen, useLists, useShown } from "./shown";
 import { nextOnShelf, nextToRoast } from "./when-empty";
 
@@ -50,8 +51,8 @@ export function useShelf() {
     /** Out of the ready bags, too, for an order that still waits for a roast, or that goes in a box. */
     keep: toKeep.filter((l) => !isHere.has(l.number)),
     /** Seven days are over, and they may still come. */
-    over: shelf.filter((l) => l.status === "expired" && !isHere.has(l.number)).sort(inOrder),
-    shelf: shelf.filter((l) => l.status !== "expired" && !isHere.has(l.number)).sort(inOrder),
+    over: shelf.filter((l) => nobodyCame(l) && !isHere.has(l.number)).sort(inOrder),
+    shelf: shelf.filter((l) => !nobodyCame(l) && !isHere.has(l.number)).sort(inOrder),
     /** Everybody whose bag stands there, also whoever is here now. */
     all: shelf,
     roasted: open.filter((l) => !sold.has(l.number)).sort(inOrder),
@@ -380,8 +381,9 @@ function Done() {
   const isOn = useChosen();
   const { of, lines, more, isComing } = usePages("done");
   const dayOf = (l: WorkLine) => (l.handed ? w.dayAt(l.handed.at, work.timeZone) : null);
-  const away = lines.filter((l) => l.status === "shipped");
-  const over = lines.filter((l) => l.status !== "shipped" && !l.handed);
+  const isAway = (l: WorkLine) => bagOf(l.state) === "with_the_mail";
+  const away = lines.filter(isAway);
+  const over = lines.filter((l) => !isAway(l) && !l.handed);
   const days = [...new Set(lines.map(dayOf).filter((d) => d !== null))].sort().reverse();
   const card = (l: WorkLine) => (
     <PersonCard
@@ -407,7 +409,7 @@ function Done() {
               <Heading>{w.sentence(on === work.today ? "today" : w.longDay(on))}</Heading>
               <Cards>
                 {lines
-                  .filter((l) => dayOf(l) === on && l.status !== "shipped")
+                  .filter((l) => dayOf(l) === on && !isAway(l))
                   .sort((a, b) => (a.handed && b.handed ? b.handed.at.localeCompare(a.handed.at) : 0))
                   .map(card)}
               </Cards>

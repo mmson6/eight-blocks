@@ -7,7 +7,8 @@ const NOW = new Date("2027-04-20T13:05:00Z");
 const opens = (page: string, shop: string) => `app://open${page}?shop=${shop}`;
 const LB = 453.592_37;
 
-const line = (called: string, person = called) => ({ called, person }) as Today["pickups"][number];
+const line = (called: string, person = called) =>
+  ({ called, person, state: { is: "ready", isLastDay: false } }) as Today["pickups"][number];
 const roast = {
   id: "r1",
   on: "2027-04-20",

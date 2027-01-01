@@ -1,4 +1,5 @@
 import type { Order } from "@eightblocks/contracts";
+import { bagOf, placeOf } from "@eightblocks/core/live";
 import { CoffeeLine, Thumb } from "@eightblocks/phone/kit/coffee";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Page } from "@eightblocks/phone/kit/page";
@@ -27,8 +28,8 @@ function stands(o: Order): string {
   const shop = w.shortShop(o.shop.name);
   const day = (m: string) => w.day(w.dayAt(m, zoneOf(o)), o.today);
   if (o.gotItAt) return `${shop}, ${o.get === "pickup" ? "picked up" : "delivered"} ${day(o.gotItAt)}`;
-  if (o.status === "shipped" && o.shippedAt) return `${shop}, shipped ${day(o.shippedAt)}`;
-  if (o.status === "ready" && o.readyAt)
+  if (bagOf(o.state) === "with_the_mail" && o.shippedAt) return `${shop}, shipped ${day(o.shippedAt)}`;
+  if (placeOf(o.state).is === "ready" && o.readyAt)
     return `${shop}, ready since ${w.dayAndTime(o.readyAt, zoneOf(o), o.today)}`;
   if (o.roastedOn) return `${shop}, roasted ${w.day(o.roastedOn, o.today)}`;
   return `${shop}${o.roastOn ? `, roasts ${w.day(o.roastOn, o.today)}` : ""}`;

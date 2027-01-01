@@ -169,7 +169,7 @@ describe.skipIf(!adminUrl)("a stranger at every door", () => {
   it("nothing of all this changed anything", async () => {
     const mine = await dana.browser.raw({ method: "GET", url: `/v1/shop/orders/${order.number}` });
     expect(mine.statusCode).toBe(200);
-    expect((mine.json() as { status: string }).status).toBe("placed");
+    expect((mine.json() as { state: { is: string } }).state.is).toBe("in_a_roast");
     expect(stage.problems).toEqual([]);
   });
 });

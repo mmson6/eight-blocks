@@ -3,7 +3,6 @@ import type { Bag, CoffeeLook, LeftOut, Photo, ShopBrief } from "@eightblocks/co
 import {
   closedDaysOf,
   hoursFromToday,
-  isGivenUp,
   localTime,
   type MenuCoffee,
   type MenuShop,
@@ -16,6 +15,15 @@ import {
 
 export const iso = (at: Date): string => at.toISOString();
 export const isoOrNull = (at: Date | null): string | null => at?.toISOString() ?? null;
+/** A thing of `core` as it goes over the wire: every moment in it becomes text. */
+export type Sent<T> = T extends Date
+  ? string
+  : T extends string
+    ? T
+    : T extends object
+      ? { [Key in keyof T]: Sent<T[Key]> }
+      : T;
+export const sent = <T>(thing: T): Sent<T> => JSON.parse(JSON.stringify(thing)) as Sent<T>;
 
 export const photoOf = (app: App, coffee: Pick<MenuCoffee, "photos"> | null): Photo | null => {
   const first = coffee?.photos[0];
@@ -36,10 +44,6 @@ export const leftOutView = (order: Pick<OrderRecord, "without">): LeftOut[] =>
     quantity: i.bags,
     cents: i.price * i.bags,
   }));
-
-/** Nobody waits for any of it anymore: another bag comes instead, or the money. With the money back for all of it, it is refunded, and not only over. */
-export const isReplaced = (o: OrderRecord, now: Date): boolean =>
-  o.neverLeft === true || (o.neverCame === true && o.status === "fulfilled") || isGivenUp(o, now);
 
 export const shopBrief = (shop: MenuShop, now: Date): ShopBrief => ({
   id: shop.id,

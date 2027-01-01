@@ -10,7 +10,7 @@ The product stays as it is: same features, same designs, same rules. Its inside 
 
 | What | December 31 | After |
 | --- | --- | --- |
-| Places in pages, emails and notices that read the state of a thing | 822 in 224 files | 0, and the compiler keeps it so |
+| Places in pages, emails and notices that read the state of a thing | 822 in 224 files | 0, because the server sends the answer and not the facts |
 | Functions over the limit of the linter (15 for what people see, 25 for the rest) | 539 | 0 |
 | Files over 500 lines | 58 | 0 |
 | Emails that no browser test sends | 21 of 155 | 0 |
@@ -61,15 +61,23 @@ There is no goal for the number of lines. What counts is that a repair touches o
 
 The largest one, and where most mistakes were. It sets the pattern, so nothing else runs beside it. The four findings in `FINDINGS.md` are repaired here.
 
-- [ ] `orderNow` in `packages/core/src/orders`, and its table. Facts and the time in, one situation with its facts out. The branch `begun/order-situation` has the first version with twenty situations, without the facts. It goes when this is in.
-- [ ] The state of an order is sealed in `packages/contracts`. `Sealed` is a type of `core`: `orderNow` reads it, and the server closes it with `seal` when it answers. `contracts` and `words` may take types from `@eightblocks/core/live` from now on, and `check-boundaries.mjs` knows that. The compiler then lists every place that has to change. It does not see a state that somebody turns into text, so the reviewer looks for that. A small example was tried on December 31.
-- [ ] What the database hands to emails and notices (`packages/backend/src/mail`) is sealed the same way. They run on the server, and would otherwise see the plain state.
+**The server asks `orderNow` and sends its answer as `state`.** The plan had been to send the facts under a seal. Why not, stands in `decisions/0047`.
+
+- [ ] `orderNow` in `packages/core/src/orders/order-now.ts`. Facts and the day in, one situation with its facts out. `ordersNow` in `packages/adapters` reads the facts, for one order or for many with one question.
+- [ ] `status`, `late`, `isReplaced` and whatever else a page decided by is gone from `packages/contracts`, so the compiler lists every place that has to change. `contracts`, `words` and `emails` may take from `@eightblocks/core/live` from now on, and `check-boundaries.mjs` knows that.
+- [ ] Emails and notices (`packages/backend/src/mail`) ask the same function in the moment in which they leave.
+- [ ] Whoever gets a gift, the friend who picks up and a card in a wallet may know less. Each of them has a function of its own in `core` (`giftNow`, `codeNow`, `walletShows`).
 - [ ] The words, typed by situation, for the customer, the shop and us.
 - [ ] The website, the two apps, emails, notices, the lock screen, widgets and the wallet only put it in its place. What they worked out by themselves is deleted, with its tests.
 
 ## 5. Everything else that has a state
 
-The same for each. Up to four run side by side.
+The same for each. Up to four run side by side. Orders show how it looks: `order-now.ts` in `core`, `state` in the contract, and `say` with a table of words.
+
+- **Several facts decide** (a roast: its day, its status, whether it is closing; a shop: its status, why it is held, its notice): one function in `core` beside the rules of that thing, such as `roastNow`. It gives one situation with its facts, and the server sends that as `state`.
+- **One word is enough** (a refund, a payout, a paper, a conversation): the server sends that word as `state`, and no function is made for it. What a page used to add is in the word: a dispute that we have answered is `answered`, and not `open` with a date beside it.
+- **A question about several of them** (“is this report over?”) is one function in `core`, next to the list, and it is the same one for the server, the website and the apps.
+- **No contract has a field `status`.** Only the answer to a press on “Pay” and the health of a server keep theirs.
 
 - [ ] Roasts and coffees
 - [ ] Shops, pages in the list, claims and licenses

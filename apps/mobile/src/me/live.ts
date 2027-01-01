@@ -10,18 +10,10 @@ export type Live = NonNullable<Home["live"]>;
 /** The order that stands large on Today. The bar above the tabs is then for another one. */
 export const largeOrder = makeShared<{ readonly number: string | null }>({ number: null });
 
-const STATE: Partial<Readonly<Record<OrderBrief["status"], Live["state"]>>> = {
-  placed: "roasts",
-  scheduled: "roasts",
-  roasted: "roasted",
-  ready: "ready",
-  shipped: "on_the_way",
-};
 /** An order out of the list, as the bar shows it. */
 export function liveOf(o: OrderBrief): Live | null {
-  const state = o.asks ? "asks" : o.isLate ? "late" : STATE[o.status];
   const [first] = o.coffees;
-  if (!state || !first || o.isTest) return null;
+  if (!first || o.isTest) return null;
   return {
     number: o.number,
     shop: o.shop.name,
@@ -31,13 +23,12 @@ export function liveOf(o: OrderBrief): Live | null {
     photo: o.photo,
     look: o.look,
     get: o.get,
-    state,
+    state: o.state,
     orderedOn: o.today,
     roastOn: o.roastOn,
     pickupFrom: o.pickupFrom,
     holdUntil: o.holdUntil,
     arrives: o.arrives,
-    box: o.box,
     today: o.today,
   };
 }

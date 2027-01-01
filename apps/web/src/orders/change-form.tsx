@@ -1,6 +1,7 @@
 "use client";
 
 import { changeOrder, type Order } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import { Button, ButtonLink, Choices, Field, Muted, Select, SmallTitle, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -34,7 +35,7 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
   );
   const [get, setGet] = useState<"pickup" | "shipping">(o.get);
   // The giver types the address of a friend who has not answered. That ends the link we sent.
-  const waits = o.gift?.waits ?? false;
+  const waits = placeOf(o.state).is === "waits_for_address";
   const [address, setAddress] = useState<TypedAddress | null>(
     o.shipTo ? typedFrom(o.shipTo) : waits ? noAddress(o.shop.region) : null,
   );

@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { AddressInput, BagWish, DeclineReason } from "./buying";
 import {
-  BoxInList,
-  BoxStatus,
   Cents,
   CityPromises,
   CoffeeLook,
@@ -18,23 +16,10 @@ import {
   ShopBrief,
 } from "./common";
 import { endpoint } from "./endpoint";
+import { OrderNow } from "./order-now";
 
 // An order after it is paid (Web group 3). A page shows what stands here and never works out by itself what is possible:
 // `allowed` holds the steps this person may take right now.
-
-export const OrderStatus = z.enum([
-  "draft",
-  "placed",
-  "scheduled",
-  "roasted",
-  "ready",
-  "shipped",
-  "fulfilled",
-  "expired",
-  "cancelled",
-  "refunded",
-]);
-export type OrderStatus = z.infer<typeof OrderStatus>;
 
 export const CustomerStep = z.enum([
   "change",
@@ -191,7 +176,8 @@ export type Choice = z.infer<typeof Choice>;
 
 export const Order = z.object({
   number: z.string(),
-  status: OrderStatus,
+  /** Where it is right now, and what is up with it. */
+  state: OrderNow,
   get: HowToGet,
   shop: ShopBrief.extend({
     phone: z.string().nullable(),
@@ -211,29 +197,14 @@ export const Order = z.object({
   pickupFrom: Moment.nullable(),
   readyAt: Moment.nullable(),
   holdUntil: Day.nullable(),
-  /** After the hold the bag waits one more week. */
-  keptUntil: Day.nullable(),
   arrives: DayRange.nullable(),
   shippedAt: Moment.nullable(),
   /** Picked up, or delivered. */
   gotItAt: Moment.nullable(),
-  /**
-   * It is over, and they never had its bag: another one comes instead. Without `gotItAt` it never left the shop. Otherwise somebody else picked it up,
-   * or no box was at their door.
-   */
-  isReplaced: z.boolean(),
-  /** The other one does not come either: they have the money for it. */
-  moneyInstead: z.boolean(),
   changeUntil: Moment.nullable(),
-  /** on_time, or the shop has not pressed its button in time. */
-  late: z.enum(["on_time", "ask_shop", "late", "customer_chooses"]),
-  /** From this moment on they may take the money, if it is still not ready. */
-  chooseFrom: Moment.nullable(),
   pickup: z.object({ name: z.string(), code: z.string() }).nullable(),
   /** It can be a card in the wallet of a phone (App 5.10). null: there is nothing to pick up anymore. */
   wallet: z.object({ apple: z.boolean(), google: z.boolean() }).nullable(),
-  /** The shop needed longer and has said a new hour. It stands in `pickupFrom`, and here is what had been promised (App C.9). */
-  newTime: z.object({ was: Moment.nullable() }).nullable(),
   /** Somebody else picks it up with a link (App C.8). */
   friend: z.object({ since: Moment, email: z.string().nullable() }).nullable(),
   /** Their name is in letters that nobody at the counter may be able to call out (App C.13). `says`: what the sticker says instead. */
@@ -256,7 +227,6 @@ export const Order = z.object({
   box: z
     .object({
       tracking: z.string().nullable(),
-      status: BoxStatus,
       /** What the mail said last, and when. */
       news: z.string().nullable(),
       newsAt: Moment.nullable(),
@@ -293,8 +263,6 @@ export const Order = z.object({
     .object({
       to: z.string(),
       note: z.string().nullable(),
-      /** Nobody has said yet where it goes. */
-      waits: z.boolean(),
       answeredBy: z.enum(["friend", "giver"]).nullable(),
       asked: z
         .object({
@@ -318,8 +286,6 @@ export const Order = z.object({
       arrives: DayRange.nullable(),
     })
     .nullable(),
-  /** Chosen for a box that is on its way back. It happens the day it is at the shop. */
-  planned: z.enum(["pick_up", "ship"]).nullable(),
   stops: z.array(
     z.object({
       id: z.string(),
@@ -361,42 +327,28 @@ export const getOrder = endpoint({
 
 export const OrderBrief = z.object({
   number: z.string(),
-  status: OrderStatus,
+  state: OrderNow,
   get: HowToGet,
   shop: z.object({ slug: z.string(), name: z.string(), market: z.string(), timeZone: z.string() }),
   today: Day,
   placedAt: Moment,
-  gotItAt: Moment.nullable(),
-  /** It is over, and they never had its bag: another one comes instead, or their money went back for that one, too. */
-  isReplaced: z.boolean(),
-  moneyInstead: z.boolean(),
   roastOn: Day.nullable(),
   /** What we promised at the checkout. */
   pickupFrom: Moment.nullable(),
   /** It is ready, and waits so long. */
   holdUntil: Day.nullable(),
   arrives: DayRange.nullable(),
-  /** Where its box is, and the day that USPS names for it. */
-  box: BoxInList.nullable(),
-  /** Its roast was stopped for safety, and they have a bag of it, or it is on its way to them. */
-  doNotDrink: z.boolean(),
   /** "Colombia Pink Bourbon, 2 bags" */
   coffees: z.array(z.object({ name: z.string(), quantity: z.number() })),
   photo: Photo.nullable(),
   look: CoffeeLook,
   totalCents: Cents,
-  /** A question waits for an answer, or a roast was stopped, and they have not chosen yet: a new bag, or the money. */
-  asks: z.boolean(),
-  /** The shop has not pressed its button in time, and we have asked it (`late` of the order). */
-  isLate: z.boolean(),
   /** The same coffees again, as far as they can be bought now. */
   again: z.array(BagWish),
   isNewBag: z.boolean(),
   isTest: z.boolean(),
   /** The name of whoever drinks it. */
   giftFor: z.string().nullable(),
-  /** They have not said where it goes. */
-  giftWaits: z.boolean(),
 });
 export type OrderBrief = z.infer<typeof OrderBrief>;
 
@@ -590,7 +542,7 @@ export const Report = z.object({
       roastOn: Day.nullable(),
       pickupFrom: Moment.nullable(),
       arrives: DayRange.nullable(),
-      status: OrderStatus,
+      state: OrderNow,
     })
     .nullable(),
   refund: Refund.nullable(),

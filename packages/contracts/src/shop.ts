@@ -1,6 +1,5 @@
 import { z } from "zod";
 import {
-  BoxInList,
   Cents,
   CityPromises,
   CoffeeLook,
@@ -15,6 +14,7 @@ import {
   YourTaste,
 } from "./common";
 import { endpoint } from "./endpoint";
+import { OrderNow } from "./order-now";
 
 // Finding coffee and roasteries, without an account (Web group 1).
 
@@ -114,17 +114,12 @@ export const home = endpoint({
         photo: Photo.nullable(),
         look: CoffeeLook,
         get: z.enum(["pickup", "shipping"]),
-        /**
-         * asks: they have to choose how it goes on. The shop cannot make it, or its roast was stopped. late: the shop has not pressed its button in
-         * time, and we have asked it.
-         */
-        state: z.enum(["asks", "late", "roasts", "roasted", "ready", "on_the_way"]),
+        state: OrderNow,
         orderedOn: Day,
         roastOn: Day.nullable(),
         pickupFrom: Moment.nullable(),
         holdUntil: Day.nullable(),
         arrives: DayRange.nullable(),
-        box: BoxInList.nullable(),
         today: Day,
       })
       .nullable(),

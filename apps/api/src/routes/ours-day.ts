@@ -28,7 +28,7 @@ import { NotFound } from "@eightblocks/core";
 import type { Entered } from "../door";
 import { passkeyIsFresh } from "../door";
 import type { Open } from "../open";
-import { iso, isoOrNull, leftOutView } from "../views";
+import { iso, isoOrNull, leftOutView, sent } from "../views";
 import { signedIn } from "./account";
 
 /** Behind our own doors there is always one of us. */
@@ -105,7 +105,7 @@ export function oursDayRoutes(open: Open, app: App) {
       orders: p.orders.map(({ order: o, ...x }) => ({
         number: o.number,
         shop: { slug: o.shop.slug, name: o.shop.name },
-        status: o.status,
+        state: sent(x.state),
         get: o.fulfillment,
         roastOn: o.roastOn,
         pickupFrom: isoOrNull(o.pickupFrom),
@@ -140,7 +140,6 @@ export function oursDayRoutes(open: Open, app: App) {
         gift: o.gift && {
           to: o.gift.to,
           email: o.gift.asked?.email ?? null,
-          waits: o.waitsForAddress ?? false,
           answeredBy: o.gift.answeredBy,
         },
         refundedCents: x.refunded,
@@ -234,7 +233,7 @@ export function oursDayRoutes(open: Open, app: App) {
     return {
       ...letter(l),
       lines: l.lines.map((x) => ({ ...x, at: iso(x.at) })),
-      knows: l.knows.map((k) => ({ ...k, pickupFrom: isoOrNull(k.pickupFrom) })),
+      knows: l.knows.map((k) => ({ ...k, state: sent(k.state), pickupFrom: isoOrNull(k.pickupFrom) })),
     };
   });
   open(answerLetter, async (call) => {
