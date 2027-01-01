@@ -187,7 +187,8 @@ test("nobody presses “Ready”, and the page says so", { tag: ["@s19", "@s67"]
   given,
   see,
 }) => {
-  const { number } = await given.order(pickup);
+  const [{ number }, late] = [await given.order(pickup), await given.order(box)];
+  await given.until(late.number, "roasted");
   await given.until(number, "roasted");
   await given.clock({ to: "2027-04-21T15:30:00Z" });
   await page.goto(`/orders/${number}`);
@@ -195,6 +196,11 @@ test("nobody presses “Ready”, and the page says so", { tag: ["@s19", "@s67"]
   await expect(page.getByText("Blue Door planned it for today, 10:00 am.")).toBeVisible();
   await expect(page.getByText(/you choose: wait, or all your money back/)).toBeVisible();
   await see("3.43");
+  // A box that nobody has given to the mail says it in its own words.
+  await page.goto(`/orders/${late.number}`);
+  await expect(title(page)).toHaveText("It has not left yet");
+  await expect(page.getByText("A little late")).toBeVisible();
+  await page.goto(`/orders/${number}`);
 
   await given.clock({ to: "2027-04-22T15:30:00Z" });
   await page.reload();

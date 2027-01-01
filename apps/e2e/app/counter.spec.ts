@@ -92,8 +92,10 @@ test("a ready bag that they have just bought, and they stand in the shop already
   await phone.signIn();
   await given.ask("listens", {});
   const { number } = await given.order({ lines: [{ coffee: "blue-door/honduras-marcala" }] });
-  await phone.open(`/order/${number}`);
-  await expect(phone.text("Set aside for you")).toBeVisible();
+  for (const page of ["/orders", `/order/${number}`]) {
+    await phone.open(page);
+    await expect(phone.text("Set aside for you")).toBeVisible();
+  }
   await phone.isSound();
   await phone.press("I am here");
   await expect(phone.title("We told Blue Door.")).toBeVisible();
