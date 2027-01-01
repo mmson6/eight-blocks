@@ -3,7 +3,6 @@ import {
   dayAndTime,
   dayAt,
   days,
-  daysBetween,
   firstName,
   list,
   minutesAt,
@@ -418,35 +417,6 @@ export const MESSAGE_STARTS = [
 
 // ---- A box on its way ---------------------------------------------------------------------------------
 
-/** How far a box is behind the last day that we had promised. */
-export interface LateBox {
-  readonly days: number;
-  /** The day that USPS names now. null: it has named none, or that one is over, too. */
-  readonly now: string | null;
-  /** The last day that we had promised. */
-  readonly was: string;
-}
-interface BoxOnItsWay {
-  readonly today: string;
-  readonly arrives: { readonly from: string; readonly until: string } | null;
-  readonly box: { readonly status: string; readonly expectedOn: string | null } | null;
-}
-/** The day on which it comes: the one that USPS names, or the first of our days that is not over. null: nobody has named one. */
-export function comesOn({ today, arrives, box }: BoxOnItsWay): string | null {
-  const named = box?.expectedOn ?? null;
-  if (named && named >= today) return named;
-  if (!arrives) return named;
-  return arrives.from >= today ? arrives.from : arrives.until;
-}
-/** null: it is in time, it is back on its way to the shop, or it is there. USPS never says "late", and it can be silent for days. */
-export function lateBox(o: BoxOnItsWay): LateBox | null {
-  if (!o.arrives || !o.box || !["in_transit", "late"].includes(o.box.status)) return null;
-  const was = o.arrives.until;
-  const named = o.box.expectedOn;
-  const now = named && named >= o.today ? named : null;
-  const days = Math.max(daysBetween(was, o.today), now ? daysBetween(was, now) : 0);
-  return days > 0 ? { days, now, was } : null;
-}
 /**
  * "handed it to USPS at 4:12 pm": the hour of its first scan. In the night a machine scans it, and nobody of the shop stood there, so then there is
  * no hour.
@@ -495,6 +465,3 @@ export function lateThen(d: {
     ? `You do not have to wait for that: from ${from} on ${link("you can choose")} ${what}.`
     : `If it is not here by ${from}, ${link("you choose")}: ${what}.`;
 }
-/** It goes back to the shop, or is there again. */
-export const comesBack = (o: { readonly box: { readonly status: string } | null }): boolean =>
-  o.box?.status === "returning" || o.box?.status === "returned";

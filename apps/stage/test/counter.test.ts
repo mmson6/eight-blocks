@@ -262,7 +262,7 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
     await jamie.call(handOverMany, { params, body: { numbers: [dana.number, second], proof: "name" } });
     expect((await pulse(jamie)).here).toEqual([]);
     for (const number of [dana.number, second])
-      expect((await dana.browser.call(getOrder, { params: { number } })).status).toBe("fulfilled");
+      expect((await dana.browser.call(getOrder, { params: { number } })).state.is).toBe("with_them");
   });
 
   it("wants the code each time: the one of one bag is enough for all bags of this person, and for nobody else's", async () => {
@@ -297,7 +297,8 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
       const order = await jamie.call(getShopOrder, { params: { shop, number } });
       expect(order.history.at(-1)).toMatchObject({ what: "handed_over", proof: "code" });
     }
-    expect((await jamie.call(getShopOrder, { params: { shop, number: sam.number } })).status).toBe("placed");
+    const his = await jamie.call(getShopOrder, { params: { shop, number: sam.number } });
+    expect(his.state.is).toBe("from_the_shelf");
   });
 
   it("'Not here yet' brings the button back, and 'I have my coffee' can be taken back", async () => {
@@ -314,11 +315,11 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
     expect(await dana.browser.call(lookAtHere, { params: dana.params })).toMatchObject({ state: "not_here" });
 
     expect(await dana.browser.call(sayGotIt, { params: dana.params })).toEqual({ numbers: [dana.number] });
-    expect((await dana.browser.call(getOrder, { params: dana.params })).status).toBe("fulfilled");
+    expect((await dana.browser.call(getOrder, { params: dana.params })).state.is).toBe("with_them");
     const order = await jamie.call(getShopOrder, { params: { shop, number: dana.number } });
     expect(order.history.at(-1)).toMatchObject({ what: "got_it", by: "customer" });
     await dana.browser.call(undoGotIt, { params: dana.params });
-    expect((await dana.browser.call(getOrder, { params: dana.params })).status).toBe("ready");
+    expect((await dana.browser.call(getOrder, { params: dana.params })).state.is).toBe("ready");
     await dana.browser.call(sayGotIt, { params: dana.params });
     await stage.given.clock({ minutes: 11 });
     expect((await dana.browser.ask(undoGotIt, { params: dana.params })).code).toBe("too_late");
@@ -427,7 +428,7 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
       return (await jamie.call(sendTaps, { params, body: { taps: [tap] } })).taps[0];
     };
     expect(await undo()).toMatchObject({ state: "done" });
-    expect((await dana.browser.call(getOrder, { params: { number } })).status).toBe("roasted");
+    expect((await dana.browser.call(getOrder, { params: { number } })).state.is).toBe("roasted");
     await jamie.call(markReady, { params, body: { numbers: [number] } });
     await stage.given.clock({ minutes: 5 });
     expect(await heard()).toBe(0);
@@ -448,7 +449,9 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
     await stage.given.clock({ minutes: 30 });
     await jamie.call(atCounter, { params: at, body: { what: "still_here", because: "forgot" } });
     await stage.settle();
-    expect(await dana.browser.call(getOrder, { params: dana.params })).toMatchObject({ status: "ready" });
+    expect(await dana.browser.call(getOrder, { params: dana.params })).toMatchObject({
+      state: { is: "ready" },
+    });
     expect((await stage.given.mails({ to: dana.email }))[0]).toMatchObject({ template: "ready" });
     expect((await stage.given.mails({ to: dana.email }))[0]?.text).toContain("You left your bag there");
     await jamie.call(atCounter, {
@@ -457,7 +460,7 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
     });
     await stage.settle();
     const order = await jamie.call(getShopOrder, { params: at });
-    expect(order.asks).toMatchObject({ kind: "cannot_make", chosen: null });
+    expect(order.asks).toMatchObject({ kind: "cannot_make" });
     const ana = await stage.team("ana");
     expect((await ana.call(listShopNotes, { params })).notes.map((n) => n.title)).toEqual(
       expect.arrayContaining(["There is no Guji Hambela left for Dana", "Jamie gave Dana another bag"]),

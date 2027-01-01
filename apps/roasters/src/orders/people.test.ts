@@ -82,7 +82,7 @@ describe("the one word about a bag", () => {
     ).toBe("Stopped");
     // One of two coffees was stopped, and the other one goes over the counter.
     expect(badgeOf(line("Dana", { stopped: true }), today)?.says).toBe("Not all of it");
-    expect(badgeOf(line("Dana", { gift: "waits" } as Partial<LineHere>), today)?.says).toBe(
+    expect(badgeOf(line("Dana", { isGift: true, state: { is: "waits_for_address" } }), today)?.says).toBe(
       "Waits for an address",
     );
   });

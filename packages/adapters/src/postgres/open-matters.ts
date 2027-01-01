@@ -1,4 +1,3 @@
-import type { PlainDate } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "./actor";
 
@@ -182,25 +181,6 @@ export async function stoppedIn(
     all.set(r.id, { ...one, bags: one.bags + (items.find((i) => i.id === r.item)?.quantity ?? 0) });
   }
   return [...all.values()].sort((a, b) => b.bags - a.bags || a.coffee.localeCompare(b.coffee));
-}
-
-type BoxStatus = "label" | "in_transit" | "late" | "delivered" | "returning" | "returned";
-/** The last box of an order. */
-export interface BoxNow {
-  readonly status: BoxStatus;
-  readonly expectedOn: PlainDate | null;
-}
-/** The last box of each of these orders, with the day that the mail names for it. */
-export async function boxesOf(
-  trx: Scoped,
-  orderIds: readonly string[],
-): Promise<ReadonlyMap<string, BoxNow>> {
-  if (orderIds.length === 0) return new Map();
-  const { rows } = await sql<{ order_id: string; status: BoxStatus; expected_on: PlainDate | null }>`
-    select distinct on (order_id) order_id, status, expected_on from shipment
-    where order_id = any(${orderIds}::uuid[]) and status not in ('buying', 'cancelled')
-    order by order_id, created_at desc`.execute(trx);
-  return new Map(rows.map((r) => [r.order_id, { status: r.status, expectedOn: r.expected_on }]));
 }
 
 /** Bags of this order that nobody can make, and the customer has not said what they want instead. */

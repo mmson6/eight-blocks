@@ -112,7 +112,11 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     expect(await stickers({ order: number })).toHaveLength(3);
 
     const [line] = (await today()).toSetAside;
-    expect(line).toMatchObject({ number, stopped: true, stays: false });
+    expect(line).toMatchObject({
+      number,
+      stopped: true,
+      state: { is: "asks", about: "stop", meanwhile: { is: "roasted" } },
+    });
     expect(line?.items.map((i) => [i.name, i.stopped])).toEqual([
       ["Ethiopia Guji Hambela", false],
       ["Rwanda Nyamasheke", true],
@@ -122,7 +126,11 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     await owen.browser.call(sayHere, { params: { number }, body: { what: "counter" } });
     const [here] = (await ana.call(getPulse, { params, body: {} })).here;
     expect(here?.orders).toMatchObject([
-      { stopped: true, stays: false, staysHere: ["Rwanda Nyamasheke"], coffees: [{ quantity: 2 }] },
+      {
+        state: { is: "asks", about: "stop", meanwhile: { is: "ready" } },
+        staysHere: ["Rwanda Nyamasheke"],
+        coffees: [{ quantity: 2 }],
+      },
     ]);
     await ana.call(handOver, { params: { shop, number }, body: { proof: "name" } });
     expect((await page(number)).stop).toEqual({ id: stopId, told: true, choice: null });
@@ -213,12 +221,12 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     await chooses(number, await smoke(), "new_bag");
     await stage.settle();
     const next = `${number}-B`;
-    expect(await page(next)).toMatchObject({ status: "placed", replaces: number });
+    expect(await page(next)).toMatchObject({ state: { is: "in_a_roast", isOpen: true }, replaces: number });
     expect((await page(next)).can).not.toContain("from_shelf");
     // The page may be older than the stop.
     const old = await ana.ask(fromShelf, { params: { shop, number: next } });
     expect(old).toMatchObject({ status: 409, details: { why: "batch_stopped" } });
-    expect(await page(next)).toMatchObject({ status: "placed" });
+    expect(await page(next)).toMatchObject({ state: { is: "in_a_roast", isOpen: true } });
     // A week later there are others.
     const other = await order({ lines: [{ coffee: RWANDA }] });
     await stage.given.until({ number: other, status: "roasted" });
@@ -268,6 +276,6 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     expect(seen.history.map((h) => h.what)).not.toContain("refunded");
     expect(seen.problems).toEqual([]);
     const { orders } = await ana.call(listShopOrders, { params, query: { show: "done" } });
-    expect(orders.find((o) => o.number === number)).toMatchObject({ status: "fulfilled", neverLeft: false });
+    expect(orders.find((o) => o.number === number)).toMatchObject({ state: { is: "with_them" } });
   });
 });

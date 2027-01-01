@@ -56,7 +56,7 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
   };
 
   it("waits for the later one, and nobody hears of a roast that is only half of it", async () => {
-    expect(await hers()).toMatchObject({ status: "placed", roastOn: THU });
+    expect(await hers()).toMatchObject({ state: { is: "in_a_roast", isOpen: true }, roastOn: THU });
     const dana = await stage.given.order({ email: "dana@example.com", name: "Dana Kim", lines: [GUJI] });
     await stage.given.clock(morningOf(TUE));
     expect(await roasted(TUE)).toEqual({ orders: 1 });
@@ -72,10 +72,10 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     expect((await planOf(THU)).bagsToPack.map((b) => [b.waitsFor, b.alsoFrom])).toEqual([[null, TUE]]);
     await stage.given.clock({ minutes: 11 });
     expect(await stage.mailsTo(elena.email)).not.toContain("just_roasted");
-    expect(await hers()).toMatchObject({ status: "placed", roastOn: THU });
+    expect(await hers()).toMatchObject({ state: { is: "in_a_roast", isOpen: true }, roastOn: THU });
 
     await stage.given.clock(morningOf(THU));
-    expect(await hers()).toMatchObject({ status: "scheduled" });
+    expect(await hers()).toMatchObject({ state: { is: "in_a_roast", isOpen: false } });
     expect(await roasted(THU)).toEqual({ orders: 1 });
     expect(await daysOfBags()).toEqual([TUE, THU]);
     await stage.given.clock({ minutes: 11 });
@@ -117,9 +117,9 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     await roasted(THU);
     await ana.call(undoRoasted, { params: await params(THU) });
     expect(await daysOfBags()).toEqual([TUE, null]);
-    expect(await hers()).toMatchObject({ status: "scheduled" });
+    expect(await hers()).toMatchObject({ state: { is: "in_a_roast", isOpen: false } });
     await roasted(THU);
-    expect(await hers()).toMatchObject({ status: "roasted" });
+    expect(await hers()).toMatchObject({ state: { is: "roasted" } });
   });
 
   it("the first roast moves by a day: her day stays, and nobody asks her", async () => {
@@ -151,7 +151,7 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     await stage.given.clock(morningOf(FRI));
     await roasted(FRI);
     expect(await daysOfBags()).toEqual([FRI, THU]);
-    expect(await hers()).toMatchObject({ status: "roasted" });
+    expect(await hers()).toMatchObject({ state: { is: "roasted" } });
   });
 
   it("one roast is called off: she is asked about its bag only, and the other one still comes", async () => {
@@ -166,7 +166,7 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     expect(choice?.refundCents).toBeLessThan(money.totalCents);
     await elena.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
     // What is left of it is roasted since Tuesday: it can go on the shelf at once.
-    expect(await hers()).toMatchObject({ status: "roasted" });
+    expect(await hers()).toMatchObject({ state: { is: "roasted" } });
     expect((await ana.call(getToday, { params: { shop } })).toSetAside.map((l) => l.number)).toContain(
       number,
     );
@@ -186,14 +186,14 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     expect(asked?.text).toContain(`/roasts/${TUE}`);
     // Her page says Thursday, and that is still true on Wednesday.
     await stage.given.clock({ to: `${WED}T15:00:00Z` });
-    expect(await hers()).toMatchObject({ roastOn: THU, late: "on_time" });
+    expect(await hers()).toMatchObject({ roastOn: THU, state: { is: "in_a_roast", isOpen: true } });
     // Thursday is done, and Tuesday is still open. On the morning of the pickup it stands there as late, with the day that is missing.
     await stage.given.clock(morningOf(THU));
     expect(await roasted(THU)).toEqual({ orders: 0 });
     expect(await late()).toEqual([[number, "roast", TUE]]);
     const id = (await params(TUE)).id;
     await ana.call(markRoasted, { params: { shop, id }, body: { products: null, on: TUE } });
-    expect(await hers()).toMatchObject({ status: "roasted", roastedOn: THU });
+    expect(await hers()).toMatchObject({ state: { is: "roasted" }, roastedOn: THU });
     expect(await late()).toEqual([]);
   });
 
@@ -254,9 +254,13 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
       lines: [{ coffee: `${shop}/house-espresso`, from: "shelf" }, GUJI],
     });
     const page = () => elena.browser.call(getOrder, { params: { number: mixed } });
-    expect(await page()).toMatchObject({ status: "placed", roastOn: TUE, roastedOn: null });
+    expect(await page()).toMatchObject({
+      state: { is: "in_a_roast", isOpen: true },
+      roastOn: TUE,
+      roastedOn: null,
+    });
     await stage.given.clock(morningOf(TUE));
     await roasted(TUE);
-    expect(await page()).toMatchObject({ status: "roasted", roastedOn: TUE });
+    expect(await page()).toMatchObject({ state: { is: "roasted" }, roastedOn: TUE });
   });
 });

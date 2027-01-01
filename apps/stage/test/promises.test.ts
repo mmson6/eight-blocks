@@ -205,7 +205,7 @@ describe.skipIf(!adminUrl)("promises of a shop", () => {
     const after = await d.browser.call(getOrder, { params: d.params });
     expect(after.holdUntil && holdUntil && after.holdUntil > holdUntil).toBe(true);
     await at(`${holdUntil}T23:30:00-05:00`);
-    expect((await d.browser.call(getOrder, { params: d.params })).status).toBe("ready");
+    expect((await d.browser.call(getOrder, { params: d.params })).state.is).toBe("ready");
   });
 
   it("closed on the day on which a roast would be ready: it is ready on the next one, and nobody is late", async () => {
@@ -261,14 +261,16 @@ describe.skipIf(!adminUrl)("promises of a shop", () => {
     await at("2027-04-21T10:10:00-05:00");
     await at("2027-04-22T08:04:00-05:00");
     expect(await d.browser.call(getOrder, { params: d.params })).toMatchObject({
-      status: "roasted",
-      late: "on_time",
+      state: { is: "roasted" },
       pickupFrom: thursday,
     });
     const asked = (await stage.given.mails({})).filter((m) => m.template === "did_you_roast");
     expect(asked).toEqual([]);
     await at("2027-04-22T10:10:00-05:00");
-    expect((await d.browser.call(getOrder, { params: d.params })).late).toBe("late");
+    expect((await d.browser.call(getOrder, { params: d.params })).state).toMatchObject({
+      is: "not_ready",
+      isEarly: false,
+    });
   });
 
   it("a question to a shop waits until two hours after it opens again", async () => {
@@ -303,7 +305,7 @@ describe.skipIf(!adminUrl)("promises of a shop", () => {
       status: "closed",
     });
     await ana.call(markRoasted, { params: { shop, id: plan.id }, body: { products: null } });
-    expect((await d.browser.call(getOrder, { params: d.params })).status).toBe("roasted");
+    expect((await d.browser.call(getOrder, { params: d.params })).state.is).toBe("roasted");
     const jamie = await stage.team("jamie");
     expect((await jamie.ask(roastEarly, { params: { shop, id: plan.id } })).code).toBe("not_yours");
   });

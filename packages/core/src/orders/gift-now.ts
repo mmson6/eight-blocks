@@ -8,7 +8,7 @@ import type { Fulfillment } from "./transitions";
 export type GiftNow =
   /** Nobody has said where it goes. */
   | { readonly is: "waits_for_address" }
-  /** It is roasted and packed. */
+  /** The shop roasts and packs it. */
   | { readonly is: "is_made" }
   /** It cannot leave the shop, and the giver says what happens now. */
   | { readonly is: "held" }

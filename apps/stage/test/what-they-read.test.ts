@@ -66,9 +66,8 @@ describe.skipIf(!adminUrl)("what they read", () => {
       message: "It came out too dark. Sorry!",
     });
     for (const day of ["21", "22", "23"]) await to(day);
-    expect(await dana.order()).toMatchObject({ status: "roasted", late: "on_time", choice: null });
-    expect(await dana.inList()).toMatchObject({ isLate: false, asks: true });
-    expect(await dana.live()).toMatchObject({ state: "asks" });
+    for (const o of [await dana.order(), await dana.inList(), await dana.live()])
+      expect(o?.state).toMatchObject({ is: "asks", about: "stop", meanwhile: { is: "stays_in_shop" } });
     expect(await dana.letters()).not.toContain("not_ready");
     expect((await lettersOfTheShop()).map((m) => m.template)).not.toContain("did_you_roast");
 
@@ -102,32 +101,35 @@ describe.skipIf(!adminUrl)("what they read", () => {
       });
       expect(answer.status).toBe("paid");
       await stage.settle();
-      expect(await dana.order()).toMatchObject({ status: "roasted", get: "shipping", readyAt: null });
-      expect(await dana.inList()).toMatchObject({ status: "roasted", get: "shipping" });
-      expect(await dana.live()).toMatchObject({ number: dana.number, state: "roasted", get: "shipping" });
+      const roasted = { state: { is: "roasted" }, get: "shipping" };
+      expect(await dana.order()).toMatchObject({ ...roasted, readyAt: null });
+      expect(await dana.inList()).toMatchObject(roasted);
+      expect(await dana.live()).toMatchObject({ ...roasted, number: dana.number });
       const jamie = await stage.team("jamie");
       const toShip = await jamie.call(listShopOrders, { params, query: { show: "to_ship" } });
       expect(toShip.orders.map((o) => o.number)).toContain(dana.number);
       await stage.given.until({ number: dana.number, status: "shipped" });
-      expect(await dana.order()).toMatchObject({ status: "shipped" });
+      expect(await dana.order()).toMatchObject({ state: { is: "on_its_way" } });
     }
   });
 
   it("nobody pressed “All roasted”: every page says the same about it", async () => {
     const dana = await buys();
     const reads = async () => [
-      (await dana.order()).late,
-      (await dana.inList())?.isLate,
+      (await dana.order()).state,
+      (await dana.inList())?.state,
       (await dana.live())?.state,
     ];
+    const all = (state: object) => [state, state, state];
+    const place = { is: "in_a_roast" };
     // Only the shop is asked in the evening of the roast day.
     await to("20", "18:16");
     expect((await lettersOfTheShop()).map((m) => m.template)).toContain("did_you_roast");
-    expect(await reads()).toEqual(["on_time", false, "roasts"]);
+    expect(await reads()).toMatchObject(all(place));
     await to("21", "07:00");
-    expect(await reads()).toEqual(["ask_shop", true, "late"]);
+    expect(await reads()).toMatchObject(all({ is: "not_ready", isEarly: true, place }));
     await to("21", "10:20");
-    expect(await reads()).toEqual(["late", true, "late"]);
+    expect(await reads()).toMatchObject(all({ is: "not_ready", isEarly: false, place }));
   });
 
   it("two people of the shop press “We cannot make it”, and the customer is asked once", async () => {

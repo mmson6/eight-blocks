@@ -372,7 +372,6 @@ function LiveOrder({ live }: { readonly live: Live }) {
   );
 }
 
-const homeAnswer = () => ask(home, { query: {} });
 const dayWord = (on: string, today: string): string => {
   const hint = w.when(on, today);
   return hint === "today" || hint === "tomorrow" ? hint : `on ${w.nearDay(on, today)}`;

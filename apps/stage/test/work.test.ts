@@ -150,8 +150,8 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     const all = { params: { shop, id: plan.id }, body: { products: null } };
     expect(await jamie.call(markRoasted, all)).toEqual({ orders: 2 });
     await jamie.call(undoRoasted, { params: { shop, id: plan.id } });
-    expect((await jamie.call(getShopOrder, { params: { shop, number: dana.number } })).status).toBe(
-      "scheduled",
+    expect((await jamie.call(getShopOrder, { params: { shop, number: dana.number } })).state.is).toBe(
+      "in_a_roast",
     );
     await jamie.call(markRoasted, all);
     await stage.given.clock({ minutes: 11 });
@@ -175,10 +175,12 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect(wrong.code).toBe("code_wrong");
     await jamie.call(handOver, { params: { shop, number: dana.number }, body: { proof: "name" } });
     const done = await jamie.call(getShopOrder, { params: { shop, number: dana.number } });
-    expect(done).toMatchObject({ status: "fulfilled", can: ["undo_hand_over", "still_here"] });
+    expect(done).toMatchObject({ state: { is: "with_them" }, can: ["undo_hand_over", "still_here"] });
     expect(done.history.at(-1)).toMatchObject({ what: "handed_over", by: "Jamie", proof: "name" });
     await jamie.call(undoHandOver, { params: { shop, number: dana.number } });
-    expect((await jamie.call(getShopOrder, { params: { shop, number: dana.number } })).status).toBe("ready");
+    expect((await jamie.call(getShopOrder, { params: { shop, number: dana.number } })).state.is).toBe(
+      "ready",
+    );
   });
 
   it("stickers, labels, and the mail collects", async () => {
@@ -217,11 +219,11 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
       params: { shop, id: plan.id },
       body: { products: [done?.id ?? ""], others: { to: "next_roast", reason: "bad_batch" } },
     });
-    expect((await jamie.call(getShopOrder, { params: { shop, number: guji.number } })).status).toBe(
+    expect((await jamie.call(getShopOrder, { params: { shop, number: guji.number } })).state.is).toBe(
       "roasted",
     );
     const moved = await jamie.call(getShopOrder, { params: { shop, number: rwanda.number } });
-    expect(moved).toMatchObject({ roastOn: "2027-04-22", asks: { kind: "moved", chosen: null } });
+    expect(moved).toMatchObject({ roastOn: "2027-04-22", asks: { kind: "moved" } });
     await stage.settle();
     expect(await stage.mailsTo("lee@example.com")).toContain("roast_moved");
     const again = await jamie.call(getRoast, { params: { shop, on: "2027-04-20" } });
@@ -301,7 +303,6 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     });
     expect((await jamie.call(getShopOrder, { params: { shop, number } })).asks).toMatchObject({
       kind: "cannot_make",
-      chosen: null,
     });
     // Whoever only works there writes to nobody until the owner allows it.
     const line = { params: { shop, number }, body: { body: "Sorry about that, Dana!" } };
@@ -411,7 +412,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     });
     expect(await ana.call(getOrder, { params: { number } })).toMatchObject({
       isTest: true,
-      status: "placed",
+      state: { is: "in_a_roast", isOpen: true },
     });
     await stage.settle();
     await ana.call(roastTestOrder, { params: { shop, number } });
@@ -489,7 +490,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
   it("a test order can be called off from both sides, and no money moves", async () => {
     const ana = await team("ana");
     const place = async () => (await ana.call(placeTestOrder, { params })).number;
-    const own = async (number: string) => (await ana.call(getOrder, { params: { number } })).status;
+    const own = async (number: string) => (await ana.call(getOrder, { params: { number } })).state.is;
     const first = await place();
     await ana.call(cancelOrder, { params: { number: first } });
     expect(await own(first)).toBe("cancelled");
@@ -540,7 +541,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect(
       await theo.call(getShopOrder, { params: { ...at, number: one.newBag?.number ?? "" } }),
     ).toMatchObject({
-      status: "placed",
+      state: { is: "from_the_shelf" },
       roastOn: null,
       can: ["cannot_make", "mark_ready", "hand_over", "bag_wrong"],
     });
@@ -578,7 +579,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
       params: { ...at, id: asked.reportId },
       body: { answer: "still_here" },
     });
-    expect((await browser.call(getOrder, { params: { number: other.number } })).status).toBe("ready");
+    expect((await browser.call(getOrder, { params: { number: other.number } })).state.is).toBe("ready");
 
     await theo.call(addOwnProblem, {
       params: at,
@@ -637,7 +638,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect(await jamie.call(boxDamaged, damaged)).toEqual({ solvedWith: "new_bag" });
     expect((await jamie.ask(boxDamaged, damaged)).code).toBe("too_late");
     expect(await jamie.call(getShopOrder, { params: { shop, number } })).toMatchObject({
-      status: "fulfilled",
+      state: { is: "never_had_it", instead: "new_bag", because: "never_left" },
       asks: null,
       newBags: [`${number}-B`],
       problems: [{ kind: "damaged_box", status: "approved" }],
@@ -660,7 +661,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     );
     // They never had the first one.
     expect(letter?.text).not.toContain("Keep the first bag");
-    expect((await browser.call(getOrder, { params: { number: `${number}-B` } })).status).toBe("placed");
+    expect((await browser.call(getOrder, { params: { number: `${number}-B` } })).state.is).toBe("in_a_roast");
   });
 
   it("the same with a wrong address, and nobody has named another one: the money goes back", async () => {
@@ -679,7 +680,10 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect(letter?.text).toContain("and the bag in it was damaged on the way. Sorry about that!");
     expect(letter?.text).not.toContain("You told us");
     const page = await browser.call(getOrder, { params: { number } });
-    expect(page).toMatchObject({ status: "refunded", choice: null });
+    expect(page).toMatchObject({
+      state: { is: "refunded", bag: { is: "goes_back", wants: null } },
+      choice: null,
+    });
     expect(page.refunds.map((r) => r.amountCents)).toEqual([page.money.totalCents]);
   });
 

@@ -77,9 +77,9 @@ describe.skipIf(!adminUrl)("a box on its way", () => {
     const dana = await ships("shipped");
     await until(22, 25);
     expect((await dana.list()).now).toMatchObject([
-      { number: dana.number, status: "shipped", box: { status: "in_transit", expectedOn: null } },
+      { number: dana.number, state: { is: "late_in_the_mail" } },
     ]);
-    expect(await dana.live()).toMatchObject({ state: "on_the_way", today: "2027-04-25" });
+    expect(await dana.live()).toMatchObject({ state: { is: "late_in_the_mail" }, today: "2027-04-25" });
 
     await until(26, 27);
     expect((await dana.letters("box_late")).map((m) => m.subject)).toEqual([
@@ -87,10 +87,15 @@ describe.skipIf(!adminUrl)("a box on its way", () => {
     ]);
     await dana.says("new_bag");
     await stage.settle();
-    expect(await dana.order()).toMatchObject({ status: "shipped", isReplaced: true, choice: null });
+    expect(await dana.order()).toMatchObject({
+      state: { is: "given_up", box: { is: "late_in_the_mail" }, instead: "new_bag" },
+      choice: null,
+    });
     const { now, earlier } = await dana.list();
     expect(now.map((o) => o.number)).toEqual([`${dana.number}-B`]);
-    expect(earlier).toMatchObject([{ number: dana.number, isReplaced: true }]);
+    expect(earlier).toMatchObject([
+      { number: dana.number, state: { is: "given_up", box: { is: "late_in_the_mail" }, instead: "new_bag" } },
+    ]);
     expect(await dana.live()).toMatchObject({ number: `${dana.number}-B` });
     // They would have got a third bag, or their money on top.
     await until(28, 30);
@@ -99,7 +104,7 @@ describe.skipIf(!adminUrl)("a box on its way", () => {
     expect((await dana.order()).choice).toBeNull();
     // It turns up after all, and it is theirs.
     await box(dana, "delivered", { note: "Left at the front door" });
-    expect(await dana.order()).toMatchObject({ status: "fulfilled", isReplaced: false });
+    expect(await dana.order()).toMatchObject({ state: { is: "with_them" } });
   });
 
   it("the mail brings it back: the shop is not late with it, whatever they choose and however long they take", async () => {
@@ -109,8 +114,7 @@ describe.skipIf(!adminUrl)("a box on its way", () => {
     await box(dana, "returned", { postalCode: "60647", note: "Back at the shop" });
     // It stands in the shop, and nobody knows yet where it goes.
     expect(await dana.order()).toMatchObject({
-      status: "roasted",
-      late: "on_time",
+      state: { is: "asks", about: "returned", meanwhile: { is: "came_back", wants: null } },
       shippedAt: null,
       choice: { kind: "returned" },
     });
@@ -118,7 +122,11 @@ describe.skipIf(!adminUrl)("a box on its way", () => {
     expect(await toTheShop("did_you_roast")).toEqual([]);
     // Two days without an answer: it waits there. The hour of its roast is long over, and the shop has a new one.
     const waits = await dana.order();
-    expect(waits).toMatchObject({ get: "pickup", choice: null, newTime: null, late: "on_time" });
+    expect(waits).toMatchObject({
+      get: "pickup",
+      choice: null,
+      state: { is: "came_back", wants: "pick_up" },
+    });
     expect(Date.parse(waits.pickupFrom ?? "")).toBeGreaterThan(Date.parse("2027-04-25T00:00:00-05:00"));
     await stage.given.until({ number: dana.number, status: "ready" });
     expect(await dana.letters("ready")).toHaveLength(1);
@@ -136,14 +144,18 @@ describe.skipIf(!adminUrl)("a box on its way", () => {
       // They read that it stays in the shop, and choose another one.
       await newBag(dana, stopId);
       await stage.settle();
-      expect(await dana.order()).toMatchObject({ status: "fulfilled", isReplaced: true, shippedAt: null });
-      expect((await dana.list()).earlier[0]?.doNotDrink).toBe(false);
+      expect(await dana.order()).toMatchObject({
+        state: { is: "never_had_it", because: "never_left" },
+        shippedAt: null,
+      });
+      const inList = async () => (await dana.list()).earlier[0]?.state.is;
+      expect(await inList()).toBe("never_had_it");
       // The mail had collected it before.
       await stage.given.clock({ minutes: 60 });
       await box(dana, "scanned", { note: "Left Chicago" });
       expect((await dana.letters("left_all_the_same")).map((m) => m.subject)).toEqual([template]);
       expect((await dana.order()).shippedAt).not.toBeNull();
-      expect((await dana.list()).earlier[0]?.doNotDrink).toBe(kind === "safety");
+      expect(await inList()).toBe(kind === "safety" ? "do_not_drink" : "left_all_the_same");
       await box(dana, "delivered", { note: "Left at the front door" });
       // Now it stands at their door. For one that is only not right the first letter was enough.
       expect((await dana.letters("delivered")).map((m) => m.subject)).toEqual(
@@ -178,10 +190,24 @@ describe.skipIf(!adminUrl)("a box on its way", () => {
       await stage.given.clock({ to: "2027-04-22T08:00:00-05:00" });
       expect((await page(box)).arrives).toEqual({ from: "2027-04-23", until: "2027-04-24" });
       await stage.given.clock({ to: "2027-04-22T12:00:00-05:00" });
-      expect(await page(box)).toMatchObject({ late: "late", arrives: null });
+      expect(await page(box)).toMatchObject({
+        state: { is: "not_ready", place: { is: "in_a_roast", isOpen: false }, isEarly: false },
+        arrives: null,
+      });
       expect((await dana.browser.call(listOrders, { query: {} })).now).toMatchObject([
-        { number: pickup, isLate: true },
-        { number: box, isLate: true, arrives: null },
+        {
+          number: pickup,
+          state: {
+            is: "asks",
+            about: "not_ready",
+            meanwhile: { is: "not_ready", place: { is: "in_a_roast", isOpen: false }, isEarly: false },
+          },
+        },
+        {
+          number: box,
+          state: { is: "not_ready", place: { is: "in_a_roast", isOpen: false }, isEarly: false },
+          arrives: null,
+        },
       ]);
 
       await stage.given.roasted({ shop, on: "2027-04-20", at: "2027-04-23T09:00:00-05:00" });
@@ -222,7 +248,7 @@ describe.skipIf(!adminUrl)("a box on its way", () => {
         "On its way | Your Guji Hambela arrives Tuesday. That is later than planned.",
       );
       expect(await dana.order()).toMatchObject({
-        status: "shipped",
+        state: { is: "late_in_the_mail" },
         arrives: { from: "2027-04-23", until: "2027-04-24" },
         box: { expectedOn: "2027-04-27", leftLate: true },
       });

@@ -88,7 +88,7 @@ describe.skipIf(!adminUrl)("a bag that waits", () => {
       expect(await stage.mailsTo(JAMIE)).not.toContain("pickups_wait");
       await clock("04-25", MORNING);
       expect(await lettersTo(ANA, "pickups_wait")).toHaveLength(1);
-      expect(await page(dana.browser, dana.number)).toMatchObject({ status: "ready" });
+      expect(await page(dana.browser, dana.number)).toMatchObject({ state: { is: "ready" } });
       expect(await stage.mailsTo(lee?.email ?? "")).not.toContain("still_waiting");
     });
   });
@@ -127,16 +127,16 @@ describe.skipIf(!adminUrl)("a bag that waits", () => {
       expect((await report(dana, "shop_closed")).next).toBe("choose");
       await clock("04-28", CLOSED);
       expect(await page(dana.browser, dana.number)).toMatchObject({
-        status: "ready",
+        state: { is: "asks", about: "shop_closed", meanwhile: { is: "ready" } },
         choice: { kind: "shop_closed" },
       });
       expect(await stage.mailsTo(dana.email)).not.toContain("nobody_came");
       // They say nothing. That means they will come: two more days on which the shop is open. It is Thursday evening.
       await clock("04-30", "01:30");
       const now = await page(dana.browser, dana.number);
-      expect(now).toMatchObject({ status: "ready", choice: null, holdUntil: "2027-05-01" });
+      expect(now).toMatchObject({ state: { is: "ready" }, choice: null, holdUntil: "2027-05-01" });
       await clock("05-01", CLOSED);
-      expect(await page(dana.browser, dana.number)).toMatchObject({ status: "expired" });
+      expect(await page(dana.browser, dana.number)).toMatchObject({ state: { is: "still_there" } });
     });
 
     it("nobody could find the bag, and nobody at the shop answers: a new bag, and never “nobody came”", async () => {
@@ -144,9 +144,12 @@ describe.skipIf(!adminUrl)("a bag that waits", () => {
       await clock("04-28", "18:30");
       expect((await report(dana, "not_found")).next).toBe("asked_shop");
       await clock("04-28", CLOSED);
-      expect(await page(dana.browser, dana.number)).toMatchObject({ status: "ready" });
+      expect(await page(dana.browser, dana.number)).toMatchObject({ state: { is: "ready" } });
       await clock("04-29", "19:00");
-      expect(await page(dana.browser, dana.number)).toMatchObject({ status: "fulfilled", newBags: [{}] });
+      expect(await page(dana.browser, dana.number)).toMatchObject({
+        state: { is: "never_had_it", instead: "new_bag", because: "never_left" },
+        newBags: [{}],
+      });
       expect(await stage.mailsTo(dana.email)).not.toContain("nobody_came");
     });
 
@@ -190,10 +193,12 @@ describe.skipIf(!adminUrl)("a bag that waits", () => {
       });
       for (const day of ["04-24", "04-26", "04-28"]) await clock(day, MORNING);
       await clock("04-28", CLOSED);
-      expect(await page(dana.browser, dana.number)).toMatchObject({ status: "ready" });
+      expect(await page(dana.browser, dana.number)).toMatchObject({
+        state: { is: "asks", about: "stop", meanwhile: { is: "stays_in_shop" } },
+      });
       await clock("05-01", MORNING);
       expect(await page(dana.browser, dana.number)).toMatchObject({
-        status: "refunded",
+        state: { is: "refunded", bag: null },
         refunds: [{ reason: "batch_stopped" }],
       });
       for (const never of ["still_waiting", "last_day", "nobody_came"])
@@ -246,7 +251,7 @@ describe.skipIf(!adminUrl)("a bag that waits", () => {
       await expect(stage.given.handOver({ number: dana.number })).rejects.toThrow();
       await clock("04-29", MORNING);
       expect(await page(dana.browser, dana.number)).toMatchObject({
-        status: "refunded",
+        state: { is: "refunded", bag: null },
         refunds: [{ reason: "batch_stopped" }],
         stops: [],
       });

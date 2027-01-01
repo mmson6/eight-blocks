@@ -146,7 +146,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
     });
     await stage.given.weDecide({ number, does: "refund" });
     expect(await page(browser, number)).toMatchObject({
-      status: "refunded",
+      state: { is: "refunded", bag: { is: "with_them" } },
       refunds: [{ amountCents: 4513, reason: "not_arrived" }],
     });
     // We paid. The shop did nothing wrong and keeps its money.
@@ -279,7 +279,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
       },
     });
     await stage.given.until({ number, status: "shipped" });
-    expect(await page(c.browser, number)).toMatchObject({ status: "shipped", get: "shipping" });
+    expect(await page(c.browser, number)).toMatchObject({ state: { is: "on_its_way" }, get: "shipping" });
     // The label is the shop's: it was closed during its own hours.
     const box = await stage.world.db
       .selectFrom("shipment")
@@ -311,7 +311,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
       author: "roastery",
       body: "It was on the shelf for Thursday.",
     });
-    expect(await page(c.browser, number)).toMatchObject({ status: "ready", holdUntil: "2027-04-30" });
+    expect(await page(c.browser, number)).toMatchObject({ state: { is: "ready" }, holdUntil: "2027-04-30" });
     expect(await stage.mailsTo(c.email)).toContain("bag_found");
     await c.browser.call(wasItAllRight, { params: { number }, body: { yes: true } });
   });
@@ -333,7 +333,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
     await report(browser, number, "given_to_someone_else");
     await stage.given.shopAnswers({ number, answer: "still_here" });
     expect(await page(browser, number)).toMatchObject({
-      status: "ready",
+      state: { is: "ready" },
       holdUntil: "2027-04-28",
       newBags: [],
     });
@@ -365,7 +365,9 @@ describe.skipIf(!adminUrl)("a problem", () => {
     });
     expect(told.next).toBe("calling");
     expect(await stage.given.alarms()).toMatchObject([{ title: "Nobody should drink it", loud: true }]);
-    expect(await page(mei.browser, mei.number)).toMatchObject({ status: "refunded" });
+    expect(await page(mei.browser, mei.number)).toMatchObject({
+      state: { is: "do_not_drink", place: { is: "refunded", bag: { is: "with_them" } } },
+    });
     // Nobody else has heard of it until one of us has called.
     const stop = await db.selectFrom("batch_stop").selectAll().executeTakeFirstOrThrow();
     expect(stop).toMatchObject({ kind: "safety", stopped_by: "rule", told_at: null });
@@ -404,7 +406,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
     // She says nothing, and the next morning the money goes back.
     await stage.given.clock({ days: 1 });
     expect(await page(lee.browser, waiting.number)).toMatchObject({
-      status: "refunded",
+      state: { is: "refunded", bag: null },
       refunds: [{ reason: "batch_stopped" }],
     });
   });
@@ -566,7 +568,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
     });
     expect(done.got).toBe("new_bag");
     expect(await page(c.browser, number)).toMatchObject({
-      status: "fulfilled",
+      state: { is: "never_had_it", instead: "new_bag", because: "never_left" },
       newBags: [{ roastOn: "2027-04-27" }],
       stops: [{ choice: "new_bag" }],
     });
