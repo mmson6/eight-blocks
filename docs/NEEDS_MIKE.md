@@ -119,6 +119,9 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 2 | Nobody should drink a bag, and at the same time we have asked its customer something else | The warning goes first, everywhere, and the question waits behind it |
 | 3 | A card was refused, and the customer begins anew | The $3.00 and the points are free again at once. Before, they were held for thirty minutes, and whoever came back in that time paid $3.00 more |
 | 4 | How far ahead can we announce a change of our fees, the agreement, our terms or the points? | 90 days at most. So long we know who had our letter, and whoever had it has to hear it if the change does not come |
+| 5 | Somebody writes to us once more after the shop has found their bag | The page says by when we answer, and asks “Was everything all right?” only after that. The website had asked it at once, and said nothing about an answer |
+| 6 | They say “Not yet”, and then the shop finds the bag. Or they said “Yes”, and we write once more | The page asks again. Before, it said “A person reads it now”, and nobody did |
+| 7 | One of us settles a conversation with the last answer | Nobody is asked how it was. “Yes” in the letter a week later counts all the same. Before, it said “One of us is on it already” |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 
@@ -132,6 +135,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | A letter to the shop | “Dana has it mailed now. The postage comes out of your next payout.” | Somebody stood at a closed door, and wants it mailed. Before: “It costs you nothing” |
 | Our own pages | “Stopped”, “Came back”, “was to roast Tue, Apr 20” | One word about an order, for us |
 | A letter to a shop about a higher fee that does not come | “But you have given notice, and that still counts: new orders end after May 17. You can take it back until that day.” Or: “The notice that we gave you still counts”. Or: “Another one comes instead, and it has a letter of its own.” | A notice is running, or another change is on its way. Before: “You do not have to do anything” |
+| A conversation with us | “This takes longer than we said. We answer as soon as we can. We email you, so you can close this page.” For a shop: “We have it. It takes longer than we said, and we answer as soon as we can.” | The hour that we had named is over. Before: “A person answers by” that hour |
 | Our own pages about fees and terms | “The first day can be Jul 15 at the latest. So long we know who had our letter.” | Somebody of us types a day that is too far away |
 
 ## 5. The company around it

@@ -24,7 +24,7 @@ import {
   saveAnswer,
   writeToPerson,
 } from "@eightblocks/contracts";
-import { NotFound } from "@eightblocks/core";
+import { NotFound, type TalkNow } from "@eightblocks/core";
 import type { Entered } from "../door";
 import { passkeyIsFresh } from "../door";
 import type { Open } from "../open";
@@ -102,6 +102,7 @@ export function oursDayRoutes(open: Open, app: App) {
       totalCents: p.total,
       history: p.history.map((h) => ({ ...h, at: iso(h.at) })),
       cameBack: p.cameBack.map((r) => ({ ...r, at: iso(r.at) })),
+      talks: p.talks.map((t) => ({ ...t, state: sent(t.state) })),
       orders: p.orders.map(({ order: o, ...x }) => ({
         number: o.number,
         shop: { slug: o.shop.slug, name: o.shop.name },
@@ -219,10 +220,10 @@ export function oursDayRoutes(open: Open, app: App) {
 
   // ---- Messages -------------------------------------------------------------------------------------
 
-  const letter = <T extends { readonly at: Date; readonly answerBy: Date | null }>(l: T) => ({
+  const letter = <T extends { readonly at: Date; readonly state: TalkNow }>(l: T) => ({
     ...l,
     at: iso(l.at),
-    answerBy: isoOrNull(l.answerBy),
+    state: sent(l.state),
   });
   open(listLetters, async ({ query }) => {
     const found = await ours.letters(query.done === "1");

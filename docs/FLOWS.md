@@ -204,6 +204,20 @@ A report with a missing photo, or without an answer to our question, is closed a
 
 A report over $25, or a third one in 90 days, waits for a person before money moves **(proposed)**. All 23 kinds, with what happens first, are in `PROBLEMS.md` and in `packages/core/src/problems/handling.ts`.
 
+### When somebody writes to us
+
+`talkNow` says how a conversation stands, for the page of an order, for “Write to us” without one, and for our own list (10.21).
+
+| It is | When | What the page says |
+| --- | --- | --- |
+| `open` | They wrote last, and wait for us. Also if it had been solved, or if they have said “Not yet” **(proposed)** | By when a person answers. Once that hour is over: that it takes longer **(proposed)** |
+| `answered` | We have answered, or the shop has | The app: “That helped” and “Not yet” |
+| `solved` | What it was about is solved (the shop found the bag), and nobody has said yet how it was. Also if they had said “Not yet” before the shop found it, or “Yes” before we wrote once more **(proposed)** | “Was everything all right in the end?” |
+| `all_right` | They said yes | “Thank you. Good to know.” |
+| `closed` | One of us pressed “Send, and it is settled”. Then nobody is asked how it was **(proposed)** | Nothing. In the apps our last answer stays for a week **(proposed)** |
+
+What somebody writes after `all_right` or `closed` starts a new conversation, except right under the old one in the app (8.38): there it goes on. “Yes” from the letter a week later counts in every one that is not `open` **(proposed)**: while somebody waits for us, a “Yes” would take the question off our list.
+
 ## 5. Settings, not code
 
 Columns of `market` (migrations 0005, 0007, 0008), so changing one is not a release: `pickup_hold_days` 7, `shop_closed_extra_days` 2, `report_days` 14, `ready_sale_days` 7, `parcel_late_days` 3, `auto_approve_cents` 2500, `nearby_miles` 40, `support_answer_hours` 4, `shop_answer_hours` 24, `person_from_reports` 3, `batch_from_reports` 2, `claim_owner_days` 3, `claim_protected_days` 7, `bank_days` 14, `partner_places` 10, `partner_months` 6, `notice_from_hour` 7 and `notice_until_hour` 21, and for businesses `wholesale_first_bps` 1000, `wholesale_later_bps` 500 and `wholesale_first_months` 12. One of us changes them on 10.16, city by city. Cities in one time zone share the hours of their notices. Fees, discounts and points have their own tables with a start date. A few numbers are in code on purpose. A screen, a job and a message all depend on the 10 undo minutes, and on the 7 days in which a bag nobody came for still waits. The law gives the 30 days for a silent delay and the 10 days for the yearly question. We promise the 30 days before a higher fee in the agreement.

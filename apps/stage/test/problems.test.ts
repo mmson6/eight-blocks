@@ -306,7 +306,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
       note: "It was on the shelf for Thursday.",
     });
     const after = await c.browser.call(getTalk, { params: { number } });
-    expect(after).toMatchObject({ solvedAt: expect.any(String) });
+    expect(after).toMatchObject({ state: { is: "solved" } });
     expect(after.lines.at(-1)).toMatchObject({
       author: "roastery",
       body: "It was on the shelf for Thursday.",

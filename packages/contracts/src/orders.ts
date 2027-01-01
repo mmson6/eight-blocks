@@ -17,6 +17,7 @@ import {
 } from "./common";
 import { endpoint } from "./endpoint";
 import { OrderNow } from "./order-now";
+import { TalkNow } from "./problem-now";
 
 // An order after it is paid (Web group 3). A page shows what stands here and never works out by itself what is possible:
 // `allowed` holds the steps this person may take right now.
@@ -719,13 +720,9 @@ export const Talk = z.object({
   ofShop: z.string().nullable(),
   timeZone: z.string(),
   today: Day,
-  status: z.enum(["open", "answered", "closed"]),
+  state: TalkNow,
   lines: z.array(TalkLine),
   startedAt: Moment,
-  solvedAt: Moment.nullable(),
-  wasAllRight: z.boolean().nullable(),
-  /** One of us answers until then. */
-  answerBy: Moment.nullable(),
 });
 export type Talk = z.infer<typeof Talk>;
 

@@ -29,6 +29,7 @@ export {
   waitsForThem,
 } from "./orders/order-now";
 export { UNDO_READY_MINUTES } from "./orders/transitions";
+export { isTalkNews, isTalkOver, type TalkNow } from "./problems/talk-now";
 export {
   AGAIN_WITHIN_DAYS,
   LARGEST_OVER_DAYS,

@@ -55,13 +55,13 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withActor, withLook } from "../actor";
-import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
 import { labelledAt, NEW_BAG_STATE, STOP_COUNTS } from "../open-matters";
 import { oneNow, ordersNow } from "../order-now";
 import { asSystem } from "../roles";
 import { loadOrders, setAsideOf } from "../stores/orders";
+import { talksNow } from "../talk-now";
 import { makeTx } from "../unit";
 import { type RegularBehind, regularBehind } from "./regular";
 
@@ -881,15 +881,8 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
     .selectFrom("support_thread as t")
     .leftJoin("orders as o", "o.id", "t.order_id")
     .leftJoin("roastery as r", (j) => j.on(sql<boolean>`r.id = coalesce(t.roastery_id, o.roastery_id)`))
-    .leftJoin("market as m", "m.id", "r.market_id")
     .selectAll("t")
-    .select([
-      "o.number",
-      "r.name as shop",
-      "r.slug as shop_slug",
-      "r.timezone",
-      "m.support_answer_hours as answer_hours",
-    ])
+    .select(["o.number", "r.name as shop", "r.slug as shop_slug", "r.timezone"])
     .select((e) =>
       e
         .selectFrom("order_item as i")
@@ -908,13 +901,12 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
     .where("thread_id", "in", [...ids])
     .orderBy("id")
     .execute();
-  const ours = await ourAnswerHours(trx);
+  const stateOf = await talksNow(trx, ids, now);
   return ids.flatMap((id) => {
     const t = rows.find((x) => x.id === id);
     if (!t) return [];
     const zone = t.timezone ?? OUR_TIME_ZONE;
     const mine = lines.filter((l) => l.thread_id === id);
-    const lastAsked = mine.findLast((l) => l.author === "customer")?.created_at ?? t.created_at;
     return [
       {
         id: t.id,
@@ -925,12 +917,9 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
         ofShop: t.roastery_id !== null && t.order_id === null ? t.shop_slug : null,
         timeZone: zone,
         today: localTime(now, zone).day,
-        status: t.status,
+        state: stateOf(id),
         lines: mine.map((l) => ({ author: l.author, body: l.body, at: l.created_at })),
         startedAt: t.created_at,
-        solvedAt: t.solved_at,
-        wasAllRight: t.was_all_right,
-        answerBy: t.status === "open" ? answerBy(lastAsked, zone, t.answer_hours ?? ours) : null,
       },
     ];
   });

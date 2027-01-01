@@ -151,6 +151,7 @@ export * from "./problems/carrier-claim";
 export * from "./problems/handling";
 export * from "./problems/new-bag";
 export * from "./problems/proof";
+export { type TalkFacts, type TalkNow, talkNow } from "./problems/talk-now";
 export * from "./problems/tips";
 export * from "./quality/how-it-goes";
 export * from "./quality/scorecard";

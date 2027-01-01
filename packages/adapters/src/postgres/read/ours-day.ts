@@ -1,7 +1,6 @@
 import {
   addDays,
   allowedActions,
-  answerBy,
   atLocal,
   BROWSERS_BEFORE_WE_HEAR,
   type Clock,
@@ -17,6 +16,8 @@ import {
   type ReportStatus,
   type Secrets,
   STOP_LATE_DAYS,
+  type TalkNow,
+  talkNow,
   townsToLookUp,
 } from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
@@ -27,6 +28,7 @@ import { NOT_OVER } from "../open-matters";
 import { asSystem } from "../roles";
 import { isAbout } from "../stopped";
 import { US } from "../stores/mistakes";
+import { talksNow } from "../talk-now";
 import { makeTx } from "../unit";
 import { ON_BILLS } from "./ours-businesses";
 import { pointsNow } from "./points";
@@ -698,7 +700,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         const about = await briefOf(trx, person, zone);
         const talks = await trx
           .selectFrom("support_thread")
-          .select(["id", "status"])
+          .select("id")
           .where(
             "order_id",
             "in",
@@ -706,6 +708,11 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           )
           .orderBy("last_line_at", "desc")
           .execute();
+        const stateOf = await talksNow(
+          trx,
+          talks.map((t) => t.id),
+          at,
+        );
         const dispute = await trx
           .selectFrom("bank_dispute")
           .select(["id", "status"])
@@ -730,7 +737,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             emailFails: mails.some((m) => m.bounced && m.recipient?.toLowerCase() === email),
           },
           history,
-          talks,
+          talks: talks.map(({ id }) => ({ id, state: stateOf(id) })),
           dispute: dispute ?? null,
           cameBack: refunds.flatMap((r) =>
             r.came_back_at && !r.other_way_at
@@ -891,8 +898,8 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
     letters: (done: boolean) =>
       read(async (trx, at) => {
         const zone = await zoneOf(trx);
-        const answerHours = await ourAnswerHours(trx);
         const rows = await rowsOf(trx, sql<LetterRow>`${lettersWhere(done)} limit 60`);
+        const stateOf = await lettersNow(trx, rows, zone, at);
         const open = await oneOf(
           trx,
           sql<{ n: number }>`select count(*)::int as n from (${lettersWhere(false)}) x`,
@@ -901,7 +908,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           today: localTime(at, zone).day,
           timeZone: zone,
           open: open.n,
-          letters: rows.map((r) => letterLine(r, zone, answerHours)),
+          letters: rows.map((r) => letterLine(r, stateOf(r))),
         };
       }),
 
@@ -974,7 +981,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
               .executeTakeFirst()
           : null;
         return {
-          ...letterLine(row, zone, await ourAnswerHours(trx)),
+          ...letterLine(row, (await lettersNow(trx, [row], zone, at))(row)),
           today: localTime(at, zone).day,
           timeZone: zone,
           customerId: row.user_id ?? (paidBy ? (paidBy.user_id ?? `guest-${paidBy.id}`) : null),
@@ -1080,13 +1087,27 @@ function lettersWhere(done: boolean | null): RawBuilder<LetterRow> {
     order by ${done === true ? sql`x.at desc` : sql`x.asked_at`}, x.id`;
 }
 
-const letterLine = (r: LetterRow, zone: string, answerHours: number) => ({
+/** How each of them stands. A report about a page and a concern are like a conversation in which nobody writes a second time. */
+async function lettersNow(trx: Scoped, rows: readonly LetterRow[], timeZone: string, now: Date) {
+  const talks = rows.filter((r) => r.kind === "talk").map((r) => r.id);
+  const stateOf = await talksNow(trx, talks, now);
+  const answerHours = await ourAnswerHours(trx);
+  const once = { solvedAt: null, wasAllRight: null, timeZone, answerHours };
+  return (r: LetterRow): TalkNow =>
+    r.kind === "talk"
+      ? stateOf(r.id)
+      : talkNow(
+          { ...once, status: r.status, startedAt: r.at, askedAt: r.at, lastAt: r.done_at ?? r.at },
+          now,
+        );
+}
+
+const letterLine = (r: LetterRow, state: TalkNow) => ({
   kind: r.kind,
   id: r.id,
   name: r.name ?? "",
   says: r.says ?? "",
   number: r.number,
   at: r.asked_at,
-  status: r.status,
-  answerBy: r.status === "open" ? answerBy(r.asked_at, zone, answerHours) : null,
+  state,
 });

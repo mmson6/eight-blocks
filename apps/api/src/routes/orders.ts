@@ -262,8 +262,7 @@ const talkView = (t: TalkOnPage) => ({
   ...t,
   lines: t.lines.map((l) => ({ ...l, at: iso(l.at) })),
   startedAt: iso(t.startedAt),
-  solvedAt: isoOrNull(t.solvedAt),
-  answerBy: isoOrNull(t.answerBy),
+  state: sent(t.state),
 });
 
 export function orderRoutes(open: Open, app: App) {

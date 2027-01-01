@@ -258,7 +258,7 @@ const About = ({ payment: { customer: c, talks, number, today } }: { readonly pa
     </Panel>
     {talks.map((t) => (
       <ButtonLink key={t.id} look="second" full to={paths.admin(`messages/talk/${t.id}`)}>
-        {t.status === "open" ? "They wrote to us" : "What we wrote"}
+        {t.state.is === "open" ? "They wrote to us" : "What we wrote"}
       </ButtonLink>
     ))}
     <ButtonLink look="second" full to={paths.admin(`customers/${c.id}`, { write: number })}>

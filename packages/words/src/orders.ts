@@ -1,4 +1,4 @@
-import { neverLeft, type OrderNow } from "@eightblocks/core/live";
+import { neverLeft, type OrderNow, type TalkNow } from "@eightblocks/core/live";
 import {
   day,
   dayAndTime,
@@ -14,6 +14,7 @@ import {
   shortShop,
   time,
 } from "./base";
+import { type Says, say } from "./says";
 
 // Words about an order that a page and an email both say. docs/WORDS.md holds the rules behind them.
 
@@ -140,6 +141,21 @@ export function talkLine(body: string, shop: string): string {
     }[body] ?? ""
   );
 }
+
+type TalkInWords = { readonly timeZone: string; readonly today: string };
+const UNDER_TALK: Says<TalkNow<string>, [TalkInWords], string> = {
+  open: ({ answerBy, isLate }, t) =>
+    isLate
+      ? "This takes longer than we said. We answer as soon as we can. We email you, so you can close this page."
+      : `A person answers by ${dayAndTime(answerBy, t.timeZone, t.today)}. We email you, so you can close this page.`,
+  answered: () => "",
+  solved: () => "Was everything all right in the end?",
+  all_right: () => "Thank you. Good to know.",
+  closed: () => "",
+};
+/** What stands under a conversation, for whoever wrote to us. "": nothing. */
+export const underTalk = (t: TalkInWords & { readonly state: TalkNow<string> }): string =>
+  say(UNDER_TALK, t.state, t);
 
 /** Why a bag on the shelf belongs to nobody anymore (roasters 3.16). */
 export const WHY_NOBODYS = {

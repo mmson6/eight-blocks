@@ -70,9 +70,9 @@ function Thread({ talk: t, look }: { readonly talk: Talk; readonly look: () => P
           tall
         />
       </Fields>
-      {t.answerBy && t.status === "open" ? (
+      {t.state.is === "open" ? (
         <T k="note" tone="soft">
-          {`A person answers by ${w.dayAndTime(t.answerBy, t.timeZone, t.today)}. We email you, so you can close this page.`}
+          {w.underTalk(t)}
         </T>
       ) : null}
     </Page>
