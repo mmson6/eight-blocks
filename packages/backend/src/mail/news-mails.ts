@@ -9,9 +9,10 @@ import {
 import {
   addDays,
   atLocal,
-  bagOf,
   isDearer,
+  isInTheShop,
   localTime,
+  placeOf,
   plainDate,
   planOn,
   REMIND_ON_DAY,
@@ -305,8 +306,8 @@ const cardDispute: WriteMail = async (context, about) => {
       number: order.number,
       asksIfTheyGotIt: dispute.reason === "product_not_received",
       get: order.get,
-      isInShop: ["to_come", "in_the_shop"].includes(bagOf(order.state)),
-      isPaidBack: order.status === "refunded" || order.status === "cancelled",
+      isInShop: isInTheShop(order.state),
+      isPaidBack: ["refunded", "cancelled"].includes(placeOf(order.state).is),
       url: pageOf(context, order.shopSlug, `/orders/${order.number}`),
     }),
   }));

@@ -1,5 +1,5 @@
 import type { Order, RoastLine, ShelfBag } from "@eightblocks/contracts";
-import { atLocal, bagOf, comesOn, placeOf, plainDate } from "@eightblocks/core/live";
+import { atLocal, bagOf, comesOn, isUnderWay, placeOf, plainDate } from "@eightblocks/core/live";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import * as w from "@eightblocks/words";
 import { ageOf } from "../shelf/words";
@@ -156,7 +156,7 @@ function orderAt(o: Order, at: Date): Omit<CardSays, "opens"> | null {
 }
 
 const isOnItsWay = (o: Order): boolean =>
-  ["to_come", "in_the_shop", "with_the_mail"].includes(bagOf(o.state)) &&
+  isUnderWay(o.state) &&
   !["waits_for_address", "still_there", "given_up"].includes(placeOf(o.state).is) &&
   !o.isTest;
 /** What somebody has to do next stands first: a question, a bag that is ready, then the nearest day. */

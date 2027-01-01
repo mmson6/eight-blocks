@@ -1,5 +1,5 @@
 import type { Order, OrderNow } from "@eightblocks/contracts";
-import { bagOf, meanwhileOf, placeOf } from "@eightblocks/core/live";
+import { bagOf, isUnderWay, meanwhileOf, placeOf } from "@eightblocks/core/live";
 import {
   ButtonLink,
   type Fact,
@@ -85,7 +85,7 @@ export function OrderPage({
           gap={[36, 88]}
           side={
             <Stack gap={16}>
-              {o.get === "pickup" && o.shop.at && isOpen(o) ? (
+              {o.get === "pickup" && o.shop.at && isUnderWay(o.state) ? (
                 <PlaceMap
                   className="map--order"
                   label={`Map: ${o.shop.name}`}
@@ -110,7 +110,6 @@ export function OrderPage({
 }
 
 /** They still get it. */
-const isOpen = (o: Order): boolean => ["to_come", "in_the_shop", "with_the_mail"].includes(bagOf(o.state));
 
 /** The day is the hero of every order page. */
 export function StarPart({
@@ -464,7 +463,7 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
           </>,
         ]
       : null,
-    o.get === "shipping" && o.shipTo && isOpen(o)
+    o.get === "shipping" && o.shipTo && isUnderWay(o.state)
       ? [
           "Ship to",
           <>
@@ -493,7 +492,7 @@ function YourCoffee({ order: o }: { readonly order: Order }) {
     o.allowed.includes("cancel") && o.changeUntil
       ? ["Cancel until", w.dayAndTime(o.changeUntil, zone, today)]
       : null,
-    o.friend && isOpen(o)
+    o.friend && isUnderWay(o.state)
       ? [
           "Picked up by",
           <Inline key="friend" to={paths.order(o.number, "friend")}>

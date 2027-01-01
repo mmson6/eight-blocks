@@ -1,3 +1,4 @@
+import { isInTheShop } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import { friendUrl } from "./gift-mails";
@@ -12,8 +13,7 @@ export const addressQuestion: WriteMail = async (context, about) => {
   const friend = gift?.answeredBy === "friend" ? gift.asked : null;
   const to = friend?.email ?? order.email;
   if (!to) return [];
-  const mayChange =
-    order.status === "placed" && order.changeUntil !== null && order.changeUntil > context.now;
+  const mayChange = isInTheShop(order.state) && order.changeUntil !== null && order.changeUntil > context.now;
   // After orders have closed a friend has no page to change it, and no order to write to us about. The giver has.
   const friendsUrl = mayChange ? friendUrl(context, order) : null;
   const url = friend ? friendsUrl : await linkTo(context, order, mayChange ? "/change" : "/talk");

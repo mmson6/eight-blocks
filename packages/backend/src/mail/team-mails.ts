@@ -9,12 +9,16 @@ import {
 import {
   addDays,
   atLocal,
+  bagOf,
   cashPage,
   certificateUntil,
   incomeTaxPage,
+  isInTheShop,
+  isUnderWay,
   localTime,
   type OpenNumbers,
   type PlainDate,
+  placeOf,
   plainDate,
   salesTaxPage,
   weekday,
@@ -123,7 +127,7 @@ const somebodyIsHere: WriteTeam = async (context, a) => {
   if (a.rang && first.rang_at.toISOString() !== a.rang) return [];
   // They have cancelled it on their phone while they stood there, or it goes in the mail now. Then nobody waits for that bag.
   const orders = (await Promise.all(here.map((h) => oneOrder(context, h.order_id)))).flatMap((o) =>
-    o && o.get === "pickup" && !["cancelled", "refunded", "fulfilled"].includes(o.status) ? [o] : [],
+    o && o.get === "pickup" && isInTheShop(o.state) ? [o] : [],
   );
   const [order] = orders;
   if (!order) return [];
@@ -173,7 +177,7 @@ const readyBy = (o: OrderForMail): Date => o.shelfPromise ?? o.placedAt ?? new D
 const setAside = aboutOrder((o, _, context) => {
   const bags = o.bags.filter((b) => b.fromShelf);
   const [bag] = bags;
-  if (!bag || !["placed", "scheduled"].includes(o.status)) return null;
+  if (!bag || bagOf(o.state) !== "to_come") return null;
   return {
     key: `set_aside:${o.id}`,
     kind: "set_aside",
@@ -536,7 +540,7 @@ const ordersClosed: WriteTeam = async (context, a) => {
   ];
 };
 const newOrder = aboutOrder((o, a) => {
-  if (o.status === "cancelled" || a.because) return null;
+  if (!isUnderWay(o.state) || a.because) return null;
   const [bag] = o.bags;
   return {
     key: `order:${o.id}`,
@@ -663,7 +667,7 @@ const boxIsBack = aboutOrder((o, a) => ({
   phones: quietly,
 }));
 const nobodyCame = aboutOrder((o) =>
-  o.status === "expired"
+  ["still_there", "given_away"].includes(placeOf(o.state).is)
     ? {
         key: `nobody_came:${o.id}`,
         kind: "nobody_came",

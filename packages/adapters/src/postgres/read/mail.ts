@@ -40,7 +40,6 @@ export interface OrderForMail {
   readonly id: string;
   readonly checkoutId: string;
   readonly number: string;
-  readonly status: string;
   /** Something was wrong with another one, and this comes for it. */
   readonly isNewBag: boolean;
   readonly userId: string | null;
@@ -64,13 +63,11 @@ export interface OrderForMail {
   readonly state: OrderNow;
   /** null: nobody knows it, for example because the box should have left yesterday and still stands in the shop. */
   readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
-  /** The hour or the day that we had named is over, and it is still in the shop. */
-  readonly isOverdue: boolean;
   /** The day on which the box was planned to leave. */
   readonly leavesOn: PlainDate | null;
   readonly shipTo: Address | null;
-  /** Somebody else drinks it. `waits`: nobody has said where it goes. */
-  readonly gift: (GiftOfOrder & { readonly waits: boolean }) | null;
+  /** Somebody else drinks it. */
+  readonly gift: GiftOfOrder | null;
   readonly street: string;
   readonly neighborhood: string | null;
   readonly hours: readonly { readonly weekday: number; readonly opens: number; readonly closes: number }[];
@@ -247,7 +244,6 @@ export async function ordersForMail(
         id: o.id,
         checkoutId: o.checkout_id,
         number: o.number,
-        status: o.status,
         state,
         isNewBag: o.replaces_order_id !== null,
         userId: o.user_id,
@@ -269,14 +265,9 @@ export async function ordersForMail(
         changeUntil: o.change_until,
         holdUntil: o.hold_until,
         arrives,
-        isOverdue:
-          ["placed", "scheduled", "roasted"].includes(o.status) &&
-          (o.fulfillment === "pickup"
-            ? pickupFrom !== null && pickupFrom <= now
-            : promised !== null && arrives === null),
         leavesOn: o.leaves_on,
         shipTo: o.ship_to as unknown as Address | null,
-        gift: gift ? { ...giftFrom(gift), waits: o.waits_for_address } : null,
+        gift: gift ? giftFrom(gift) : null,
         street: shop.street ?? "",
         neighborhood: shop.neighborhood?.name ?? null,
         hours: hoursFromToday(shop, localTime(now, shop.timeZone).day),

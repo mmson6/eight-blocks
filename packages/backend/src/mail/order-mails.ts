@@ -1,12 +1,13 @@
-import { makeTx, type OrderForMail, ordersForMail, whoHears } from "@eightblocks/adapters";
+import { type OrderForMail, ordersForMail, whoHears } from "@eightblocks/adapters";
 import {
+  isBehind,
+  isUnderWay,
   leftLate,
   localTime,
+  mailOf,
   mayChooseFrom,
   OUR_TIME_ZONE,
-  openLines,
-  type PlainDate,
-  SYSTEM,
+  placeOf,
 } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import { type OrderInMail, receipt, shopNewOrder } from "@eightblocks/emails";
@@ -64,7 +65,6 @@ export function inMail(
     closedDays: o.closedDays,
     otherDays: o.otherDays,
     arrives: o.arrives,
-    isOverdue: o.isOverdue,
     // A regular order is charged in the minute in which its roast closes, and a receipt can be sent once more weeks later.
     changeUntil: o.changeUntil && o.changeUntil > now ? o.changeUntil.toISOString() : null,
     holdUntil: o.holdUntil,
@@ -77,7 +77,7 @@ export function inMail(
     gift: o.gift && {
       to: w.firstName(o.gift.to) || "your friend",
       note: o.gift.note,
-      waits: o.gift.waits,
+      waits: placeOf(o.state).is === "waits_for_address",
     },
   };
 }
@@ -251,14 +251,14 @@ const receiptMail: WriteMail = async (context, about) => {
   ];
 };
 
-/** Its roast was stopped after somebody pressed the button, and another letter says so. "It is ready" would bring them here for it. */
-const allStays = (o: OrderForMail): boolean => o.bags.every((b) => b.stays);
-
 const justRoasted = toCustomer(
   (_, o) => `just_roasted:${o.id}:${o.roastedOn}`,
   () => (o, raw) =>
-    raw.status === "roasted" && !allStays(raw)
-      ? { mail: mails.justRoasted(o), app: { words: w.notices.just_roasted(o) } }
+    placeOf(raw.state).is === "roasted"
+      ? {
+          mail: mails.justRoasted(o, isBehind(raw.state)),
+          app: { words: w.notices.just_roasted(o, isBehind(raw.state)) },
+        }
       : null,
 );
 
@@ -266,7 +266,7 @@ const readyMail = toCustomer(
   (about, o) => `ready:${o.id}:${about.at}`,
   ({ now }, about) =>
     (o, raw) => {
-      if (raw.status !== "ready" || allStays(raw)) return null;
+      if (placeOf(raw.state).is !== "ready") return null;
       // The wrong name was tapped and taken back, and a minute later it was the right one: only the second tap has a letter.
       if (!about.again && raw.readyAt && raw.readyAt.toISOString() !== about.at) return null;
       const why = (["longer", "wrong_tap", "forgot", "somebody_else"] as const).find(
@@ -283,8 +283,11 @@ const readyMail = toCustomer(
 const pickedUp = toCustomer(
   (about, o) => `picked_up:${o.id}:${about.at}`,
   (context) => async (o, raw) => {
-    if (raw.status !== "fulfilled" || !raw.gotItAt) return null;
-    const at = raw.gotItAt.toISOString();
+    const { state } = raw;
+    // "Enjoy it" is nothing for a bag that nobody should drink, or that somebody else has.
+    const place = placeOf(state);
+    if (state.is === "do_not_drink" || place.is !== "with_them" || !place.at) return null;
+    const at = place.at.toISOString();
     const notMe = "/problem/counter?what=given_to_someone_else";
     return {
       mail: mails.pickedUp(o, { at, notMeUrl: await linkTo(context, raw, notMe) }),
@@ -297,7 +300,7 @@ const pickedUp = toCustomer(
 const stillWaiting = toCustomer(
   (_, o) => `still_waiting:${o.id}`,
   () => (o, raw) =>
-    raw.status === "ready" && raw.readyAt && !allStays(raw)
+    placeOf(raw.state).is === "ready" && raw.readyAt
       ? mails.stillWaiting(o, { readyOn: localTime(raw.readyAt, raw.timeZone).day, shipCents: raw.shipCents })
       : null,
 );
@@ -305,7 +308,7 @@ const stillWaiting = toCustomer(
 const lastDay = toCustomer(
   (_, o) => `last_day:${o.id}:${o.holdUntil}`,
   () => (o, raw) => {
-    if (raw.status !== "ready" || !raw.readyAt || allStays(raw)) return null;
+    if (placeOf(raw.state).is !== "ready" || !raw.readyAt) return null;
     const weekday = new Date(`${raw.today}T00:00:00Z`).getUTCDay();
     const closes = Math.max(0, ...raw.hours.filter((h) => h.weekday === weekday).map((h) => h.closes));
     return {
@@ -354,7 +357,7 @@ const orderCancelled = toCustomer(
     const back = await wentBack(context, raw.id);
     // Those that still come. A new bag is cancelled for an order that was over long before.
     const others = (await ordersForMail(context.trx, context.now, { checkoutId: raw.checkoutId })).filter(
-      (x) => x.id !== raw.id && !["cancelled", "refunded", "fulfilled", "expired"].includes(x.status),
+      (x) => x.id !== raw.id && isUnderWay(x.state),
     );
     return mails.orderCancelled(o, {
       amountCents: back.cents,
@@ -411,12 +414,13 @@ const notReady = toCustomer(
     const c = await choiceOf(context, raw.id, "not_ready");
     if (!c) return null;
     const { newTime } = raw;
+    const place = placeOf(raw.state);
     const answer = {
       answerBy: c.answer_by.toISOString(),
       second: c.default_option === "refund",
       newTime,
-      isRoasted: raw.status === "roasted",
-      cameBack: (await boxOf(context, raw.id))?.status === "returned",
+      isRoasted: place.is === "roasted" || place.is === "came_back",
+      cameBack: place.is === "came_back",
     };
     return { mail: mails.notReady(o, answer), app: { words: w.notices.not_ready(o, newTime) } };
   },
@@ -500,13 +504,12 @@ async function boxOnItsWay(context: MailContext, orderId: string) {
     ? { ...box, first_scan_at: box.first_scan_at }
     : null;
 }
-const recordOf = (context: MailContext, id: string) =>
-  makeTx(context.trx, SYSTEM, context.clock, context.secrets).orders.get({ id });
 
 /** The day that the mail names for a box, or ours if the shop was late with it. One that is over says nothing. */
-export async function namedDay(context: MailContext, raw: OrderForMail): Promise<PlainDate | null> {
-  const on = (await boxOf(context, raw.id))?.expected_on ?? null;
-  return on && on >= raw.today ? on : null;
+export function namedDay({ state }: Pick<OrderForMail, "state">): string | null {
+  const box = mailOf(state);
+  if (box?.is === "late_in_the_mail") return box.now;
+  return box?.is === "on_its_way" && box.isNamed ? box.due : null;
 }
 
 const shipped = toCustomer(
@@ -514,14 +517,14 @@ const shipped = toCustomer(
   (context) => async (o, raw) => {
     const box = await boxOnItsWay(context, raw.id);
     if (!box) return null;
-    const on = await namedDay(context, raw);
+    const on = namedDay(raw);
     // Whoever has their money for it, or another bag, has nothing to choose.
-    const isWaitedFor = openLines((await recordOf(context, raw.id)).items).length > 0;
+    const place = placeOf(raw.state);
     const late =
-      isWaitedFor && on && raw.arrives && on > raw.arrives.until
+      place.is === "late_in_the_mail" && on
         ? {
-            was: raw.arrives.until,
-            chooseFrom: mayChooseFrom(raw.arrives, raw.lateDays),
+            was: place.was,
+            chooseFrom: place.chooseFrom,
             leftLate: leftLate(raw.leavesOn, box.first_scan_at, raw.timeZone),
           }
         : null;
@@ -549,7 +552,7 @@ const delivered = toCustomer(
         note: box.last_news,
         missingUrl: await linkTo(context, raw, "/problem/missing"),
         unsafe,
-        notRight: allStays(raw),
+        notRight: raw.bags.every((b) => b.stays),
       }),
       app: { words: unsafe[0] ? w.notices.do_not_drink(o, unsafe[0], false) : w.notices.delivered(o) },
     };
@@ -559,10 +562,12 @@ const delivered = toCustomer(
 const boxLate = toCustomer(
   (about, o) => `box_late:${o.id}:${about.choose ? `choose:${about.at}` : about.on}`,
   (context, about) => async (o, raw) => {
-    if (raw.status !== "shipped") return null;
+    const place = placeOf(raw.state);
+    // It is there by now, or they have something else for it.
+    if (place.is !== "late_in_the_mail" && place.is !== "on_its_way" && place.is !== "goes_back") return null;
     const box = await boxOf(context, raw.id);
     const late = {
-      on: about.on ?? (about.choose === "yes" ? await namedDay(context, raw) : null),
+      on: about.on ?? (about.choose === "yes" ? namedDay(raw) : null),
       choose: about.choose === "yes",
       goesBack: about.goesBack === "yes",
       leftLate: leftLate(raw.leavesOn, box?.first_scan_at ?? null, raw.timeZone),
@@ -687,7 +692,7 @@ const notPaid: WriteMail = async ({ trx, config }, about) => {
 
 const shopNewOrderMail: WriteMail = async (context, about) => {
   const order = await oneOrder(context, about.orderId);
-  if (!order || order.status === "cancelled") return [];
+  if (!order || !isUnderWay(order.state)) return [];
   const people = await whoHears(context.trx, order.shopId, "new_order_each");
   const { webUrl } = context.config;
   const whys = { ship_instead: "shipped_after_all", send_again: "sent_again", new_bag: "new_bag" } as const;

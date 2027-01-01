@@ -35,8 +35,6 @@ export interface OrderInMail {
   readonly otherDays: readonly w.SingleDay[];
   /** null: nobody knows it, for example because the box should have left yesterday. */
   readonly arrives: { readonly from: string; readonly until: string } | null;
-  /** The hour or the day that we had named is over, and it is still in the shop. */
-  readonly isOverdue?: boolean;
   readonly changeUntil: string | null;
   readonly holdUntil: string | null;
   readonly name: string;
@@ -214,15 +212,15 @@ const directionsTo = (o: OrderInMail) => ({ button: "Directions", to: w.directio
 const best = (o: OrderInMail): string | null => (o.best ? w.days(o.best.from, o.best.until) : null);
 const isAre = (o: OrderInMail): string => (isMany(o) ? "are" : "is");
 
-/** 5.3 */
-export function justRoasted(o: OrderInMail): Mail {
+/** 5.3. `isLate`: the hour or the day that we had named is over. */
+export function justRoasted(o: OrderInMail, isLate: boolean): Mail {
   const on = o.roastedOn ?? o.today;
   // "One trip" (Web 2.8): the last bag is there now, and another one came out of the roast before.
   const now = { ...o, bags: o.bags.filter((b) => (b.roastedOn ?? on) === on) };
   const before = o.bags
     .filter((b) => !now.bags.includes(b))
     .map((b) => ` The ${w.shortCoffee(b.name)} is from ${w.day(b.roastedOn ?? on, o.today)}.`);
-  const next = o.isOverdue
+  const next = isLate
     ? ` It is later than planned. You hear from us the moment it ${o.get === "shipping" ? "leaves" : "is on the shelf"}.`
     : o.get === "shipping"
       ? o.arrives

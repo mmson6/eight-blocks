@@ -15,7 +15,7 @@ interface Instead {
 
 /** What the mail does with its box. */
 export type InTheMail =
-  /** `isNamed`: USPS has said a day. Otherwise it is the first of our own days that is not over. */
+  /** `isNamed`: USPS has said this day. Otherwise it is the first of our own days that is not over. */
   | { readonly is: "on_its_way"; readonly due: string | null; readonly isNamed: boolean }
   | ({ readonly is: "late_in_the_mail" } & LateBox)
   /** USPS could not deliver it, and brings it back. `wants`: what they have chosen for the day on which it is there. */
@@ -222,9 +222,9 @@ function inTheMail(o: OrderFacts<unknown>): InTheMail {
     return { is: "goes_back", wants: o.wantsBack };
   const box = { ...o, expectedOn: o.box?.expectedOn ?? null };
   const late = o.box && lateBox(box, o.lateDays);
-  return late
-    ? { is: "late_in_the_mail", ...late }
-    : { is: "on_its_way", due: comesOn(box), isNamed: box.expectedOn !== null };
+  if (late) return { is: "late_in_the_mail", ...late };
+  const due = comesOn(box);
+  return { is: "on_its_way", due, isNamed: due !== null && due === box.expectedOn };
 }
 
 /** Where its bag is, whatever else is up with it. */
@@ -264,9 +264,21 @@ const BAG: Readonly<Record<OrderPlace["is"], BagIs>> = {
 };
 export const bagOf = (now: OrderNow<unknown>): BagIs => BAG[placeOf(now).is];
 
+/** It is not over: its bag is still to come, in the shop, or with the mail. */
+export const isUnderWay = (now: OrderNow<unknown>): boolean => !["with_them", "gone"].includes(bagOf(now));
+/** In the shop, or not even roasted. */
+export const isInTheShop = (now: OrderNow<unknown>): boolean =>
+  ["to_come", "in_the_shop"].includes(bagOf(now));
+
 /** Without what we have asked them. */
 export const meanwhileOf = <Moment>(now: OrderNow<Moment>): Exclude<OrderNow<Moment>, { is: "asks" }> =>
   now.is === "asks" ? now.meanwhile : now;
+
+/** The hour or the day that had been named is over, and it is still in the shop. */
+export function isBehind(now: OrderNow<unknown>): boolean {
+  const it = meanwhileOf(now);
+  return it.is === "not_ready" && !it.isEarly;
+}
 
 /** Nothing of it goes on before they have said what they want. */
 export const waitsForThem = (now: OrderNow<unknown>): boolean =>
@@ -274,8 +286,7 @@ export const waitsForThem = (now: OrderNow<unknown>): boolean =>
 
 /** Somebody can come for it, today or later. */
 export function canBeFetched(now: OrderNow<unknown>): boolean {
-  const bag = bagOf(now);
-  return (bag === "to_come" || bag === "in_the_shop") && placeOf(now).is !== "stays_in_shop";
+  return isInTheShop(now) && placeOf(now).is !== "stays_in_shop";
 }
 
 /** They may have it in their hands, also if nobody has pressed a button. So something can be wrong with the coffee itself. */
