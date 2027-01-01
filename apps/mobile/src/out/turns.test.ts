@@ -17,7 +17,7 @@ const SHOP = {
 const order = (o: Partial<Order> = {}): Order =>
   ({
     number: "EB-1001",
-    status: "placed",
+    state: { is: "in_a_roast", on: "2027-04-20", isOver: false, isOpen: true },
     get: "pickup",
     shop: SHOP,
     roastOn: "2027-04-20",
@@ -39,6 +39,7 @@ const order = (o: Partial<Order> = {}): Order =>
     stops: [],
     ...o,
   }) as unknown as Order;
+const READY = { is: "ready", isLastDay: false } as const;
 const at = (text: string) => new Date(`2027-04-${text}:00-05:00`);
 /** What stands there at a moment. */
 const then = <S>(turns: readonly Turn<S>[], when: Date): S | undefined =>
@@ -66,11 +67,17 @@ describe("somebody has to say how it goes on", () => {
   const now = at("15T09:41");
   const asks = (withoutAnswer: string) =>
     order({
+      state: {
+        is: "asks",
+        about: "cannot_make",
+        mayWait: withoutAnswer === "new_day",
+        meanwhile: { is: "in_a_roast", on: "2027-04-20", isOver: false, isOpen: true },
+      },
       choice: { kind: "cannot_make", withoutAnswer, answerBy: "2027-04-16T23:00:00.000Z" } as Order["choice"],
     });
 
   it("stands before everything else, and what was planned is not said anymore", () => {
-    const ready = order({ number: "EB-1003", status: "ready", holdUntil: "2027-04-28" });
+    const ready = order({ number: "EB-1003", state: READY, holdUntil: "2027-04-28" });
     const turns = pickupTurns([ready, asks("refund")], [], now, true);
     expect(line(turns, now)).toBe(" Please choose. About your order from Blue Door");
     expect(then(turns, now)?.opens).toBe("/orders/EB-1001");
@@ -89,14 +96,15 @@ describe("somebody has to say how it goes on", () => {
   });
 
   it("a bag of a stopped roast is never called ready", () => {
-    const [guji] = order().items.map((i) => ({ ...i, stopped: true }));
     const stops = [{ id: "1", choice: null, chooseBy: "2027-04-17" }] as unknown as Order["stops"];
-    const stopped = order({ status: "ready", holdUntil: "2027-04-28", items: guji ? [guji] : [], stops });
+    const stays = (isTold: boolean) => ({ is: "stays_in_shop", isTold }) as const;
+    const told = { is: "asks", about: "stop", mayWait: false, meanwhile: stays(true) } as const;
+    const stopped = order({ state: told, holdUntil: "2027-04-28", stops });
     expect(line(pickupTurns([stopped], [], now, true), now)).toBe(
       " Please choose. About your order from Blue Door",
     );
     // Nobody has written to them yet what is wrong with it.
-    expect(line(pickupTurns([{ ...stopped, stops: [] }], [], now, true), now)).toBe(
+    expect(line(pickupTurns([{ ...stopped, state: stays(false), stops: [] }], [], now, true), now)).toBe(
       " Please wait. Blue Door looks at this roast first",
     );
   });
@@ -116,7 +124,7 @@ describe("my next pickup", () => {
   });
 
   it("says until when the door is open, once our news says that it is ready", () => {
-    const ready = order({ status: "ready", holdUntil: "2027-04-28" });
+    const ready = order({ state: READY, holdUntil: "2027-04-28" });
     const turns = pickupTurns([ready], [], at("21T10:12"), true);
     expect(line(turns, at("21T10:12"))).toBe("21 Ready at Blue Door. Open until 3:00 pm");
     expect(line(turns, at("21T15:01"))).toBe("22 Ready at Blue Door. Opens tomorrow, 8:00 am");
@@ -129,7 +137,7 @@ describe("my next pickup", () => {
   it("a box on its way, and later than planned", () => {
     const box = order({
       get: "shipping",
-      status: "shipped",
+      state: { is: "on_its_way", due: "2027-04-23" },
       pickupFrom: null,
       arrives: { from: "2027-04-23", until: "2027-04-24" },
     });
@@ -142,14 +150,14 @@ describe("my next pickup", () => {
 
   it("what is ready goes before what comes, and a gift that waits for an address is not there", () => {
     const later = order({ number: "EB-1002" });
-    const ready = order({ number: "EB-1003", status: "ready", pickupFrom: "2027-04-30T15:00:00.000Z" });
+    const ready = order({ number: "EB-1003", state: READY, pickupFrom: "2027-04-30T15:00:00.000Z" });
     expect(then(pickupTurns([later, ready], [], now, true), now)?.opens).toBe("/orders/EB-1003");
-    const gift = order({ gift: { waits: true } } as unknown as Partial<Order>);
+    const gift = order({ state: { is: "waits_for_address" } });
     expect(then(pickupTurns([gift], ROASTS, now, true), now)?.title).toBe("Roasts tomorrow");
   });
 
   it("after two weeks without the app it says so, and no old day", () => {
-    const turns = pickupTurns([order({ status: "ready", holdUntil: null })], [], now, true);
+    const turns = pickupTurns([order({ state: READY, holdUntil: null })], [], now, true);
     expect(line(turns, new Date("2027-05-20T12:00:00Z"))).toBe(
       " Open the app once. Then this is right again",
     );
@@ -221,7 +229,7 @@ describe("what Siri says to “Is my coffee ready?”", () => {
   const says = (orders: readonly Order[], now: Date, when = now) => then(sayings(orders, now, true), when);
 
   it("says yes only after our news, and until when the door is open", () => {
-    const ready = order({ status: "ready", holdUntil: "2027-04-28" });
+    const ready = order({ state: READY, holdUntil: "2027-04-28" });
     const now = at("21T10:12");
     expect(says([ready], now)).toBe("Yes. It is ready at Blue Door. Open until 3:00 pm.");
     expect(says([ready], now, at("21T15:01"))).toBe(

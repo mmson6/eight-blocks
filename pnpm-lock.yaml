@@ -1066,6 +1066,9 @@ importers:
 
   packages/contracts:
     dependencies:
+      '@eightblocks/core':
+        specifier: workspace:*
+        version: link:../core
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -1312,6 +1315,10 @@ importers:
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(jsdom@26.1.0(supports-color@8.1.1))(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(terser@5.51.4)(tsx@4.23.15)(yaml@2.9.1))
 
   packages/words:
+    dependencies:
+      '@eightblocks/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

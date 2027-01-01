@@ -1,4 +1,4 @@
-import { KEEP_AFTER_HOLD_DAYS, type OrderNow } from "./transitions";
+import { KEEP_AFTER_HOLD_DAYS, type OrderState } from "./transitions";
 
 // "I am here" (App C.2 to C.13): what a phone says after somebody has pressed it, and never more than is true.
 
@@ -62,7 +62,7 @@ export function hereState(a: ArrivalNow | null, canBeHeard: boolean, now: Date):
 }
 
 /** A bag that somebody can come for: it is on the shelf, or among the ready ones, or the shop still keeps it. */
-export function isAtTheCounter(order: OrderNow, now: Date): boolean {
+export function isAtTheCounter(order: OrderState, now: Date): boolean {
   if (order.fulfillment !== "pickup" || order.isMissing) return false;
   if (order.status === "ready") return true;
   // Bought from the ready bags a moment ago. It has no roast to wait for.

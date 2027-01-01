@@ -1,4 +1,5 @@
 import type { Order } from "@eightblocks/contracts";
+import { bagOf } from "@eightblocks/core/live";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
@@ -97,7 +98,7 @@ export function NotHere({ order: o }: { readonly order: Order }) {
 /** "It did not arrive", and the mail does not say that it did. */
 function NotThereYet({ order: o }: { readonly order: Order }) {
   const due = o.box?.expectedOn ?? o.arrives?.until ?? null;
-  const hasLeft = o.status === "shipped";
+  const hasLeft = bagOf(o.state) === "with_the_mail";
   return (
     <CannotNow
       order={o}

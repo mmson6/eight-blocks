@@ -206,21 +206,11 @@ export function notAffected(shops: readonly string[], shop: string): string {
 }
 export const bagsIn = (items: readonly { readonly quantity: number }[]): number =>
   items.reduce((n, i) => n + i.quantity, 0);
-const IN_THE_SHOP: readonly string[] = ["placed", "scheduled", "roasted", "ready", "expired"];
 /** Nobody has handed anything of it over, and the mail has not got it. */
-export const isInTheShop = (status: string): boolean => IN_THE_SHOP.includes(status);
-/** The same, also after the money went back. */
 export const neverLeft = (o: {
-  readonly status: string;
   readonly gotItAt: string | Date | null;
   readonly shippedAt: string | Date | null;
-}): boolean => isInTheShop(o.status) || (o.gotItAt === null && o.shippedAt === null);
-/**
- * Every bag of it is from a stopped roast. So nobody hands one over or mails it, and no page says "Come by" (docs/PROBLEMS.md, part 4). If only
- * one of two coffees was stopped, they come for the other one.
- */
-export const staysInTheShop = (o: MayBeStopped): boolean =>
-  isInTheShop(o.status) && o.items.length > 0 && o.items.every((i) => i.stopped);
+}): boolean => o.gotItAt === null && o.shippedAt === null;
 interface MayHaveStayed {
   readonly stopped: boolean;
   /** Its roast was stopped before the others left, so it is still in the shop. */
@@ -240,18 +230,6 @@ export const besideStopped = (i: MayHaveStayed): string | null =>
 /** The stop about which they have to choose. null: nobody has told them yet what is wrong. */
 export const openStop = (o: Pick<MayBeStopped, "stops">): MayBeStopped["stops"][number] | null =>
   o.stops.find((s) => s.choice === null) ?? null;
-export const stays = (o: MayBeStopped): { readonly title: string; readonly text: string } => {
-  const bags = bagsIn(o.items);
-  return {
-    title: bags === 1 ? "This bag stays in the shop" : "These bags stay in the shop",
-    text: `${
-      openStop(o)
-        ? `You choose: ${newBags(bags)}, or your money back.`
-        : "We look at this roast first. Please wait for our email."
-    }${o.stops.some((s) => s.kind === "safety" && !s.fineAgain) ? ` ${ifTheyHaveIt(o.gift, bags)}.` : ""}`,
-  };
-};
-
 /**
  * "Your Guji now roasts Thu, Apr 22 and is ready Fri, Apr 23, 10:00 am." Another bag of the same order can come from the shelf, or from another roast:
  * then the order waits for this one.
@@ -283,7 +261,7 @@ export function roastsNow(d: {
 export const notToDrink = (friend: string | null): string =>
   friend ? `please tell ${friend} not to drink it` : "please do not drink it";
 
-const MONEY_WENT_BACK = "Your money for it went back";
+export const MONEY_WENT_BACK = "Your money for it went back";
 /** How the other bag stands, for one that went wrong (`NewBagState` in packages/contracts). For its customer, and for the shop. */
 export const newBagIs = (b: { readonly state: "comes" | "there" | "off"; readonly bags: number }): string =>
   ({
@@ -300,50 +278,6 @@ export const NEW_BAG_FOR_THEM = {
 export const lastNewBag = <B extends { readonly state: keyof typeof NEW_BAG_FOR_THEM }>(
   bags: readonly B[],
 ): B | undefined => bags.findLast((b) => b.state !== "off") ?? bags.at(-1);
-
-/** An order that is over, and they never had its bag. Or they do, and nobody at the shop has pressed "Hand over". null: it is simply theirs. */
-export function overWithout(o: {
-  readonly isReplaced: boolean;
-  /** The other bag does not come either. */
-  readonly moneyInstead: boolean;
-  readonly newBags: readonly Parameters<typeof newBagIs>[0][];
-  readonly gotItAt: string | Date | null;
-  readonly shippedAt: string | Date | null;
-  readonly get: "pickup" | "shipping";
-  readonly items: readonly { readonly stopped: boolean }[];
-  readonly stops: readonly { readonly kind: "quality" | "safety"; readonly fineAgain: boolean }[];
-  /** It is with somebody else. */
-  readonly gift: { readonly to: string } | null;
-}): { readonly state: string; readonly title: string; readonly text: string } | null {
-  if (!o.isReplaced)
-    // They have told us how it tasted, so they have it.
-    return o.gotItAt ? null : { state: "Picked up", title: MONEY_WENT_BACK, text: "" };
-  const others = lastNewBag(o.newBags)?.bags ?? 1;
-  const title = o.moneyInstead ? MONEY_WENT_BACK : comesInstead(others);
-  if (o.gotItAt)
-    return { state: o.get === "pickup" ? "Somebody else has it" : "It was not there", title, text: "" };
-  // The mail had the box before the shop could keep it.
-  if (o.shippedAt) {
-    const friend = friendOf(o.gift);
-    return {
-      state: "The first box comes all the same",
-      title: o.stops.some((s) => s.kind === "safety" && !s.fineAgain)
-        ? friend
-          ? sentence(notToDrink(friend))
-          : "Please do not drink what is in it"
-        : friend
-          ? `${sentence(friend)} can keep it`
-          : "Keep it, or give it away",
-      text: o.moneyInstead
-        ? `${MONEY_WENT_BACK}.`
-        : others === 1
-          ? "Another bag comes as well."
-          : "The new bags come as well.",
-    };
-  }
-  const state = o.items.some((i) => i.stopped) ? "Stopped" : "Replaced";
-  return { state, title, text: "This one never left the shop." };
-}
 
 /** Where a bag of a stopped roast is. `friend`: it was a gift, and is with them. */
 export interface WhereItIs {

@@ -1,4 +1,5 @@
 import { changeOrder, type InputOf, type Order } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -45,7 +46,7 @@ function Form({ order: o }: { readonly order: Order }) {
   );
   const [name, setName] = useState((o.get === "pickup" ? o.pickup?.name : o.shipTo?.recipient) ?? "");
   const [get, setGet] = useState<"pickup" | "shipping">(o.get);
-  const waits = o.gift?.waits ?? false;
+  const waits = placeOf(o.state).is === "waits_for_address";
   const address = useAddress({
     saved: [],
     typed: o.shipTo?.street ? typedOf(o.shipTo) : null,

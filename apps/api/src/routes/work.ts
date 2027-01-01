@@ -69,6 +69,7 @@ import {
   isAsked,
   isDevice,
   isOwnTest,
+  isReplaced,
   type Member,
   menuNumbers,
   nameForShop,
@@ -81,7 +82,7 @@ import {
 import * as w from "@eightblocks/words";
 import type { Entered } from "../door";
 import type { Open } from "../open";
-import { iso, isoOrNull, isReplaced, leftOutView, lookOf, photoOf } from "../views";
+import { iso, isoOrNull, leftOutView, lookOf, photoOf } from "../views";
 
 // The day of a roastery (Web group 7 and 14). The door has checked that this person works there, the use case asks the
 // database once more, and staff never gets an amount.

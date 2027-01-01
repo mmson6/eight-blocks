@@ -1,4 +1,5 @@
 import type { Order } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import { Thumb } from "@eightblocks/phone/kit/coffee";
 import { StaleLine } from "@eightblocks/phone/kit/loaded";
 import { Page } from "@eightblocks/phone/kit/page";
@@ -36,7 +37,7 @@ export function MoneyBack({
         strong
         picture={o.items[0] ? <Thumb look={o.items[0].look} /> : undefined}
         title={coffeesOf(o.items)}
-        sub={o.status === "cancelled" ? "Cancelled" : "Refunded"}
+        sub={placeOf(o.state).is === "cancelled" ? "Cancelled" : "Refunded"}
         {...(o.replaces ? {} : { end: w.usd(o.money.totalCents), to: paths.receipt(o.number) })}
       />
     </Rows>

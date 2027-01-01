@@ -9,6 +9,7 @@ import {
 import {
   addDays,
   atLocal,
+  bagOf,
   isDearer,
   localTime,
   plainDate,
@@ -19,7 +20,6 @@ import {
   versionOn,
 } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
-import * as w from "@eightblocks/words";
 import { sql } from "kysely";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
 import { theirs } from "./order-mails";
@@ -305,7 +305,7 @@ const cardDispute: WriteMail = async (context, about) => {
       number: order.number,
       asksIfTheyGotIt: dispute.reason === "product_not_received",
       get: order.get,
-      isInShop: w.isInTheShop(order.status),
+      isInShop: ["to_come", "in_the_shop"].includes(bagOf(order.state)),
       isPaidBack: order.status === "refunded" || order.status === "cancelled",
       url: pageOf(context, order.shopSlug, `/orders/${order.number}`),
     }),

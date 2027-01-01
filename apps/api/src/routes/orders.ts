@@ -47,7 +47,7 @@ import {
 import * as w from "@eightblocks/words";
 import type { z } from "zod";
 import type { Open } from "../open";
-import { iso, isoOrNull, isReplaced, leftOutView, lookOf, photoOf, shopBrief } from "../views";
+import { iso, isoOrNull, leftOutView, lookOf, photoOf, sent, shopBrief } from "../views";
 import { atWork } from "./work";
 
 type Step = z.infer<typeof CustomerStep>;
@@ -87,7 +87,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
   const { shop } = order;
   return {
     number: order.number,
-    status: order.status,
+    state: sent(page.state),
     get: order.fulfillment,
     shop: shopOnOrder(shop, app.clock.now()),
     promises: promisesOf(shop.market),
@@ -101,21 +101,15 @@ export function orderView(app: App, page: OrderOnPage): Order {
     pickupFrom: isoOrNull(order.pickupFrom),
     readyAt: isoOrNull(page.readyAt),
     holdUntil: order.holdUntil,
-    keptUntil: page.keptUntil,
     arrives: boxArrives(order, app.clock.now()),
     shippedAt: isoOrNull(page.shippedAt),
     gotItAt: isoOrNull(page.gotItAt),
-    isReplaced: isReplaced(order, app.clock.now()),
-    moneyInstead: isReplaced(order, app.clock.now()) && order.newBagIsOff === true,
     changeUntil: isoOrNull(order.changeUntil),
-    late: page.late,
-    chooseFrom: isoOrNull(page.chooseFrom),
     pickup: order.fulfillment === "pickup" ? { name: order.pickupName ?? "", code: page.code } : null,
     shipTo: order.shipTo,
     gift: order.gift && {
       to: order.gift.to,
       note: order.gift.note,
-      waits: order.waitsForAddress ?? false,
       answeredBy: order.gift.answeredBy,
       asked: order.gift.asked && {
         email: order.gift.asked.email,
@@ -196,11 +190,9 @@ export function orderView(app: App, page: OrderOnPage): Order {
     replaces: page.replaces,
     regular: page.regular,
     shipInstead: page.shipInstead,
-    planned: page.planned,
     stops: [...page.stops],
     talkId: page.talkId,
     wallet: walletOf(app, page),
-    newTime: page.newTime && { was: isoOrNull(page.newTime.was) },
     friend: page.friend && { since: iso(page.friend.since), email: page.friend.email },
     counterName: page.counterName,
     again: againView(page.again),
@@ -223,12 +215,9 @@ type Listed = Awaited<ReturnType<App["pages"]["orders"]["list"]>>["now"][number]
 const againView = (wishes: OrderOnPage["again"]): Order["again"] =>
   wishes.map((a) => ({ ...a, grind: a.grind as "whole_bean", saw: a.saw && { ...a.saw } }));
 
-const briefView = (
-  app: App,
-  { order, today, coffee, asks, isLate, again, box, doNotDrink }: Listed,
-): OrderBrief => ({
+const briefView = (app: App, { order, state, today, coffee, again, expectedOn }: Listed): OrderBrief => ({
   number: order.number,
-  status: order.status,
+  state: sent(state),
   get: order.fulfillment,
   shop: {
     slug: order.shop.slug,
@@ -238,26 +227,18 @@ const briefView = (
   },
   today,
   placedAt: iso(order.placedAt ?? app.clock.now()),
-  gotItAt: order.status === "fulfilled" && !order.neverLeft ? iso(order.statusSince) : null,
-  isReplaced: isReplaced(order, app.clock.now()),
-  moneyInstead: isReplaced(order, app.clock.now()) && order.newBagIsOff === true,
   roastOn: order.roastOn,
   pickupFrom: isoOrNull(order.fulfillment === "pickup" ? order.pickupFrom : null),
   holdUntil: order.holdUntil,
   arrives: boxArrives(order, app.clock.now()),
-  box,
-  doNotDrink,
+  expectedOn,
   coffees: order.items.map((i) => ({ name: i.name, quantity: i.quantity })),
   photo: photoOf(app, coffee),
   look: lookOf(app, coffee),
   totalCents: order.total,
-  asks,
-  isLate,
   again: againView(again),
   isNewBag: order.isNewBag ?? false,
   giftFor: order.gift?.to ?? null,
-  // Nobody waits for an address anymore when the money went back.
-  giftWaits: order.status === "placed" && (order.waitsForAddress ?? false),
   isTest: isOwnTest(order),
 });
 
@@ -390,7 +371,7 @@ export function orderRoutes(open: Open, app: App) {
       decidedAt: isoOrNull(r.decidedAt),
       answerBy: isoOrNull(r.answerBy),
       shopAnswersBy: isoOrNull(r.shopAnswersBy),
-      newBag: r.newBag && { ...r.newBag, pickupFrom: isoOrNull(r.newBag.pickupFrom) },
+      newBag: r.newBag && sent(r.newBag),
       refund: r.refund && refundView(r.refund),
     };
   });

@@ -2,7 +2,7 @@ import type { Account, Entry, EntryKind } from "../books/entries";
 import type { OpenRoast } from "../orders/bag";
 import type { BoxMeans } from "../orders/box-news";
 import type { ChoiceKind, ChoiceOption } from "../orders/choices";
-import type { OrderEventKind, OrderNow, OrderStatus } from "../orders/transitions";
+import type { OrderEventKind, OrderState, OrderStatus } from "../orders/transitions";
 import type { CardSeen } from "../ports/payment-gateway";
 import type { Address, BoxMeasured, BoxNews, LabelBought } from "../ports/shipping-labels";
 import type { CardRate } from "../pricing/card-fee";
@@ -363,7 +363,7 @@ export interface Checkouts {
   rememberWhoBrought(checkoutId: string, at: Date): Promise<void>;
 }
 
-export interface OrderRecord extends OrderNow {
+export interface OrderRecord extends OrderState {
   readonly id: string;
   readonly number: string;
   readonly checkoutId: string;

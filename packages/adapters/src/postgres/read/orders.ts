@@ -8,18 +8,15 @@ import {
   boughtAs,
   type Cents,
   type Clock,
+  canBeFetched,
   canReadAtCounter,
   cents,
   dayOfBag,
   type FlavorFamily,
   hasPostageBack,
   holdLonger,
-  isAllHeld,
   isAwaited,
   isComingBack,
-  isGivenUp,
-  KEEP_AFTER_HOLD_DAYS,
-  latenessOf,
   leavesNext,
   leftLate,
   localTime,
@@ -33,17 +30,16 @@ import {
   nextRoastOf,
   type OpenChoice,
   type OrderAction,
+  type OrderNow,
   type OrderRecord,
   type OrderStatus,
   OUR_TIME_ZONE,
-  type Overdue,
   openDaysOf,
   openLines,
   type PlainDate,
   type ProblemKind,
+  placeOf,
   plainDate,
-  planFromOffers,
-  planOf,
   postageShown,
   priceOfBags,
   type ReportStatus,
@@ -62,7 +58,8 @@ import { type Scoped, withActor, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
-import { boxesOf, heldBackIn, labelledAt, NEW_BAG_STATE, STOP_COUNTS, unsafeWith } from "../open-matters";
+import { boxesOf, labelledAt, NEW_BAG_STATE, STOP_COUNTS } from "../open-matters";
+import { oneNow, ordersNow } from "../order-now";
 import { asSystem } from "../roles";
 import { loadOrders, setAsideOf } from "../stores/orders";
 import { makeTx } from "../unit";
@@ -94,6 +91,7 @@ export interface RefundOnPage {
 
 export interface OrderOnPage {
   readonly order: OrderRecord;
+  readonly state: OrderNow;
   readonly today: PlainDate;
   readonly allowed: readonly OrderAction[];
   readonly code: string;
@@ -101,9 +99,6 @@ export interface OrderOnPage {
   readonly readyAt: Date | null;
   readonly shippedAt: Date | null;
   readonly gotItAt: Date | null;
-  readonly keptUntil: PlainDate | null;
-  readonly late: Overdue;
-  readonly chooseFrom: Date | null;
   readonly items: readonly {
     readonly id: string;
     readonly coffee: MenuCoffee | null;
@@ -126,7 +121,6 @@ export interface OrderOnPage {
   };
   readonly box: {
     readonly tracking: string | null;
-    readonly status: "label" | "in_transit" | "late" | "delivered" | "returning" | "returned";
     readonly news: string | null;
     readonly newsAt: Date | null;
     readonly expectedOn: PlainDate | null;
@@ -166,7 +160,6 @@ export interface OrderOnPage {
     readonly leavesOn: PlainDate | null;
     readonly arrives: Days | null;
   } | null;
-  readonly planned: "pick_up" | "ship" | null;
   readonly stops: readonly {
     readonly id: string;
     readonly kind: "quality" | "safety";
@@ -183,7 +176,6 @@ export interface OrderOnPage {
   readonly talkId: string | null;
   readonly again: readonly Wish[];
   readonly askAbout: string | null;
-  readonly newTime: { readonly was: Date | null } | null;
   readonly friend: { readonly since: Date; readonly email: string | null } | null;
   readonly counterName: { readonly says: string | null } | null;
 }
@@ -246,36 +238,32 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
         const ids = [...(before ? [] : open), ...page].map((r) => r.id);
         return asSystem(trx, async () => {
           const orders = await loadOrders(trx, now, ids);
-          const { rows: waiting } = await sql<{ id: string }>`
-            select order_id as id from order_choice where chosen is null and order_id = any(${ids})
-            union select b.order_id from batch_stop_order b join batch_stop s on s.id = b.batch_stop_id
-              where b.order_id = any(${ids}) and s.told_at is not null and ${STOP_COUNTS}`.execute(trx);
-          const asks = new Set(waiting.map((r) => r.id));
-          const held = await heldBackIn(trx, ids);
           const boxes = await boxesOf(trx, ids);
-          const unsafe = await unsafeWith(trx, ids, now);
+          const states = await ordersNow(trx, orders, now);
           const menu = await loadMenu(trx, now, {
             variantIds: orders.flatMap((o) => o.items.map((i) => i.variantId)),
           });
           const brief = (id: string) => {
             const order = orders.find((o) => o.id === id);
-            if (!order) return [];
+            const state = states.get(id);
+            if (!order || !state) return [];
             const first = order.items[0];
             return [
               {
                 order,
+                state,
                 today: localTime(now, order.shop.timeZone).day,
                 coffee: menu.find((c) => c.id === first?.productId) ?? null,
-                asks: asks.has(id),
-                isLate: latenessOf(order, now) !== "on_time" && !isAllHeld(order.items, held.get(id) ?? []),
                 again: onceMore(order, menu),
-                box: boxes.get(id) ?? null,
-                doNotDrink: unsafe.has(id),
+                expectedOn: boxes.get(id)?.expectedOn ?? null,
               },
             ];
           };
           // Another bag comes for a box that is lost, so it stands with those that are over.
-          const isLost = (id: string) => orders.some((o) => o.id === id && isGivenUp(o, now));
+          const isLost = (id: string) => {
+            const state = states.get(id);
+            return state !== undefined && placeOf(state).is === "given_up";
+          };
           const current = before ? [] : open;
           return {
             now: current.filter((r) => !isLost(r.id)).flatMap((r) => brief(r.id)),
@@ -527,13 +515,6 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .orderBy("id")
     .execute();
   const lastOf = (kind: string): Date | null => events.findLast((e) => e.kind === kind)?.occurred_at ?? null;
-  // The hour before the newest one: another new hour, or that of the roast.
-  const newTimes = events.flatMap((e) => (e.kind === "new_time" && e.note ? [e.note] : []));
-  const roast =
-    order.newTime && order.roastId
-      ? await trx.selectFrom("roast").select("pickup_from").where("id", "=", order.roastId).executeTakeFirst()
-      : null;
-  const wasPromised = newTimes.at(-2) ?? roast?.pickup_from.toISOString() ?? null;
   const friend = await trx
     .selectFrom("friend_pickup")
     .select(["created_at", "email"])
@@ -629,16 +610,14 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .execute();
   const menu = await loadMenu(trx, now, { variantIds: order.items.map((i) => i.variantId) });
 
+  const state = await oneNow(trx, order, now);
   // Once the friend has said where it goes, only the friend can say it anew. And a bag that stays in the shop goes in no box.
-  const stays = isAllHeld(order.items, held);
+  const stays = placeOf(state).is === "stays_in_shop";
   const allowed = allowedActions(order, "customer", now).filter(
     (a) =>
       (a !== "change" || order.gift?.answeredBy !== "friend") &&
       !(stays && (a === "ship_instead" || a === "send_again")),
   );
-  const plan = planOf(order, now);
-  const answerHours = order.shop.market.shopAnswerHours;
-  const late = stays ? "on_time" : latenessOf(order, now);
   // Empty when its bag was stopped before it left the shop, and a new one goes out instead.
   const gotItAt = row.fulfilled_at;
   const open = await tx.choices.openOf(id);
@@ -651,8 +630,6 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     postage === null
       ? null
       : { cents: postage, leavesOn, arrives: leavesOn && (await arrivesAt(tx, order, leavesOn)) };
-  const last = back && !open ? await tx.choices.last(id) : null;
-  const planned = last?.kind === "returned" ? (planFromOffers(last.offers)?.option ?? null) : null;
   // Nobody asks the giver how it was.
   const asked =
     order.gift === null &&
@@ -662,6 +639,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
 
   return {
     order,
+    state,
     today,
     allowed,
     code: row.pickup_code ?? "",
@@ -673,13 +651,6 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
         ? null
         : lastOf("shipped"),
     gotItAt,
-    keptUntil:
-      order.status === "expired"
-        ? addDays(localTime(order.statusSince, zone).day, KEEP_AFTER_HOLD_DAYS)
-        : null,
-    late,
-    chooseFrom:
-      plan && late !== "on_time" ? new Date(plan.promisedAt.getTime() + answerHours * 3_600_000) : null,
     items: order.items.map((i) => {
       const coffee = menu.find((c) => c.id === i.productId) ?? null;
       // With "one trip" each bag has a day of its own (Web 2.8).
@@ -710,7 +681,6 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     box: box
       ? {
           tracking: box.tracking_number,
-          status: box.status as "label",
           news: box.last_news,
           newsAt: box.last_news_at,
           expectedOn: box.expected_on,
@@ -735,7 +705,6 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     replaces: row.first_number,
     regular: await regularBehind(trx, { orderId: id }),
     shipInstead,
-    planned,
     stops: stops.map((s) => ({
       id: s.id,
       kind: s.kind,
@@ -748,10 +717,9 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       stayed: stayed(s),
     })),
     talkId: talk?.id ?? null,
-    newTime: order.newTime ? { was: wasPromised ? new Date(wasPromised) : null } : null,
     friend: friend ? { since: friend.created_at, email: friend.email } : null,
     counterName:
-      order.pickupName === null || canReadAtCounter(order.pickupName)
+      order.pickupName === null || canReadAtCounter(order.pickupName) || !canBeFetched(state)
         ? null
         : { says: order.counterName === order.pickupName ? null : order.counterName },
     again: onceMore(order, menu),
@@ -834,15 +802,14 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
     .select(["q.answer_by as shop_answer_by", "q.answer as shop_answer"])
     .where("r.id", "=", id)
     .executeTakeFirstOrThrow();
-  const bag = await trx
-    .selectFrom("orders as o")
-    .leftJoin("roast as x", "x.id", "o.roast_id")
-    .select(["o.number", "o.roast_date", "o.arrives_from", "o.arrives_until", "o.status"])
-    .select(sql<Date | null>`coalesce(o.ready_by, x.pickup_from)`.as("pickup_from"))
-    .where("o.replaces_report_id", "=", id)
-    .orderBy("o.created_at", "desc")
+  const last = await trx
+    .selectFrom("orders")
+    .select("id")
+    .where("replaces_report_id", "=", id)
+    .orderBy("created_at", "desc")
     .limit(1)
     .executeTakeFirst();
+  const [bag] = last ? await loadOrders(trx, now, [last.id]) : [];
   const paidId = order.newBag?.forOrderId ?? order.id;
   const refund = (await refundsOf(trx, [paidId], { reportId: id })).at(-1) ?? null;
   const item = [...order.items, ...order.gone].find((i) => i.id === r.order_item_id) ?? null;
@@ -877,13 +844,10 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
     newBag: bag
       ? {
           number: bag.number,
-          roastOn: bag.roast_date,
-          pickupFrom: bag.pickup_from,
-          arrives:
-            bag.arrives_from && bag.arrives_until
-              ? { from: bag.arrives_from, until: bag.arrives_until }
-              : null,
-          status: bag.status,
+          roastOn: bag.roastOn,
+          pickupFrom: bag.pickupFrom,
+          arrives: bag.arrives,
+          state: await oneNow(trx, bag, now),
         }
       : null,
     refund,

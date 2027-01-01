@@ -1,4 +1,5 @@
 import { answerChoice, getOrder, home, listOrders, type Order, whoAmI } from "@eightblocks/contracts";
+import { bagOf } from "@eightblocks/core/live";
 import { type ApiError, ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -16,24 +17,24 @@ export const useOrder = (number: string, every = 30) =>
  */
 export function useOrderAtCounter(number: string, close: () => void) {
   const page = useOrder(number, 8);
-  const status = page.data?.status;
+  const isTheirs = page.data && bagOf(page.data.state) === "with_them";
   const isInFront = useIsFocused();
-  const before = useRef(status);
+  const before = useRef(isTheirs);
   const isOver = useRef(false);
   const closeNow = useRef(close);
   useEffect(() => {
     closeNow.current = close;
   });
   useEffect(() => {
-    if (before.current && before.current !== "fulfilled" && status === "fulfilled") {
+    if (before.current === false && isTheirs) {
       isOver.current = true;
       if (isInFront) feel.done();
     }
-    before.current = status;
+    before.current = isTheirs;
     if (!isOver.current || !isInFront) return;
     isOver.current = false;
     closeNow.current();
-  }, [status, isInFront]);
+  }, [isTheirs, isInFront]);
   return page;
 }
 

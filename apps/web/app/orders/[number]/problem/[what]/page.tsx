@@ -5,6 +5,7 @@ import {
   type ProblemKind,
   type ProblemPage,
 } from "@eightblocks/contracts";
+import { bagOf } from "@eightblocks/core/live";
 import { ButtonLink, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -187,7 +188,7 @@ function TooLate({ order: o, look }: { readonly order: Order; readonly look: Pro
 /** "It has not arrived", and the mail does not say that it did. */
 function NotThereYet({ order: o }: { readonly order: Order }) {
   const due = o.box?.expectedOn ?? o.arrives?.until ?? null;
-  const left = o.status === "shipped";
+  const left = bagOf(o.state) === "with_the_mail";
   return (
     <Stack gap={[24, 36]}>
       <Top small={nameOf(o)} title={left ? "It is still on its way" : "It has not left yet"}>

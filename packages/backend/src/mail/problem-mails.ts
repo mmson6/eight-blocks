@@ -402,7 +402,6 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     canHaveNewBag: plan !== null,
     isInShop:
       w.neverLeft({
-        status: record.status,
         gotItAt: order.gotItAt,
         // What came back is in the shop again.
         shippedAt: shipped?.kind === "shipped" ? shipped.occurred_at : null,

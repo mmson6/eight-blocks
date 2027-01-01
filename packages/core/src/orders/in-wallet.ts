@@ -2,7 +2,7 @@ import { atLocal, localTime } from "../shared/local-time";
 import { addDays, type PlainDate } from "../shared/plain-date";
 import { isAtTheCounter } from "./here";
 import { type Door, type DoorWindow, windowsOn } from "./hold";
-import { KEEP_AFTER_HOLD_DAYS, type OrderNow } from "./transitions";
+import { KEEP_AFTER_HOLD_DAYS, type OrderState } from "./transitions";
 
 // A pickup as a card in the wallet of a phone (App 5.10): what it says, and until when. A phone may be without a signal for days, and Apple lets
 // a card change only now and then. So nothing on it is true only "today" or "now": every hour stands beside its date.
@@ -26,7 +26,7 @@ export interface WalletShows {
 }
 
 type Shop = Door & { readonly timeZone: string };
-export interface WalletOrder extends OrderNow {
+export interface WalletOrder extends OrderState {
   readonly pickupFrom: Date | null;
   readonly holdUntil: PlainDate | null;
 }

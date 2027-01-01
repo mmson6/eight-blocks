@@ -1,5 +1,5 @@
 import type { Order, RoastLine, ShelfBag } from "@eightblocks/contracts";
-import { atLocal, plainDate } from "@eightblocks/core/live";
+import { atLocal, bagOf, comesOn, placeOf, plainDate } from "@eightblocks/core/live";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import * as w from "@eightblocks/words";
 import { ageOf } from "../shelf/words";
@@ -86,8 +86,8 @@ const OLD: Pick<CardSays, "day" | "title" | "line" | "more" | "steps" | "bag"> =
  * They have to say how it goes on: the shop cannot make it, or its roast was stopped. Nothing that was planned is true before that. A day that
  * moved for the first time is no such question, because whoever says nothing takes the new one.
  */
-const isAsked = (o: Order): boolean =>
-  w.staysInTheShop(o) || (o.choice !== null && !["new_day", "wait"].includes(o.choice.withoutAnswer));
+const isAsked = ({ state }: Order): boolean =>
+  placeOf(state).is === "stays_in_shop" || (state.is === "asks" && state.about !== "stop" && !state.mayWait);
 export const CHOOSE = "Please choose";
 
 const coffeesOf = (o: Order): string => w.list(w.eachCoffee(o.items).map((i) => w.shortCoffee(i.name)));
@@ -106,30 +106,36 @@ function orderAt(o: Order, at: Date): Omit<CardSays, "opens"> | null {
     ...looks(o.items[0]?.look ?? { color: "straw", bag: null }),
   });
   const on = (day: string): string => w.when(day, today);
+  const place = placeOf(o.state);
+  const bag = bagOf(o.state);
+  if (o.state.is === "do_not_drink")
+    return {
+      ...says(today, w.sentence(w.notToDrink(w.friendOf(o.gift))), `Your order from ${shop}`, 3),
+      day: "",
+    };
   if (isAsked(o)) {
     const stop = o.stops.find((s) => s.choice === null);
     // After that it goes on without them, and only the app knows how.
     if (o.choice ? at >= new Date(o.choice.answerBy) : stop?.chooseBy && today > stop.chooseBy) return null;
     const [title, line] =
-      o.choice || stop
+      o.state.is === "asks"
         ? [CHOOSE, `About your order from ${shop}`]
         : ["Please wait", `${shop} looks at this roast first`];
     return { ...says(today, title, line, 1), day: "" };
   }
   if (o.get === "shipping") {
     // The day of this moment, and not the one on which the phone heard of it.
-    const due = w.comesOn({ ...o, today });
+    const due = comesOn({ ...o, today, expectedOn: o.box?.expectedOn ?? null });
     if (!due) return says(today, "Being packed", `From ${shop}`, 2);
-    if (o.status === "shipped" && w.comesBack(o))
-      return { ...says(today, "On its way back", `To ${shop}`, 2), day: "" };
-    if (o.status !== "shipped" && o.roastOn && today <= o.roastOn)
+    if (place.is === "goes_back") return { ...says(today, "On its way back", `To ${shop}`, 2), day: "" };
+    if (bag !== "with_the_mail" && o.roastOn && today <= o.roastOn)
       return says(o.roastOn, `Roasts ${on(o.roastOn)}`, `Arrives ${w.day(due, today)}`, 1);
     // The mail decides about the day, and we hear of it only in the app.
     return today > due
       ? says(due, "On its way", `It was due ${w.day(due, today)}`, 3)
-      : says(due, `Arrives ${on(due)}`, `From ${shop}`, o.status === "shipped" ? 3 : 2);
+      : says(due, `Arrives ${on(due)}`, `From ${shop}`, bag === "with_the_mail" ? 3 : 2);
   }
-  if (o.status === "ready") {
+  if (place.is === "ready") {
     if (o.holdUntil && today > o.holdUntil) return null;
     const open = w.openNext(o.shop.hours, at, zone, o.shop.closedDays);
     const until = o.holdUntil ? `Until ${w.day(o.holdUntil, today)}` : "";
@@ -144,22 +150,19 @@ function orderAt(o: Order, at: Date): Omit<CardSays, "opens"> | null {
   // The hour that was promised is over, and this phone has heard nothing since. Only the app knows more.
   if (at.getTime() >= Date.parse(from)) return says(day, "Wait for our notice", `From ${shop}`, 2);
   const pickup = `Pick up ${on(day)}, ${w.time(from, zone)}`;
-  if (o.status !== "roasted" && o.roastOn && today <= o.roastOn)
+  if (bag === "to_come" && o.roastOn && today <= o.roastOn)
     return says(o.roastOn, `Roasts ${on(o.roastOn)}`, pickup, 1);
-  return says(
-    day,
-    `Pick up ${on(day)}`,
-    `From ${w.time(from, zone)} at ${shop}`,
-    o.status === "roasted" ? 2 : 1,
-  );
+  return says(day, `Pick up ${on(day)}`, `From ${w.time(from, zone)} at ${shop}`, bag === "to_come" ? 1 : 2);
 }
 
 const isOnItsWay = (o: Order): boolean =>
-  ["placed", "scheduled", "roasted", "ready", "shipped"].includes(o.status) && !o.isTest && !o.gift?.waits;
+  ["to_come", "in_the_shop", "with_the_mail"].includes(bagOf(o.state)) &&
+  !["waits_for_address", "still_there", "given_up"].includes(placeOf(o.state).is) &&
+  !o.isTest;
 /** What somebody has to do next stands first: a question, a bag that is ready, then the nearest day. */
 const byUrgency = (a: Order, b: Order): number =>
   Number(isAsked(b)) - Number(isAsked(a)) ||
-  Number(b.status === "ready") - Number(a.status === "ready") ||
+  Number(placeOf(b.state).is === "ready") - Number(placeOf(a.state).is === "ready") ||
   (a.pickupFrom ?? a.arrives?.from ?? "9").localeCompare(b.pickupFrom ?? b.arrives?.from ?? "9");
 
 /** "My next pickup". Without an order it is the next roast that somebody can still order for. */
@@ -173,7 +176,7 @@ export function pickupTurns(
   const [first] = mine;
   if (!first) return roastTurns(roasts, [], now, isIn);
   const zone = first.shop.timeZone;
-  const doors = mine.flatMap((o) => (o.status === "ready" ? doorsOf(o, now) : []));
+  const doors = mine.flatMap((o) => (placeOf(o.state).is === "ready" ? doorsOf(o, now) : []));
   const all = moments(now, zone, [
     ...mine.map((o) => (o.pickupFrom ? Date.parse(o.pickupFrom) : null)),
     ...mine.map((o) => (o.choice ? Date.parse(o.choice.answerBy) : null)),

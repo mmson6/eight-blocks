@@ -1,4 +1,5 @@
 import type { Order, ShelfBag } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import * as QuickActions from "expo-quick-actions";
@@ -7,7 +8,7 @@ import { opens } from "./opens";
 /** What comes up when somebody keeps a finger on our icon (App 9.10). Four lines at most, and a line about nothing is not there. */
 export async function iconMenu(orders: readonly Order[], bags: readonly ShelfBag[]): Promise<void> {
   const pickup =
-    orders.find((o) => o.get === "pickup" && o.status === "ready") ?? orders.find((o) => o.get === "pickup");
+    orders.find((o) => placeOf(o.state).is === "ready") ?? orders.find((o) => o.get === "pickup");
   const again = bags.find((b) => b.page && b.coffee && b.cups > 0) ?? bags.find((b) => b.page && b.coffee);
   await QuickActions.setItems([
     ...(again?.page

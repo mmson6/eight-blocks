@@ -11,6 +11,7 @@ import {
   isFromShelf,
   localTime,
   mayHear,
+  type OrderNow,
   type PlainDate,
   type PromisedRules,
   promisesOf,
@@ -25,8 +26,9 @@ import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
 import { NAMED_NEW_TIME, NOT_FOR_THEM, STAYED_IN_THE_SHOP, UNSAFE } from "../open-matters";
+import { ordersNow } from "../order-now";
 import { giftFrom } from "../stores/gifts";
-import { counterNameOf } from "../stores/orders";
+import { counterNameOf, loadOrders } from "../stores/orders";
 import { isPerson } from "../team-role";
 
 /** One order with everything an email about it may say. Runs as `eb_system`. */
@@ -58,6 +60,8 @@ export interface OrderForMail {
   readonly newTime: boolean;
   readonly changeUntil: Date | null;
   readonly holdUntil: PlainDate | null;
+  /** What is true about it right now. */
+  readonly state: OrderNow;
   /** null: nobody knows it, for example because the box should have left yesterday and still stands in the shop. */
   readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
   /** The hour or the day that we had named is over, and it is still in the shop. */
@@ -191,6 +195,12 @@ export async function ordersForMail(
     .orderBy("p.sort_order")
     .execute();
   const shops = await loadShops(trx, now, [...new Set(rows.map((r) => r.roastery_id))]);
+  const records = await loadOrders(
+    trx,
+    now,
+    rows.map((r) => r.id),
+  );
+  const states = await ordersNow(trx, records, now);
   const presents = rows.filter((o) => o.is_gift).map((o) => o.replaces_order_id ?? o.id);
   const gifts =
     presents.length === 0
@@ -201,7 +211,8 @@ export async function ordersForMail(
     const gift = gifts.find((g) => g.order_id === (o.replaces_order_id ?? o.id));
     const known = shops.get(o.roastery_id);
     const shop = known && withPromised(known, o.city_rules as Partial<PromisedRules> | null);
-    if (!shop) return [];
+    const state = states.get(o.id);
+    if (!shop || !state) return [];
     const lines = items.filter((i) => i.order_id === o.id);
     const bags = lines.filter((i) => i.quantity > 0);
     const roastedOn = roastedOnOf(bags.map((b) => ({ roastedOn: b.roasted_on })));
@@ -237,6 +248,7 @@ export async function ordersForMail(
         checkoutId: o.checkout_id,
         number: o.number,
         status: o.status,
+        state,
         isNewBag: o.replaces_order_id !== null,
         userId: o.user_id,
         email: o.user_email ?? o.guest_email,

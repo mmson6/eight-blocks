@@ -109,9 +109,11 @@ export function differences<T>(o: {
   readonly after: (thing: T) => unknown;
   readonly times?: number;
 }): { readonly answers: number; readonly found: readonly string[] } {
+  const sorted = (_: string, of: unknown): unknown =>
+    of && typeof of === "object" && !Array.isArray(of) ? Object.fromEntries(Object.entries(of).sort()) : of;
   const says = (ask: (thing: T) => unknown, thing: T): string => {
     try {
-      return JSON.stringify(ask(thing)) ?? "nothing";
+      return JSON.stringify(ask(thing), sorted) ?? "nothing";
     } catch (error) {
       return `stops: ${(error as Error).message}`;
     }

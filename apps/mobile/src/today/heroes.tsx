@@ -1,4 +1,5 @@
 import type { Home, Order, ShelfBag } from "@eightblocks/contracts";
+import { bagOf, meanwhileOf, placeOf } from "@eightblocks/core/live";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { BagPicture, Hero, Thumb } from "@eightblocks/phone/kit/coffee";
@@ -22,7 +23,7 @@ import { useBrewSettings } from "../brew/settings";
 import { inUnits } from "../brew/units";
 import { BREW_PHOTO } from "../look/photos";
 import { registerPhone } from "../me/this-phone";
-import { choiceStar, starOf } from "../orders/star";
+import { starOf } from "../orders/star";
 import { useImHere } from "../orders/use-counter";
 import { useOrder } from "../orders/use-order";
 import { bagsThere, coffeesOf, lookOf, zoneOf } from "../orders/words";
@@ -66,11 +67,7 @@ export function LowHero({
 export function OrderHero({ number }: { readonly number: string }) {
   const { data: o } = useOrder(number);
   if (!o) return <Card>{<View style={{ height: HEIGHT - 36 }} />}</Card>;
-  return o.status === "ready" && !o.choice && !w.staysInTheShop(o) ? (
-    <ReadyHero order={o} />
-  ) : (
-    <WaitingHero order={o} />
-  );
+  return placeOf(o.state).is === "ready" && !o.choice ? <ReadyHero order={o} /> : <WaitingHero order={o} />;
 }
 
 function ReadyHero({ order: o }: { readonly order: Order }) {
@@ -117,7 +114,7 @@ function WaitingHero({ order: o }: { readonly order: Order }) {
   const { text, large } = useLook();
   const look = lookOf(o);
   const field = fieldOf(look.color);
-  const s = o.choice ? choiceStar(o) : starOf(o);
+  const s = starOf(o);
   const when = whenOf(o);
   return (
     <On field={field}>
@@ -176,16 +173,17 @@ function whenOf(o: Order): { readonly name: string; readonly lines: readonly str
       lines: [w.day(w.dayAt(answerBy, zoneOf(o)), o.today), w.time(answerBy, zoneOf(o))],
     };
   }
-  if (w.staysInTheShop(o))
-    return w.openStop(o) ? { name: "You choose", lines: ["A new bag, or your money back"] } : null;
-  if (w.isUnsafe(o)) return null;
-  if (o.late !== "on_time") return null;
+  const now = meanwhileOf(o.state);
+  if (now.is === "stays_in_shop")
+    return now.isTold ? { name: "You choose", lines: ["A new bag, or your money back"] } : null;
+  if (now.is === "do_not_drink" || now.is === "not_ready") return null;
+  const bag = bagOf(now);
   if (o.get === "pickup") {
-    if (!o.pickupFrom || o.status === "ready") return null;
+    if (!o.pickupFrom || now.is === "ready") return null;
     const day = w.dayAt(o.pickupFrom, zoneOf(o));
     return { name: "Pick up from", lines: [w.day(day, o.today), w.time(o.pickupFrom, zoneOf(o))] };
   }
-  return o.arrives && o.status !== "shipped"
+  return o.arrives && bag !== "with_the_mail"
     ? { name: "Arrives", lines: [w.days(o.arrives.from, o.arrives.until)] }
     : null;
 }
@@ -351,7 +349,7 @@ export function FirstHero({ data }: { readonly data: Home }) {
 /** What else is ready at the shop where their order waits (App 2.3). */
 export function WhileThere({ number, today }: { readonly number: string; readonly today: string }) {
   const { data: o } = useOrder(number);
-  if (o?.status !== "ready") return null;
+  if (!o || placeOf(o.state).is !== "ready") return null;
   return <ReadyThere shop={o.shop.slug} mine={o.items.map((i) => i.name)} today={today} />;
 }
 function ReadyThere({
