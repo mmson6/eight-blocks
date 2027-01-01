@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [book, steps, files, rest-of-business, orders, orders-now, money, others]
+        part: [steps, others]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/ready

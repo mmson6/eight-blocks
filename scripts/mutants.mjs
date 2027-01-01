@@ -15,7 +15,7 @@ const PARTS = {
 };
 process.chdir("packages/core");
 const config = JSON.parse(readFileSync("stryker.config.json", "utf8"));
-writeFileSync("stryker.part.json", JSON.stringify({ ...config, mutate: [...PARTS[process.argv[2]], "!src/**/*.test.ts", "!src/**/index.ts"], disableBail: true, ignoreStatic: true, reporters: ["json", "progress-append-only"], thresholds: { high: 95, low: 90, break: null }, concurrency: 4 }));
+writeFileSync("stryker.part.json", JSON.stringify({ ...config, mutate: [...PARTS[process.argv[2]], "!src/**/*.test.ts", "!src/**/index.ts"], disableBail: true, inPlace: true, disableTypeChecks: false, ignoreStatic: true, reporters: ["json", "progress-append-only"], thresholds: { high: 95, low: 90, break: null }, concurrency: 4 }));
 execFileSync("npx", ["stryker", "run", "stryker.part.json"], { stdio: "inherit" });
 const report = JSON.parse(readFileSync("/tmp/stryker.json", "utf8"));
 const tests = {};
