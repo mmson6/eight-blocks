@@ -229,6 +229,8 @@ export const makeReopenBatch =
 
 /** "settled": they had their money, or a new bag, before. */
 export type AfterStop = "new_bag" | "refund" | "settled";
+/** "other_roast": their bag comes from another roast now, and never was in their hands. */
+export type StopChoice = AfterStop | "other_roast";
 
 /** "Send me a new one instead", or the money (Web 3.34). */
 export const makeChooseAfterStop =

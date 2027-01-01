@@ -277,7 +277,7 @@ export const Order = z.object({
       coffee: z.string(),
       roastedOn: Day,
       /** "settled": they had their money, or a new bag, before it was stopped. */
-      choice: z.enum(["new_bag", "refund", "settled"]).nullable(),
+      choice: z.enum(["new_bag", "refund", "settled", "other_roast"]).nullable(),
       /** So many bags of that roast are in this order. */
       bags: z.number(),
       /** The rest of the order has left the shop, and this bag stayed there, because its roast was stopped before. */

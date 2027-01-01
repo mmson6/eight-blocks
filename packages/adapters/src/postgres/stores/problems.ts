@@ -502,7 +502,7 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
           from batch_stop s join batch_stop_order b on b.batch_stop_id = s.id join roastery r on r.id = s.roastery_id
           where s.told_at > ${since} and s.reopened_at is null and b.read_at is null
             -- Money or a new bag does not make it safe to drink. Only whoever has chosen has read it.
-            and (b.choice is null or (s.kind = 'safety' and (b.choice = 'settled' or b.chosen_by = 'time')))
+            and (b.choice is null or (s.kind = 'safety' and b.choice <> 'other_roast' and (b.choice = 'settled' or b.chosen_by = 'time')))
           order by s.id, b.order_id`.execute(trx);
         return rows;
       }),

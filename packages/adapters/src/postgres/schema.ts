@@ -274,7 +274,7 @@ export interface BatchStopOrderTable {
   order_id: string;
   bags: number;
   read_at: Date | null;
-  choice: "new_bag" | "refund" | "settled" | null;
+  choice: "new_bag" | "refund" | "settled" | "other_roast" | null;
   chosen_by: "customer" | "time" | null;
   chosen_at: Date | null;
   left_all_the_same: Generated<boolean>;

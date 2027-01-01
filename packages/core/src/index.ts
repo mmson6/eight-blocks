@@ -158,7 +158,7 @@ export { type TalkFacts, type TalkNow, talkNow } from "./problems/talk-now";
 export * from "./problems/tips";
 export * from "./quality/how-it-goes";
 export * from "./quality/scorecard";
-export { regularIsOn } from "./regular/regular-now";
+export { comesNext, regularIsOn } from "./regular/regular-now";
 export * from "./regular/rhythm";
 export * from "./shared/certificate";
 export type { Clock } from "./shared/clock";

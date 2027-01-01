@@ -47,7 +47,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **batch_stop**: **id**= uuid, roastery_id →roastery, product_id →product, roasted_on date, batch_numbers= _int2, kind quality/safety, stopped_by roastery/us/rule, actor? text, message text, stopped_at= timestamptz, told_at? timestamptz, choose_by? date, authority_told_at? timestamptz, reopened_at? timestamptz, closed_by? text, closed_at? timestamptz, cause? text
 
-**batch_stop_order**: **batch_stop_id** →batch_stop, **order_id** →orders, bags int4, read_at? timestamptz, choice? new_bag/refund/settled, chosen_by? customer/time, chosen_at? timestamptz, left_all_the_same= bool
+**batch_stop_order**: **batch_stop_id** →batch_stop, **order_id** →orders, bags int4, read_at? timestamptz, choice? new_bag/refund/settled/other_roast, chosen_by? customer/time, chosen_at? timestamptz, left_all_the_same= bool
 
 **batch_stop_step**: **batch_stop_id** →batch_stop, roastery_id →roastery, **step** shelf/cafes/own_website/counter_sign/written_down, note? text, done_by text, done_at= timestamptz
 

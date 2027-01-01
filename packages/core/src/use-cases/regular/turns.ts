@@ -4,6 +4,7 @@ import type { Secrets } from "../../ports/secrets";
 import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import {
+  agreedFor,
   CARD_FAILS,
   canComeOn,
   type EachTime,
@@ -103,18 +104,14 @@ export function makeRegularTurns(deps: RegularDeps) {
       await tx.checkouts.setPayment(ask.checkoutId, { paymentId: state.paymentId });
       const status = state.status === "set_aside" ? "set_aside" : "card_failed";
       await tx.regulars.saveTurn(turn.id, { status, toldAt: now });
-      // From now on they know both.
-      await tx.regulars.change(id, { agreed: ask.agreed, next: ask.next });
+      // A higher price stands only in the letter that the money is set aside. If the card does not work, they know what they knew before.
+      const known = r.next && turn.plannedOn <= r.next.after ? r.next : null;
+      const next = status === "set_aside" ? ask.next : known;
+      await tx.regulars.change(id, { agreed: ask.agreed, next });
       const about = { regularId: id, turnId: turn.id, round: String(turn.round) };
       await tx.outbox.add(
         status === "set_aside"
-          ? {
-              kind: "email",
-              email: "regular_soon",
-              about: ask.next
-                ? { ...about, unit: String(ask.next.unit), shipping: String(ask.next.shipping) }
-                : about,
-            }
+          ? { kind: "email", email: "regular_soon", about }
           : {
               kind: "email",
               email: "regular_no_card",
@@ -186,9 +183,7 @@ export function makeRegularTurns(deps: RegularDeps) {
     }
 
     const cost = costNow(coffee, r, postage);
-    // A higher price that we have said counts from the turn after the one in which we said it, also when that one is asked again.
-    const said = r.next && turn.plannedOn > r.next.after ? r.next : r.agreed;
-    const { pays, later } = priceOfTurn(said, cost);
+    const { pays, later } = priceOfTurn(agreedFor(r, turn.plannedOn), cost);
     const base = {
       regularId: id,
       turnId: turn.id,

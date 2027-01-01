@@ -48,6 +48,7 @@ import {
   refundNow,
   reportNow,
   type Secrets,
+  type StopChoice,
   stayedThere,
   stoppedItems,
   TASTE_INSTEAD,
@@ -166,8 +167,7 @@ export interface OrderOnPage {
     readonly kind: "quality" | "safety";
     readonly coffee: string;
     readonly roastedOn: PlainDate;
-    /** "settled": they had their money, or a new bag, before. */
-    readonly choice: "new_bag" | "refund" | "settled" | null;
+    readonly choice: StopChoice | null;
     readonly bags: number;
     readonly chooseBy: PlainDate | null;
     readonly fineAgain: boolean;
@@ -365,12 +365,10 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
               bags: bad.reduce((n, b) => n + b.bags, 0),
             },
             choice: !isSettled
-              ? (row.choice as "new_bag" | "refund" | null)
+              ? (row.choice as Exclude<typeof row.choice, "settled">)
               : stopped.some((i) => i.replaced > 0)
                 ? ("had_new_bag" as const)
-                : stoppedItems({ items: [...order.items, ...order.gone] }, stopOf(row)).length > 0
-                  ? ("had_money" as const)
-                  : ("other_roast" as const),
+                : ("had_money" as const),
           };
         });
       }),

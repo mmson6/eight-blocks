@@ -119,7 +119,8 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
   it("stopped, and then the shop makes it in its next roast: nothing to choose about the first one", async () => {
     const number = await order({ lines: [{ coffee: RWANDA }] });
     await stage.given.clock({ to: `${WED}T15:30:00Z` });
-    const id = await smoke();
+    const what = { shop, coffee: "rwanda-nyamasheke", roastedOn: TUE, message: "Metal fell in." };
+    const { stopId: id } = await stage.given.stopBatch({ ...what, kind: "safety" });
     await stage.settle();
     const others = { to: "next_roast", reason: "bad_batch" } as const;
     await ana.call(markRoasted, {
@@ -130,6 +131,9 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     expect((await his(number)).state).toMatchObject({ is: "asks", about: "moved" });
     const stop = await owen.browser.call(getMyStop, { params: { number, id } });
     expect(stop.choice).toBe("other_roast");
+    await stage.given.clock({ days: 1 });
+    // Once. They have had no money, and their bag was never in their hands.
+    expect((await stage.mailsTo(owen.email)).filter((m) => m === "do_not_drink")).toHaveLength(1);
   });
 
   describe("nobody should drink it, and whoever has it at home is warned", () => {
@@ -169,6 +173,23 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
           const { id } = await plan();
           await ana.call(markRoasted, { params: { shop, id }, body: { products: null, on: WED } });
           await stop(WED);
+          return number;
+        },
+      ],
+      [
+        "it left an hour before “All roasted”, and that roast came a day early",
+        1,
+        async () => {
+          const lee = await stage.customer("Lee Park");
+          await stage.given.order({ email: lee.email, lines: [{ coffee: GUJI }] });
+          await roasted();
+          const number = await one({ coffee: GUJI });
+          await stage.given.clock({ to: "2027-04-26T23:05:00Z" });
+          await give(number);
+          await stage.given.clock({ minutes: 20 });
+          const { id } = await ana.call(getRoast, { params: { shop, on: "2027-04-27" } });
+          await ana.call(markRoasted, { params: { shop, id }, body: { products: null, on: "2027-04-26" } });
+          await stop("2027-04-26");
           return number;
         },
       ],

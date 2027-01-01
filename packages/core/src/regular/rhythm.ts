@@ -197,5 +197,14 @@ export function priceOfTurn(
   return { pays, later: now.unit > pays.unit || now.shipping > pays.shipping ? now : null };
 }
 
+/**
+ * What they have said yes to for the turn on this day of the rhythm. null: for one that nobody has planned yet. A higher price counts for the turns after
+ * the one in whose letter it stood, also when that one is asked again.
+ */
+export const agreedFor = (
+  r: { readonly agreed: EachTime; readonly next: (EachTime & { readonly after: PlainDate }) | null },
+  on: PlainDate | null,
+): EachTime => (r.next && (on === null || on > r.next.after) ? r.next : r.agreed);
+
 /** After so many turns in a row without a card that works it waits, until somebody picks one. */
 export const CARD_FAILS = 3;

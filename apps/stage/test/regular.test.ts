@@ -498,25 +498,26 @@ describe.skipIf(!adminUrl)("regular orders", () => {
         bags: number,
         before: (o: Begun) => Promise<void>,
         said: (o: Begun) => Promise<void>,
-        next: number | string,
+        /** What it costs with tax, and the one after it without. Or the letter that says why it does not come. */
+        next: readonly [now: number, after: number] | string,
       ]
     >([
-      ["the shop ends its free shipping: this one is still free", 3, neverFree, nothing, 6395],
+      ["the shop ends its free shipping: this one is still free", 3, neverFree, nothing, [6395, 7190]],
       [
         "a higher price makes boxes free: the old price still counts, and the free box at once",
         2,
         costs(2600),
         nothing,
-        4263,
+        [4263, 5200],
       ],
       [
         "a higher price, and then another card: this one costs what the letter said",
         2,
         costs(2300),
         another,
-        4813,
+        [4813, 5150],
       ],
-      ["a higher price, and then “Skip” and “Undo”: the same", 2, costs(2300), skipsAndUndoes, 4813],
+      ["a higher price, and then “Skip” and “Undo”: the same", 2, costs(2300), skipsAndUndoes, [4813, 5150]],
       ["the shop does not grind it so anymore: it waits", 2, noDrip, nothing, "regular_waits"],
       [
         "they live where nobody mails coffee: it waits",
@@ -535,11 +536,22 @@ describe.skipIf(!adminUrl)("regular orders", () => {
       await stage.given.clock({ minutes: 2 });
       await at(CLOSE);
       const [, second] = await orders(email);
-      if (typeof next === "number") expect(second?.total).toBe(next);
-      else {
+      if (typeof next === "string") {
         expect(second).toBeUndefined();
         expect(await stage.mailsTo(email)).toContain(next);
-      }
+      } else expect([second?.total, (await page(dana, begun.id)).eachCents]).toEqual(next);
+    });
+
+    it("the card fails when a letter would have named a higher price: nobody has said it, so it does not count yet", async () => {
+      ({ email, browser: dana } = await stage.customer());
+      const begun = await begin(dana, { card: FAILS_LATER });
+      await costs(2300)(begun);
+      await at(TELL);
+      await at(CLOSE);
+      await another(begun);
+      for (const to of ["2027-05-12T13:01:00Z", "2027-05-13T23:01:00Z"]) await at(to);
+      expect((await orders(email)).at(-1)?.total).toBe(4813);
+      expect((await mail(email, "regular_soon")).text).toContain("From the next one on it is $51.50");
     });
 
     it("another address after the amount was named: the box goes there, too", async () => {

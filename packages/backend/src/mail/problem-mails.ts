@@ -390,6 +390,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     /** A reason not to write once more: they have chosen, or read it, or the coffee is fine again. Money that came because they said nothing is none. */
     isOver:
       s.reopened_at !== null ||
+      mine.choice === "other_roast" ||
       (mine.choice !== null && mine.choice !== "settled" && mine.chosen_by !== "time") ||
       (about.again !== undefined && mine.read_at !== null),
     isFineAgain: s.reopened_at !== null,

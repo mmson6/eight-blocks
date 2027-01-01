@@ -94,5 +94,5 @@ export async function settleStops(
   const order = await tx.orders.get({ id: orderId });
   for (const stop of open.filter((s) => stoppedItems(order, s).length === 0))
     if (neverHadIt && !stop.toldAt) await tx.stops.removeOrder(stop.id, orderId);
-    else await tx.stops.choose(stop.id, orderId, "settled", "time", now);
+    else await tx.stops.choose(stop.id, orderId, neverHadIt ? "other_roast" : "settled", "time", now);
 }

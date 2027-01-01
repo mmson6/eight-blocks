@@ -131,11 +131,11 @@ export const makeRoasted =
           saidRoastedAt: at,
         });
       };
-      // Bags that left before anybody pressed this have the day that was planned (`withRoastDays`). Now somebody says the true one. Whoever had a bag
+      // Bags that left before anybody pressed this have a day that we could guess (`withRoastDays`). Now somebody says the true one. Whoever had a bag
       // before that day has none of this roast.
       for (const order of await tx.orders.ofRoast(roast.id, LEFT_ALREADY)) {
         if (localTime(order.readyAt ?? order.statusSince, zone).day < today) continue;
-        for (const item of order.items.filter((i) => isDone(i) && hasPlannedDay(i, roast))) await say(item);
+        for (const item of order.items.filter((i) => isDone(i) && leftUnsaid(i, roast.id))) await say(item);
       }
       for (const order of orders) {
         const waiting = madeIn(order, roast.id);
@@ -167,9 +167,9 @@ export const makeRoasted =
 
 /** On the shelf, with the mail or at home: nobody waits for its roast anymore. */
 const LEFT_ALREADY: readonly OrderStatus[] = ["ready", "shipped", "fulfilled", "expired", "refunded"];
-/** It left with the day on which this roast was planned, and nobody has said so. */
-const hasPlannedDay = (i: OrderItem, roast: { readonly id: string; readonly roastOn: PlainDate }): boolean =>
-  i.roastId === roast.id && i.roastedOn === roast.roastOn && i.saidRoastedAt === null;
+/** It has the day of this roast, or an older one, and nobody has said so. */
+const leftUnsaid = (i: OrderItem, roastId: string): boolean =>
+  i.roastId === roastId && i.roastedOn !== null && i.saidRoastedAt === null;
 
 /** Within ten minutes. Nobody has heard of it yet. */
 export const makeUndoRoasted =
@@ -573,7 +573,7 @@ export const makeUndoHandOver =
       const today = localTime(now, order.shop.timeZone).day;
       await tx.friends.goesOn(order.id);
       // It did not leave, so its roast still has to make it.
-      for (const item of order.items.filter((i) => i.roastId && i.roastedOn && !i.saidRoastedAt))
+      for (const item of order.items.filter((i) => i.roastId && leftUnsaid(i, i.roastId)))
         await tx.orders.changeItem(item.id, { roastedOn: null });
       await tx.stops.gaveAway(order.id, false);
       await tx.orders.step(order, {

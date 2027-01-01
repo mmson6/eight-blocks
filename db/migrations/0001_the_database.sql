@@ -3854,7 +3854,8 @@ create table batch_stop_order (
   order_id      uuid not null references orders (id),
   bags          integer not null check (bags > 0),
   read_at       timestamptz,
-  choice        text check (choice in ('new_bag', 'refund', 'settled')),
+  -- 'settled': they had their money or a new bag before. 'other_roast': their bag comes from another roast now, and never was in their hands.
+  choice        text check (choice in ('new_bag', 'refund', 'settled', 'other_roast')),
   chosen_by     text check (chosen_by in ('customer', 'time')),
   chosen_at     timestamptz,
   -- A tablet without a signal did not know of the stop, and gave the bag away after it. So it is with them, and did not stay in the shop.

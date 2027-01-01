@@ -66,7 +66,7 @@ import type { Invites } from "./points/invites";
 import type { PricedOrder, ShopWish } from "./price-bag";
 import type { NewReport, ReportRecord } from "./problems/report";
 import type { ShopAnswer } from "./problems/shop-side";
-import type { AfterStop, NewStop, StopRecord } from "./problems/stops";
+import type { NewStop, StopChoice, StopRecord } from "./problems/stops";
 import type { Standings } from "./quality/standings";
 import type { Regulars } from "./regular/book";
 import type { SampleShops } from "./sample/shop";
@@ -1137,13 +1137,13 @@ export interface Stops {
   ): Promise<void>;
   /** Everybody but the one whose report began it. */
   toTell(stopId: string): Promise<{ readonly orderId: string }[]>;
-  choiceOf(stopId: string, orderId: string): Promise<AfterStop | null>;
+  choiceOf(stopId: string, orderId: string): Promise<StopChoice | null>;
   /** The stops for which this order has not been settled in any way. */
   openOf(orderId: string): Promise<readonly StopRecord[]>;
   choose(
     stopId: string,
     orderId: string,
-    option: AfterStop,
+    option: StopChoice,
     by: "customer" | "time",
     at: Date,
   ): Promise<void>;
