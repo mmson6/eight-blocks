@@ -202,7 +202,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
       }>`
         select c.name, c.email::text, min((o.sold_at at time zone ${timeZone})::date) as first_on,
                max((o.sold_at at time zone ${timeZone})::date) as last_on, count(o.id)::int as orders,
-               coalesce(sum(o.amount_cents), 0)::int as cents,
+               coalesce(sum(o.amount_cents), 0) as cents,
                (select array_agg(distinct l.name order by l.name) from imported_order_line l
                   join imported_order x on x.id = l.imported_order_id where x.own_customer_id = c.id) as bought
         from own_customer c left join imported_order o on o.own_customer_id = c.id

@@ -240,7 +240,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
       // Money of a customer that lies with us.
       ...(await some(
         "refund_back",
-        sql`select 'EB-' || c.number as ref, 'EB-' || c.number as number, sum(f.amount_cents)::int as cents,
+        sql`select 'EB-' || c.number as ref, 'EB-' || c.number as number, sum(f.amount_cents) as cents,
               min(f.came_back_at) as since
             from refund f join orders o on o.id = f.order_id join checkout c on c.id = o.checkout_id
             where f.status = 'failed' and f.other_way_at is null group by c.number order by since`,
@@ -258,7 +258,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         "unpaid_invoice",
         sql`select b.number as ref, b.number, c.name, m.timezone as "timeZone",
               (b.due_on::timestamp at time zone m.timezone) as since,
-              (select sum(l.cents)::int from ${ON_BILLS} l where l.bill_id = b.id) as cents
+              (select sum(l.cents) from ${ON_BILLS} l where l.bill_id = b.id) as cents
             from ${unpaidInvoices(today)} b join company c on c.id = b.company_id join market m on m.id = c.market_id
             order by b.due_on`,
       )),
@@ -325,7 +325,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
       )),
       ...(await some(
         "boxes",
-        sql`select 'boxes' as ref, count(*)::int as count, sum(worth_cents)::int as cents,
+        sql`select 'boxes' as ref, count(*)::int as count, sum(worth_cents) as cents,
               (min(send_until))::timestamp at time zone ${zone} as until
             from carrier_claim where sent_at is null and can_send_from <= ${today} and send_until >= ${today}
             having count(*) > 0`,
@@ -412,9 +412,9 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           sql<{ today: number; week: number; coffee: number; shops: number; fees: number }>`
             select count(*) filter (where placed_at >= ${midnight})::int as today,
               count(*)::int as week,
-              coalesce(sum(subtotal_cents), 0)::int as coffee,
+              coalesce(sum(subtotal_cents), 0) as coffee,
               count(distinct roastery_id)::int as shops,
-              coalesce(sum(fee_cents), 0)::int as fees
+              coalesce(sum(fee_cents), 0) as fees
             from orders
             where placed_at > ${weekAgo} and not is_test and status not in ('draft', 'cancelled')
               and replaces_order_id is null`,
@@ -447,7 +447,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           trx,
           sql<{ ready: number; cents: number }>`
             select count(*) filter (where cents > 0)::int as ready,
-                   coalesce(sum(cents) filter (where cents > 0), 0)::int as cents
+                   coalesce(sum(cents) filter (where cents > 0), 0) as cents
             from (select a.roastery_id, sum(p.amount_cents) * -1 as cents
                   from posting p join journal_entry j on j.id = p.journal_entry_id
                   join account a on a.id = p.account_id
@@ -810,13 +810,13 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         const sums = await oneOf(
           trx,
           sql<{ n: number; cents: number; first: Date | null }>`
-            select count(*)::int as n, coalesce(sum(total_cents), 0)::int as cents, min(paid_at) as first
+            select count(*)::int as n, coalesce(sum(total_cents), 0) as cents, min(paid_at) as first
             from ${PAYMENTS} p where ${isTheirs}`,
         );
         const back = await oneOf(
           trx,
           sql<{ cents: number }>`
-            select coalesce(sum(f.amount_cents), 0)::int as cents from refund f join orders o on o.id = f.order_id
+            select coalesce(sum(f.amount_cents), 0) as cents from refund f join orders o on o.id = f.order_id
             join ${PAYMENTS} p on p.id = o.checkout_id where ${isTheirs}`,
         );
         const ways = person.userId

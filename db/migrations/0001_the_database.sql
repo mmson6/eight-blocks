@@ -6994,11 +6994,11 @@ grant execute on function app_wholesale_out(uuid, date, date) to eb_app, eb_numb
 
 -- What we take, and what a card or a transfer costs.
 create function app_wholesale_fees(shop uuid, since date, until date)
-  returns table (on_day date, cents integer)
+  returns table (on_day date, cents bigint)
   language sql stable security definer
   set search_path = public, pg_temp
   as $$
-    select x.on_day, sum(x.cents)::int from (
+    select x.on_day, sum(x.cents) from (
       select (o.out_at at time zone r.timezone)::date as on_day, o.fee_cents as cents
       from wholesale_order o join roastery r on r.id = o.roastery_id
       where o.roastery_id = shop and o.status = 'out'
@@ -7019,11 +7019,11 @@ grant execute on function app_wholesale_fees(uuid, date, date) to eb_app, eb_num
 
 -- Who bought how much, for the sales tax: with tax on it or for resale, and who sends that tax to the state.
 create function app_wholesale_months(shop uuid)
-  returns table (month text, company text, account_id uuid, certificate_from date, taxed boolean, we_file boolean, cents integer)
+  returns table (month text, company text, account_id uuid, certificate_from date, taxed boolean, we_file boolean, cents bigint)
   language sql stable security definer
   set search_path = public, pg_temp
   as $$
-    select x.month, c.name, a.id, a.certificate_from, x.taxed, x.we_file, sum(x.cents)::int
+    select x.month, c.name, a.id, a.certificate_from, x.taxed, x.we_file, sum(x.cents)
     from (
       select to_char(o.out_at at time zone r.timezone, 'YYYY-MM') as month, o.account_id, o.tax_bps > 0 as taxed,
              o.tax_filed_by = 'eightblocks' and h.pays = 'here' as we_file, o.coffee_cents as cents

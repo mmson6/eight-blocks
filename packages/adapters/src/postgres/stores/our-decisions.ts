@@ -36,7 +36,7 @@ export function ourProblemStore(trx: Scoped): OurProblems {
           .execute();
         const { rows } = await sql<{ orderId: string; price: number; got: number }>`
           select o.id as "orderId", coalesce(t.amount_cents, 0) as got,
-            (select sum(i.unit_price_cents * i.quantity)::int from order_item i where i.order_id = o.id) as price
+            (select sum(i.unit_price_cents * i.quantity) from order_item i where i.order_id = o.id) as price
           from orders o left join order_transfer t on t.order_id = o.id
           where o.replaces_report_id = ${reportId} and o.new_bag_on = 'roastery'
             and o.status not in ('cancelled', 'refunded')`.execute(trx);
@@ -179,7 +179,7 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
             array(select i.quantity + i.left_out_bags || ' ' || i.name_snapshot || ', ' || i.size_snapshot || ', ' || replace(i.grind, '_', ' ')
                   from order_item i where i.order_id = o.id order by i.id) as bags,
             coalesce((select sum(f.amount_cents) from refund f
-                      where f.order_id = o.id and (f.status <> 'failed' or f.other_way_at is not null)), 0)::int as refunded,
+                      where f.order_id = o.id and (f.status <> 'failed' or f.other_way_at is not null)), 0) as refunded,
             (select concat_ws(', ', l.street, l.city) from listing l where l.roastery_id = r.id limit 1) as "pickupAt",
             h.occurred_at as "handedOverAt", h.proof as "handedOverHow",
             (select nullif(u.name, '') from auth_user u where u.id = h.actor_user_id) as "handedOverBy",

@@ -411,9 +411,9 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
         const stayed = sql<boolean>`${alsoRefunded} and i.quantity = 0 and i.left_out_bags > 0
           and exists (select 1 from refund f where f.order_id = o.id and f.reason = 'batch_stopped')`;
         const { rows } = await sql<{ orderId: string; bags: number; open: number }>`
-          select o.id as "orderId", sum(case when i.quantity > 0 then i.quantity else i.left_out_bags end)::int as bags,
+          select o.id as "orderId", sum(case when i.quantity > 0 then i.quantity else i.left_out_bags end) as bags,
             sum(greatest(0, i.quantity - i.money_back_bags - coalesce(
-              (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0)))::int as open
+              (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0))) as open
           from order_item i join product_variant v on v.id = i.product_variant_id join orders o on o.id = i.order_id
           where i.roasted_on = ${roastedOn} and (i.quantity > 0 or (${stayed})) and not o.is_test and ${isOf(productId)}
             and (o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped', 'fulfilled', 'expired')
@@ -435,9 +435,9 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
     notCounted: () =>
       asSystem(trx, async () => {
         const { rows } = await sql<{ stopId: string; orderId: string; bags: number; open: number }>`
-          select s.id as "stopId", o.id as "orderId", sum(i.quantity)::int as bags,
+          select s.id as "stopId", o.id as "orderId", sum(i.quantity) as bags,
             sum(greatest(0, i.quantity - i.money_back_bags - coalesce(
-              (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0)))::int as open
+              (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0))) as open
           from batch_stop s
           join order_item i on i.roasted_on = s.roasted_on and i.quantity > 0
           join product_variant v on v.id = i.product_variant_id

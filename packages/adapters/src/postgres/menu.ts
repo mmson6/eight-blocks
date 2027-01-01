@@ -424,7 +424,7 @@ async function openRoasts(
                                or exists (select 1 from product_set_item s where s.set_id = p.id and s.product_id = w.product_id)))
     ),
     taken as (
-      select roast_id, product_id, sum(quantity)::int as bags
+      select roast_id, product_id, sum(quantity) as bags
       from (
         select i.roast_id, v.product_id, i.quantity
         from orders o

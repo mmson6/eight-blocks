@@ -1,6 +1,7 @@
 import { Kysely, PostgresDialect, sql } from "kysely";
 import pg from "pg";
 import { countQuery } from "../trace";
+import { oneList } from "./long-lists";
 import { openPool } from "./pool";
 import type { DB } from "./schema";
 
@@ -41,7 +42,7 @@ export function createDatabase(connectionString: string, options: CreateDatabase
       options.onIdleError ?? ((error) => console.error("[postgres] idle connection error:", error.message)),
     ...(options.longestMs ? { longestMs: options.longestMs } : {}),
   });
-  return new Kysely<DB>({ dialect: new PostgresDialect({ pool }), log: countQuery });
+  return new Kysely<DB>({ dialect: new PostgresDialect({ pool }), plugins: [oneList], log: countQuery });
 }
 
 /** True when the database answers a trivial query. Used by the readiness check. */

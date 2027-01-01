@@ -94,7 +94,7 @@ export function bookStore(trx: Scoped): Books {
     balance: (account) =>
       asSystem(trx, async () => {
         const { rows } = await sql<{ cents: number }>`
-          select coalesce(sum(p.amount_cents), 0)::int as cents
+          select coalesce(sum(p.amount_cents), 0) as cents
           from posting p join account a on a.id = p.account_id where a.code = ${account}`.execute(trx);
         return rows[0]?.cents ?? 0;
       }),

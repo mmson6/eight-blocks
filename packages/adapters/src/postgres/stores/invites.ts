@@ -123,7 +123,7 @@ export function inviteStore(trx: Scoped): Invites {
         const { rows } = await sql<{ joined: number; waiting: number; points: number }>`
           select count(*)::int as joined, count(*) filter (where i.sender_got_at is null)::int as waiting,
                  coalesce((select sum(l.delta) from points_ledger l
-                           where l.user_id = ${userId} and l.reason = 'invite'), 0)::int as points
+                           where l.user_id = ${userId} and l.reason = 'invite'), 0) as points
           from invite_use i join invite_code c on c.code = i.code where c.user_id = ${userId}`.execute(trx);
         return rows[0] ?? { joined: 0, waiting: 0, points: 0 };
       }),

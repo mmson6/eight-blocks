@@ -137,7 +137,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
              p.arrives_on::text, case when p.status = 'failed' then coalesce(p.failure_note, '') end as failed,
              coalesce(o.orders, 0)::int as orders, coalesce(o.coffee, 0)::int as coffee,
              coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees,
-             (select coalesce(sum(-l.amount_cents), 0)::int from posting l join journal_entry j on j.id = l.journal_entry_id
+             (select coalesce(sum(-l.amount_cents), 0) from posting l join journal_entry j on j.id = l.journal_entry_id
               where l.payout_id = p.id and ${IS_INVOICE}) as businesses
       from payout p
       left join lateral (
@@ -172,7 +172,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
   /** What is open in the books for orders that somebody had before this moment. */
   async function open(trx: Scoped, shopId: string, before: Date) {
     const { rows } = await sql<{ owed: number; orders: number }>`
-      select coalesce(-sum(p.amount_cents), 0)::int as owed,
+      select coalesce(-sum(p.amount_cents), 0) as owed,
              count(distinct j.order_id) filter (where j.kind = 'order_paid' and o.status not in ('cancelled', 'refunded'))::int
                as orders
       from posting p
@@ -266,7 +266,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
                  o.subtotal_cents as price, o.fee_cents as commission, t.card_fee_cents as card_fee,
                  o.shipping_cents as shipping, o.tax_cents as tax, (o.discount_cents + o.points_cents) as ours,
                  coalesce((select sum(s.postage_cents) from shipment s
-                           where s.order_id = o.id and s.status not in ('buying', 'cancelled')), 0)::int as labels,
+                           where s.order_id = o.id and s.status not in ('buying', 'cancelled')), 0) as labels,
                  (-l.amount_cents)::int as tax_amount
           from posting l
           join journal_entry j on j.id = l.journal_entry_id and j.kind = 'order_paid'
@@ -337,7 +337,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
           60,
         );
         const { rows: tax } = await sql<{ month: string; amount: number }>`
-          select to_char(p.arrives_on, 'YYYY-MM') as month, sum(p.amount_cents)::int as amount from payout p
+          select to_char(p.arrives_on, 'YYYY-MM') as month, sum(p.amount_cents) as amount from payout p
           where p.roastery_id = ${shopId}::uuid and ${isTheirs} and p.kind = 'sales_tax' and p.status <> 'planned'
             and extract(year from p.arrives_on) = ${year} group by 1`.execute(trx);
         const gross = await customersPaid(trx, sql`r.id = ${shopId}::uuid`, { from, until });

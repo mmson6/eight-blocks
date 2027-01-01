@@ -329,8 +329,8 @@ const refundsFor = (orderId: string) =>
 /** What has gone back for it, all in all, and the points that came back with it. */
 export async function wentBack({ trx }: MailContext, orderId: string) {
   const { rows } = await sql<{ cents: number; points: number }>`
-    select coalesce(sum(f.amount_cents), 0)::int as cents,
-      (select coalesce(sum(l.delta), 0)::int from points_ledger l where l.reason = 'give_back'
+    select coalesce(sum(f.amount_cents), 0) as cents,
+      (select coalesce(sum(l.delta), 0) from points_ledger l where l.reason = 'give_back'
          and exists (select 1 from refund f where l.order_id = f.order_id and l.created_at = f.created_at and ${refundsFor(orderId)})) as points
     from refund f where ${refundsFor(orderId)}`.execute(trx);
   return rows[0] ?? { cents: 0, points: 0 };
@@ -343,8 +343,8 @@ export async function lastBack({ trx }: MailContext, orderId: string, reportId: 
       select f.id, f.created_at from refund f
       where ${refundsFor(orderId)} and (${reportId}::uuid is null or f.problem_report_id = ${reportId}::uuid)
       order by f.created_at desc, f.id limit 1)
-    select last.id, last.created_at as at, sum(f.amount_cents)::int as cents,
-      (select coalesce(sum(l.delta), 0)::int from points_ledger l
+    select last.id, last.created_at as at, sum(f.amount_cents) as cents,
+      (select coalesce(sum(l.delta), 0) from points_ledger l
        where l.reason = 'give_back' and l.created_at = last.created_at and l.order_id = min(f.order_id::text)::uuid) as points
     from last join refund f on f.created_at = last.created_at and ${refundsFor(orderId)}
     group by last.id, last.created_at`.execute(trx);

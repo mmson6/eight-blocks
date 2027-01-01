@@ -33,7 +33,7 @@ export async function customersPaid(
       where b.status = 'paid' and b.paid_at >= ${from} and b.paid_at < ${until}
     )
     select r.id as "shopId", coalesce(l.region, '') as region, to_char(o.at at time zone r.timezone, 'YYYY-MM') as month,
-           sum(o.gross)::int as gross, sum(o.tax)::int as tax, count(*)::int as payments
+           sum(o.gross) as gross, sum(o.tax) as tax, count(*)::int as payments
     from paid o
     join roastery r on r.id = o.roastery_id
     left join listing l on l.roastery_id = r.id

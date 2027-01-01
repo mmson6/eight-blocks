@@ -67,8 +67,8 @@ export function makeOursMoneyPages({ database, clock, secrets }: OursPageDeps) {
         const today = localTime(at, OUR_TIME_ZONE).day;
         const month = today.slice(0, 7);
         const { rows: owed } = await sql<{ all: number; ready: number; shops: number }>`
-          select coalesce(sum(cents), 0)::int as all,
-                 coalesce(sum(ready) filter (where ready > 0), 0)::int as ready,
+          select coalesce(sum(cents), 0) as all,
+                 coalesce(sum(ready) filter (where ready > 0), 0) as ready,
                  count(*) filter (where ready > 0)::int as shops
           from (select a.roastery_id, -sum(p.amount_cents) as cents,
                        -sum(p.amount_cents) filter (where t.released_at is not null or j.order_id is null) as ready
@@ -77,8 +77,8 @@ export function makeOursMoneyPages({ database, clock, secrets }: OursPageDeps) {
                 left join order_transfer t on t.order_id = j.order_id
                 where a.code = 'roastery_payable' and p.payout_id is null group by 1) x`.execute(trx);
         const { rows: tax } = await sql<{ shops: number; us: number }>`
-          select coalesce(-sum(p.amount_cents) filter (where a.code = 'sales_tax_for_shops'), 0)::int as shops,
-                 coalesce(-sum(p.amount_cents) filter (where a.code = 'sales_tax_payable'), 0)::int as us
+          select coalesce(-sum(p.amount_cents) filter (where a.code = 'sales_tax_for_shops'), 0) as shops,
+                 coalesce(-sum(p.amount_cents) filter (where a.code = 'sales_tax_payable'), 0) as us
           from posting p join account a on a.id = p.account_id
           where a.code in ('sales_tax_for_shops', 'sales_tax_payable')`.execute(trx);
         const [lastDay] = await trx
@@ -90,7 +90,7 @@ export function makeOursMoneyPages({ database, clock, secrets }: OursPageDeps) {
         // What the shops paid for cards is ours until Stripe has taken its part, and that is booked with the day. So the card
         // fees of days that are not closed yet are left out.
         const { rows: ours } = await sql<{ cents: number }>`
-          select coalesce(-sum(p.amount_cents), 0)::int as cents
+          select coalesce(-sum(p.amount_cents), 0) as cents
           from posting p join account a on a.id = p.account_id join journal_entry j on j.id = p.journal_entry_id
           where a.kind in ('revenue', 'expense')
             and to_char(j.occurred_at at time zone ${OUR_TIME_ZONE}, 'YYYY-MM') = ${month}

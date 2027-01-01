@@ -84,6 +84,12 @@ const ONE_AFTER_THE_OTHER = {
   why: "asks several things at once in one transaction; ask once for all rows, or one after the other",
 };
 
+/** 32 bits end at $21,474,836. A sum is read as a number without `::int`, too. */
+const SUM_IS_CUT = {
+  pattern: /\bsum\((?:[^()]|\([^()]*\))*\)(?:\s*filter \((?:[^()]|\([^()]*\))*\))?(?:,\s*0\))?::int\b/,
+  why: "forces a sum into 32 bits; leave `::int` away",
+};
+
 const ASKS_FOR_A_ROLE = {
   pattern: /\bwork\.role\s*[!=]==/,
   why: "asks for a role; ask `work.can` for the door of the call behind the button",
@@ -99,7 +105,8 @@ const FORBIDDEN_CODE = {
     { pattern: /\bprocess\.env\b/, why: "core does not read the environment" },
   ],
   "packages/core/src/use-cases": [ONE_AFTER_THE_OTHER],
-  "packages/adapters/src/postgres": [ONE_AFTER_THE_OTHER],
+  "packages/adapters/src/postgres": [ONE_AFTER_THE_OTHER, SUM_IS_CUT],
+  "packages/backend/src": [SUM_IS_CUT],
 };
 
 /** A loop with a transaction in each of its turns. It stops at the first mistake, and everybody behind it waits. */

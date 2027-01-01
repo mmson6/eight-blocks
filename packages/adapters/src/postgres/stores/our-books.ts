@@ -30,7 +30,7 @@ export function closingStore(trx: Scoped): Closing {
     booked: (day, refs) =>
       asSystem(trx, async () => {
         const { rows } = await sql<{ kind: EntryKind; ref: string; amount: number; on: PlainDate }>`
-          select j.kind, j.ref, sum(p.amount_cents)::int as amount, (j.occurred_at at time zone 'UTC')::date as on
+          select j.kind, j.ref, sum(p.amount_cents) as amount, (j.occurred_at at time zone 'UTC')::date as on
           from journal_entry j
           join posting p on p.journal_entry_id = j.id
           join account a on a.id = p.account_id and a.code = 'stripe_clearing'

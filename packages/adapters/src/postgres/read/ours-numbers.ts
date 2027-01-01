@@ -58,7 +58,7 @@ export function makeOursNumberPages({ database, clock }: OursPageDeps) {
               with all_orders as materialized (select x.person, x.paid_at, x.subtotal_cents from ${ORDERS} x where ${here}),
               first as (select person, min(paid_at) as at from all_orders group by person)
               select date_trunc('week', a.paid_at at time zone ${OUR_TIME_ZONE})::date::text as week, count(*)::int as orders,
-                sum(a.subtotal_cents)::int as coffee,
+                sum(a.subtotal_cents) as coffee,
                 count(distinct a.person) filter (where a.paid_at = f.at)::int as people
               from all_orders a join first f on f.person = a.person
               where a.paid_at >= ${midnight(shown[0]?.from ?? today)} group by 1`,

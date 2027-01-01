@@ -658,7 +658,7 @@ const payoutRow = (context: MailContext, id: string | undefined) =>
            p.period_start::text as "from", p.period_end::text as "until", p.arrives_on::text as arrives, p.tries,
            p.failure_note as note, coalesce(o.orders, 0)::int as orders, coalesce(o.coffee, 0)::int as coffee,
            coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees,
-           (select coalesce(sum(-l.amount_cents), 0)::int from posting l join journal_entry j on j.id = l.journal_entry_id
+           (select coalesce(sum(-l.amount_cents), 0) from posting l join journal_entry j on j.id = l.journal_entry_id
             where l.payout_id = p.id and ${IS_INVOICE}) as businesses
     from payout p
     join roastery r on r.id = p.roastery_id

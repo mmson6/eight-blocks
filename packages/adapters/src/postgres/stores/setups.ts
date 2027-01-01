@@ -400,7 +400,7 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
     waitingMoney: (shopId) =>
       as("manager", shopId, async () => {
         const { rows } = await sql<{ owed: number }>`
-          select coalesce(-sum(p.amount_cents), 0)::int as owed
+          select coalesce(-sum(p.amount_cents), 0) as owed
           from posting p
           join account a on a.id = p.account_id and a.code = 'roastery_payable' and a.roastery_id = ${shopId}::uuid
           join journal_entry j on j.id = p.journal_entry_id

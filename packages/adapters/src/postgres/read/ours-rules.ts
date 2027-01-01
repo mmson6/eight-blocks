@@ -151,8 +151,8 @@ export function makeOursRulePages({ database, clock, secrets }: OursPageDeps) {
             where a.code in ('promo_expense', 'commission_revenue')
           )
           select (select count(*)::int from had) as used,
-                 (select coalesce(sum(amount_cents), 0)::int from booked where code = 'promo_expense') as cost,
-                 (select coalesce(-sum(amount_cents), 0)::int from booked where code = 'commission_revenue') as commission,
+                 (select coalesce(sum(amount_cents), 0) from booked where code = 'promo_expense') as cost,
+                 (select coalesce(-sum(amount_cents), 0) from booked where code = 'commission_revenue') as commission,
                  (select count(*)::int from orders o
                   where o.placed_at >= ${since} and not o.is_test and o.status <> 'draft'
                     and o.replaces_order_id is null and o.acquisition = 'platform' and o.order_seq = 'repeat'
@@ -196,15 +196,15 @@ export function makeOursRulePages({ database, clock, secrets }: OursPageDeps) {
           used_cents: number;
           ended: number;
         }>`
-          select (select coalesce(sum(delta), 0)::int from points_ledger) as points,
+          select (select coalesce(sum(delta), 0) from points_ledger) as points,
                  (select count(*)::int from (select 1 from points_ledger group by user_id having sum(delta) > 0) h) as people,
-                 coalesce(sum(l.delta) filter (where l.reason in ('earn', 'take_back', 'adjust', 'invite', 'invited')), 0)::int as given,
-                 coalesce(-sum(l.delta) filter (where l.reason in ('redeem', 'give_back')), 0)::int as used,
-                 (select coalesce(sum(p.amount_cents), 0)::int from posting p
+                 coalesce(sum(l.delta) filter (where l.reason in ('earn', 'take_back', 'adjust', 'invite', 'invited')), 0) as given,
+                 coalesce(-sum(l.delta) filter (where l.reason in ('redeem', 'give_back')), 0) as used,
+                 (select coalesce(sum(p.amount_cents), 0) from posting p
                   join account a on a.id = p.account_id join journal_entry e on e.id = p.journal_entry_id
                   where a.code = 'points_liability' and e.kind in ('order_paid', 'refund')
                     and e.occurred_at >= ${since}) as used_cents,
-                 coalesce(-sum(l.delta) filter (where l.reason = 'expire'), 0)::int as ended
+                 coalesce(-sum(l.delta) filter (where l.reason = 'expire'), 0) as ended
           from points_ledger l where l.created_at >= ${since}`.execute(trx);
         const s = rows[0] ?? { points: 0, people: 0, given: 0, used: 0, used_cents: 0, ended: 0 };
         const today = dayOf(at);

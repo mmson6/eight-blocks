@@ -101,7 +101,7 @@ export function pointsStore(trx: Scoped): PointsBook {
         }>`
           select o.id, o.user_id, o.points_earned, o.subtotal_cents,
                  coalesce((select sum(r.coffee_cents) from refund r
-                           where r.order_id = o.id and r.reason not in ('discount', 'goodwill')), 0)::int as refunded
+                           where r.order_id = o.id and r.reason not in ('discount', 'goodwill')), 0) as refunded
           from orders o
           where o.status = 'fulfilled' and o.points_earned > 0 and o.points_arrived_at is null and not o.is_test
             and (o.fulfilled_at <= ${hadBefore}
@@ -125,7 +125,7 @@ export function pointsStore(trx: Scoped): PointsBook {
       asSystem(trx, async () => {
         const { rows } = await sql<{ user_id: string; points: number; last: Date }>`
           select h.user_id, h.points, greatest(h.last_points, o.last_order) as last
-          from (select l.user_id, sum(l.delta)::int as points,
+          from (select l.user_id, sum(l.delta) as points,
                        max(l.created_at) filter (where l.reason in ('earn', 'adjust', 'invite', 'invited')) as last_points
                 from points_ledger l where (${userId ?? null}::text is null or l.user_id = ${userId ?? null})
                 group by l.user_id having sum(l.delta) > 0) h
@@ -139,7 +139,7 @@ export function pointsStore(trx: Scoped): PointsBook {
     everybodys: () =>
       asSystem(trx, async () => {
         const { rows } = await sql<{ all: number }>`
-          select coalesce(sum(delta), 0)::int as all from points_ledger`.execute(trx);
+          select coalesce(sum(delta), 0) as all from points_ledger`.execute(trx);
         return rows[0]?.all ?? 0;
       }),
   };
