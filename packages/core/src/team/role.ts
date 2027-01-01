@@ -18,7 +18,7 @@ export const canAs = (role: TeamRole): TeamCan => ({
   staff: COUNTER.includes(role),
   manager: LEADS.includes(role),
   owner: role === "owner",
-  numbers: role !== "staff",
+  numbers: [...LEADS, "accountant"].includes(role),
 });
 
 /** Of the staff only whoever an owner lets writes to a customer. */

@@ -83,7 +83,7 @@ export function badgeOf(line: LineHere, today: string): PersonBadge | null {
   if (line.stopped) return { says: "Not all of it", shade: "red" };
   if (line.isTest) return { says: "Test", shade: "gray" };
   if (is === "came_back" && !isRoasted(line.state)) return { says: "Came back", shade: "amber" };
-  if (line.state.is === "asks") return { says: "We asked them", shade: "amber" };
+  if (line.state.is === "asks" || line.isAsked) return { says: "We asked them", shade: "amber" };
   if (nobodyCame(line))
     return { says: line.holdUntil ? `Since ${w.monthDay(line.holdUntil)}` : "Nobody came", shade: "amber" };
   if (line.wasBoxed) return { says: "In a box", icon: "gift", shade: "amber" };
