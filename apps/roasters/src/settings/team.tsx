@@ -7,6 +7,7 @@ import {
   getTeam,
   invitePersonAgain,
   listShopDevices,
+  type Role,
 } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
@@ -36,7 +37,7 @@ const renewTeam = () => renew(getTeam, getShopMenu, getAccessRequest);
 
 /** Who works here, who was invited, and who asks to come in (8.5). Only an owner sees it. */
 export function TeamPage() {
-  const { shop, role } = useShop();
+  const { shop, can } = useShop();
   const isPhone = useShape() === "phone";
   const of = useAsk(getTeam, { params: { shop } }, { keep: true, fresh: 30 });
   const invite = (
@@ -44,7 +45,7 @@ export function TeamPage() {
       Invite somebody
     </Button>
   );
-  if (role !== "owner")
+  if (!can.owner)
     return (
       <Pane title="Team" home={paths.shop}>
         <T k="body" tone="soft">
@@ -124,10 +125,9 @@ function Shown({ team: t }: { readonly team: Team }) {
     </>
   );
 }
+const SEES: Partial<Readonly<Record<Role, string>>> = { accountant: ". Sees numbers, no customers" };
 const roleLine = (p: Team["people"][number]): string =>
-  `${
-    p.role === "accountant" ? "Accountant. Sees numbers, no customers" : w.roleName(p.role)
-  }${p.me ? ". That is you" : ""}`;
+  `${w.roleName(p.role)}${SEES[p.role] ?? ""}${p.me ? ". That is you" : ""}`;
 
 /** Somebody says that they work here. Whoever knows them lets them in. */
 function Asks({

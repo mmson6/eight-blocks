@@ -4,7 +4,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { EventForm } from "../../../../../src/numbers/event-form";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Something only you know" };
 
@@ -19,7 +19,7 @@ export default async function Page({
   const { slug } = await params;
   const { id } = await searchParams;
   const work = await workFor(slug, "ahead/event");
-  only(leads(work));
+  only(work.can.manager);
   const here = paths.shop(slug, "ahead/event", { id });
   const [{ events }, { coffees }] = await Promise.all([
     askForPage(getRoasting, { params: { shop: slug } }, here),

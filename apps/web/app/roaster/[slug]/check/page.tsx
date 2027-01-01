@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 import { StillRight } from "../../../../src/team/still-right";
 
 export const metadata: Metadata = { title: "Is this still right?" };
@@ -22,9 +22,9 @@ const Beside = ({ title, children }: { readonly title: string; readonly children
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "check");
-  only(leads(work));
+  only(work.can.manager);
   const d = await askForPage(getDetailsCheck, { params: { shop: slug } }, paths.shop(slug, "check"));
-  const owner = work.role === "owner";
+  const owner = work.can.owner;
   const { today } = work;
   const lines: readonly (readonly [
     name: string,

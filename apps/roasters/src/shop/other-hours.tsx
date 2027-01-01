@@ -53,7 +53,7 @@ const people = (n: number) => w.count(n, "person", "people");
 /** One day that is not like the others: other hours, closed, or only a sentence for whoever comes (8.16). */
 export function OtherHoursSheet() {
   const { day: asked, as } = useLocalSearchParams<{ day?: string; as?: string }>();
-  const { shop, work, leads } = useShop();
+  const { shop, work, can } = useShop();
   const [day, setDay] = useState(asked ?? work.today);
   const [picks, setPicks] = useState(false);
   const [picked, setHow] = useState<How | null>(
@@ -177,7 +177,7 @@ export function OtherHoursSheet() {
                 ? "Usually closed"
                 : undefined
           }
-          {...(leads ? { onPress: () => setPicks(!picks), end: picks ? "" : "Another day" } : {})}
+          {...(can.manager ? { onPress: () => setPicks(!picks), end: picks ? "" : "Another day" } : {})}
         />
       </Rows>
       {picks ? (
@@ -245,12 +245,12 @@ export function OtherHoursSheet() {
             strong
             title={`You wanted to roast ${isToday ? "today" : "on this day"}`}
             sub={
-              leads
+              can.manager
                 ? "When is it instead? Leave it as it is if you roast behind the closed door"
                 : "An owner or a manager moves the roast"
             }
             picture={<Tile icon="flame" shade="amber" />}
-            {...(leads ? { to: paths.moveRoast(day) } : {})}
+            {...(can.manager ? { to: paths.moveRoast(day) } : {})}
           />
         </Rows>
       ) : null}

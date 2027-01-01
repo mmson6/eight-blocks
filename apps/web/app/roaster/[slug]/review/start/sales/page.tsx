@@ -7,7 +7,7 @@ import { StepsBar } from "../../../../../../src/numbers/steps-bar";
 import { WeekForm } from "../../../../../../src/numbers/week-form";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "What you sold last week" };
 
@@ -16,7 +16,7 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const here = "review/start/sales";
   const work = await workFor(slug, here);
-  only(leads(work));
+  only(work.can.manager);
   const [week, start] = await Promise.all([
     askForPage(getTypedWeek, { params: { shop: slug }, query: {} }, paths.shop(slug, here)),
     askForPage(getStart, { params: { shop: slug } }, paths.shop(slug, here)),

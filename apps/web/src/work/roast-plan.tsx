@@ -69,7 +69,6 @@ interface Props {
   readonly work: Work;
   readonly plan: RoastPlan;
 }
-const isLead = (work: Work): boolean => work.role === "owner" || work.role === "manager";
 /** Closed a day early, or roasted on the evening before: the bags carry the day of the tap. */
 const mayRoast = (plan: RoastPlan, work: Work): boolean =>
   plan.status !== "roasted" && (plan.on <= work.today || plan.status === "closed");
@@ -100,7 +99,7 @@ export function RoastPlanPage({
         side={
           <Stack gap={16}>
             {mayRoast(plan, work) ? <ItIsRoasted work={work} plan={plan} ask={ask} /> : null}
-            {isLead(work) && plan.status === "open" && !plan.isClosing && plan.on > work.today ? (
+            {work.can.manager && plan.status === "open" && !plan.isClosing && plan.on > work.today ? (
               <ADayEarly work={work} plan={plan} />
             ) : null}
             <WhereItComesFrom work={work} plan={plan} />
@@ -196,7 +195,7 @@ function ItIsRoasted({ work, plan, ask }: Props & { readonly ask: boolean }) {
             Only some coffees
           </ButtonLink>
         ) : null}
-        {isLead(work) && somebodyWaits(plan) ? (
+        {work.can.manager && somebodyWaits(plan) ? (
           <TextLink to={paths.shop(work.slug, `roasts/${plan.on}/move`)}>Not today</TextLink>
         ) : null}
       </Stack>
@@ -217,7 +216,8 @@ const ADayEarly = ({ work, plan }: Props) => (
 );
 
 function WhereItComesFrom({ work, plan }: Props) {
-  const mayMove = isLead(work) && plan.status !== "roasted" && !mayRoast(plan, work) && somebodyWaits(plan);
+  const mayMove =
+    work.can.manager && plan.status !== "roasted" && !mayRoast(plan, work) && somebodyWaits(plan);
   return (
     <Stack gap={6}>
       <SmallTitle as="h2">Where the amounts come from</SmallTitle>
@@ -227,7 +227,7 @@ function WhereItComesFrom({ work, plan }: Props) {
       </Muted>
       <span>
         {/* Whoever unloads the truck. The owner has a page with the price for it. */}
-        {work.role === "staff" ? (
+        {!work.can.numbers ? (
           <TextLink to={paths.shop(work.slug, "green")}>Green coffee arrived</TextLink>
         ) : (
           <TextLink to={paths.shop(work.slug, "ahead/roasting")}>How much to roast</TextLink>
@@ -298,7 +298,7 @@ function WhatToRoast({ work, plan }: Props) {
           Roast log
         </ButtonLink>
       </Row>
-      {plan.machine || !isLead(work) ? null : (
+      {plan.machine || !work.can.manager ? null : (
         <Muted as="p">
           Tell us how much your roaster takes, and we work out the batches.{" "}
           <TextLink to={to("machine")}>Your roaster</TextLink>

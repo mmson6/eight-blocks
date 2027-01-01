@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { WeekForm } from "../../../../../src/numbers/week-form";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "The numbers of a week" };
 
@@ -21,7 +21,7 @@ export default async function Page({
   const { slug } = await params;
   const { week: asked } = await searchParams;
   const work = await workFor(slug, "review/week");
-  only(leads(work));
+  only(work.can.manager);
   const week = await askForPage(
     getTypedWeek,
     { params: { shop: slug }, query: asked && /^\d{4}-\d\d-\d\d$/.test(asked) ? { week: asked } : {} },

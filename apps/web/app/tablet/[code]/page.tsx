@@ -25,7 +25,7 @@ export default async function Page({
     .slice(0, 6);
   const { shops } = await askForPage(myShops, {}, paths.tablet(clean, wish));
   const mine = shops
-    .filter((s) => s.role === "owner" || s.role === "manager")
+    .filter((s) => s.can.manager)
     .sort((a, b) => Number(b.slug === wish) - Number(a.slug === wish));
   return (
     <BarePage max={560}>

@@ -1,7 +1,6 @@
 import { z } from "zod";
-import { Day, Done, Moment } from "./common";
+import { Day, Done, Moment, Role } from "./common";
 import { endpoint } from "./endpoint";
-import { Role } from "./work";
 
 // Who works at a shop, what each of them hears, and leaving (Web 9.4, 9.6, 9.7, 9.9, 6.15, 6.22). docs/OWNERS.md, part 6.
 

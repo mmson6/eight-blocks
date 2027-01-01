@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { monthRows } from "../../../../../../src/numbers/month-rows";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { only, seesMoney, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 import { PaperPage } from "../../../../../../src/work/paper";
 
 export const metadata: Metadata = { title: "The month, on paper" };
@@ -22,7 +22,7 @@ export default async function Page({
   const { slug } = await params;
   const { month } = await searchParams;
   const work = await workFor(slug, "review/month/print");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const { page: m } = await askForPage(
     getMonth,
     { params: { shop: slug }, query: month && /^\d{4}-\d\d$/.test(month) ? { month } : {} },

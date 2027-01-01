@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 import { PlaceForm } from "../../../../src/setup/place-form";
 
 export const metadata: Metadata = { title: "Pickup and shipping" };
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Pickup and shipping" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "pickup");
-  only(leads(work));
+  only(work.can.manager);
   const place = await askForPage(getPlace, { params: { shop: slug } }, paths.shop(slug, "pickup"));
   const free = work.status === "page_only";
   return (

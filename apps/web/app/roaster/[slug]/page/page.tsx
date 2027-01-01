@@ -4,7 +4,7 @@ import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
 import { site } from "../../../../src/server/site";
-import { leads, only, type ShopParams, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 import { PageForm } from "../../../../src/setup/page-form";
 
 export const metadata: Metadata = { title: "Your page" };
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Your page" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "page");
-  only(leads(work));
+  only(work.can.manager);
   const page = await askForPage(getPageOfShop, { params: { shop: slug } }, paths.shop(slug, "page"));
   return (
     <ShopPage

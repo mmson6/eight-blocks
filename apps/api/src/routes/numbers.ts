@@ -260,7 +260,7 @@ export function numbersRoutes(open: Open, app: App) {
       on: plainDate(on),
     });
   });
-  open(c.getGreenCount, (call) => look(call, (at) => countPage(at, atWork(call).at.role !== "staff")));
+  open(c.getGreenCount, (call) => look(call, (at) => countPage(at, atWork(call).at.can.numbers)));
   open(c.countGreen, async (call) => {
     await green.count(atWork(call).member, call.body.counts);
     return done;
@@ -394,7 +394,7 @@ export function numbersRoutes(open: Open, app: App) {
     look(call, (at) => yearFolder(at, call.params.year), backTo(call.params.year)),
   );
   open(c.getEverything, (call) =>
-    look(call, (at) => everything(at, atWork(call).at.role !== "accountant"), FROM_THE_FIRST_DAY),
+    look(call, (at) => everything(at, atWork(call).at.can.staff), FROM_THE_FIRST_DAY),
   );
   open(c.saveYear, async (call) => {
     const { miles, homeOffice } = call.body;

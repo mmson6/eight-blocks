@@ -3,14 +3,12 @@ import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
-import type { TeamRole } from "../../team/role";
+import { COUNTER, LEADS, type TeamRole } from "../../team/role";
 import { payUntilNow } from "../money/payouts";
 import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
 import { asPerson } from "./coffees";
 import type { EndedInvite } from "./what-ends";
-
-export type { TeamRole };
 
 // Who works at a shop, who may come in, and handing it over (Web 9.4, 9.7, 6.15, 6.22). Only an owner changes any of
 // it, and the database keeps at least one owner at every shop (docs/OWNERS.md, part 6).
@@ -30,9 +28,6 @@ export type AlertTopic =
   | "green_price"
   | "season_dates";
 
-const LEADS: readonly TeamRole[] = ["owner", "manager"];
-/** Whoever hands bags over. */
-const COUNTER: readonly TeamRole[] = [...LEADS, "staff"];
 /**
  * Who can hear of what (docs/JOBS_AND_MESSAGES.md, part 3). The pages show these switches to these people, and the emails go to the same
  * ones, so there is no switch without effect. Emails about new orders say what the shop gets for them, so staff are not asked.

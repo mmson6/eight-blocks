@@ -298,7 +298,7 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
           };
         },
         // Whoever does the taxes, and one of us whom the owner lets look.
-        at.role === "accountant" ? "numbers" : "staff",
+        at.can.staff ? "staff" : "numbers",
       ),
 
     machine: (at: At) =>

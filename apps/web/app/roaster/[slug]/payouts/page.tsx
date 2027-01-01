@@ -22,7 +22,7 @@ import { arrives, less, stands, taxTime } from "../../../../src/money/money-word
 import { SendAgain } from "../../../../src/money/send-again";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { only, seesMoney, workFor } from "../../../../src/server/work";
+import { only, workFor } from "../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Payouts" };
 
@@ -39,7 +39,7 @@ export default async function Page({
   const { slug } = await params;
   const { before } = await searchParams;
   const work = await workFor(slug, "payouts");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const older = before && /^\d{4}-\d\d-\d\d$/.test(before) ? before : undefined;
   const p = await askForPage(
     getPayouts,
@@ -49,7 +49,7 @@ export default async function Page({
   const { today } = work;
   const [newest] = p.payouts;
   const last = p.payouts.at(-1);
-  const owner = work.role === "owner";
+  const owner = work.can.owner;
   const businesses = p.payouts.some((x) => x.businessesCents !== 0);
   const other = p.payouts.some((x) => x.otherCents !== 0);
   const account = p.bankLast4 ? `the account ending ${p.bankLast4}` : "your bank";

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { ShopPage, ShopState } from "../../../src/frames/shop";
 import { paths } from "../../../src/paths";
 import { askForPage } from "../../../src/server/api";
-import { leads, type ShopParams, workFor } from "../../../src/server/work";
+import { type ShopParams, workFor } from "../../../src/server/work";
 import { FreePage } from "../../../src/setup/free-page";
 import { AtCounter } from "../../../src/work/at-counter";
 import { NewOrders } from "../../../src/work/new-orders";
@@ -17,8 +17,8 @@ export const metadata: Metadata = { title: "Today" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug);
-  if (work.role === "accountant") redirect(paths.shop(slug, "review"));
-  if (work.status === "onboarding" && leads(work)) redirect(paths.shop(slug, "open"));
+  if (!work.can.staff) redirect(paths.shop(slug, "review"));
+  if (work.status === "onboarding" && work.can.manager) redirect(paths.shop(slug, "open"));
   if (work.status === "page_only" || work.status === "onboarding") {
     const page = await askForPage(getPageOfShop, { params: { shop: slug } }, paths.shop(slug));
     return (
@@ -32,7 +32,13 @@ export default async function Page({ params }: ShopParams) {
             : "Free, for as long as you like."
         }
       >
-        <FreePage shop={slug} market={work.market.slug} page={page} today={work.today} leads={leads(work)} />
+        <FreePage
+          shop={slug}
+          market={work.market.slug}
+          page={page}
+          today={work.today}
+          leads={work.can.manager}
+        />
       </ShopPage>
     );
   }

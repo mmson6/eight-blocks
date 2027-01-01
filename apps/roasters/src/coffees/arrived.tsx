@@ -25,11 +25,11 @@ import { lb } from "./tab";
 
 /** Green coffee stands in the shop (5.12). Whoever leads it says what it cost, too, and everybody else only what it is. */
 export function ArrivedSheet() {
-  const { leads } = useShop();
+  const { can } = useShop();
   // Without a signal it is written down all the same, and the page Green coffee asks for the price later. What is on the screen stays as it was
   // when somebody opened it.
   const hasNoSignal = useTrouble() !== null;
-  const [withPrice] = useState(leads && !hasNoSignal);
+  const [withPrice] = useState(can.manager && !hasNoSignal);
   return withPrice ? <WithPrice /> : <WithoutPrice />;
 }
 

@@ -307,7 +307,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     // Whoever only works there writes to nobody until the owner allows it.
     const line = { params: { shop, number }, body: { body: "Sorry about that, Dana!" } };
     expect((await jamie.ask(writeToCustomer, line)).code).toBe("not_yours");
-    const mayWrite = async (b: Browser) => (await b.call(getWork, { params })).mayWrite;
+    const mayWrite = async (b: Browser) => (await b.call(getWork, { params })).can.write;
     const ana = await team("ana");
     expect([await mayWrite(jamie), await mayWrite(ana)]).toEqual([false, true]);
     const { people } = await ana.call(getTeam, { params });

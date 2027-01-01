@@ -21,7 +21,7 @@ import { CustomerAsks } from "../../../../../src/numbers/customer-asks";
 import { Nothing } from "../../../../../src/numbers/nothing";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Customers" };
 
@@ -43,7 +43,7 @@ const every = (weeks: number): string => (weeks === 1 ? "every week" : `every ${
 export default async function Page({ params }: { readonly params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const work = await workFor(slug, "review/customers");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const c = await askForPage(getRegulars, { params: { shop: slug } }, paths.shop(slug, "review/customers"));
   if (c.known === 0) {
     return (
@@ -59,7 +59,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
     );
   }
   const curves = c.curves.filter((x) => x.people >= 10);
-  const manages = leads(work);
+  const manages = work.can.manager;
   const two = c.keeps.find((k) => k.by === "two_coffees");
   const one = c.keeps.find((k) => k.by === "one_coffee");
   return (

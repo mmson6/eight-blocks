@@ -26,6 +26,12 @@ import { signOut } from "../shop/whose";
 import { Agrees, StartFrame } from "./frame";
 import { invited, useGoIn, useGoOn } from "./go-in";
 
+const AS: Readonly<Record<Role, string>> = {
+  owner: "As an owner",
+  manager: "As a manager",
+  staff: "As staff",
+  accountant: "As an accountant",
+};
 const CAN: Readonly<Record<Role, readonly (readonly [IconName, string])[]>> = {
   staff: [
     ["flame", "See what to roast and pack"],
@@ -194,7 +200,7 @@ function Invite() {
       </Box>
       <T k="h1">{`${w.firstName(i.by)} wants you on the team of ${shop}.`}</T>
       <T k="body" tone="soft">
-        {`${i.role === "owner" ? "As an owner" : i.role === "accountant" ? "As an accountant" : i.role === "manager" ? "As a manager" : "As staff"}. You can:`}
+        {`${AS[i.role]}. You can:`}
       </T>
       <Rows inset={62}>
         {/* A role that is younger than this version stands there without its list. */}

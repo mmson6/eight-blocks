@@ -131,7 +131,7 @@ function Door({ who: h, Of }: { readonly who: Waiting; readonly Of: Of }) {
               Closed today
             </Button>
           </Two>
-          {h.orders[0] && work.mayWrite ? (
+          {h.orders[0] && work.can.write ? (
             <Button kind="plain" to={paths.write(h.orders[0].number)}>
               {`We are open. Write to ${first}`}
             </Button>

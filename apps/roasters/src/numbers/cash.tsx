@@ -25,7 +25,7 @@ type Ready = Extract<AnswerOf<typeof getCash>, { readonly ready: true }>;
 
 /** Will the money be enough? The bank, week by week, and what helps most (6.12). */
 export function AheadPage() {
-  const { shop, leads } = useShop();
+  const { shop, can } = useShop();
   const of = useAsk(getCash, { params: { shop } }, { keep: true, fresh: 60 });
   const isTwo = useShape() === "wide";
   const page = of.data?.ready ? of.data : null;
@@ -46,7 +46,7 @@ export function AheadPage() {
               <Plan page={p} />
               {isTwo ? null : helps}
             </>
-          ) : !leads ? (
+          ) : !can.manager ? (
             <T k="body" tone="soft">
               Nobody has said yet what is in the bank. With that one number the next ten weeks stand here.
             </T>
@@ -100,7 +100,7 @@ function Plan({ page: p }: { readonly page: Ready }) {
 }
 
 function Helps({ page: p }: { readonly page: Ready }) {
-  const { work, leads } = useShop();
+  const { work, can } = useShop();
   const [isOpen, setIsOpen] = useState(false);
   const { easier } = p;
   return (
@@ -121,7 +121,7 @@ function Helps({ page: p }: { readonly page: Ready }) {
           sub={`${p.isOld ? "That is a while ago: " : "As of "}${w.onDay(p.balance.on, work.today)}`}
           end={whole(p.balance.cents)}
           picture={<Tile icon="dollar" {...(p.isOld ? { shade: "amber" as const } : {})} />}
-          {...(leads ? { onPress: () => setIsOpen(!isOpen) } : {})}
+          {...(can.manager ? { onPress: () => setIsOpen(!isOpen) } : {})}
         />
       </Rows>
       {isOpen ? <Balance now={p.balance.cents} onDone={() => setIsOpen(false)} /> : null}

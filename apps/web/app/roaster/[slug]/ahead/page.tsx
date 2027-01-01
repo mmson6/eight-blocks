@@ -8,7 +8,7 @@ import { Agenda, TenWeeks } from "../../../../src/numbers/ten-weeks";
 import { Todo, Todos } from "../../../../src/numbers/todo";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Plan ahead" };
 
@@ -53,7 +53,7 @@ function StillNeeded({ p, shop }: { readonly p: AheadPage; readonly shop: string
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "ahead");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(getAhead, { params: { shop: slug } }, paths.shop(slug, "ahead"));
   const { order, easier } = p.decide;
   const first = order?.lines[0];
@@ -81,7 +81,7 @@ export default async function Page({ params }: ShopParams) {
             <OnComputer>
               <Title>The same as a list</Title>
             </OnComputer>
-            <Agenda p={p} shop={slug} today={work.today} opens={leads(work) ? "all" : "books"} />
+            <Agenda p={p} shop={slug} today={work.today} opens={work.can.manager ? "all" : "books"} />
           </Stack>
         ) : null}
         {order || easier ? (
@@ -121,7 +121,7 @@ export default async function Page({ params }: ShopParams) {
             ) : null}
           </Todos>
         ) : null}
-        {leads(work) && (p.needsBalance || p.needsCount || p.needsWeeks) ? (
+        {work.can.manager && (p.needsBalance || p.needsCount || p.needsWeeks) ? (
           <StillNeeded p={p} shop={slug} />
         ) : null}
       </Stack>

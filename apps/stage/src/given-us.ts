@@ -1,6 +1,6 @@
 import { firstOfUs, loadPlaces } from "@eightblocks/adapters";
 import { NEIGHBORHOODS } from "@eightblocks/backend/testing";
-import { cents, plainDate } from "@eightblocks/core";
+import { canAs, cents, plainDate } from "@eightblocks/core";
 import { sql } from "kysely";
 import { GivenShop } from "./given-shop";
 
@@ -164,6 +164,7 @@ export class GivenUs extends GivenShop {
       who: { kind: "user", userId: person.id },
       shopId: me.shopId,
       role: "owner",
+      can: canAs("owner"),
     });
     await app.signAgreement(me, { version, planCode: offer.planCode, name: o.name, title: "Owner" });
     if (o.asks !== false) await app.askToOpen(me, plainDate(o.on ?? "2027-04-19"));

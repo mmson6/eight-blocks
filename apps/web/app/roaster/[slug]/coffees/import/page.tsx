@@ -14,7 +14,7 @@ import {
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { StoreForm } from "../../../../../src/shelf/import-forms";
 
 export const metadata: Metadata = { title: "Bring in your coffees" };
@@ -23,7 +23,7 @@ export const metadata: Metadata = { title: "Bring in your coffees" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "coffees/import");
-  only(leads(work));
+  only(work.can.manager);
   return (
     <ShopPage work={work} on="Coffees" back="coffees" title="Bring in your coffees">
       <Split

@@ -7,7 +7,7 @@ import { GoalForm } from "../../../../../src/numbers/goal-form";
 import { Todo, Todos } from "../../../../../src/numbers/todo";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Your goal" };
 
@@ -15,11 +15,11 @@ export const metadata: Metadata = { title: "Your goal" };
 export default async function Page({ params }: { readonly params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const work = await workFor(slug, "review/goal");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const g = await askForPage(getGoal, { params: { shop: slug } }, paths.shop(slug, "review/goal"));
   const { goal, ways, points } = g;
   const last = points.length - 1;
-  const form = leads(work) ? (
+  const form = work.can.manager ? (
     <span>
       <GoalForm
         shop={slug}

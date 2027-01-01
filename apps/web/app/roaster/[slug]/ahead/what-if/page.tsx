@@ -5,7 +5,7 @@ import { Nothing } from "../../../../../src/numbers/nothing";
 import { WhatIf } from "../../../../../src/numbers/what-if";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "What if?" };
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "What if?" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "ahead/what-if");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const { base, now } = await askForPage(
     getWhatIf,
     { params: { shop: slug } },
@@ -32,7 +32,7 @@ export default async function Page({ params }: ShopParams) {
       }
     >
       {base ? (
-        <WhatIf shop={slug} base={base} now={now} changes={leads(work)} />
+        <WhatIf shop={slug} base={base} now={now} changes={work.can.manager} />
       ) : (
         <Nothing
           shop={slug}

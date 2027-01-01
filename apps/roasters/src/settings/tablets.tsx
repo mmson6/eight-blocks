@@ -34,11 +34,15 @@ import { useShop } from "../shop/shop";
 
 /** What belongs to the shop and not to a person (8.10). */
 export function TabletsPage() {
-  const { shop, leads } = useShop();
+  const { shop, can } = useShop();
   const isPhone = useShape() === "phone";
-  const of = useAsk(listShopDevices, { params: { shop } }, { keep: true, fresh: 10, every: 30, when: leads });
+  const of = useAsk(
+    listShopDevices,
+    { params: { shop } },
+    { keep: true, fresh: 10, every: 30, when: can.manager },
+  );
   const [open, setOpen] = useState<string | null>(null);
-  if (!leads)
+  if (!can.manager)
     return (
       <Pane title="Tablets" home={paths.shop}>
         <T k="body" tone="soft">

@@ -1,4 +1,4 @@
-import { getWork, type Me, type Role, type Work } from "@eightblocks/contracts";
+import { getWork, type Me, type Work } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { PagesProvider } from "@eightblocks/phone/kit/pages";
 import { WhoseIs } from "@eightblocks/phone/kit/whose";
@@ -16,13 +16,8 @@ export interface AtShop {
   /** Its address: "blue-door". */
   readonly shop: string;
   readonly work: Work;
-  readonly role: Role;
-  /** The owner or a manager: whoever may change prices, days and problems. */
-  readonly leads: boolean;
-  /** Amounts of money. Staff sees none, and neither does a tablet that everybody touches. */
-  readonly seesMoney: boolean;
-  /** Orders and names. Whoever does the taxes sees none. */
-  readonly worksThere: boolean;
+  /** What whoever looks may do here. A tablet that everybody touches can do what staff can. */
+  readonly can: Work["can"];
 }
 
 const Here = createContext<AtShop | null>(null);
@@ -60,25 +55,12 @@ export function ShopIsHere({
 }) {
   const asked = useAsk(getWork, { params: { shop } }, { keep: true, fresh: 60, every: 300 });
   const { data: work } = asked;
-  const at = useMemo<AtShop | null>(
-    () =>
-      work
-        ? {
-            shop,
-            work,
-            role: work.role,
-            leads: work.role === "owner" || work.role === "manager",
-            seesMoney: work.role !== "staff",
-            worksThere: work.role !== "accountant",
-          }
-        : null,
-    [shop, work],
-  );
+  const at = useMemo<AtShop | null>(() => (work ? { shop, work, can: work.can } : null), [shop, work]);
   return at ? (
     <Here value={at}>
       {/* A tablet of a shop belongs to one of them. Whoever is on two teams reads on each page which one it is. */}
       <WhoseIs value={at.work.others ? w.shortShop(at.work.name) : null}>
-        <PagesProvider value={at.worksThere ? pages : pagesForBooks}>{children}</PagesProvider>
+        <PagesProvider value={at.can.staff ? pages : pagesForBooks}>{children}</PagesProvider>
       </WhoseIs>
     </Here>
   ) : waits ? (

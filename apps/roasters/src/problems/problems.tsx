@@ -130,7 +130,7 @@ function List({
   /** On a tablet it opens beside the list. */
   readonly onOpen?: (id: string) => void;
 }) {
-  const { work, leads } = useShop();
+  const { work, can } = useShop();
   const isShops = useTablet() !== null;
   const opens = (id: string) =>
     onOpen
@@ -200,7 +200,7 @@ function List({
             </T>
           ) : null}
           {p.problems.length > 0 ? <PatternCard page={p} {...opens(PATTERN)} /> : null}
-          {leads || p.problems.length > 0 ? (
+          {can.manager || p.problems.length > 0 ? (
             <T k="small" tone="soft">
               {`Since ${w.monthName(p.since, work.today)}: ${w.count(p.problems.length, "problem")}, and ${w.count(p.orders, "order")} from here.`}
             </T>

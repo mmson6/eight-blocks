@@ -18,7 +18,7 @@ import {
 import * as w from "@eightblocks/words";
 import { addressLines } from "../business/invoice-paper";
 import { paths } from "../paths";
-import { leads, seesMoney } from "../server/work";
+
 import { AnswerAsk, CallOff, TakeOff } from "./order-steps";
 import { TakeBack, WentOut } from "./went-out";
 
@@ -30,7 +30,7 @@ const isOver = (o: WholesaleOrderPage): boolean => o.status === "declined" || o.
 
 /** One order of a business, for whoever answers, packs or brings it. */
 export function ShopOrderPage({ work, order: o }: Props) {
-  const lead = leads(work);
+  const lead = work.can.manager;
   return (
     <Split
       width={340}
@@ -84,7 +84,7 @@ function Invoice({ work, order: o }: Props) {
         <Muted size={15}>
           <WhichInvoice work={work} order={o} />
         </Muted>
-        {leads(work) && o.status === "out" && coffeeBack < o.coffeeCents ? (
+        {work.can.manager && o.status === "out" && coffeeBack < o.coffeeCents ? (
           <TakeOff shop={work.slug} number={o.number} left={o.coffeeCents - coffeeBack} />
         ) : null}
       </Stack>
@@ -93,7 +93,7 @@ function Invoice({ work, order: o }: Props) {
 }
 function WhichInvoice({ work, order: o }: Props) {
   if (!o.bill) return isOver(o) ? "Nothing is owed." : "It stands on an invoice from the moment it goes out.";
-  if (!seesMoney(work)) return `It stands on invoice ${o.bill}.`;
+  if (!work.can.numbers) return `It stands on invoice ${o.bill}.`;
   return (
     <>
       It stands on{" "}
@@ -107,7 +107,7 @@ function WhereItStands({ work, order: o }: Props) {
     return o.kind === "order" ? (
       <FirstTime work={work} order={o} />
     ) : (
-      <AnswerAsk shop={work.slug} order={o} mayAnswer={leads(work)} />
+      <AnswerAsk shop={work.slug} order={o} mayAnswer={work.can.manager} />
     );
   if (isOver(o)) return <NothingToDo order={o} />;
   if (o.status === "out" && o.outAt) return <ItIsOut work={work} order={o} at={o.outAt} />;
@@ -115,7 +115,7 @@ function WhereItStands({ work, order: o }: Props) {
 }
 
 function FirstTime({ work, order: o }: Props) {
-  const lead = leads(work);
+  const lead = work.can.manager;
   return (
     <Note kind="look" title={`${o.company.name} orders for the first time`} live={false}>
       <span>

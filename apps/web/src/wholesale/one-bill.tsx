@@ -3,7 +3,7 @@ import { Money, Muted, Note, Panel, SmallTitle, Split, Stack } from "@eightblock
 import * as w from "@eightblocks/words";
 import { BillLines } from "../business/one-bill";
 import { less } from "../money/money-words";
-import { leads } from "../server/work";
+
 import { BillButton } from "./bill-steps";
 
 /** One invoice as the shop sees it: only its own coffee, and what arrives of it. */
@@ -11,7 +11,7 @@ export function ShopBill({ work, bill: b }: { readonly work: Work; readonly bill
   const step = (what: "remind" | "arrived" | "not_arrived", look: "main" | "second" = "second") => (
     <BillButton shop={work.slug} number={b.number} what={what} name={b.company} look={look} />
   );
-  const lead = leads(work);
+  const lead = work.can.manager;
   const paid = b.paidAt ? w.day(w.dayAt(b.paidAt, b.timeZone), b.today) : null;
   return (
     <Split

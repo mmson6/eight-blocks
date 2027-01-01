@@ -10,7 +10,7 @@ import { addressOf, type TabInfo, tabsOf } from "./tabs";
  */
 export const tabFor = (name: TabInfo["name"], Of: ComponentType) =>
   function OneTab() {
-    const theirs = tabsOf(useShop().role);
+    const theirs = tabsOf(useShop().can);
     if (theirs.some((t) => t.name === name))
       return (
         <Broken>

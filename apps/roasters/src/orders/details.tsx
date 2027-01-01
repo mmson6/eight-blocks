@@ -90,7 +90,7 @@ export function Details({
 }
 
 function About({ order: o }: { readonly order: ShopOrder }) {
-  const { work, seesMoney } = useShop();
+  const { work, can } = useShop();
   const zone = work.timeZone;
   const first = w.decides(o);
   const { is } = placeOf(o.state);
@@ -140,7 +140,7 @@ function About({ order: o }: { readonly order: ShopOrder }) {
               sub={`${i.size}, ${w.grind(i.grind)}${roast}${i.stopped ? `. ${w.whyStopped(o)}` : ""}`}
               subTone={i.stopped ? "danger" : "soft"}
               picture={<Thumb look={i.look} />}
-              {...(seesMoney && !o.replaces ? { end: w.usd(item?.cents ?? 0) } : {})}
+              {...(can.numbers && !o.replaces ? { end: w.usd(item?.cents ?? 0) } : {})}
             />
           );
         })}
@@ -157,7 +157,7 @@ function About({ order: o }: { readonly order: ShopOrder }) {
         </Rows>
       ) : null}
       <Rows inset={62}>
-        {o.isTest || !work.mayWrite ? null : (
+        {o.isTest || !work.can.write ? null : (
           <Row
             title={`Write to ${first}`}
             sub={

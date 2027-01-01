@@ -16,6 +16,7 @@ import {
   type PlainDate,
   type ProblemKind,
   type Secrets,
+  type TeamCan,
   type Who,
 } from "@eightblocks/core";
 import { sql } from "kysely";
@@ -46,6 +47,7 @@ export interface At {
   readonly who: Who & { readonly kind: "user" | "support" };
   readonly shopId: string;
   readonly role: Role;
+  readonly can: TeamCan;
 }
 
 /** Kinds of a problem that a shop sees one by one. */

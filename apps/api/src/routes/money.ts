@@ -66,7 +66,7 @@ export function moneyRoutes(open: Open, app: App) {
         number: o.number,
         on: o.on,
         // An accountant sees amounts and no customers (docs/OWNERS.md, part 6).
-        customer: at.role === "accountant" ? null : w.shortName(o.customer),
+        customer: at.can.staff ? w.shortName(o.customer) : null,
         kind: o.kind,
         coffee: o.coffee,
         coffeeCents: o.price,

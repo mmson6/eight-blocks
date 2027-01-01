@@ -5,7 +5,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { ShopifyKey } from "../../../../../../src/numbers/shopify-key";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Connect your Shopify store" };
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Connect your Shopify store" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "review/sources/shopify");
-  only(leads(work));
+  only(work.can.manager);
   const { connected } = await askForPage(
     getSources,
     { params: { shop: slug } },

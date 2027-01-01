@@ -4,7 +4,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { RegularForm } from "../../../../../../src/numbers/regular-form";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "A regular cost" };
 
@@ -19,7 +19,7 @@ export default async function Page({
   const { slug } = await params;
   const { id } = await searchParams;
   const work = await workFor(slug, "costs/regular/edit");
-  only(leads(work));
+  only(work.can.manager);
   const cost = id
     ? await askForPage(
         getRegularCost,

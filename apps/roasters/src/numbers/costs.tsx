@@ -44,7 +44,7 @@ const MOST_PAYMENTS = 12;
 
 /** What the month cost, and what was paid last (6.9). */
 export function CostsPage({ month: asked = "" }: { readonly month?: string }) {
-  const { shop, leads, work } = useShop();
+  const { shop, work, can } = useShop();
   const [month, setMonth] = useState(asked || work.today.slice(0, 7));
   const shape = useShape();
   const isPhone = shape === "phone";
@@ -60,7 +60,9 @@ export function CostsPage({ month: asked = "" }: { readonly month?: string }) {
       wide
       onRefresh={() => of.refetch()}
       right={
-        isPhone && leads ? <Round icon="camera" label="Photo of a receipt" to={paths.receipt()} /> : undefined
+        isPhone && can.manager ? (
+          <Round icon="camera" label="Photo of a receipt" to={paths.receipt()} />
+        ) : undefined
       }
       {...(shape === "wide" && right ? { aside: right } : {})}
     >
@@ -159,7 +161,7 @@ function readSoFar(x: Costs["waiting"][number]): string {
   return known ? `${w.closeSentence(known)} Is that right?` : "We could not read it";
 }
 function Lists({ page: p }: { readonly page: Costs }) {
-  const { shop, leads, work } = useShop();
+  const { shop, work, can } = useShop();
   const shape = useShape();
   const later = useReceiptsLater(shop);
   return (
@@ -169,7 +171,7 @@ function Lists({ page: p }: { readonly page: Costs }) {
           {`${w.sentence(w.count(later, "receipt"))} ${later === 1 ? "waits" : "wait"} on this device for a signal, and ${later === 1 ? "goes" : "go"} out by ${later === 1 ? "itself" : "themselves"}.`}
         </Hint>
       ) : null}
-      {p.waiting.length > 0 && leads ? (
+      {p.waiting.length > 0 && can.manager ? (
         <Rows inset={62}>
           {p.waiting.map((x) => (
             <Row
@@ -182,7 +184,7 @@ function Lists({ page: p }: { readonly page: Costs }) {
           ))}
         </Rows>
       ) : null}
-      {p.bankWaits > 0 && leads ? (
+      {p.bankWaits > 0 && can.manager ? (
         <Rows inset={62}>
           <Row
             title={`${w.sentence(w.count(p.bankWaits, "payment"))} from the bank`}
@@ -203,14 +205,14 @@ function Lists({ page: p }: { readonly page: Costs }) {
               picture={<Tile icon="receipt" />}
               {...(x.receiptId
                 ? { to: paths.receipt(x.receiptId) }
-                : leads
+                : can.manager
                   ? { to: paths.web(`/costs/add?id=${x.id}`) }
                   : {})}
             />
           ))}
         </Rows>
       ) : null}
-      {shape !== "phone" && leads ? (
+      {shape !== "phone" && can.manager ? (
         <Button large icon="camera" to={paths.receipt()}>
           Photo of a receipt
         </Button>

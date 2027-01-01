@@ -21,7 +21,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
   const { slug, id } = await params;
   const here = `team/requests/${id}`;
   const work = await workFor(slug, here);
-  only(work.role === "owner");
+  only(work.can.owner);
   const r = await askForPage(getAccessRequest, { params: { shop: slug, id } }, paths.shop(slug, here));
   const owner = r.says === "owner";
   const on = w.dayAt(r.askedAt, work.timeZone);

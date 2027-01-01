@@ -121,11 +121,11 @@ function useCover(
 }
 
 function About({ coffee: c }: { readonly coffee: CoffeeSheet }) {
-  const { shop, work, leads } = useShop();
+  const { shop, work, can } = useShop();
   const isPhone = useShape() === "phone";
   const ready = readyBags(c);
   const main = w.mainSize(c);
-  if (c.status !== "published") return leads ? <NotOnSale coffee={c} /> : <OnlyTheOwner />;
+  if (c.status !== "published") return can.manager ? <NotOnSale coffee={c} /> : <OnlyTheOwner />;
   const isOff = c.saleState !== "on_sale" || c.without !== null;
   const first = (
     <>
@@ -156,12 +156,12 @@ function About({ coffee: c }: { readonly coffee: CoffeeSheet }) {
   );
   return (
     <>
-      {c.warnings.length > 0 && leads ? (
+      {c.warnings.length > 0 && can.manager ? (
         <Hint icon="warning" shade="amber">
           {c.warnings.map((x) => w.COFFEE_WARNINGS[x]).join(" ")}
         </Hint>
       ) : null}
-      {isPhone && leads ? (
+      {isPhone && can.manager ? (
         <>
           <Box row at="stretch" gap={12}>
             {first}
@@ -173,10 +173,10 @@ function About({ coffee: c }: { readonly coffee: CoffeeSheet }) {
       ) : (
         <Box row at="stretch" gap={12}>
           {first}
-          {leads ? second : null}
+          {can.manager ? second : null}
         </Box>
       )}
-      {leads ? (
+      {can.manager ? (
         <>
           <Rows inset={62}>
             <Row

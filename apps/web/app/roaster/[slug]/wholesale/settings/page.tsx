@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { SupplyForm } from "../../../../../src/wholesale/supply-form";
 
 export const metadata: Metadata = { title: "How you supply businesses" };
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "How you supply businesses" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "wholesale/settings");
-  only(leads(work));
+  only(work.can.manager);
   const { offer, ratesNow } = await askForPage(
     listBusinessAccounts,
     { params: { shop: slug } },

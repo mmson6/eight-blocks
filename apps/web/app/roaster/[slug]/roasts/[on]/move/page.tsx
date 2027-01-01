@@ -7,7 +7,7 @@ import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
 import { type Words, word } from "../../../../../../src/server/order";
 import { type RoastParams, roastFor } from "../../../../../../src/server/roast";
-import { leads, only, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 import { MoveForm } from "../../../../../../src/setup/move-form";
 
 export const metadata: Metadata = { title: "Move a whole roast" };
@@ -17,7 +17,7 @@ export default async function Page({ params, searchParams }: RoastParams & { rea
   const { slug, on } = await params;
   const wish = await word(searchParams, "to");
   const [work, roast] = await Promise.all([workFor(slug, `roasts/${on}/move`), roastFor(slug, on, "move")]);
-  only(leads(work));
+  only(work.can.manager);
   const day = w.weekdayName(on);
   if (roast.status === "roasted" || roast.status === "cancelled") {
     return (

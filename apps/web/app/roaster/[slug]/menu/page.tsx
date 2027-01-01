@@ -18,7 +18,7 @@ export default async function Page({ params }: ShopParams) {
   const menu = await askForPage(getShopMenu, { params: { shop: slug } }, paths.shop(slug, "menu"));
   const lists = menuOf(work);
   // Whoever does the taxes has no page of their own here. They need us, and their other shops.
-  const isForBooks = work.role === "accountant" && work.lookingUntil === null;
+  const isForBooks = !work.can.staff && work.lookingUntil === null;
   const groups = isForBooks ? [...lists, { name: "You" as const, lines: [] }] : lists;
   return (
     <ShopPage work={work} title="Menu">

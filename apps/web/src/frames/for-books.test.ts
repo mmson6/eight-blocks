@@ -13,7 +13,7 @@ const pages = readdirSync(SHOP, { recursive: true, encoding: "utf8" })
 
 describe("what whoever does the taxes may open", () => {
   it("is every page that asks for nothing more than to see money", () => {
-    const theirs = pages.filter((p) => /\bonly\(seesMoney\(work\)( \|\| [\w.]+)?\)/.test(p.text));
+    const theirs = pages.filter((p) => /\bonly\(work\.can\.(numbers|review)\)/.test(p.text));
     expect(BOOKS.toSorted()).toEqual(theirs.map((p) => p.page).sort());
   });
 

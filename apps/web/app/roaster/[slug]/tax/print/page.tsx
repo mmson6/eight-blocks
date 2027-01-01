@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { taxLines } from "../../../../../src/numbers/tax-lines";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { only, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 import { PaperPage } from "../../../../../src/work/paper";
 
 export const metadata: Metadata = { title: "Sales tax, on paper" };
@@ -22,7 +22,7 @@ export default async function Page({
   const { slug } = await params;
   const { from } = await searchParams;
   const work = await workFor(slug, "tax/print");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(
     getSalesTax,
     { params: { shop: slug }, query: from && /^\d{4}-\d\d-\d\d$/.test(from) ? { from } : {} },

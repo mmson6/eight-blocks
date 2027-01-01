@@ -31,7 +31,7 @@ export function closesSays(r: Pick<RoastRhythm, "closes">): string {
 
 /** All days with a roast, the month as a picture (4.12). */
 export function RoastDaysPage() {
-  const { shop, work, leads } = useShop();
+  const { shop, work, can } = useShop();
   const { c, large } = useLook();
   const isPhone = useShape() === "phone";
   /** There is room for the bags below the number of a day. The list beside the month says them as well. */
@@ -39,7 +39,7 @@ export function RoastDaysPage() {
   const spot = useSpot();
   const go = useGo();
   const plan = useAsk(getRoast, { params: { shop, on: "next" } }, { keep: true, fresh: 30 });
-  const days = useAsk(getRoastDays, { params: { shop } }, { keep: true, fresh: 60, when: leads });
+  const days = useAsk(getRoastDays, { params: { shop } }, { keep: true, fresh: 60, when: can.manager });
   const roasts = plan.data?.days.filter((d) => d.status !== "cancelled") ?? [];
   const bagsOn = new Map(roasts.map((d) => [d.on, d]));
   const off = (on: string) => days.data?.daysOff.some((o) => o.from <= on && on <= o.until) ?? false;

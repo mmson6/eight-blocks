@@ -22,7 +22,7 @@ type Lot = Green["lots"][number];
 
 /** How long each green coffee lasts, and what to order next (5.10). */
 export function GreenPage() {
-  const { shop, leads } = useShop();
+  const { shop, can } = useShop();
   const isPhone = useShape() === "phone";
   const of = useAsk(getGreen, { params: { shop } }, { keep: true, fresh: 60 });
   return (
@@ -33,7 +33,7 @@ export function GreenPage() {
       wide
       onRefresh={() => of.refetch()}
       right={
-        leads ? (
+        can.manager ? (
           isPhone ? (
             <Round icon="plus" label="Green arrived" to={paths.arrived} />
           ) : (
@@ -49,7 +49,7 @@ export function GreenPage() {
         ) : undefined
       }
       footer={
-        isPhone && leads ? (
+        isPhone && can.manager ? (
           <Button kind="soft" large icon="scale" to={paths.count}>
             Count the shelf
           </Button>
@@ -64,7 +64,7 @@ export function GreenPage() {
 }
 
 function NoGreen() {
-  const { leads } = useShop();
+  const { can } = useShop();
   return (
     <Card gap={14}>
       <Box gap={4}>
@@ -74,13 +74,13 @@ function NoGreen() {
           order.
         </T>
       </Box>
-      {leads ? <Button to={paths.arrived}>Write down the first bag</Button> : null}
+      {can.manager ? <Button to={paths.arrived}>Write down the first bag</Button> : null}
     </Card>
   );
 }
 
 function Shelf({ green }: { readonly green: Green }) {
-  const { work, leads } = useShop();
+  const { work, can } = useShop();
   const isPhone = useShape() === "phone";
   const lots = green.lots.filter((l) => l.onHandLb > 0 || l.aWeekLb > 0);
   const [order] = green.orders;
@@ -92,7 +92,7 @@ function Shelf({ green }: { readonly green: Green }) {
           icon="clock"
           shade="amber"
           end={
-            leads ? (
+            can.manager ? (
               <Button kind="white" small narrow to={paths.web("/ahead/green/order")}>
                 Order it
               </Button>
@@ -104,7 +104,7 @@ function Shelf({ green }: { readonly green: Green }) {
           }`.trim()}
         </Hint>
       ) : null}
-      {green.withoutPrice.length > 0 && leads ? (
+      {green.withoutPrice.length > 0 && can.manager ? (
         <Rows inset={62}>
           {green.withoutPrice.map((x) => (
             <Row
@@ -129,7 +129,7 @@ function Shelf({ green }: { readonly green: Green }) {
                   : "Is it here?"
               }
               picture={<Tile icon="truck" {...(x.late ? { shade: "amber" as const } : {})} />}
-              {...(leads ? { to: paths.arrivedLot(x.lotId) } : {})}
+              {...(can.manager ? { to: paths.arrivedLot(x.lotId) } : {})}
             />
           ))}
         </Rows>

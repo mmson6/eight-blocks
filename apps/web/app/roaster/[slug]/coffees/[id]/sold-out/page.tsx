@@ -3,7 +3,7 @@ import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { type CoffeeParams, coffeeFor } from "../../../../../../src/server/shelf";
-import { leads, only, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 import { standOf } from "../../../../../../src/shelf/shelf-words";
 import { StateForm } from "../../../../../../src/shelf/state-forms";
 
@@ -16,7 +16,7 @@ export default async function Page({ params }: CoffeeParams) {
     workFor(slug, `coffees/${id}/sold-out`),
     coffeeFor(slug, id, "sold-out"),
   ]);
-  const lead = leads(work);
+  const lead = work.can.manager;
   only(c.status === "published");
   const size = c.sizes.find((s) => s.available);
   return (

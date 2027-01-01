@@ -69,7 +69,7 @@ function OnPhone() {
 function OnTablet() {
   const of = useSoFar();
   const isWide = useShape() === "wide";
-  const { leads } = useShop();
+  const { can } = useShop();
   // Before the first numbers the question is the title.
   const asks = of.data ? !of.data.isStarted : false;
   return (
@@ -94,7 +94,7 @@ function OnTablet() {
                   <CostsRow n={n} />
                   <BagsRow n={n} />
                 </Rows>
-                {leads ? (
+                {can.manager ? (
                   <Button kind="soft" large icon="camera" to={paths.receipt()}>
                     Photo of a receipt
                   </Button>
@@ -124,7 +124,7 @@ const weekdayOf = (day: string): number => new Date(`${day}T12:00:00Z`).getUTCDa
 /** What came in since Monday, and whether that is more than a week ago at the same time. */
 function Sold({ n }: { readonly n: SoFar }) {
   const { c } = useLook();
-  const { work, leads } = useShop();
+  const { work, can } = useShop();
   const shape = useShape();
   const isPhone = shape === "phone";
   const scale = useScale();
@@ -199,7 +199,7 @@ function Sold({ n }: { readonly n: SoFar }) {
           <T k="small" tone="soft" style={{ paddingBottom: 6 }}>
             {trouble.text}
           </T>
-          {leads && n.trouble?.why !== "silent" ? (
+          {can.manager && n.trouble?.why !== "silent" ? (
             <Button kind="soft" small narrow to={paths.web("/review/sources")}>
               Connect it once more
             </Button>
@@ -234,7 +234,7 @@ function Places({ n }: { readonly n: SoFar }) {
 }
 
 function LastWeek({ n }: { readonly n: SoFar }) {
-  const { shop, leads } = useShop();
+  const { shop, can } = useShop();
   const { data } = useAsk(getWeek, { params: { shop }, query: {} }, { keep: true, fresh: 300 });
   const isPhone = useShape() === "phone";
   const bars = data?.page?.bars.slice(-12) ?? [];
@@ -246,7 +246,7 @@ function LastWeek({ n }: { readonly n: SoFar }) {
         title="Last week"
         n="?"
         sub="One number is missing"
-        to={leads ? paths.missing() : paths.week()}
+        to={can.manager ? paths.missing() : paths.week()}
       />
     );
   return (
@@ -270,7 +270,7 @@ function LastWeek({ n }: { readonly n: SoFar }) {
 
 /** The day on which least is in the bank. */
 function Ahead({ n }: { readonly n: SoFar }) {
-  const { shop, leads } = useShop();
+  const { shop, can } = useShop();
   const { data } = useAsk(getCash, { params: { shop } }, { keep: true, fresh: 300, when: n.lowest !== null });
   if (!n.lowest)
     return (
@@ -278,7 +278,7 @@ function Ahead({ n }: { readonly n: SoFar }) {
         title="Plan ahead"
         n="?"
         sub={
-          leads
+          can.manager
             ? "Say what is in the bank, and we look ten weeks ahead"
             : "Nobody has said what is in the bank"
         }
@@ -347,10 +347,10 @@ function BagsRow({ n }: { readonly n: SoFar }) {
   );
 }
 function More({ n, isShort = false }: { readonly n: SoFar; readonly isShort?: boolean }) {
-  const { leads } = useShop();
+  const { can } = useShop();
   return (
     <Rows inset={62}>
-      {leads ? (
+      {can.manager ? (
         <Row title="Photo of a receipt" picture={<Tile icon="camera" />} to={paths.receipt()} />
       ) : null}
       <PayoutRow n={n} />
@@ -376,7 +376,7 @@ function More({ n, isShort = false }: { readonly n: SoFar; readonly isShort?: bo
 function NotStarted({ n }: { readonly n: SoFar }) {
   const isPhone = useShape() === "phone";
   const isShops = useTablet() !== null;
-  const { leads } = useShop();
+  const { can } = useShop();
   const size = 64 * useScale();
   const here = n.places.find((p) => p.place === "eightblocks")?.cents ?? 0;
   const known = (
@@ -387,7 +387,7 @@ function NotStarted({ n }: { readonly n: SoFar }) {
         picture={<Dot color={PLACE_COLORS.eightblocks} size={12} />}
       />
       <PayoutRow n={n} />
-      {leads ? (
+      {can.manager ? (
         <Row
           title="Photo of a receipt"
           sub="You can begin with one"
@@ -417,7 +417,7 @@ function NotStarted({ n }: { readonly n: SoFar }) {
         minutes.
       </T>
       {isPhone ? null : <View style={{ flexGrow: 1 }} />}
-      {leads && !isShops ? (
+      {can.manager && !isShops ? (
         <Box style={isPhone ? {} : { alignSelf: "flex-start", minWidth: 200 }}>
           <Button large to={paths.web("/review/start")}>
             Begin

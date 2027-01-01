@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Hand over the roastery" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "team/hand-over");
-  only(work.role === "owner");
+  only(work.can.owner);
   const team = await askForPage(getTeam, { params: { shop: slug } }, paths.shop(slug, "team/hand-over"));
   return (
     <ShopPage work={work} on="Team" back="team" title="Hand over the roastery">

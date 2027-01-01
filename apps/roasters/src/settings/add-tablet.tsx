@@ -37,8 +37,8 @@ const isOver = (error: unknown): boolean => error instanceof ApiError && error.c
 export function AddTabletPage() {
   const { code = "" } = useLocalSearchParams<{ code?: string }>();
   const [found, setFound] = useState<string | null>(codeIn(code).length === LENGTH ? codeIn(code) : null);
-  const { leads } = useShop();
-  if (!leads) return <NotYou />;
+  const { can } = useShop();
+  if (!can.manager) return <NotYou />;
   return found ? <LetItIn code={found} onOther={() => setFound(null)} /> : <Find onFound={setFound} />;
 }
 

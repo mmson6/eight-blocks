@@ -21,7 +21,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { FirstBalance, PayLater, UpdateBalance } from "../../../../../src/numbers/balance-form";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Will the money be enough?" };
 
@@ -125,7 +125,7 @@ export default async function Page({
   const { slug } = await params;
   const { pay } = await searchParams;
   const work = await workFor(slug, "ahead/cash");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(getCash, { params: { shop: slug } }, paths.shop(slug, "ahead/cash"));
   if (!p.ready) {
     return (
@@ -141,7 +141,7 @@ export default async function Page({
             It starts with one number: what is in the bank today. From it, from your regular costs, and from
             what you usually sell, we work out each of the next days.
           </P>
-          {leads(work) ? (
+          {work.can.manager ? (
             <FirstBalance shop={slug} floor={p.floor} />
           ) : (
             <Muted>Nobody has typed the balance yet. The owner or a manager can do it here.</Muted>
@@ -212,7 +212,7 @@ export default async function Page({
                 [`On ${w.monthDay(p.until)}`, w.whole(plan.end)],
               ]}
             />
-            {leads(work) ? (
+            {work.can.manager ? (
               <Row>
                 <UpdateBalance shop={slug} cents={p.balance.cents} floor={p.floor} />
               </Row>
@@ -251,7 +251,7 @@ export default async function Page({
               };
             })}
           />
-          {leads(work) ? (
+          {work.can.manager ? (
             <Row>
               <ButtonLink look="second" small to={paths.shop(slug, "costs/add")}>
                 Add a payment

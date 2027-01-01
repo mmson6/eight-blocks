@@ -5,7 +5,7 @@ import { ShopPage } from "../../../../../../../src/frames/shop";
 import { BlendForm } from "../../../../../../../src/numbers/blend-form";
 import { paths } from "../../../../../../../src/paths";
 import { askForPage } from "../../../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "What it is made of" };
 
@@ -18,7 +18,7 @@ export default async function Page({
   const { slug, coffee: id } = await params;
   const here = `review/start/beans/${id}`;
   const work = await workFor(slug, here);
-  only(leads(work));
+  only(work.can.manager);
   const p = await askForPage(getBeans, { params: { shop: slug } }, paths.shop(slug, here));
   const coffee = p.coffees.find((c) => c.id === id);
   if (!coffee) notFound();

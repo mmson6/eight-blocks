@@ -191,6 +191,7 @@ export { SYSTEM, VISITOR, type Who } from "./shared/who";
 export * from "./shelf/at-home";
 export * from "./shelf/bag";
 export * from "./shelf/notes";
+export * from "./team/role";
 export * from "./team/who-rings";
 export * from "./use-cases/account/accounts";
 export * from "./use-cases/account/goodbye";

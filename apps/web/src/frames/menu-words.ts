@@ -4,7 +4,7 @@ import { daysShort } from "../shelf/shelf-words";
 import type { ShopEntry } from "./shop-nav";
 
 type Menu = AnswerOf<typeof getShopMenu>;
-type Shop = Pick<Work, "role" | "today" | "waiting" | "wholesale">;
+type Shop = Pick<Work, "can" | "today" | "waiting" | "wholesale">;
 
 /** What stands under a line of the menu (Web 9.5): the one thing somebody opens it for. */
 export function underLine(entry: ShopEntry, menu: Menu, work: Shop): string | null {
@@ -64,9 +64,9 @@ const UNDER: Readonly<Record<ShopEntry, string | ((m: Menu, work: Shop) => strin
   Customers: ({ people }) => people && (people.customers === 0 ? "Nobody yet" : `${people.customers} so far`),
   Announce: ({ people }) => people && w.count(people.readers, "follower"),
   Scorecard: ({ people }) => people && w.STANDINGS[people.standing],
-  Wholesale: (_, { role, wholesale: { on, asks } }) => {
-    if (role === "staff") return "What cafés and offices get this week";
-    if (role === "accountant") return "Invoices of cafés and offices";
+  Wholesale: (_, { can, wholesale: { on, asks } }) => {
+    if (!can.numbers) return "What cafés and offices get this week";
+    if (!can.staff) return "Invoices of cafés and offices";
     if (!on) return "Cafés and offices, 5 lb bags";
     return asks > 0
       ? `${w.count(asks, "business", "businesses")} ${asks === 1 ? "waits" : "wait"} for your answer`

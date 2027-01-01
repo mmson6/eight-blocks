@@ -35,7 +35,7 @@ const OUT = w.WENT_OUT;
 
 /** 5 lb bags for a café or an office: where they go, whom to call, and "It went out" (3.17). */
 export function BusinessPage({ number = "" }: { readonly number?: string }) {
-  const { shop, work, leads } = useShop();
+  const { shop, work, can } = useShop();
   const { day } = useWork();
   const isOn = useChosen();
   const hasListBeside = useShape() === "wide";
@@ -193,7 +193,7 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
               picture={<Tile icon="printer" />}
               onPress={() => void printSlip(work.name, x)}
             />
-            {leads && x.status === "out" ? (
+            {can.manager && x.status === "out" ? (
               <Row
                 title="Something was wrong"
                 sub="Money off the next invoice, on the website"

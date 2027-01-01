@@ -1,4 +1,4 @@
-import type { Role } from "@eightblocks/contracts";
+import type { TeamCan } from "@eightblocks/contracts";
 import type { IconName } from "@eightblocks/phone/kit/icon";
 
 export interface TabInfo {
@@ -15,10 +15,6 @@ export const TABS: readonly TabInfo[] = [
   { name: "numbers", title: "Numbers", icon: "chart" },
 ];
 /** Staff sees no amounts, and whoever does the taxes sees nothing else. */
-export const tabsOf = (role: Role): readonly TabInfo[] =>
-  role === "accountant"
-    ? TABS.filter((t) => t.name === "numbers")
-    : role === "staff"
-      ? TABS.filter((t) => t.name !== "numbers")
-      : TABS;
+export const tabsOf = (can: TeamCan): readonly TabInfo[] =>
+  TABS.filter((t) => (t.name === "numbers" ? can.numbers : can.staff));
 export const addressOf = (name: TabInfo["name"]): string => (name === "index" ? "/" : `/${name}`);

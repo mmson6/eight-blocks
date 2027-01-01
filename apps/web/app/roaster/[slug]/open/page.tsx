@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { gettingReady, SetupPage } from "../../../../src/frames/setup";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Set up your shop" };
 
@@ -23,7 +23,7 @@ interface Task {
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "open");
-  only(leads(work));
+  only(work.can.manager);
   if (work.weType) redirect(paths.admin(`roasteries/${slug}/prepare`));
   if (!gettingReady(work)) redirect(paths.shop(slug));
   const s = await askForPage(getSetup, { params: { shop: slug } }, paths.shop(slug, "open"));
@@ -46,7 +46,7 @@ export default async function Page({ params }: ShopParams) {
       }
       sub="Leave and come back any time. Your page stays as it is until you open for orders."
     >
-      {s.typedBy && work.role === "owner" ? (
+      {s.typedBy && work.can.owner ? (
         <Note
           live={false}
           title={`${s.typedBy.name} typed most of it for you on ${w.monthDay(s.typedBy.on)}`}

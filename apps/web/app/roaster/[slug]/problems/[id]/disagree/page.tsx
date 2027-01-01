@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { paths } from "../../../../../../src/paths";
 import { type ProblemParams, problemFor } from "../../../../../../src/server/shop-problem";
-import { leads, only, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 import { DisagreeForm } from "../../../../../../src/work/disagree-form";
 import { kindWords } from "../../../../../../src/work/problem-words";
 
@@ -18,7 +18,7 @@ export default async function Page({ params }: ProblemParams) {
     workFor(slug, `problems/${id}/disagree`),
     problemFor(slug, id, "disagree"),
   ]);
-  only(leads(work));
+  only(work.can.manager);
   if (problem.pays !== "roastery" || problem.disagreedAt || !problem.disagreeBy) {
     redirect(paths.shop(slug, `problems/${id}`));
   }

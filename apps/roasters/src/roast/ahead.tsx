@@ -153,7 +153,7 @@ export function AheadPane({ plan }: { readonly plan: RoastPlan }) {
 
 /** What can be done with a roast that is still ahead, and the way to all the others. */
 export function AheadRows({ plan }: { readonly plan: RoastPlan }) {
-  const { shop, work, leads } = useShop();
+  const { shop, work, can } = useShop();
   const { busy, wrong, run } = usePersonPress();
   const early = () =>
     run(
@@ -187,7 +187,7 @@ export function AheadRows({ plan }: { readonly plan: RoastPlan }) {
             }
           />
         ) : null}
-        {leads ? (
+        {can.manager ? (
           <Row title="Move it, or call it off" picture={<Tile icon="undo" />} to={paths.moveRoast(plan.on)} />
         ) : null}
         <Row title="All roast days" picture={<Tile icon="calendar" />} to={paths.roastDays} />

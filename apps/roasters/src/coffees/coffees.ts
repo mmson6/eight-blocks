@@ -16,9 +16,9 @@ import { backOn } from "./ways";
 
 /** Every coffee of the shop, in the order of its page. What was said about them on this device stands in it at once. */
 export function useCoffees() {
-  const { shop, worksThere } = useShop();
+  const { shop, can } = useShop();
   const taps = useTaps();
-  const of = useAsk(listShopCoffees, { params: { shop } }, { keep: true, fresh: 30, when: worksThere });
+  const of = useAsk(listShopCoffees, { params: { shop } }, { keep: true, fresh: 30, when: can.staff });
   const data = useMemo(
     () => of.data && { ...of.data, coffees: of.data.coffees.map((c) => coffeeAfter(c, taps)) },
     [of.data, taps],

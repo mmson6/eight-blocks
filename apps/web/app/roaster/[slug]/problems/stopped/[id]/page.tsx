@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
 import type { ProblemParams } from "../../../../../../src/server/shop-problem";
-import { seesMoney, workFor } from "../../../../../../src/server/work";
+import { workFor } from "../../../../../../src/server/work";
 import { ReopenBatch } from "../../../../../../src/work/buttons";
 import { StopSteps } from "../../../../../../src/work/stop-steps";
 
@@ -124,11 +124,11 @@ export default async function Page({ params }: ProblemParams) {
           />
           <Muted as="p">
             Weigh each batch, and one that loses too much shows the same hour.
-            {seesMoney(work)
+            {work.can.numbers
               ? " Switch on the alert “a batch lost more than usual”, and next time you know before the first bag is sold."
               : null}
           </Muted>
-          {seesMoney(work) ? (
+          {work.can.numbers ? (
             <div>
               <TextLink to={paths.shop(slug, "review/alerts")}>Alerts</TextLink>
             </div>

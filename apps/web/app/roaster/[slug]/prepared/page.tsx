@@ -15,7 +15,7 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const here = paths.shop(slug, "prepared");
   const work = await workFor(slug, "prepared");
-  only(work.role === "owner");
+  only(work.can.owner);
   const t = await askForPage(getTypedShop, { params: { shop: slug } }, here);
   if (t.isFinished) redirect(paths.shop(slug));
   return (

@@ -2,7 +2,7 @@ import type { OwnPlace } from "@eightblocks/contracts";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { SendNumbersFile } from "../../../../../../src/numbers/file-forms";
-import { leads, only, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Upload a file" };
 
@@ -17,7 +17,7 @@ export default async function Page({
   const { slug } = await params;
   const { place, kind } = await searchParams;
   const work = await workFor(slug, "review/files/new");
-  only(leads(work));
+  only(work.can.manager);
   const isRoast = kind === "roast_log";
   const known = (["website", "counter", "wholesale"] as const).find((x) => x === place) ?? null;
   return (

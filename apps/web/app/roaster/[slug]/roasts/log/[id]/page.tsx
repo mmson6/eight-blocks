@@ -22,7 +22,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
   const { slug, id } = await params;
   const here = `roasts/log/${id}`;
   const work = await workFor(slug, here);
-  only(work.role !== "accountant");
+  only(work.can.staff);
   const b = await askForPage(getBatch, { params: { shop: slug, id } }, paths.shop(slug, here));
   const usual = b.range
     ? `Usual is ${Math.round(b.range.lowBps / 100)} to ${Math.round(b.range.highBps / 100)}%`

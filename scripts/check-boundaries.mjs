@@ -84,8 +84,15 @@ const ONE_AFTER_THE_OTHER = {
   why: "asks several things at once in one transaction; ask once for all rows, or one after the other",
 };
 
+const ASKS_FOR_A_ROLE = {
+  pattern: /\bwork\.role\s*[!=]==/,
+  why: "asks for a role; ask `work.can` for the door of the call behind the button",
+};
+
 /** package folder → source patterns that must not appear outside tests. */
 const FORBIDDEN_CODE = {
+  "apps/web": [ASKS_FOR_A_ROLE],
+  "apps/roasters": [ASKS_FOR_A_ROLE],
   "packages/core": [
     { pattern: /\bnew Date\(\s*\)/, why: "reads the clock; take a Clock instead (rule 7)" },
     { pattern: /\bDate\.now\(/, why: "reads the clock; take a Clock instead (rule 7)" },

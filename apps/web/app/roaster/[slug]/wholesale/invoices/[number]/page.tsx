@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { only, seesMoney, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 import { ShopBill } from "../../../../../../src/wholesale/one-bill";
 
 interface Props {
@@ -19,7 +19,7 @@ export default async function Page({ params }: Props) {
   const { slug, number } = await params;
   const here = `wholesale/invoices/${number}`;
   const work = await workFor(slug, here);
-  only(seesMoney(work));
+  only(work.can.numbers);
   const bill = await askForPage(getWholesaleBill, { params: { shop: slug, number } }, paths.shop(slug, here));
   return (
     <ShopPage

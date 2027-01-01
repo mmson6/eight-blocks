@@ -21,7 +21,7 @@ import { Turn } from "./week";
 type Sales = NonNullable<AnswerOf<typeof getSales>["page"]>;
 /** What was sold, and at which place (6.4). */
 export function SalesPage() {
-  const { shop, leads } = useShop();
+  const { shop, can } = useShop();
   const [span, setSpan] = useState<Span>("week");
   const [at, setAt] = useState(0);
   const isTwo = useShape() === "wide";
@@ -71,7 +71,7 @@ export function SalesPage() {
                 title="Nothing stands here yet."
                 sub="It begins with the first week that we know"
                 picture={<Tile icon="chart" />}
-                {...(leads ? { to: paths.web("/review/start") } : {})}
+                {...(can.manager ? { to: paths.web("/review/start") } : {})}
               />
             </Rows>
           )
@@ -143,7 +143,7 @@ function ByCoffee({
   readonly coffees: NonNullable<Sales["coffees"]>;
   readonly weeks: number;
 }) {
-  const { leads } = useShop();
+  const { can } = useShop();
   const { data } = useCoffees();
   const known = coffees.filter((c) => c.cents > 0);
   if (known.length === 0) return null;
@@ -165,7 +165,7 @@ function ByCoffee({
                 title={w.shortCoffee(c.name)}
                 end={whole(c.cents)}
                 picture={<Thumb look={look ?? { color: "straw", bag: null }} size={46} />}
-                {...(leads ? { to: paths.price(c.id) } : {})}
+                {...(can.manager ? { to: paths.price(c.id) } : {})}
               />
             );
           })}

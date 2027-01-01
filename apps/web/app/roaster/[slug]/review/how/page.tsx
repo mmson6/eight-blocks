@@ -7,7 +7,7 @@ import { mayOpen } from "../../../../../src/frames/for-books";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "How “kept” is worked out" };
 
@@ -26,14 +26,14 @@ export default async function Page({
   const { slug } = await params;
   const { week } = await searchParams;
   const work = await workFor(slug, "review/how");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const query = week && /^\d{4}-\d\d-\d\d$/.test(week) ? { week } : {};
   const h = await askForPage(
     getHow,
     { params: { shop: slug }, query },
     paths.shop(slug, "review/how", { week }),
   );
-  const changes = leads(work);
+  const changes = work.can.manager;
   const to = (page: string, words: string) =>
     mayOpen(changes ? "all" : "books", page) ? <Inline to={paths.shop(slug, page)}>{words}</Inline> : null;
   const line = (key: string, name: string, cents: number, from: string, right: ReactNode = null) => ({

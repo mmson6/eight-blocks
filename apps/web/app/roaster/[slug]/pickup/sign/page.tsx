@@ -4,7 +4,7 @@ import type { Metadata } from "next";
 import { LogoPicture } from "../../../../../src/frames/logo";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { PaperPage } from "../../../../../src/work/paper";
 
 export const metadata: Metadata = { title: "A sign for the place of pickup" };
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "A sign for the place of pickup" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "pickup/sign");
-  only(leads(work) && work.status !== "page_only");
+  only(work.can.manager && work.status !== "page_only");
   const place = await askForPage(getPlace, { params: { shop: slug } }, paths.shop(slug, "pickup/sign"));
   return (
     <PaperPage back={paths.shop(slug, "pickup")}>

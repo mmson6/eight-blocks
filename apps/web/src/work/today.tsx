@@ -389,7 +389,7 @@ function Closed({ work, on }: { readonly work: Work; readonly on: string }) {
           ? "Everything is paid. Your numbers, statements and files stay open to you."
           : `${w.day(on, work.today)} was the last day. What is paid goes on, and then your last money comes.`}
       </span>
-      {work.role === "owner" ? (
+      {work.can.owner ? (
         <div className="note__act">
           <ButtonLink look="second" small to={paths.shop(work.slug, isDone ? "review/sources" : "leave")}>
             {isDone ? "Your numbers and files" : "What comes next"}
@@ -535,7 +535,7 @@ function NextRoast({ work, next }: { readonly work: Work; readonly next: NonNull
         </Text>
         <Row gap={20}>
           <TextLink to={paths.shop(work.slug, `roasts/${next.on}`)}>See it</TextLink>
-          {work.role === "owner" || work.role === "manager" ? (
+          {work.can.manager ? (
             <TextLink to={paths.shop(work.slug, `roasts/${next.on}/move`)}>Move it</TextLink>
           ) : null}
         </Row>
@@ -546,7 +546,7 @@ function NextRoast({ work, next }: { readonly work: Work; readonly next: NonNull
 
 /** Before the very first order (Web 7.2). */
 export function FirstDay({ work, today: t }: { readonly work: Work; readonly today: Today }) {
-  const lead = work.role === "owner" || work.role === "manager";
+  const lead = work.can.manager;
   return (
     <Stack gap={22} className="narrow-tool">
       <Live />
@@ -601,13 +601,13 @@ export function FirstDay({ work, today: t }: { readonly work: Work; readonly tod
 
 /** "Closed early today": everybody on the shift can say it (roasters 8.16). */
 export const OtherHours = ({ work }: { readonly work: Work }) =>
-  work.role === "accountant" || work.leaving?.isOver ? null : (
+  !work.can.staff || work.leaving?.isOver ? null : (
     <ButtonLink look="second" small to={paths.shop(work.slug, "days/other", { day: work.today })}>
       Other hours today
     </ButtonLink>
   );
 export const PauseButton = ({ work }: { readonly work: Work }) =>
-  work.takesOrders && (work.role === "owner" || work.role === "manager") ? (
+  work.takesOrders && work.can.manager ? (
     <ButtonLink look="second" small to={paths.shop(work.slug, "pause")}>
       Pause new orders
     </ButtonLink>

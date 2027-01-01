@@ -33,7 +33,7 @@ import { typeKey } from "./keys";
 type Lot = AnswerOf<typeof getGreenCount>["lots"][number];
 
 /** Whoever sees no amounts has no page about the green coffee, and counts it all the same. */
-const useGreenHome = () => (useShop().seesMoney ? paths.green : paths.coffees);
+const useGreenHome = () => (useShop().can.numbers ? paths.green : paths.coffees);
 
 /** What is really on the shelf, one coffee after the other (5.11). */
 export function CountPage() {

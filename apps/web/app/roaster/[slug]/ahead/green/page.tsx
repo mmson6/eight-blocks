@@ -22,7 +22,7 @@ import { NotComing } from "../../../../../src/numbers/not-coming";
 import { Todo, Todos } from "../../../../../src/numbers/todo";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Green coffee" };
 
@@ -41,9 +41,9 @@ const paid = (l: Lot): string => (l.centsPerLb === null ? "Not typed yet" : `${w
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "ahead/green");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(getGreen, { params: { shop: slug } }, paths.shop(slug, "ahead/green"));
-  const changes = leads(work);
+  const changes = work.can.manager;
   const to = (page: string) => paths.shop(slug, page);
   const buttons = changes ? (
     <>

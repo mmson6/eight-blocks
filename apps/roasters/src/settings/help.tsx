@@ -59,7 +59,7 @@ const QUESTIONS: readonly Question[] = [
 
 /** Somebody to talk to, a test order for somebody new, and what people ask (8.13). */
 export function HelpPage({ about }: { readonly about?: string }) {
-  const { shop, work, leads, seesMoney, worksThere } = useShop();
+  const { shop, work, can } = useShop();
   const isShops = useTablet() !== null;
   const company = useStatus().data?.company;
   const go = useGo();
@@ -94,7 +94,7 @@ export function HelpPage({ about }: { readonly about?: string }) {
             onPress={() => void Linking.openURL(`tel:${company.phone}`).catch(() => undefined)}
           />
         ) : null}
-        {worksThere ? (
+        {can.staff ? (
           <Row
             title="Something nobody should drink"
             sub="Take the roast off sale. It rings here day and night"
@@ -102,7 +102,7 @@ export function HelpPage({ about }: { readonly about?: string }) {
             to={paths.stopBatch("", "")}
           />
         ) : null}
-        {leads && !isShops ? (
+        {can.manager && !isShops ? (
           <Row
             title="Practice with a test order"
             sub="For somebody new, or a new tablet. It never counts"
@@ -114,7 +114,7 @@ export function HelpPage({ about }: { readonly about?: string }) {
       </Rows>
       <Wrong>{wrong}</Wrong>
       <Rows title="What people ask">
-        {QUESTIONS.filter((x) => (x.isMoney ? seesMoney : worksThere)).map((x) => (
+        {QUESTIONS.filter((x) => (x.isMoney ? can.numbers : can.staff)).map((x) => (
           <Unfold
             key={x.asks}
             title={x.asks}

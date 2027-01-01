@@ -22,7 +22,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { Todo, Todos } from "../../../../../../src/numbers/todo";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "One coffee" };
 
@@ -30,7 +30,7 @@ export const metadata: Metadata = { title: "One coffee" };
 export default async function Page({ params }: { readonly params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
   const work = await workFor(slug, `review/coffees/${id}`);
-  only(seesMoney(work));
+  only(work.can.numbers);
   const c = await askForPage(
     getCoffeeNumbers,
     { params: { shop: slug, id } },
@@ -187,7 +187,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
               <Muted>Nobody has answered yet. We ask a week after an order here.</Muted>
             )}
           </Stack>
-          {leads(work) && (c.tryBig || c.tryPrice) ? (
+          {work.can.manager && (c.tryBig || c.tryPrice) ? (
             <Todos title="Things to try">
               {c.tryBig && c.tryBig.left !== null && c.tryBig.webOneIn !== null ? (
                 <Todo
