@@ -686,7 +686,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | Who said “Stop” (`email_off`) | For good. Not the address, only a fingerprint of it | Stays |
 | Whom we have stopped (`account_stop`, 10.20) | Until we let them order again. When they delete their account, only a fingerprint of the address | Deleted with the account, if it was over before |
 | What we typed in for a shop that did not want it (`prepared_shop`) | Until they say no, 14 days after our email at most | Deleted, with its files |
-| Drafts of a checkout nobody paid | 30 days | Deleted |
+| Drafts of a checkout nobody paid | 30 days | Deleted, and the address with the last of them (`guests_without_a_trace`) |
 | A regular order that was stopped, with the words somebody said yes to (`subscription`, 1.1) | 3 years. It is the proof of the yes | Deleted. With the account it goes at once |
 | Test orders | 1 day | Deleted |
 | Codes for signing in and claiming, and the key in a receipt’s link | Until they run out | Deleted the same night |

@@ -487,7 +487,8 @@ end $$;
 revoke all on function customer_of(citext) from public;
 grant execute on function customer_of(citext) to eb_system;
 
--- Two rows are one person. What hangs on the first goes to the second, and what both have stays as the second has it.
+-- Two rows are one person. What hangs on the first goes to the second. What both have stays as the second has it, except who brought them to a
+-- shop: the first touch counts, and so the earlier one of two links.
 create function join_customers(p_from uuid, p_to uuid) returns void
   language plpgsql
   set search_path = public, pg_temp
@@ -496,6 +497,9 @@ declare
   t text;
 begin
   if p_from is null or p_to is null or p_from = p_to then return; end if;
+  delete from customer_roastery_link l using customer_roastery_link x
+    where l.customer_id in (p_from, p_to) and x.customer_id in (p_from, p_to) and x.roastery_id = l.roastery_id
+      and (x.first_touch_at, x.customer_id) < (l.first_touch_at, l.customer_id);
   foreach t in array array['roastery_follow', 'email_follow', 'customer_roastery_link'] loop
     execute format('delete from %I f where f.customer_id = $1
       and exists (select 1 from %I x where x.customer_id = $2 and x.roastery_id = f.roastery_id)', t, t) using p_from, p_to;
@@ -512,13 +516,19 @@ create function account_is_a_customer() returns trigger
   language plpgsql security definer
   set search_path = public, pg_temp
   as $$
+declare
+  guest uuid;
+  account uuid;
 begin
   if new.id like 'device-%' then return null; end if;
   if tg_op = 'UPDATE' then
-    -- They may have bought something without an account with their new address.
-    perform join_customers((select k.id from customer k where k.email = new.email::citext and k.user_id is null),
-                           (select k.id from customer k where k.user_id = new.id));
-    update customer set email = new.email where user_id = new.id;
+    -- They may have bought something without an account with their new address. An address stands here only once, so the row of the guest lets go
+    -- of it first. What moves over then finds the new address in its row, and no letter goes to the old one.
+    select k.id into guest from customer k where k.email = new.email::citext and k.user_id is null;
+    select k.id into account from customer k where k.user_id = new.id;
+    update customer set email = guest::text where id = guest;
+    update customer set email = new.email where id = account;
+    perform join_customers(guest, account);
   else
     insert into customer (email, user_id) values (new.email, new.id) on conflict (email) do update set user_id = excluded.user_id;
   end if;
@@ -1885,7 +1895,7 @@ create policy system_all on upload for all to eb_system using (true) with check 
 -- Who brought this customer to this roastery. First touch wins and is permanent.
 create table customer_roastery_link (
   roastery_id    uuid not null references roastery (id) on delete cascade,
-  customer_id    uuid not null references customer (id) on delete cascade,
+  customer_id    uuid not null references customer (id),
   source         text not null check (source in (
     'roastery_qr', 'roastery_link', 'roastery_list', 'platform')),
   first_touch_at timestamptz not null default now(),
@@ -1902,7 +1912,7 @@ create policy own_read on customer_roastery_link for select to eb_app
   using (customer_id = (select k.id from customer k where k.user_id = app_user_id()));
 
 create table roastery_follow (
-  customer_id uuid not null references customer (id) on delete cascade,
+  customer_id uuid not null references customer (id),
   roastery_id uuid not null references roastery (id) on delete cascade,
   roast_days  boolean not null default true,
   new_coffee  boolean not null default true,
@@ -1922,7 +1932,7 @@ create policy own_all on roastery_follow for all to eb_app
 -- it becomes a roastery_follow, and this row goes.
 create table email_follow (
   roastery_id uuid not null references roastery (id) on delete cascade,
-  customer_id uuid not null references customer (id) on delete cascade,
+  customer_id uuid not null references customer (id),
   created_at  timestamptz not null default now(),
   primary key (roastery_id, customer_id)
 );
