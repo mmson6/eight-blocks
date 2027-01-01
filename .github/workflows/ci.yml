@@ -6,9 +6,10 @@ on:
     branches: [main]
   pull_request:
 
-# It reads the code and changes nothing.
+# It reads the code and the last results, and changes nothing.
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -86,7 +87,13 @@ jobs:
       - run: pnpm test
         env:
           EMPTY_CLUSTER_URL: postgres://eightblocks:eightblocks@localhost:5433/postgres
+          SAID: ${{ github.workspace }}/said.jsonl
       - run: pnpm db:migrate
+      - uses: ./.github/actions/said
+        if: "!cancelled()"
+        with:
+          name: server
+          token: ${{ github.token }}
 
   # Every situation of docs/FLOWS.md in a real browser, on each screen at the same time.
   browser:
@@ -109,7 +116,15 @@ jobs:
         env:
           E2E_WORKERS: 2
           E2E_LISTS: "1"
+          # The worker stands right behind the server, so nothing depends on the moment. At night it takes its time, like the real one.
+          WORKER_MS: 0
+          SAID: ${{ github.workspace }}/said.jsonl
       - uses: ./.github/actions/went-wrong
         if: failure()
         with:
           name: what-went-wrong-${{ matrix.screen }}
+      - uses: ./.github/actions/said
+        if: "!cancelled()"
+        with:
+          name: website-${{ matrix.screen }}
+          token: ${{ github.token }}

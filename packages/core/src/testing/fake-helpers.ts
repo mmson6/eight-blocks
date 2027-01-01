@@ -334,12 +334,15 @@ export class FakeNotices implements NoticeSender {
   readonly cards = new Map<string, LiveMessage>();
   /** Everything that was sent about them, in order. */
   readonly liveSent: { readonly token: string; readonly event: "begin" | "change" | "end" }[] = [];
+  /** And what it said. */
+  readonly liveSaid: LiveMessage[] = [];
   /** Phones that looked for what is new. */
   readonly woken: string[] = [];
   async live({ token, platform }: OnePhoneToTell, message: LiveMessage, event: "begin" | "change" | "end") {
     if (this.silent) throw new HelperSilent("Push");
     if (this.gone.has(token)) return "gone" as const;
     this.liveSent.push({ token, event });
+    this.liveSaid.push(message);
     const at = platform === "android" ? `${token} ${message.place}` : token;
     if (event === "end") this.cards.delete(at);
     else this.cards.set(at, message);

@@ -12,6 +12,7 @@ import {
   MIGRATIONS_DIR,
 } from "@eightblocks/testing";
 import { testUtils } from "better-auth/plugins";
+import { sql } from "kysely";
 import { GivenSources } from "./given-sources";
 
 /** Everything the filled database depends on. If one of these files changes, it is filled again. */
@@ -24,6 +25,20 @@ function keyOfTheCity(): string {
   const hash = createHash("sha256");
   for (const f of files) hash.update(readFileSync(f));
   return hash.digest("hex");
+}
+
+/** Every id comes after the one before. So a list that only has its ids for an order is the same twice. */
+async function idsInOrder(db: World["db"]): Promise<void> {
+  await sql`
+    create sequence ids_in_order;
+    create function next_id() returns uuid language sql volatile security definer set search_path = public, pg_temp
+      as $$ select ('00000000-0000-4000-8000-' || lpad(to_hex(nextval('ids_in_order')), 12, '0'))::uuid $$;
+    do $$ declare c record; begin
+      for c in select table_name, column_name from information_schema.columns
+               where table_schema = 'public' and column_default = 'gen_random_uuid()' loop
+        execute format('alter table %I alter column %I set default next_id()', c.table_name, c.column_name);
+      end loop;
+    end $$`.execute(db);
 }
 
 export interface StageOptions {
@@ -43,9 +58,12 @@ export interface StageOptions {
 
 /** One world of its own: a database with the three sample shops, a server, and fakes that remember everything. */
 export async function openStage({ adminUrl, webUrl, env, log, empty, between }: StageOptions) {
+  // What a test has seen is compared with another run then (scripts/said.mjs), and that one would throw other ids.
+  const isCompared = process.env.SAID !== undefined;
   const fill = async (url: string) => {
     const world = new World(url, new FakeClock(DESIGN_DAY));
     try {
+      if (isCompared) await idsInOrder(world.db);
       await world.city(SAMPLE_CITY);
     } finally {
       await world.close();
@@ -53,7 +71,7 @@ export async function openStage({ adminUrl, webUrl, env, log, empty, between }: 
   };
   const database = empty
     ? await createMigratedDatabase(adminUrl)
-    : await createFilledDatabase(adminUrl, keyOfTheCity(), fill);
+    : await createFilledDatabase(adminUrl, `${keyOfTheCity()} ${isCompared}`, fill);
   const apiUrl = await ensureApiLogin(adminUrl, database.url);
   const outside = fakeOutside({
     databaseUrl: between ? between(apiUrl) : apiUrl,
@@ -136,6 +154,8 @@ export async function openStage({ adminUrl, webUrl, env, log, empty, between }: 
     given,
     problems,
     settle,
+    /** Nothing that began before is still going on. */
+    atRest: (): Promise<void> => turn,
     async close() {
       await turn.catch(() => undefined);
       await world.close();

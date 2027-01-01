@@ -23,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: app-${{ github.ref }}
@@ -71,12 +72,19 @@ jobs:
         env:
           E2E_WORKERS: 2
           E2E_LISTS: "1"
+          WORKER_MS: 0
+          SAID: ${{ github.workspace }}/said.jsonl
           # The camera is played with a picture that moves. The small browser of Playwright has no camera, and this one is on each machine there.
           E2E_CHROME: /usr/bin/google-chrome
       - uses: ./.github/actions/went-wrong
         if: failure()
         with:
           name: what-went-wrong-in-the-app
+      - uses: ./.github/actions/said
+        if: "!cancelled()"
+        with:
+          name: app
+          token: ${{ github.token }}
 
   # The code that a phone runs and the browser never touches: every page of the app, and every button on it.
   phone:

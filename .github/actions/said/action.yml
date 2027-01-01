@@ -1,0 +1,30 @@
+name: What it says
+description: Keeps what every page, email and notice said in these tests, and shows what is different from the branch that this change goes into. It never fails, because a difference can be wanted. Whoever reviews the change reads it.
+inputs:
+  name:
+    description: Which tests these were.
+    required: true
+  token:
+    description: To ask GitHub for the last recording.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/upload-artifact@v7
+      with:
+        name: said-${{ inputs.name }}
+        path: said.jsonl
+        retention-days: 30
+    - shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        NAME: said-${{ inputs.name }}
+        # The overhaul is compared with its own last push.
+        WHERE: ${{ github.head_ref == 'overhaul' && 'overhaul' || github.base_ref || 'main' }}
+      run: |
+        last=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NAME&per_page=50" \
+          --jq "[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == \"$WHERE\" and .workflow_run.id != $GITHUB_RUN_ID)][0].workflow_run | select(. != null) | \"\(.id) \(.head_sha)\"")
+        if [ -z "$last" ]; then echo "$WHERE has no recording yet."; exit 0; fi
+        gh run download "${last% *}" --name "$NAME" --dir before
+        echo "Compared with ${last#* } on $WHERE:"
+        node scripts/said.mjs --compare before/said.jsonl said.jsonl || true

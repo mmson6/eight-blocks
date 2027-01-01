@@ -65,7 +65,7 @@ test("everything that is over: the last one stands first, and further back none 
   await expect(raes).toHaveCount(39);
   // Somebody else hands one over meanwhile, and every page moves on by one.
   await given.ask("handOver", { number: lee.number });
-  await phone.page.clock.runFor(25_000);
+  await phone.wait(25);
   await expect(phone.button(/^Lee P/)).toBeVisible();
   await expect(danas).toBeVisible();
   await expect(raes).toHaveCount(38);

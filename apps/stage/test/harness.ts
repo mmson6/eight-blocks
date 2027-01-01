@@ -6,7 +6,9 @@ import { type AnswerOf, type EndpointSpec, type InputOf, pathOf } from "@eightbl
 import { createMigratedDatabase, ensureApiLogin, isPage } from "@eightblocks/testing";
 import { testUtils } from "better-auth/plugins";
 import { sql } from "kysely";
+import { expect } from "vitest";
 import { openStage } from "../src/stage";
+import { toldIn, writeDown } from "../src/told";
 
 export const adminUrl = process.env.DATABASE_URL;
 
@@ -78,6 +80,8 @@ const IN_THE_APP = /^\/shelf\/(again\/[\w-]+\/[\w-]+|[\w:-]+)$/;
 const NONSENSE =
   /undefined|\bnull\b|NaN|Invalid Date|\[object|“”|\(\s*\)|, ,|\w [.,?!](?!\d)|[\w!?]\.\.(?!\.)|[!?]\.(?=\s|$)|\b([Oo]ne|1) (bags|boxes|coffees|customers|days|hours|months|orders|people|points|weeks)\b|\b(0|[Zz]ero) (bags|boxes|customers|days|orders|people)\b/;
 
+/** How many worlds of this file are over. Each file has a process of its own. */
+let closed = 0;
 /** The city of the designs with everything in it, and what a test can say about how it came to be (`stage.given`). */
 export async function startStage(
   env: NodeJS.ProcessEnv = {},
@@ -101,6 +105,7 @@ export async function startStage(
     async close(): Promise<void> {
       if (NOTES) await keepNotes(stage.world.db, NOTES);
       await stage.close();
+      writeDown(expect.getState().testPath?.split("/apps/stage/")[1] ?? "", ++closed, toldIn(stage.outside));
       const lost = stage.outside.notices.shown.filter((n) => !isPage(n.opens) && !IN_THE_APP.test(n.opens));
       if (lost.length > 0)
         throw new Error(`These notices lead nowhere: ${lost.map((n) => n.opens).join(", ")}`);

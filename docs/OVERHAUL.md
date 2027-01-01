@@ -27,7 +27,7 @@ There is no goal for the number of lines. What counts is that a repair touches o
 
 1. Make it by the rules of `CLAUDE.md`, in a copy of the repository of its own, on a branch that begins at `overhaul`. The limit of 400 lines counts here, too.
 2. `pnpm lint && pnpm typecheck && pnpm test && pnpm sound --change origin/overhaul`, and the browser tests of what it touches.
-3. Old and new side by side, then `pnpm said after`: nothing that people read has changed, except what the pull request names.
+3. Old and new side by side, then `pnpm said`: nothing that people read has changed, except what the pull request names.
 4. One reviewer, two where `quality.json` says so. Repairs, one second look.
 5. A pull request into `overhaul`. Everything runs on GitHub, which costs nothing as long as the repository is public. When it is green, the session that leads puts it in, and the next piece begins from there.
 
@@ -46,7 +46,7 @@ There is no goal for the number of lines. What counts is that a repair touches o
 ## 2. A judge that knows every word
 
 - [ ] **Side by side.** The old code that says something stays beside the new one until its step is over. Both are asked about 200,000 made-up things in every mixture, and each sentence that differs shows. The same number makes the same thing again. What draws and decides at once is drawn to text first. Tried on December 31 with the headline of an order: it took seven seconds and noticed all twelve planted faults. The browser tests about orders noticed four of them.
-- [ ] **Along the way.** `pnpm said before` and `pnpm said after`: the browser tests write down what every page, screen, email, notice and lock screen says, and the second run shows each difference. This proves that the parts are joined as before. The worker stands right behind the server in these runs (`WORKER_MS=0`), and a look waits until it has nothing left to do, so nothing depends on the moment. Ids and the code for the counter are masked.
+- [ ] **Along the way.** `pnpm said`: the browser tests and the server tests write down what every page, screen, email, notice and lock screen says, once with the code of before and once with the code of now, and each difference shows. GitHub does the same with every push. This proves that the parts are joined as before. The worker stands right behind the server in these runs (`WORKER_MS=0`), and a look waits until it has nothing left to do, so nothing depends on the moment. Ids and the code for the counter are masked.
 - [ ] Every email is on the list of what a browser test must have touched again. 21 have had no test there since December 31.
 - [ ] Two runs of the same code show no difference. A test that depends on the speed of the machine is repaired.
 - [ ] The judge is judged: thirty small faults are planted, one after the other, and each one shows.

@@ -52,7 +52,7 @@ test("nothing is on the phone yet, and there is no signal: it says so, and goes 
   await expect(phone.text("This needs a signal once.")).toBeVisible({ timeout: 15_000 });
   await phone.isSound();
   await noSignal(phone, false);
-  await phone.page.clock.runFor(16_000);
+  await phone.wait(16);
   await expect(phone.text("This needs a signal once.")).toHaveCount(0);
   await expect(phone.text(/^Ready/)).toBeVisible();
 });

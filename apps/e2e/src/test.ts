@@ -10,6 +10,7 @@ import {
 } from "@playwright/test";
 import type { PageId } from "../lists/pages";
 import { note } from "./lists";
+import { writePage, writeTheRest } from "./said";
 import { openStand, type Stand } from "./stand";
 
 export interface SentMail {
@@ -144,8 +145,11 @@ const ASKED_AHEAD = /[?&]_rsc=\S+ due to access control checks\.$/;
 
 const pause = (ms: number) => new Promise<void>((over) => setTimeout(over, ms));
 
+const WAITS = new WeakMap<Page, () => Promise<void>>();
 /** Waits until nothing that the page has asked for has been on its way for a moment. Three seconds at most. */
-export function quietOf(page: Page): () => Promise<void> {
+export const quiet = async (page: Page): Promise<void> => WAITS.get(page)?.();
+/** From now on `quiet` knows what this page waits for. */
+export function listenTo(page: Page): void {
   const onItsWay = new Set<Request>();
   let last = 0;
   page.on("request", (r) => {
@@ -159,13 +163,13 @@ export function quietOf(page: Page): () => Promise<void> {
   };
   page.on("requestfinished", isOver);
   page.on("requestfailed", isOver);
-  return async () => {
+  WAITS.set(page, async () => {
     if (page.url() === "about:blank") return;
     last = Date.now();
     for (const end = last + 3000; Date.now() < end; await pause(20)) {
       if (onItsWay.size === 0 && Date.now() - last >= 100) return;
     }
-  };
+  });
 }
 /**
  * A test types the next address in the same thousandth of a second in which the page has said "Saved". Nobody else can. The page is
@@ -173,14 +177,16 @@ export function quietOf(page: Page): () => Promise<void> {
  * address.
  */
 function leavesInPeace(page: Page): void {
-  const quiet = quietOf(page);
+  listenTo(page);
   const [goto, reload] = [page.goto.bind(page), page.reload.bind(page)];
   page.goto = async (...to) => {
-    await quiet();
+    await quiet(page);
+    await writePage(page, quiet);
     return goto(...to);
   };
   page.reload = async (...how) => {
-    await quiet();
+    await quiet(page);
+    await writePage(page, quiet);
     return reload(...how);
   };
 }
@@ -201,11 +207,14 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
     async ({}, use, info) => {
       const stand = await openStand(info.parallelIndex);
       await use(stand);
-      const { calls } = (await fetch(`${stand.api}/test/used`).then((r) => r.json())) as {
-        readonly calls: { readonly all: string[]; readonly used: string[] };
-      };
+      const { calls, mails } = (await fetch(`${stand.api}/test/used`).then((r) => r.json())) as Record<
+        "calls" | "mails",
+        { readonly all: string[]; readonly used: string[] }
+      >;
       note("all calls", ...calls.all);
       note("calls", ...calls.used);
+      note("all mails", ...mails.all);
+      note("mails", ...mails.used);
       await stand.close();
     },
     { scope: "worker", timeout: 90_000 },
@@ -236,6 +245,7 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
           inTheBrowser.push(`${r.status()} ${r.url()}`);
       });
       await use(undefined);
+      await writeTheRest(context, stand.api, quiet);
       const problems = (await fetch(`${stand.api}/test/problems`).then((r) => r.json())) as string[];
       expect(problems, "nothing went wrong behind the pages").toEqual([]);
       expect(inTheBrowser, "nothing went wrong in the browser").toEqual([]);
@@ -320,6 +330,7 @@ const NONSENSE =
 async function isWhole(page: Page): Promise<void> {
   // There stands what a program has said, word for word.
   if (new URL(page.url()).pathname.startsWith("/admin/mistakes")) return;
+  await writePage(page, quiet);
   const says = (await page.locator("body").innerText()).replaceAll("\u00a0", " ");
   const at = NONSENSE.exec(says)?.index;
   const there = at === undefined ? "" : says.slice(Math.max(0, at - 40), at + 40);
@@ -382,6 +393,16 @@ const saysItsLines = (page: Page, at: string): Promise<boolean> =>
 async function noBarrier(page: Page, without: readonly string[]): Promise<void> {
   // The title of a page can come a moment after its first lines.
   await expect.poll(() => page.title(), `${page.url()} has a title`).not.toBe("");
+  let found = await barriers(page, without);
+  if (found.length > 0) {
+    // A message that comes or goes is half there for a moment, and too pale to read.
+    await page.waitForTimeout(300);
+    found = await barriers(page, without);
+  }
+  expect(found, `${page.url()} has no barrier`).toEqual([]);
+}
+
+async function barriers(page: Page, without: readonly string[]): Promise<string[]> {
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .disableRules([...without])
@@ -398,10 +419,7 @@ async function noBarrier(page: Page, without: readonly string[]): Promise<void> 
     }
     if (those.length > 0) real.push({ id, nodes: those });
   }
-  expect(
-    real.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
-    `${page.url()} has no barrier`,
-  ).toEqual([]);
+  return real.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`);
 }
 
 export { type BrowserContext, expect, type Locator, type Page };

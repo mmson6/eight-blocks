@@ -5,8 +5,9 @@ import { ONLY_ON_A_PHONE } from "./at-random";
 import { note } from "./lists";
 import { picture } from "./picture";
 import { hasWords, isReadable } from "./readable";
+import { writeTheRest } from "./said";
 import { openStand, type Stand } from "./stand";
-import { DANA, Given, isSound, quietOf, type SentMail } from "./test";
+import { DANA, Given, isSound, listenTo, quiet, type SentMail } from "./test";
 
 // Our app in a browser that looks like a phone. The pages, the calls and the server are the real ones. What belongs to the phone has a
 // stand-in: the camera, the notices, the card sheet, the question whether it is really them (packages/phone/platform/*.web.ts).
@@ -56,7 +57,6 @@ export class Phone<Id extends string = ScreenId> {
   private address = "/";
   private heardOf = 0;
   private ahead = 0;
-  private readonly quiet: () => Promise<void>;
   constructor(
     readonly page: Page,
     readonly given: Given,
@@ -64,7 +64,7 @@ export class Phone<Id extends string = ScreenId> {
     readonly os: Os,
     private readonly list: "app screens" | "roaster screens" = "app screens",
   ) {
-    this.quiet = quietOf(page);
+    listenTo(page);
   }
   /** The words that differ between the two. */
   by<T>(iphone: T, android: T): T {
@@ -75,7 +75,7 @@ export class Phone<Id extends string = ScreenId> {
   async wait(seconds: number): Promise<void> {
     for (let left = seconds; left > 0; left -= 5) {
       await this.page.clock.runFor(Math.min(left, 5) * 1000);
-      await this.quiet();
+      await quiet(this.page);
     }
   }
 
@@ -100,13 +100,13 @@ export class Phone<Id extends string = ScreenId> {
   }
   /**
    * Opens a page as a link does. What has changed at the shop since the last time, the phone hears after half a minute: so long it does
-   * not ask again. So half a minute goes by.
+   * not ask again. So a minute goes by. A whole one, or how fast this machine is would decide which minute a page shows.
    */
   async open(address: string): Promise<void> {
     this.address = address;
     if (this.given.changes !== this.heardOf) {
       this.heardOf = this.given.changes;
-      this.ahead += 31_000;
+      this.ahead += 60_000;
       await this.tellTime();
     }
     // Closing goes through the history of the browser. That would win over a page that opens in the same moment.
@@ -118,6 +118,8 @@ export class Phone<Id extends string = ScreenId> {
     });
     await this.page.getByRole("button").or(this.page.getByRole("link")).first().waitFor();
     await expect(this.page.getByLabel("Loading")).toHaveCount(0);
+    // What the phone has kept stands there at once, and the answer of today a moment later.
+    await quiet(this.page);
   }
   async signIn(who: { email?: string; name?: string } = { email: DANA, name: "Dana Kim" }): Promise<void> {
     await this.given.signedIn(this.page.context(), this.url, who);
@@ -348,6 +350,9 @@ const testOf = <Id extends string>(
         });
         await likeAPhone(page, given, { os, look, text: `${text}` }, isNew ? {} : kept);
         await use(undefined);
+        // What reaches a customer leaves ten seconds after the tap (`itLeaves`).
+        if (process.env.SAID) await page.clock.runFor(11_000).catch(() => undefined);
+        await writeTheRest(context, stand.api, quiet);
         const problems = (await fetch(`${stand.api}/test/problems`).then((r) => r.json())) as string[];
         await Promise.all(answers);
         expect(problems, "nothing went wrong behind the pages").toEqual([]);

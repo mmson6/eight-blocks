@@ -23,6 +23,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: roasters-${{ github.ref }}
@@ -73,9 +74,16 @@ jobs:
         env:
           E2E_WORKERS: 2
           E2E_LISTS: "1"
+          WORKER_MS: 0
+          SAID: ${{ github.workspace }}/said.jsonl
           # The camera is played with a picture that moves. The small browser of Playwright has no camera, and this one is on each machine there.
           E2E_CHROME: /usr/bin/google-chrome
       - uses: ./.github/actions/went-wrong
         if: failure()
         with:
           name: what-went-wrong-in-the-app-for-roasteries
+      - uses: ./.github/actions/said
+        if: "!cancelled()"
+        with:
+          name: roasters
+          token: ${{ github.token }}

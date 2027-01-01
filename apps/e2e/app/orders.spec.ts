@@ -64,7 +64,7 @@ test("older orders, as far back as somebody wants to look, and none is missing w
 
   // One more is over, on another phone. The first page has a new end, and the one before it stands on the second.
   await cancel(last);
-  await phone.page.clock.runFor(20_000);
+  await phone.wait(20);
   await phone.tab("Shop");
   await phone.tab("Orders");
   await expect(earlier).toHaveCount(13);

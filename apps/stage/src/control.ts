@@ -1,12 +1,14 @@
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
+import { MAIL_NAMES } from "@eightblocks/backend";
 import { tellMistake } from "@eightblocks/contracts";
 import { BANK_FORM } from "./bank-form";
 import { CARD_FIELDS } from "./card-fields";
 import { consentPage } from "./consent";
 import { demoPage } from "./demo-page";
 import { openStage, type Stage, type StageOptions } from "./stage";
+import { toldIn } from "./told";
 
 const PICTURES = path.resolve(import.meta.dirname, "../../../assets");
 
@@ -44,9 +46,15 @@ export async function startControl(
   const closing = new Set<Promise<void>>();
   /** Which calls of the API somebody used since this process started, for the list of all calls. */
   const called = new Set<string>();
+  /** The same for our emails. */
+  const mailed = new Set<string>();
+  const noteMails = () => {
+    for (const m of stage.outside.mailbox.sent) if (m.template) mailed.add(m.template);
+  };
 
   async function startAgain(empty = false): Promise<Stage> {
     const old = stage;
+    noteMails();
     down = null;
     stage = await openStage({ ...options, empty });
     const done = old.close().finally(() => closing.delete(done));
@@ -104,16 +112,25 @@ export async function startControl(
       return send(response, 200, {});
     }
     if (url.pathname === "/test/used") {
+      noteMails();
       return send(response, 200, {
         calls: { all: stage.server.opened.map((e) => `${e.method} ${e.path}`), used: [...called] },
+        mails: { all: MAIL_NAMES, used: [...mailed] },
       });
     }
     if (url.pathname === "/test/problems") return send(response, 200, stage.problems);
+    if (url.pathname === "/test/told") {
+      await stage.settle();
+      return send(response, 200, toldIn(stage.outside));
+    }
     if (url.pathname.startsWith("/test/given/")) {
       const what = url.pathname.slice("/test/given/".length) as keyof typeof stage.given;
       const make = stage.given[what] as unknown;
       if (typeof make !== "function") return send(response, 404, { error: `Nobody can give "${what}"` });
-      return send(response, 200, await make.call(stage.given, await read(request)));
+      const wish = await read(request);
+      // Nobody presses a button at the very beginning of a minute. There a second more or less would decide which minute a page shows.
+      if (what === "clock" && wish.to) wish.to = new Date(Date.parse(String(wish.to)) + 20_000).toISOString();
+      return send(response, 200, await make.call(stage.given, wish));
     }
     if (url.pathname.startsWith("/files/demo/")) {
       // The bags without a background lie in a folder of their own.
@@ -154,6 +171,8 @@ export async function startControl(
     if (down === "gone") return void request.socket.destroy();
     if (down && url.pathname !== tellMistake.path) return send(response, DOWN[down], {});
     const before = stage;
+    // The worker stands right behind the server then: nobody sees anything before it has done what came out of the last request.
+    if (!options.workerMs) await before.atRest();
     response.on("finish", () => {
       if (!options.workerMs && request.method !== "GET" && before === stage) void before.settle();
     });

@@ -57,6 +57,7 @@ test("the morning of a pickup day, somebody at the counter, and what happened", 
   await phone.press("Put them on the shelf");
   await phone.press("All of them are here");
   await phone.press("Tell 3 people it is ready");
+  await phone.wait(11);
 
   await phone.clock({ to: AT.counter });
   await byAnother(phone, browser, given, DANA, `POST /shop/orders/${n.Dana}/here`, { what: "counter" });

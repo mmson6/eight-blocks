@@ -55,4 +55,4 @@ Nobody tests what the compiler, a constraint in the database or a library alread
 Cleaning up must not change what people read. Two ways to prove it, and neither leaves anything behind:
 
 - **Words:** keep the old function beside the new one, and ask both about 200,000 made-up orders (`madeUpOrder`). It takes seconds.
-- **Pages:** `pnpm said before` runs the browser tests and writes down what every page, screen, email and notice says. `pnpm said after` does it again and shows each difference.
+- **Pages:** `pnpm said` runs the browser tests and the server tests twice, on the code before this branch and on the code now, and shows each difference in what a page, screen, email, notice or lock screen says. `pnpm said website tests/orders.spec.ts` runs only some of them. On GitHub every pull request is compared like that: the step “said” of each job.

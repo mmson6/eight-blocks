@@ -434,10 +434,10 @@ test("the sticker of a bag that was sold a moment ago comes out by itself", { ta
   await given.order({ ...DANA, lines: [{ coffee: "blue-door/honduras-marcala" }] });
   const printed = () =>
     phone.page.evaluate(() => (window as unknown as { printed?: { html: string }[] }).printed ?? []);
-  await phone.page.clock.runFor(11_000);
+  await phone.wait(11);
   await expect.poll(async () => (await printed()).length).toBe(1);
   expect((await printed())[0]?.html).toContain("Dana K.");
   // The tablet asks again and again, and the sticker comes out once.
-  await phone.page.clock.runFor(31_000);
+  await phone.wait(31);
   expect(await printed()).toHaveLength(1);
 });

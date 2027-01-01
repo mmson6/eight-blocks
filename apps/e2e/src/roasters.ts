@@ -105,7 +105,7 @@ export async function byAnother<T = Record<string, unknown>>(
 /** Whatever reaches a customer leaves ten seconds later. Until then "Undo" stands there. */
 export async function itLeaves(phone: Phone<never>, says: RegExp): Promise<void> {
   await expect(phone.text(says)).toBeVisible();
-  await phone.page.clock.runFor(11_000);
+  await phone.wait(11);
   await expect(phone.page.getByText("After that it cannot be taken back.")).toHaveCount(0);
 }
 

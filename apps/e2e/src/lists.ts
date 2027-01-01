@@ -3,11 +3,20 @@ import path from "node:path";
 import { PAGES } from "../lists/pages";
 import { results } from "./folder";
 
-// Lists that say what a full run must have touched: every situation of docs/FLOWS.md, every page of the designs, and every call of the API. A
-// page that is built and not on a list is as wrong as one that is on it and not tested (docs/PRINCIPLES.md, part 4). When which email goes out
-// is tested in apps/stage.
+// Lists that say what a full run must have touched: every situation of docs/FLOWS.md, every page of the designs, every call of the API, and
+// every email that the code can send. A page that is built and not on a list is as wrong as one that is on it and not tested
+// (docs/PRINCIPLES.md, part 4).
 
-type What = "pages" | "screens" | "app screens" | "roaster screens" | "situations" | "calls" | "all calls";
+type What =
+  | "pages"
+  | "screens"
+  | "app screens"
+  | "roaster screens"
+  | "situations"
+  | "calls"
+  | "all calls"
+  | "mails"
+  | "all mails";
 
 export const folder = path.join(results, "seen");
 const file = (what: What) => path.join(folder, `${what}.txt`);
@@ -62,6 +71,20 @@ export const ONLY_ROASTERS =
 const NOT_HERE = (call: string): boolean =>
   [FROM_OUTSIDE, ONLY_APP, ONLY_NATIVE, OLD_APP, ONLY_ROASTERS].some((x) => x.test(call));
 
+/**
+ * No email goes out for these. The first five are only a notice on a phone (docs/JOBS_AND_MESSAGES.md, part 5), and the last two begin on a tablet
+ * of the shop. The apps have tests for them, and apps/stage for each word.
+ */
+const NOT_AN_EMAIL_HERE = new Set([
+  "runs_out",
+  "at_its_best",
+  "opens_soon",
+  "not_here_yet",
+  "friend_at_closed_door",
+  "is_it_you_code",
+  "go_on_here",
+]);
+
 /** After all tests. With E2E_LISTS=1 a gap fails the run, otherwise it is only told. */
 export default function checkLists(): void {
   const screens = seen("screens");
@@ -73,16 +96,21 @@ export default function checkLists(): void {
   const untested = known.filter((s) => !seen("situations").has(s.number));
   const everywhere = situations("anywhere");
   const strange = [...seen("situations")].filter((n) => !everywhere.some((s) => s.number === n));
-  // A page asks for the same on each screen, so the calls are counted once.
-  const allCalls = screens.has("computer") ? [...seen("all calls")].filter((x) => !NOT_HERE(x)) : [];
+  // A page asks for the same on each screen, and the same emails go out. So they are counted once.
+  const once = (all: What) => (screens.has("computer") ? [...seen(all)] : []);
+  const allCalls = once("all calls").filter((x) => !NOT_HERE(x));
   const used = seen("calls");
   const calls = allCalls.filter((x) => !used.has(x));
+  const allMails = once("all mails").filter((x) => !NOT_AN_EMAIL_HERE.has(x));
+  const sent = seen("mails");
+  const mails = allMails.filter((x) => !sent.has(x));
   const lines = [
     `Situations: ${known.length - untested.length} of ${known.length} tested.`,
     ...(strange.length > 0 ? [`No situation in FLOWS.md: ${strange.join(", ")}`] : []),
     `Pages of the designs: ${here.length - missing.length} of ${here.length} seen.`,
     ...(unknown.length > 0 ? [`On no list: ${unknown.join(", ")}`] : []),
     `Calls: ${allCalls.length - calls.length} of ${allCalls.length} used.`,
+    `Emails: ${allMails.length - mails.length} of ${allMails.length} sent.`,
   ];
   rmSync(folder, { recursive: true, force: true });
   const strict = process.env.E2E_LISTS === "1";
@@ -91,9 +119,10 @@ export default function checkLists(): void {
       ...untested.map((s) => `Never tested: ${s.number}. ${s.title}`),
       ...missing.map((p) => `Never seen: ${p.id} ${p.name}`),
       ...calls.map((r) => `Never called: ${r}`),
+      ...mails.map((m) => `Never sent: ${m}`),
     );
   }
   console.log(`\n${lines.join("\n")}`);
-  const gapsOfAll = [untested, strange, missing, unknown, calls];
+  const gapsOfAll = [untested, strange, missing, unknown, calls, mails];
   if (strict && gapsOfAll.some((x) => x.length > 0)) throw new Error("The lists have gaps, see above");
 }
