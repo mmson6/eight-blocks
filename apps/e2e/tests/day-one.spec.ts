@@ -67,14 +67,11 @@ test("before the first city opens there is one page, the policies and a way to s
   await isSound(page);
 });
 
-test("from nothing to an open city: the first of us, the list, and the people who waited", async ({
-  page,
-  given,
-  browserName,
-  browser,
-  stand,
-  small,
-}) => {
+test("from nothing to an open city: the first of us, the list, and the people who waited", {
+  annotation: only(
+    "The very first day, from an empty database, with every page of ours opened while nothing is there.",
+  ),
+}, async ({ page, given, browserName, browser, stand, small }) => {
   test.skip(browserName !== "chromium", "only Chromium lends a test a device for passkeys");
   test.setTimeout(120_000);
   await given.nothing();

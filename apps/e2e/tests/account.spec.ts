@@ -180,12 +180,10 @@ test("takes a copy of everything along", async ({ page, given, stand }) => {
   expect(bytes.includes("orders.csv")).toBe(true);
 });
 
-test("a sign-in somewhere else, and everybody is out", { tag: "@s42" }, async ({
-  page,
-  browser,
-  given,
-  stand,
-}) => {
+test("a sign-in somewhere else, and everybody is out", {
+  annotation: only("Signing everyone out reaches the other device."),
+  tag: "@s42",
+}, async ({ page, browser, given, stand }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await page.goto("/account");
   await expect(page.getByRole("button", { name: "Sign out everywhere else" })).toHaveCount(0);

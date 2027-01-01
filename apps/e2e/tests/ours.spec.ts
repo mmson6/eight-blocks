@@ -61,13 +61,10 @@ test("one of us signs in with a code and a passkey, and nobody else gets in", { 
   expect(new URL(page.url()).pathname).toBe("/admin/customers");
 });
 
-test("the day, what waits for us, and the menu", { tag: "@s93" }, async ({
-  page,
-  given,
-  stand,
-  see,
-  small,
-}) => {
+test("the day, what waits for us, and the menu", {
+  annotation: only("What waits for us stands on the first page and in the menu with the same number."),
+  tag: "@s93",
+}, async ({ page, given, stand, see, small }) => {
   await given.order(both);
   const { number } = await given.order({
     email: "rae@example.com",

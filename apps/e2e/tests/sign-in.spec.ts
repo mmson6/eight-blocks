@@ -20,12 +20,10 @@ test("joins with a code, and is welcomed once", { tag: "@s3" }, async ({ page, s
   await given.mail("dana@example.com", "welcome");
 });
 
-test("saves a passkey, needs no code after that, and takes it away again", { tag: ["@s3", "@s42"] }, async ({
-  page,
-  given,
-  stand,
-  browserName,
-}) => {
+test("saves a passkey, needs no code after that, and takes it away again", {
+  annotation: only("A passkey is taken away from whoever should not have it."),
+  tag: ["@s3", "@s42"],
+}, async ({ page, given, stand, browserName }) => {
   test.skip(browserName !== "chromium", "Only Chromium lets a test have a device that keeps passkeys.");
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await passkeyDevice(page);

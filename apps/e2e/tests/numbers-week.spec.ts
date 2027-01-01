@@ -165,14 +165,6 @@ test("what Eight Blocks is worth", { tag: "@s51" }, async ({ page, given, stand,
   await see("9.3");
 });
 
-test("staff see the review only when the owner lets them, and nothing else", {
-  annotation: only("Staff read no numbers before the owner allows it."),
-}, async ({ page, given, stand }) => {
-  await workAs(page, given, stand.url, "jamie", "/review");
-  await expect(title(page)).toHaveText("There is no page here.");
-  await expect(page.getByRole("link", { name: "Review", exact: true })).toHaveCount(0);
-});
-
 test("an example for everybody", {
   annotation: only("The example shows nobody's orders and asks for nothing."),
 }, async ({ page }) => {

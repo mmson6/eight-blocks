@@ -121,12 +121,12 @@ test("the income tax is paid, and the shelf of December is counted", async ({ pa
   await expect(first(page, /12 bags/)).toBeVisible();
 });
 
-test("the owner lets somebody of the counter see the review, and only that", async ({
-  page,
-  given,
-  stand,
-}) => {
+test("staff see the review once the owner lets them, and only that", {
+  annotation: only("Staff read no numbers before the owner allows it, and no costs after that."),
+}, async ({ page, given, stand }) => {
   await given.clock({ to: "2027-04-19T12:20:00Z" });
+  await workAs(page, given, stand.url, "jamie", "/review");
+  await expect(title(page)).toHaveText("There is no page here.");
   await workAs(page, given, stand.url, "ana", "/team");
   await link(page, "Edit Jamie Ruiz").click();
   await page.getByRole("switch", { name: /^May see the Monday review/ }).click();

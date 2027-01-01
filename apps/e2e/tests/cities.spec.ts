@@ -19,12 +19,9 @@ test("with one city there is nothing to choose, and nothing leads to a choice", 
   await expect(title(page)).toHaveText("Fresh coffee from Chicagoland roasters.");
 });
 
-test("a city opens soon: we say it, and whoever wants to hears it on the day", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("a city opens soon: we say it, and whoever wants to hears it on the day", {
+  annotation: only("Whoever waited for a city hears of it once it opens."),
+}, async ({ page, given, stand, see }) => {
   await given.ask("secondCity", { state: "soon" });
   await page.goto("/");
   await footer(page).getByRole("link", { name: "Chicagoland, choose another city" }).click();
