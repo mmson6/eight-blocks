@@ -184,11 +184,9 @@ function PlanSheet({
       (error) =>
         error.details.why === "name"
           ? "Another plan has this name."
-          : error.details.why === "notice"
-            ? `The first day can be ${w.day(String(error.details.firstDay), today)}, 30 days after our letters.`
-            : error.details.why === "one_is_coming"
-              ? "Another change of this plan is on its way. Take it back first, or wait for its first day."
-              : null,
+          : error.details.why === "one_is_coming"
+            ? "Another change of this plan is on its way. Take it back first, or wait for its first day."
+            : w.whyNotThatDay(error.details, today),
     );
   };
   const remove = () =>

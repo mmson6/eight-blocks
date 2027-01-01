@@ -3,6 +3,7 @@ import { localTime, pointsEndOn, SYSTEM, takesPointsAway, worthOf } from "@eight
 import { pointsChange, pointsEnd, pointsStay } from "@eightblocks/emails";
 import { notices } from "@eightblocks/words";
 import { personOf } from "./account-mails";
+import { hadLetter } from "./had-letter";
 import type { MailContext, WriteMail } from "./mail-room";
 
 // Emails about points (Web 5.52, and what changes on 10.14).
@@ -67,17 +68,10 @@ const pointsChangeMail: WriteMail = async (context, { userId, startsOn }) => {
   ];
 };
 
-/** Only for whoever had the first letter. */
 const pointsStayMail: WriteMail = async (context, { userId, startsOn }) => {
   const person = await personOf(context, userId ?? "");
   if (!person || !startsOn) return [];
-  const heard = await context.trx
-    .selectFrom("message_sent")
-    .select("id")
-    .where("dedupe_key", "=", `points_change:${startsOn}`)
-    .where("recipient", "=", person.email)
-    .executeTakeFirst();
-  if (!heard) return [];
+  if (!(await hadLetter(context, `points_change:${startsOn}`, person.email))) return [];
   return [
     {
       to: person.email,

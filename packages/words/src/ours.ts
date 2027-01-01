@@ -723,3 +723,15 @@ export const SHOP_STEPS: Readonly<Record<string, string>> = {
   counter_sign: "The sign is on the door",
   written_down: "The roastery wrote down what happened",
 };
+
+/** Why a change that we announce cannot begin on the day that one of us has chosen (`mayBegin` in core). null: it can, and something else is wrong. */
+export function whyNotThatDay(
+  d: { readonly why?: unknown; readonly firstDay?: unknown; readonly lastDay?: unknown },
+  today: string,
+): string | null {
+  if (d.why === "notice")
+    return `The first day can be ${day(String(d.firstDay), today)}, 30 days after our letters.`;
+  return d.why === "too_far"
+    ? `The first day can be ${day(String(d.lastDay), today)} at the latest. So long we know who had our letter.`
+    : null;
+}

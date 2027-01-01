@@ -92,7 +92,10 @@ export function PointsForm({ page: p, mayAll }: { readonly page: OurPointsPage; 
         });
         router.refresh();
       },
-      (error) => (error.details.why === "nothing_changes" ? "That is what counts already." : null),
+      (error) =>
+        error.details.why === "nothing_changes"
+          ? "That is what counts already."
+          : w.whyNotThatDay(error.details, p.today),
     );
   };
   return (

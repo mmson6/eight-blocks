@@ -8,6 +8,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { OUR_TIME_ZONE } from "../../shared/us";
 import { SYSTEM } from "../../shared/who";
 import type { Tx } from "../tx";
+import { mayBegin } from "./first-day";
 import type { Us } from "./log";
 
 // The rules for points (Web 10.14), and points by hand for one customer (Web 10.20). A rule that has counted stays as it was.
@@ -89,9 +90,7 @@ export function makeOurPoints({ unit, clock }: { readonly unit: UnitOfWork<Tx>; 
         const worse = takesPointsAway(current, next);
         const firstDay = worse ? addDays(today, NOTICE_DAYS) : today;
         const startsOn = o.from ?? firstDay;
-        if (startsOn < firstDay) {
-          throw new Refused("invalid_request", { field: "from", why: "notice", firstDay });
-        }
+        mayBegin(startsOn, { field: "from", firstDay, today });
         const startsAt = startsOn === today ? now : atLocal(startsOn, 0, OUR_TIME_ZONE);
         await tx.ourPoints.add({ ...next, startsAt, by: us.email, at: now });
         const told = worse ? await tx.ourPoints.tellWhoHasSome("points_change", startsOn, now) : 0;

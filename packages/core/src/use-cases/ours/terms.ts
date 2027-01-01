@@ -7,6 +7,7 @@ import { Refused } from "../../shared/refused";
 import { OUR_TIME_ZONE } from "../../shared/us";
 import { SYSTEM } from "../../shared/who";
 import type { Tx } from "../tx";
+import { mayBegin } from "./first-day";
 import type { Us } from "./log";
 
 // "We write to everybody with an account 30 days before, and say what is different" (Web 11.9). The texts of the policies are in
@@ -55,9 +56,7 @@ export function makeOurTerms({ unit, clock }: { readonly unit: UnitOfWork<Tx>; r
           throw new Refused("invalid_request", { field: "changes" });
         }
         const firstDay = addDays(today(), NOTICE_DAYS);
-        if (o.startsOn < firstDay) {
-          throw new Refused("invalid_request", { field: "startsOn", why: "notice", firstDay });
-        }
+        mayBegin(o.startsOn, { field: "startsOn", firstDay, today: today() });
         // Two letters about two sets of terms, and nobody knows which one counts.
         if (await tx.ourTerms.coming(today()))
           throw new Refused("changed_meanwhile", { why: "one_is_coming" });

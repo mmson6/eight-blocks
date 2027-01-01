@@ -21,6 +21,7 @@ import {
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import { sql } from "kysely";
+import { hadLetter } from "./had-letter";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
 import { theirs } from "./order-mails";
 
@@ -236,17 +237,31 @@ const toOwners = async (
   return people.map((p) => ({ to: p.email, key: `${key}:${shop.id}`, timeZone: shop.timezone, mail }));
 };
 
-/** We take a higher fee back before its first day (Web 10.13). Only a shop that had the letter about it hears that. */
-const feesStay: WriteMail = async (context, { roasteryId = "", on = "", version = "" }) => {
-  const had = await context.trx
-    .selectFrom("message_sent")
-    .select("id")
-    .where("dedupe_key", "=", aboutFees(roasteryId, on, version))
-    .limit(1)
-    .executeTakeFirst();
-  return had
-    ? toOwners(context, roasteryId, `fees_stay:${version}`, () => mails.feesStay({ firstDay: on }))
-    : [];
+/**
+ * We take a higher fee back before its first day (Web 10.13). Meanwhile the shop can have given notice because of it, and another change can be on
+ * its way already.
+ */
+const feesStay: WriteMail = async (context, { roasteryId = "", on = "", version = "", family }) => {
+  if (!(await hadLetter(context, aboutFees(roasteryId, on, version)))) return [];
+  const { trx, now, clock, secrets } = context;
+  const tx = makeTx(trx, SYSTEM, clock, secrets);
+  const notice = await tx.notices.open(roasteryId);
+  const pricing = (await tx.shopping.plans([roasteryId])).get(roasteryId);
+  const theirs = family ?? (pricing && planOn(pricing, now).family);
+  const anotherComes = pricing?.plans.some(
+    (p) => p.family === theirs && p.startsAt !== null && p.startsAt > now,
+  );
+  return toOwners(context, roasteryId, `fees_stay:${version}`, ({ slug }) =>
+    mails.feesStay({
+      firstDay: on,
+      leaves: notice && {
+        lastDay: notice.lastOrderOn,
+        // A notice of ours is not theirs to take back.
+        url: notice.fromUs === null ? pageOf(context, slug, "/leave") : null,
+      },
+      anotherComes: anotherComes === true,
+    }),
+  );
 };
 
 const agreementChanges: WriteMail = async (context, about) => {

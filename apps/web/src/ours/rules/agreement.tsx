@@ -140,11 +140,9 @@ function NewVersion({ page: p, onClose }: { readonly page: OurFeesPage; readonly
         router.refresh();
       },
       (error) =>
-        error.details.why === "notice"
-          ? `The first day can be ${w.day(String(error.details.firstDay), p.today)}, 30 days after our letters.`
-          : error.details.field === "file"
-            ? "This is no PDF. Save the text as a PDF first."
-            : null,
+        error.details.field === "file"
+          ? "This is no PDF. Save the text as a PDF first."
+          : w.whyNotThatDay(error.details, p.today),
     );
   };
   return (
