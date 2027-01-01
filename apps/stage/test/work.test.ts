@@ -198,18 +198,23 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect((await jamie.call(getStickers, { params, query: { order: number } })).stickers).toHaveLength(1);
 
     const [first] = (await jamie.call(listBoxes, { params })).boxes;
-    expect(first).toMatchObject({ number, status: "none", ounces: 14, cents: 550, paidBy: "customer" });
+    expect(first).toMatchObject({
+      number,
+      state: { is: "to_print" },
+      ounces: 14,
+      cents: 550,
+      paidBy: "customer",
+    });
     await jamie.call(printLabels, { params, body: { boxes: [{ number, grams: 450 }] } });
     await stage.settle();
     const [printed] = (await jamie.call(listBoxes, { params })).boxes;
-    expect(printed).toMatchObject({ status: "label", grams: 450 });
-    expect(printed?.labelUrl).toBeTruthy();
+    expect(printed).toMatchObject({ state: { is: "printed", url: expect.any(String) }, grams: 450 });
     // Wednesday, because today is Tuesday.
     expect(await jamie.call(askToCollect, { params })).toEqual({ on: "2027-04-21", boxes: 1 });
     expect(await jamie.call(askToCollect, { params })).toEqual({ on: "2027-04-21", boxes: 1 });
     expect((await jamie.call(listBoxes, { params })).collect).toEqual({ on: "2027-04-21", boxes: 1 });
     await jamie.call(cancelLabel, { params: { shop, number } });
-    expect((await jamie.call(listBoxes, { params })).boxes[0]).toMatchObject({ status: "none" });
+    expect((await jamie.call(listBoxes, { params })).boxes[0]).toMatchObject({ state: { is: "to_print" } });
   });
 
   it("only one coffee is done: the other goes into the next roast", async () => {
@@ -458,17 +463,19 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     await ana.call(roastTestOrder, { params: { shop, number } });
     expect((await ana.call(getShopOrder, { params: { shop, number } })).can).toContain("print_label");
     const its = async () => (await ana.call(listBoxes, { params })).boxes.find((b) => b.number === number);
-    expect(await its()).toMatchObject({ isTest: true, cents: 0, status: "none" });
+    expect(await its()).toMatchObject({ isTest: true, cents: 0, state: { is: "to_print" } });
     await ana.call(printLabels, { params, body: { boxes: [{ number }] } });
     await stage.settle();
-    expect(await its()).toMatchObject({ status: "label", labelUrl: "http://localhost:3000/test-label.png" });
+    expect(await its()).toMatchObject({
+      state: { is: "printed", url: "http://localhost:3000/test-label.png" },
+    });
     expect(stage.outside.labels.bought).toEqual([]);
     expect(await stage.books(number)).toEqual({});
     // Nobody asks the mail for it, and it goes with its order.
     await stage.given.clock({ days: 1 });
     await ana.call(cancelLabel, { params: { shop, number } });
     await stage.settle();
-    expect(await its()).toMatchObject({ status: "none" });
+    expect(await its()).toMatchObject({ state: { is: "to_print" } });
     await ana.call(removeTestOrder, { params: { shop, number } });
     expect(await its()).toBeUndefined();
   });

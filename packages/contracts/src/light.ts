@@ -62,7 +62,6 @@ export const OurNeedKind = words("batch", "call", "books", "mistakes", "dispute"
 export const OwnPlace = words("website", "counter", "wholesale");
 export const OwnProblemKind = words("wrong_grind", "wrong_coffee", "torn_bag", "burnt_or_stale", "late", "other");
 export const PaidFor = words("sales_tax", "income_tax", "license", "other", "green", "bags_labels", "postage", "rent", "wages", "power_gas", "repairs", "software", "phone_internet", "cleaning", "accountant", "insurance", "equipment", "marketing", "loan_interest", "loan_payback", "owner_pay", "fees", "postage_own");
-export const PausedBecause = words("customer", "card", "coffee_gone", "way_gone");
 export const PaymentState = words("problem", "new", "roasting", "ready", "shipped", "done", "refunded", "cancelled");
 export const Pays = words("here", "month", "delivery");
 export const PhoneTopic = words("orders", "lock_screen", "runs_out", "at_its_best", "roast_days", "new_coffee", "offers");

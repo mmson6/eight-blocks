@@ -50,13 +50,16 @@ describe.skipIf(!adminUrl)("whose bag it is", () => {
     await stage.given.clock({ to: "2027-04-20T19:00:00-05:00" });
     const before = await jamie.call(listBoxes, { params });
     expect(before.mail).toEqual({ on: "2027-04-21", at: 810 });
-    expect(before.boxes[0]).toMatchObject({ arrives: { from: expect.any(String) }, hint: null });
+    expect(before.boxes[0]).toMatchObject({
+      arrives: { from: expect.any(String) },
+      state: { is: "to_print" },
+    });
     await jamie.call(printLabels, { params, body: { boxes: [{ number }] } });
     await stage.settle();
     expect(stage.outside.labels.known.at(-1)).toMatchObject({ on: "2027-04-21" });
     // Two days later nobody has scanned it.
     await stage.given.clock({ to: "2027-04-22T12:00:00-05:00" });
-    expect((await jamie.call(listBoxes, { params })).boxes[0]?.hint).toBe("not_scanned");
+    expect((await jamie.call(listBoxes, { params })).boxes[0]?.state.is).toBe("not_scanned");
   });
 
   it("the short name stands on a bag, and the whole one as soon as somebody else on the shelf has the same short one", async () => {

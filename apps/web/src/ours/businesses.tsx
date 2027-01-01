@@ -1,7 +1,11 @@
-import type { OurBusinesses } from "@eightblocks/contracts";
+import type { InvoiceNow, OurBusinesses } from "@eightblocks/contracts";
 import { Muted, Note, Stack, State, Table, TextLink, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 
+const BILL: w.Says<InvoiceNow, [], string> = {
+  ...w.BILL,
+  on_its_way: () => "Bank transfer on its way",
+};
 type Contact = { readonly email: string; readonly phone: string | null };
 
 /** Whom one of us calls. A business without a number has an email. */
@@ -14,7 +18,7 @@ const Reach = ({ email, phone }: Contact) => (
 
 /** One invoice a month from us, for all roasters together. The money is theirs, so a late one is their loss. */
 export function UnpaidInvoices({ page }: { readonly page: OurBusinesses }) {
-  const stopped = page.unpaid.filter((i) => i.stopsOrders);
+  const stopped = page.unpaid.filter((i) => i.state.is === "late" && i.state.stopsOrders);
   return (
     <Stack gap={[10, 14]} as="section">
       <Title>Invoices of ours that are not paid</Title>
@@ -43,12 +47,8 @@ export function UnpaidInvoices({ page }: { readonly page: OurBusinesses }) {
             { name: "Reach them" },
           ]}
           rows={page.unpaid.map((i) => {
-            const stands =
-              i.status === "on_its_way"
-                ? "Bank transfer on its way"
-                : i.daysLate > 0
-                  ? `${w.count(i.daysLate, "day")} late`
-                  : w.day(i.dueOn, page.today);
+            const { state } = i;
+            const stands = state.is === "due" ? w.day(i.dueOn, page.today) : w.say(BILL, state);
             const more = i.cameBack ? "A bank took the money back" : null;
             const whose = i.shops.map((s) => `${s.name} ${w.usd(s.cents)}`).join(", ");
             return {
@@ -58,7 +58,11 @@ export function UnpaidInvoices({ page }: { readonly page: OurBusinesses }) {
                 i.company.name,
                 w.usd(i.cents),
                 <span key="due" className="stack" style={{ gap: 2 }}>
-                  {i.daysLate > 0 ? <State tone={i.stopsOrders ? "bad" : "look"}>{stands}</State> : stands}
+                  {state.is === "late" ? (
+                    <State tone={state.stopsOrders ? "bad" : "look"}>{stands}</State>
+                  ) : (
+                    stands
+                  )}
                   {more ? <Muted size={14}>{more}</Muted> : null}
                 </span>,
                 whose,

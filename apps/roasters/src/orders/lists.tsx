@@ -1,5 +1,5 @@
 import { getRoast, listBoxes, listShopOrders, type Waiting, type WorkLine } from "@eightblocks/contracts";
-import { bagOf } from "@eightblocks/core/live";
+import { bagOf, waitsForLabel } from "@eightblocks/core/live";
 import { useAsk, useAskPages } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
@@ -84,7 +84,7 @@ export function Lists() {
   const lists = useLists();
   const { all, here } = useShelf();
   const boxes = day.data?.toShip.length ?? 0;
-  const cafes = (day.data?.forBusinesses ?? []).filter((b) => !b.isOut).length;
+  const cafes = day.data?.forBusinesses.length ?? 0;
   const onShelf = new Set([
     ...all.map((l) => l.number),
     ...here.flatMap((h) => h.orders.map((o) => o.number)),
@@ -121,7 +121,7 @@ function Shelf() {
   const { day, here, unsent, sold, keep, over, shelf, roasted, off, all } = useShelf();
   const isOn = useChosen();
   /** They say their name at the counter like everybody else. */
-  const cafes = (day.data?.forBusinesses ?? []).filter((b) => b.getsThere === "pickup" && !b.isOut);
+  const cafes = (day.data?.forBusinesses ?? []).filter((b) => b.getsThere === "pickup");
   const isAny = (h: Waiting) => h.orders.some((o) => isOn(o.number));
   const shared = sharedNames(byPerson(all));
   const cards = (lines: readonly LineHere[], asksName = false) =>
@@ -246,13 +246,13 @@ export function Empty({ title, children }: { readonly title: string; readonly ch
 export function useBoxes() {
   const { shop } = useShop();
   const boxes = useAsk(listBoxes, { params: { shop } }, { keep: true, fresh: 15 });
-  return { boxes, waits: (boxes.data?.boxes ?? []).filter((b) => b.printedAt === null) };
+  return { boxes, waits: (boxes.data?.boxes ?? []).filter((b) => waitsForLabel(b.state)) };
 }
 function Ship() {
   const { day } = useWork();
   const { boxes } = useBoxes();
   const isOn = useChosen();
-  const cafes = (day.data?.forBusinesses ?? []).filter((b) => !b.isOut);
+  const cafes = day.data?.forBusinesses ?? [];
   const byNumber = new Map(
     [...(day.data?.toShip ?? []), ...(day.data?.cameBack ?? [])].map((l) => [l.number, l]),
   );
@@ -263,8 +263,8 @@ function Ship() {
     <Loaded of={boxes} needs="The list of boxes">
       {({ boxes: all, mail, labelsWaitSince, collect }) => {
         const [open, printed] = [
-          all.filter((b) => !b.printedAt || b.hint),
-          all.filter((b) => b.printedAt && !b.hint),
+          all.filter((b) => b.state.is !== "printed"),
+          all.filter((b) => b.state.is === "printed"),
         ];
         const card = (b: (typeof all)[number]) => {
           const line = byNumber.get(b.number);

@@ -1,37 +1,32 @@
-import type { EveryWeeks, RegularChoices, RegularOrderPage } from "@eightblocks/contracts";
+import type {
+  EveryWeeks,
+  RegularChoices,
+  RegularNow,
+  RegularOrderPage,
+  TurnNow,
+} from "@eightblocks/contracts";
+import { comesNext } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
-
-type Turn = RegularOrderPage["turns"][number];
 
 /** On a button. Four weeks are not a month: a year has thirteen of them. */
 export const RHYTHMS: Readonly<Record<EveryWeeks, string>> = { 1: "Weekly", 2: "2 weeks", 4: "4 weeks" };
 
 /** "Every two weeks, 2 bags" */
-export const regularSays = (o: {
-  readonly everyWeeks: EveryWeeks;
-  readonly quantity: number;
-  readonly state?: RegularOrderPage["state"];
-}): string =>
-  `${w.regularState({ everyWeeks: o.everyWeeks, status: o.state ?? "active" })}, ${w.count(o.quantity, "bag")}`;
+export const regularSays = (o: RegularOrderPage): string =>
+  `${w.regularState(o)}, ${w.count(o.quantity, "bag")}`;
 
-/** The one that comes next, whatever happened to those before it. */
-export const nextTurn = (
-  o: Pick<RegularOrderPage, "turns" | "timeZone" | "notNow" | "backOn" | "get">,
-): Turn | undefined => w.comesNext(o);
-
-/** Below the day of a roast: "Change until Thu, 6:00 pm", "Skipped", "Next one" */
-export function turnSays(
-  o: Pick<RegularOrderPage, "turns" | "today" | "timeZone" | "notNow" | "backOn" | "get">,
-  t: Turn,
-): string | undefined {
-  if (t.state === "skipped") return "Skipped";
-  if (w.isAwayOn(o, t)) return "They are away";
-  if (t.state === "card_failed") return "The card did not work";
-  const doubt = w.onlyIf(o, t);
-  if (doubt) return doubt;
-  if (t.changeUntil) return `Change until ${w.deadline(t.changeUntil, o.timeZone, o.today)}`;
-  return o.turns[0]?.state === "skipped" && t === nextTurn(o) ? "Next one" : undefined;
-}
+const change = (o: RegularOrderPage, until: string): string =>
+  `Change until ${w.deadline(until, o.timeZone, o.today)}`;
+const DAY: w.Says<TurnNow, [RegularOrderPage], string | null> = {
+  ...w.DAY_OF_REGULAR,
+  planned: (now, o) => (now.until ? change(o, now.until) : null),
+  set_aside: (now, o) => change(o, now.until),
+  card_failed: () => "The card did not work",
+};
+/** Below the day of a roast: "Change until Thu, 6:00 pm", "Skipped". "Next one" stands only below one that somebody has skipped. */
+export const turnSays = (o: RegularOrderPage, t: RegularOrderPage["turns"][number]): string | undefined =>
+  w.say(DAY, t.state, o) ??
+  (o.turns[0]?.state.is === "skipped" && t === comesNext(o.turns) ? "Next one" : undefined);
 
 /** Below a coffee that could take its place: "Close in taste, $22" */
 export const coffeeSays = (c: RegularChoices["coffees"][number]): string =>
@@ -51,68 +46,64 @@ export function roastsOn(shop: string, days: readonly string[]): string {
     : `${w.shortShop(shop)} roasts it ${w.weekdays(weekdays)}`;
 }
 
-/** Why nothing comes now, if nothing does. */
-export function howItStands(
-  o: Pick<
-    RegularOrderPage,
-    "state" | "paused" | "notNow" | "backOn" | "get" | "lastDay" | "today" | "timeZone" | "coffee" | "turns"
-  >,
-): {
+interface Stands {
   readonly title: string;
   readonly text: string;
+  /** What helps. */
   readonly does: "resume" | "card" | "coffee" | "way" | null;
-} | null {
-  const shop = w.shortShop(o.coffee.shop.name);
-  if (o.state === "stopped")
-    return {
-      title: "It has stopped.",
-      text: w.stoppedSays(shop, o, "You can start again any time."),
-      does: null,
-    };
-  if (o.paused?.because === "customer")
-    return o.paused.until
+}
+const shopOf = (o: RegularOrderPage): string => w.shortShop(o.coffee.shop.name);
+const yours = (now: { readonly yours: string | null }, o: RegularOrderPage) =>
+  w.stillComes(now.yours, o.today);
+/** Why nothing comes now, if nothing does. */
+export const STANDS: w.Says<RegularNow, [RegularOrderPage], Stands | null> = {
+  stopped: (now, o) => ({
+    title: "It has stopped.",
+    text: w.stoppedSays(now, shopOf(o), "You can start again any time."),
+    does: null,
+  }),
+  paused: (now, o) =>
+    now.until
       ? {
-          title: `Paused until ${w.day(o.paused.until, o.today)}.`,
+          title: `Paused until ${w.day(now.until, o.today)}.`,
           text: "Nothing is charged before that. We write to you a few days before it goes on.",
           does: "resume",
         }
-      : { title: "Paused.", text: "Nothing is charged until you turn it on.", does: "resume" };
-  if (o.paused?.because === "card")
-    return {
-      title: "It waits for a card.",
-      text: "Nothing is charged, and nothing comes, until you pick one.",
-      does: "card",
-    };
-  const back = w.isBack(o, shop);
-  if (back) return { title: `${back[0]}.`, text: back[1], does: "resume" };
-  if (o.notNow === "way_gone") {
-    const { title, text } = w.wayIsOver(shop, o.get, w.stillComes(o));
+      : { title: "Paused.", text: "Nothing is charged until you turn it on.", does: "resume" },
+  waits_for_card: () => ({
+    title: "It waits for a card.",
+    text: "Nothing is charged, and nothing comes, until you pick one.",
+    does: "card",
+  }),
+  can_go_on: (now, o) => {
+    const [title, text] = w.isBack(now.again, shopOf(o), o.get);
+    return { title: `${title}.`, text, does: "resume" };
+  },
+  way_is_over: (now, o) => {
+    const { title, text } = w.wayIsOver(shopOf(o), o.get, yours(now, o));
     return { title: `${title}.`, text, does: "way" };
-  }
-  if (o.notNow === "gone")
-    return {
-      title: "This coffee is over.",
-      text: `${w.coffeeIsOver(shop, w.stillComes(o))} We never swap it without asking.`,
-      does: "coffee",
-    };
-  if (o.notNow === "sold_out")
-    return {
-      title: "Sold out right now.",
-      text: w.soldOutSays(shop, w.stillComes(o)),
-      does: null,
-    };
-  if (o.notNow === "shop_away")
-    return {
-      title: `${w.awaySays(shop, o)}.`,
-      text: "When they are back, it goes on by itself.",
-      does: null,
-    };
-  if (o.lastDay) {
-    const [title, text] = w.sellsUntil(shop, o.lastDay, o.today);
+  },
+  coffee_is_over: (now, o) => ({
+    title: "This coffee is over.",
+    text: `${w.coffeeIsOver(shopOf(o), yours(now, o))} We never swap it without asking.`,
+    does: "coffee",
+  }),
+  sold_out: (now, o) => ({
+    title: "Sold out right now.",
+    text: w.soldOutSays(shopOf(o), yours(now, o)),
+    does: null,
+  }),
+  shop_is_away: (now, o) => ({
+    title: `${w.awaySays(now, shopOf(o), o.today)}.`,
+    text: "When they are back, it goes on by itself.",
+    does: null,
+  }),
+  shop_leaves: (now, o) => {
+    const [title, text] = w.sellsUntil(shopOf(o), now.lastDay, o.today);
     return { title: `${title}.`, text, does: null };
-  }
-  return null;
-}
+  },
+  goes_on: () => null,
+};
 
 /** "tomorrow, Fri, Apr 16", "Tue, Apr 27". The weekday stands in the date already. */
 export function dayInWords(on: string, today: string): string {

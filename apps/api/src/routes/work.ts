@@ -303,7 +303,7 @@ export function workRoutes(open: Open, app: App) {
       toKeep: t.toKeep.map((l) => ({ ...lineView(l), keep: l.keep })),
       pickups: t.pickups.map(lineView),
       toShip: t.toShip.map(lineView),
-      forBusinesses: t.forBusinesses,
+      forBusinesses: sent(t.forBusinesses),
       cameBack: t.cameBack.map(lineView),
       keepBack: t.keepBack.map((l) => ({ ...lineView(l), why: l.why })),
       fresher: t.fresher.map(lineView),
@@ -372,7 +372,7 @@ export function workRoutes(open: Open, app: App) {
         roasted: p.roasted,
       })),
       addable: r.addable,
-      businesses: r.businesses,
+      businesses: sent(r.businesses),
       regular: r.regular,
       gifts: r.gifts,
       toSetAside: r.toSetAside,
@@ -491,7 +491,7 @@ export function workRoutes(open: Open, app: App) {
     return {
       counts: page.counts,
       orders: page.lines.map(lineView),
-      cafes: page.cafes,
+      cafes: sent(page.cafes),
       next: page.next,
     };
   });
@@ -577,7 +577,7 @@ export function workRoutes(open: Open, app: App) {
         // Never on the tablet that everybody touches, and not for staff.
         email: own && at.can.manager && !isDevice(call.me?.userId ?? "") ? order.person.email : null,
       },
-      box: o.box && { ...o.box, printedAt: isoOrNull(o.box.printedAt) },
+      box: o.box,
       emailFails: o.emailFails,
       asks: o.choice && { ...o.choice, answerBy: iso(o.choice.answerBy) },
       next: o.next && { on: o.next.on, pickupFrom: iso(o.next.pickupFrom) },
@@ -733,14 +733,10 @@ export function workRoutes(open: Open, app: App) {
         cents: b.cents,
         arrives: b.arrives,
         paidBy: b.paidBy,
-        status: b.status,
-        labelUrl: b.labelUrl,
-        printedAt: b.status === "label" ? isoOrNull(b.printedAt) : null,
+        state: sent(b.state),
         roastedOn: roastedOnOf(b.order.items),
         cameBack: b.order.cameBack ?? false,
         isGift: b.order.gift !== null,
-        hint: b.hint,
-        leavesOn: b.order.leavesOn,
         isTest: b.order.isTest,
       })),
     };

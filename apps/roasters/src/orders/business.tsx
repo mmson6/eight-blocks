@@ -1,4 +1,5 @@
 import { getWholesaleOrder, wholesaleNotOut } from "@eightblocks/contracts";
+import { businessOrderMayGo } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -47,14 +48,15 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
   const wentHere = taps.some(
     (t) => t.shop === shop && t.tap.what === "went_out" && t.tap.numbers.includes(number),
   );
-  const until = o?.undoUntil ? Date.parse(o.undoUntil) : null;
-  const left = useLeftToUndo(until !== null && until > serverNow() ? until : null);
-  const others = (day.data?.forBusinesses ?? []).filter((b) => b.number !== number && !b.isOut);
   const brief = (day.data?.forBusinesses ?? []).find((b) => b.number === number);
+  const now = o?.state ?? brief?.state;
+  const until = now?.is === "went_out" && now.undoUntil ? Date.parse(now.undoUntil) : null;
+  const left = useLeftToUndo(until !== null && until > serverNow() ? until : null);
+  const others = (day.data?.forBusinesses ?? []).filter((b) => b.number !== number);
   const name = o?.company.name ?? brief?.company ?? number;
-  const isOut = o?.status === "out" || wentHere;
-  const staysHere = !isOut && (o ? o.stopped.length > 0 : (brief?.stopped.length ?? 0) > 0);
-  const mayGo = !staysHere && (o?.mayGoOut || (!o && brief !== undefined));
+  const isOut = now?.is === "went_out" || wentHere;
+  const staysHere = !isOut && now?.is === "stays_in_shop";
+  const mayGo = now !== undefined && businessOrderMayGo(now);
   const getsThere = o?.getsThere ?? brief?.getsThere ?? "delivery";
   const [typed, setTyped, wasSent] = useTyped(`parcel/${number}`, "");
   const read = useReadParcel(number);
@@ -193,7 +195,7 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
               picture={<Tile icon="printer" />}
               onPress={() => void printSlip(work.name, x)}
             />
-            {can.manager && x.status === "out" ? (
+            {can.manager && x.state.is === "went_out" ? (
               <Row
                 title="Something was wrong"
                 sub="Money off the next invoice, on the website"

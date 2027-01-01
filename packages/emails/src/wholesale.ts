@@ -178,26 +178,27 @@ export function businessAccount(
   c: CompanyInMail,
   d: {
     readonly shop: string;
-    readonly status: "open" | "declined" | "closed";
-    readonly pays: string;
-    readonly payDays: number | null;
+    readonly state:
+      | { readonly is: "open"; readonly pays: string; readonly payDays: number | null }
+      | { readonly is: "declined" | "closed" };
     readonly words: string | null;
     /** What waited for this yes, and leaves now. */
     readonly orders: readonly BusinessOrderInMail[];
   },
 ): Mail {
   const shop = w.shortShop(d.shop);
-  if (d.status === "open")
+  const { state } = d;
+  if (state.is === "open")
     return {
       subject: `Your account at ${shop} is open`,
       blocks: [
         { title: `${shop} said yes.` },
         ...texts(
-          d.pays === "here"
+          state.pays === "here"
             ? "You pay once a month, one invoice for all your roasters."
-            : d.pays === "month"
+            : state.pays === "month"
               ? `You pay ${shop} once a month.`
-              : `You pay ${shop} ${w.howTheyPay(d.pays, d.payDays)}.`,
+              : `You pay ${shop} ${w.howTheyPay(state.pays, state.payDays)}.`,
           ...eachLeaves(d.orders),
         ),
         ...(d.orders.some((o) => o.coffeeCents > 0)
@@ -208,11 +209,11 @@ export function businessAccount(
       why: why(c.name),
     };
   return {
-    subject: d.status === "declined" ? `${shop} cannot supply you` : `Your account at ${shop} is closed`,
+    subject: state.is === "declined" ? `${shop} cannot supply you` : `Your account at ${shop} is closed`,
     blocks: [
-      { title: d.status === "declined" ? "Not this roaster." : "This account is closed." },
+      { title: state.is === "declined" ? "Not this roaster." : "This account is closed." },
       ...texts(
-        d.status === "declined"
+        state.is === "declined"
           ? `${d.shop} cannot supply ${c.name} now.${d.words ? ` They write: “${d.words}”` : ""} You owe nothing.`
           : `${d.shop} takes no new orders from ${c.name}. Regular orders there have stopped. What is on its way still comes, and open invoices stay open.`,
       ),

@@ -45,6 +45,7 @@ export { type GiftNow, giftNow } from "./orders/gift-now";
 export * from "./orders/here";
 export * from "./orders/hold";
 export * from "./orders/in-wallet";
+export { type LabelNow, labelNow, type WhyItStays } from "./orders/label-now";
 export * from "./orders/live";
 export * from "./orders/mail-days";
 export * from "./orders/mail-holidays";
@@ -162,6 +163,7 @@ export { type TalkFacts, type TalkNow, talkNow } from "./problems/talk-now";
 export * from "./problems/tips";
 export * from "./quality/how-it-goes";
 export * from "./quality/scorecard";
+export { regularIsOn } from "./regular/regular-now";
 export * from "./regular/rhythm";
 export * from "./shared/certificate";
 export type { Clock } from "./shared/clock";
@@ -330,9 +332,8 @@ export {
   type QuoteCommissionResult,
 } from "./use-cases/quote-commission";
 export * from "./use-cases/regular/book";
-export { sizeOf, whyNot } from "./use-cases/regular/terms";
+export { type StandsNow, standsNow } from "./use-cases/regular/stands-now";
 export {
-  type ComingTurn,
   makeTheirRegulars,
   type RegularWish,
 } from "./use-cases/regular/theirs";
@@ -376,7 +377,6 @@ export {
 export {
   type BillAnswer,
   makeWholesaleBills,
-  UNDO_OUT_MINUTES,
   type WholesaleBills,
 } from "./use-cases/wholesale/bills";
 export * from "./use-cases/wholesale/book";
@@ -403,4 +403,5 @@ export * from "./use-cases/work/watch";
 export * from "./wholesale/bags";
 export * from "./wholesale/bill";
 export * from "./wholesale/on-its-way";
+export * from "./wholesale/order-now";
 export * from "./wholesale/terms";

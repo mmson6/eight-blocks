@@ -2,10 +2,12 @@ import {
   askToCollect,
   type BoxToShip,
   cancelLabel,
+  type LabelNow,
   listBoxes,
   notePrinted,
   printLabels,
 } from "@eightblocks/contracts";
+import { labelOf, needsLabel } from "@eightblocks/core/live";
 import { ApiError, ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -58,7 +60,7 @@ export function PrintAll({ floats = false }: { readonly floats?: boolean }) {
   const { waits } = useBoxes();
   const go = useGo();
   const { busy, wrong, run } = usePress();
-  const boxes = waits.filter((b) => b.status === "none");
+  const boxes = waits.filter((b) => needsLabel(b.state));
   if (boxes.length === 0) return null;
   const cards = boxes.filter((b) => b.isGift).length;
   const isTest = boxes.every((b) => b.isTest);
@@ -171,8 +173,8 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
             spot?.close();
             go(paths.labels([number]));
           }, why);
-        const hasLabel = b.status !== "none";
-        const isOff = w.mustStay(b.hint) && b.hint !== "part";
+        const isOff = b.state.is === "must_stay" && b.state.why !== "part";
+        const hint = w.say(HINT, b.state, b, w.firstName(b.name), work.today);
         const takeOff = () =>
           run(
             async () => {
@@ -188,7 +190,7 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
           );
         const again = (
           <Button key="again" icon="printer" large to={paths.labels([number])}>
-            {b.status === "buying" ? "Print it" : "Print it again"}
+            {b.state.is === "is_made" ? "Print it" : "Print it again"}
           </Button>
         );
         const cancel = (
@@ -204,25 +206,24 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
             leave="close"
             long
             footer={
-              hasLabel ? (
-                // Nobody needs the label of a box that must not go out.
-                isOff ? (
-                  cancel
-                ) : (
-                  [again, cancel]
-                )
-              ) : (
+              needsLabel(b.state) ? (
                 <Button icon="printer" large busy={busy} onPress={print}>
                   {b.isTest ? "Print the test label" : `Buy and print, ${w.usd(b.cents)}`}
                 </Button>
+              ) : // Nobody needs the label of a box that must not go out.
+              isOff ? (
+                cancel
+              ) : (
+                [again, cancel]
               )
             }
           >
-            {b.isTest ? (
-              <Hint icon="info">{NO_POST}</Hint>
-            ) : (
-              <Hints box={b} name={w.firstName(b.name)} today={work.today} />
-            )}
+            {b.isTest ? <Hint icon="info">{NO_POST}</Hint> : null}
+            {hint && !b.isTest ? (
+              <Hint icon={hint[0]} shade={hint[0] === "warning" ? "red" : "amber"}>
+                {hint[1]}
+              </Hint>
+            ) : null}
             <Rows inset={line ? 84 : 62}>
               {line ? (
                 line.items.map((i) => (
@@ -257,7 +258,7 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
                 />
               ) : null}
             </Rows>
-            {hasLabel ? null : (
+            {needsLabel(b.state) ? (
               <Card>
                 <Box row gap={10}>
                   <Box flex>
@@ -293,7 +294,7 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
                     : `Worked out from ${w.count(bagsOf(line ? w.thatGo(line.items) : []) || 1, "bag")} and the box. USPS weighs it again.`}
                 </T>
               </Card>
-            )}
+            ) : null}
             <Rows inset={62}>
               {b.isTest ? null : (
                 <Row
@@ -307,7 +308,7 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
                   picture={<Tile icon="truck" />}
                 />
               )}
-              {size && !hasLabel ? (
+              {size && needsLabel(b.state) ? (
                 <Row
                   title={`Box of ${size.length} × ${size.width} × ${size.height} in`}
                   sub={
@@ -350,49 +351,29 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
   );
 }
 
-function Hints({
-  box: b,
-  name,
-  today,
-}: {
-  readonly box: BoxToShip;
-  readonly name: string;
-  readonly today: string;
-}) {
-  if (w.mustStay(b.hint)) {
-    const { title, text } = w.keepBoxBack({ why: b.hint, name, stays: b.stays });
-    return <Hint icon="warning" shade="red">{`${title}. ${text}.`}</Hint>;
-  }
-  switch (b.hint) {
-    case "late":
-      return (
-        <Hint icon="clock" shade="amber">
-          {`${w.shouldHaveLeft(b.leavesOn, today)}.`}
-        </Hint>
-      );
-    case "after_all":
-      return (
-        <Hint icon="truck" shade="amber">
-          {`${name} wants it by mail after all, and the postage is paid. The bag is on the shelf.`}
-        </Hint>
-      );
-    case "new_address":
-      return (
-        <Hint icon="truck" shade="amber">
-          {`It came back, and ${name} has another address. Print a new label for it.`}
-        </Hint>
-      );
-    case "not_scanned":
-      return (
-        <Hint icon="truck" shade="amber">
-          Its label is two days old, and USPS has not scanned the box. Did it leave? If not, give it to your
-          carrier today.
-        </Hint>
-      );
-    default:
-      return null;
-  }
-}
+type Says = readonly [icon: "warning" | "clock" | "truck", text: string];
+const HINT: w.Says<LabelNow, [BoxToShip, name: string, today: string], Says | null> = {
+  to_print: () => null,
+  late: (now, _b, _name, today) => ["clock", `${w.shouldHaveLeft(now.leavesOn, today)}.`],
+  after_all: (_, _b, name) => [
+    "truck",
+    `${name} wants it by mail after all, and the postage is paid. The bag is on the shelf.`,
+  ],
+  new_address: (_, _b, name) => [
+    "truck",
+    `It came back, and ${name} has another address. Print a new label for it.`,
+  ],
+  is_made: () => null,
+  printed: () => null,
+  not_scanned: () => [
+    "truck",
+    "Its label is two days old, and USPS has not scanned the box. Did it leave? If not, give it to your carrier today.",
+  ],
+  must_stay: ({ why }, b, name) => {
+    const { title, text } = w.keepBoxBack({ why, name, stays: b.stays });
+    return ["warning", `${title}. ${text}.`];
+  },
+};
 
 const [ROUND, SLOW] = [2, 20];
 /** So many rounds a shop waits for USPS. After that the page says that they do not come right now. */
@@ -410,15 +391,15 @@ export function LabelsPage({ numbers = "" }: { readonly numbers?: string }) {
     {
       fresh: 0,
       every: (last) => {
-        if (!last?.boxes.some((b) => isMine(b) && b.status === "buying")) return false;
+        if (!last?.boxes.some((b) => isMine(b) && b.state.is === "is_made")) return false;
         rounds.current += 1;
         return rounds.current > PATIENT ? SLOW : ROUND;
       },
     },
   );
   const some = (boxes.data?.boxes ?? []).filter(isMine);
-  const waits = some.filter((b) => b.status === "buying");
-  const ready = some.filter((b) => b.labelUrl !== null);
+  const waits = some.filter((b) => b.state.is === "is_made");
+  const ready = some.filter((b) => labelOf(b.state) !== null);
   const isSilent = waits.length > 0 && (rounds.current > PATIENT || boxes.data?.labelsWaitSince != null);
   const [isPrinted, setIsPrinted] = useState(false);
   const [closed, setClosed] = useState<readonly string[]>([]);
@@ -426,7 +407,7 @@ export function LabelsPage({ numbers = "" }: { readonly numbers?: string }) {
   const { busy, wrong, run } = usePress();
   const print = (which: readonly BoxToShip[]) =>
     run(async () => {
-      const urls = which.map((b) => b.labelUrl).filter((u) => u !== null);
+      const urls = which.map((b) => labelOf(b.state)).filter((u) => u !== null);
       const done = await printLabelsOf(urls).catch(() => {
         throw new ApiError("no_answer", 0, {});
       });
@@ -547,7 +528,7 @@ export function LabelsPage({ numbers = "" }: { readonly numbers?: string }) {
               sub={
                 b.isGift
                   ? "And the card"
-                  : b.status === "buying"
+                  : b.state.is === "is_made"
                     ? b.isTest
                       ? "Its label is on the way"
                       : "USPS is making its label"

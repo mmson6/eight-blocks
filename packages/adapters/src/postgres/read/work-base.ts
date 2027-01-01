@@ -1,4 +1,6 @@
 import {
+  type BusinessOrderNow,
+  businessOrderNow,
   type Clock,
   coffeesIn,
   deviceName,
@@ -21,7 +23,6 @@ import {
   type TeamCan,
   type Who,
 } from "@eightblocks/core";
-import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
@@ -32,6 +33,7 @@ import { type Machine, type PlannedCoffee, planned, STANDS } from "../roast-plan
 import { asSystem } from "../roles";
 import { loadOrders } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
+import { isStoppedLine } from "../stores/wholesale";
 import { regularsBehind } from "./regular";
 
 // What the pages of a shop read on a normal day (Web group 7). Every function runs for one person of the team. The
@@ -105,8 +107,7 @@ export interface BusinessBags {
   readonly lines: { name: string; bags: number }[];
   readonly grind: string;
   readonly getsThere: GetsThere;
-  readonly goesOutOn: PlainDate | null;
-  readonly isOut: boolean;
+  readonly state: BusinessOrderNow;
   /** Coffees in it whose roast was stopped. */
   readonly stopped: string[];
 }
@@ -232,6 +233,8 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
     const rows = await trx
       .selectFrom("wholesale_order as o")
       .innerJoin("company as c", "c.id", "o.company_id")
+      .innerJoin("roastery as r", "r.id", "o.roastery_id")
+      .innerJoin("market as m", "m.id", "r.market_id")
       .select([
         "o.id",
         "o.number",
@@ -240,6 +243,11 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
         "o.gets_there",
         "o.goes_out_on",
         "o.status",
+        "o.kind",
+        "o.roast_on",
+        "o.open_until",
+        "o.out_at",
+        "m.timezone",
       ])
       .where("o.roastery_id", "=", shopId)
       .where((e) =>
@@ -258,24 +266,32 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
     const all = await trx
       .selectFrom("wholesale_order_line as l")
       .innerJoin("wholesale_order as o", "o.id", "l.order_id")
-      .select(["l.order_id", "l.name", "l.bags"])
-      .select(
-        sql<boolean>`exists (select 1 from batch_stop s where s.product_id = l.product_id
-          and s.roasted_on = coalesce(l.roasted_on, o.roast_on) and s.reopened_at is null)`.as("is_stopped"),
-      )
+      .select(["l.order_id", "l.name", "l.bags", "l.roasted_on", isStoppedLine.as("is_stopped")])
       .where("l.order_id", "in", rows.length > 0 ? rows.map((r) => r.id) : [NOBODY])
       .orderBy("l.id")
       .execute();
-    return rows.map((r) => ({
-      number: r.number,
-      company: r.company,
-      lines: all.filter((l) => l.order_id === r.id).map((l) => ({ name: l.name, bags: l.bags })),
-      grind: r.grind,
-      getsThere: r.gets_there,
-      goesOutOn: r.goes_out_on,
-      isOut: r.status === "out",
-      stopped: all.filter((l) => l.order_id === r.id && l.is_stopped).map((l) => l.name),
-    }));
+    return rows.map((r) => {
+      const lines = all.filter((l) => l.order_id === r.id);
+      const facts = {
+        kind: r.kind,
+        status: r.status,
+        roastOn: r.roast_on,
+        goesOutOn: r.goes_out_on,
+        openUntil: r.open_until,
+        lines: lines.map((l) => ({ roasted: l.roasted_on, isStopped: l.is_stopped })),
+        outAt: r.out_at,
+        ended: null,
+      };
+      return {
+        number: r.number,
+        company: r.company,
+        lines: lines.map((l) => ({ name: l.name, bags: l.bags })),
+        grind: r.grind,
+        getsThere: r.gets_there,
+        state: businessOrderNow(facts, clock.now(), r.timezone, "shop"),
+        stopped: lines.filter((l) => l.is_stopped).map((l) => l.name),
+      };
+    });
   }
 
   async function briefOf(

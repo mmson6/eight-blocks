@@ -133,6 +133,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 16 | The day on the statement is over, and we have not sent the refund yet | The page says that we are sending it. It had said that the money went back |
 | 17 | The card was closed, so the money for a report came back to us | The page of the report says so, and how the customer gets it. It had said that the money is on its way |
 | 18 | One of us has answered a bank a moment ago | It leaves the list of the day, the number at “Problems” and the red note on the payment. Before, half of our pages still asked for it |
+| 19 | A regular order has a card that did not work, and its coffee is over, too. Or somebody has paused it, and the coffee is over since then | In the first case the page asks for another coffee and not for another card, which would bring nothing. In the second it says “Paused”, and we write when it goes on |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 
@@ -152,6 +153,9 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | The page of an order, over a report about taste | “Did our tip help?” | They try a tip first. Before: “We are looking at your report”, and nobody did |
 | The problems of a shop | “The customer chooses how it goes on. A box or the money comes out of your next payout. If they come again, it costs you nothing.” | The door was closed, and the customer has not chosen. Before: “Refunded” |
 | A conversation with us | “This takes longer than we said. We answer as soon as we can. We email you, so you can close this page.” For a shop: “We have it. It takes longer than we said, and we answer as soon as we can.” | The hour that we had named is over. Before: “A person answers by” that hour |
+| The pages of a café and of its roaster | “They did not answer in time”, “You did not answer in time” | Nobody has said yes or no to an order for a week. Before: “They said no”, and the letter said something else |
+| The page of an order, for the roaster | “Was due Fri, Apr 23. Did it go out?” | The day is over, and nobody has pressed “It went out”. The list said so already, and the page said “You bring it Fri, Apr 23” |
+| The page of an invoice, for both | “Nothing to pay”, “Everything on it was taken off, so nothing is owed.” | The roaster took everything off. Before: “$0.00 arrived. Thank you.” for the café, and “Due May 1” for the roaster |
 | Our own pages about fees and terms | “The first day can be Jul 15 at the latest. So long we know who had our letter.” | Somebody of us types a day that is too far away |
 
 ## 5. The company around it

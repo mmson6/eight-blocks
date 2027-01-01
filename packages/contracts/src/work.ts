@@ -1,4 +1,4 @@
-import type { RoastNow as RoastInCore } from "@eightblocks/core/live";
+import type { LabelNow as LabelInCore, RoastNow as RoastInCore } from "@eightblocks/core/live";
 import { z } from "zod";
 import {
   Cents,
@@ -21,6 +21,7 @@ import { OrderNow } from "./order-now";
 import { LeftOut, ProblemKind, StopReason, TalkLine } from "./orders";
 import { ReportAtShop } from "./problem-now";
 import { ShopNow } from "./shop-now";
+import { BusinessOrderNow } from "./wholesale";
 
 // The day of a roastery (Web group 7 and 14). Everything here is seen by the team only. Amounts are left out for staff:
 // `money` is null for them.
@@ -201,10 +202,8 @@ export const BusinessBags = z.object({
   lines: z.array(z.object({ name: z.string(), bags: z.number() })),
   grind: z.string(),
   getsThere: z.enum(["delivery", "shipping", "pickup"]),
-  goesOutOn: Day.nullable(),
-  /** It left the shop. */
-  isOut: z.boolean(),
-  /** Coffees in it whose roast was stopped. As long as it is here, all of it stays. */
+  state: BusinessOrderNow,
+  /** Coffees in it whose roast was stopped. */
   stopped: z.array(z.string()),
 });
 export type BusinessBags = z.infer<typeof BusinessBags>;
@@ -832,9 +831,8 @@ export const ShopOrder = z.object({
   box: z
     .object({
       tracking: z.string().nullable(),
-      labelUrl: z.string().nullable(),
-      /** null: USPS is still making its label. */
-      printedAt: Moment.nullable(),
+      /** false: USPS is still making its label. */
+      hasLabel: z.boolean(),
       news: z.string().nullable(),
       expectedOn: Day.nullable(),
       grams: z.number(),
@@ -1152,6 +1150,20 @@ export const fromShelf = endpoint({
   answer: Done,
 });
 
+const label = { url: z.string().nullable(), at: Moment };
+/** What whoever packs has to know about a box. Each situation and its facts are explained in `packages/core/src/orders/label-now.ts`. */
+export const LabelNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("to_print") }),
+  z.object({ is: z.literal("late"), leavesOn: Day }),
+  z.object({ is: z.literal("after_all") }),
+  z.object({ is: z.literal("new_address") }),
+  z.object({ is: z.literal("is_made") }),
+  z.object({ is: z.literal("printed"), ...label }),
+  z.object({ is: z.literal("not_scanned"), ...label }),
+  z.object({ is: z.literal("must_stay"), why: WhyItStays, url: z.string().nullable() }),
+]) satisfies z.ZodType<LabelInCore<string>>;
+export type LabelNow = z.infer<typeof LabelNow>;
+
 export const BoxToShip = z.object({
   number: z.string(),
   name: z.string(),
@@ -1167,20 +1179,11 @@ export const BoxToShip = z.object({
   /** If it goes with the next mail. */
   arrives: DayRange.nullable(),
   paidBy: z.enum(["customer", "roastery", "platform"]),
-  status: z.enum(["none", "buying", "label"]),
-  labelUrl: z.string().nullable(),
-  printedAt: Moment.nullable(),
+  state: LabelNow,
   roastedOn: Day.nullable(),
   cameBack: z.boolean(),
   /** A card goes in the box, and nothing with a price. */
   isGift: z.boolean(),
-  /**
-   * late: it should have left before today. after_all: it waited on the shelf, and goes by mail now. new_address: it came back, and has another
-   * label. not_scanned: its label is two days old, and nobody has seen the box. The others: it has a label, and must not go out like this.
-   */
-  hint: z.enum(["late", "after_all", "new_address", "not_scanned", ...WhyItStays.options]).nullable(),
-  /** On this day it should leave, or should have left. */
-  leavesOn: Day.nullable(),
   /** Its label has “Test” on it and costs nothing. */
   isTest: z.boolean(),
 });

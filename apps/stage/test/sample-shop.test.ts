@@ -117,11 +117,11 @@ describe.skipIf(!adminUrl)("the shop for trying", () => {
 
     // A box gets a label with "Test" on it. Nobody pays for it, and the company for postage never hears of it.
     const [box] = (await b.call(listBoxes, { params })).boxes;
-    expect(box).toMatchObject({ name: "Grace H.", cents: 0, isTest: true, status: "none" });
+    expect(box).toMatchObject({ name: "Grace H.", cents: 0, isTest: true, state: { is: "to_print" } });
     await b.call(printLabels, { params, body: { boxes: [{ number: box?.number ?? "" }] } });
     await stage.settle();
     const [printed] = (await b.call(listBoxes, { params })).boxes;
-    expect(printed).toMatchObject({ status: "label", labelUrl: "http://localhost:3000/test-label.png" });
+    expect(printed).toMatchObject({ state: { is: "printed", url: "http://localhost:3000/test-label.png" } });
     expect(stage.outside.labels.bought).toEqual([]);
 
     // No money has moved, and no letter has left.

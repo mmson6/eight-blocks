@@ -1,3 +1,4 @@
+import type { RegularNow as InCore, TurnNow as TurnInCore } from "@eightblocks/core/live";
 import { z } from "zod";
 import { SavedAddress } from "./account";
 import { DeclineReason } from "./buying";
@@ -55,11 +56,39 @@ export const lookAtRegular = endpoint({
 export type RegularOrderLook = z.infer<typeof lookAtRegular.answer>;
 
 const PauseWeeks = z.union([z.literal(4), z.literal(8)]);
-/** way_gone: the shop does not ship anymore, or nobody can pick up there. */
-export const PausedBecause = z.enum(["customer", "card", "coffee_gone", "way_gone"]);
-const TurnState = z.enum(["planned", "set_aside", "card_failed", "skipped"]);
 
-const NotNow = z.enum(["gone", "way_gone", "sold_out", "shop_away"]).nullable();
+// What is true about a regular order and about each of its next days, as the server has decided it. Each situation and its facts are explained in
+// `packages/core/src/regular/regular-now.ts`. The compiler compares the two.
+
+const until = Moment.nullable();
+const asked = { until: Moment, totalCents: Cents };
+export const TurnNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("skipped") }),
+  z.object({ is: z.literal("away") }),
+  z.object({ is: z.literal("if_they_are_back") }),
+  z.object({ is: z.literal("with_another_coffee") }),
+  z.object({ is: z.literal("in_another_way") }),
+  z.object({ is: z.literal("if_they_have_it"), until }),
+  z.object({ is: z.literal("planned"), until }),
+  z.object({ is: z.literal("set_aside"), ...asked }),
+  z.object({ is: z.literal("card_failed"), ...asked }),
+]) satisfies z.ZodType<TurnInCore<string>>;
+export type TurnNow = z.infer<typeof TurnNow>;
+
+const over = { waits: z.boolean(), yours: Day.nullable() };
+export const RegularNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("stopped"), shop: z.enum(["stays", "leaves", "has_left"]) }),
+  z.object({ is: z.literal("paused"), until: Day.nullable() }),
+  z.object({ is: z.literal("waits_for_card") }),
+  z.object({ is: z.literal("can_go_on"), again: z.enum(["coffee", "way"]) }),
+  z.object({ is: z.literal("coffee_is_over"), ...over }),
+  z.object({ is: z.literal("way_is_over"), ...over }),
+  z.object({ is: z.literal("sold_out"), yours: Day.nullable() }),
+  z.object({ is: z.literal("shop_is_away"), until: Day.nullable() }),
+  z.object({ is: z.literal("shop_leaves"), lastDay: Day }),
+  z.object({ is: z.literal("goes_on") }),
+]) satisfies z.ZodType<InCore>;
+export type RegularNow = z.infer<typeof RegularNow>;
 
 export const listRegularOrders = endpoint({
   id: "listRegularOrders",
@@ -76,14 +105,10 @@ export const listRegularOrders = endpoint({
         quantity: z.number(),
         everyWeeks: EveryWeeks,
         get: Get,
-        paused: z.object({ because: PausedBecause, until: Day.nullable() }).nullable(),
-        /** The first one that can come, as far as we know. */
-        next: z
-          .object({ on: Day, state: TurnState, changeUntil: Moment.nullable(), timeZone: z.string() })
-          .nullable(),
-        /** Why the coffee cannot be had now, and the day on which the shop is back, if it has named one. */
-        notNow: NotNow,
-        backOn: Day.nullable(),
+        timeZone: z.string(),
+        state: RegularNow,
+        /** The one that comes next, as far as anybody knows. */
+        next: z.object({ on: Day, state: TurnNow }).nullable(),
       }),
     ),
   }),
@@ -113,25 +138,9 @@ export const getRegularOrder = endpoint({
     shippingCents: Cents,
     eachCents: Cents,
     card: z.object({ id: z.string(), brand: z.string(), last4: z.string() }),
-    state: z.enum(["active", "paused", "stopped"]),
-    paused: z.object({ because: PausedBecause, until: Day.nullable() }).nullable(),
-    /** Why the coffee cannot be had now. */
-    notNow: NotNow,
-    /** shop_away: the day on which they are back, if they have named one. */
-    backOn: Day.nullable(),
-    /** The shop leaves: it sells here until this day, and then this stops by itself. null: it stays. */
-    lastDay: Day.nullable(),
-    turns: z.array(
-      z.object({
-        /** The day of the rhythm: it stands for this turn when somebody skips it. */
-        day: Day,
-        on: Day,
-        state: TurnState,
-        changeUntil: Moment.nullable(),
-        /** With tax, once the bank was asked. */
-        totalCents: Cents.nullable(),
-      }),
-    ),
+    state: RegularNow,
+    /** The next ones, also those that somebody has skipped. `day`: the day of the rhythm. It stands for this turn when somebody skips it. */
+    turns: z.array(z.object({ day: Day, on: Day, state: TurnNow })),
     /** On which day it would go on after a pause of so many weeks. */
     pauses: z.array(z.object({ weeks: PauseWeeks, until: Day })),
     /** An order of it that is on its way. */

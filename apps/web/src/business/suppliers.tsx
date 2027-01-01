@@ -40,7 +40,11 @@ export function SupplierTable({
           const closes = r.closes ? w.closesSays(r.closes, r.weekdays) : "";
           const brings = w.deliversSays(r.way, r.deliversMiles);
           const known =
-            r.status === "asked" ? "Waits for their yes" : r.status === "open" ? "You have an account" : null;
+            r.state?.is === "asked"
+              ? "Waits for their yes"
+              : r.state?.is === "open"
+                ? "You have an account"
+                : null;
           const can = r.way !== null && r.coffees.length > 0;
           const buttons = (
             <Row key="do" gap={8} className="buttons-end">

@@ -68,7 +68,7 @@ import {
   undoHandOver,
   undoRoasted,
 } from "@eightblocks/contracts";
-import { addDays, localTime, needsUs, placeOf } from "@eightblocks/core";
+import { addDays, localTime, needsUs, placeOf, regularIsOn } from "@eightblocks/core";
 import { makeAround } from "./around";
 import { gatherCafes } from "./cafes";
 import { makeCounterCrowd } from "./counter-crowd";
@@ -460,11 +460,11 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     await dice.of<() => Promise<unknown>>(
       async () =>
         turn &&
-        ask(p.browser, turn.state === "skipped" ? keepTurn : skipTurn, {
+        ask(p.browser, turn.state.is === "skipped" ? keepTurn : skipTurn, {
           params: { ...params, day: turn.day },
         }),
       async () =>
-        one.paused
+        !regularIsOn(one.state)
           ? ask(p.browser, resumeRegular, { params })
           : ask(p.browser, pauseRegular, { params, body: { weeks: dice.of(4 as const, 8 as const, null) } }),
       async () => dice.chance(0.2) && ask(p.browser, stopRegular, { params }),

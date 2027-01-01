@@ -2,13 +2,13 @@ import type { App } from "@eightblocks/backend";
 import { getHowItGoes, getLedger, getOurMoney, listOurBusinesses, settleBooks } from "@eightblocks/contracts";
 import type { PlainDate } from "@eightblocks/core";
 import type { Open } from "../open";
-import { iso, isoOrNull } from "../views";
+import { iso, isoOrNull, sent } from "../views";
 import { oneOfUs } from "./ours-day";
 
 /** Our own books (Web 10.15), and the businesses that owe us something. */
 export function oursMoneyRoutes(open: Open, app: App) {
   const pages = app.pages.oursMoney;
-  open(listOurBusinesses, () => app.pages.oursBusinesses.list());
+  open(listOurBusinesses, async () => sent(await app.pages.oursBusinesses.list()));
   open(getHowItGoes, ({ query }) => app.pages.oursNumbers.howItGoes(query.city ?? null));
   type Entry = Awaited<ReturnType<typeof pages.page>>["entries"][number];
   const entry = (e: Entry) => ({ ...e, at: iso(e.at), lines: [...e.lines] });

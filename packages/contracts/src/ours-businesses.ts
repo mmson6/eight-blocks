@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { Cents, Day } from "./common";
 import { endpoint } from "./endpoint";
-import { CompanyKind } from "./wholesale";
+import { CompanyKind, InvoiceNow } from "./wholesale";
 
 // Our own page about businesses that buy coffee (docs/WHOLESALE.md): who owes us, who to call, and what they order.
 
@@ -24,10 +24,7 @@ export const listOurBusinesses = endpoint({
         /** With its sales tax. */
         cents: Cents,
         dueOn: Day,
-        daysLate: z.number(),
-        status: z.enum(["due", "on_its_way"]),
-        /** They cannot order anything until it is paid. */
-        stopsOrders: z.boolean(),
+        state: InvoiceNow,
         /** It was paid once, and a bank took the money back. */
         cameBack: z.boolean(),
         /** Whose money it is. */

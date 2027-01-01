@@ -1,3 +1,4 @@
+import type { WhyItStays } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "./actor";
 
@@ -129,8 +130,6 @@ export async function labelledAt(trx: Scoped, orderId: string): Promise<Date | n
   return box?.created_at ?? null;
 }
 
-/** Why a box with a label on it must not go out like this. part: only one of its coffees was stopped, and it was packed before. */
-export type WhyItStays = "stopped" | "part" | "money_back" | "new_bag";
 /** Boxes of a shop that have a label, and that USPS has not scanned yet. Whoever stopped a roast or gave money back thinks of the shelf first. */
 export async function boxesThatStay(trx: Scoped, shopId: string): Promise<ReadonlyMap<string, WhyItStays>> {
   const rows = await trx
