@@ -26,7 +26,7 @@ import {
 } from "@eightblocks/contracts";
 import { NotFound, type TalkNow } from "@eightblocks/core";
 import type { Entered } from "../door";
-import { passkeyIsFresh } from "../door";
+import { hasShownTheirKey } from "../door";
 import type { Open } from "../open";
 import { iso, isoOrNull, leftOutView, sent } from "../views";
 import { signedIn } from "./account";
@@ -43,10 +43,10 @@ export function oursDayRoutes(open: Open, app: App) {
 
   open(amIOneOfUs, async (call) => {
     const me = signedIn(call);
-    const staff = await app.people.ourStaff(me.email);
+    const staff = await app.people.ourStaff(me);
     if (!staff) return { us: null };
     const made = staff.hasPasskey ? ("asked" as const) : ("none" as const);
-    const passkey = passkeyIsFresh(me, app.clock.now()) ? ("shown" as const) : made;
+    const passkey = hasShownTheirKey(me, staff, app.clock.now()) ? ("shown" as const) : made;
     return { us: { name: staff.name, can: staff.can, passkey } };
   });
   open(getOurMenu, async (call) => {

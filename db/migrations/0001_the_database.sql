@@ -809,6 +809,9 @@ create table our_staff (
   name          text not null,
   can           text not null check (can in ('everything', 'answer_customers')),
   passkey_since timestamptz,
+  -- The account that made this key. An address can move to another account, so only the key of this one opens our pages. It is no link: when
+  -- the account is gone, they stay closed until one of us says that the key is lost.
+  passkey_of    text,
   added_by      text not null,
   added_at      timestamptz not null default now(),
   removed_at    timestamptz

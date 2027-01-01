@@ -209,7 +209,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **other_day**: **roastery_id** →roastery, **day** date, is_closed= bool, opens? int2, closes? int2, note? text, set_by text, set_at timestamptz
 
-**our_staff**: **email** citext, name text, can everything/answer_customers, passkey_since? timestamptz, added_by text, added_at= timestamptz, removed_at? timestamptz
+**our_staff**: **email** citext, name text, can everything/answer_customers, passkey_since? timestamptz, passkey_of? text, added_by text, added_at= timestamptz, removed_at? timestamptz
 
 **outbox**: **id**= int8, kind text, payload jsonb, available_at= timestamptz, delivered_at? timestamptz, attempts= int4, last_error? text, created_at= timestamptz, trace?= text
 

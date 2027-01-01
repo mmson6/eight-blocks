@@ -57,7 +57,11 @@ export function ourStaffStore(trx: Scoped): OurStaff {
         await trx
           .insertInto("our_staff")
           .values({ email: o.email, ...who })
-          .onConflict((c) => c.column("email").doUpdateSet({ ...who, removed_at: null, passkey_since: null }))
+          .onConflict((c) =>
+            c
+              .column("email")
+              .doUpdateSet({ ...who, removed_at: null, passkey_since: null, passkey_of: null }),
+          )
           .execute();
       }),
     change: (email, o) =>
@@ -68,16 +72,29 @@ export function ourStaffStore(trx: Scoped): OurStaff {
       asSystem(trx, async () => {
         await trx.updateTable("our_staff").set({ removed_at: at }).where("email", "=", email).execute();
       }),
-    hasPasskey: (email, since) =>
+    hasPasskey: (email, userId, since) =>
       asSystem(trx, async () => {
-        await trx.updateTable("our_staff").set({ passkey_since: since }).where("email", "=", email).execute();
+        const key = { passkey_since: since, passkey_of: userId };
+        await trx.updateTable("our_staff").set(key).where("email", "=", email).execute();
+      }),
+    madeAKey: (userId) =>
+      asSystem(trx, async () => {
+        const r = await trx
+          .selectFrom("our_staff")
+          .select("email")
+          .where("passkey_of", "=", userId)
+          .where("removed_at", "is", null)
+          .executeTakeFirst();
+        return r !== undefined;
       }),
     forgetPasskeys: (email) =>
       asSystem(trx, async () => {
-        const theirs = sql`(select id from auth_user where lower(email) = ${email.toLowerCase()})`;
+        const theirs = sql`(select id from auth_user where lower(email) = ${email.toLowerCase()}
+          union all select passkey_of from our_staff where email = ${email} and passkey_of is not null)`;
         await sql`delete from auth_passkey where user_id in ${theirs}`.execute(trx);
         await sql`delete from auth_session where user_id in ${theirs}`.execute(trx);
-        await trx.updateTable("our_staff").set({ passkey_since: null }).where("email", "=", email).execute();
+        const none = { passkey_since: null, passkey_of: null };
+        await trx.updateTable("our_staff").set(none).where("email", "=", email).execute();
       }),
   };
 }

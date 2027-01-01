@@ -51,8 +51,11 @@ const DEVICE_MAY: readonly string[] = ["myShops", "keepTeamPhone", "dropTeamPhon
 
 /** So long a passkey opens our own doors (Web 10.18). The next morning we ask for it again. */
 const PASSKEY_HOURS = 12;
-export const passkeyIsFresh = (me: SignedIn, now: Date): boolean =>
-  me.withPasskeyAt !== null && now.getTime() - me.withPasskeyAt.getTime() < PASSKEY_HOURS * 3_600_000;
+/** They have shown their key a short while ago, and it is the one that was made for them. */
+export const hasShownTheirKey = (me: SignedIn, staff: { readonly isTheirs: boolean }, now: Date): boolean =>
+  staff.isTheirs &&
+  me.withPasskeyAt !== null &&
+  now.getTime() - me.withPasskeyAt.getTime() < PASSKEY_HOURS * 3_600_000;
 
 /** Beside the numbers. On a phone nobody finds them without the menu. */
 const LOOKS_ALSO = ["getWork", "getShopMenu"];
@@ -61,8 +64,8 @@ async function lookIn(app: App, me: SignedIn, shop: string, call: string): Promi
   // To look is not to take along.
   if (call === "getEverything") return null;
   const now = app.clock.now();
-  const staff = await app.people.ourStaff(me.email);
-  if (!staff || !passkeyIsFresh(me, now)) return null;
+  const staff = await app.people.ourStaff(me);
+  if (!staff || !hasShownTheirKey(me, staff, now)) return null;
   const open = await app.people.letsUsLook(shop, now);
   if (!open) return null;
   if (call !== "getWork") await app.noteLook({ email: me.email }, open.id, call);
@@ -77,10 +80,10 @@ async function lookIn(app: App, me: SignedIn, shop: string, call: string): Promi
 
 /** One of us, at a shop that we type in after a visit. From the owner's first press on it is closed for us. */
 async function typeIn(app: App, me: SignedIn, shop: string): Promise<Entered | null> {
-  const staff = await app.people.ourStaff(me.email);
+  const staff = await app.people.ourStaff(me);
   const typed = staff && (await app.people.weTypeIn(shop));
   if (!typed) return null;
-  if (!passkeyIsFresh(me, app.clock.now())) throw new Refused("passkey_needed");
+  if (!hasShownTheirKey(me, staff, app.clock.now())) throw new Refused("passkey_needed");
   return {
     who: { kind: "user", userId: me.userId },
     me,
@@ -178,10 +181,10 @@ export async function enter(
 
     case "us":
     case "us_everything": {
-      const staff = me ? await app.people.ourStaff(me.email) : null;
+      const staff = me ? await app.people.ourStaff(me) : null;
       // Who is not one of us does not even learn that there is a door.
       if (!me || !staff) throw new NotFound("page");
-      if (!passkeyIsFresh(me, app.clock.now())) throw new Refused("passkey_needed");
+      if (!hasShownTheirKey(me, staff, app.clock.now())) throw new Refused("passkey_needed");
       if (door === "us_everything" && staff.can !== "everything")
         throw new Refused("not_yours", { needs: door });
       return {

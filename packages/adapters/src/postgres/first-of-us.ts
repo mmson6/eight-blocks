@@ -34,7 +34,9 @@ export async function firstOfUs(
       await trx
         .insertInto("our_staff")
         .values({ email, ...row })
-        .onConflict((c) => c.column("email").doUpdateSet({ ...row, removed_at: null, passkey_since: null }))
+        .onConflict((c) =>
+          c.column("email").doUpdateSet({ ...row, removed_at: null, passkey_since: null, passkey_of: null }),
+        )
         .execute();
       await trx
         .insertInto("audit_log")

@@ -101,7 +101,7 @@ export function makeMe({ unit, clock, secrets, labels, savedCards }: MeDeps) {
         const at = clock.now();
         if (c.undoUntil <= at) throw new Refused("too_late");
         if (!(await tx.accounts.setEmail(c.userId, c.from))) throw new ChangedMeanwhile("This address");
-        await tx.accounts.emailChangeUndone(c.id, at);
+        await tx.accounts.emailChangeUndone(c, at);
         await tx.accounts.endSessions(c.userId, null);
         await tx.accounts.dropWaysSince(c.userId, c.changedAt);
         await tx.accounts.dropPasskeys(c.userId);

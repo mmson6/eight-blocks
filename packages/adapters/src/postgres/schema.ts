@@ -1389,6 +1389,7 @@ export interface OurStaffTable {
   name: string;
   can: "everything" | "answer_customers";
   passkey_since: Date | null;
+  passkey_of: string | null;
   added_by: string;
   added_at: Generated<Date>;
   removed_at: Date | null;

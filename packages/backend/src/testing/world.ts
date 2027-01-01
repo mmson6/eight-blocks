@@ -129,6 +129,9 @@ export class World {
       .set({ with_passkey_at: this.clock.now() })
       .where("user_id", "=", userId)
       .execute();
+    await sql`update our_staff set passkey_of = ${userId} where email = (select email from auth_user where id = ${userId})`.execute(
+      this.db,
+    );
   }
 
   async personBy(email: string): Promise<PersonInWorld | null> {
@@ -155,7 +158,14 @@ export class World {
     await this.db
       .insertInto("our_staff")
       .values([
-        { email: "mike@eightblocks.example", name: "Mike Son", can: "everything", ...added },
+        // The first of us, a minute before everybody else.
+        {
+          email: "mike@eightblocks.example",
+          name: "Mike Son",
+          can: "everything",
+          ...added,
+          added_at: new Date(added.added_at.getTime() - 60_000),
+        },
         { email: "jamie@eightblocks.example", name: "Jamie Cole", can: "answer_customers", ...added },
       ])
       .onConflict((c) => c.doNothing())

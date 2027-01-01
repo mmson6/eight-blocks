@@ -95,7 +95,7 @@ export function makeSignInEvents(deps: SignInEventDeps): SignInEvents {
     emailChanged: (o) => deps.me.emailChanged(o),
     mayChangePasskeys: (o) => deps.ourStaff.mayChangePasskeys(o),
     async passkeyAdded({ userId, email, name }) {
-      await deps.ourStaff.passkeyAdded(email);
+      await deps.ourStaff.passkeyAdded(userId, email);
       const at = deps.clock.now().toISOString();
       await unit.run(system, (tx) =>
         tx.outbox.add({
