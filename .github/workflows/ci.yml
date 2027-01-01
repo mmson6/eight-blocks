@@ -4,6 +4,8 @@ name: CI
 on:
   push:
     branches: [main]
+  # A branch on request, before there is a pull request for it.
+  workflow_dispatch:
   pull_request:
 
 # It reads the code and the last results, and changes nothing.
