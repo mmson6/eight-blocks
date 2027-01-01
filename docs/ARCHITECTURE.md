@@ -231,6 +231,7 @@ the numbers (closed to eb_system)
 | 0082 a break with another end | `roastery.pause_changed_at`: a break can get another end without ending first |
 | 0083 the bank of a former owner | A roastery is sold in the middle of a week: one payout for each period and each bank |
 | 0084 one payout, also without a bank | A shop that has no bank yet gets one payout for each period, too, and never two |
+| 0085 an index for every link | 125 of 324 links between tables had no index that knows every row. Writing an order takes 0.08 ms longer with them |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 
@@ -574,7 +575,7 @@ Design choices:
 - The API is stateless, so more instances can be added. Slow or external work (email, labels, imports, payouts) goes through the outbox and the worker, never inside a request. One small exception, and why, stands in `JOBS_AND_MESSAGES.md`: the message to a quiet regular (15.8).
 - Every list endpoint is paginated by key (`created_at`, `id`), never by offset.
 - Each query names its own filter. RLS is the second lock, not the first.
-- Indexes exist for every lookup the product runs and for every foreign key used in a join (`0002_markets_and_indexes.sql`).
+- Every link between two tables has an index that knows every row (`schema.test.ts`), because PostgreSQL follows each of them when a row goes. So has every question that the product asks often: found on 2026-12-31 with every table full and all questions of the server tests (`0085`).
 - `orders.user_id` is a copy of `checkout.user_id`, kept true by two triggers. It lets "my orders" and the orders policy use an index directly.
 - In policies, actor lookups are written `(select f())` and membership as `= any (array)`, so they run once per query and can use indexes.
 
