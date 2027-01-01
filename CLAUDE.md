@@ -23,11 +23,11 @@ Mike asked for these on December 31, 2026: simple code that scales and that some
 
 1. **The smallest change that solves the problem for good.** No layer, option, setting or helper that nothing uses yet.
 2. **Look for the home first.** A business rule has one, in `core`; a sentence that the website and the apps both say has one, in `packages/words`; a call has one shape, in `contracts`. Change it there, and do not write a second one.
-3. **What is true about an order is decided once,** from the facts and the time, in `packages/core/src/orders/situation.ts`. A page, an email, a notice or a widget only puts the answer into words. It never works it out from `status` and other fields.
+3. **What is true about an order is decided once,** from the facts and the time, in `core`. A page, an email, a notice or a widget only puts the answer into words. It never works it out from `status` and other fields. Many of them still do: that one place is the next piece of work (`docs/PROGRESS.md`, “Paused here”). Until then, add no new one.
 4. **Take something out.** Whoever makes something unused takes it away in the same change: code, test, sentence, column, document.
 5. **Repair the cause, not the screen on which somebody saw it.** The second time the same kind of mistake comes up, change the structure so that it cannot happen: a type, a constraint, one function in place of three.
 6. **It works for many.** A list is read by key and has an end. A call asks the database as often for many rows as for a few. What runs every minute, or for every tablet every ten seconds, reads through an index. The servers keep nothing in memory that another one would miss, and slow work goes to the worker.
-7. **A function does one thing.** `pnpm lint` stops a function that is too tangled and a file that is too long (`biome.json`).
+7. **A function does one thing,** and a file is about one thing. No command checks that yet. Limits in `biome.json` come next.
 
 **A test** has to answer three questions with yes, or it is not written, and if it exists it goes: Would it fail for something that costs somebody money, safety, data or a main job? Is it the only one that would? Would it still pass if the code were written anew with the same behavior? A mistake brings at most one, best as one more row of a table that is there, and none if the compiler or the database forbids it from now on.
 

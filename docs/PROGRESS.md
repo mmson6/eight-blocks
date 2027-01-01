@@ -2,7 +2,7 @@
 
 For whoever opens this code next, a person or a tool. `BUILD_PLAN.md` has the milestones, `NEEDS_MIKE.md` what only the product owner can do. This page says where the code stands and how to go on.
 
-## Where it stands, December 30, 2026
+## Where it stands, December 31, 2026
 
 The name is Eight Blocks since December 27 (`decisions/0027`).
 
@@ -19,6 +19,26 @@ Not there:
 - **The apps on a real phone or tablet.** They ran in simulated ones on GitHub's machines, and nobody has held them in the hand.
 - **Anything with a real company behind it.** Stripe, EasyPost, Resend, Shopify, Square, Google and Apple were never called from here. Each adapter follows their documents and is tested with their own examples.
 - **Docker, Fly.io, Neon.** The `Dockerfile`, the two `fly.*.toml` and the workflow for a release were written by their documents and never ran there. The tests ran on GitHub for the first time on 2026-12-27, also in Safari's engine.
+
+## Paused here, December 31, 2026
+
+Everything is on the branch `mobile-next`, and nothing in it is half done.
+
+**Checked on this version:** the tests that need no server and no browser, the types, and `pnpm lint`.
+
+**Not run yet since the code was made simpler that day:** the whole of `apps/stage`, and all browser tests. On the code from before, every test over HTTP that is left had passed. Both apps were built and ran in simulated Android phones at GitHub, a little earlier. One step of the app for customers failed there, because the phone swallowed the first tap. `walk.mjs` tries it twice now, and that has not run again. Nothing of this version ran on a simulated iPhone or iPad.
+
+**Next, in this order:**
+
+1. Run everything once: `apps/stage`, the browser tests of both apps, and the website on its three screens.
+2. One place for what is true about an order. It is begun on the branch `begun/order-situation`: `packages/core/src/orders/situation.ts` names twenty situations. The server writes the one that is true on every order that it sends, as `is`. Each page, list and widget then has one text for each of them, in a `Record`, so a new one does not compile until all of them know what to say. Begin with `order-words.ts` of the website and `star.ts` and `brief.ts` of the app.
+3. Three places that it has to put right. They were found by reading, and nobody has tried them. When a roast is stopped and we have not written to anybody yet, the list of orders and the first page still say that the bag is ready, while its own page says that it stays in the shop. In the same hours the list says “Please do not drink it” about a box that is on its way, and its page does not. And the widget never says it.
+4. Limits for long and tangled functions and for long files, in `biome.json`.
+5. What tablets ask every ten seconds and what the clock does every minute, measured with many orders.
+6. The iPhone and iPad builds at GitHub, four a month at most.
+7. One review by the rules in `CLAUDE.md`, one look at its repairs, and then the hand-over.
+
+**Waits for Mike:** the longer set of rules from December 31, with its four questions. Nothing of it is in the code before his yes.
 
 ## How to go on
 
