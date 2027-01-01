@@ -100,6 +100,9 @@ const CHANGES_PASSKEYS = [
 ];
 
 const BUTTON = "/sign-in/button";
+/** What our pages and apps use of the library. It has forty more, for passwords and names of any length, and they stay closed. */
+const OPEN =
+  /^\/(sign-in\/(email-otp|social|button|device)|sign-out|link-social|callback\/\w+|open\/[^/]+|email-otp\/(send-verification-otp|request-email-change|change-email)|passkey\/(generate-register-options|verify-registration|generate-authenticate-options|verify-authentication|list-user-passkeys|delete-passkey))$/;
 
 /**
  * The button in our email to somebody whose shop we typed in. It went to one inbox, so it proves that address as well as a
@@ -397,7 +400,10 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
   });
 
   const signIn: SignIn = {
-    handle: (request) => auth.handler(request),
+    handle: async (request) =>
+      OPEN.test(new URL(request.url).pathname.replace(/^\/v1\/auth/, ""))
+        ? auth.handler(request)
+        : Response.json({ code: "NOT_FOUND" }, { status: 404 }),
     async whoIs(headers) {
       const found = await auth.api.getSession({ headers });
       if (!found) return null;
