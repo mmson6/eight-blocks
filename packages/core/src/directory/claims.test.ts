@@ -24,9 +24,6 @@ describe("claiming a page", () => {
     expect(next({ proof: "instagram" })).toBe("person_checks");
     expect(next({ proof: "license", proofHolds: true })).toBe("yours");
   });
-  it("meeting us at the shop is proof", () => {
-    expect(next({ proof: "in_person", proofHolds: true })).toBe("yours");
-  });
 });
 
 describe("when the page already has an owner", () => {

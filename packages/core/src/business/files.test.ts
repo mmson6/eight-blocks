@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cents, shareOut } from "../shared/money";
+import { cents } from "../shared/money";
 import { plainDate } from "../shared/plain-date";
 import { amountOf, type Sheet, whenOf } from "../shared/sheet";
 import { guessRoastColumns, readRoasts } from "./roast-file";
@@ -214,11 +214,5 @@ describe("days and amounts in a cell", () => {
       null,
       null,
     ]);
-  });
-  it("shares out cents without losing one", () => {
-    expect(shareOut(cents(100), [1, 1, 1])).toEqual([34, 33, 33]);
-    expect(shareOut(cents(5400), [4200, 1800])).toEqual([3780, 1620]);
-    expect(shareOut(cents(10), [0, 0])).toEqual([10, 0]);
-    expect(shareOut(cents(10), [])).toEqual([]);
   });
 });

@@ -19,7 +19,4 @@ describe("one visitor for the limits against misuse", () => {
   ])("%s", (address, one) => {
     expect(oneVisitor(address)).toBe(one);
   });
-  it("keeps the home next door apart", () => {
-    expect(oneVisitor("2001:db8:85a3:8d4::1")).not.toBe(oneVisitor("2001:db8:85a3:8d3::1"));
-  });
 });

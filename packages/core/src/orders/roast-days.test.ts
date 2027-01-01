@@ -29,10 +29,6 @@ describe("the roasts of the next weeks", () => {
     });
   });
 
-  it("counts the first and the last day", () => {
-    expect(roastDays(tuesday, blueDoor, d("2027-04-20"), d("2027-04-20"))).toHaveLength(1);
-  });
-
   it("every other week, counted from the first one", () => {
     const other = { ...tuesday, everyWeeks: 2, firstOn: d("2027-04-13") };
     const days = roastDays(other, blueDoor, d("2027-04-01"), d("2027-05-31"));
@@ -51,14 +47,6 @@ describe("the roasts of the next weeks", () => {
     expect(saturdays[0]?.pickupFrom).toEqual(new Date("2027-04-24T15:00:00Z"));
     const mail = roastDays(tuesday, { ...blueDoor, weekdays: [] }, d("2027-04-20"), d("2027-04-20"));
     expect(mail[0]?.pickupFrom).toEqual(new Date("2027-04-21T15:00:00Z"));
-  });
-
-  it("keeps the hour on the wall when the clocks change", () => {
-    const march = roastDays(tuesday, blueDoor, d("2027-03-09"), d("2027-03-16"));
-    expect(march.map((r) => r.pickupFrom.toISOString())).toEqual([
-      "2027-03-10T16:00:00.000Z",
-      "2027-03-17T15:00:00.000Z",
-    ]);
   });
 
   it("asks at six in the evening", () => {

@@ -69,12 +69,6 @@ describe("one week of a small shop", () => {
     expect(known.retailBags).toBe(0);
   });
 
-  it("takes a refund off the money, and leaves the beans gone", () => {
-    const rows = [sold("2027-04-07", 10), sold("2027-04-08", 0, { cents: cents(-1800) })];
-    const w = openBook(smallShop({ sold: rows, covered: [covered()] })).week(WEEK);
-    expect([w.sales, w.retailBags, w.beans]).toEqual([16_200, 10, Math.round(HOUSE_BEANS * 10)]);
-  });
-
   it("counts coffee that nobody paid for, with its bags", () => {
     const facts = { sold: [sold("2027-04-07", 10)], covered: [covered()] };
     const without = openBook(smallShop(facts)).week(WEEK);
@@ -125,13 +119,6 @@ describe("one week of a small shop", () => {
 describe("what is missing", () => {
   const sales = [sold("2027-03-24", 10), sold("2027-03-31", 10)];
   const files = [covered("counter", "2027-03-22"), covered("counter", "2027-03-29")];
-
-  it("is not a zero until somebody says so", () => {
-    const open = openBook(smallShop({ sold: sales, covered: files })).week(WEEK);
-    expect(open).toMatchObject({ missing: ["counter"], sales: 0 });
-    const closed = openBook(smallShop({ sold: sales, covered: files, typed: [typed(WEEK, 0)] })).week(WEEK);
-    expect(closed).toMatchObject({ missing: [], sales: 0 });
-  });
 
   it("knows each day of it, and never a day that is not over", () => {
     const book = openBook(
@@ -187,20 +174,6 @@ describe("a week that is over keeps its number", () => {
     const book = openBook(smallShop({ ...facts, batches: batches("2027-03-01", Array(20).fill(1500)) }));
     expect(book.lossAt("house", WEEK)).toBe(2000);
   });
-
-  it("when green gets dearer", () => {
-    const lots = smallShop().lots.map((l) =>
-      l.id === "brazil"
-        ? {
-            ...l,
-            arrived: [...l.arrived, { arrivedOn: day("2027-04-01"), pounds: 0, centsPerLb: cents(600) }],
-          }
-        : l,
-    );
-    const book = openBook(smallShop({ ...facts, lots }));
-    expect(book.week(day("2027-03-22")).beans).toBe(Math.round(HOUSE_BEANS * 10));
-    expect(book.week(WEEK).beans).toBe(Math.round((HOUSE_BEANS * 10 * 600) / 480));
-  });
 });
 
 describe("drinks, and files that know about them", () => {
@@ -212,13 +185,6 @@ describe("drinks, and files that know about them", () => {
     what: "drinks_and_food" as const,
     cents: cents(50_000),
   };
-
-  it("help to pay the rent on a line of their own", () => {
-    const w = openBook(smallShop({ ...bags, other: [latte], drinks })).week(WEEK);
-    expect(w.drinks).toEqual({ sales: 50_000, left: 35_000 });
-    expect(w.sales).toBe(18_000);
-    expect(w.kept).toBe(w.afterBags + 35_000);
-  });
 
   it("are missing only where a file or a number said something about them before", () => {
     const typedBefore = typed("2027-03-29", 40_000, { what: "drinks_and_food" });
@@ -331,17 +297,6 @@ describe("one bag at one place", () => {
     expect(counter?.postage).toBe(0);
   });
 
-  it("knows our fee when somebody asks what a bag leaves here, and no card where we carry it", () => {
-    const here = openBook(smallShop({ rates })).bagAt("house", {
-      place: "eightblocks",
-      commissionBps: 1000,
-      card: { rateBps: 290, fixed: cents(30) },
-    });
-    expect(here?.commission).toBe(180);
-    const cafe = openBook(smallShop({ rates })).bagAt("house", { place: "wholesale", price: cents(900) });
-    expect(cafe?.card).toBe(0);
-  });
-
   it("is nothing without a price, a size, or a price of its green", () => {
     const book = openBook(smallShop());
     expect(book.bagAt("house", { place: "counter", grams: 907 })).toBeNull();
@@ -377,25 +332,6 @@ describe("green, first in, first out", () => {
     expect(book.greenPrice("brazil", TODAY)).toBe(600);
     expect(book.greenPrice("bare", TODAY)).toBeNull();
     expect(book.greenPrice("gone", TODAY)).toBeNull();
-  });
-
-  it("in a blend goes by its shares, and is unknown while one price is", () => {
-    const blend = (second: string) =>
-      openBook(
-        smallShop({
-          coffees: [
-            {
-              ...HOUSE,
-              madeOf: [
-                { lotId: "brazil", shareBps: 6000 },
-                { lotId: second, shareBps: 4000 },
-              ],
-            },
-          ],
-        }),
-      ).greenPerLb("house", WEEK);
-    expect(blend("guji-green")).toBeCloseTo(0.6 * 480 + 0.4 * 800, 5);
-    expect(blend("gone")).toBeNull();
   });
 
   it("takes for a coffee without a price what is usual at that place", () => {

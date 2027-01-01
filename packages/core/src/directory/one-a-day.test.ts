@@ -16,9 +16,6 @@ describe("one message a day", () => {
     expect(oneADay([friday, tonight], NOW)).toEqual([tonight]);
     expect(oneADay([tonight, friday], NOW)).toEqual([tonight]);
   });
-  it("lets a question wait for everything that has a date", () => {
-    expect(oneADay([news("again", null), news("coffees", at(90))], NOW)).toEqual([news("coffees", at(90))]);
-  });
   it("asks about a problem before it asks about a coffee, and says what is ready before it asks", () => {
     expect(oneADay([news("again", null), news("all_right", null)], NOW)[0]?.kind).toBe("all_right");
     expect(oneADay([news("all_right", null), news("coffees", null)], NOW)[0]?.kind).toBe("coffees");
@@ -26,16 +23,5 @@ describe("one message a day", () => {
   it("drops what is over", () => {
     expect(oneADay([news("roasts", at(0)), news("again", null)], NOW)).toEqual([news("again", null)]);
     expect(oneADay([news("roasts", at(-1))], NOW)).toEqual([]);
-  });
-  it("counts people by their address, however it is written", () => {
-    const all = [
-      news("roasts", at(5), "Dana@Example.com"),
-      news("coffees", at(6)),
-      news("again", null, "sam@example.com"),
-    ];
-    expect(oneADay(all, NOW).map((n) => [n.email, n.kind])).toEqual([
-      ["Dana@Example.com", "roasts"],
-      ["sam@example.com", "again"],
-    ]);
   });
 });

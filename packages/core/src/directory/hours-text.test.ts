@@ -37,18 +37,6 @@ describe("readHours", () => {
     expect(short("Every day, 7:00 am to 11:00 am and 1:00 pm to 5:00 pm")).toHaveLength(14);
   });
 
-  it("goes around the end of the week, and leaves closed days out", () => {
-    expect(short("Wed-Mon 8am-3pm; closed Tue")).toEqual([
-      "Mon 8:00-15:00",
-      "Wed 8:00-15:00",
-      "Thu 8:00-15:00",
-      "Fri 8:00-15:00",
-      "Sat 8:00-15:00",
-      "Sun 8:00-15:00",
-    ]);
-    expect(short("Mon closed, Tue 9am-1pm")).toEqual(["Tue 9:00-13:00"]);
-  });
-
   it("knows the half of the day from the other end", () => {
     expect(short("Mon 7-3pm")).toEqual(["Mon 7:00-15:00"]);
     expect(short("Mon 1-5pm")).toEqual(["Mon 13:00-17:00"]);

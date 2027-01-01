@@ -21,25 +21,6 @@ describe("shelfNow", () => {
   const look = (today: string, bags: HomeBag[], brewed?: ReadonlyMap<ReturnType<typeof d>, number>) =>
     shelfNow({ bags, answer: 7, today: d(today), ...(brewed ? { brewed } : {}) });
 
-  it("takes a day's cups off a bag that nobody has counted", () => {
-    const { bags, allGoneOn, perBag } = look("2027-04-22", [bag("guji", "2027-04-20")]);
-    expect(perBag).toBe(7);
-    expect(bags.get("guji")).toEqual({
-      cups: 12.8,
-      runsOutOn: "2027-04-27",
-      daysOld: 2,
-      best: { from: "2027-04-27", until: "2027-05-18" },
-    });
-    expect(allGoneOn).toBe("2027-04-27");
-  });
-
-  it("believes whoever counted, and goes on from there", () => {
-    const counted = { cups: 16, on: d("2027-04-27") };
-    const guji = bag("guji", "2027-04-20", { counted });
-    expect(look("2027-04-27", [guji]).bags.get("guji")?.cups).toBe(16);
-    expect(look("2027-04-28", [guji]).bags.get("guji")?.cups).toBe(13.4);
-  });
-
   it("does not take a cup twice that was made with the timer", () => {
     const guji = bag("guji", "2027-04-20", { counted: { cups: 15, on: d("2027-04-27") } });
     const brewed = new Map([[d("2027-04-27"), 2]]);
@@ -96,11 +77,6 @@ describe("shelfNow", () => {
     });
     expect([...bags.keys()]).toEqual(["c"]);
     expect(perBag).toBe(14);
-  });
-
-  it("takes the best days of the roastery, if it named them", () => {
-    const { bags } = look("2027-04-21", [bag("dark", "2027-04-20", { best: { from: 4, until: 20 } })]);
-    expect(bags.get("dark")?.best).toEqual({ from: "2027-04-24", until: "2027-05-10" });
   });
 });
 

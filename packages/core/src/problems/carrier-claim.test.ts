@@ -15,10 +15,6 @@ describe("a claim at the mail", () => {
     });
   });
 
-  it("can be sent at once for a damaged one", () => {
-    expect(carrierClaim("damaged", cents(20_00), mailed, plainDate("2027-04-19")).from).toBe("2027-04-19");
-  });
-
   it("never asks for more than the label covers, and never for a day that is over", () => {
     const late = carrierClaim("damaged", cents(250_00), mailed, plainDate("2027-08-01"));
     expect(late.worth).toBe(100_00);

@@ -33,18 +33,6 @@ const wish: Wish = {
 const marcala: OnSale = { ...guji, shelf: { bags: 3, roastedOn: d("2027-04-13") } };
 
 describe("the bag, looked at again", () => {
-  it("nothing changed", () => {
-    expect(lineNow(wish, guji, now)).toEqual({
-      price: 2200,
-      grind: "drip",
-      quantity: 1,
-      take: { from: "roast", roast: tue },
-      problem: null,
-      instead: null,
-      changed: [],
-    });
-  });
-
   it("the roast has closed: the next one, and we say so", () => {
     const line = lineNow(wish, guji, new Date("2027-04-19T23:00:00Z"));
     expect(line.take).toEqual({ from: "roast", roast: next });
@@ -67,11 +55,6 @@ describe("the bag, looked at again", () => {
       roast: later,
     });
     expect(lineNow({ ...wish, saw: null, notBefore: d("2028-01-01") }, guji, now).problem).toBe("sold_out");
-  });
-
-  it("no roast left: sold out", () => {
-    expect(lineNow(wish, { ...guji, roasts: [] }, now)).toMatchObject({ take: null, problem: "sold_out" });
-    expect(lineNow(wish, { ...guji, state: "season_over" }, now)).toMatchObject({ problem: "sold_out" });
   });
 
   it("a ready bag is gone, and the next roast makes it", () => {

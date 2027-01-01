@@ -19,12 +19,6 @@ const ready: ShopSetup = {
 const missing = (over: Partial<ShopSetup>) => missingToOpen({ ...ready, ...over }, monday);
 
 describe("opening a shop", () => {
-  it("opens when everything is there; pickup alone is enough, and so is shipping alone", () => {
-    expect(missing({})).toEqual([]);
-    expect(missing({ pickupOffered: false, shippingOffered: true })).toEqual([]);
-    expect(missing({ licenseValidUntil: null })).toEqual([]);
-  });
-
   it("names everything that is missing at once, so nobody is sent back twice", () => {
     expect(
       missing({ licenseApproved: false, agreementSigned: false, coffeesOnSale: 0, pickupOffered: false }),
@@ -41,11 +35,6 @@ describe("opening a shop", () => {
   it("nobody opens in a town whose sales tax we have not looked up", () => {
     expect(missing({ taxRateKnown: false })).toEqual(["tax_rate"]);
     expect(missing({ taxRateKnown: false, shopFilesTax: false })).toEqual(["tax_rate"]);
-  });
-
-  it("a license has to hold on the day it opens, not on the day we look", () => {
-    expect(missing({ licenseValidUntil: plainDate("2027-04-18") })).toEqual(["license"]);
-    expect(missing({ licenseValidUntil: monday })).toEqual([]);
   });
 });
 

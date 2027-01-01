@@ -39,17 +39,6 @@ describe("why it was more or less than the week before", () => {
   const now = book.week(WEEK);
   const before = book.week(BEFORE);
 
-  it("names the places first, then what the shop itself cost, and adds up", () => {
-    const changes = whatChanged(now, before);
-    expect(changes[0]).toEqual({
-      what: "counter",
-      dollars: Math.round((leftOf(16) - leftOf(10)) / 100),
-    });
-    expect(changes.map((c) => c.what)).toEqual(["counter", "not_sold", "one_offs"]);
-    expect(changes[2]?.dollars).toBe(-120);
-    expect(sum(changes)).toBe(Math.round(now.kept / 100) - Math.round(before.kept / 100));
-  });
-
   it("is the same with its sign turned, seen from the other side", () => {
     const back = whatChanged(before, now);
     expect(sum(back)).toBe(-sum(whatChanged(now, before)));

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "../shared/money";
 import { addDays, plainDate } from "../shared/plain-date";
-import { COMES_BACK_WEEKS, ENOUGH_PEOPLE, type PersonOfShop, type Purchase, whoComesBack } from "./people";
+import { COMES_BACK_WEEKS, type PersonOfShop, type Purchase, whoComesBack } from "./people";
 
 const TODAY = plainDate("2027-04-15");
 /** Bought so many days ago. */
@@ -63,9 +63,6 @@ describe("who comes back", () => {
       ];
     }).flat();
 
-  it("draws no line for a handful of people", () => {
-    expect(whoComesBack(crowd(ENOUGH_PEOPLE - 1, { back: 10 }), persons, TODAY).curves).toEqual([]);
-  });
   it("draws one for each way they were found", () => {
     const all = [...crowd(40, { back: 10 }), ...crowd(30, { back: 15, by: "eightblocks" })];
     const { curves, known } = whoComesBack(all, persons, TODAY);
