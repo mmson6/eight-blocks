@@ -31,10 +31,13 @@ type Leaving = AnswerOf<typeof getLeaving>;
 export function LeaveForm({
   shop,
   leaving,
+  over,
   today,
 }: {
   readonly shop: string;
   readonly leaving: Leaving;
+  /** The last day for new orders is over (`hasEnded`). */
+  readonly over: boolean;
   readonly today: string;
 }) {
   const router = useRouter();
@@ -45,7 +48,6 @@ export function LeaveForm({
   const { busy, wrong, run } = useCall();
   const day = (on: string) => w.day(on, today);
   const { givenOn } = leaving;
-  const over = givenOn !== null && today > leaving.lastOrderOn;
   const give = () =>
     run(
       async () => {

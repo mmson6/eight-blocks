@@ -17,7 +17,7 @@ import {
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadMenu } from "../menu";
-import { DISPUTE_IS_OPEN } from "../open-matters";
+import { DISPUTE_IS_OPEN, SHOP_DISAGREES } from "../open-matters";
 import { reportFacts } from "../report-now";
 import { makeTx } from "../unit";
 import { type OursPageDeps, oursBase } from "./ours-base";
@@ -40,7 +40,7 @@ const TURN = sql`case
   when x.status = 'calling' then 1
   when x.status = 'second_look' then 2
   when x.status = 'open' then 3
-  when x.status = 'approved' and x.roastery_disagreed_at is not null and x.shop_settled_at is null then 4
+  when ${SHOP_DISAGREES} then 4
   when x.status = 'waits_for_shop' then 5
   when x.status = 'waits_for_photo' then 6 end`;
 

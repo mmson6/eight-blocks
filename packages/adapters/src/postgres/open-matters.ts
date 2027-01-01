@@ -7,6 +7,9 @@ const NONE = "00000000-0000-0000-0000-000000000000";
 /** Somebody has to answer this report: what `isReportOpen` in packages/core says, for a question about many. */
 export const REPORT_IS_OPEN = sql`('open', 'second_look', 'calling', 'waits_for_shop', 'waits_for_photo')`;
 
+/** The shop disagrees with the report `x`, and nobody has settled it: `disagreed` in `reportForUs` of packages/core. */
+export const SHOP_DISAGREES = sql<boolean>`(x.status = 'approved' and x.roastery_disagreed_at is not null and x.shop_settled_at is null)`;
+
 /** The dispute `d` waits for us: `open` in `disputeNow` of packages/core. */
 export const DISPUTE_IS_OPEN = sql<boolean>`(d.status = 'open' and d.answered_at is null)`;
 

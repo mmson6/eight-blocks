@@ -2,15 +2,18 @@ import { shopPeople, whoHears } from "@eightblocks/adapters";
 import { paths } from "@eightblocks/contracts/paths";
 import {
   type AlertTopic,
+  COUNTER,
   cashPage,
   greenOrderPage,
   incomeTaxPage,
+  LEADS,
   localTime,
   lossOf,
   monthPage,
   type OpenNumbers,
   plainDate,
   salesTaxPage,
+  type TeamRole,
   type WeekPage,
   weekPage,
 } from "@eightblocks/core";
@@ -21,8 +24,6 @@ import { shopUrl } from "./order-mails";
 
 // The emails about the owner's numbers (5.59 to 5.64, 5.70 to 5.72, 5.76). The numbers are read as the nightly job reads
 // them, and only here, in the moment in which the email leaves. Nothing of it is stored or logged.
-
-const TEAM = ["owner", "manager"] as const;
 
 /** Opens the numbers of one shop for one email. Null: the shop is gone. */
 const look = <T>(
@@ -40,13 +41,13 @@ async function toReaders(
   mail: mails.Mail,
   o: {
     readonly atOnce?: true;
-    readonly roles?: readonly ("owner" | "manager")[];
+    readonly roles?: readonly TeamRole[];
     readonly not?: string;
   } = {},
 ): Promise<Outgoing[]> {
   const people =
     topic === null
-      ? await shopPeople(context.trx, shop.id, o.roles ?? TEAM)
+      ? await shopPeople(context.trx, shop.id, o.roles ?? LEADS)
       : await whoHears(context.trx, shop.id, topic);
   return people
     .filter((p) => p.userId !== o.not)
@@ -385,7 +386,7 @@ const batchLost: WriteMail = async (context, about) => {
 };
 
 const lookAtThis: WriteMail = async (context, about) => {
-  const people = await shopPeople(context.trx, about.shopId ?? "", [...TEAM, "accountant"]);
+  const people = await shopPeople(context.trx, about.shopId ?? "", [...LEADS, "accountant"]);
   const to = people.find((p) => p.userId === about.to);
   const from = people.find((p) => p.userId === about.by);
   const shop = await context.trx
@@ -447,7 +448,7 @@ const noPaperInIt: WriteMail = async (context, about) => {
     .select(["id", "slug", "name", "timezone"])
     .where("id", "=", about.shopId ?? "")
     .executeTakeFirst();
-  const people = await shopPeople(context.trx, about.shopId ?? "", ["owner", "manager", "staff"]);
+  const people = await shopPeople(context.trx, about.shopId ?? "", COUNTER);
   const sender = people.find((p) => p.userId === about.userId);
   if (!shop || !sender) return [];
   return [

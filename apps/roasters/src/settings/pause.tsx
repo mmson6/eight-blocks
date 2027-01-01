@@ -20,7 +20,7 @@ import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
-import { type Held as HeldNow, wordsOf } from "../today/other-days";
+import { type Held as HeldNow, mayEnd, wordsOf } from "../today/other-days";
 
 type Until = "tomorrow" | "day" | "open";
 
@@ -245,9 +245,11 @@ function Held({ held }: { readonly held: HeldNow }) {
       home={paths.shop}
       leave="close"
       footer={
-        <Button large to={page ? paths.web(page) : paths.shopAt("help")}>
-          {button ?? "Write to us"}
-        </Button>
+        page && !mayEnd(held, work.can) ? null : (
+          <Button large to={page ? paths.web(page) : paths.shopAt("help")}>
+            {button ?? "Write to us"}
+          </Button>
+        )
       }
     >
       <T k="body" w={600}>

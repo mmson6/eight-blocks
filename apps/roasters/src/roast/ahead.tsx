@@ -153,8 +153,9 @@ export function AheadPane({ plan }: { readonly plan: RoastPlan }) {
 
 /** What can be done with a roast that is still ahead, and the way to all the others. */
 export function AheadRows({ plan }: { readonly plan: RoastPlan }) {
-  const { shop, can } = useShop();
+  const { shop, can, work } = useShop();
   const { busy, wrong, run } = usePersonPress();
+  const isToday = plan.on === work.today;
   const early = () =>
     run(
       async () => {
@@ -169,14 +170,16 @@ export function AheadRows({ plan }: { readonly plan: RoastPlan }) {
       <Wrong>{wrong}</Wrong>
       <Rows inset={62}>
         <Row
-          title="Roast it today"
+          title={isToday ? "Roast it now" : "Roast it today"}
           sub="Orders close now. Regular orders come along"
           picture={<Tile icon="flame" />}
           busy={busy}
           onPress={() =>
             askUser({
-              title: `Roast the coffee of ${w.longDay(plan.on)} today?`,
-              text: `Nobody can order for ${w.longDay(plan.on)} anymore. People still pick up on the day that we told them, and you can put the bags on the shelf earlier.`,
+              title: isToday
+                ? "Close orders and roast now?"
+                : `Roast the coffee of ${w.longDay(plan.on)} today?`,
+              text: `Nobody can order for ${isToday ? "today" : w.longDay(plan.on)} anymore. People still pick up on the day that we told them, and you can put the bags on the shelf earlier.`,
               buttons: [
                 { name: "Not now", kind: "cancel" },
                 { name: "Close orders and roast", run: () => void early() },

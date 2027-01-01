@@ -90,7 +90,7 @@ export function makeWorkProblemPages(deps: WorkPageDeps) {
       .where("r.status", "not in", [...NOT_TOLD_YET])
       .where("r.closed_because", "is distinct from", NEVER_TOLD)
       .orderBy("r.created_at", "desc");
-  /** What each of these problems cost the shop: the money that went back, and the label of a new bag. */
+  /** What each of these problems cost the shop: the money that went back, booked on the order that was paid, and the label of a new bag. */
   const costsOf = async (
     trx: Scoped,
     all: readonly { cost_on: string | null; order_id: string; id: string; new_bag_id: string | null }[],
@@ -98,14 +98,14 @@ export function makeWorkProblemPages(deps: WorkPageDeps) {
     const theirs = all.filter((r) => r.cost_on === "roastery");
     const refunded = await trx
       .selectFrom("refund")
-      .select("problem_report_id as id")
+      .select(["problem_report_id as id", "order_id as paid"])
       .distinct()
       .where("problem_report_id", "in", theirs.length > 0 ? theirs.map((r) => r.id) : [NOBODY])
       .where("amount_cents", ">", 0)
       .execute();
     const back = await costsOnShop(
       trx,
-      theirs.filter((r) => refunded.some((x) => x.id === r.id)).map((r) => r.order_id),
+      refunded.map((x) => x.paid),
       ["refund"],
     );
     const labels = await costsOnShop(
@@ -115,7 +115,8 @@ export function makeWorkProblemPages(deps: WorkPageDeps) {
     );
     return new Map(
       theirs.map((r) => {
-        const refund = refunded.some((x) => x.id === r.id) ? (back.get(r.order_id) ?? 0) : 0;
+        const paid = refunded.find((x) => x.id === r.id)?.paid;
+        const refund = paid ? (back.get(paid) ?? 0) : 0;
         return [r.id, Math.max(0, (labels.get(r.new_bag_id) ?? 0) + refund)];
       }),
     );
