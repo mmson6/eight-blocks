@@ -370,8 +370,8 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
     // Without a payment no card was asked.
     if (!paymentId) return null;
     const { status } = await payments.state(paymentId);
-    // The window of their bank is still open somewhere. From now on it leads nowhere.
-    const is = status === "bank_asks" ? await payments.giveUp(paymentId) : status;
+    // The window of their bank is still open somewhere, or its question failed a moment ago. From now on it leads nowhere.
+    const is = status === "bank_asks" || paying?.bankAsks ? await payments.giveUp(paymentId) : status;
     if (is === "working") return { status: "working", browserSecret: null };
     if (is !== "paid" && is !== "was_paid") return null;
     await settlePayment(paymentId);
