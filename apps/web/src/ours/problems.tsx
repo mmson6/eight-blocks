@@ -116,7 +116,7 @@ export function ProblemTable({ page }: { readonly page: OurProblems }) {
 
 export const TheRule = ({ page: { rules } }: { readonly page: OurProblems }) => (
   <Muted size={14}>
-    Up to {w.price(rules.autoUpToCents)} the rule decides by itself. From {rules.personFromReports} reports in
+    Up to {w.price(rules.autoUpToCents)} the rule decides by itself. From {rules.personFromReports} reports in{" "}
     {REPORTS_COUNT_DAYS} days on, a person looks.
   </Muted>
 );

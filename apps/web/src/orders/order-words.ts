@@ -267,7 +267,9 @@ function theyHaveIt(o: Order, gotItAt: string): Star {
     };
   }
   const weAsk =
-    w.daysBetween(day, o.today) < 7 ? `In ${w.span(ASK_AFTER_DAYS)} we ask you one question.` : "";
+    w.daysBetween(day, o.today) < ASK_AFTER_DAYS
+      ? `In ${w.span(ASK_AFTER_DAYS)} we ask you one question.`
+      : "";
   return {
     state: "Picked up",
     title: `You picked it up ${isToday ? `at ${at(o, gotItAt)}` : `on ${w.day(day, o.today)}`}`,

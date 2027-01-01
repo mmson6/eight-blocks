@@ -26,7 +26,7 @@ export function newEmailCode(code: string): Mail {
       { title: "Use this address from now on" },
       { code: shown },
       {
-        text: "Type it on the page you have open. It works for 10 minutes. If you did not ask for it, ignore this email and nothing changes.",
+        text: `Type it on the page you have open. It works for ${CODE_MINUTES} minutes. If you did not ask for it, ignore this email and nothing changes.`,
       },
     ],
   };

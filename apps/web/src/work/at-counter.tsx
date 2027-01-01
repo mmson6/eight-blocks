@@ -10,7 +10,7 @@ import {
   undoHandOver,
   type Waiting,
 } from "@eightblocks/contracts";
-import { isHeld, OPENS_IN_MINUTES, placeOf } from "@eightblocks/core/live";
+import { ITS_ME_MINUTES, isHeld, OPENS_IN_MINUTES, placeOf, UNDO_MINUTES } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -40,7 +40,7 @@ import { canSound, playBell, useSound } from "./sound";
 const EVERY_MS = 5_000;
 const BELL_MS = 4_000;
 /** So long a tap on the wrong name can be taken back here. The server allows ten minutes. */
-const UNDO_MS = 10 * 60_000;
+const UNDO_MS = UNDO_MINUTES * 60_000;
 
 interface Handed {
   readonly name: string;
@@ -425,7 +425,8 @@ function IsItYou({
   return (
     <Note kind="look" title={`Is it you, at “${ask.device}”?`}>
       <span>
-        Somebody there says that it is you. With your yes it shows what you may see, for ten minutes.
+        Somebody there says that it is you. With your yes it shows what you may see, for{" "}
+        {w.minutesLong(ITS_ME_MINUTES)}.
       </span>
       <div className="note__act">
         <Row gap={10} wrap>

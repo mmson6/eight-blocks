@@ -1,4 +1,4 @@
-import { CLAIM_CODE_MINUTES, INVITE_DAYS, NOTICE_DAYS } from "@eightblocks/core/live";
+import { CLAIM_CODE_MINUTES, INVITE_DAYS, NOTICE_DAYS, RECEIPT_DAYS } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { Block, Mail } from "./render";
 
@@ -392,7 +392,7 @@ export const licenseEnds = (d: {
   blocks: [
     { title: `Your license runs out on ${d.on}.` },
     {
-      text: `Send us the new one before then. If it has not come yet, the receipt for the renewal is enough for 30 more days. Without either we pause new orders on ${d.nextDay}. Orders you already have are not affected.`,
+      text: `Send us the new one before then. If it has not come yet, the receipt for the renewal is enough for ${RECEIPT_DAYS} more days. Without either we pause new orders on ${d.nextDay}. Orders you already have are not affected.`,
     },
     { button: "Send the new license", to: d.url },
   ],

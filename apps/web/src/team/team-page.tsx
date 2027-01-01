@@ -48,6 +48,7 @@ export function TeamPage({
   owner,
   leads,
   phone,
+  shopHours,
   numbers,
 }: {
   readonly shop: string;
@@ -58,13 +59,16 @@ export function TeamPage({
   readonly leads: boolean;
   /** What comes to the phone of this person. */
   readonly phone: AnswerOf<typeof getPhoneAlerts>;
+  readonly shopHours: number;
   /** They see the numbers of the shop, and can hear about them. */
   readonly numbers: boolean;
 }) {
   const mine = (
     <Stack gap={28}>
       <Alerts shop={shop} alerts={team.alerts} numbers={numbers} />
-      {phone.alerts.length > 0 ? <PhoneAlerts shop={shop} today={today} alerts={phone} /> : null}
+      {phone.alerts.length > 0 ? (
+        <PhoneAlerts shop={shop} today={today} shopHours={shopHours} alerts={phone} />
+      ) : null}
     </Stack>
   );
   if (!owner) {

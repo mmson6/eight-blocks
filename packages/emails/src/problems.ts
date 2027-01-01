@@ -1,5 +1,5 @@
 import type { ReportAtShop, ReportNow } from "@eightblocks/core/live";
-import { CHOOSE_DAYS, DISAGREE_DAYS, SECOND_LOOK_DAYS } from "@eightblocks/core/live";
+import { DISAGREE_DAYS, SECOND_LOOK_DAYS } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import { whyYou } from "./gifts";
 import type { OrderInMail } from "./orders";
@@ -688,6 +688,8 @@ export function didYouRoast(d: {
   readonly pickupIsOver: boolean;
   /** The day on which the boxes should have left. */
   readonly leavesOn: string | null;
+  /** So long after the promised hour a customer can take the money (`market.shop_answer_hours`). */
+  readonly answerHours: number;
   readonly url: string;
 }): Mail {
   const again = !d.pickups
@@ -707,7 +709,7 @@ export function didYouRoast(d: {
         },
         { button: "Open today", to: d.url },
         {
-          small: `If we hear nothing for ${w.daysLong(CHOOSE_DAYS.safety)}, your customers can take their money back.`,
+          small: `If we hear nothing for ${w.hoursLong(d.answerHours)}, your customers can take their money back.`,
         },
       ],
     };
@@ -727,8 +729,8 @@ export function didYouRoast(d: {
       { button: isToday ? "Not today" : "On another day", to: `${d.url}?do=move`, quiet: true },
       {
         small: d.pickupIsOver
-          ? `Pickup should have started already. If we hear nothing for ${w.daysLong(CHOOSE_DAYS.safety)}, your customers can take their money back.`
-          : `We ask once more ${again}. A day after that, your customers can take their money back.`,
+          ? `Pickup should have started already. If we hear nothing for ${w.hoursLong(d.answerHours)}, your customers can take their money back.`
+          : `We ask once more ${again}. ${w.sentence(w.hoursLong(d.answerHours))} after that, your customers can take their money back.`,
       },
     ],
   };

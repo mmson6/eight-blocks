@@ -6,6 +6,7 @@ import {
   listRegularOrders,
   lookAtLeaving,
 } from "@eightblocks/contracts";
+import { FORGET_AFTER_DAYS } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -207,8 +208,8 @@ export function LeftScreen() {
           Your account is deleted.
         </T>
         <T k="body" tone="soft">
-          Thank you for drinking local. Orders on the way still arrive. We forget your name and address 14
-          days after the last one.
+          Thank you for drinking local. Orders on the way still arrive. We forget your name and address{" "}
+          {FORGET_AFTER_DAYS} days after the last one.
         </T>
       </Box>
     </Page>

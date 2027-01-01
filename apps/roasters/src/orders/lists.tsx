@@ -1,5 +1,5 @@
 import { getRoast, listBoxes, listShopOrders, type Waiting, type WorkLine } from "@eightblocks/contracts";
-import { bagOf, waitsForLabel } from "@eightblocks/core/live";
+import { bagOf, KEEP_AFTER_HOLD_DAYS, waitsForLabel } from "@eightblocks/core/live";
 import { useAsk, useAskPages } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
@@ -194,7 +194,9 @@ function Shelf() {
               ))}
             </Cards>
           ) : null}
-          {over.length > 0 ? <Heading>Seven days are over</Heading> : null}
+          {over.length > 0 ? (
+            <Heading>{`${w.sentence(w.daysLong(KEEP_AFTER_HOLD_DAYS))} are over`}</Heading>
+          ) : null}
           {cards(over, true)}
           {shelf.length > 0 ? (
             <Heading end={people(byPerson(shelf).length)}>On the shelf, A to Z</Heading>

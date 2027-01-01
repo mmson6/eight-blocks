@@ -150,7 +150,7 @@ An own account may also pay "here". Then the roaster pays the card or bank fee a
 
 - An office **drinks** the coffee. It pays sales tax, like anybody at the counter: 1.5% in Chicago, 2.5% in Evanston, by address (`NUMBERS.md`, section 6).
 - A café **sells it on**. It pays none, but only while the roaster holds its resale certificate. Without that paper the state may ask the roaster for the tax. So until the roaster has looked at the certificate and typed its day, sales tax is on the invoice.
-- A certificate counts for three years (`CERTIFICATE_MONTHS`). A new file waits for a look by each roaster; until then the old one still counts.
+- A certificate counts for three years (`CERTIFICATE_YEARS`). A new file waits for a look by each roaster; until then the old one still counts.
 - 30 days before its end the café and the roaster hear about it, once (`CERTIFICATE_WARNING_DAYS`, **proposed**). Without a new one sales tax is on the invoice from the last day on, and both pages say so (`certificateNow`).
 - The name of the form belongs to the state and stands in `sales_tax_rule.resale_form`.
 - Who files the tax is decided as for every other order: we for invoices that we collect, if the city works that way, the roaster for its own (`orderTax`).

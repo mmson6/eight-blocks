@@ -1,5 +1,5 @@
 import { type AheadPage, getAhead } from "@eightblocks/contracts";
-import { PLAN_WEEKS } from "@eightblocks/core/live";
+import { MIN_WEEKS, PLAN_WEEKS } from "@eightblocks/core/live";
 import { ButtonLink, OnComputer, OnPhone, Stack, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -40,7 +40,7 @@ function StillNeeded({ p, shop }: { readonly p: AheadPage; readonly shop: string
       ) : null}
       {p.needsWeeks ? (
         <Todo
-          title="Four weeks of sales"
+          title={`${w.sentence(w.numberWord(MIN_WEEKS))} weeks of sales`}
           text="Before that, how many bags to expect is a guess. Last year’s orders as a file count, too."
         >
           {button("review/files/new", "Upload a file")}

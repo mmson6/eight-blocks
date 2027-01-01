@@ -3,7 +3,6 @@ import { addDays, addMonths, type PlainDate } from "./plain-date";
 
 // The paper with which a café says: I sell this coffee on, so my customers pay the sales tax (docs/WHOLESALE.md, part 10).
 
-/** It is renewed every three years. */
 /** So long before its end the café and the roaster hear about it. */
 export const CERTIFICATE_WARNING_DAYS = 30;
 

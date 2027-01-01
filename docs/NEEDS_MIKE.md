@@ -134,6 +134,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 17 | The card was closed, so the money for a report came back to us | The page of the report says so, and how the customer gets it. It had said that the money is on its way |
 | 18 | One of us has answered a bank a moment ago | It leaves the list of the day, the number at “Problems” and the red note on the payment. Before, half of our pages still asked for it |
 | 19 | A regular order has a card that did not work, and its coffee is over, too. Or somebody has paused it, and the coffee is over since then | In the first case the page asks for another coffee and not for another card, which would bring nothing. In the second it says “Paused”, and we write when it goes on |
+| 20 | The shop sees on “Customers from us” how many “followed you for roast days” | Guests who gave only an email count, too. Until now only people with an account did |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 

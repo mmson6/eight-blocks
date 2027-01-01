@@ -48,7 +48,7 @@ export function TermsPanel({ page: p, mayAll }: { readonly page: OurFeesPage; re
           </ul>
         ) : null}
         <Muted size={15}>
-          The texts come with a new version of the website. Everybody with an account hears what is different
+          The texts come with a new version of the website. Everybody with an account hears what is different{" "}
           {NOTICE_DAYS} days before, and both pages say so until then.
         </Muted>
         {mayAll ? (

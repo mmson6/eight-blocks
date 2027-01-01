@@ -111,7 +111,8 @@ export function InviteSheet() {
         />
       </Fields>
       <Hint icon="lock">
-        They open the link, install the app, and are in. It works for seven days and only for this address.
+        They open the link, install the app, and are in. It works for {w.daysLong(INVITE_DAYS)} and only for
+        this address.
       </Hint>
       <Rows inset={62}>
         <Row

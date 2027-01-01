@@ -1,4 +1,5 @@
 import type { BusinessBillPage } from "@eightblocks/contracts";
+import { STOP_LATE_DAYS } from "@eightblocks/core/live";
 import { Money, Muted, Note, P, Panel, SmallTitle, Split, Stack, Table } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { PayBill, SentIt } from "./pay-bill";
@@ -124,7 +125,9 @@ export function BillOfBusiness({
           <Note kind="bad" title={w.lateSays(state)} live={false}>
             <span>
               It was due {w.day(b.dueOn, today)}.
-              {b.payHere ? " Two weeks after that day, new orders wait until it is paid." : ""}
+              {b.payHere
+                ? ` ${w.sentence(w.span(STOP_LATE_DAYS))} after that day, new orders wait until it is paid.`
+                : ""}
             </span>
           </Note>
         ) : state.is === "nothing_left" ? null : (

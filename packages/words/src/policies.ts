@@ -1,11 +1,12 @@
 import {
   COPY_DAYS,
   FORGET_AFTER_DAYS,
+  KEEP_AFTER_HOLD_DAYS,
   KEEP_RECEIPTS_YEARS,
   NOTICE_DAYS,
   STOP_LATE_DAYS,
 } from "@eightblocks/core/live";
-import { count, daysLong, list, sentence, span, stateName } from "./base";
+import { BANK_TAKES, count, daysLong, list, sentence, span, stateName } from "./base";
 import { GIFT_DAYS_IN_WORDS } from "./gifts";
 import { moreDays, type Promises, workingHours } from "./help";
 
@@ -58,13 +59,13 @@ export const refunds = (p: Promises): readonly (readonly [what: string, get: str
   ["You do not like the taste", "Refund of the bag, once per customer"],
   [
     `Not picked up within ${count(p.holdDays, "day")}`,
-    "No refund. It is yours for 7 more days: come by, or we ship it once at your cost",
+    `No refund. It is yours for ${KEEP_AFTER_HOLD_DAYS} more days: come by, or we ship it once at your cost`,
   ],
 ];
 export const REFUNDS_FIRST =
   "Coffee is food roasted for you, so we do not take it back. When something goes wrong we fix it first and work out whose fault it was later.";
 export const refundsLast = (p: Promises): string =>
-  `Report a problem from your order page within ${count(p.reportDays, "day")} of getting your coffee. If it could make someone ill, there is no deadline. Money back is what you paid for that bag, tax included. If nothing in the box was good, the postage comes back too. It goes to the card you paid with, in 5 to 10 days.`;
+  `Report a problem from your order page within ${count(p.reportDays, "day")} of getting your coffee. If it could make someone ill, there is no deadline. Money back is what you paid for that bag, tax included. If nothing in the box was good, the postage comes back too. It goes to the card you paid with, in ${BANK_TAKES}.`;
 
 export const terms = (p: Promises): readonly PolicyPart[] => [
   {
@@ -343,7 +344,7 @@ export const shippingAndPickup = (p: Promises, states: readonly string[]): reado
   {
     title: "If you miss it",
     text: [
-      `After ${count(p.holdDays, "day")} there is no refund. The roastery keeps the bag for 7 more days: come by, or have it shipped to you once if you pay the postage.`,
+      `After ${count(p.holdDays, "day")} there is no refund. The roastery keeps the bag for ${KEEP_AFTER_HOLD_DAYS} more days: come by, or have it shipped to you once if you pay the postage.`,
     ],
   },
   {

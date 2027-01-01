@@ -1,7 +1,7 @@
 import type { Database, Scoped } from "@eightblocks/adapters";
 import { withLook } from "@eightblocks/adapters";
 import { paths } from "@eightblocks/contracts/paths";
-import { type Alarm, atLocal, type Clock, localTime } from "@eightblocks/core";
+import { type Alarm, atLocal, type Clock, localTime, STOP_LATE_DAYS } from "@eightblocks/core";
 import * as w from "@eightblocks/words";
 import type { Config } from "./config";
 
@@ -149,7 +149,7 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
     };
   },
   unpaid_bill: (_trx, about) => ({
-    title: "A business has not paid for two weeks",
+    title: `A business has not paid for ${w.span(STOP_LATE_DAYS)}`,
     text: `Invoice ${about.bill ?? "?"}. It cannot order anything until it is paid. Call them before they find out.`,
     path: "/businesses",
     how: "daytime",

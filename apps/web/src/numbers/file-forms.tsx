@@ -65,7 +65,7 @@ export function SendNumbersFile({
         );
         router.push(paths.shop(shop, `review/files/${id}`));
       },
-      (error) => fileWords(error, "This file is over 20 MB. Take fewer months."),
+      (error) => fileWords(error, `This file is over ${LARGEST_SHEET_MB} MB. Take fewer months.`),
     );
   };
   return (

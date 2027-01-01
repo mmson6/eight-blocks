@@ -186,7 +186,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
                 </Muted>
               </>
             ) : (
-              <Muted>Nobody has answered yet. We ask a week after an order here.</Muted>
+              <Muted>Nobody has answered yet. We ask {w.span(ASK_AFTER_DAYS)} after an order here.</Muted>
             )}
           </Stack>
           {work.can.manager && (c.tryBig || c.tryPrice) ? (

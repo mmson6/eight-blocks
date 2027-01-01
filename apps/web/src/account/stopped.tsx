@@ -1,6 +1,7 @@
 "use client";
 
 import { type AnswerOf, ApiError, startEmailsAgain, stopEmails } from "@eightblocks/contracts";
+import { ASK_AFTER_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -13,6 +14,7 @@ import {
   Toggle,
   ToolTitle,
 } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
 
@@ -42,7 +44,7 @@ const OTHERS: Readonly<Partial<Record<Topic, readonly [string, string]>>> = {
   roast_days: ["Roast days", "Before a roaster you follow roasts"],
   new_coffee: ["New coffee", "When a roaster you follow adds one"],
   openings: ["Openings near you", "When a new roaster joins Eight Blocks"],
-  one_question: ["One question", "A week after a coffee that is new to you"],
+  one_question: ["One question", `${w.sentence(w.span(ASK_AFTER_DAYS))} after a coffee that is new to you`],
 };
 
 export function Stopped({ token }: { readonly token: string }) {

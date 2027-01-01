@@ -153,7 +153,7 @@ export const UndoRoasted = ({ shop, id }: { readonly shop: string; readonly id: 
     look="second"
     small
     work={() => askApi(undoRoasted, { params: { shop, id } })}
-    words={{ too_late: "Ten minutes are over, and the emails are out." }}
+    words={{ too_late: `${w.sentence(w.minutesLong(UNDO_MINUTES))} are over, and the emails are out.` }}
   >
     Undo
   </Do>

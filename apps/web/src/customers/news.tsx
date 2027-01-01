@@ -179,8 +179,8 @@ export function NewsToFollowers({
               </Button>
             </Row>
             <Muted as="p" size={14}>
-              It goes out {when} at 8:00 am. Two a month at most, so people keep reading them. Whoever hears
-              about a roast that morning gets it the day after.
+              It goes out {when} at 8:00 am. {w.sentence(w.numberWord(NEWS_IN_30_DAYS))} a month at most, so
+              people keep reading them. Whoever hears about a roast that morning gets it the day after.
             </Muted>
           </Stack>
         </form>

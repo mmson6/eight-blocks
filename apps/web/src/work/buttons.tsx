@@ -13,7 +13,9 @@ import {
   roastTestOrder,
   undoHandOver,
 } from "@eightblocks/contracts";
+import { UNDO_MINUTES } from "@eightblocks/core/live";
 import { Button, type ButtonLook, Icon } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { askApi } from "../browser/api";
@@ -105,7 +107,9 @@ export const UndoHandOver = ({ shop, number }: { readonly shop: string; readonly
     full="phone"
     work={() => askApi(undoHandOver, { params: { shop, number } })}
     then={paths.shop(shop)}
-    words={{ too_late: "Ten minutes are over. Open the order and write to us." }}
+    words={{
+      too_late: `${w.sentence(w.minutesLong(UNDO_MINUTES))} are over. Open the order and write to us.`,
+    }}
   >
     Undo, wrong person
   </Do>

@@ -673,6 +673,8 @@ export const daysLong = (n: number): string => (n === 1 ? "a day" : `${numberWor
 /** "a week", "two weeks", and "10 days" when it is no whole number of weeks. */
 export const span = (days: number): string =>
   days % 7 !== 0 || days === 0 ? count(days, "day") : days === 7 ? "a week" : `${numberWord(days / 7)} weeks`;
+/** "a day", "two days", and "36 hours" when it is no whole number of days. */
+export const hoursLong = (n: number): string => (n % 24 === 0 ? daysLong(n / 24) : count(n, "hour"));
 /** "a minute", "ten minutes" */
 export const minutesLong = (n: number): string => (n === 1 ? "a minute" : `${numberWord(n)} minutes`);
 /** "once", "twice", "three times" */

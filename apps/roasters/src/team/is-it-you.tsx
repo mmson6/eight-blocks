@@ -49,7 +49,11 @@ function Question({
       async () => {
         await ask(answerItsMe, { params: { id }, body: { isMe } });
         onAnswer();
-        say(isMe ? `“${device}” shows it now, for ten minutes` : `“${device}” stays as it is`);
+        say(
+          isMe
+            ? `“${device}” shows it now, for ${w.minutesLong(ITS_ME_MINUTES)}`
+            : `“${device}” stays as it is`,
+        );
         void askPulse(shop);
       },
       (error) =>

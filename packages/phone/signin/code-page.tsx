@@ -1,3 +1,4 @@
+import { CODE_MINUTES, CODE_TRIES } from "@eightblocks/core/live";
 import type { Href } from "expo-router";
 import { type ComponentType, type ReactNode, useRef, useState } from "react";
 import { Pressable, TextInput, type TextInputInstance, View } from "react-native";
@@ -100,7 +101,8 @@ export function CodePage({
     return (
       <Frame title="That code no longer works" home={home}>
         <T k="body" tone="soft">
-          A code works for 10 minutes and 5 tries. Ask for a new one and use the newest email.
+          A code works for {CODE_MINUTES} minutes and {CODE_TRIES} tries. Ask for a new one and use the newest
+          email.
         </T>
         <Button onPress={() => void again()} busy={sender.busy}>
           Send a new code

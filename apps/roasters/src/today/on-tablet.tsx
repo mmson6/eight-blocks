@@ -288,6 +288,7 @@ function Day() {
 
 /** The right half: at the counter it is the shelf, otherwise the hours of the day. */
 function Rest({ shown, isHeld }: { readonly shown: DayShown; readonly isHeld: boolean }) {
+  const { work } = useShop();
   const { stage, rows, shelf, hours } = shown;
   const isAtCounter =
     stage.is === "here" || stage.is === "count" || (stage.is === "calm" && shelf.length > 0);
@@ -296,7 +297,8 @@ function Rest({ shown, isHeld }: { readonly shown: DayShown; readonly isHeld: bo
       <>
         <OnTheShelf shelf={stage.lines} title="Who waits" />
         <T k="small" tone="soft">
-          If nobody answers, each of them can take the money back a day after the hour that you promised.
+          If nobody answers, each of them can take the money back {w.hoursLong(work.promises.shopHours)} after
+          the hour that you promised.
         </T>
         <DayRows rows={rows} />
       </>
