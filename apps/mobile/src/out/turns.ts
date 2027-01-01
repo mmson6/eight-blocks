@@ -159,8 +159,9 @@ const isOnItsWay = (o: Order): boolean =>
   isUnderWay(o.state) &&
   !["waits_for_address", "still_there", "given_up"].includes(placeOf(o.state).is) &&
   !o.isTest;
-/** What somebody has to do next stands first: a question, a bag that is ready, then the nearest day. */
+/** What somebody has to do next stands first: not to drink one, a question, a bag that is ready, then the nearest day. */
 const byUrgency = (a: Order, b: Order): number =>
+  Number(b.state.is === "do_not_drink") - Number(a.state.is === "do_not_drink") ||
   Number(isAsked(b)) - Number(isAsked(a)) ||
   Number(placeOf(b.state).is === "ready") - Number(placeOf(a.state).is === "ready") ||
   (a.pickupFrom ?? a.arrives?.from ?? "9").localeCompare(b.pickupFrom ?? b.arrives?.from ?? "9");

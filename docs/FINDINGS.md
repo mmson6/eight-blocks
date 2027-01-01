@@ -16,3 +16,6 @@ At most 30. They are repaired once a month, or when somebody works on the same f
 - Somebody begins anew while the bank still works on their first payment, and that one goes through after all: the $3.00 and the points are used twice (`closeOne` in `packages/core/src/use-cases/close-checkout.ts`)
 - A change is announced and taken back in the same night: a phone has shown the notice already, and nobody says there that it does not come (`hadLetter` asks for emails only)
 - `pnpm said` masks the last digits of a card and codes of four signs, so a wrong one does not show (`plain` in `scripts/said.mjs`)
+- The first page of the website says “Roasted” with a day that is still to come about a gift that waits for an address (`apps/web/app/page.tsx`)
+- The giver of a gift reads “do not drink it” on the first page and in the bar of the app, and “tell Min” in the list (`app/page.tsx`, `live-words.ts`)
+- A bag that nobody came for: the page of the shop says “you are paid”, and below it “Probably with the payout on …” (`apps/web/src/work/order.tsx`)

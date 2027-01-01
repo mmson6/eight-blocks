@@ -1,5 +1,6 @@
 import { bagOf, comesOn, type OrderNow, type OrderPlace, placeOf } from "@eightblocks/core/live";
 import { day, dayAndTime, dayAt, days, sentence, shortShop } from "./base";
+import { LOOKS_FIRST } from "./order-page";
 import {
   bagsIn,
   comesInstead,
@@ -38,9 +39,7 @@ export function stays(
   },
 ): Said {
   const bags = bagsIn(o.items);
-  const then = now.isTold
-    ? `You choose: ${newBags(bags)}, or your money back.`
-    : "We look at this roast first. Please wait for our email.";
+  const then = now.isTold ? `You choose: ${newBags(bags)}, or your money back.` : LOOKS_FIRST;
   return {
     state: "Stopped",
     title: bags === 1 ? "This bag stays in the shop" : "These bags stay in the shop",
@@ -80,7 +79,7 @@ export function neverHadIt(
 
 export function leftAllTheSame(
   now: In<"left_all_the_same">,
-  o: { readonly stops: readonly Stop[]; readonly gift: { readonly to: string } | null },
+  o: { readonly state: OrderNow<Date | string>; readonly gift: { readonly to: string } | null },
 ): Said {
   const friend = friendOf(o.gift);
   const keep = friend ? `${sentence(friend)} can keep it` : "Keep it, or give it away";
@@ -88,7 +87,7 @@ export function leftAllTheSame(
   const another = now.bags === 1 ? "Another bag comes as well." : "The new bags come as well.";
   return {
     state: "The first box comes all the same",
-    title: o.stops.some(isDanger) ? danger : keep,
+    title: o.state.is === "do_not_drink" ? danger : keep,
     text: now.instead === "money" ? `${MONEY_WENT_BACK}.` : another,
   };
 }

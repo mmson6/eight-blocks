@@ -57,6 +57,7 @@ export {
   isRoasted,
   isUnderWay,
   mailOf,
+  neverLeft,
   type OrderNow,
   type OrderPlace,
   placeOf,

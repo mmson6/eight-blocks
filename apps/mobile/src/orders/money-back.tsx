@@ -25,8 +25,12 @@ export function MoneyBack({
   const total = back.reduce((n, r) => n + r.amountCents, 0);
   const last = back.at(-1);
   const closed = w.closedCard(o);
+  const untold = w.untoldDanger(o);
   // The money may be back, and the bag still stands in their kitchen.
   const first = [
+    ...(untold
+      ? [<Row key="untold" icon="warning" sign="red" title={untold.title} sub={untold.text} />]
+      : []),
     ...o.stops.filter((s) => s.kind === "safety" && !s.fineAgain).map((s) => stopRow(o, s)),
     ...openReports(o),
   ];

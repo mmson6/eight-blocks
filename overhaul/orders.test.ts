@@ -166,7 +166,11 @@ const DAY_IS_OVER = [
   "USPS had named an earlier day, and that one is over: our own days count again",
   (o: Order | OrderBrief) => mailOf(o.state)?.is === "on_its_way" && (o.box?.expectedOn ?? o.today) < o.today,
 ] as const;
-const MEANT = [MONEY, GOES_BACK, ASKS_FIRST, TASTED, NOT_SHOWN, DAY_IS_OVER];
+const OTHER_BAG_STAYED = [
+  "The unsafe bag of it stayed in the shop, and what left can be kept",
+  (o: Order) => place(o).is === "left_all_the_same" && o.state.is !== "do_not_drink",
+] as const;
+const MEANT = [MONEY, GOES_BACK, ASKS_FIRST, TASTED, NOT_SHOWN, DAY_IS_OVER, OTHER_BAG_STAYED];
 
 same("the top of the page, website", order, webBefore.starOf, web.starOf, MEANT);
 same(

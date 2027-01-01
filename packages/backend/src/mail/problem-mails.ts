@@ -6,6 +6,7 @@ import {
   localTime,
   type MenuCoffee,
   moneyForCoffee,
+  neverLeft,
   newBagsFor,
   OUR_TIME_ZONE,
   openLines,
@@ -362,15 +363,6 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     .where("order_id", "=", order.id)
     .executeTakeFirst();
   if (!s?.choose_by || !mine) return null;
-  const shipped = await trx
-    .selectFrom("order_event")
-    .select(["kind", "occurred_at"])
-    .where("order_id", "=", order.id)
-    .where("kind", "in", ["shipped", "returned"])
-    .orderBy("occurred_at", "desc")
-    .orderBy("id", "desc")
-    .limit(1)
-    .executeTakeFirst();
   const tx = makeTx(trx, SYSTEM, clock, secrets);
   const record = await tx.orders.get({ id: order.id });
   const stopped = stoppedItems(record, { productId: s.product_id, roastedOn: s.roasted_on });
@@ -403,11 +395,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     choice: mine.choice,
     canHaveNewBag: plan !== null,
     isInShop:
-      w.neverLeft({
-        gotItAt: order.gotItAt,
-        // What came back is in the shop again.
-        shippedAt: shipped?.kind === "shipped" ? shipped.occurred_at : null,
-      }) ||
+      neverLeft(order.state) ||
       stayedThere(
         { ...order, labelAt: await labelledAt(trx, order.id) },
         { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at },

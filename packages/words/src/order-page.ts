@@ -1,11 +1,26 @@
 import { dayAt, monthDay, usd, withDot } from "./base";
+import { friendOf } from "./orders";
 
 // What the page of an order says on the website and in the app alike.
 
-/** A roast that nobody should drink, and this bag of it did not stay in the shop. It goes before everything else that stands on the page. */
-export const isUnsafe = (o: {
-  readonly stops: readonly { readonly kind: string; readonly fineAgain: boolean; readonly stayed: boolean }[];
-}): boolean => o.stops.some((s) => s.kind === "safety" && !s.fineAgain && !s.stayed);
+/** A roast was stopped, and we have not written to them yet. */
+export const LOOKS_FIRST = "We look at this roast first. Please wait for our email.";
+
+/**
+ * Nobody should drink it, and we have not written to them yet. The page has no stop to show then, so this goes before everything else on it: also
+ * when the money went back, or when we have asked something.
+ */
+export const untoldDanger = (o: {
+  readonly state: { readonly is: string };
+  readonly stops: readonly { readonly kind: string; readonly fineAgain: boolean }[];
+  readonly gift: { readonly to: string } | null;
+}): { readonly title: string; readonly text: string } | null =>
+  o.state.is === "do_not_drink" && !o.stops.some((s) => s.kind === "safety" && !s.fineAgain)
+    ? {
+        title: o.gift ? `Please tell ${friendOf(o.gift)} not to drink it` : "Please do not drink this one",
+        text: LOOKS_FIRST,
+      }
+    : null;
 
 /** "Visa ending 6411", or without a name when the card is not known. */
 export const cardOf = (card: string | null): string => card ?? "your card";

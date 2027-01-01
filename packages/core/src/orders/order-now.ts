@@ -55,8 +55,19 @@ export type OrderPlace<Moment = Date> =
   | { readonly is: "still_there"; readonly until: string }
   | { readonly is: "given_away"; readonly until: string }
   | { readonly is: "cancelled" }
-  /** All their money went back. `bag`: they have it all the same, or the mail does. */
-  | { readonly is: "refunded"; readonly bag: WithThem<Moment> | InTheMail | null };
+  /**
+   * All their money went back. `bag`: they have it all the same, or the mail does. never_came: no box was at the door, or somebody else has it. is_back:
+   * the mail brought it to the shop again. null: it never left the shop.
+   */
+  | {
+      readonly is: "refunded";
+      readonly bag:
+        | WithThem<Moment>
+        | InTheMail
+        | { readonly is: "never_came" }
+        | { readonly is: "is_back" }
+        | null;
+    };
 
 /** The same, and whether the shop keeps its word. */
 export type OnTheWay<Moment = Date> =
@@ -115,6 +126,8 @@ export interface OrderFacts<Moment = Date> {
   readonly box: { readonly status: BoxState; readonly expectedOn: string | null } | null;
   /** What they have chosen for a box that came back, or comes back. */
   readonly wantsBack: "ship" | "pick_up" | null;
+  /** They say that no box was at the door, or that somebody else has it. */
+  readonly neverCame: boolean;
   /** They never had it, and something comes in its place. */
   readonly instead: Instead["instead"] | null;
   readonly newBags: number;
@@ -163,7 +176,7 @@ function reachesThem(place: OrderPlace<unknown>): boolean {
       return place.box.is !== "goes_back";
     case "left_all_the_same":
     case "refunded":
-      return place.bag !== null && place.bag.is !== "goes_back";
+      return place.bag !== null && !["goes_back", "never_came", "is_back"].includes(place.bag.is);
     default:
       return false;
   }
@@ -209,7 +222,8 @@ function placeNow<Moment>(o: OrderFacts<Moment>): OrderPlace<Moment> {
     case "cancelled":
       return { is: "cancelled" };
     case "refunded":
-      return { is: "refunded", bag: allTheSame(o) };
+      if (o.neverCame) return { is: "refunded", bag: { is: "never_came" } };
+      return { is: "refunded", bag: o.box?.status === "returned" ? { is: "is_back" } : allTheSame(o) };
   }
 }
 /** Where a bag is that nobody waits for anymore. */
@@ -286,12 +300,27 @@ export function isBehind(now: OrderNow<unknown>): boolean {
   return it.is === "not_ready" && !it.isEarly;
 }
 
+/** Nobody has handed anything of it over, and the mail has not got it: it is in the shop, or was when the order ended. */
+export function neverLeft(now: OrderNow<unknown>): boolean {
+  const place = placeOf(now);
+  if (place.is === "never_had_it") return place.because === "never_left";
+  if (place.is === "refunded") return place.bag === null || place.bag.is === "is_back";
+  return isInTheShop(now) || place.is === "cancelled" || place.is === "given_away";
+}
+
 /** Every bag of it stays in the shop, because its roast was stopped. */
 export const isHeld = (now: OrderNow<unknown>): boolean => placeOf(now).is === "stays_in_shop";
 
 /** Nothing of it goes on before they have said what they want. */
 export const waitsForThem = (now: OrderNow<unknown>): boolean =>
   now.is === "asks" && !now.mayWait && !now.isPart;
+
+/** A pickup stands on the shelf for them. What we have asked may be open all the same: the door was closed, and the bag is there. */
+export function standsThere(now: OrderNow<unknown>): boolean {
+  const { is } = placeOf(now);
+  // A bag from the shelf waits there from the first minute, unless the shop cannot find it.
+  return is === "ready" || is === "still_there" || (is === "from_the_shelf" && !waitsForThem(now));
+}
 
 /** Somebody can come for it, today or later. */
 export function canBeFetched(now: OrderNow<unknown>): boolean {

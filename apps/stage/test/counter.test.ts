@@ -377,6 +377,12 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
       },
     });
     expect(JSON.stringify(page)).not.toMatch(/22\.00|2200|dana@/);
+    // The door was closed, and we have asked Dana what she wants. The bag still stands there.
+    await dana.browser.call(reportProblem, {
+      params: dana.params,
+      body: { kind: "shop_closed", items: [], answers: {}, wants: null, text: null, photo: null },
+    } as never);
+    expect((await friend.call(getFriendPickup, { params: { token } })).state).toBe("ready");
     await friend.call(friendSays, { params: { token }, body: { what: "counter" } });
     const [person] = (await pulse(jamie)).here;
     expect(person?.orders.map((o) => o.number)).toEqual([dana.number]);

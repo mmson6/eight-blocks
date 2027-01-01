@@ -1,4 +1,4 @@
-import { type InTheMail, type OrderNow, placeOf, waitsForThem } from "./order-now";
+import { type InTheMail, type OrderNow, type OrderPlace, placeOf, waitsForThem } from "./order-now";
 import type { Fulfillment } from "./transitions";
 
 /**
@@ -75,7 +75,8 @@ function inTheMail(box: InTheMail): GiftNow {
   return { is: box.is, now: box.now, was: box.was };
 }
 /** The money went back, or another bag comes. A box that had left by then still comes. */
-function allTheSame(bag: InTheMail | { readonly is: "with_them" } | null): GiftNow {
-  if (bag === null || bag.is === "goes_back") return { is: "over", wasSent: bag !== null };
+function allTheSame(bag: Extract<OrderPlace<unknown>, { is: "refunded" }>["bag"]): GiftNow {
+  if (bag === null || bag.is === "goes_back" || bag.is === "never_came" || bag.is === "is_back")
+    return { is: "over", wasSent: bag !== null };
   return bag.is === "with_them" ? { is: "with_them" } : inTheMail(bag);
 }

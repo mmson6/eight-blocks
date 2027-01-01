@@ -582,7 +582,7 @@ describe.skipIf(!adminUrl)("an order", () => {
       await stage.given.box({ number, what: "returned" });
       await stage.given.clock({ days: 3 });
       expect(await page(browser, number)).toMatchObject({
-        state: { is: "refunded", bag: { is: "goes_back", wants: null } },
+        state: { is: "refunded", bag: { is: "is_back" } },
         refunds: [{ amountCents: coffee }],
       });
       expect(await letter(email, "refund")).toContain("The postage is used up.");
@@ -598,7 +598,7 @@ describe.skipIf(!adminUrl)("an order", () => {
       await stage.given.box({ number, what: "returned" });
       await stage.given.clock({ days: 3 });
       expect(await page(browser, number)).toMatchObject({
-        state: { is: "refunded", bag: { is: "goes_back", wants: null } },
+        state: { is: "refunded", bag: { is: "is_back" } },
         refunds: [{ amountCents: money.totalCents }],
       });
     });

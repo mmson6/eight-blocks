@@ -9,7 +9,10 @@ import { differences } from "./made-up";
 // The code of before and the code of now, asked the same.
 
 /** A file of the code of before: the second folder of `pnpm said`. */
-export const before = (file: string) => import(path.join(os.tmpdir(), "said/code", file));
+export const before = (file: string) =>
+  import(
+    path.join(os.tmpdir(), "said", path.basename(path.resolve(import.meta.dirname, "..")), "code", file)
+  );
 /** The same thing, as the server sent it then and as it sends it now. */
 export type Both<T> = { readonly before: T; readonly after: T };
 
@@ -68,6 +71,7 @@ export const facts = (
   isAllStopped: false,
   isStopOpen: false,
   isUnsafe: false,
+  neverCame: false,
   choice: null,
   ...o,
 });

@@ -1,7 +1,7 @@
 import { atLocal, localTime } from "../shared/local-time";
 import { addDays, type PlainDate } from "../shared/plain-date";
 import { type Door, type DoorWindow, windowsOn } from "./hold";
-import { type OrderNow, type OrderPlace, placeOf, waitsForThem } from "./order-now";
+import { type OrderNow, type OrderPlace, placeOf, standsThere, waitsForThem } from "./order-now";
 import type { Fulfillment } from "./transitions";
 
 // A pickup as a card in the wallet of a phone (App 5.10): what it says, and until when. A phone may be without a signal for days, and Apple lets
@@ -83,10 +83,7 @@ export function walletShows(order: WalletOrder, shop: Shop, now: Date): WalletSh
     return open && last ? atLocal(open.day, last.closes, shop.timeZone) : null;
   };
   const isAsked = waitsForThem(state);
-  // A bag from the shelf waits there from the first minute.
-  const isThere =
-    place.is === "ready" || place.is === "still_there" || (place.is === "from_the_shelf" && !isAsked);
-  if (isThere) {
+  if (standsThere(state)) {
     // On its first day the whole day stands there, and not only the hours that are left.
     const { day } = localTime(now, shop.timeZone);
     const next = openFrom(shop, now);

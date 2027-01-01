@@ -1,4 +1,4 @@
-import { canBeFetched, placeOf, waitsForThem } from "../../orders/order-now";
+import { canBeFetched, placeOf, standsThere, waitsForThem } from "../../orders/order-now";
 import type { Secrets } from "../../ports/secrets";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
@@ -75,12 +75,11 @@ export function makeFriendPickup({ unit, clock, secrets }: Deps) {
     if (f.endedAt !== null || isOver || order.fulfillment !== "pickup") return NOTHING;
     const here = await hereNow(tx, order, now);
     if (place.is === "stays_in_shop") return { state: "stays", order, here };
-    if (waitsForThem(state)) return { state: "asks", order, here };
+    const isThere = standsThere(state);
+    if (!isThere && waitsForThem(state)) return { state: "asks", order, here };
     // One of two coffees was stopped, or nobody can make it, and the friend comes for the other one.
     const held = await tx.stops.heldBack(order.id);
     const items = order.items.filter((i) => !held.includes(i.id) && !isAsked(i));
-    // A bag from the shelf waits there from the first minute.
-    const isThere = ["ready", "still_there", "from_the_shelf"].includes(place.is);
     return { state: isThere ? "ready" : "waits", order: { ...order, items }, here };
   }
 

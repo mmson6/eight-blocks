@@ -27,6 +27,7 @@ const order = (o: Partial<OrderFacts> = {}): OrderFacts => ({
   isAllStopped: false,
   isStopOpen: false,
   isUnsafe: false,
+  neverCame: false,
   choice: null,
   ...o,
 });
@@ -63,6 +64,11 @@ describe("what is true about an order right now", () => {
       "one that the mail had before the shop could keep it",
       box("in_transit", { isUnsafe: true, status: "fulfilled", shippedAt: AT, instead: "new_bag" }),
       { is: "do_not_drink", place: { is: "left_all_the_same", bag: { is: "on_its_way" } } },
+    ],
+    [
+      "one that never came, and the money went back",
+      order({ status: "refunded", gotItAt: AT, neverCame: true }),
+      { is: "refunded", bag: { is: "never_came" } },
     ],
     ["one that goes back to the shop", box("returning", { isUnsafe: true }), { is: "goes_back" }],
     [

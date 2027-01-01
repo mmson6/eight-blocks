@@ -1,3 +1,4 @@
+import type { OrderNow } from "@eightblocks/core/live";
 import { describe, expect, it } from "vitest";
 import * as w from "./index";
 
@@ -6,9 +7,10 @@ import * as w from "./index";
 const stop = { id: "1", kind: "safety", choice: null, fineAgain: false } as const;
 /** They know why, and can choose. */
 const TOLD = { is: "stays_in_shop", isTold: true } as const;
+/** It is at home, and nobody has pressed "Hand over": they have told us how it tasted. */
+const AT_HOME = { state: { is: "with_them", at: null } } as const;
 const order = (o: object = {}) => ({
-  gotItAt: null,
-  shippedAt: null,
+  state: TOLD as OrderNow<string>,
   gift: null,
   items: [{ quantity: 1, stopped: true }],
   stops: [stop],
@@ -49,7 +51,7 @@ describe("a bag that nobody should drink", () => {
     expect(w.stoppedBag(both, w.whereItIs(two))).toBe(
       "They stay in the shop. If you have them already, please do not drink them",
     );
-    const home = order({ gotItAt: "2027-04-21T16:02:00Z" });
+    const home = order(AT_HOME);
     expect(w.stoppedBag(both, w.whereItIs(home))).toBe(
       "Close them and throw them away. You do not have to bring them back",
     );
@@ -78,6 +80,25 @@ describe("a bag that nobody should drink", () => {
     expect(w.newBagIs({ state: "comes", bags: 2 })).toBe("Two new bags are on their way");
   });
 
+  it("is warned about before we have written, also when the money went back or another bag comes", () => {
+    const place = {
+      is: "left_all_the_same",
+      bag: { is: "with_them", at: null },
+      instead: "new_bag",
+      bags: 1,
+    } as const;
+    const unsafe = { state: { is: "do_not_drink", place }, stops: [], gift: null } as const;
+    expect(w.untoldDanger(unsafe)?.title).toBe("Please do not drink this one");
+    expect(w.untoldDanger({ ...unsafe, gift: { to: "Min Park" } })?.title).toBe(
+      "Please tell Min not to drink it",
+    );
+    expect(w.leftAllTheSame(place, unsafe).title).toBe("Please do not drink what is in it");
+    // From then on the page shows the stop itself.
+    expect(w.untoldDanger({ ...unsafe, stops: [stop] })).toBeNull();
+    expect(w.untoldDanger({ ...unsafe, state: place })).toBeNull();
+    expect(w.leftAllTheSame(place, { ...unsafe, state: place }).title).toBe("Keep it, or give it away");
+  });
+
   it("names the new bag that counts", () => {
     const [b, c] = [{ state: "off" } as const, { state: "comes" } as const];
     expect(w.lastNewBag([b, c])).toBe(c);
@@ -87,7 +108,7 @@ describe("a bag that nobody should drink", () => {
   });
 
   it("one of two coffees stayed when they picked up the other one", () => {
-    const o = order({ gotItAt: "2027-04-21T16:02:00Z" });
+    const o = order(AT_HOME);
     const quality = { ...guji, kind: "quality" } as const;
     expect(w.stoppedBag(quality, w.whereItStayed(o, { stayed: true }))).toBe("It stays in the shop");
     expect(w.stoppedBag(quality, w.whereItStayed(o, { stayed: false }))).toContain("Keep it");

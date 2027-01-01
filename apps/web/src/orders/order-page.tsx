@@ -1,5 +1,5 @@
 import type { Order, OrderNow } from "@eightblocks/contracts";
-import { bagOf, isUnderWay, meanwhileOf, placeOf } from "@eightblocks/core/live";
+import { bagOf, isUnderWay, meanwhileOf, neverLeft, placeOf } from "@eightblocks/core/live";
 import {
   ButtonLink,
   type Fact,
@@ -50,10 +50,16 @@ export function OrderPage({
   if (over || question) {
     // The money may be back, and the bag still stands in their kitchen.
     const danger = o.stops.filter((s) => s.kind === "safety" && !s.fineAgain);
+    const untold = w.untoldDanger(o);
     return (
       <div className="narrow">
         <Stack gap={[24, 32]}>
           {danger.length > 0 ? <Stops order={o} stops={danger} /> : null}
+          {untold ? (
+            <Note kind="bad" title={untold.title} live={false}>
+              {untold.text}
+            </Note>
+          ) : null}
           {over && openReports(o).length > 0 ? <OpenReports order={o} /> : null}
           {over ? <MoneyBack order={o} /> : <ChoiceForm order={o} answer={answer} />}
         </Stack>
@@ -108,8 +114,6 @@ export function OrderPage({
     </Stack>
   );
 }
-
-/** They still get it. */
 
 /** The day is the hero of every order page. */
 export function StarPart({
@@ -326,7 +330,7 @@ const Stops = ({ order: o, stops }: { readonly order: Order; readonly stops: Ord
         >
           <span>
             {/* They still come for the rest of the order. */}
-            {s.stayed || (w.neverLeft(o) && placeOf(o.state).is !== "stays_in_shop")
+            {s.stayed || (neverLeft(o.state) && placeOf(o.state).is !== "stays_in_shop")
               ? "That one stays in the shop. "
               : `It is about the bags roasted ${w.day(s.roastedOn, o.today)}. `}
             <Inline to={paths.order(o.number, `stopped/${s.id}`)}>

@@ -1,3 +1,4 @@
+import { neverLeft, type OrderNow } from "@eightblocks/core/live";
 import {
   day,
   dayAndTime,
@@ -204,11 +205,6 @@ export function notAffected(shops: readonly string[], shop: string): string {
 }
 export const bagsIn = (items: readonly { readonly quantity: number }[]): number =>
   items.reduce((n, i) => n + i.quantity, 0);
-/** Nobody has handed anything of it over, and the mail has not got it. */
-export const neverLeft = (o: {
-  readonly gotItAt: string | Date | null;
-  readonly shippedAt: string | Date | null;
-}): boolean => o.gotItAt === null && o.shippedAt === null;
 interface MayHaveStayed {
   readonly stopped: boolean;
   /** Its roast was stopped before the others left, so it is still in the shop. */
@@ -286,17 +282,16 @@ export interface WhereItIs {
   /** Whoever drinks it, also while it is in the shop. */
   readonly gift: { readonly to: string } | null;
 }
-export function whereItIs(
-  o: Parameters<typeof neverLeft>[0] & {
-    readonly gift: {
-      readonly to: string;
-      readonly answeredBy: string | null;
-      /** null: ninety days are over, and we do not know their email anymore. */
-      readonly asked: object | null;
-    } | null;
-  },
-): WhereItIs {
-  const isInShop = neverLeft(o);
+export function whereItIs(o: {
+  readonly state: OrderNow<Date | string>;
+  readonly gift: {
+    readonly to: string;
+    readonly answeredBy: string | null;
+    /** null: ninety days are over, and we do not know their email anymore. */
+    readonly asked: object | null;
+  } | null;
+}): WhereItIs {
+  const isInShop = neverLeft(o.state);
   return {
     isInShop,
     friend: isInShop ? null : friendOf(o.gift),

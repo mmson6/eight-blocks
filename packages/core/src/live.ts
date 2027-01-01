@@ -22,6 +22,7 @@ export {
   mailOf,
   mayHaveIt,
   meanwhileOf,
+  neverLeft,
   type OrderNow,
   type OrderPlace,
   placeOf,

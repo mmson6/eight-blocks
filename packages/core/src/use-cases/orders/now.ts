@@ -51,6 +51,7 @@ export function nowOf(order: OrderRecord, also: OpenMatters, now: Date): OrderNo
     keptUntil: addDays(localTime(order.statusSince, zone).day, KEEP_AFTER_HOLD_DAYS),
     arrives: boxArrives(order, now),
     lateDays: parcelLateDays,
+    neverCame: order.neverCame === true,
     instead: isReplaced(order, now) ? (order.newBagIsOff ? "money" : "new_bag") : null,
   });
 }

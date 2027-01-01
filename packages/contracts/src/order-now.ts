@@ -48,7 +48,13 @@ const PLACES = [
   z.object({ is: z.literal("cancelled") }),
   z.object({
     is: z.literal("refunded"),
-    bag: HasLeft.nullable(),
+    bag: z
+      .discriminatedUnion("is", [
+        ...HasLeft.options,
+        z.object({ is: z.literal("never_came") }),
+        z.object({ is: z.literal("is_back") }),
+      ])
+      .nullable(),
   }),
 ] as const;
 export const OrderPlace = z.discriminatedUnion("is", PLACES) satisfies z.ZodType<PlaceInCore<string>>;

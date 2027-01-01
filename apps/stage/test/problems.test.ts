@@ -146,7 +146,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
     });
     await stage.given.weDecide({ number, does: "refund" });
     expect(await page(browser, number)).toMatchObject({
-      state: { is: "refunded", bag: { is: "with_them" } },
+      state: { is: "refunded", bag: { is: "never_came" } },
       refunds: [{ amountCents: 4513, reason: "not_arrived" }],
     });
     // We paid. The shop did nothing wrong and keeps its money.

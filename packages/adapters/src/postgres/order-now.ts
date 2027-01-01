@@ -56,8 +56,9 @@ export async function ordersNow(
       select c.kind, c.default_option from order_choice c
       where c.order_id = o.id and c.chosen is null limit 1) asked on true
     left join lateral (
-      select case when c.chosen in ('ship', 'pick_up') then c.chosen end as chosen from order_choice c
-      where c.order_id = o.id and c.kind = 'returned' order by c.created_at desc limit 1) back on true
+      -- It got lost on its way back, and they were asked anew: what they had wanted for it does not count anymore.
+      select case when c.kind = 'returned' and c.chosen in ('ship', 'pick_up') then c.chosen end as chosen from order_choice c
+      where c.order_id = o.id and c.kind in ('returned', 'late') order by c.created_at desc limit 1) back on true
     left join lateral (
       select (select sum(i.quantity) from order_item i where i.order_id = n.id) as bags from orders n
       where n.replaces_order_id = o.id and n.status <> 'draft'
