@@ -318,7 +318,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     }
     const after = await ask(p.browser, getCheckout, { params });
     if (!isFine(after)) return;
-    if (after.body.status !== "paid") {
+    if (after.body.state.is !== "paid") {
       p.unsure.add(params.id);
       return;
     }
@@ -334,7 +334,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         p.unsure.delete(id);
         continue;
       }
-      if (seen.body.status === "open") {
+      if (["open", "paying"].includes(seen.body.state.is)) {
         // Another card, while the window of their bank is still open somewhere.
         if (dice.chance(0.3))
           await ask(p.browser, pay, {
@@ -344,7 +344,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         continue;
       }
       p.unsure.delete(id);
-      if (seen.body.status === "paid") for (const o of seen.body.orders) p.numbers.add(o.number);
+      if (seen.body.state.is === "paid") for (const o of seen.body.orders) p.numbers.add(o.number);
     }
   }
 

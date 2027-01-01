@@ -43,6 +43,7 @@ const STATES = {
   planned: { tone: "look", name: "Planned" },
   paused: { tone: "look", name: "Paused" },
 } as const;
+const isAnnounced = (c: City): boolean => c.state.is === "planned" && c.state.isAnnounced;
 const whoFiles = (c: City): string =>
   c.taxFiledBy === "eightblocks"
     ? "We do"
@@ -71,10 +72,10 @@ export function CityTable({ page: p, mayAll }: { readonly page: OurCitiesPage; r
     );
   const announce = (c: City) =>
     void run(async () => {
-      await askApi(announceCity, { params: { slug: c.slug }, body: { on: !c.isAnnounced } });
+      await askApi(announceCity, { params: { slug: c.slug }, body: { on: !isAnnounced(c) } });
       router.refresh();
     });
-  const planned = p.cities.filter((c) => c.status === "planned");
+  const planned = p.cities.filter((c) => c.state.is === "planned");
   return (
     <Stack gap={18}>
       <Table
@@ -91,8 +92,8 @@ export function CityTable({ page: p, mayAll }: { readonly page: OurCitiesPage; r
         ]}
         rows={p.cities.map((c) => {
           const state = (
-            <State key="s" tone={STATES[c.status].tone}>
-              {STATES[c.status].name}
+            <State key="s" tone={STATES[c.state.is].tone}>
+              {STATES[c.state.is].name}
             </State>
           );
           const edit = mayAll ? (
@@ -148,7 +149,7 @@ export function CityTable({ page: p, mayAll }: { readonly page: OurCitiesPage; r
             ) : (
               <span>Then everybody can see it, and whoever waited for it gets one email.</span>
             )}
-            {c.isAnnounced ? <span>Everybody reads “Opening soon”, and can ask to hear when.</span> : null}
+            {isAnnounced(c) ? <span>Everybody reads “Opening soon”, and can ask to hear when.</span> : null}
             {mayAll ? (
               <Row gap={10} wrap>
                 {c.lacks.length === 0 ? (
@@ -158,7 +159,7 @@ export function CityTable({ page: p, mayAll }: { readonly page: OurCitiesPage; r
                 ) : null}
                 {c.center ? (
                   <Button small look="second" busy={busy} onClick={() => announce(c)}>
-                    {c.isAnnounced ? `Do not show ${c.name} yet` : `Say that ${c.name} opens soon`}
+                    {isAnnounced(c) ? `Do not show ${c.name} yet` : `Say that ${c.name} opens soon`}
                   </Button>
                 ) : null}
               </Row>

@@ -47,7 +47,7 @@ describe.skipIf(!adminUrl)("an invoice by email", () => {
     expect(page).toMatchObject({
       cameBy: "email",
       from: "Midwest Green Importers",
-      status: "waiting",
+      state: { is: "waiting" },
       cents: 14_860,
       match: { paidTo: "Roaster Parts Co." },
     });

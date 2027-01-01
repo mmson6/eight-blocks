@@ -38,7 +38,7 @@ export function DoneScreen() {
   const { checkout: id, from } = useLocalSearchParams<{ checkout: string; from?: string }>();
   const page = useAsk(getCheckout, { params: { id } }, { fresh: 0, every: 2 });
   const c = page.data;
-  const isPaid = c?.status === "paid";
+  const isPaid = c?.state.is === "paid";
   // One coffee by itself, for every two weeks or for a friend, was never in the bag.
   const wasBag = isPaid && !c.regular && !c.gift;
   useEffect(() => {
@@ -58,7 +58,7 @@ export function DoneScreen() {
         <TroubleCard trouble={troubleOf(page.error)} again={() => void page.refetch()} />
       </Page>
     );
-  if (c && (c.status !== "open" || !c.paying)) return <NotPaid from={from} />;
+  if (c && c.state.is !== "paying") return <NotPaid from={from} />;
   return <StillLooking onLook={() => void page.refetch()} busy={page.isFetching} />;
 }
 
