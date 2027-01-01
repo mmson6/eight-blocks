@@ -25,7 +25,7 @@ export function OptionsSheet() {
     <Sheet
       title={page.data?.name}
       footer={
-        page.data && !page.data.problem ? (
+        page.data && page.data.state.is === "for_sale" ? (
           <Button
             onPress={() => {
               pick.putInBag();

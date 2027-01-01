@@ -78,17 +78,18 @@ test("bags for a café go out, and can be taken back for ten minutes", { tag: ["
   await phone.press(/^It went out|^It is shipped|^They have it/);
   await phone.press(/^Take it back/);
   await expect(phone.button(/^It went out|^It is shipped|^They have it/)).toBeVisible();
-  const day = await byAnother<{ forBusinesses: { number: string; company: string; isOut: boolean }[] }>(
+  const day = await byAnother<{ forBusinesses: { number: string; company: string }[] }>(
     phone,
     browser,
     given,
     TEAM.ana,
     "GET /roaster/blue-door/today",
   );
-  expect(day.forBusinesses.every((b) => !b.isOut)).toBe(true);
 
   // One that picks up says its name at the counter like everybody else, so it stands below the people on the shelf.
   const [one] = day.forBusinesses;
+  // It is in the shop again, so it stands there.
+  expect(one).toBeDefined();
   await given.ask("change", {
     table: "wholesale_order",
     where: { number: one?.number },

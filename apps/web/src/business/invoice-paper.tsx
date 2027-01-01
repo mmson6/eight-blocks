@@ -6,7 +6,7 @@ type Bill = Pick<
   BusinessBillPage,
   | "number"
   | "month"
-  | "status"
+  | "state"
   | "issuedOn"
   | "dueOn"
   | "items"
@@ -14,8 +14,6 @@ type Bill = Pick<
   | "coffeeCents"
   | "taxCents"
   | "totalCents"
-  | "paidAt"
-  | "paidWith"
   | "howToPay"
   | "timeZone"
 >;
@@ -61,8 +59,8 @@ export function InvoicePaper({
           </h1>
           <Muted as="p">{b.issuedOn ? w.monthDayYear(b.issuedOn) : w.billName(b)}</Muted>
           <Muted as="p">
-            {b.paidAt
-              ? `Paid ${w.monthDayYear(w.dayAt(b.paidAt, b.timeZone))}${b.paidWith ? ` ${w.PAID_WITH[b.paidWith]}` : ""}`
+            {b.state.is === "paid"
+              ? `Paid ${w.monthDayYear(w.dayAt(b.state.at, b.timeZone))} ${w.PAID_WITH[b.state.with]}`
               : `Due ${w.monthDayYear(b.dueOn)}`}
           </Muted>
         </Stack>
@@ -136,7 +134,7 @@ export function InvoicePaper({
         </tfoot>
       </table>
       {b.taxCents === 0 ? <Muted as="p">Sold for resale, so without sales tax.</Muted> : null}
-      {b.howToPay && !b.paidAt ? (
+      {b.howToPay && b.state.is !== "paid" ? (
         <Stack gap={2}>
           <Muted size={14}>How to pay</Muted>
           <Text as="p">{b.howToPay}</Text>

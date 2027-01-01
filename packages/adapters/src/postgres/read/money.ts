@@ -5,6 +5,7 @@ import {
   leavesNow,
   localTime,
   NotFound,
+  type PayoutNow,
   type PlainDate,
   payoutDay,
   plainDate,
@@ -21,7 +22,6 @@ import type { At, WorkPageDeps } from "./work-base";
 // The money of a shop as the books have it (Web 9.1, 9.2). A payout pays lines of the books, so a statement is these
 // lines and nothing else, and its total is the deposit at the bank to the cent.
 
-export type PayoutStatus = "planned" | "sent" | "paid" | "failed";
 export interface PayoutOnPage {
   readonly id: string;
   readonly from: PlainDate;
@@ -34,9 +34,8 @@ export interface PayoutOnPage {
   readonly businesses: number;
   readonly other: number;
   readonly amount: number;
-  readonly status: PayoutStatus;
+  readonly state: PayoutNow;
   readonly arrivesOn: PlainDate;
-  readonly failed: string | null;
 }
 export type OtherLine = "refund" | "new_bag" | "label" | "label_back" | "postage" | "invoice" | "correction";
 export interface StatementOrder {
@@ -129,12 +128,12 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
       card_fees: number;
       businesses: number;
       amount: number;
-      status: PayoutStatus;
+      status: PayoutNow["is"];
       arrives_on: string;
       failed: string | null;
     }>`
       select p.id, p.period_start::text as "from", p.period_end::text as "until", p.amount_cents as amount, p.status,
-             p.arrives_on::text, case when p.status = 'failed' then coalesce(p.failure_note, '') end as failed,
+             p.arrives_on::text, p.failure_note as failed,
              coalesce(o.orders, 0)::int as orders, coalesce(o.coffee, 0)::int as coffee,
              coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees,
              (select coalesce(sum(-l.amount_cents), 0) from posting l join journal_entry j on j.id = l.journal_entry_id
@@ -163,9 +162,8 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
       businesses: r.businesses,
       other: r.amount - (r.coffee - r.commission - r.card_fees) - r.businesses,
       amount: r.amount,
-      status: r.status,
+      state: r.status === "failed" ? { is: "failed", bankSays: r.failed } : { is: r.status },
       arrivesOn: plainDate(r.arrives_on),
-      failed: r.failed,
     }));
   }
 

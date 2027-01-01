@@ -71,7 +71,7 @@ import {
   wasItAllRight,
   writeAboutOrder,
 } from "@eightblocks/contracts";
-import { localTime } from "@eightblocks/core";
+import { isOnPage, localTime } from "@eightblocks/core";
 import type { AtWork, Crowd, Person } from "./crowd";
 import type { Browser, StageForTest } from "./harness";
 
@@ -297,7 +297,7 @@ export function makeAround(
         }),
       async () => {
         const two = dice.some(
-          coffees.filter((c) => c.kind === "coffee" && c.status === "published"),
+          coffees.filter((c) => c.kind === "coffee" && isOnPage(c.state)),
           2,
         );
         const items = two.flatMap((c) => {

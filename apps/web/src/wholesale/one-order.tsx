@@ -1,4 +1,5 @@
-import type { WholesaleOrderPage, Work } from "@eightblocks/contracts";
+import type { BusinessOrderNow, WholesaleOrderPage, Work } from "@eightblocks/contracts";
+import { businessOrderIsOver, businessOrderIsToGo, businessOrderMayGo } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Facts,
@@ -26,7 +27,6 @@ interface Props {
   readonly work: Work;
   readonly order: WholesaleOrderPage;
 }
-const isOver = (o: WholesaleOrderPage): boolean => o.status === "declined" || o.status === "cancelled";
 
 /** One order of a business, for whoever answers, packs or brings it. */
 export function ShopOrderPage({ work, order: o }: Props) {
@@ -47,15 +47,15 @@ export function ShopOrderPage({ work, order: o }: Props) {
       }
     >
       <Stack gap={[24, 32]}>
-        <WhereItStands work={work} order={o} />
-        {o.takenOut.length > 0 && !isOver(o) ? (
+        {w.say(STANDS, o.state, { work, order: o })}
+        {o.takenOut.length > 0 && !businessOrderIsOver(o.state) ? (
           <Muted as="p">
             {o.takenOut.map((t) => w.takenOut(t, o.today)).join(" ")} We have told {o.company.name}.
           </Muted>
         ) : null}
         <Bags order={o} />
         <WhoAndWhere order={o} />
-        {lead && o.status === "placed" ? (
+        {lead && businessOrderIsToGo(o.state) ? (
           <CallOff shop={work.slug} number={o.number} name={o.company.name} />
         ) : null}
       </Stack>
@@ -84,7 +84,7 @@ function Invoice({ work, order: o }: Props) {
         <Muted size={15}>
           <WhichInvoice work={work} order={o} />
         </Muted>
-        {work.can.manager && o.status === "out" && coffeeBack < o.coffeeCents ? (
+        {work.can.manager && o.state.is === "went_out" && coffeeBack < o.coffeeCents ? (
           <TakeOff shop={work.slug} number={o.number} left={o.coffeeCents - coffeeBack} />
         ) : null}
       </Stack>
@@ -92,7 +92,10 @@ function Invoice({ work, order: o }: Props) {
   );
 }
 function WhichInvoice({ work, order: o }: Props) {
-  if (!o.bill) return isOver(o) ? "Nothing is owed." : "It stands on an invoice from the moment it goes out.";
+  if (!o.bill)
+    return businessOrderIsOver(o.state)
+      ? "Nothing is owed."
+      : "It stands on an invoice from the moment it goes out.";
   if (!work.can.numbers) return `It stands on invoice ${o.bill}.`;
   return (
     <>
@@ -102,17 +105,33 @@ function WhichInvoice({ work, order: o }: Props) {
   );
 }
 
-function WhereItStands({ work, order: o }: Props) {
-  if (o.status === "asked")
-    return o.kind === "order" ? (
-      <FirstTime work={work} order={o} />
+const STANDS: w.Says<BusinessOrderNow, [Props], React.ReactNode> = {
+  asked: (now, p) =>
+    now.withAccount ? (
+      <FirstTime {...p} />
     ) : (
-      <AnswerAsk shop={work.slug} order={o} mayAnswer={work.can.manager} />
-    );
-  if (isOver(o)) return <NothingToDo order={o} />;
-  if (o.status === "out" && o.outAt) return <ItIsOut work={work} order={o} at={o.outAt} />;
-  return o.stopped.length > 0 ? <KeepItHere order={o} /> : <WhatIsPlanned work={work} order={o} />;
-}
+      <AnswerAsk shop={p.work.slug} order={p.order} mayAnswer={p.work.can.manager} />
+    ),
+  declined: (now) => <Ended title="You said no" because={now.because} />,
+  no_answer: (now, { order: o }) => <Ended title={w.say(w.SHOP_ORDER, now, o)} because={null} />,
+  called_off: (now) => (
+    <Ended title={now.by === "company" ? "They called it off" : "It was called off"} because={now.because} />
+  ),
+  went_out: (now, p) => <ItIsOut {...p} now={now} />,
+  stays_in_shop: (_, p) => <KeepItHere {...p} />,
+  goes_out: (now, p) => {
+    const { getsThere, today } = p.order;
+    const day = w.day(now.on, today);
+    const plan = {
+      delivery: `You bring it ${day}`,
+      shipping: `You ship it ${day}`,
+      pickup: `They pick it up from ${day} on`,
+    };
+    return <ToGo {...p} title={plan[getsThere]} />;
+  },
+  was_due: (now, p) => <ToGo {...p} title={`Was due ${w.day(now.on, p.order.today)}. Did it go out?`} />,
+  without_roast: (_, p) => <ToGo {...p} title={w.GETS_THERE[p.order.getsThere] ?? ""} />,
+};
 
 function FirstTime({ work, order: o }: Props) {
   const lead = work.can.manager;
@@ -134,17 +153,22 @@ function FirstTime({ work, order: o }: Props) {
   );
 }
 
-function NothingToDo({ order: o }: Pick<Props, "order">) {
-  const why = o.ended ? w.whyEnded(o.ended.because) : null;
-  const calledOff = o.ended?.by === "company" ? "They called it off" : "It was called off";
+function Ended({ title, because }: { readonly title: string; readonly because: string | null }) {
+  const why = w.whyEnded(because);
   return (
-    <Note kind="info" icon="x" title={o.status === "declined" ? "You said no" : calledOff} live={false}>
+    <Note kind="info" icon="x" title={title} live={false}>
       {why ? <span>{why}</span> : null}
     </Note>
   );
 }
 
-function ItIsOut({ work, order: o, at }: Props & { readonly at: string }) {
+function ItIsOut({
+  work,
+  order: o,
+  now,
+}: Props & {
+  readonly now: Extract<BusinessOrderNow, { is: "went_out" }>;
+}) {
   return (
     <>
       {o.stopped.length > 0 ? (
@@ -158,14 +182,10 @@ function ItIsOut({ work, order: o, at }: Props & { readonly at: string }) {
           </span>
         </Note>
       ) : null}
-      <Note
-        kind="calm"
-        title={w.wentOutSays(o.getsThere, at, o.timeZone, o.today)}
-        live={o.undoUntil !== null}
-      >
-        {o.undoUntil ? (
+      <Note kind="calm" title={w.say(w.SHOP_ORDER, now, o)} live={now.undoUntil !== null}>
+        {now.undoUntil ? (
           <>
-            <span>They hear it at {w.time(o.undoUntil, o.timeZone)}. Until then you can take it back.</span>
+            <span>They hear it at {w.time(now.undoUntil, o.timeZone)}. Until then you can take it back.</span>
             <div className="note__act">
               <TakeBack shop={work.slug} number={o.number} />
             </div>
@@ -191,28 +211,24 @@ function KeepItHere({ order: o }: Pick<Props, "order">) {
   );
 }
 
-function WhatIsPlanned({ work, order: o }: Props) {
-  const day = o.goesOutOn ? ` ${w.day(o.goesOutOn, o.today)}` : "";
-  const plan = {
-    delivery: `You bring it${day}`,
-    shipping: `You ship it${day}`,
-    pickup: `They pick it up${day && ` from${day} on`}`,
-  }[o.getsThere];
+/** In the shop, and it leaves one day. */
+function ToGo({ work, order: o, title }: Props & { readonly title: string }) {
+  const { state } = o;
   const changes =
-    o.openUntil && o.roastOn && o.roastOn > o.today
+    o.openUntil && state.is === "goes_out" && state.roast === "open"
       ? ` They can change it until ${w.dayAndTime(o.openUntil, o.timeZone, o.today)}.`
       : "";
   return (
     <Stack gap={12}>
       <Text as="p" strong size={20}>
-        {plan}
+        {title}
       </Text>
       <Muted as="p">
         {o.roastOn
           ? `It is in the roast of ${w.day(o.roastOn, o.today)}.${changes}`
           : "It waits for a roast."}
       </Muted>
-      {o.mayGoOut ? (
+      {businessOrderMayGo(state) ? (
         <div>
           <WentOut
             shop={work.slug}
@@ -225,14 +241,14 @@ function WhatIsPlanned({ work, order: o }: Props) {
   );
 }
 
-function whatTheListIs(o: WholesaleOrderPage): string {
-  if (o.status === "asked") return "What they ask for";
-  if (o.status !== "placed") return "What was in it";
-  return o.stopped.length > 0 ? "What is in it" : "What to pack";
+function whatTheListIs(now: BusinessOrderNow): string {
+  if (now.is === "asked") return "What they ask for";
+  if (!businessOrderIsToGo(now)) return "What was in it";
+  return now.is === "stays_in_shop" ? "What is in it" : "What to pack";
 }
 function Bags({ order: o }: Pick<Props, "order">) {
   const isSample = o.kind === "sample";
-  const name = whatTheListIs(o);
+  const name = whatTheListIs(o.state);
   return (
     <Stack gap={8} as="section">
       <SmallTitle as="h2">{name}</SmallTitle>

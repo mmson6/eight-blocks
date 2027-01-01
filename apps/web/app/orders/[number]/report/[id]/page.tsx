@@ -1,6 +1,7 @@
 import { getReport, listCoffees } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { SitePage } from "../../../../../src/frames/site";
 import { type Instead, ReportPage } from "../../../../../src/orders/report-page";
 import { paths } from "../../../../../src/paths";
@@ -17,6 +18,7 @@ export default async function Page({ params }: { readonly params: Promise<{ numb
     { params: { number: order.number, id } },
     paths.order(number, `report/${id}`),
   );
+  if (report.state.is === "they_choose") redirect(paths.order(number));
   let instead: Instead | null = null;
   if (report.suggest) {
     const market = order.shop.market;

@@ -3,6 +3,7 @@ import type { UnitOfWork } from "../../ports/unit-of-work";
 import { firstOrderDiscount } from "../../pricing/first-order";
 import { answerBy } from "../../problems/answer-by";
 import { decideProblem, HANDLING, type Payer, type ProblemKind, type Remedy } from "../../problems/handling";
+import { type ReportFacts, type ReportNow, type ReportStatus, reportNow } from "../../problems/report-now";
 import { OFF, type Off, type Tip, tipsFor } from "../../problems/tips";
 import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
@@ -39,33 +40,14 @@ export interface ReportDeps {
   readonly clock: Clock;
 }
 
-export type ReportStatus =
-  | "tip_given"
-  | "waits_for_photo"
-  | "waits_for_customer"
-  | "waits_for_shop"
-  | "calling"
-  | "open"
-  | "approved"
-  | "declined"
-  | "second_look"
-  | "closed";
-
-export interface ReportRecord {
+export interface ReportRecord extends ReportFacts {
   readonly id: string;
   readonly orderId: string;
   readonly kind: ProblemKind;
   readonly itemId: string | null;
   readonly bags: number;
   readonly wants: Remedy;
-  readonly status: ReportStatus;
   readonly answers: Readonly<Record<string, string>>;
-  readonly costOn: Payer | "carrier" | null;
-  readonly decidedAt: Date | null;
-  readonly secondLookAt: Date | null;
-  readonly shopAgreedAt: Date | null;
-  readonly shopDisagreedAt: Date | null;
-  readonly createdAt: Date;
 }
 
 export interface NewReport {
@@ -110,16 +92,15 @@ export interface Reported {
   readonly next: ReportNext;
 }
 
-const NEXT: Readonly<Record<ReportStatus, ReportNext>> = {
-  tip_given: "tip",
-  waits_for_photo: "photo",
-  waits_for_customer: "choose",
-  waits_for_shop: "asked_shop",
-  calling: "calling",
-  open: "person",
-  approved: "solved",
-  declined: "declined",
-  second_look: "person",
+const NEXT: Readonly<Record<ReportNow["is"], ReportNext>> = {
+  tries_tip: "tip",
+  needs_photo: "photo",
+  asks_shop: "asked_shop",
+  with_us: "person",
+  we_call: "calling",
+  they_choose: "choose",
+  solved: "solved",
+  said_no: "declined",
   closed: "fine",
 };
 
@@ -233,8 +214,8 @@ export const makeReportProblem =
 
       // The same thing told twice is one report. A tip or a missing photo goes on where it stopped.
       const before = await tx.problems.openLike(order.id, item?.id ?? null, kind);
-      if (before && before.status !== "tip_given" && before.status !== "waits_for_photo") {
-        return { reportId: before.id, next: NEXT[before.status] };
+      if (before && before.state.is !== "tries_tip" && before.state.is !== "needs_photo") {
+        return { reportId: before.id, next: NEXT[before.state.is] };
       }
 
       const photos = await tx.uploads.use(wish.uploads, "problem", now);
@@ -612,7 +593,8 @@ export const makeLookAgain =
     unit.run(who, async (tx) => {
       const now = clock.now();
       const report = await tx.problems.get(reportId);
-      if (report.status !== "declined" || report.secondLookAt !== null) throw new Refused("too_late");
+      const state = reportNow(report);
+      if (state.is !== "said_no" || !state.mayAskAgain) throw new Refused("too_late");
       // They have told us the same once more in the meantime, and somebody reads that one.
       if (await tx.problems.openLike(report.orderId, report.itemId, report.kind))
         throw new Refused("too_late", { why: "told_again" });
@@ -634,14 +616,9 @@ export const makeTurnedUp =
     unit.run(who, async (tx) => {
       const now = clock.now();
       const report = await tx.problems.get(reportId);
-      if (report.status === "closed") return;
-      if (
-        !["open", "waits_for_shop", "waits_for_photo", "tip_given", "waits_for_customer"].includes(
-          report.status,
-        )
-      ) {
-        throw new Refused("too_late");
-      }
+      const { is } = reportNow(report);
+      if (is === "closed") return;
+      if (!["tries_tip", "needs_photo", "asks_shop", "with_us"].includes(is)) throw new Refused("too_late");
       await tx.problems.close(reportId, "turned_up", now);
       await tx.orders.note(report.orderId, "problem_decided", now, byCustomer(who), "turned_up");
     });
@@ -670,8 +647,8 @@ export const makeCloseQuietReports =
     const quiet = await unit.run(SYSTEM, (tx) => tx.problems.quietSince(since));
     return oneByOne(quiet, (id) =>
       unit.run(SYSTEM, async (tx) => {
-        const { status } = await tx.problems.get(id);
-        await tx.problems.close(id, status === "waits_for_customer" ? "no_answer" : "unfinished", now);
+        await tx.problems.get(id);
+        await tx.problems.close(id, "unfinished", now);
         return 1;
       }),
     );

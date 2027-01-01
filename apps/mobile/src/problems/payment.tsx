@@ -1,4 +1,5 @@
 import { type AnswerOf, getPayments, type Order } from "@eightblocks/contracts";
+import { goesToCard } from "@eightblocks/core/live";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
@@ -33,8 +34,7 @@ function Looked({ order: o, looked }: { readonly order: Order; readonly looked: 
   const held = looked.tries.filter((t) => !t.paid);
   const missing = looked.discounts.find((d) => d.state === "missing");
   const back = looked.refunds.at(-1);
-  // The bank has a refund at once and shows it days later.
-  const openRefund = back && back.status !== "failed" && back.statementBy >= today ? back : null;
+  const openRefund = back && ["waiting", "on_its_way"].includes(back.state.is) ? back : null;
   const at = (m: string) => w.dayAndTime(m, zone, today);
   const title =
     paid.length > 1
@@ -95,13 +95,7 @@ function Looked({ order: o, looked }: { readonly order: Order; readonly looked: 
           <Row
             key={r.at}
             title={`Refund of ${w.day(w.dayAt(r.at, zone), today)}`}
-            sub={
-              r.status === "failed"
-                ? w.refundCameBack(r, zone)
-                : r.status === "waiting"
-                  ? `${w.usd(r.amountCents)}, we are sending it`
-                  : `${w.usd(r.amountCents)}, your bank has it. On your statement by ${w.day(r.statementBy, today)}`
-            }
+            sub={w.whereRefundIs(r, zone, today)}
           />
         ))}
         {looked.discounts
@@ -127,7 +121,7 @@ function Looked({ order: o, looked }: { readonly order: Order; readonly looked: 
             : "The lines “not completed” are holds. Your bank kept the money ready while the first tries failed. Nobody took it."}
         </T>
       ) : null}
-      {back && back.status !== "failed" ? (
+      {back && goesToCard(back.state) ? (
         <T tone="soft">Is the card closed? The money still goes to that bank, and they pass it on to you.</T>
       ) : null}
     </Page>

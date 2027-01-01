@@ -1,10 +1,10 @@
 import {
   addDays,
   allowedActions,
-  answerBy,
   atLocal,
   BROWSERS_BEFORE_WE_HEAR,
   type Clock,
+  disputeNow,
   localTime,
   NotFound,
   type OrderNow,
@@ -14,9 +14,12 @@ import {
   type ProblemKind,
   payoutDay,
   REPORTS_COUNT_DAYS,
-  type ReportStatus,
+  type ReportForUs,
+  reportForUs,
   type Secrets,
   STOP_LATE_DAYS,
+  type TalkNow,
+  talkNow,
   townsToLookUp,
 } from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
@@ -24,10 +27,12 @@ import { type Scoped, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import { knownCustomer } from "../customer";
 import type { Database } from "../database";
-import { NOT_OVER } from "../open-matters";
+import { DISPUTE_IS_OPEN, REPORT_IS_OPEN } from "../open-matters";
+import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import { isAbout } from "../stopped";
 import { US } from "../stores/mistakes";
+import { talksNow } from "../talk-now";
 import { makeTx } from "../unit";
 import { ON_BILLS } from "./ours-businesses";
 import { pointsNow } from "./points";
@@ -116,7 +121,7 @@ const PAYMENTS = sql`(
     select min(coalesce(o.pickup_name, o.ship_to ->> 'recipient')) as name,
            array_agg(distinct r.name) as shops, array_agg(distinct r.slug) as slugs, array_agg(o.number) as numbers,
            case
-             when bool_or(exists (select 1 from problem_report p where p.order_id = o.id and p.status in ${NOT_OVER}))
+             when bool_or(exists (select 1 from problem_report p where p.order_id = o.id and p.status in ${REPORT_IS_OPEN}))
                then 'problem'
              when bool_or(o.status = 'placed') then 'new'
              when bool_or(o.status in ('scheduled', 'roasted')) then 'roasting'
@@ -133,7 +138,7 @@ const PAYMENTS = sql`(
   where c.status = 'paid' and c.paid_at is not null
 )`;
 /** Payments with a problem that is not over. */
-const WITH_A_PROBLEM = sql`(select o.checkout_id from problem_report x join orders o on o.id = x.order_id where x.status in ${NOT_OVER})`;
+const WITH_A_PROBLEM = sql`(select o.checkout_id from problem_report x join orders o on o.id = x.order_id where x.status in ${REPORT_IS_OPEN})`;
 interface PaymentRow {
   readonly id: string;
   readonly number: string;
@@ -157,7 +162,7 @@ interface PaymentOrder {
   readonly newBagFor: string | null;
   readonly shipTo: string | null;
   readonly name: string;
-  readonly reports: { readonly id: string; readonly kind: ProblemKind; readonly status: ReportStatus }[];
+  readonly reports: { readonly id: string; readonly kind: ProblemKind; readonly state: ReportForUs }[];
 }
 
 const PER_PAGE = 30;
@@ -239,7 +244,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         sql`select d.id as ref, 'EB-' || c.number as number, d.reason as what, d.amount_cents as cents,
               d.created_at as since, d.respond_by as until
             from bank_dispute d join checkout c on c.id = d.checkout_id
-            where d.status = 'open' order by d.respond_by nulls last`,
+            where ${DISPUTE_IS_OPEN} order by d.respond_by nulls last`,
       )),
       // Money of a customer that lies with us.
       ...(await some(
@@ -325,7 +330,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         sql`select x.id as ref, r.name, o.number, x.reason as what, x.amount_cents as cents,
               x.roastery_disagreed_at as since, r.timezone as "timeZone"
             from problem_report x join orders o on o.id = x.order_id join roastery r on r.id = o.roastery_id
-            where x.roastery_disagreed_at is not null and x.shop_settled_at is null order by x.roastery_disagreed_at`,
+            where x.status = 'approved' and x.roastery_disagreed_at is not null and x.shop_settled_at is null order by x.roastery_disagreed_at`,
       )),
       ...(await some(
         "boxes",
@@ -381,8 +386,8 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             select
               (select count(*) from problem_report where status in ${WITH_US})::int
                 + (select count(*) from problem_report
-                   where roastery_disagreed_at is not null and shop_settled_at is null)::int
-                + (select count(*) from bank_dispute where status = 'open')::int as problems,
+                   where status = 'approved' and roastery_disagreed_at is not null and shop_settled_at is null)::int
+                + (select count(*) from bank_dispute d where ${DISPUTE_IS_OPEN})::int as problems,
               (select count(*) from support_thread where status = 'open')::int
                 + (select count(*) from listing_report where handled_at is null and kind <> 'remove_my_page')::int
                 + (select count(*) from concern_report where handled_at is null)::int as messages,
@@ -580,7 +585,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           .execute();
         const reports = await trx
           .selectFrom("problem_report")
-          .select(["id", "order_id", "reason", "status"])
+          .select(["id", "order_id", "reason"])
           .where(
             "order_id",
             "in",
@@ -588,6 +593,10 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           )
           .orderBy("created_at")
           .execute();
+        const factsOf = await reportFacts(
+          trx,
+          reports.map((r) => r.id),
+        );
         const orders: PaymentOrder[] = [];
         for (const row of ids) {
           const o = await tx.orders.get({ id: row.id });
@@ -616,7 +625,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             name: o.gift?.to || o.pickupName || ship?.recipient || "",
             reports: reports
               .filter((r) => r.order_id === o.id)
-              .map((r) => ({ id: r.id, kind: r.reason, status: r.status })),
+              .map((r) => ({ id: r.id, kind: r.reason, state: reportForUs(factsOf(r.id)) })),
           });
         }
         const zone = orders[0]?.order.shop.timeZone ?? OUR_TIME_ZONE;
@@ -713,7 +722,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         const about = await briefOf(trx, person, zone);
         const talks = await trx
           .selectFrom("support_thread")
-          .select(["id", "status"])
+          .select("id")
           .where(
             "order_id",
             "in",
@@ -721,9 +730,14 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           )
           .orderBy("last_line_at", "desc")
           .execute();
+        const stateOf = await talksNow(
+          trx,
+          talks.map((t) => t.id),
+          at,
+        );
         const dispute = await trx
           .selectFrom("bank_dispute")
-          .select(["id", "status"])
+          .select(["id", "status", "answered_at", "respond_by", "cost_on"])
           .where("checkout_id", "=", c.id)
           .orderBy("created_at", "desc")
           .limit(1)
@@ -745,8 +759,18 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             emailFails: mails.some((m) => m.bounced && m.recipient?.toLowerCase() === email),
           },
           history,
-          talks,
-          dispute: dispute ?? null,
+          talks: talks.map(({ id }) => ({ id, state: stateOf(id) })),
+          dispute: dispute
+            ? {
+                id: dispute.id,
+                state: disputeNow({
+                  status: dispute.status,
+                  answeredAt: dispute.answered_at,
+                  respondBy: dispute.respond_by,
+                  costOn: dispute.cost_on,
+                }),
+              }
+            : null,
           cameBack: refunds.flatMap((r) =>
             r.came_back_at && !r.other_way_at
               ? [
@@ -918,8 +942,8 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
     letters: (done: boolean) =>
       read(async (trx, at) => {
         const zone = await zoneOf(trx);
-        const answerHours = await ourAnswerHours(trx);
         const rows = await rowsOf(trx, sql<LetterRow>`${lettersWhere(done)} limit 60`);
+        const stateOf = await lettersNow(trx, rows, zone, at);
         const open = await oneOf(
           trx,
           sql<{ n: number }>`select count(*)::int as n from (${lettersWhere(false)}) x`,
@@ -928,7 +952,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           today: localTime(at, zone).day,
           timeZone: zone,
           open: open.n,
-          letters: rows.map((r) => letterLine(r, zone, answerHours)),
+          letters: rows.map((r) => letterLine(r, stateOf(r))),
         };
       }),
 
@@ -1001,7 +1025,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
               .executeTakeFirst()
           : null;
         return {
-          ...letterLine(row, zone, await ourAnswerHours(trx)),
+          ...letterLine(row, (await lettersNow(trx, [row], zone, at))(row)),
           today: localTime(at, zone).day,
           timeZone: zone,
           customerId: row.user_id ?? (paidBy ? (paidBy.user_id ?? `guest-${paidBy.id}`) : null),
@@ -1107,13 +1131,27 @@ function lettersWhere(done: boolean | null): RawBuilder<LetterRow> {
     order by ${done === true ? sql`x.at desc` : sql`x.asked_at`}, x.id`;
 }
 
-const letterLine = (r: LetterRow, zone: string, answerHours: number) => ({
+/** How each of them stands. A report about a page and a concern are like a conversation in which nobody writes a second time. */
+async function lettersNow(trx: Scoped, rows: readonly LetterRow[], timeZone: string, now: Date) {
+  const talks = rows.filter((r) => r.kind === "talk").map((r) => r.id);
+  const stateOf = await talksNow(trx, talks, now);
+  const answerHours = await ourAnswerHours(trx);
+  const once = { solvedAt: null, wasAllRight: null, timeZone, answerHours };
+  return (r: LetterRow): TalkNow =>
+    r.kind === "talk"
+      ? stateOf(r.id)
+      : talkNow(
+          { ...once, status: r.status, startedAt: r.at, askedAt: r.at, lastAt: r.done_at ?? r.at },
+          now,
+        );
+}
+
+const letterLine = (r: LetterRow, state: TalkNow) => ({
   kind: r.kind,
   id: r.id,
   name: r.name ?? "",
   says: r.says ?? "",
   number: r.number,
   at: r.asked_at,
-  status: r.status,
-  answerBy: r.status === "open" ? answerBy(r.asked_at, zone, answerHours) : null,
+  state,
 });

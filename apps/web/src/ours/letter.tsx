@@ -167,7 +167,7 @@ function Settle({ letter: l }: { readonly letter: OpenLetter }) {
       {link.words}
     </ButtonLink>
   );
-  if (l.status !== "open" || kind === "talk") return open ? <div>{open}</div> : null;
+  if (l.state.is !== "open" || kind === "talk") return open ? <div>{open}</div> : null;
   const send = (event: FormEvent) => {
     event.preventDefault();
     if (outcome.trim().length < 2) return setWrong("Write what you did, in one line.");

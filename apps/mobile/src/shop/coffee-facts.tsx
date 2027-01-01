@@ -108,7 +108,7 @@ export function CoffeeFacts({ coffee: c }: { readonly coffee: CoffeePage }) {
           </Box>
         </Press>
       ) : null}
-      {c.regularly && !c.problem ? (
+      {c.regularly && c.state.is === "for_sale" ? (
         <Press
           feel="card"
           to={paths.startRegular(c.shop.slug, c.slug)}

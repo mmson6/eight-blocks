@@ -28,10 +28,11 @@ export function Asks({
       <Lines label="They wait for your answer" className="rows--lined">
         {asks.map((o) => {
           // A business that is new here is answered as a whole, and its order goes along.
-          const isNew = o.company.status === "asked" && o.kind !== "event" && o.kind !== "sample";
           const to = paths.shop(
             shop,
-            isNew ? `wholesale/accounts/${o.company.accountId}` : `wholesale/orders/${o.number}`,
+            o.state.is === "asked" && o.state.withAccount
+              ? `wholesale/accounts/${o.company.accountId}`
+              : `wholesale/orders/${o.number}`,
           );
           return (
             <Line key={o.number} to={to} title={o.company.name} sub={asksFor(o, today)}>

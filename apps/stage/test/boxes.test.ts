@@ -103,7 +103,7 @@ describe.skipIf(!adminUrl)("a box", () => {
       await stage.settle();
       expect(labels()).toEqual([]);
       const { boxes, sizes } = await jamie.call(listBoxes, { params });
-      expect(boxes.find((b) => b.number === number)?.status).toBe("none");
+      expect(boxes.find((b) => b.number === number)?.state.is).toBe("to_print");
       expect(sizes[0]?.isOurs).toBe(true);
     });
   });
@@ -140,11 +140,11 @@ describe.skipIf(!adminUrl)("a box", () => {
       const box = async () =>
         (await jamie.call(getShopOrder, { params: { shop, number: one.number } })).box ?? {};
       // Nobody reads "The label is printed" while USPS is still making it.
-      expect(await box()).toMatchObject({ printedAt: null });
+      expect(await box()).toMatchObject({ hasLabel: false });
       await stage.given.silent({ who: "labels", on: false });
       await stage.given.clock({ minutes: 6 });
       expect(labels()).toHaveLength(2);
-      expect(await box()).toMatchObject({ printedAt: expect.any(String) });
+      expect(await box()).toMatchObject({ hasLabel: true });
       const letters = async () =>
         (await stage.given.mails({ to: "jamie@bluedoorroasters.example" })).filter(
           (m) => m.template === "labels_ready",

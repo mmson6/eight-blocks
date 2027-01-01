@@ -1,11 +1,10 @@
 import {
   addDays,
   type CompanyKind,
-  daysLate,
+  invoiceNow,
   localTime,
   OUR_TIME_ZONE,
   type PlainDate,
-  stopsOrders,
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import { withLook } from "../actor";
@@ -90,20 +89,18 @@ export function makeOursBusinessPages({ database, clock }: OursPageDeps) {
               feeCents: month[0]?.fee ?? 0,
               orders: month[0]?.orders ?? 0,
             },
-            unpaid: bills.map((b) => {
-              const late = daysLate({ status: b.status, dueOn: b.due_on }, localTime(at, b.timezone).day);
-              return {
-                number: b.number,
-                company: { name: b.company, email: b.email, phone: b.phone },
-                cents: b.shops.reduce((n, s) => n + s.cents, 0),
-                dueOn: b.due_on,
-                daysLate: late,
-                status: b.status,
-                stopsOrders: stopsOrders(late),
-                cameBack: b.came_back,
-                shops: b.shops,
-              };
-            }),
+            unpaid: bills.map((b) => ({
+              number: b.number,
+              company: { name: b.company, email: b.email, phone: b.phone },
+              cents: b.shops.reduce((n, s) => n + s.cents, 0),
+              dueOn: b.due_on,
+              state: invoiceNow(
+                { status: b.status, dueOn: b.due_on, paidAt: null, paidWith: null, shopId: null },
+                localTime(at, b.timezone).day,
+              ),
+              cameBack: b.came_back,
+              shops: b.shops,
+            })),
             businesses: companies.map((c) => ({
               id: c.slug,
               name: c.name,

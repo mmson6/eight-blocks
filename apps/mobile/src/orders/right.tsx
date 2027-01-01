@@ -1,4 +1,5 @@
 import { getReport, wasItAllRight } from "@eightblocks/contracts";
+import { mayAskIfRight } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -25,7 +26,7 @@ export function RightScreen() {
   const [note, setNote] = useState("");
   const { busy, wrong, run, say } = usePress();
   const r = page.data;
-  if (r && r.status !== "approved" && r.status !== "closed") return <Redirect href={paths.order(number)} />;
+  if (r && !mayAskIfRight(r.state)) return <Redirect href={paths.order(number)} />;
   const send = () => {
     if (isRight === null) {
       feel.no();

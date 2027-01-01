@@ -7,7 +7,7 @@ import type { Shade } from "../kit/parts";
 import { heads } from "../orders/people";
 import { paths } from "../paths";
 import { asksAbout } from "../problems/says";
-import { greenIn, toWeigh } from "../roast/plan";
+import { greenIn, isBegun, toWeigh } from "../roast/plan";
 import { whoHears } from "../roast/who-hears";
 import { isHanded, type LineHere } from "../taps/after";
 
@@ -165,8 +165,9 @@ export function dayOf(o: {
   const lateRoast = t.late.filter((l) => l.what === "roast");
   const lateReady = t.late.filter((l) => l.what === "ready" && waiting.some((x) => x.number === l.number));
   const lateBoxes = t.late.filter((l) => l.what === "box");
-  const roast = t.roast && t.roast.on === work.today && t.roast.status !== "cancelled" ? t.roast : null;
-  const isRoasted = plan ? plan.roastedAt !== null : roast?.status === "roasted";
+  const roast = t.roast?.on === work.today ? t.roast : null;
+  const state = (plan ?? roast)?.state ?? null;
+  const isRoasted = state?.is === "roasted";
   const toPack = plan?.bagsToPack ?? [];
   // Many shops never tick a bag. What stands on the shelf, or is gone, was packed.
   const isOut = new Set(
@@ -202,7 +203,7 @@ export function dayOf(o: {
         left: unpacked,
         of: toPack.length,
         people: heads(toPack),
-        at: plan?.roastedAt ?? null,
+        at: state?.is === "roasted" ? state.at : null,
       };
     if (due.length > 0) {
       const by =
@@ -322,11 +323,11 @@ export function dayOf(o: {
     sub: mailSays(t, zone),
     to: paths.ship,
   });
-  for (const b of t.forBusinesses.filter((x) => !x.isOut))
+  for (const b of t.forBusinesses)
     rows.push({
       key: b.number,
       icon: "store",
-      ...(b.stopped.length > 0 ? { shade: "red" as const } : {}),
+      ...(b.state.is === "stays_in_shop" ? { shade: "red" as const } : {}),
       ...forBusiness(b),
       to: paths.business(b.number),
     });
@@ -418,7 +419,7 @@ export function roastStage(
     pounds: tenths(green || roast.grams),
     sub: [batches, minutes ? roughly(minutes) : null].filter(Boolean).join(", "),
     coffees,
-    isBegun: plan?.coffees.some((c) => c.done.length > 0) ?? false,
+    isBegun: plan !== null && isBegun(plan),
   };
 }
 
@@ -446,7 +447,7 @@ function mailSays(t: Pick<Today, "mailAt" | "closing" | "toShip">, zone: string)
 export function forBusiness(b: BusinessBags): { readonly title: string; readonly sub: string } {
   const pounds = b.lines.reduce((n, l) => n + l.bags, 0) * 5;
   const what = w.list([...new Set(b.lines.map((l) => w.shortCoffee(l.name)))]);
-  if (b.stopped.length > 0)
+  if (b.state.is === "stays_in_shop")
     return {
       title: `Keep the ${pounds} lb for ${b.company} here`,
       sub: `${w.list(b.stopped.map(w.shortCoffee))} ${b.stopped.length === 1 ? "was" : "were"} stopped`,
@@ -510,13 +511,13 @@ function hoursOf(o: {
       },
     );
   }
-  for (const b of t.forBusinesses.filter((x) => !x.isOut))
+  for (const b of t.forBusinesses)
     hours.push({
       key: b.number,
       at: "Today",
       title: forBusiness(b).title,
       // Why it stays here. What is in it is on its page.
-      ...(b.stopped.length > 0 ? { sub: forBusiness(b).sub } : {}),
+      ...(b.state.is === "stays_in_shop" ? { sub: forBusiness(b).sub } : {}),
       to: paths.business(b.number),
     });
   if (t.toShip.length > 0)

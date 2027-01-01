@@ -19,7 +19,7 @@ function Card({ shop, order: o }: { readonly shop: string; readonly order: Order
         <strong>{o.company.name}</strong>
         <span>{o.kind === "sample" ? `Free sample: ${o.lines[0]?.name}` : what}</span>
         {o.kind === "event" ? <span>For an event</span> : null}
-        {o.status === "out" ? <span className="week-card__out">Went out</span> : null}
+        {o.state.is === "went_out" ? <span className="week-card__out">Went out</span> : null}
       </Link>
     </li>
   );

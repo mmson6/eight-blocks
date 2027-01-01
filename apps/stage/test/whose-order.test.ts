@@ -162,7 +162,7 @@ describe.skipIf(!adminUrl)("whose an order is", () => {
     await stage.given.until({ number, status: "handed_over" });
     await stage.given.report({ number, kind: "missing_bag", wants: "refund" });
     const { problems } = await guest.call(getOrder, { params: { number } });
-    expect(problems.map((p) => p.status)).toEqual(["approved"]);
+    expect(problems.map((p) => p.state.is)).toEqual(["solved"]);
     const body = { yes: false, report: problems[0]?.id ?? "", note: "The money is not there." };
     await guest.call(wasItAllRight, { params: { number }, body });
     expect(await lines(guest, number)).toEqual(["#not_really", "The money is not there."]);

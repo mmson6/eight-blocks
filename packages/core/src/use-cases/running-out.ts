@@ -5,7 +5,7 @@ import { localTime } from "../shared/local-time";
 import type { PlainDate } from "../shared/plain-date";
 import { sayItRunsOut } from "../shelf/at-home";
 import { type HomeBag, type ShelfNow, shelfNow } from "../shelf/bag";
-import { boxPrice, type InList, mainSize, nextRoastOf, readyOf } from "./menu";
+import { boxPrice, type InList, mainSize, nextRoastOf, readyOf, roastsFor } from "./menu";
 import { leaves, opensNext } from "./price-bag";
 
 // "Your Guatemala Huehuetenango runs out around Sat, Apr 17" (Web 12.5, App 2.1): what somebody still has at home, and what comes in
@@ -111,16 +111,12 @@ export function runsOut(
   if (pick || !o.early) return pick ?? null;
 
   const later = coffees.flatMap(({ next, wish, same }) =>
-    next.shop.takesOrders && next.saleState === "on_sale"
-      ? next.roasts
-          .filter((r) => r.room === null || r.room > 0)
-          .flatMap((roast) => {
-            const comes = dayItComes(next, roast, wish, o.how);
-            return comes && comes.on <= allGoneOn
-              ? [{ ...found, next, same, roast, comesOn: comes.on, get: comes.get, hurry: false }]
-              : [];
-          })
-      : [],
+    roastsFor(next).flatMap((roast) => {
+      const comes = dayItComes(next, roast, wish, o.how);
+      return comes && comes.on <= allGoneOn
+        ? [{ ...found, next, same, roast, comesOn: comes.on, get: comes.get, hurry: false }]
+        : [];
+    }),
   );
   const lastOf = (all: readonly RunsOut[]) =>
     [...all].sort((a, b) => (a.comesOn < b.comesOn ? 1 : -1))[0] ?? null;

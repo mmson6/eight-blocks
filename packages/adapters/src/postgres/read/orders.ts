@@ -2,7 +2,6 @@ import {
   addDays,
   addressForGiver,
   allowedActions,
-  answerBy,
   arrivesAt,
   bestDays,
   boughtAs,
@@ -42,8 +41,10 @@ import {
   plainDate,
   postageShown,
   priceOfBags,
-  type ReportStatus,
-  SECOND_LOOK_HOURS,
+  type RefundNow,
+  type ReportNow,
+  refundNow,
+  reportNow,
   type Secrets,
   stayedThere,
   stoppedItems,
@@ -55,13 +56,14 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withActor, withLook } from "../actor";
-import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
 import { labelledAt, NEW_BAG_STATE, STOP_COUNTS } from "../open-matters";
 import { oneNow, ordersNow } from "../order-now";
+import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import { loadOrders, setAsideOf } from "../stores/orders";
+import { talksNow } from "../talk-now";
 import { makeTx } from "../unit";
 import { type RegularBehind, regularBehind } from "./regular";
 
@@ -81,12 +83,9 @@ export interface Days {
 
 export interface RefundOnPage {
   readonly amountCents: number;
-  readonly status: "waiting" | "sent" | "arrived" | "failed";
-  /** One of us has paid what came back. */
-  readonly otherWay: { readonly at: Date; readonly how: string } | null;
+  readonly state: RefundNow;
   readonly reason: string;
   readonly at: Date;
-  readonly statementBy: PlainDate;
 }
 
 export interface OrderOnPage {
@@ -143,7 +142,7 @@ export interface OrderOnPage {
   readonly problems: readonly {
     readonly id: string;
     readonly kind: ProblemKind;
-    readonly status: ReportStatus;
+    readonly state: ReportNow;
     readonly at: Date;
     readonly itemName: string | null;
   }[];
@@ -293,6 +292,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
           const refunds = await refundsOf(
             trx,
             orders.map((o) => o.id),
+            localTime(now, order.shop.timeZone).day,
           );
           const discounts = [];
           for (const o of orders) {
@@ -460,6 +460,7 @@ const cardOf = async (trx: Scoped, checkoutId: string) => {
 const refundsOf = async (
   trx: Scoped,
   orderIds: readonly string[],
+  today: PlainDate,
   o: { readonly isNewBag?: boolean; readonly reportId?: string } = {},
 ): Promise<RefundOnPage[]> => {
   if (orderIds.length === 0) return [];
@@ -471,11 +472,16 @@ const refundsOf = async (
   const rows = await query.orderBy("created_at").execute();
   return rows.map((r) => ({
     amountCents: r.amount_cents,
-    status: r.status,
+    state: refundNow(
+      {
+        status: r.status,
+        statementBy: r.statement_by,
+        otherWay: r.other_way_at && r.other_way_how ? { at: r.other_way_at, how: r.other_way_how } : null,
+      },
+      today,
+    ),
     reason: r.reason,
     at: r.created_at,
-    statementBy: r.statement_by,
-    otherWay: r.other_way_at && r.other_way_how ? { at: r.other_way_at, how: r.other_way_how } : null,
   }));
 };
 
@@ -550,11 +556,15 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .executeTakeFirst();
   const reports = await trx
     .selectFrom("problem_report")
-    .select(["id", "reason", "status", "created_at", "order_item_id"])
+    .select(["id", "reason", "created_at", "order_item_id"])
     .where("order_id", "=", id)
     .where("closed_because", "is distinct from", "nothing_wrong")
     .orderBy("created_at", "desc")
     .execute();
+  const factsOf = await reportFacts(
+    trx,
+    reports.map((r) => r.id),
+  );
   const stops = await trx
     .selectFrom("batch_stop_order as b")
     .innerJoin("batch_stop as s", "s.id", "b.batch_stop_id")
@@ -682,11 +692,11 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
         }
       : null,
     choice: open && (await choiceOnPage(tx, order, open, today, now)),
-    refunds: await refundsOf(trx, [id], { isNewBag: order.newBag !== null }),
+    refunds: await refundsOf(trx, [id], today, { isNewBag: order.newBag !== null }),
     problems: reports.map((r) => ({
       id: r.id,
       kind: r.reason as ProblemKind,
-      status: r.status,
+      state: reportNow(factsOf(r.id)),
       at: r.created_at,
       itemName: [...order.items, ...order.gone].find((i) => i.id === r.order_item_id)?.name ?? null,
     })),
@@ -791,11 +801,11 @@ async function choiceOnPage(tx: Tx, order: OrderRecord, c: OpenChoice, today: Pl
 async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Date) {
   const r = await trx
     .selectFrom("problem_report as r")
-    .leftJoin("shop_question as q", "q.problem_report_id", "r.id")
     .selectAll("r")
-    .select(["q.answer_by as shop_answer_by", "q.answer as shop_answer"])
     .where("r.id", "=", id)
     .executeTakeFirstOrThrow();
+  const today = localTime(now, order.shop.timeZone).day;
+  const state = reportNow((await reportFacts(trx, [id]))(id));
   const last = await trx
     .selectFrom("orders")
     .select("id")
@@ -803,21 +813,20 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
     .orderBy("created_at", "desc")
     .limit(1)
     .executeTakeFirst();
-  const [bag] = last ? await loadOrders(trx, now, [last.id]) : [];
+  // They can have taken the money instead of it.
+  const isComing = state.is === "solved" && state.given === "new_bag";
+  const [bag] = last && isComing ? await loadOrders(trx, now, [last.id]) : [];
   const paidId = order.newBag?.forOrderId ?? order.id;
-  const refund = (await refundsOf(trx, [paidId], { reportId: id })).at(-1) ?? null;
+  const refund = (await refundsOf(trx, [paidId], today, { reportId: id })).at(-1) ?? null;
   const item = [...order.items, ...order.gone].find((i) => i.id === r.order_item_id) ?? null;
   const answers = r.answers as unknown as Record<string, string>;
   const off = answers.off as keyof typeof TASTE_INSTEAD | undefined;
   const suggest: FlavorFamily | null =
     r.reason === "not_my_taste" && off && off in TASTE_INSTEAD ? (TASTE_INSTEAD[off][0] ?? null) : null;
-  const waits = r.status === "open" || r.status === "second_look";
-  const zone = order.shop.timeZone;
-  const asked = r.status === "second_look" && r.second_look_at ? r.second_look_at : r.created_at;
   return {
     id: r.id,
     kind: r.reason as ProblemKind,
-    status: r.status,
+    state,
     at: r.created_at,
     bags: r.bags,
     itemId: r.order_item_id,
@@ -825,16 +834,8 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
     wants: r.wants,
     note: r.note,
     answers,
-    decidedAt: r.decided_at,
-    byItself: r.decided_by === "rule",
     answer: r.answer,
     amountCents: refund?.amountCents ?? r.amount_cents,
-    answerBy: waits
-      ? answerBy(asked, zone, r.status === "second_look" ? SECOND_LOOK_HOURS : order.shop.market.answerHours)
-      : null,
-    shopAnswersBy: r.status === "waits_for_shop" ? r.shop_answer_by : null,
-    shopAnswer: r.shop_answer,
-    mayAskAgain: r.status === "declined" && r.second_look_at === null,
     newBag: bag
       ? {
           number: bag.number,
@@ -846,7 +847,7 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
       : null,
     refund,
     suggest,
-    today: localTime(now, zone).day,
+    today,
     order,
   };
 }
@@ -881,15 +882,8 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
     .selectFrom("support_thread as t")
     .leftJoin("orders as o", "o.id", "t.order_id")
     .leftJoin("roastery as r", (j) => j.on(sql<boolean>`r.id = coalesce(t.roastery_id, o.roastery_id)`))
-    .leftJoin("market as m", "m.id", "r.market_id")
     .selectAll("t")
-    .select([
-      "o.number",
-      "r.name as shop",
-      "r.slug as shop_slug",
-      "r.timezone",
-      "m.support_answer_hours as answer_hours",
-    ])
+    .select(["o.number", "r.name as shop", "r.slug as shop_slug", "r.timezone"])
     .select((e) =>
       e
         .selectFrom("order_item as i")
@@ -908,13 +902,12 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
     .where("thread_id", "in", [...ids])
     .orderBy("id")
     .execute();
-  const ours = await ourAnswerHours(trx);
+  const stateOf = await talksNow(trx, ids, now);
   return ids.flatMap((id) => {
     const t = rows.find((x) => x.id === id);
     if (!t) return [];
     const zone = t.timezone ?? OUR_TIME_ZONE;
     const mine = lines.filter((l) => l.thread_id === id);
-    const lastAsked = mine.findLast((l) => l.author === "customer")?.created_at ?? t.created_at;
     return [
       {
         id: t.id,
@@ -925,12 +918,9 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
         ofShop: t.roastery_id !== null && t.order_id === null ? t.shop_slug : null,
         timeZone: zone,
         today: localTime(now, zone).day,
-        status: t.status,
+        state: stateOf(id),
         lines: mine.map((l) => ({ author: l.author, body: l.body, at: l.created_at })),
         startedAt: t.created_at,
-        solvedAt: t.solved_at,
-        wasAllRight: t.was_all_right,
-        answerBy: t.status === "open" ? answerBy(lastAsked, zone, t.answer_hours ?? ours) : null,
       },
     ];
   });

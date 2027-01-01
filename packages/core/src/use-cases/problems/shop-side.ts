@@ -1,8 +1,8 @@
 import { holdLonger, holdUntil } from "../../orders/hold";
 import type { UnitOfWork } from "../../ports/unit-of-work";
+import { disagreeUntil, reportNow } from "../../problems/report-now";
 import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
-import { daysBetween } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { openDaysOf } from "../menu";
@@ -87,7 +87,7 @@ async function afterTheAnswer(
   const system: By = { kind: "system" };
   const mail = (email: string, about: Record<string, string> = {}) =>
     tx.outbox.add({ kind: "email", email, about: { orderId: order.id, reportId: report.id, ...about } });
-  if (report.status !== "waits_for_shop") return;
+  if (reportNow(report).is !== "asks_shop") return;
   // While we asked they have got their money or another bag on another page.
   if (isSettled(order, o.affected)) return tx.problems.close(report.id, "no_answer", now);
 
@@ -170,12 +170,9 @@ export const makeAgree =
   (m: Member, reportId: string): Promise<void> =>
     unit.run(whoIs(m), async (tx) => {
       const { report } = await ofShop(tx, m, reportId);
-      if (report.shopAgreedAt || report.shopDisagreedAt) return;
+      if (report.agreedAt || report.disagreedAt) return;
       await tx.problems.shopSays(reportId, { agrees: true, note: null, photos: [], at: clock.now() });
     });
-
-/** So long after the decision a shop can say that it was different. */
-export const DISAGREE_DAYS = 14;
 
 /** "I disagree" (Web 7.15). The customer's answer stays. Only who pays can change. */
 export const makeDisagree =
@@ -187,15 +184,11 @@ export const makeDisagree =
   ): Promise<void> =>
     unit.run(whoIs(m), async (tx) => {
       const now = clock.now();
-      const { report, order } = await ofShop(tx, m, reportId);
-      if (report.shopDisagreedAt) return;
-      if (report.costOn !== "roastery") throw new Refused("too_late", { why: "not_charged" });
-      const zone = order.shop.timeZone;
-      const since = daysBetween(
-        localTime(report.decidedAt ?? report.createdAt, zone).day,
-        localTime(now, zone).day,
-      );
-      if (since > DISAGREE_DAYS) throw new Refused("too_late");
+      const { report } = await ofShop(tx, m, reportId);
+      if (report.disagreedAt) return;
+      const until = disagreeUntil(report);
+      if (!until) throw new Refused("too_late", { why: "not_charged" });
+      if (localTime(now, report.timeZone).day > until) throw new Refused("too_late");
       const note = o.note.trim();
       if (note.length < 3) throw new Refused("invalid_request", { field: "note" });
       const photos = await tx.uploads.use(o.uploads, "evidence", now);

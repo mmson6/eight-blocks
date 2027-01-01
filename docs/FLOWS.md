@@ -26,7 +26,7 @@ a new bag for one that went wrong: an order of its own, the same steps, nothing 
 | `change` | Customer, us | Before the order-by time. A bag that is ready now: until the shop has set it aside | Nothing, unless pickup becomes shipping (postage is charged) or back (postage returns) | 5.45 “Order changed” | 3.18 | 5.30 |
 | `cancel` | Customer, us | Before the order-by time. A bag that is ready now: until the shop has set it aside **(proposed)** | Full refund at once. Points used come back. The $3.00 can be used again. We lose the card fee | 5.16 “Order cancelled” | 3.9 | 5.19, 5.20 |
 | `close_roast` | The clock | At the order-by time | Nothing | 5.35 “Before a roast” to the roastery | 7.1, 7.3 |  |
-| `roast` | Roastery | “All roasted”, or only some coffees | Nothing | 5.3 “Just roasted” | 7.5, 7.17, 3.40 | 5.5 |
+| `roast` | Roastery | “All roasted”, or only some coffees, once orders for it are closed (`canBeRoasted`) **(proposed)**. Whoever wants to begin before closes them first (7.30) | Nothing | 5.3 “Just roasted” | 7.5, 7.17, 3.40 | 5.5 |
 | `undo_roast` | Roastery | 10 minutes after “All roasted” | Nothing. The message waits those 10 minutes, so nobody hears a mistake | none | 7.5 |  |
 | `move_roast` | Roastery, us | Before roasting | Nothing. The customer may take a refund instead. No answer means yes, once. When it moves again, no answer means the money back | 5.38 “Roast moved” | 3.19 | 5.31 |
 | `cannot_make` | Roastery, us | Before roasting | The shop says why, and the customer reads it (`order_choice.shop_says`). Customer chooses: next roast, similar coffee (we pay a difference), refund. No answer by the set time means refund | 5.17 “The roaster cannot make it” | 7.9, 3.15 | 5.22 |
@@ -203,6 +203,45 @@ What a point is worth is ours to pay, so the shop always gets its list price. Al
 A report with a missing photo, or without an answer to our question, is closed after 7 days. It can be sent again until the 14 days are over **(proposed)**.
 
 A report over $25, or a third one in 90 days, waits for a person before money moves **(proposed)**. All 23 kinds, with what happens first, are in `PROBLEMS.md` and in `packages/core/src/problems/handling.ts`.
+
+### How a report stands
+
+`packages/core/src/problems/report-now.ts` says it, in three ways: for whoever told us (`reportNow`), for the shop (`reportAtShop`), and for us (`reportForUs`). Nobody tells a customer that the shop does not agree, and a shop hears nothing of a tip or of a missing photo.
+
+| It is | When | The customer | The shop |
+| --- | --- | --- | --- |
+| `tries_tip` | Taste: they try a tip first | “Did our tip help?” on the order **(proposed)** | Nothing |
+| `needs_photo` | We cannot decide without one | “We still need a photo” | Nothing |
+| `asks_shop` | Only the shop can know it | Until when it has to answer | The question |
+| `with_us` | One of us reads it, or reads it again | By when we answer | “We look at it” |
+| `we_call` | Somebody could get hurt | “We call you today” | “We look at it”. If the money went back already, it can disagree from then on **(proposed)** |
+| `they_choose` | The door was closed or nothing was ready, and they have not chosen | The page of the order asks them | “The customer chooses”. Until then it has nothing to agree to **(proposed)** |
+| `solved` | They have a new bag, the money, or (`nothing`) an answer, a box or more days | What comes. Without money: “Sorted” | What it costs |
+| `said_no` | We refund nothing | They can ask once more | Nothing to pay |
+| `closed` | It turned up, nothing was wrong, or nobody went on with it | “This one is closed” | Nothing to pay, and nothing to agree to **(proposed)** |
+| `disagreed`, `settled` | The shop did not agree, and then one of us has read both sides. While we still call the customer, or read it a second time, that comes first: who pays is settled after it | As before | “A person reads both sides”, from the minute in which it disagreed, and then who was right |
+
+“It turned up” closes every report that is not decided, also while we read it a second time **(proposed)**.
+
+### Where the money is
+
+- **A refund** (`refundNow`): we are sending it, the bank has it until the day on the statement, that day is over, it came back because the card is closed, or one of us has paid it another way. As long as we have not sent it, no page says that it went back **(proposed)**. Only the first three go to the card (`goesToCard`), and only they are added up as “on its way back”.
+- **A payout** has one word, and “came back” carries what the bank said.
+- **A payment at the bank** (`disputeNow`): it waits for us, we have answered, the bank decides, won, lost, or accepted. Once one of us has answered, no list asks for it anymore **(proposed)**. If our answer does not get to Stripe, the alarm “A message is stuck” rings.
+
+### When somebody writes to us
+
+`talkNow` says how a conversation stands, for the page of an order, for “Write to us” without one, and for our own list (10.21).
+
+| It is | When | What the page says |
+| --- | --- | --- |
+| `open` | They wrote last, and wait for us. Also if it had been solved, or if they have said “Not yet” **(proposed)** | By when a person answers. Once that hour is over: that it takes longer **(proposed)** |
+| `answered` | We have answered, or the shop has | The app: “That helped” and “Not yet” |
+| `solved` | What it was about is solved (the shop found the bag), and nobody has said yet how it was. Also if they had said “Not yet” before the shop found it, or “Yes” before we wrote once more **(proposed)** | “Was everything all right in the end?” |
+| `all_right` | They said yes | “Thank you. Good to know.” |
+| `closed` | One of us pressed “Send, and it is settled”. Then nobody is asked how it was **(proposed)** | Nothing. In the apps our last answer stays for a week **(proposed)** |
+
+What somebody writes after `all_right` or `closed` starts a new conversation, except right under the old one in the app (8.38): there it goes on. “Yes” from the letter a week later counts in every one that is not `open` **(proposed)**: while somebody waits for us, a “Yes” would take the question off our list.
 
 ## 5. Settings, not code
 
@@ -582,6 +621,7 @@ Version 1.1.
 - **When nothing comes:** No card that works, sold out, no roast, the roast is full, the shop is away, or we were too late ourselves (more than two hours after orders closed). Then nothing is charged and we say so. After three turns in a row without a card it waits (`CARD_FAILS`). A coffee that is over makes it wait, too, until another one is picked.
 - **A break of the shop:** One that is over before orders for a roast close takes nothing away: we say the amount the day before as always, and charge when orders close, if they are back by then (`canComeOn`).
 - **The way is gone:** The shop does not ship anymore, or has closed its counter. Nobody makes a pickup out of a box without asking, so it waits (`way_gone`), and we write on the morning on which we would have named the amount. They pick the other way, and it goes on. What was set aside before that still comes as it was. The owner reads on the page “Place” how many people it touches. When the way is there again, they turn it on by hand, like after a coffee that is for sale again.
+- **What the page says first** (`regularNow`, and `turnNow` for each of its days) **(proposed)**: that they paused it themselves, also if the coffee is over since then. Then what keeps the next one from coming, and only after that a card that did not work, because another card does not help as long as nothing can come. Sold out is the exception: the card is named, because the coffee can be there again until orders close.
 - **What it costs:** Part 7. No first-order discount and no points on later turns. Points are earned as always.
 
 #### 38. Gives it, or brings a friend
@@ -766,7 +806,7 @@ One coffee or several, with what stays on each bag.
 A set of coffees, or mugs and filters.
 
 - **Website:** 8.21 A coffee set → 8.22 Mugs and other things
-- **Rule:** Sets are coffee from one roast day. Mugs are shown on the page and in the “ready” email, and sold at the counter. We take nothing on them.
+- **Rule:** Sets are coffee from one roast day. As long as one of its coffees is gone, a set is sold out, and its shop reads which one it waits for (`coffeeNow`) **(proposed)**. Mugs are shown on the page and in the “ready” email, and sold at the counter. We take nothing on them.
 
 #### 64. Roasts on other days
 
@@ -1153,7 +1193,7 @@ The money went back, another bag comes for it, or nobody came in fourteen days.
 
 - **Website:** 7.30 Roast it a day early → 8.11 Sold out → 7.5 After roasting
 - **Shop app:** 4.11 The next roast → 5.3 Sold out → 4.6 All roasted?
-- **Rule:** A day early closes the orders now, and the regular orders of that day come along. “Sold out for one roast” comes back by itself. If “All roasted” is pressed after midnight, the page asks for the day, because it stands on every bag.
+- **Rule:** A day early closes the orders now, and the regular orders of that day come along. “Sold out for one roast” comes back by itself, as soon as orders for that roast are closed (`coffeeNow`) **(proposed)**. If “All roasted” is pressed after midnight, the page asks for the day, because it stands on every bag.
 
 #### 125. A tablet that belongs to the shop
 

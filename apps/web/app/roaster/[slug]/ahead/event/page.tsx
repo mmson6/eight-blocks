@@ -40,7 +40,7 @@ export default async function Page({
         today={work.today}
         event={event}
         coffees={coffees
-          .filter((c) => c.kind === "coffee" && c.status !== "archived")
+          .filter((c) => c.kind === "coffee" && c.state.is !== "archived")
           .map((c) => ({ id: c.id, name: c.name }))}
         back={paths.shop(slug, "ahead/roasting")}
       />

@@ -11,18 +11,20 @@ export const CERTIFICATE_WARNING_DAYS = 30;
 export const certificateUntil = (from: PlainDate): PlainDate => addMonths(from, CERTIFICATE_MONTHS);
 
 /** How it stands at one roaster. `waits`: there is none yet, or the roaster has not looked at it. */
-export type CertificateState = "waits" | "counts" | "ends_soon" | "ran_out";
+export type CertificateNow =
+  { readonly is: "waits" } | { readonly is: "counts" | "ends_soon" | "ran_out"; readonly until: string };
 
-export function certificateState(
+export function certificateNow(
   o: {
     readonly from: PlainDate | null;
     /** They have sent a newer one that this roaster has not looked at. */
     readonly hasNewer: boolean;
   },
   on: PlainDate,
-): CertificateState {
-  if (o.from === null || on < o.from) return "waits";
+): CertificateNow {
+  if (o.from === null || on < o.from) return { is: "waits" };
   const until = certificateUntil(o.from);
-  if (on >= until) return o.hasNewer ? "waits" : "ran_out";
-  return !o.hasNewer && on >= addDays(until, -CERTIFICATE_WARNING_DAYS) ? "ends_soon" : "counts";
+  if (on >= until) return o.hasNewer ? { is: "waits" } : { is: "ran_out", until };
+  const isEnding = !o.hasNewer && on >= addDays(until, -CERTIFICATE_WARNING_DAYS);
+  return { is: isEnding ? "ends_soon" : "counts", until };
 }

@@ -149,7 +149,7 @@ export function makeTx(trx: Scoped, who: Who, clock: Clock, secrets: Secrets): T
     boxes: boxStore(trx),
     problems: problemStore(trx),
     stops: stopStore(trx, now),
-    talks: talkStore(trx),
+    talks: talkStore(trx, now),
     uploads: uploadStore(trx, who),
     books: bookStore(trx),
     asks: askStore(trx),

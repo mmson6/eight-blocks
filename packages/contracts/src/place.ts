@@ -134,7 +134,6 @@ export const lookAtMove = endpoint({
   answer: z.object({
     id: z.string(),
     from: Day,
-    orderBy: Moment,
     orders: z.number(),
     bags: z.number(),
     boxes: z.number(),

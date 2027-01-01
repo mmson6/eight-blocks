@@ -1,3 +1,4 @@
+import type { SaleNow } from "../catalog/coffee-now";
 import type { CoffeeColor } from "../catalog/color";
 import type { InAList } from "../catalog/in-order";
 import type { FlavorFamily } from "../catalog/publish";
@@ -215,15 +216,23 @@ export const readyOf = (coffee: MenuCoffee): PlainDate | null =>
         .sort((a, b) => (a < b ? 1 : -1))[0] ?? null)
     : null;
 
-/** The next roast with room for a bag. */
-export const nextRoastOf = (coffee: MenuCoffee): OpenRoast | null =>
+/** The roasts for which somebody can order it today, the next one first. */
+export const roastsFor = (coffee: MenuCoffee): readonly OpenRoast[] =>
   coffee.shop.takesOrders && coffee.saleState === "on_sale"
-    ? (coffee.roasts.find((r) => r.room === null || r.room > 0) ?? null)
-    : null;
+    ? coffee.roasts.filter((r) => r.room === null || r.room > 0)
+    : [];
+export const nextRoastOf = (coffee: MenuCoffee): OpenRoast | null => roastsFor(coffee)[0] ?? null;
 
-/** Can somebody buy it today? Otherwise it stands in no list, and its own page says why. */
-export const canBeBought = (coffee: MenuCoffee): boolean =>
-  coffee.status === "published" && (readyOf(coffee) !== null || nextRoastOf(coffee) !== null);
+/** Whether somebody can buy it today, and if not, why. */
+export function saleNow(coffee: MenuCoffee): SaleNow {
+  const { shop } = coffee;
+  if (coffee.status !== "published" || shop.status === "offboarded") return { is: "gone" };
+  if (!shop.takesOrders) return { is: "shop_away", backOn: shop.pausedUntil };
+  if (readyOf(coffee) !== null || nextRoastOf(coffee) !== null) return { is: "for_sale" };
+  return { is: coffee.saleState === "season_over" ? "season_over" : "sold_out" };
+}
+/** Otherwise it stands in no list, and its own page says why. */
+export const canBeBought = (coffee: MenuCoffee): boolean => saleNow(coffee).is === "for_sale";
 
 /** What `lineNow` asks about one size. */
 export function onSaleNow(coffee: MenuCoffee, size: MenuSize): OnSale {
@@ -231,7 +240,7 @@ export function onSaleNow(coffee: MenuCoffee, size: MenuSize): OnSale {
     price: size.price,
     grinds: size.grinds,
     state:
-      coffee.status !== "published"
+      saleNow(coffee).is === "gone"
         ? "gone"
         : !size.available && size.shelf === null
           ? "size_gone"

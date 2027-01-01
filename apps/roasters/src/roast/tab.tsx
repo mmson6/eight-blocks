@@ -1,4 +1,5 @@
 import type { RoastPlan } from "@eightblocks/contracts";
+import { canBeRoasted } from "@eightblocks/core/live";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { useGo } from "@eightblocks/phone/kit/go";
@@ -6,7 +7,6 @@ import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Page } from "@eightblocks/phone/kit/page";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { useHoldsStill } from "@eightblocks/phone/kit/still";
-import { T } from "@eightblocks/phone/kit/text";
 import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import { useIsFocused } from "expo-router";
@@ -30,7 +30,7 @@ import { AheadCard, AheadPane, AheadRows } from "./ahead";
 import { useRoastOfTab, useUnit } from "./day";
 import { OldPaper, usePaper } from "./paper";
 import { Days, PlanCard, Total } from "./parts";
-import { inPounds, isAllDone, leftOver, nextBatch, type Phase, phaseOf } from "./plan";
+import { inPounds, isAllDone, JUST_CLOSED, leftOver, nextBatch, type Phase, phaseOf } from "./plan";
 import { RoastedOnPhone, RoastedOnTablet, SomeIsRoasted } from "./roasted";
 import { NextUp } from "./weigh";
 
@@ -77,11 +77,7 @@ function OnPhone() {
       leave="none"
       left={<ShopPill />}
       right={<PhoneSigns />}
-      title={
-        phase === "roasted" && plan?.roastedAt
-          ? `Roasted at ${w.time(plan.roastedAt, work.timeZone)}.`
-          : "Roast"
-      }
+      title={plan?.state.is === "roasted" ? `Roasted at ${w.time(plan.state.at, work.timeZone)}.` : "Roast"}
       gap={12}
       onRefresh={renewWork}
       footer={
@@ -125,8 +121,6 @@ function Main({ plan, phase }: { readonly plan: RoastPlan; readonly phase: Phase
   switch (phase) {
     case "roasted":
       return <RoastedOnPhone plan={plan} />;
-    case "off":
-      return <CalledOff plan={plan} />;
     case "ahead":
       return (
         <>
@@ -168,22 +162,14 @@ function EverythingIsRoasted({
   readonly isDone?: boolean;
 }) {
   return (
-    <Button large kind={isDone ? "main" : "soft"} to={paths.allRoasted(plan.on)}>
+    <Button
+      large
+      kind={isDone ? "main" : "soft"}
+      off={!canBeRoasted(plan.state)}
+      to={paths.allRoasted(plan.on)}
+    >
       Everything is roasted
     </Button>
-  );
-}
-
-function CalledOff({ plan }: { readonly plan: RoastPlan }) {
-  return (
-    <>
-      <Empty title="This roast does not take place.">
-        {`Everybody who had ordered for ${w.longDay(plan.on)} was asked what they want instead.`}
-      </Empty>
-      <Rows inset={62}>
-        <Row title="All roast days" picture={<Tile icon="calendar" />} to={paths.roastDays} />
-      </Rows>
-    </>
   );
 }
 
@@ -203,10 +189,8 @@ function WhyOdd({ plan }: { readonly plan: RoastPlan }) {
 }
 /** It was moved, it is late, or the regular orders are on their way into it. */
 function WhyThisDay({ plan }: { readonly plan: RoastPlan }) {
-  const { work } = useShop();
-  if (plan.isClosing)
-    return <Hint icon="clock">Orders have just closed. In a minute the regular orders are in it, too.</Hint>;
-  if (plan.on < work.today)
+  if (plan.state.is === "closing") return <Hint icon="clock">{JUST_CLOSED}</Hint>;
+  if (plan.state.is === "closed" && plan.state.isOver)
     return (
       <Hint icon="clock" shade="amber">
         {`It was planned for ${w.longDay(plan.on)}, and nobody has said that it is roasted.`}
@@ -304,7 +288,7 @@ function OnTablet() {
       {phase === "now" ? <Total plan={plan} /> : null}
       {phase === "now" ? <OldPaper plan={plan} what="plan" /> : null}
       <WhyOdd plan={plan} />
-      {phase === "off" ? <CalledOff plan={plan} /> : <Coffees plan={plan} on={on} />}
+      <Coffees plan={plan} on={on} />
       {phase === "ahead" ? <AheadRows plan={plan} /> : null}
       {phase === "now" ? (
         <Rows inset={62}>
@@ -321,19 +305,7 @@ function OnTablet() {
     <InTab
       tab="roast"
       list={list}
-      first={
-        phase === "now" ? (
-          <NextUp plan={plan} />
-        ) : phase === "off" ? (
-          <Pane tall>
-            <View style={{ flexGrow: 1 }} />
-            <T k="first">It is called off.</T>
-            <View style={{ flexGrow: 2 }} />
-          </Pane>
-        ) : (
-          <AheadPane plan={plan} />
-        )
-      }
+      first={phase === "now" ? <NextUp plan={plan} /> : <AheadPane plan={plan} />}
     />
   );
 }

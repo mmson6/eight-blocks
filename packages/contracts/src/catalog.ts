@@ -1,3 +1,4 @@
+import type { CoffeeNow as CoffeeInCore } from "@eightblocks/core/live";
 import { z } from "zod";
 import { Cents, CoffeeColor, CoffeeLook, Day, Done, Grind, Moment, Photo, Taste } from "./common";
 import { endpoint } from "./endpoint";
@@ -10,8 +11,15 @@ const byId = shop.extend({ id: z.uuid() });
 const text = (max: number) => z.string().trim().max(max);
 
 export const RoastLevel = z.enum(["light", "medium", "dark"]);
-export const CoffeeStatus = z.enum(["draft", "published", "archived"]);
-export const SaleState = z.enum(["on_sale", "sold_out", "season_over"]);
+/** How it stands, for its team. Each situation is explained in `packages/core/src/catalog/coffee-now.ts`. */
+export const CoffeeNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("draft") }),
+  z.object({ is: z.literal("archived") }),
+  z.object({ is: z.literal("on_sale"), next: Day.nullable() }),
+  z.object({ is: z.literal("out_once"), on: Day, back: Day.nullable(), part: z.string().nullable() }),
+  z.object({ is: z.literal("sold_out"), part: z.string().nullable() }),
+  z.object({ is: z.literal("season_over") }),
+]) satisfies z.ZodType<CoffeeInCore>;
 /** Without these it cannot go on sale. */
 export const CoffeeMissing = z.enum([
   "name",
@@ -62,8 +70,6 @@ export const AroundCoffee = z.object({
   next: z.object({ on: Day, bags: z.number() }).nullable(),
   /** The one after that. */
   after: Day.nullable(),
-  /** Nobody can order it for this roast anymore. */
-  without: Day.nullable(),
   /** So many people want to hear when it is back. */
   asked: z.number(),
   /** "Would buy it again", from people who drank it. */
@@ -74,8 +80,7 @@ export const CoffeeLine = AroundCoffee.extend({
   id: z.string(),
   name: z.string(),
   kind: z.enum(["coffee", "set"]),
-  status: CoffeeStatus,
-  saleState: SaleState,
+  state: CoffeeNow,
   photo: Photo.nullable(),
   taste: Taste.nullable(),
   notes: z.array(z.string()),
@@ -146,8 +151,7 @@ export const CoffeeSheet = AroundCoffee.extend({
   slug: z.string(),
   name: z.string(),
   kind: z.enum(["coffee", "set"]),
-  status: CoffeeStatus,
-  saleState: SaleState,
+  state: CoffeeNow,
   taste: Taste.nullable(),
   roastLevel: RoastLevel.nullable(),
   notes: z.array(z.string()),
@@ -216,10 +220,11 @@ export const getShopCoffee = endpoint({
   answer: CoffeeSheet,
 });
 
-/** What the page says after a change. A coffee that lost something it needs is a draft again. */
+/** What the page says after a change. */
 export const CoffeeState = z.object({
   id: z.string(),
-  status: CoffeeStatus,
+  /** Customers see it. A coffee that lost something it needs is a draft again. */
+  isOnPage: z.boolean(),
   missing: z.array(CoffeeMissing),
   warnings: z.array(CoffeeWarning),
 });

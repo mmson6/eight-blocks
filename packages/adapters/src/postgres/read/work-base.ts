@@ -1,4 +1,6 @@
 import {
+  type BusinessOrderNow,
+  businessOrderNow,
   type Clock,
   coffeesIn,
   deviceName,
@@ -15,11 +17,12 @@ import {
   type OrderStatus,
   type PlainDate,
   type ProblemKind,
+  type RoastNow,
+  roastNow,
   type Secrets,
   type TeamCan,
   type Who,
 } from "@eightblocks/core";
-import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
@@ -30,6 +33,7 @@ import { type Machine, type PlannedCoffee, planned, STANDS } from "../roast-plan
 import { asSystem } from "../roles";
 import { loadOrders } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
+import { isStoppedLine } from "../stores/wholesale";
 import { regularsBehind } from "./regular";
 
 // What the pages of a shop read on a normal day (Web group 7). Every function runs for one person of the team. The
@@ -87,7 +91,7 @@ export interface LineOnPage {
 export interface RoastOnPage {
   readonly id: string;
   readonly on: PlainDate;
-  readonly status: "open" | "closed" | "roasted" | "cancelled";
+  readonly state: RoastNow;
   readonly orderBy: Date;
   readonly orders: number;
   readonly bags: number;
@@ -103,8 +107,7 @@ export interface BusinessBags {
   readonly lines: { name: string; bags: number }[];
   readonly grind: string;
   readonly getsThere: GetsThere;
-  readonly goesOutOn: PlainDate | null;
-  readonly isOut: boolean;
+  readonly state: BusinessOrderNow;
   /** Coffees in it whose roast was stopped. */
   readonly stopped: string[];
 }
@@ -230,6 +233,8 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
     const rows = await trx
       .selectFrom("wholesale_order as o")
       .innerJoin("company as c", "c.id", "o.company_id")
+      .innerJoin("roastery as r", "r.id", "o.roastery_id")
+      .innerJoin("market as m", "m.id", "r.market_id")
       .select([
         "o.id",
         "o.number",
@@ -238,6 +243,11 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
         "o.gets_there",
         "o.goes_out_on",
         "o.status",
+        "o.kind",
+        "o.roast_on",
+        "o.open_until",
+        "o.out_at",
+        "m.timezone",
       ])
       .where("o.roastery_id", "=", shopId)
       .where((e) =>
@@ -256,31 +266,39 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
     const all = await trx
       .selectFrom("wholesale_order_line as l")
       .innerJoin("wholesale_order as o", "o.id", "l.order_id")
-      .select(["l.order_id", "l.name", "l.bags"])
-      .select(
-        sql<boolean>`exists (select 1 from batch_stop s where s.product_id = l.product_id
-          and s.roasted_on = coalesce(l.roasted_on, o.roast_on) and s.reopened_at is null)`.as("is_stopped"),
-      )
+      .select(["l.order_id", "l.name", "l.bags", "l.roasted_on", isStoppedLine.as("is_stopped")])
       .where("l.order_id", "in", rows.length > 0 ? rows.map((r) => r.id) : [NOBODY])
       .orderBy("l.id")
       .execute();
-    return rows.map((r) => ({
-      number: r.number,
-      company: r.company,
-      lines: all.filter((l) => l.order_id === r.id).map((l) => ({ name: l.name, bags: l.bags })),
-      grind: r.grind,
-      getsThere: r.gets_there,
-      goesOutOn: r.goes_out_on,
-      isOut: r.status === "out",
-      stopped: all.filter((l) => l.order_id === r.id && l.is_stopped).map((l) => l.name),
-    }));
+    return rows.map((r) => {
+      const lines = all.filter((l) => l.order_id === r.id);
+      const facts = {
+        kind: r.kind,
+        status: r.status,
+        roastOn: r.roast_on,
+        goesOutOn: r.goes_out_on,
+        openUntil: r.open_until,
+        lines: lines.map((l) => ({ roasted: l.roasted_on, isStopped: l.is_stopped })),
+        outAt: r.out_at,
+        ended: null,
+      };
+      return {
+        number: r.number,
+        company: r.company,
+        lines: lines.map((l) => ({ name: l.name, bags: l.bags })),
+        grind: r.grind,
+        getsThere: r.gets_there,
+        state: businessOrderNow(facts, clock.now(), r.timezone, "shop"),
+        stopped: lines.filter((l) => l.is_stopped).map((l) => l.name),
+      };
+    });
   }
 
   async function briefOf(
     trx: Scoped,
     now: Date,
     shopId: string,
-    r: { id: string; roast_on: PlainDate; status: RoastOnPage["status"]; cutoff_at: Date },
+    r: { id: string; roast_on: PlainDate; state: RoastNow; cutoff_at: Date },
   ): Promise<RoastOnPage & { readonly plan: PlannedCoffee[]; readonly machine: Machine | null }> {
     const { coffees, machine } = await planned(trx, now, shopId, r.id);
     const orders = await asSystem(trx, () =>
@@ -297,7 +315,7 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
     return {
       id: r.id,
       on: r.roast_on,
-      status: r.status,
+      state: r.state,
       orderBy: r.cutoff_at,
       orders: Number(orders.n),
       bags: coffees.reduce((n, c) => n + c.bags, 0),
@@ -310,8 +328,13 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
     };
   }
 
-  const roastRows = (trx: Scoped, shopId: string, from: PlainDate, count: number) =>
-    trx
+  /** The roasts from this day on, and how each of them stands. */
+  async function roastRows(
+    trx: Scoped,
+    shopId: string,
+    o: { readonly now: Date; readonly today: PlainDate; readonly from?: PlainDate; readonly most: number },
+  ) {
+    const rows = await trx
       .selectFrom("roast")
       .select([
         "id",
@@ -324,11 +347,23 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
         "ask_again_at",
       ])
       .where("roastery_id", "=", shopId)
-      .where("roast_on", ">=", from)
+      .where("roast_on", ">=", o.from ?? o.today)
       .where("status", "!=", "cancelled")
       .orderBy("roast_on")
-      .limit(count)
+      .limit(o.most)
       .execute();
+    return rows.map(({ status, roasted_at, ...r }) => ({
+      ...r,
+      state: roastNow({
+        on: r.roast_on,
+        today: o.today,
+        orderBy: r.cutoff_at,
+        now: o.now,
+        isClosed: status === "closed",
+        roastedAt: roasted_at,
+      }),
+    }));
+  }
   return { database, clock, secrets, read, shopOf, lines, idsOf, businessBags, briefOf, roastRows };
 }
 

@@ -6,6 +6,7 @@ import {
   skipTurn,
   stopRegular,
 } from "@eightblocks/contracts";
+import { comesNext, regularIsOn } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -25,7 +26,7 @@ import { useState } from "react";
 import { cardName } from "../me/cards";
 import { paths } from "../paths";
 import { lateSays, renewRegulars, useRegular } from "./use-regular";
-import { coffeeSays, howItStands, nextTurn, regularSays, turnSays } from "./words";
+import { coffeeSays, regularSays, STANDS, turnSays } from "./words";
 
 type Turn = RegularOrderPage["turns"][number];
 
@@ -58,9 +59,8 @@ function Regular({ order: o }: { readonly order: RegularOrderPage }) {
   const { id, today } = o;
   const name = w.shortCoffee(o.coffee.name);
   const card = cardName(o.card);
-  const stands = howItStands(o);
-  const next = nextTurn(o);
-  const failed = next?.state === "card_failed" ? next : null;
+  const stands = w.say(STANDS, o.state, o);
+  const next = comesNext(o.turns);
 
   const act = async (what: string, work: () => Promise<unknown>, says?: string): Promise<boolean> => {
     setPressed(what);
@@ -92,7 +92,7 @@ function Regular({ order: o }: { readonly order: RegularOrderPage }) {
       title: `Stop ${name}?`,
       text: [
         "No more charges. You can start again any time.",
-        next?.totalCents ? `Your bank lets the ${w.usd(next.totalCents)} go.` : null,
+        next?.state.is === "set_aside" ? `Your bank lets the ${w.usd(next.state.totalCents)} go.` : null,
         o.onItsWay ? `Your order ${o.onItsWay} still comes.` : null,
       ]
         .filter(Boolean)
@@ -128,14 +128,14 @@ function Regular({ order: o }: { readonly order: RegularOrderPage }) {
         </Card>
       ) : null}
       {stands?.does === "coffee" ? <Others id={id} not={o.coffee.id} /> : null}
-      {failed ? (
+      {next?.state.is === "card_failed" ? (
         <Card gap={12}>
           <T k="h3">The card did not work.</T>
           <T tone="soft">
-            {`Your bank said no to ${w.usd(failed.totalCents ?? o.eachCents)}. Your coffee keeps its place in ${w.roastOf(failed.on, today)} until ${failed.changeUntil ? w.until(failed.changeUntil, o.timeZone, today) : "then"}.`}
+            {`Your bank said no to ${w.usd(next.state.totalCents)}. Your coffee keeps its place in ${w.roastOf(next.on, today)} until ${w.until(next.state.until, o.timeZone, today)}.`}
           </T>
           <Button to={paths.regularCard(id)}>Use another card</Button>
-          <Button kind="soft" onPress={() => skip(failed)} busy={busy && pressed === failed.day}>
+          <Button kind="soft" onPress={() => skip(next)} busy={busy && pressed === next.day}>
             Skip this one
           </Button>
         </Card>
@@ -143,19 +143,18 @@ function Regular({ order: o }: { readonly order: RegularOrderPage }) {
       <Wrong>{wrong}</Wrong>
       <Rows title="Next roasts">
         {o.turns.map((t) => {
-          const isSkipped = t.state === "skipped";
-          // Nobody has to skip what does not come.
-          const isAway = !isSkipped && w.isAwayOn(o, t);
+          const isSkipped = t.state.is === "skipped";
           const day = w.day(t.on, today);
           return (
             <Row
               key={t.day}
               title={day}
               sub={turnSays(o, t)}
-              {...(t.state === "card_failed" ? { subTone: "danger" as const } : {})}
+              {...(t.state.is === "card_failed" ? { subTone: "danger" as const } : {})}
               hasWords
               control={
-                isAway ? null : (
+                // Nobody has to skip what does not come.
+                t.state.is === "away" ? null : (
                   <Button
                     small
                     narrow
@@ -172,7 +171,7 @@ function Regular({ order: o }: { readonly order: RegularOrderPage }) {
           );
         })}
       </Rows>
-      {o.state === "stopped" ? (
+      {o.state.is === "stopped" ? (
         <Button kind="soft" to={paths.coffee(o.coffee.shop.slug, o.coffee.slug)}>
           See the coffee
         </Button>
@@ -180,7 +179,7 @@ function Regular({ order: o }: { readonly order: RegularOrderPage }) {
         <>
           <Rows note={`${w.usd(o.eachCents)} plus tax each time: ${w.eachTimeIs(o)}.`}>
             <Row icon="pen" title="Change coffee, grind, or how often" to={paths.regularChange(id)} />
-            {o.state === "active" ? (
+            {regularIsOn(o.state) ? (
               <Row icon="pause" sign="yellow" title="Pause" to={paths.regularPause(id)} />
             ) : null}
             <Row icon="card" sign="steel" title={card} to={paths.regularCard(id)} />

@@ -1109,6 +1109,9 @@ importers:
 
   packages/emails:
     dependencies:
+      '@eightblocks/core':
+        specifier: workspace:*
+        version: link:../core
       '@eightblocks/words':
         specifier: workspace:*
         version: link:../words

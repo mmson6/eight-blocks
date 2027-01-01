@@ -115,7 +115,7 @@ describe.skipIf(!adminUrl)("buying", () => {
 
     const page = await browser.call(getCheckout, { params: { id: checkoutId } });
     expect(page).toMatchObject({
-      status: "paid",
+      state: { is: "paid" },
       firstName: "Dana",
       email: who.email,
       mayCorrectEmail: true,
@@ -236,7 +236,7 @@ describe.skipIf(!adminUrl)("buying", () => {
     const browser = be.browser();
     const { checkoutId, answer } = await buy(browser, danasBag(), guest(), "card_4000002500003155");
     expect(answer).toMatchObject({ status: "bank_asks", browserSecret: expect.stringContaining("pi_") });
-    expect((await browser.call(getCheckout, { params: { id: checkoutId } })).state.is).toBe("open");
+    expect((await browser.call(getCheckout, { params: { id: checkoutId } })).state.is).toBe("paying");
     const payment = await be.world.db
       .selectFrom("checkout")
       .select("stripe_payment_intent_id")
@@ -369,7 +369,7 @@ describe.skipIf(!adminUrl)("buying", () => {
     const status = async () => (await browser.call(getCheckout, { params: { id: checkoutId } })).state.is;
     be.outside.clock.set("2027-04-15T15:30:00Z");
     await be.settle();
-    expect(await status()).toBe("open");
+    expect(await status()).toBe("paying");
     const { paymentId } = await be.world.db
       .selectFrom("checkout")
       .select("stripe_payment_intent_id as paymentId")

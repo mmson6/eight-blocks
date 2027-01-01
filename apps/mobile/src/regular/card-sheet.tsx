@@ -1,4 +1,5 @@
 import { payRegularWith, type RegularOrderPage } from "@eightblocks/contracts";
+import { comesNext } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -16,7 +17,6 @@ import { cardName, useCards, useNewCard } from "../me/cards";
 import { paths } from "../paths";
 import { PayHost } from "../platform/pay";
 import { lateSays, renewRegulars, useRegular } from "./use-regular";
-import { nextTurn } from "./words";
 
 /** Which card pays for it (App 7.9). If its time has come, the bank is asked at once. */
 export function RegularCardSheet() {
@@ -39,7 +39,7 @@ function Cards({ order: o }: { readonly order: RegularOrderPage }) {
   const cards = useCards();
   const fresh = useNewCard();
   const { busy, wrong, run } = usePress();
-  const hasFailed = nextTurn(o)?.state === "card_failed" || o.paused?.because === "card";
+  const hasFailed = comesNext(o.turns)?.state.is === "card_failed" || o.state.is === "waits_for_card";
   const use = async (cardId: string) => {
     let isRefused = false;
     const isDone = await run(async () => {

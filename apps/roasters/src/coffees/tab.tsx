@@ -1,4 +1,5 @@
 import { type CoffeeLine, getGreen, getGreenHere } from "@eightblocks/contracts";
+import { isOnPage } from "@eightblocks/core/live";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -127,8 +128,8 @@ function List({ on = null }: { readonly on?: string | null }) {
 /** "1 draft, and 1 over for the season" */
 function saysOthers(all: readonly CoffeeLine[]): string {
   const [drafts, archived] = [
-    all.filter((c) => c.status === "draft").length,
-    all.filter((c) => c.status === "archived").length,
+    all.filter((c) => c.state.is === "draft").length,
+    all.filter((c) => c.state.is === "archived").length,
   ];
   const over = all.length - drafts - archived;
   return w.sentence(
@@ -214,12 +215,11 @@ function CoffeeRow({ coffee: c, isOn }: { readonly coffee: CoffeeLine; readonly 
   const to = c.kind === "set" ? paths.web(`/coffees/sets/${c.id}`) : paths.coffee(c.id);
   // Behind the counter nobody asks for the price list. They ask when it is there again.
   const sub = can.manager ? pricesOf(c) : nextOf(c, work.today);
-  const end =
-    c.status === "published" ? (
-      <Pill {...pill} label={`${name}: ${pill.says}. Change it`} id={c.id} />
-    ) : (
-      <Pill {...pill} />
-    );
+  const end = isOnPage(c.state) ? (
+    <Pill {...pill} label={`${name}: ${pill.says}. Change it`} id={c.id} />
+  ) : (
+    <Pill {...pill} />
+  );
   if (isPhone)
     return <Row title={name} sub={sub} picture={<Thumb look={c.look} />} to={to} control={end} hasWords />;
   return (

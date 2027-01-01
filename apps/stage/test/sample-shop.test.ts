@@ -85,7 +85,7 @@ describe.skipIf(!adminUrl)("the shop for trying", () => {
     expect(day.toShip.map((o) => o.name)).toEqual(["Grace H."]);
     expect(day.testOrder).toBeNull();
     const roast = await b.call(getRoast, { params: { ...params, on: today } });
-    expect(roast.status).toBe("closed");
+    expect(roast.state.is).toBe("closed");
     expect(roast.coffees.map((c) => [c.name, c.bags]).sort()).toEqual([
       ["Ethiopia Guji", 2],
       ["Honduras Marcala", 1],
@@ -117,11 +117,11 @@ describe.skipIf(!adminUrl)("the shop for trying", () => {
 
     // A box gets a label with "Test" on it. Nobody pays for it, and the company for postage never hears of it.
     const [box] = (await b.call(listBoxes, { params })).boxes;
-    expect(box).toMatchObject({ name: "Grace H.", cents: 0, isTest: true, status: "none" });
+    expect(box).toMatchObject({ name: "Grace H.", cents: 0, isTest: true, state: { is: "to_print" } });
     await b.call(printLabels, { params, body: { boxes: [{ number: box?.number ?? "" }] } });
     await stage.settle();
     const [printed] = (await b.call(listBoxes, { params })).boxes;
-    expect(printed).toMatchObject({ status: "label", labelUrl: "http://localhost:3000/test-label.png" });
+    expect(printed).toMatchObject({ state: { is: "printed", url: "http://localhost:3000/test-label.png" } });
     expect(stage.outside.labels.bought).toEqual([]);
 
     // No money has moved, and no letter has left.
@@ -150,7 +150,7 @@ describe.skipIf(!adminUrl)("the shop for trying", () => {
     expect((await b.call(getWork, { params })).today > today).toBe(true);
     expect(again.pickups).toHaveLength(4);
     expect(again.pickups.map((o) => o.number)).not.toContain(pickups[0]?.number);
-    expect(again.roast).toMatchObject({ status: "closed", bags: 6 });
+    expect(again.roast).toMatchObject({ state: { is: "closed" }, bags: 6 });
   });
 
   it("lets them delete the account, and in again", async () => {

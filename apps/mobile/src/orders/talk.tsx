@@ -59,7 +59,6 @@ function Write({
   readonly look: () => Promise<unknown>;
 }) {
   const [text, setText] = useState("");
-  const [isRight, setIsRight] = useState<boolean | null>(null);
   const { busy, wrong, run } = usePress();
   const scroll = useRef<ScrollViewInstance>(null);
   const lines = t?.lines.length ?? 0;
@@ -81,10 +80,8 @@ function Write({
   const right = (yes: boolean) =>
     void run(async () => {
       await ask(wasItAllRight, { params: { number: o.number }, body: { yes } });
-      setIsRight(yes);
       await look();
     });
-  const said = isRight ?? t?.wasAllRight ?? null;
   const shop = w.shortShop(o.shop.name);
   const first = o.items[0];
   return (
@@ -114,7 +111,7 @@ function Write({
       ) : (
         first && <CoffeeLine look={first.look} title={coffeesOf(o.items)} sub={o.number} size={48} />
       )}
-      {t?.status === "answered" && !t.solvedAt ? (
+      {t?.state.is === "answered" ? (
         <Box row gap={8}>
           <Button small narrow kind="soft" onPress={() => right(true)} busy={busy}>
             That helped
@@ -124,27 +121,22 @@ function Write({
           </Button>
         </Box>
       ) : null}
-      {t?.solvedAt ? (
-        said === null ? (
-          <Card gap={12}>
-            <T k="row" w={600}>
-              Was everything all right in the end?
-            </T>
-            <Box row gap={8}>
-              <Button flex small kind="soft" onPress={() => right(true)} busy={busy}>
-                Yes
-              </Button>
-              <Button flex small kind="soft" onPress={() => right(false)} busy={busy}>
-                Not really
-              </Button>
-            </Box>
-          </Card>
-        ) : (
-          <T tone="soft">
-            {said ? "Thank you. Good to know." : "Thank you for telling us. A person reads it now."}
+      {t?.state.is === "solved" ? (
+        <Card gap={12}>
+          <T k="row" w={600}>
+            {w.underTalk(t)}
           </T>
-        )
+          <Box row gap={8}>
+            <Button flex small kind="soft" onPress={() => right(true)} busy={busy}>
+              Yes
+            </Button>
+            <Button flex small kind="soft" onPress={() => right(false)} busy={busy}>
+              Not really
+            </Button>
+          </Box>
+        </Card>
       ) : null}
+      {t?.state.is === "all_right" ? <T tone="soft">{w.underTalk(t)}</T> : null}
       <Fields>
         <Field
           name="Your message"
@@ -157,8 +149,8 @@ function Write({
         />
       </Fields>
       <T k="note" tone="soft">
-        {t?.answerBy && t.status === "open"
-          ? `A person answers by ${w.dayAndTime(t.answerBy, t.timeZone, o.today)}. We email you, so you can close this page.`
+        {t?.state.is === "open"
+          ? w.underTalk(t)
           : `A person answers within ${w.workingHours(o.promises.answerHours)}, Monday to Friday, 9 to 5. ${shop} does not read this unless we ask them.`}
       </T>
     </Page>

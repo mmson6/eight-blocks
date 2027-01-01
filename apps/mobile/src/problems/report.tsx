@@ -6,7 +6,7 @@ import {
   reportProblem,
   turnedUp,
 } from "@eightblocks/contracts";
-import { bagOf } from "@eightblocks/core/live";
+import { bagOf, goesToCard } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -20,7 +20,7 @@ import { T } from "@eightblocks/phone/kit/text";
 import { Timeline } from "@eightblocks/phone/kit/timeline";
 import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Redirect, useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { useHere } from "../me/visitor";
 import { renewOrders, useOrder } from "../orders/use-order";
@@ -42,7 +42,7 @@ export function ReportScreen() {
         <Loaded of={order}>{() => <Loaded of={page}>{() => null}</Loaded>}</Loaded>
       </Page>
     );
-  return <Became order={order.data} report={page.data} />;
+  return w.say(PAGES, page.data.state, { order: order.data, report: page.data });
 }
 
 interface About {
@@ -50,24 +50,24 @@ interface About {
   readonly report: Report;
 }
 
-function Became({ order: o, report: r }: About) {
-  switch (r.status) {
-    case "tip_given":
-      return <Tip order={o} report={r} />;
-    case "waits_for_photo":
-      return <OnePhoto order={o} report={r} />;
-    case "approved":
-      return r.newBag ? <NewBag order={o} report={r} bag={r.newBag} /> : <MoneyComes order={o} report={r} />;
-    case "declined":
-      return <Declined order={o} report={r} />;
-    case "calling":
-      return <WeCall order={o} report={r} />;
-    case "closed":
-      return <Closed order={o} report={r} />;
-    default:
-      return <WeRead order={o} report={r} />;
-  }
-}
+type State = Report["state"];
+const PAGES: w.Says<State, [About], ReactNode> = {
+  tries_tip: (_, about) => <Tip {...about} />,
+  needs_photo: (_, about) => <OnePhoto {...about} />,
+  asks_shop: (now, about) => <WeRead {...about} now={now} />,
+  with_us: (now, about) => <WeRead {...about} now={now} />,
+  we_call: (_, about) => <WeCall {...about} />,
+  // The page of the order asks them.
+  they_choose: (_, { order: o }) => <Redirect href={paths.order(o.number)} />,
+  solved: (now, about) =>
+    about.report.newBag ? (
+      <NewBag {...about} bag={about.report.newBag} at={now.at} />
+    ) : (
+      <MoneyComes {...about} isMoney={now.given === "refund"} />
+    ),
+  said_no: (now, about) => <Declined {...about} isFinal={!now.mayAskAgain} />,
+  closed: (_, about) => <Closed {...about} />,
+};
 
 /** Every page about a report: back goes to the order, not to the form that was sent. */
 function ReportPage({
@@ -114,7 +114,12 @@ const Says = ({ text }: { readonly text: string }) => (
 );
 
 /** "Sorted. A new bag is coming." */
-function NewBag({ order: o, report: r, bag: n }: About & { readonly bag: NonNullable<Report["newBag"]> }) {
+function NewBag({
+  order: o,
+  report: r,
+  bag: n,
+  at: decidedAt,
+}: About & { readonly bag: NonNullable<Report["newBag"]>; readonly at: string | null }) {
   const roast = n.roastOn ? w.day(n.roastOn, o.today) : null;
   const shop = w.shortShop(o.shop.name);
   const isPickup = o.get === "pickup";
@@ -139,7 +144,7 @@ function NewBag({ order: o, report: r, bag: n }: About & { readonly bag: NonNull
           { name: "Reported", detail: at(o, r.at), state: "done" },
           {
             name: "Approved",
-            detail: r.byItself || !r.decidedAt ? "Right away" : at(o, r.decidedAt),
+            detail: decidedAt ? at(o, decidedAt) : "Right away",
             state: "done",
           },
           { name: `New order ${n.number}`, detail: "Nothing to pay", state: "done" },
@@ -169,7 +174,7 @@ function NewBag({ order: o, report: r, bag: n }: About & { readonly bag: NonNull
 }
 
 /** "$21.32 is on its way back." */
-function MoneyComes({ order: o, report: r }: About) {
+function MoneyComes({ order: o, report: r, isMoney }: About & { readonly isMoney: boolean }) {
   const keep =
     r.kind === "not_my_taste" || r.kind === "burnt_or_stale"
       ? " Keep the coffee, or give it to someone who likes it."
@@ -178,15 +183,19 @@ function MoneyComes({ order: o, report: r }: About) {
         : ["shop_closed", "not_ready"].includes(r.kind)
           ? ""
           : " There is nothing to send back.";
+  const closed = r.refund && !goesToCard(r.refund.state) ? r.refund : null;
   return (
     <ReportPage
       order={o}
       report={r}
       isEnd
-      title={r.amountCents > 0 ? `${w.usd(r.amountCents)} is on its way back.` : "Sorted."}
+      title={
+        closed ? "Your card is closed." : isMoney ? `${w.usd(r.amountCents)} is on its way back.` : "Sorted."
+      }
       footer={<DoneButton order={o} />}
     >
-      {r.amountCents > 0 ? (
+      {closed ? <Says text={w.whereRefundIs(closed, zoneOf(o), o.today)} /> : null}
+      {isMoney && !closed ? (
         <Says text={`${w.sentence(w.toCard(o.payment.card))}, in 5 to 10 days.${keep}`} />
       ) : null}
       {r.answer ? <Answer text={r.answer} /> : null}
@@ -228,8 +237,7 @@ function Instead({ order: o, report: r }: About) {
   );
 }
 
-function Declined({ order: o, report: r }: About) {
-  const isFinal = !r.mayAskAgain;
+function Declined({ order: o, report: r, isFinal }: About & { readonly isFinal: boolean }) {
   const { before } = r.answers;
   return (
     <ReportPage
@@ -321,13 +329,17 @@ function Closed({ order: o, report: r }: About) {
 }
 
 /** One of us reads it, or the shop has to answer first (App 5.38). */
-function WeRead({ order: o, report: r }: About) {
+function WeRead({
+  order: o,
+  report: r,
+  now,
+}: About & { readonly now: Extract<State, { is: "asks_shop" | "with_us" }> }) {
   const router = useRouter();
   const { busy, wrong, run } = usePress();
   const shop = w.shortShop(o.shop.name);
-  const isShopFirst = r.status === "waits_for_shop";
-  const isSecond = r.status === "second_look";
-  const until = isShopFirst ? r.shopAnswersBy : r.answerBy;
+  const isShopFirst = now.is === "asks_shop";
+  const isSecond = now.is === "with_us" && now.isSecond;
+  const until = at(o, now.answerBy);
   const mayTurnUp = ["not_here", "late", "given_to_someone_else", "missing_bag"].includes(r.kind);
   return (
     <ReportPage
@@ -346,7 +358,7 @@ function WeRead({ order: o, report: r }: About) {
               : r.kind === "not_here" || r.kind === "late"
                 ? "We ask USPS"
                 : "We read it",
-            detail: until ? `Until ${at(o, until)}` : "Today",
+            detail: `Until ${until}`,
             state: "next",
           },
           {
@@ -361,7 +373,7 @@ function WeRead({ order: o, report: r }: About) {
       />
       <T tone="soft">
         {isShopFirst
-          ? `They have until ${until ? at(o, until) : "tomorrow"} to answer. If they do not, you get ${w.newBags(r.bags)}.`
+          ? `They have until ${until} to answer. If they do not, you get ${w.newBags(r.bags)}.`
           : isSecond
             ? "Somebody reads all of it again, with what you added. You get a notice with the answer."
             : "Larger amounts, and a second or third report, are read by a person first. You get a notice with the answer."}

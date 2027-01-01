@@ -97,7 +97,7 @@ function Start({
   const get = look.data?.get ?? "shipping";
   const sums = useOneCoffee(look.data ? wish : null, c.shop.id, get);
   const isOver =
-    !size || c.problem !== null || (look.error instanceof ApiError && look.error.code === "sold_out");
+    !size || c.state.is !== "for_sale" || (look.error instanceof ApiError && look.error.code === "sold_out");
   if (isOver)
     return (
       <Sheet title={TITLE}>

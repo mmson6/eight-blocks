@@ -114,10 +114,10 @@ describe.skipIf(!adminUrl)("the screens of the app", () => {
     await answer("Blue Door is closed on Tuesdays.");
     await helped(false);
     const talk = () => dana.browser.call(getTalk, { params: { number } });
-    expect(await talk()).toMatchObject({ status: "open", solvedAt: null });
+    expect(await talk()).toMatchObject({ state: { is: "open" } });
     await answer("Yours is ready on Wednesday from 10:00 am.");
     await helped(true);
-    expect(await talk()).toMatchObject({ status: "closed", wasAllRight: true, solvedAt: expect.any(String) });
+    expect(await talk()).toMatchObject({ state: { is: "all_right" } });
     expect((await dana.browser.call(getOrder, { params: { number } })).state.is).toBe("in_a_roast");
   });
 });

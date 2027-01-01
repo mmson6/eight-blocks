@@ -1,4 +1,5 @@
 import { listBoxes } from "@eightblocks/contracts";
+import { waitsForLabel } from "@eightblocks/core/live";
 import { ButtonLink, P, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -17,7 +18,8 @@ export default async function Page({ params }: ShopParams) {
     workFor(slug, "labels"),
     askForPage(listBoxes, { params: { shop: slug } }, paths.shop(slug, "labels")),
   ]);
-  const open = page.boxes.filter((b) => b.status !== "label");
+  // One that USPS still makes stands on both pages.
+  const open = page.boxes.filter((b) => waitsForLabel(b.state));
   const printed = page.boxes.length - open.length;
   const days = [...new Set(open.flatMap((b) => (b.roastedOn ? [b.roastedOn] : [])))].sort();
   return (

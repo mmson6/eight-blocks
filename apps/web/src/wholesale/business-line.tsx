@@ -14,26 +14,26 @@ export function BusinessLine({
   readonly bags: BusinessBags;
   readonly today: string;
 }) {
-  const isLate = !b.isOut && b.goesOutOn !== null && b.goesOutOn < today;
-  const stays = !b.isOut && b.stopped.length > 0;
-  const way = stays
-    ? w.wasStopped(b.stopped)
-    : isLate
-      ? `Was due ${w.when(b.goesOutOn ?? today, today)}. Did it go out?`
-      : b.goesOutOn
-        ? `${w.GETS_THERE[b.getsThere]} ${b.getsThere === "pickup" ? "from " : ""}${w.when(b.goesOutOn, today)}`
-        : w.GETS_THERE[b.getsThere];
+  const { state } = b;
+  const way =
+    state.is === "stays_in_shop"
+      ? w.wasStopped(b.stopped)
+      : state.is === "was_due"
+        ? `Was due ${w.when(state.on, today)}. Did it go out?`
+        : state.is === "goes_out"
+          ? `${w.GETS_THERE[b.getsThere]} ${b.getsThere === "pickup" ? "from " : ""}${w.when(state.on, today)}`
+          : w.GETS_THERE[b.getsThere];
   return (
     <Line
       to={paths.shop(shop, `wholesale/orders/${b.number}`)}
       title={b.company}
       sub={`${b.lines.map((l) => `${l.name}, ${w.bagsOf(l.bags)}`).join("; ")}. ${w.sentence(w.grind(b.grind))}. ${way}`}
     >
-      {b.isOut ? (
+      {state.is === "went_out" ? (
         <State tone="good">Went out</State>
-      ) : stays ? (
+      ) : state.is === "stays_in_shop" ? (
         <State tone="bad">Keep it here</State>
-      ) : b.goesOutOn && b.goesOutOn <= today ? (
+      ) : state.is === "was_due" || (state.is === "goes_out" && state.isToday) ? (
         <WentOut shop={shop} order={{ number: b.number, company: b.company, getsThere: b.getsThere }} />
       ) : null}
     </Line>

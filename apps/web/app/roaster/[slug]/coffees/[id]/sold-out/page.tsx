@@ -1,3 +1,4 @@
+import { isOnPage } from "@eightblocks/core/live";
 import { Muted, Panel, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -17,7 +18,7 @@ export default async function Page({ params }: CoffeeParams) {
     coffeeFor(slug, id, "sold-out"),
   ]);
   const lead = work.can.manager;
-  only(c.status === "published");
+  only(isOnPage(c.state));
   const size = c.sizes.find((s) => s.available);
   return (
     <ShopPage

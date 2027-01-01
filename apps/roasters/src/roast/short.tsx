@@ -18,7 +18,7 @@ import { BigName } from "../orders/names";
 import { paths } from "../paths";
 import { useShop } from "../shop/shop";
 import { useRoast } from "./day";
-import { coffeeNow, inPounds, lbOf, type Part, shareOut, shortOf } from "./plan";
+import { batchesNow, inPounds, lbOf, type Part, shareOut, shortOf } from "./plan";
 
 const WHO: Readonly<Record<Part["who"], (bags: number) => string>> = {
   here: (n) => `${w.count(n, "bag")} for people here`,
@@ -73,7 +73,7 @@ export function ShortPage({
     });
   const name = w.shortCoffee(c.name);
   const missing = lbOf(short.missingGrams);
-  const more = coffeeNow(c).of + 1;
+  const more = batchesNow(c).of + 1;
   return (
     <Pane
       field={fieldOf(c.look.color)}

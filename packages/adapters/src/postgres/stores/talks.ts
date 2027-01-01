@@ -2,8 +2,9 @@ import { NotFound, type Talks, type UploadKind, type Uploads, type Who } from "@
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
+import { talksNow } from "../talk-now";
 
-export function talkStore(trx: Scoped): Talks {
+export function talkStore(trx: Scoped, now: () => Date): Talks {
   return {
     start: (o) =>
       asSystem(trx, async () => {
@@ -53,7 +54,7 @@ export function talkStore(trx: Scoped): Talks {
           roasteryId: t.roastery_id,
           person: { userId: t.user_id, email: t.email },
           about: t.about,
-          status: t.status,
+          state: (await talksNow(trx, [id], now()))(id),
           solvedAt: t.solved_at,
         };
       });

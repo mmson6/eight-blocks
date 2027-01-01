@@ -4,11 +4,8 @@ import type { SavedCards } from "../../ports/saved-cards";
 import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import {
-  canComeOn,
   daysOfRhythm,
   type EveryWeeks,
-  firstAfterBreak,
-  isAfterLastDay,
   KNOWN_DAYS,
   knownUntil,
   likelyDay,
@@ -26,6 +23,7 @@ import { howToGetIt } from "../price-bag";
 import type { RegularOffer, Tx } from "../tx";
 import type { RegularOrder, Turn } from "./book";
 import { askAnew, coffeeOf, letGo, planNext, skipTurn } from "./plan";
+import { standsNow } from "./stands-now";
 import { sizeOf, weightOf, whyNot } from "./terms";
 import { costNow, endRegular, type RegularTurns, type Told } from "./turns";
 
@@ -53,16 +51,6 @@ export interface RegularWish {
   readonly everyWeeks: EveryWeeks;
   readonly get: "pickup" | "shipping";
   readonly addressId: string | null;
-}
-
-export interface ComingTurn {
-  readonly plannedOn: PlainDate;
-  /** The day of the roast, as far as we know it. */
-  readonly on: PlainDate;
-  readonly state: "planned" | "set_aside" | "card_failed" | "skipped";
-  readonly changeUntil: Date | null;
-  /** With tax, once the bank was asked. */
-  readonly total: Cents | null;
 }
 
 export function makeTheirRegulars({
@@ -142,11 +130,9 @@ export function makeTheirRegulars({
           regular: r,
           coffee,
           address,
-          why: whyNot(coffee, sizeOf(coffee, r), r.get),
           /** On which day it would go on after a pause. */
           pauses: PAUSE_WEEKS.map((weeks) => ({ weeks, until: backOn(r, open, coffee, weeks, now) })),
-          turns: r.status === "active" ? await comingTurns(tx, r, coffee, now) : [],
-          lastDay: await tx.notices.lastOrderOn(r.shopId),
+          now: await standsNow(tx, r, coffee, now),
           onItsWay: await tx.regulars.onItsWay(id),
         };
       }),
@@ -189,23 +175,7 @@ export function makeTheirRegulars({
           const r = await tx.regulars.get(id);
           if (!r) continue;
           const coffee = await coffeeOf(tx, r);
-          const why = whyNot(coffee, sizeOf(coffee, r), r.get);
-          const stands = { why, backOn: coffee.shop.pausedUntil };
-          const turns = r.status === "active" ? await comingTurns(tx, r, coffee, now) : [];
-          const known = turns.find(
-            (t) =>
-              t.state !== "skipped" &&
-              canComeOn(
-                { day: t.on, closes: t.changeUntil },
-                stands,
-                coffee.shop.timeZone,
-                t.state === "set_aside",
-              ),
-          );
-          const later = turns.length > 0 ? firstAfterBreak(r, stands, coffee.roasts) : null;
-          const next: Pick<ComingTurn, "on" | "state" | "changeUntil"> | null =
-            known ?? (later && { on: later, state: "planned", changeUntil: null });
-          all.push({ regular: r, coffee, next, why });
+          all.push({ regular: r, coffee, now: await standsNow(tx, r, coffee, now) });
         }
         return all;
       }),
@@ -343,14 +313,12 @@ export function makeTheirRegulars({
       unit.run(SYSTEM, async (tx) => {
         const r = await own(tx, userId, id);
         if (r.status !== "paused") return;
-        const because = r.paused?.because;
-        const coffee = await coffeeOf(tx, r);
-        const isThere =
-          (because === "coffee_gone" || because === "way_gone") &&
-          !["gone", "way_gone"].includes(whyNot(coffee, sizeOf(coffee, r), r.get) ?? "");
-        if (because !== "customer" && !isThere) throw new Refused("changed_meanwhile", { why: because });
+        const now = clock.now();
+        const { state } = await standsNow(tx, r, await coffeeOf(tx, r), now);
+        if (state.is !== "paused" && state.is !== "can_go_on")
+          throw new Refused("changed_meanwhile", { why: r.paused?.because });
         await tx.regulars.change(id, { status: "active" });
-        await planNext(tx, { ...r, status: "active", paused: null }, clock.now());
+        await planNext(tx, { ...r, status: "active", paused: null }, now);
       }),
 
     /** One more tap, and it is over. A turn whose orders have closed is an order already. */
@@ -418,59 +386,6 @@ function comingDays(
       roastFor(day, every, coffee.roasts, { quantity: 1, until: knownUntil(today) }).roast?.roastOn ??
       likelyDay(day, every, coffee.roasts),
   );
-}
-
-const SHOWN = 3;
-/** The turn that waits and the two after it, also those that somebody skipped and could still bring back. */
-async function comingTurns(tx: Tx, r: RegularOrder, coffee: MenuCoffee, now: Date): Promise<ComingTurn[]> {
-  const open = await tx.regulars.openTurn(r.id);
-  const today = localTime(now, coffee.shop.timeZone).day;
-  const rows = await tx.regulars.turnsFrom(r.id, today);
-  const lastDay = await tx.notices.lastOrderOn(r.shopId);
-  const isCharged = (day: PlainDate) => rows.some((t) => t.plannedOn === day && t.status === "charged");
-  const found: ComingTurn[] = [];
-  for (const day of daysOfRhythm(r.anchor, r.everyWeeks, today, 2 * SHOWN + 8)) {
-    if (found.length === SHOWN) break;
-    if (isCharged(day)) continue;
-    const row = rows.find((t) => t.plannedOn === day);
-    const { roast } = roastFor(day, r.everyWeeks, coffee.roasts, { quantity: 1, until: knownUntil(today) });
-    const likely = likelyDay(day, r.everyWeeks, coffee.roasts);
-    const closes = (open?.plannedOn === day ? open.chargeAt : roast?.orderBy) ?? null;
-    // The shop does not sell here anymore by then.
-    if (isAfterLastDay(lastDay, { day, closes }, coffee.shop.timeZone)) break;
-    if (open?.plannedOn === day) {
-      const total = open.checkoutId ? (await tx.checkouts.get(open.checkoutId)).total : null;
-      const state = open.status === "set_aside" || open.status === "card_failed" ? open.status : "planned";
-      found.push({
-        plannedOn: day,
-        on: open.roastOn ?? likely,
-        state,
-        changeUntil: open.chargeAt,
-        total: state === "planned" ? null : total,
-      });
-    } else if (row?.status === "skipped") {
-      // Only their own word can be taken back, and only while orders are open.
-      const canUndo =
-        row.because === "customer" && (roast !== null || (open !== null && day > open.plannedOn));
-      if (canUndo)
-        found.push({
-          plannedOn: day,
-          on: roast?.roastOn ?? likely,
-          state: "skipped",
-          changeUntil: roast?.orderBy ?? null,
-          total: null,
-        });
-    } else if (open && day > open.plannedOn) {
-      found.push({
-        plannedOn: day,
-        on: roast?.roastOn ?? likely,
-        state: "planned",
-        changeUntil: null,
-        total: null,
-      });
-    }
-  }
-  return found;
 }
 
 /** Somebody leaves, or we stop them: nothing of theirs goes on. */

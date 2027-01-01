@@ -109,7 +109,11 @@ const accountFrom = (a: Selectable<WholesaleAccountTable>): WholesaleAccount => 
   openedAt: a.opened_at,
 });
 
-const lineOf = (l: Selectable<WholesaleOrderLineTable>): WholesaleLine => ({
+/** The roast of a line `l` of an order `o` is stopped. */
+export const isStoppedLine = sql<boolean>`exists (select 1 from batch_stop s where s.product_id = l.product_id
+  and s.roasted_on = coalesce(l.roasted_on, o.roast_on) and s.reopened_at is null)`;
+type LineRow = Selectable<WholesaleOrderLineTable> & { readonly is_stopped: boolean };
+const lineOf = (l: LineRow): WholesaleLine => ({
   rowId: l.coffee_id,
   productId: l.product_id,
   name: l.name,
@@ -118,6 +122,7 @@ const lineOf = (l: Selectable<WholesaleOrderLineTable>): WholesaleLine => ({
   price: cents(l.price_cents),
   roasted: l.roasted_on && l.said_roasted_at && { on: l.roasted_on, at: l.said_roasted_at },
   stopId: l.stop_id,
+  isStopped: l.is_stopped,
 });
 
 /** As it lies in the table: a line, and the stop that has taken it out. */
@@ -161,10 +166,7 @@ const takenOutRow = ({ stopId, kind, roastedOn, line: l }: TakenOut): TakenOutRo
   said: l.roasted?.at.toISOString() ?? null,
 });
 
-const orderFrom = (
-  o: Selectable<WholesaleOrderTable>,
-  lines: readonly Selectable<WholesaleOrderLineTable>[],
-): WholesaleOrder => ({
+const orderFrom = (o: Selectable<WholesaleOrderTable>, lines: readonly LineRow[]): WholesaleOrder => ({
   id: o.id,
   number: o.number,
   accountId: o.account_id,
@@ -233,10 +235,12 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
     ids.length === 0
       ? []
       : trx
-          .selectFrom("wholesale_order_line")
-          .selectAll()
-          .where("order_id", "in", [...ids])
-          .orderBy("id")
+          .selectFrom("wholesale_order_line as l")
+          .innerJoin("wholesale_order as o", "o.id", "l.order_id")
+          .selectAll("l")
+          .select(isStoppedLine.as("is_stopped"))
+          .where("l.order_id", "in", [...ids])
+          .orderBy("l.id")
           .execute();
   const withLines = async (rows: readonly Selectable<WholesaleOrderTable>[]): Promise<WholesaleOrder[]> => {
     const lines = await linesOf(rows.map((r) => r.id));

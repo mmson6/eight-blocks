@@ -3,16 +3,19 @@ import { Row } from "@eightblocks/phone/kit/rows";
 import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 
-/** What they told us, and nobody has decided yet. Also after the money went back: "A person calls you today" stays true. */
+/** What they told us, and nobody has decided yet. */
 export const openReports = (o: Order) =>
-  o.problems
-    .filter((p) => !["approved", "closed", "declined"].includes(p.status))
-    .map((p) => (
-      <Row
-        key={p.id}
-        icon="mail"
-        title={p.status === "waits_for_photo" ? "We still need a photo" : "We are looking at your report"}
-        sub={w.problem(p.kind)}
-        to={paths.report(o.number, p.id)}
-      />
-    ));
+  o.problems.flatMap((p) => {
+    const says = w.openReport(p.state);
+    return says
+      ? [
+          <Row
+            key={p.id}
+            icon="mail"
+            title={says}
+            sub={w.problem(p.kind)}
+            to={paths.report(o.number, p.id)}
+          />,
+        ]
+      : [];
+  });

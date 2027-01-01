@@ -13,6 +13,7 @@ import {
   type Place,
   type PlainDate,
   readyNow,
+  roastsFor,
   singleDaysOf,
   type Who,
 } from "@eightblocks/core";
@@ -234,7 +235,7 @@ export function roasterPages(base: ShopBase) {
       following: who.kind === "user" ? await isFollowed(who.userId) : null,
       ready: readyNow(menu).map(card),
       fromRoasts: inOrder(menu.filter((c) => c.nextRoastOn !== null && c.readyRoastedOn === null)).map(card),
-      plan: shop.takesOrders ? planOf(shop, menu) : [],
+      plan: planOf(shop, menu),
       counterItems: await counterItemsOf(trx, shop.id),
       checkedOn: null as PlainDate | null,
       seller: await sellerOf(trx, shop.id),
@@ -300,8 +301,8 @@ export function roasterPages(base: ShopBase) {
       { on: PlainDate; orderBy: string; pickupFrom: string; coffees: InList[] }
     >();
     for (const c of menu) {
-      for (const r of c.roasts) {
-        if (r.roastOn > until || (r.room !== null && r.room <= 0) || c.saleState !== "on_sale") continue;
+      for (const r of roastsFor(c)) {
+        if (r.roastOn > until) continue;
         const line = byRoast.get(r.id) ?? {
           on: r.roastOn,
           orderBy: iso(r.orderBy),

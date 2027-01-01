@@ -10,6 +10,7 @@ import {
   type SavedAddress,
   saveAddress,
 } from "@eightblocks/contracts";
+import { changesFrom, regularIsOn } from "@eightblocks/core/live";
 import { ApiError, ask, wentWrong } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -38,7 +39,7 @@ import { asInput, inOneLine, missingInAddress, noAddress, type TypedAddress } fr
 import { paths } from "../paths";
 import { renewRegulars, useRegular } from "./use-regular";
 import { firstWish, fitting, isSame, whyNot } from "./wish";
-import { coffeeSays, nextTurn, RHYTHMS } from "./words";
+import { coffeeSays, RHYTHMS } from "./words";
 
 /** Another coffee, grind, number, rhythm or way (App 7.7 and 7.10). The amount on the button is the one that is charged. */
 export function RegularChangeSheet() {
@@ -106,10 +107,10 @@ function Change({
   };
   const toggle = (what: typeof open) => () => setOpen(open === what ? null : what);
   const now = firstWish(o, { ...choices, coffees: [coffee] }, null);
-  const isNothing = coffee.id === o.coffee.id && isSame(wish, now) && !o.paused;
+  const isNothing = coffee.id === o.coffee.id && isSame(wish, now) && regularIsOn(o.state);
   const isKnown = !noAddress && !look.isError && !look.isPlaceholderData && look.data !== undefined;
   const each = changedTo?.of === wish ? changedTo.cents : isKnown ? look.data.eachCents : null;
-  const next = nextTurn(o);
+  const next = changesFrom(o.turns);
 
   const save = async () => {
     if (each === null) return;

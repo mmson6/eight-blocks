@@ -165,7 +165,7 @@ export function ProblemsPage({
               { name: <span className="sr-only">Open</span> },
             ]}
             rows={p.problems.map((x) => {
-              const waits = x.status === "waits_for_shop";
+              const waits = x.state.is === "asks_shop";
               const when = x.on === work.today ? "Today" : w.monthDay(x.on, work.today);
               const who = x.name ? w.shortName(x.name) : PLACE_WORDS[x.place];
               const cost = x.costCents === null ? "" : w.usd(x.costCents);

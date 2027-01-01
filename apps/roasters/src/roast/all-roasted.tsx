@@ -1,4 +1,5 @@
 import { markRoasted, type RoastPlan } from "@eightblocks/contracts";
+import { canBeRoasted } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -25,7 +26,7 @@ import { useTap } from "../taps/use-tap";
 import { names, personCount } from "../today/matters";
 import { useWork } from "../today/work";
 import { useRoast } from "./day";
-import { phaseOf } from "./plan";
+import { JUST_CLOSED } from "./plan";
 import { REASONS, type Reason } from "./reasons";
 import { peopleFor, whoHears, whoMoves } from "./who-hears";
 
@@ -40,7 +41,12 @@ export function AllRoastedSheet() {
   // Siri and the menu of our icon name no day: then it is the roast of today, or the next one.
   const { of, plan } = useRoast(on ?? day.data?.roast?.on ?? "next");
   if (plan)
-    return on || phaseOf(plan) === "now" ? <Asks key={plan.id} plan={plan} /> : <NotNow plan={plan} />;
+    // Right after the tap it is roasted, and this sheet is still there for a moment.
+    return canBeRoasted(plan.state) || (on && plan.state.is === "roasted") ? (
+      <Asks key={plan.id} plan={plan} />
+    ) : (
+      <NotNow plan={plan} />
+    );
   return (
     <Sheet title="Is it roasted?">
       {of.error && troubleOf(of.error) === "gone" ? (
@@ -56,18 +62,17 @@ export function AllRoastedSheet() {
 function NotNow({ plan }: { readonly plan: RoastPlan }) {
   const { work } = useShop();
   const instead = useGoInstead();
-  const phase = phaseOf(plan);
   const day = w.onWhen(plan.on, work.today);
   const theRoast = plan.on === work.today ? "Today’s roast" : `The roast ${day}`;
   const [says, more] =
-    phase === "roasted"
+    plan.state.is === "roasted"
       ? [`${theRoast} is done already.`, "Nothing more has to be said."]
-      : phase === "off"
-        ? [`${theRoast} does not take place.`, "Everybody who had ordered was asked."]
-        : [
-            `The next roast is ${day}.`,
-            `Orders are open until ${w.deadline(plan.orderBy, work.timeZone, work.today)}.`,
-          ];
+      : [
+          `The next roast is ${day}.`,
+          plan.state.is === "open"
+            ? `Orders are open until ${w.deadline(plan.orderBy, work.timeZone, work.today)}.`
+            : JUST_CLOSED,
+        ];
   return (
     <Sheet
       title="Is it roasted?"

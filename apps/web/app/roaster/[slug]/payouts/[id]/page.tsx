@@ -30,7 +30,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
       title={
         tax ? `Sales tax for ${taxTime(p.from, p.until, work.today)}` : `${w.days(p.from, p.until)}, ${year}`
       }
-      sub={p.status === "failed" ? `${w.usd(p.cents)}, sent back by the bank` : sent}
+      sub={p.state.is === "failed" ? `${w.usd(p.cents)}, sent back by the bank` : sent}
       actions={
         <>
           <a className="btn btn--second btn--small" href={paths.shop(slug, `payouts/${id}/csv`)}>

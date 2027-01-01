@@ -135,7 +135,8 @@ function useNews(plan: RoastPlan) {
       say("It is not roasted yet. Nobody has heard of it.");
   };
   return {
-    title: plan.roastedAt ? `Roasted at ${w.time(plan.roastedAt, work.timeZone)}.` : "It is roasted.",
+    title:
+      plan.state.is === "roasted" ? `Roasted at ${w.time(plan.state.at, work.timeZone)}.` : "It is roasted.",
     says:
       people === 0
         ? plan.bagsToPack.length > 0
@@ -183,7 +184,7 @@ export function RoastedOnPhone({ plan }: { readonly plan: RoastPlan }) {
   const news = useNews(plan);
   const steps = stepsOf(plan, { today: work.today, zone: work.timeZone });
   const { of } = batchCount(plan);
-  const next = plan.days.find((d) => d.on > plan.on && d.status === "open");
+  const next = plan.days.find((d) => d.on > plan.on && d.state.is === "open");
   return (
     <>
       <On field={now}>
@@ -253,7 +254,7 @@ export function RoastedOnTablet({ plan }: { readonly plan: RoastPlan }) {
   const now = useNowField();
   const news = useNews(plan);
   const steps = stepsOf(plan, { today: work.today, zone: work.timeZone });
-  const next = plan.days.find((d) => d.on > plan.on && d.status === "open");
+  const next = plan.days.find((d) => d.on > plan.on && d.state.is === "open");
   return (
     <View style={{ flex: 1, flexDirection: isWide ? "row" : "column", backgroundColor: c.page }}>
       <On field={now}>
@@ -361,7 +362,7 @@ export function RoastedPage({ on = "next" }: { readonly on?: string }) {
   const isPhone = useShape() === "phone";
   if (plan && !isPhone) return <RoastedOnTablet plan={plan} />;
   return (
-    <Pane title={plan?.roastedAt ? "Roasted" : "The roast"} home={paths.roast}>
+    <Pane title={plan?.state.is === "roasted" ? "Roasted" : "The roast"} home={paths.roast}>
       <Loaded of={of} needs="This roast">
         {() => (plan ? <RoastedOnPhone plan={plan} /> : null)}
       </Loaded>

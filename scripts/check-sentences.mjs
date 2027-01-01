@@ -197,7 +197,7 @@ const RULES = [
     },
   ],
   [
-    `${USE}/problems/shop-side.ts`,
+    "packages/core/src/problems/report-now.ts",
     "DISAGREE_DAYS",
     "14",
     {
@@ -492,7 +492,7 @@ const RULES = [
     },
   ],
   [
-    `${USE}/wholesale/bills.ts`,
+    `${CORE}/wholesale/order-now.ts`,
     "UNDO_OUT_MINUTES",
     "10",
     {

@@ -1,4 +1,5 @@
 import { disagreeWithProblem, getShopProblem } from "@eightblocks/contracts";
+import { givenFrom } from "@eightblocks/core/live";
 import { ask, sendFile } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -42,11 +43,12 @@ export function DisagreeSheet() {
       </Sheet>
     );
   const first = w.firstName(p.name);
-  if (p.pays !== "roastery" || p.disagreedAt || !p.disagreeBy)
+  const { state } = p;
+  if (!p.disagreeBy)
     return (
       <Sheet title="I disagree">
         <T k="body">
-          {p.disagreedAt
+          {state.is === "disagreed" || state.is === "settled"
             ? "You have said so already. One of us reads both sides again."
             : p.pays !== "roastery"
               ? "This one costs you nothing."
@@ -132,7 +134,7 @@ export function DisagreeSheet() {
         </Box>
       ) : null}
       <Hint>
-        {`A person reads both sides again within two working days. ${first} keeps the ${p.solvedWith === "new_bag" ? "new bag" : "money"} either way. If you are right, the money is in your next payout.`}
+        {`A person reads both sides again within two working days. ${first} keeps the ${givenFrom(state) === "new_bag" ? "new bag" : "money"} either way. If you are right, the money is in your next payout.`}
       </Hint>
     </Sheet>
   );

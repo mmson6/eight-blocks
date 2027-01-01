@@ -164,7 +164,7 @@ const lineOf =
 const briefView = (r: RoastOnPage): RoastBrief => ({
   id: r.id,
   on: r.on,
-  status: r.status,
+  state: sent(r.state),
   orderBy: iso(r.orderBy),
   orders: r.orders,
   bags: r.bags,
@@ -303,7 +303,7 @@ export function workRoutes(open: Open, app: App) {
       toKeep: t.toKeep.map((l) => ({ ...lineView(l), keep: l.keep })),
       pickups: t.pickups.map(lineView),
       toShip: t.toShip.map(lineView),
-      forBusinesses: t.forBusinesses,
+      forBusinesses: sent(t.forBusinesses),
       cameBack: t.cameBack.map(lineView),
       keepBack: t.keepBack.map((l) => ({ ...lineView(l), why: l.why })),
       fresher: t.fresher.map(lineView),
@@ -320,7 +320,6 @@ export function workRoutes(open: Open, app: App) {
     return {
       ...briefView(r),
       pickupFrom: iso(r.pickupFrom),
-      roastedAt: isoOrNull(r.roastedAt),
       undoUntil: isoOrNull(r.undoUntil),
       movedFrom: r.movedFrom,
       coffees: r.plan.map(({ coffee, done, range, ...c }) => ({
@@ -362,7 +361,6 @@ export function workRoutes(open: Open, app: App) {
       minutes: r.minutes,
       usualMore: r.usualMore,
       askAgainAt: isoOrNull(r.askAgainAt),
-      isClosing: r.isClosing,
       pack: r.pack.map((p) => ({
         number: p.order.number,
         name: nameOn(p.order),
@@ -374,13 +372,13 @@ export function workRoutes(open: Open, app: App) {
         roasted: p.roasted,
       })),
       addable: r.addable,
-      businesses: r.businesses,
+      businesses: sent(r.businesses),
       regular: r.regular,
       gifts: r.gifts,
       toSetAside: r.toSetAside,
       toShip: r.toShip,
       machine: r.machine,
-      days: r.days.map(({ on: day, status, bags }) => ({ on: day, status, bags })),
+      days: r.days.map(({ on: day, state, bags }) => ({ on: day, state: sent(state), bags })),
       next: r.next,
       movedBefore: r.movedBefore,
     };
@@ -493,7 +491,7 @@ export function workRoutes(open: Open, app: App) {
     return {
       counts: page.counts,
       orders: page.lines.map(lineView),
-      cafes: page.cafes,
+      cafes: sent(page.cafes),
       next: page.next,
     };
   });
@@ -579,12 +577,12 @@ export function workRoutes(open: Open, app: App) {
         // Never on the tablet that everybody touches, and not for staff.
         email: own && at.can.manager && !isDevice(call.me?.userId ?? "") ? order.person.email : null,
       },
-      box: o.box && { ...o.box, printedAt: isoOrNull(o.box.printedAt) },
+      box: o.box,
       emailFails: o.emailFails,
       asks: o.choice && { ...o.choice, answerBy: iso(o.choice.answerBy) },
       next: o.next && { on: o.next.on, pickupFrom: iso(o.next.pickupFrom) },
       totalCents: order.total,
-      problems: o.problems,
+      problems: o.problems.map((p) => ({ ...p, state: sent(p.state) })),
       talk: o.talk.map((t) => ({ ...t, at: iso(t.at) })),
       isTest: isOwnTest(order),
       replaces: o.replaces,
@@ -735,14 +733,10 @@ export function workRoutes(open: Open, app: App) {
         cents: b.cents,
         arrives: b.arrives,
         paidBy: b.paidBy,
-        status: b.status,
-        labelUrl: b.labelUrl,
-        printedAt: b.status === "label" ? isoOrNull(b.printedAt) : null,
+        state: sent(b.state),
         roastedOn: roastedOnOf(b.order.items),
         cameBack: b.order.cameBack ?? false,
         isGift: b.order.gift !== null,
-        hint: b.hint,
-        leavesOn: b.order.leavesOn,
         isTest: b.order.isTest,
       })),
     };
@@ -805,6 +799,7 @@ export function workRoutes(open: Open, app: App) {
       })),
       problems: p.problems.map(({ cost, name, ...x }) => ({
         ...x,
+        state: sent(x.state),
         name: name && w.shortName(name),
         costCents: at.can.numbers ? cost : null,
       })),
@@ -817,7 +812,7 @@ export function workRoutes(open: Open, app: App) {
     return {
       id: p.id,
       kind: p.kind,
-      status: p.status,
+      state: sent(p.state),
       number: p.order.number,
       name: w.shortName(p.name),
       at: iso(p.at),
@@ -827,7 +822,6 @@ export function workRoutes(open: Open, app: App) {
       coffee: p.item?.name ?? p.order.items[0]?.name ?? null,
       photo: photoOf(app, p.coffee),
       bags: p.bags,
-      solvedWith: p.solvedWith,
       newBag: p.newBag,
       refundCents: money ? p.refund : null,
       pays: p.pays,
@@ -836,13 +830,12 @@ export function workRoutes(open: Open, app: App) {
       commissionBackCents: money ? p.commissionBack : null,
       paidOn: p.paidOn,
       disagreeBy: p.disagreeBy && p.disagreeBy >= p.today ? p.disagreeBy : null,
+      mayAnswer: p.mayAnswer,
       agreedAt: isoOrNull(p.agreedAt),
-      disagreedAt: isoOrNull(p.disagreedAt),
       disagreedNote: p.disagreedNote,
-      settled: p.settled && { ...p.settled, at: iso(p.settled.at) },
+      settledText: p.settledText,
+      silentUntil: isoOrNull(p.silentUntil),
       question: p.question && {
-        answerBy: iso(p.question.answerBy),
-        answer: p.question.answer,
         handedOver: p.question.handedOver && {
           ...p.question.handedOver,
           at: iso(p.question.handedOver.at),

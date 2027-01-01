@@ -21,7 +21,7 @@ export default async function Page({
   ]);
   only(work.can.manager);
   const others = shelf.coffees.filter(
-    (c) => c.id !== id && c.kind === "coffee" && c.status !== "archived",
+    (c) => c.id !== id && c.kind === "coffee" && c.state.is !== "archived",
   ).length;
   const used = new Set(coffee.recipes.map((r) => r.method));
   const first = wish ?? BrewMethod.options.find((m) => !used.has(m)) ?? "v60";

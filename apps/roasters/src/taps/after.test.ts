@@ -1,12 +1,13 @@
 import type { CoffeeAtWork, RoastPlan, Today, Waiting } from "@eightblocks/contracts";
 import { describe, expect, it, vi } from "vitest";
 import { learnServerClock } from "../shop/server-clock";
-import { hereAfter, keepAfter, planAfter } from "./after";
+import { planAfter as after, hereAfter, keepAfter } from "./after";
 import type { KeptTap, Tap } from "./queue";
 
 vi.mock("./queue", () => ({}));
 
 const NINE = Date.parse("2027-04-20T14:00:00Z");
+vi.useFakeTimers({ now: NINE, toFake: ["Date"] });
 const tap = (what: Tap, minutes = 0): KeptTap => ({
   id: `${minutes}`,
   shop: "blue-door",
@@ -14,6 +15,8 @@ const tap = (what: Tap, minutes = 0): KeptTap => ({
   tap: what,
   isDone: false,
 });
+const CLOSED = { is: "closed", isOver: false };
+const planAfter = (p: RoastPlan, taps: readonly KeptTap[]) => after(p, taps, "America/Chicago");
 const roasted = (products: string[] | null) =>
   ({ what: "roasted", roast: "r", products, on: "2027-04-20" }) as Tap;
 const undo = { what: "undo_roasted", roast: "r" } as Tap;
@@ -22,15 +25,15 @@ const coffee = (id: string, isRoasted = false) =>
 const plan = (...coffees: CoffeeAtWork[]) =>
   ({
     id: "r",
-    status: "closed",
-    roastedAt: null,
+    on: "2027-04-20",
+    orderBy: "2027-04-19T23:00:00.000Z",
+    state: { is: "closed", isOver: false },
     undoUntil: null,
     coffees,
     bagsToPack: [],
   }) as unknown as RoastPlan;
 const seen = (p: RoastPlan) => ({
-  status: p.status,
-  at: p.roastedAt,
+  state: p.state,
   until: p.undoUntil,
   roasted: p.coffees.filter((c) => c.roasted).map((c) => c.id),
 });
@@ -40,8 +43,7 @@ describe("a roast with what was tapped here, before our server knows it", () => 
 
   it("everything is roasted, and for ten minutes it can be taken back", () => {
     expect(seen(planAfter(both, [tap(roasted(null))]))).toEqual({
-      status: "roasted",
-      at: "2027-04-20T14:00:00.000Z",
+      state: { is: "roasted", at: "2027-04-20T14:00:00.000Z" },
       until: "2027-04-20T14:10:00.000Z",
       roasted: ["guji", "rwanda"],
     });
@@ -49,32 +51,37 @@ describe("a roast with what was tapped here, before our server knows it", () => 
   it("the clock of this tablet is four minutes ahead: every time is that of our server", () => {
     learnServerClock("2027-04-20T13:56:00.000Z", NINE);
     expect(seen(planAfter(both, [tap(roasted(null))]))).toMatchObject({
-      at: "2027-04-20T13:56:00.000Z",
+      state: { at: "2027-04-20T13:56:00.000Z" },
       until: "2027-04-20T14:06:00.000Z",
     });
     learnServerClock("2027-04-20T14:00:00.000Z", NINE);
   });
   it("only some of it: the roast goes on, and this can be taken back, too", () => {
     expect(seen(planAfter(both, [tap(roasted(["rwanda"]))]))).toEqual({
-      status: "closed",
-      at: null,
+      state: CLOSED,
       until: "2027-04-20T14:10:00.000Z",
       roasted: ["rwanda"],
     });
   });
   it("the rest an hour later makes it complete", () => {
     const later = planAfter(plan(coffee("guji"), coffee("rwanda", true)), [tap(roasted(["guji"]), 60)]);
-    expect(seen(later)).toMatchObject({ status: "roasted", at: "2027-04-20T15:00:00.000Z" });
+    expect(seen(later)).toMatchObject({ state: { is: "roasted", at: "2027-04-20T15:00:00.000Z" } });
   });
   it("taken back: nothing is roasted, also when our server knew it already", () => {
-    const known = { ...plan(coffee("guji", true), coffee("rwanda", true)), status: "roasted" as const };
+    const state = { is: "roasted" as const, at: "2027-04-20T14:00:00.000Z" };
+    const known = { ...plan(coffee("guji", true), coffee("rwanda", true)), state };
     expect(seen(planAfter(known, [tap(undo, 2)]))).toEqual({
-      status: "closed",
-      at: null,
+      state: CLOSED,
       until: null,
       roasted: [],
     });
     expect(seen(planAfter(both, [tap(roasted(null)), tap(undo, 1)]))).toMatchObject({ roasted: [] });
+  });
+  it("without a signal nobody can order for it anymore, and only our server knows when the regular orders are in it", () => {
+    const open = { ...both, state: { is: "open" as const, isToday: false } };
+    expect(seen(planAfter(open, []))).toMatchObject({ state: { is: "closing", takesLong: false } });
+    const late = { ...both, state: { is: "closing" as const, takesLong: true } };
+    expect(seen(planAfter(late, []))).toMatchObject({ state: late.state });
   });
   it("a tap for another roast changes nothing here", () => {
     const other = { what: "roasted", roast: "x", products: null, on: "2027-04-22" } as Tap;

@@ -1,3 +1,4 @@
+import { givenFrom } from "@eightblocks/core/live";
 import { Muted, Panel, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -19,11 +20,9 @@ export default async function Page({ params }: ProblemParams) {
     problemFor(slug, id, "disagree"),
   ]);
   only(work.can.manager);
-  if (problem.pays !== "roastery" || problem.disagreedAt || !problem.disagreeBy) {
-    redirect(paths.shop(slug, `problems/${id}`));
-  }
+  if (!problem.disagreeBy) redirect(paths.shop(slug, `problems/${id}`));
   const first = w.firstName(problem.name);
-  const bag = problem.solvedWith === "new_bag";
+  const bag = givenFrom(problem.state) === "new_bag";
   return (
     <ShopPage
       work={work}

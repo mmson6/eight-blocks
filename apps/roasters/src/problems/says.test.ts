@@ -7,7 +7,7 @@ const problem = {
   costCents: 0,
   labelCents: null,
   commissionBackCents: null,
-  solvedWith: "new_bag",
+  state: { is: "solved", given: "new_bag" },
   paidOn: null,
 } as Parameters<typeof costLine>[0];
 
@@ -19,7 +19,10 @@ describe("what a problem costs the shop", () => {
       sub: "From your payout on Wed, Apr 28.",
     });
     expect(
-      costLine({ ...problem, solvedWith: "refund", costCents: 2200, commissionBackCents: 220 }, today),
+      costLine(
+        { ...problem, state: { is: "solved", given: "refund" }, costCents: 2200, commissionBackCents: 220 },
+        today,
+      ),
     ).toEqual({ title: "It costs you $22.00", sub: "$2.20 of our share comes back to you." });
   });
   it("says nothing of money to staff, and nothing at all before it is decided", () => {

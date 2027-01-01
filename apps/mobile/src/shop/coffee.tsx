@@ -211,7 +211,7 @@ function OneCoffee({
               {k.name}
             </T>
             <T tone="soft" center>
-              {data?.problem ? problemSays(data) : w.sentence(k.notes.join(", "))}
+              {(data && notToday(data)) ?? w.sentence(k.notes.join(", "))}
             </T>
           </Box>
           <Box at="center" pt={large ? 20 : 28} pb={24}>
@@ -253,26 +253,22 @@ function OneCoffee({
   );
 }
 
-function problemSays(c: CoffeePage): string {
-  switch (c.problem) {
-    case "season_over":
-      return "Sold out until the next harvest";
-    case "sold_out":
-      return "Sold out for now";
-    case "shop_away":
-      return c.shop.backOn
-        ? `${w.shortShop(c.shop.name)} is back ${w.when(c.shop.backOn, c.market.today)}`
-        : `${w.shortShop(c.shop.name)} takes a break`;
-    default:
-      return "Not made anymore";
-  }
-}
+/** Why nobody can buy it today. null: somebody can. */
+const NOT_TODAY: w.Says<CoffeePage["state"], [CoffeePage], string | null> = {
+  for_sale: () => null,
+  season_over: () => "Sold out until the next harvest",
+  sold_out: () => "Sold out for now",
+  shop_away: ({ backOn }, { shop, market }) =>
+    `${w.shortShop(shop.name)} ${backOn ? `is back ${w.when(backOn, market.today)}` : "takes a break"}`,
+  gone: () => "Not made anymore",
+};
+const notToday = (c: CoffeePage): string | null => w.say(NOT_TODAY, c.state, c);
 
 /** The day, and what it means: until when to order, and when it can be had. */
 function When({ coffee: c }: { readonly coffee: CoffeePage }) {
   const { from, size } = usePick(c);
   const { large } = useLook();
-  if (c.problem) return null;
+  if (c.state.is !== "for_sale") return null;
   const zone = c.shop.timeZone;
   const { today } = c.market;
   const upTo = (at: string) => w.deadline(at, zone, today);
@@ -347,11 +343,11 @@ function BuyBar({ known }: { readonly known: Known }) {
     bottom: 0,
     ...(wide ? { alignItems: "center" } : {}),
   };
-  if (data.problem)
+  if (data.state.is !== "for_sale")
     return (
       <Box style={place} px={GUTTER} pb={insets.bottom + 12}>
         {/* Its answer is about this coffee, and not about the next one that somebody swipes to. */}
-        <TellMe key={data.id} coffee={data} />
+        {data.state.is === "gone" ? null : <TellMe key={data.id} coffee={data} />}
       </Box>
     );
   const name = [

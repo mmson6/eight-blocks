@@ -231,7 +231,7 @@ export function makeCompanies({ unit, clock, secrets, geocoder, labels }: Compan
           email: invite.email,
           shop: shop?.name ?? null,
           person: by?.name ?? null,
-          state: invite.acceptedAt ? ("accepted" as const) : ("open" as const),
+          state: { is: invite.acceptedAt ? ("accepted" as const) : ("open" as const) },
         };
       }),
     /**

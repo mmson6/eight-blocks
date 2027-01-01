@@ -1,4 +1,4 @@
-import { home, type RegularOrderLine } from "@eightblocks/contracts";
+import { home, type RegularNow, type RegularOrderLine } from "@eightblocks/contracts";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -71,6 +71,20 @@ export function RegularsScreen() {
   );
 }
 
+/** Above its name. null: nothing speaks against the next one, and that one counts. */
+const CARD: w.Says<RegularNow, [RegularOrderLine], string | null> = {
+  stopped: () => null,
+  paused: () => "Paused",
+  waits_for_card: () => "It waits for a card",
+  can_go_on: () => "Paused",
+  coffee_is_over: (now) => (now.yours ? null : "This coffee is over"),
+  way_is_over: (now) => (now.yours ? null : "It waits for you"),
+  sold_out: (now) => (now.yours ? null : "Sold out right now"),
+  shop_is_away: (_, r) => (r.next ? null : "They are away"),
+  shop_leaves: () => null,
+  goes_on: () => null,
+};
+
 function RegularCard({
   regular: r,
   today,
@@ -83,37 +97,15 @@ function RegularCard({
 }) {
   const { text } = useLook();
   const field = fieldOf(r.coffee.look.color);
-  const { paused } = r;
-  // Sold out, or over: nobody knows a day. The one whose money is set aside still comes.
-  const isOff =
-    (r.notNow === "gone" || r.notNow === "way_gone" || r.notNow === "sold_out") &&
-    r.next?.state !== "set_aside";
-  const next = isOff ? null : r.next;
+  const says = w.say(CARD, r.state, r);
+  const next = says === null ? r.next : null;
+  const hasFailed = next?.state.is === "card_failed";
   const often = w.sentence(w.everyWeeks(r.everyWeeks));
-  const over = paused
-    ? paused.because === "card"
-      ? "It waits for a card"
-      : r.notNow === "gone"
-        ? "This coffee is over"
-        : r.notNow === "way_gone"
-          ? "It waits for you"
-          : "Paused"
-    : isOff
-      ? r.notNow === "gone"
-        ? "This coffee is over"
-        : r.notNow === "way_gone"
-          ? "It waits for you"
-          : "Sold out right now"
-      : r.notNow === "shop_away" && !next
-        ? "They are away"
-        : next?.state === "card_failed"
-          ? "The card did not work"
-          : "Next one roasts";
   const until =
-    next?.changeUntil && !paused
-      ? `${next.state === "card_failed" ? "Use another card" : "Change it"} until ${w.until(next.changeUntil, next.timeZone, today)}`
-      : paused?.until
-        ? `Goes on with the roast on ${w.day(paused.until, today)}`
+    next && "until" in next.state && next.state.until
+      ? `${hasFailed ? "Use another card" : "Change it"} until ${w.until(next.state.until, r.timeZone, today)}`
+      : r.state.is === "paused" && r.state.until
+        ? `Goes on with the roast on ${w.day(r.state.until, today)}`
         : "";
   const name = w.shortCoffee(r.coffee.name);
   const k = Math.min(text, 1.3);
@@ -126,16 +118,16 @@ function RegularCard({
         style={{ minHeight: (isOnly ? 400 : 250) * k, backgroundColor: field.field, overflow: "hidden" }}
       >
         <View style={{ position: "absolute", right: isOnly ? -26 : 6, bottom: isOnly ? -40 : -60 }}>
-          <BagPicture look={r.coffee.look} height={isOnly ? 330 : 250} alt={next && !paused ? name : ""} />
+          <BagPicture look={r.coffee.look} height={isOnly ? 330 : 250} alt={next ? name : ""} />
         </View>
         <Box flex p={20} spread="between" gap={18}>
           <Box gap={isOnly ? 12 : 8}>
             <T tone="soft" w={600}>
-              {over}
+              {says ?? (hasFailed ? "The card did not work" : "Next one roasts")}
             </T>
-            {next && !paused ? <T k={isOnly ? "dateHuge" : "dateLarge"}>{w.dayNumber(next.on)}</T> : null}
+            {next ? <T k={isOnly ? "dateHuge" : "dateLarge"}>{w.dayNumber(next.on)}</T> : null}
             <Box style={{ maxWidth: 200 }}>
-              <T k="card">{next && !paused ? w.longDay(next.on) : name}</T>
+              <T k="card">{next ? w.longDay(next.on) : name}</T>
               <T k="small" tone="soft">
                 {often}
               </T>

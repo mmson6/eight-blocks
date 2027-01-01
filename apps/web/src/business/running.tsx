@@ -1,10 +1,11 @@
-import type { BusinessOrderOfShop } from "@eightblocks/contracts";
+import type { BusinessOrderNow, BusinessOrderOfShop } from "@eightblocks/contracts";
+import { businessOrderIsOver } from "@eightblocks/core/live";
 import { Line, Lines, Stack, State, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 
-const tone = (status: string): "look" | "on" | "good" | null =>
-  status === "asked" ? "look" : status === "out" ? "good" : status === "placed" ? "on" : null;
+const tone = (now: BusinessOrderNow): "look" | "on" | "good" | null =>
+  businessOrderIsOver(now) ? null : now.is === "asked" ? "look" : now.is === "went_out" ? "good" : "on";
 
 /** What is ordered and has not been forgotten yet: asked, waiting for its roast, or just delivered. */
 export function Running({
@@ -22,7 +23,7 @@ export function Running({
       <Title>On its way</Title>
       <Lines label="On its way" className="rows--lined">
         {orders.map((o) => {
-          const color = tone(o.status);
+          const color = tone(o.state);
           return (
             <Line
               key={o.number}
@@ -32,13 +33,13 @@ export function Running({
                 o.shop.name,
                 o.kind === "order" ? null : w.ORDER_KINDS[o.kind],
                 o.number,
-                o.roastOn && o.status !== "out" ? `roasts ${w.day(o.roastOn, today)}` : null,
+                o.roastOn && o.state.is !== "went_out" ? `roasts ${w.day(o.roastOn, today)}` : null,
               ]
                 .filter(Boolean)
                 .join(", ")}
             >
               <State {...(color ? { tone: color } : {})}>
-                {w.businessOrderState({ ...o, today, timeZone: o.timeZone })}
+                {w.say(w.BUSINESS_ORDER, o.state, { ...o, today })}
               </State>
             </Line>
           );

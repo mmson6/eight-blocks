@@ -16,7 +16,9 @@ import {
   ShopBrief,
 } from "./common";
 import { endpoint } from "./endpoint";
+import { RefundNow } from "./money-now";
 import { OrderNow } from "./order-now";
+import { ReportNow, TalkNow } from "./problem-now";
 
 // An order after it is paid (Web group 3). A page shows what stands here and never works out by itself what is possible:
 // `allowed` holds the steps this person may take right now.
@@ -60,19 +62,6 @@ export const ProblemKind = z.enum([
 export type ProblemKind = z.infer<typeof ProblemKind>;
 /** Why a report stopped a whole roast by itself. */
 export const StopReason = z.enum(["something_in_it", "felt_ill", "mold"]);
-
-export const ReportStatus = z.enum([
-  "tip_given",
-  "waits_for_photo",
-  "waits_for_customer",
-  "waits_for_shop",
-  "calling",
-  "open",
-  "approved",
-  "declined",
-  "second_look",
-  "closed",
-]);
 
 export const Address = z.object({
   recipient: z.string(),
@@ -133,14 +122,9 @@ export const Money = z.object({
 
 export const Refund = z.object({
   amountCents: Cents,
-  /** waiting: we are sending it. failed: the card is closed, and we pay another way. */
-  status: z.enum(["waiting", "sent", "arrived", "failed"]),
+  state: RefundNow,
   reason: z.string(),
   at: Moment,
-  /** On the statement by this day. */
-  statementBy: Day,
-  /** It came back, and one of us has paid it like this: "Check 1042, mailed today". */
-  otherWay: z.object({ at: Moment, how: z.string() }).nullable(),
 });
 export type Refund = z.infer<typeof Refund>;
 
@@ -241,7 +225,7 @@ export const Order = z.object({
     z.object({
       id: z.string(),
       kind: ProblemKind,
-      status: ReportStatus,
+      state: ReportNow,
       at: Moment,
       itemName: z.string().nullable(),
     }),
@@ -515,7 +499,7 @@ export const reportProblem = endpoint({
 export const Report = z.object({
   id: z.string(),
   kind: ProblemKind,
-  status: ReportStatus,
+  state: ReportNow,
   at: Moment,
   bags: z.number(),
   itemId: z.string().nullable(),
@@ -523,19 +507,10 @@ export const Report = z.object({
   wants: z.string(),
   note: z.string().nullable(),
   answers: z.record(z.string(), z.string()),
-  decidedAt: Moment.nullable(),
-  /** By a rule, in the same minute. */
-  byItself: z.boolean(),
   /** What one of us wrote. */
   answer: z.string().nullable(),
   /** What comes back, or came back. */
   amountCents: Cents,
-  /** One of us answers until then. */
-  answerBy: Moment.nullable(),
-  /** The shop was asked, and has until then. */
-  shopAnswersBy: Moment.nullable(),
-  shopAnswer: z.enum(["mixed_up", "still_here", "was_here", "no_answer"]).nullable(),
-  mayAskAgain: z.boolean(),
   newBag: z
     .object({
       number: z.string(),
@@ -719,13 +694,9 @@ export const Talk = z.object({
   ofShop: z.string().nullable(),
   timeZone: z.string(),
   today: Day,
-  status: z.enum(["open", "answered", "closed"]),
+  state: TalkNow,
   lines: z.array(TalkLine),
   startedAt: Moment,
-  solvedAt: Moment.nullable(),
-  wasAllRight: z.boolean().nullable(),
-  /** One of us answers until then. */
-  answerBy: Moment.nullable(),
 });
 export type Talk = z.infer<typeof Talk>;
 
