@@ -6,7 +6,7 @@ import { paths, withQuery } from "../paths";
 import { RegularLines } from "../regular/regular-lines";
 import { CoffeePhoto } from "../shop/picture";
 import { BuyAgain } from "./act";
-import { coffeesOf, friendOf, pillOf } from "./order-words";
+import { coffeesOf, pillOf } from "./order-words";
 
 function OrderRow({ order: o, now }: { readonly order: OrderBrief; readonly now?: boolean }) {
   const pill = pillOf(o);
@@ -23,7 +23,7 @@ function OrderRow({ order: o, now }: { readonly order: OrderBrief; readonly now?
             {name}
           </Text>
           <Muted size={16}>
-            {o.giftFor ? `${o.shop.name}, a gift for ${friendOf({ to: o.giftFor })}` : o.shop.name}
+            {o.giftFor ? `${o.shop.name}, a gift for ${w.friendOf({ to: o.giftFor })}` : o.shop.name}
           </Muted>
           <Muted size={16}>
             {placed},{" "}

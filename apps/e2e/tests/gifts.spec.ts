@@ -31,7 +31,7 @@ const asked = async (given: Given, ask = MIN) =>
 
 test("a gift whose friend says where it goes, from the page of the coffee to their door", {
   tag: "@s38",
-}, async ({ page, given, stand, see, seeMail }) => {
+}, async ({ page, given, stand, see }) => {
   await signIn(page, given, stand.url);
   await page.goto(COFFEE);
   await open(page, "Send it as a gift");
@@ -74,7 +74,7 @@ test("a gift whose friend says where it goes, from the page of the coffee to the
   await expect(page.getByText("Waits for Min")).toBeVisible();
 
   // Min.
-  const letter = await seeMail("5.53", MIN, "gift_ask");
+  const letter = await given.mail(MIN, "gift_ask");
   expect(letter.subject).toBe("Dana sent you coffee");
   expect(letter.text).not.toMatch(/\$\d/);
   await asMin(page, given);

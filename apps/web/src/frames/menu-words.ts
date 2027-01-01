@@ -4,90 +4,73 @@ import { daysShort } from "../shelf/shelf-words";
 import type { ShopEntry } from "./shop-nav";
 
 type Menu = AnswerOf<typeof getShopMenu>;
+type Shop = Pick<Work, "role" | "today" | "waiting" | "wholesale">;
 
 /** What stands under a line of the menu (Web 9.5): the one thing somebody opens it for. */
-export function underLine(
-  entry: ShopEntry,
-  m: Menu,
-  work: Pick<Work, "role" | "today" | "waiting" | "wholesale">,
-): string | null {
-  const n = m.numbers;
-  switch (entry) {
-    case "Today": {
-      if (!m.day) return null;
-      const { pickups, toShip } = m.day;
-      if (pickups + toShip === 0) return "Nothing to hand over";
-      return [pickups > 0 && w.count(pickups, "pickup"), toShip > 0 && `${toShip} to ship`]
-        .filter(Boolean)
-        .join(", ");
-    }
-    case "Roast plan": {
-      const roast = m.day?.roast;
-      if (!roast) return null;
-      const when = roast.on === work.today ? "today" : w.day(roast.on, work.today);
-      if (roast.grams === 0) return `Nothing ordered for ${when}`;
-      return `${w.poundsShort(roast.grams)} ${when}${roast.batches ? `, ${w.count(roast.batches, "batch", "batches")}` : ""}`;
-    }
-    case "Orders":
-      return m.day ? (m.day.toDo > 0 ? `${m.day.toDo} to do today` : "Nothing to do today") : null;
-    case "Problems":
-      return work.waiting === 0
-        ? "Nobody waits for an answer"
-        : `${w.sentence(w.numberWord(work.waiting))} ${work.waiting === 1 ? "waits" : "wait"} for your answer`;
-    case "Coffees":
-      return `${m.coffees} on your page`;
-    case "Your page":
-      return "Photos and story";
-    case "Roast days":
-      return m.roastDays.length === 0 ? "Not set yet" : daysShort(m.roastDays);
-    case "Pickup and shipping":
-      return m.pickup && m.ships
-        ? "Pickup and mail"
-        : m.pickup
-          ? "Pickup only"
-          : m.ships
-            ? "Mail only"
-            : "Not set yet";
-    case "QR and links":
-      return `${w.count(m.scans, "scan")} in 30 days`;
-    case "Review":
-      if (!n) return "What you really keep";
-      return n.kept === null
-        ? "A number is missing"
-        : n.kept < 0
-          ? `Last week cost you ${w.whole(-n.kept)}`
-          : `You kept ${w.whole(n.kept)} last week`;
-    case "Plan ahead":
-      return n?.ahead ?? "Green, bags, and the bank";
-    case "Costs":
-      return n?.paid
-        ? `You paid ${w.whole(n.paid.cents)} in ${w.monthName(`${n.paid.month}-01`)}`
-        : "Rent, wages, and bills";
-    case "Tax":
-      return n?.tax
-        ? `${w.whole(n.tax.cents)}, due ${w.day(n.tax.dueOn, work.today)}`
-        : "Your sheet for the state";
-    case "Payouts":
-      return m.payout ? `${w.usd(m.payout.cents)} on ${w.day(m.payout.on, work.today)}` : "Every Friday";
-    case "Team":
-      return w.count(m.team, "person", "people");
-    case "Alerts":
-      return "What you hear about";
-    case "Customers":
-      return m.people ? (m.people.customers === 0 ? "Nobody yet" : `${m.people.customers} so far`) : null;
-    case "Announce":
-      return m.people ? w.count(m.people.readers, "follower") : null;
-    case "Scorecard":
-      return m.people ? w.STANDINGS[m.people.standing] : null;
-    case "Wholesale":
-      if (work.role === "staff") return "What cafés and offices get this week";
-      if (work.role === "accountant") return "Invoices of cafés and offices";
-      return !work.wholesale.on
-        ? "Cafés and offices, 5 lb bags"
-        : work.wholesale.asks > 0
-          ? `${w.count(work.wholesale.asks, "business", "businesses")} ${work.wholesale.asks === 1 ? "waits" : "wait"} for your answer`
-          : "Accounts, prices, and invoices";
-    case "Turn on orders":
-      return "Free to set up";
-  }
+export function underLine(entry: ShopEntry, menu: Menu, work: Shop): string | null {
+  const says = UNDER[entry];
+  return typeof says === "string" ? says : says(menu, work);
 }
+
+const UNDER: Readonly<Record<ShopEntry, string | ((m: Menu, work: Shop) => string | null)>> = {
+  Today: ({ day }) => {
+    if (!day) return null;
+    const { pickups, toShip } = day;
+    if (pickups + toShip === 0) return "Nothing to hand over";
+    return [pickups > 0 && w.count(pickups, "pickup"), toShip > 0 && `${toShip} to ship`]
+      .filter(Boolean)
+      .join(", ");
+  },
+  "Roast plan": ({ day }, work) => {
+    const roast = day?.roast;
+    if (!roast) return null;
+    const when = roast.on === work.today ? "today" : w.day(roast.on, work.today);
+    if (roast.grams === 0) return `Nothing ordered for ${when}`;
+    const batches = roast.batches ? `, ${w.count(roast.batches, "batch", "batches")}` : "";
+    return `${w.poundsShort(roast.grams)} ${when}${batches}`;
+  },
+  Orders: ({ day }) => day && (day.toDo > 0 ? `${day.toDo} to do today` : "Nothing to do today"),
+  Problems: (_, { waiting }) =>
+    waiting === 0
+      ? "Nobody waits for an answer"
+      : `${w.sentence(w.numberWord(waiting))} ${waiting === 1 ? "waits" : "wait"} for your answer`,
+  Coffees: (m) => `${m.coffees} on your page`,
+  "Your page": "Photos and story",
+  "Roast days": ({ roastDays }) => (roastDays.length === 0 ? "Not set yet" : daysShort(roastDays)),
+  "Pickup and shipping": ({ pickup, ships }) => {
+    if (pickup) return ships ? "Pickup and mail" : "Pickup only";
+    return ships ? "Mail only" : "Not set yet";
+  },
+  "QR and links": (m) => `${w.count(m.scans, "scan")} in 30 days`,
+  Review: ({ numbers }) => {
+    if (!numbers) return "What you really keep";
+    const { kept } = numbers;
+    if (kept === null) return "A number is missing";
+    return kept < 0 ? `Last week cost you ${w.whole(-kept)}` : `You kept ${w.whole(kept)} last week`;
+  },
+  "Plan ahead": ({ numbers }) => numbers?.ahead ?? "Green, bags, and the bank",
+  Costs: ({ numbers }) =>
+    numbers?.paid
+      ? `You paid ${w.whole(numbers.paid.cents)} in ${w.monthName(`${numbers.paid.month}-01`)}`
+      : "Rent, wages, and bills",
+  Tax: ({ numbers }, { today }) =>
+    numbers?.tax
+      ? `${w.whole(numbers.tax.cents)}, due ${w.day(numbers.tax.dueOn, today)}`
+      : "Your sheet for the state",
+  Payouts: ({ payout }, { today }) =>
+    payout ? `${w.usd(payout.cents)} on ${w.day(payout.on, today)}` : "Every Friday",
+  Team: (m) => w.count(m.team, "person", "people"),
+  Alerts: "What you hear about",
+  Customers: ({ people }) => people && (people.customers === 0 ? "Nobody yet" : `${people.customers} so far`),
+  Announce: ({ people }) => people && w.count(people.readers, "follower"),
+  Scorecard: ({ people }) => people && w.STANDINGS[people.standing],
+  Wholesale: (_, { role, wholesale: { on, asks } }) => {
+    if (role === "staff") return "What cafés and offices get this week";
+    if (role === "accountant") return "Invoices of cafés and offices";
+    if (!on) return "Cafés and offices, 5 lb bags";
+    return asks > 0
+      ? `${w.count(asks, "business", "businesses")} ${asks === 1 ? "waits" : "wait"} for your answer`
+      : "Accounts, prices, and invoices";
+  },
+  "Turn on orders": "Free to set up",
+};

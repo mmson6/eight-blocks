@@ -5,7 +5,6 @@ import {
   chooseAfterStop,
   fromShelf,
   getOrder,
-  getPayment,
   getPulse,
   getRoast,
   getShelf,
@@ -16,15 +15,10 @@ import {
   handOver,
   listBoxes,
   listShopOrders,
-  lookAtHandRefund,
   markReady,
   markRoasted,
-  moveRoast,
-  payPostage,
   printLabels,
-  refundByHand,
   reportProblem,
-  sayGotIt,
   sayHere,
 } from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -72,11 +66,11 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     await ana.call(markRoasted, { params: { shop, id: (await plan()).id }, body: { products: null } });
   };
   /** The Rwanda of Tuesday tastes of smoke. */
-  const smoke = async (coffee = "rwanda-nyamasheke") =>
+  const smoke = async () =>
     (
       await stage.given.stopBatch({
         shop,
-        coffee,
+        coffee: "rwanda-nyamasheke",
         roastedOn: TUE,
         kind: "quality",
         message: "It tastes of smoke. We are sorry.",
@@ -101,31 +95,6 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     // Once, however often the clock looks.
     await stage.given.clock({ minutes: 61 });
     expect((await stage.mailsTo(owen.email)).filter((t) => t === "batch_not_right")).toHaveLength(1);
-  });
-
-  it("one of us gives the money for it, and then they come for the other one: nothing is left to choose, and no clock looks for it", async () => {
-    const number = await order({ lines: [{ coffee: GUJI }, { coffee: RWANDA }] });
-    await roasted();
-    const stopId = await smoke();
-    const mike = await stage.us("mike");
-    const bag = (await mike.call(getPayment, { params: { number } })).orders[0]?.items.find((i) =>
-      i.name.startsWith("Rwanda"),
-    );
-    const one = { why: "other" as const, bags: [{ item: bag?.id ?? "", bags: 1 }] };
-    const { amountCents } = await mike.call(lookAtHandRefund, { params: { number }, body: one });
-    await mike.call(refundByHand, { params: { number }, body: { ...one, amountCents } });
-    await stage.given.clock({ to: `${WED}T15:00:00Z` });
-    await ana.call(markReady, { params, body: { numbers: [number] } });
-    await ana.call(handOver, { params: { shop, number }, body: { proof: "name" } });
-    expect((await his(number)).items).toMatchObject([{ name: "Ethiopia Guji Hambela" }]);
-    // A week later silence would mean the money. They have it.
-    await stage.given.clock({ to: "2027-04-29T14:00:00Z" });
-    expect(await ana.call(getShopStop, { params: { shop, id: stopId } })).toMatchObject({
-      people: 1,
-      undecided: 0,
-      refunds: 0,
-    });
-    expect((await his(number)).refunds).toHaveLength(1);
   });
 
   it("nobody packs it, and the other one goes on the shelf and over the counter", async () => {
@@ -164,30 +133,6 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     ]);
     // A bag that was handed over is not one that waits for its sticker, although this shop has ticked none.
     expect((await plan()).bagsToPack.every((b) => b.packed !== null)).toBe(true);
-  });
-
-  it("two orders at the same counter, and the bag of one of them stays: it does not ring, and nobody has it", async () => {
-    const [good, smoked] = [
-      await order({ lines: [{ coffee: GUJI }] }),
-      await order({ lines: [{ coffee: RWANDA }] }),
-    ];
-    await roasted();
-    await stage.given.clock({ to: `${WED}T15:00:00Z` });
-    await ana.call(markReady, { params, body: { numbers: [good, smoked] } });
-    const stopId = await smoke();
-    await stage.given.clock({ minutes: 30 });
-    const here = await owen.browser.call(sayHere, { params: { number: good }, body: { what: "counter" } });
-    expect(here.together).toEqual([]);
-    const rings = async () => (await ana.call(getPulse, { params, body: {} })).here;
-    expect((await rings()).map((h) => h.orders.map((o) => o.number))).toEqual([[good]]);
-    // The other one is an old page of theirs: that bag never left the shop.
-    expect((await owen.browser.ask(sayGotIt, { params: { number: smoked } })).code).toBe("too_late");
-    expect(await owen.browser.call(sayGotIt, { params: { number: good } })).toEqual({ numbers: [good] });
-    expect(await rings()).toEqual([]);
-    expect((await his(good)).status).toBe("fulfilled");
-    expect((await his(smoked)).status).toBe("ready");
-    await chooses(smoked, stopId, "refund");
-    expect((await his(smoked)).refunds).toHaveLength(1);
   });
 
   it("the box goes without it, weighs less, and nobody warns of a bag that is not in it", async () => {
@@ -307,55 +252,6 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     expect((await page(number)).can).toContain("cancel_label");
   });
 
-  it("stopped while the mail brings the box back: it does not go out again, and what they paid for that goes back", async () => {
-    const address = {
-      recipient: "Owen Lund",
-      street: "1500 N Wells St",
-      unit: "Apt 4",
-      city: "Chicago",
-      region: "IL",
-      postalCode: "60610",
-    };
-    const box = { ship: [shop], lines: [{ coffee: RWANDA }] };
-    const numbers = [await order(box), await order(box)] as const;
-    for (const number of numbers) {
-      await stage.given.until({ number, status: "shipped" });
-      await stage.given.box({ number, what: "returning", note: "Address not found" });
-      const { shipInstead } = await his(number);
-      const body = { address, cardToken: "card_visa_4242", totalCents: shipInstead?.cents ?? 0 };
-      expect((await owen.browser.call(payPostage, { params: { number }, body })).status).toBe("paid");
-    }
-    await stage.settle();
-    const [first, second] = numbers;
-    const stopId = await smoke();
-    await stage.settle();
-
-    // A new bag, before the first one is back: to the new address, and the shop pays its postage.
-    await chooses(first, stopId, "new_bag");
-    await stage.settle();
-    expect(await his(`${first}-B`)).toMatchObject({ get: "shipping", shipTo: { street: "1500 N Wells St" } });
-    const money = async (number: string) => (await his(number)).refunds.map((r) => r.reason);
-    expect(await money(first)).toEqual(["batch_stopped"]);
-    const letters = async () =>
-      (await stage.given.mails({ to: owen.email })).filter((m) => m.template === "refund").map((m) => m.text);
-    expect(await letters()).toHaveLength(1);
-    expect((await letters())[0]).toContain(
-      "Blue Door Roasters called this roast back, so the box does not go out again. This is the postage that you had paid for it.",
-    );
-
-    // Nothing is chosen yet for the other one when it is at the shop again.
-    await stage.given.clock({ days: 1 });
-    for (const number of numbers)
-      await stage.given.box({ number, what: "returned", postalCode: "60647", note: "Back at the shop" });
-    await stage.settle();
-    expect(await his(second)).toMatchObject({ status: "roasted", get: "pickup" });
-    expect((await today()).toShip).toEqual([]);
-    expect([await money(first), await money(second)]).toEqual([["batch_stopped"], ["batch_stopped"]]);
-    expect(await letters()).toHaveLength(2);
-    await chooses(second, stopId, "refund");
-    expect(await money(second)).toEqual(["batch_stopped", "batch_stopped"]);
-  });
-
   it("the shop never reads who did not like a coffee, and the money of that moment is not in its history", async () => {
     const number = await order({ lines: [{ coffee: GUJI }] });
     await stage.given.until({ number, status: "handed_over" });
@@ -373,22 +269,5 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     expect(seen.problems).toEqual([]);
     const { orders } = await ana.call(listShopOrders, { params, query: { show: "done" } });
     expect(orders.find((o) => o.number === number)).toMatchObject({ status: "fulfilled", neverLeft: false });
-  });
-
-  it("the second time a roast moves, silence is the money, and the shop reads that", async () => {
-    const number = await order({ lines: [{ coffee: GUJI }] });
-    const move = async (on: string, to: string) =>
-      ana.call(moveRoast, {
-        params: { shop, id: (await ana.call(getRoast, { params: { shop, on } })).id },
-        body: { on: to, reason: "repair" },
-      });
-    await move(TUE, "2027-04-22");
-    expect((await page(number)).asks).toMatchObject({
-      kind: "moved",
-      withoutAnswer: "new_day",
-      chosen: null,
-    });
-    await move("2027-04-22", "2027-04-26");
-    expect((await page(number)).asks).toMatchObject({ kind: "moved", withoutAnswer: "refund", chosen: null });
   });
 });

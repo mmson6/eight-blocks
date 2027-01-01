@@ -4,19 +4,19 @@ import { DANA, expect, test } from "../src/test";
 
 // Situations 3 and 4 of docs/FLOWS.md: signs in or joins, and what can go wrong.
 
-test("joins with a code, and is welcomed once", { tag: "@s3" }, async ({ page, see, seeMail, small }) => {
+test("joins with a code, and is welcomed once", { tag: "@s3" }, async ({ page, see, small, given }) => {
   await page.goto("/signin");
   await see("4.1");
   await page.getByLabel("Email").fill("dana@example.com");
   await page.getByRole("button", { name: "Email me a code" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await see("4.2");
-  const mail = await seeMail("5.1", "dana@example.com", "sign_in_code");
+  const mail = await given.mail("dana@example.com", "sign_in_code");
   const code = /(\d{3}) (\d{3})/.exec(mail.subject);
   await page.getByLabel("Code").fill(`${code?.[1]}${code?.[2]}`);
   await expect(page).toHaveURL(/\/$/);
   if (!small) await expect(page.getByRole("link", { name: "Your account" })).toBeVisible();
-  await seeMail("5.28", "dana@example.com", "welcome");
+  await given.mail("dana@example.com", "welcome");
 });
 
 test("saves a passkey, needs no code after that, and takes it away again", { tag: ["@s3", "@s42"] }, async ({

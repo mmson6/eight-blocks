@@ -8,6 +8,7 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { changesNothing } from "../changes";
 import { asSystem } from "../roles";
 import { isPerson, roleFor } from "../team-role";
 import { mustWorkAt } from "./shops";
@@ -211,11 +212,11 @@ export function teamStore(trx: Scoped, who: Who): Team {
     change: (shopId, userId, set) =>
       asOwner(shopId, async () => {
         const values = {
-          ...(set.role === undefined ? {} : { role: set.role }),
-          ...(set.seesReview === undefined ? {} : { sees_review: set.seesReview }),
-          ...(set.answersCustomers === undefined ? {} : { answers_customers: set.answersCustomers }),
+          role: set.role,
+          sees_review: set.seesReview,
+          answers_customers: set.answersCustomers,
         };
-        if (Object.keys(values).length === 0) return;
+        if (changesNothing(values)) return;
         const done = await trx
           .updateTable("roastery_member")
           .set(values)

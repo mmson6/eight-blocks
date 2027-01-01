@@ -16,6 +16,7 @@ import {
 } from "@eightblocks/core";
 import { type Insertable, sql, type Updateable } from "kysely";
 import type { Scoped } from "../actor";
+import { changesNothing } from "../changes";
 import { itBegins } from "../roast-plan";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
@@ -299,14 +300,14 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
       const change: Updateable<DB["numbers_setting"]> = {
         updated_at: at,
         ...(set.startDone ? { start_done_at: at } : {}),
-        ...(set.cashFloor === undefined ? {} : { cash_floor_cents: set.cashFloor }),
-        ...(set.incomeTaxBps === undefined ? {} : { income_tax_bps: set.incomeTaxBps }),
-        ...(set.salesTaxEvery === undefined ? {} : { sales_tax_every: set.salesTaxEvery }),
-        ...(set.wholesaleLb === undefined ? {} : { wholesale_lb_cents: set.wholesaleLb }),
-        ...(set.wholesaleBagLb === undefined ? {} : { wholesale_bag_lb: set.wholesaleBagLb }),
-        ...(set.wholesaleBag === undefined ? {} : { wholesale_bag_cents: set.wholesaleBag }),
-        ...(set.sellsDrinks === undefined ? {} : { sells_drinks_too: set.sellsDrinks }),
-        ...(set.drinksCostBps === undefined ? {} : { drinks_cost_bps: set.drinksCostBps }),
+        cash_floor_cents: set.cashFloor,
+        income_tax_bps: set.incomeTaxBps,
+        sales_tax_every: set.salesTaxEvery,
+        wholesale_lb_cents: set.wholesaleLb,
+        wholesale_bag_lb: set.wholesaleBagLb,
+        wholesale_bag_cents: set.wholesaleBag,
+        sells_drinks_too: set.sellsDrinks,
+        drinks_cost_bps: set.drinksCostBps,
       };
       await trx
         .insertInto("numbers_setting")
@@ -580,10 +581,10 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
         await trx
           .updateTable("roast_batch")
           .set((e) => ({
-            ...(note === undefined ? {} : { note }),
+            note,
             ...(because === undefined ? {} : { because, got_away: because === "got_away" }),
-            ...(greenLb === undefined ? {} : { green_lb: greenLb }),
-            ...(roastedLb === undefined ? {} : { roasted_lb: roastedLb }),
+            green_lb: greenLb,
+            roasted_lb: roastedLb,
             ...(isOther
               ? {
                   was_green_lb: e.fn.coalesce("was_green_lb", "green_lb"),
@@ -834,10 +835,10 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
     async year(shopId, year, set) {
       await mustWorkAt(trx, who, shopId, "manager");
       const change = {
-        ...(set.miles === undefined ? {} : { miles: set.miles }),
-        ...(set.homeOffice === undefined ? {} : { home_office_sqft: set.homeOffice }),
+        miles: set.miles,
+        home_office_sqft: set.homeOffice,
       };
-      if (Object.keys(change).length === 0) return;
+      if (changesNothing(change)) return;
       await trx
         .insertInto("tax_year")
         .values({ roastery_id: shopId, year, ...change })

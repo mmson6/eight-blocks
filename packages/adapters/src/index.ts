@@ -32,7 +32,7 @@ export { cameToNothing, IS_INVOICE, type PayoutOnPage } from "./postgres/read/mo
 export type { OrderOnPage } from "./postgres/read/orders";
 export { loadTypedIn, type TypedIn } from "./postgres/read/prepared";
 export type { CoffeeOnPage, CoffeeOnShelf } from "./postgres/read/shelf";
-export type { At, LineOnPage, RoastOnPage } from "./postgres/read/work";
+export type { At, LineOnPage, RoastOnPage } from "./postgres/read/work-base";
 export { GRAMS_PER_POUND, planned } from "./postgres/roast-plan";
 export { openRoastsAhead } from "./postgres/roasts-ahead";
 export { asSystem } from "./postgres/roles";

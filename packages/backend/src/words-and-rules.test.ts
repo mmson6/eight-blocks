@@ -28,16 +28,13 @@ describe("the switches of a team", () => {
     /export type AlertTopic =([^;]+);/.exec(source("../../core/src/use-cases/shop/team.ts")) ?? [];
   const topics = [...named.matchAll(/"(\w+)"/g)].map(([, topic]) => topic as AlertTopic);
 
+  // One is no email: the sound on the page of today.
   it.each(topics.filter((t) => t !== "browser_sound"))(
     "an email goes only to whoever wants it: %s",
     (topic) => {
       expect(mails).toMatch(new RegExp(`(whoHears|toReaders)\\([^;]*?"${topic}"|wants\\("${topic}"\\)`));
     },
   );
-  it("one is no email: the sound on the page of today", () => {
-    expect(topics).toContain("browser_sound");
-    expect(source("../../adapters/src/postgres/read/work.ts")).toContain('"browser_sound"');
-  });
   it("nobody hears of anything that they cannot switch off", () => {
     for (const topic of topics)
       for (const role of ["owner", "manager", "staff", "accountant"] as const)

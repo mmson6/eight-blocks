@@ -16,7 +16,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { paths } from "../paths";
 import { StillPossible } from "./still-possible";
 import { renewOrders, useOrder } from "./use-order";
-import { cardOf, theCoffee, zoneOf } from "./words";
+import { theCoffee, zoneOf } from "./words";
 
 /** "Cancel your Guji?" (App 5.19). Until the order-by time everything goes back. */
 export function CancelSheet() {
@@ -66,12 +66,12 @@ function Ask({ order: o }: { readonly order: Order }) {
             ...(o.money.points > 0
               ? [{ name: "Back to your points", amount: w.points(o.money.points) }]
               : []),
-            { name: `Back to ${cardOf(o.payment.card)}`, amount: w.usd(amount), strong: true },
+            { name: `Back to ${w.cardOf(o.payment.card)}`, amount: w.usd(amount), strong: true },
           ]}
         />
       ) : (
         <T k="small" tone="soft">
-          {`This one is free, because it comes for another order. The money for that one, ${w.usd(paid)}, goes back to ${cardOf(o.payment.card)}.`}
+          {`This one is free, because it comes for another order. The money for that one, ${w.usd(paid)}, goes back to ${w.cardOf(o.payment.card)}.`}
         </T>
       )}
       {o.regular ? (

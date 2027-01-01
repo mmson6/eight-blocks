@@ -12,7 +12,7 @@ import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { paths } from "../paths";
 import { renewOrders, useAnswer } from "./use-order";
-import { toCard, zoneOf } from "./words";
+import { zoneOf } from "./words";
 
 type Choice = NonNullable<Order["choice"]>;
 type Option = Choice["options"][number];
@@ -42,7 +42,7 @@ function Moved({ order: o, choice: c }: { readonly order: Order; readonly choice
         onPress={() =>
           askUser({
             title: "Take your money back?",
-            text: `${back} goes ${toCard(o.payment.card)} today and arrives in 5 to 10 days. The order ends with it.`,
+            text: `${back} goes ${w.toCard(o.payment.card)} today and arrives in 5 to 10 days. The order ends with it.`,
             buttons: [
               { name: "Keep my order", kind: "cancel" },
               { name: `Refund ${back}`, run: () => void answer("refund") },
@@ -161,7 +161,7 @@ function linesFor(
   const bags = o.items.reduce((n, i) => n + i.quantity, 0);
   const until = w.dayAndTime(c.answerBy, zone, today);
   const back = w.usd(c.refundCents);
-  const card = toCard(o.payment.card);
+  const card = w.toCard(o.payment.card);
   const only = (lines: readonly Line[]) =>
     lines.filter((x) => x.value === "address_was_right" || c.options.includes(x.value));
   const arrives = c.arrives ? w.days(c.arrives.from, c.arrives.until) : null;

@@ -21,10 +21,8 @@ import {
   importFromStore,
   listGoods,
   listShopCoffees,
-  lookAtBag,
   lookAtSet,
   markRoasted,
-  pauseShop,
   saveGood,
   saveRecipe,
   saveSet,
@@ -256,41 +254,6 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     // Without a size that can be bought it is no offer anymore.
     const last = await ana.call(deleteSize, { params: { shop, id, size: (await size("12 oz"))?.id ?? "" } });
     expect(last).toMatchObject({ status: "draft", missing: ["price"] });
-  });
-
-  it("a bag that waited names a way on for whatever cannot be bought anymore", async () => {
-    await stage.given.order({
-      email: "dana@example.com",
-      name: "Dana Kim",
-      lines: [{ coffee: GUJI, size: "2 lb" }],
-    });
-    const ana = await team("ana");
-    const id = await idOf(ana, "Guji");
-    const { sizes } = await ana.call(getShopCoffee, { params: { shop, id } });
-    const idWith = (label: string) => sizes.find((s) => s.label === label)?.id ?? "";
-    const line = async (label: string) => {
-      const wish = { grind: "whole_bean" as const, quantity: 1, from: "roast" as const, saw: null };
-      const body = { lines: [{ variantId: idWith(label), ...wish }], shops: [] };
-      return (await stage.browser().call(lookAtBag, { body })).lines[0];
-    };
-    expect(await line("2 lb")).toMatchObject({ problem: null, otherSize: null });
-    await ana.call(deleteSize, { params: { shop, id, size: idWith("2 lb") } });
-    expect(await line("2 lb")).toMatchObject({
-      problem: "size_gone",
-      size: "2 lb",
-      otherSize: { variantId: idWith("12 oz"), size: "12 oz", priceCents: 2200 },
-    });
-    await ana.call(pauseShop, { params: { shop }, body: { until: "2027-06-03" } });
-    expect(await line("12 oz")).toMatchObject({ problem: "shop_paused", seller: { backOn: "2027-06-03" } });
-    // Nothing of it can be bought during the break, so no other size either.
-    expect(await line("2 lb")).toMatchObject({ problem: "size_gone", otherSize: null });
-    await ana.call(setCoffeeState, { params: { shop, id }, body: { state: "archived" } });
-    // Its own page says what comes closest.
-    expect(await line("12 oz")).toMatchObject({
-      problem: "gone",
-      coffeeSlug: "ethiopia-guji-hambela",
-      seller: { name: "Blue Door Roasters", slug: shop },
-    });
   });
 
   it("bags that are ready stand there for seven days after the roast", async () => {

@@ -1,29 +1,32 @@
 import {
-  addDays,
-  commissionFor,
-  firstDayForPlan,
   type HeldBecause,
-  lastDayOf,
-  lastPayoutDay,
   licenseOf,
   localTime,
   NotFound,
   type NotReady,
   type PlainDate,
-  plainDate,
-  planOn,
-  rateIn,
-  taxRateOn,
-  versionOn,
   whatIsMissing,
 } from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { asSystem } from "../roles";
 import { loadRhythms } from "../stores/days";
-import { isPerson } from "../team-role";
 import { makeTx } from "../unit";
 import { type OursPageDeps, PROMISES } from "./ours-day";
+import {
+  coffeesOf,
+  detailsOf,
+  feesOf,
+  hintsOf,
+  historyOf,
+  mayLookUntil,
+  noticeOf,
+  openingOf,
+  papersOf,
+  signedBy,
+  taxOf,
+  teamOf,
+} from "./ours-one-shop";
 
 // The shops, for us: all of them with how they do, and one of them with everything that we decide about it (Web 10.7, 10.8).
 // What an owner's numbers say is not here: those are only for whoever the owner lets in.
@@ -211,160 +214,14 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
         const today = day(at);
         const isOpen = s.status === "active" || s.status === "paused";
 
-        const papers = await trx
-          .selectFrom("roastery_license")
-          .selectAll()
-          .where("roastery_id", "=", r.id)
-          .orderBy("created_at", "desc")
-          .limit(8)
-          .execute();
-        const team = await trx
-          .selectFrom("roastery_member as m")
-          .innerJoin("auth_user as u", "u.id", "m.user_id")
-          .select(["u.id", "u.name", "u.email", "m.role"])
-          .where("m.roastery_id", "=", r.id)
-          .where("m.role", "!=", "device")
-          .orderBy(sql`array_position(array['owner', 'manager', 'staff', 'accountant'], m.role)`)
-          .orderBy("m.created_at")
-          .execute();
-        const [coffees] = await rowsOf(
-          trx,
-          sql<{ published: number; drafts: number; without_taste: number; without_price: number }>`
-            select count(*) filter (where p.status = 'published')::int as published,
-              count(*) filter (where p.status = 'draft')::int as drafts,
-              count(*) filter (where p.status = 'published' and p.flavor_family is null)::int as without_taste,
-              count(*) filter (where p.status = 'published' and not exists (
-                select 1 from product_variant v where v.product_id = p.id and v.available and v.price_cents > 0))::int
-                as without_price
-            from product p where p.roastery_id = ${r.id}::uuid`,
-        );
-        const signed = await trx
-          .selectFrom("roastery_agreement as g")
-          .innerJoin("fee_plan as p", "p.id", "g.fee_plan_id")
-          .select(["g.version", "g.signed_at", "g.signed_name", "g.signed_title", "g.fee_plan_months"])
-          .select(["p.code", "p.name"])
-          .where("g.roastery_id", "=", r.id)
-          .orderBy("g.signed_at", "desc")
-          .limit(1)
-          .executeTakeFirst();
-        const sent = await trx
-          .selectFrom("opening_check as c")
-          .leftJoin("auth_user as u", "u.id", "c.sent_by")
-          .select(["c.sent_at", "c.opens_at", "c.answer", "c.what_to_change", "u.name as by"])
-          .where("c.roastery_id", "=", r.id)
-          .orderBy("c.sent_at", "desc")
-          .limit(1)
-          .executeTakeFirst();
-        const notice = await trx
-          .selectFrom("roastery_notice")
-          .selectAll()
-          .where("roastery_id", "=", r.id)
-          .where("withdrawn_at", "is", null)
-          .executeTakeFirst();
-        const look = await trx
-          .selectFrom("support_access")
-          .select("until_at")
-          .where("roastery_id", "=", r.id)
-          .where("revoked_at", "is", null)
-          .where("until_at", ">", at)
-          .orderBy("until_at", "desc")
-          .limit(1)
-          .executeTakeFirst();
-        const hints = await trx
-          .selectFrom("license_hint")
-          .select(["place", "paper"])
-          .where("market_id", "=", r.market_id)
-          .orderBy("sort_order")
-          .execute();
-        const details = await trx
-          .selectFrom("details_check")
-          .select(["year", "asked_at", "answered_at"])
-          .where("roastery_id", "=", r.id)
-          .orderBy("year", "desc")
-          .limit(1)
-          .executeTakeFirst();
-        const history = await trx
-          .selectFrom("audit_log as a")
-          .leftJoin("our_staff as o", "o.email", "a.actor")
-          .select([
-            "a.id",
-            "a.actor",
-            "o.name",
-            "a.action",
-            "a.before",
-            "a.after",
-            "a.because",
-            "a.created_at",
-          ])
-          .where("a.target_kind", "=", "roastery")
-          .where("a.target_id", "=", slug)
-          .orderBy("a.id", "desc")
-          .limit(12)
-          .execute();
-
-        // The town takes something on coffee, and something else on mugs. Neighbors differ, so somebody looks it up.
-        const rates = await tx.shopping.taxRates([s.region]);
-        const town = s.town ? { region: s.region, town: s.town } : null;
-        const coffeeTax = town && taxRateOn(rates, town, "groceries", today);
-        const otherTax = town && taxRateOn(rates, town, "general", today);
-        const lookedUp = town
-          ? await trx
-              .selectFrom("sales_tax_rate")
-              .select((e) => e.fn.max("checked_on").as("on"))
-              .where("region", "=", s.region)
-              .where("town", "=", s.town)
-              .executeTakeFirst()
-          : null;
-
-        const pricing = (await tx.shopping.plans([r.id])).get(r.id);
+        const shop = r.id;
+        const signed = await signedBy(trx, shop);
+        const opening = await openingOf(trx, shop, day);
+        const opensOn = opening && opening.answer !== "change" ? opening.on : null;
+        const pricing = (await tx.shopping.plans([shop])).get(shop);
         if (!pricing) throw new NotFound("fee plan");
-        // One name for all the versions of a plan. The newest one says how it is called.
-        const names = await trx
-          .selectFrom("fee_plan")
-          .select(["family", "name"])
-          .orderBy("created_at")
-          .execute();
-        const planName = (family: string) => names.findLast((p) => p.family === family)?.name ?? family;
-        const familyOf = (code: string) => pricing.plans.find((p) => p.code === code)?.family ?? code;
-        const covers = (a: { readonly startsAt: Date; readonly endsAt: Date | null }, moment: Date) =>
-          a.startsAt <= moment && (a.endsAt === null || a.endsAt > moment);
-        const running = pricing.assignments
-          .filter((a) => covers(a, at))
-          .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())[0];
-        const coming = pricing.assignments
-          .filter((a) => a.startsAt > at)
-          .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())[0];
-        const nowCode = familyOf(
-          commissionFor(pricing, { acquisition: "platform", orderSeq: "first", at }).planCode,
-        );
-        const opensOn = sent && sent.answer !== "change" ? day(sent.opens_at) : null;
-        const signedLast =
-          signed && opensOn
-            ? lastDayOf({ planCode: signed.code, months: signed.fee_plan_months }, opensOn)
-            : null;
-        /** What counts now or from the opening day on, and what comes after it. */
-        const plan = isOpen
-          ? {
-              code: nowCode,
-              name: planName(nowCode),
-              from: running ? day(running.startsAt) : null,
-              until: running?.endsAt ? addDays(day(running.endsAt), -1) : null,
-              next: running?.endsAt
-                ? { on: day(running.endsAt), name: planName(planOn(pricing, running.endsAt).family) }
-                : coming
-                  ? { on: day(coming.startsAt), name: planName(planOn(pricing, coming.startsAt).family) }
-                  : null,
-            }
-          : s.agreement && signed
-            ? {
-                code: familyOf(signed.code),
-                name: signed.name,
-                from: opensOn,
-                until: signedLast,
-                next: signedLast ? { on: addDays(signedLast, 1), name: planName("standard") } : null,
-              }
-            : null;
-        const given = isOpen ? null : coming || running;
+        const counts = s.agreement && signed ? signed : null;
+        const fees = await feesOf(trx, pricing, { isOpen, opensOn, signed: counts, timeZone: zone }, at, day);
 
         return {
           now: at,
@@ -383,15 +240,7 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
             : null,
           paused: r.paused_at ? { at: r.paused_at, note: r.pause_reason, until: r.paused_until } : null,
           leftOn: r.left_at && s.status === "offboarded" ? day(r.left_at) : null,
-          opening: sent
-            ? {
-                on: day(sent.opens_at),
-                sentAt: sent.sent_at,
-                by: sent.by,
-                answer: sent.answer,
-                whatToChange: sent.what_to_change,
-              }
-            : null,
+          opening,
           /** Before it opens. Empty: only our yes is missing. */
           missing: isOpen
             ? ([] as NotReady[])
@@ -405,47 +254,25 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
             needsTaxAccount: s.market.taxFiledBy === "roastery",
             region: r.region,
           },
-          tax: {
-            town: s.town,
-            coffeeBps: coffeeTax,
-            otherBps: otherTax,
-            checkedOn: lookedUp?.on ? plainDate(lookedUp.on) : null,
-          },
-          papers: papers.map((p) => ({
-            id: p.id,
-            kind: p.kind,
-            number: p.number,
-            status: p.status,
-            until: p.valid_until && plainDate(p.valid_until),
-            note: p.decided_note,
-            sentOn: day(p.created_at),
-            fileKey: p.file_key,
-          })),
+          tax: await taxOf(trx, tx, s, today),
+          papers: await papersOf(trx, shop, day),
           license: { ...licenseOf(s.papers) },
-          hints,
-          coffees: {
-            published: coffees?.published ?? 0,
-            drafts: coffees?.drafts ?? 0,
-            withoutTaste: coffees?.without_taste ?? 0,
-            withoutPrice: coffees?.without_price ?? 0,
-          },
-          roastDays: (await loadRhythms(trx, r.id)).map((x) => ({
+          hints: await hintsOf(trx, r.market_id),
+          coffees: await coffeesOf(trx, shop),
+          roastDays: (await loadRhythms(trx, shop)).map((x) => ({
             weekday: x.weekday,
             everyWeeks: x.everyWeeks,
             closes: x.closes,
           })),
           ways: { pickup: s.pickup, ships: s.ships, shipsTo: r.shipping_regions },
           page: { photos: r.photos, story: Boolean(r.story) },
-          agreement:
-            signed && s.agreement
-              ? {
-                  version: signed.version,
-                  on: day(signed.signed_at),
-                  name: signed.signed_name,
-                  title: signed.signed_title,
-                  isNewest: s.newest === null || s.newest.version === signed.version,
-                }
-              : null,
+          agreement: counts && {
+            version: counts.version,
+            on: day(counts.signed_at),
+            name: counts.signed_name,
+            title: counts.signed_title,
+            isNewest: s.newest === null || s.newest.version === counts.version,
+          },
           bank: {
             connected: s.bank.canBePaid,
             begun: s.bank.accountId !== null,
@@ -453,61 +280,18 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
             days: s.market.bankDays,
             firstOrderOn: s.firstOrderAt && day(s.firstOrderAt),
           },
-          details: details
-            ? {
-                askedOn: day(details.asked_at),
-                answeredOn: details.answered_at ? day(details.answered_at) : null,
-              }
-            : null,
-          team: team.filter(isPerson),
+          details: await detailsOf(trx, shop, day),
+          team: await teamOf(trx, shop),
           month: {
             orders: r.orders,
             onTimeBps: r.due > 0 ? Math.round((r.kept / r.due) * 10_000) : null,
             problems: r.problems,
           },
           openOrders: r.open_orders,
-          plan,
-          /** Something cheaper that we gave it before it opens. */
-          given:
-            given && s.agreement
-              ? {
-                  name: planName(pricing.plans.find((p) => p.id === given.feePlanId)?.family ?? ""),
-                  from: day(given.startsAt),
-                  until: given.endsAt ? addDays(day(given.endsAt), -1) : null,
-                }
-              : null,
-          plans: [...new Set(names.map((n) => n.family))].map((family) => {
-            const p = versionOn(pricing.plans, family, at);
-            return {
-              code: family,
-              name: planName(family),
-              first: rateIn(p, "platform", "first"),
-              repeat: rateIn(p, "platform", "repeat"),
-              own: rateIn(p, "roastery", "first"),
-              /** The first day on which this shop could have it. */
-              firstDay: isOpen ? firstDayForPlan(pricing, p, today, today, zone) : today,
-            };
-          }),
-          notice: notice
-            ? {
-                byUs: notice.by_us,
-                because: notice.because ?? notice.feedback,
-                givenOn: day(notice.given_at),
-                lastOrderOn: plainDate(notice.last_order_on),
-                lastPayoutOn: lastPayoutDay(addDays(plainDate(notice.last_order_on), 5), r.report_days),
-              }
-            : null,
-          /** Until then the owner lets us look at its numbers. */
-          lookUntil: look?.until_at ?? null,
-          history: history.map((h) => ({
-            id: String(h.id),
-            by: h.name ?? h.actor,
-            what: h.action,
-            before: h.before as Record<string, unknown> | null,
-            after: h.after as Record<string, unknown> | null,
-            because: h.because,
-            at: h.created_at,
-          })),
+          ...fees,
+          notice: await noticeOf(trx, shop, day, r.report_days),
+          lookUntil: await mayLookUntil(trx, shop, at),
+          history: await historyOf(trx, slug),
         };
       }),
   };

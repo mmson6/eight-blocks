@@ -49,7 +49,6 @@ test("a whole roast moves, and each customer gets one email", { tag: "@s64" }, a
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await given.order(dana);
   await given.order({ email: "lee@example.com", name: "Lee Park", lines: [{ coffee: RWANDA }] });
@@ -64,8 +63,8 @@ test("a whole roast moves, and each customer gets one email", { tag: "@s64" }, a
   await see("8.19");
   await press(page, "Move it and tell 2 people");
   await expect(title(page)).toContainText("Wed, Apr 21");
-  await seeMail("5.38", DANA, "roast_moved");
-  await seeMail("5.38", "lee@example.com", "roast_moved");
+  await given.mail(DANA, "roast_moved");
+  await given.mail("lee@example.com", "roast_moved");
 });
 
 test("closed for some days, and one roast more before them", { tag: "@s64" }, async ({

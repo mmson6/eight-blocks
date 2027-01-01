@@ -24,6 +24,7 @@ import {
 } from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
+import { changesNothing } from "../changes";
 import { loadMenu } from "../menu";
 import { asSystem } from "../roles";
 import type {
@@ -459,8 +460,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           certificate_key: c.certificate === undefined ? undefined : (c.certificate?.key ?? null),
           certificate_sent_at: c.certificate === undefined ? undefined : (c.certificate?.sentAt ?? null),
         });
-        if (Object.keys(set).length > 0)
-          await trx.updateTable("company").set(set).where("id", "=", id).execute();
+        if (!changesNothing(set)) await trx.updateTable("company").set(set).where("id", "=", id).execute();
       }),
     people: (companyId) =>
       asSystem(trx, async () => {
@@ -674,7 +674,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
     saveRow: (id, change) =>
       asSystem(trx, async () => {
         const set = only({ name: change.name, price_cents: change.price });
-        if (Object.keys(set).length > 0)
+        if (!changesNothing(set))
           await trx.updateTable("wholesale_coffee").set(set).where("id", "=", id).execute();
       }),
     removeRow: (id, at) =>
@@ -782,7 +782,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           opened_at: a.openedAt,
           ended_at: a.endedAt,
         });
-        if (Object.keys(set).length > 0)
+        if (!changesNothing(set))
           await trx.updateTable("wholesale_account").set(set).where("id", "=", id).execute();
       }),
 
@@ -922,7 +922,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           because: o.ended === undefined ? undefined : (o.ended?.because ?? null),
           taken_out: o.takenOut && JSON.stringify(o.takenOut.map(takenOutRow)),
         });
-        if (Object.keys(set).length > 0)
+        if (!changesNothing(set))
           await trx.updateTable("wholesale_order").set(set).where("id", "=", id).execute();
         if (o.lines) {
           await trx.deleteFrom("wholesale_order_line").where("order_id", "=", id).execute();
@@ -977,7 +977,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           paused_until: r.pausedUntil,
           stopped_at: r.stoppedAt,
         });
-        if (Object.keys(set).length > 0)
+        if (!changesNothing(set))
           await trx.updateTable("wholesale_regular").set(set).where("id", "=", id).execute();
         if (r.lines) {
           await trx.deleteFrom("wholesale_regular_line").where("regular_id", "=", id).execute();
@@ -1089,7 +1089,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           reminded_at: b.remindedAt,
           reminders: b.reminders,
         });
-        if (Object.keys(set).length > 0)
+        if (!changesNothing(set))
           await trx.updateTable("wholesale_bill").set(set).where("id", "=", id).execute();
       }),
     dropBill: (id) =>

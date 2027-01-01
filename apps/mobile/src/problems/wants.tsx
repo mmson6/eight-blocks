@@ -3,7 +3,7 @@ import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
-import { toCard, zoneOf } from "../orders/words";
+import { zoneOf } from "../orders/words";
 
 export type Wants = "new_bag" | "refund";
 interface WantsLine {
@@ -34,7 +34,7 @@ export function wantsLines(o: Order, page: ProblemPage, bags: number): readonly 
           {
             value: "refund" as const,
             title: `Refund ${w.usd(back)}`,
-            sub: `${w.sentence(toCard(o.payment.card))}, 5 to 10 days`,
+            sub: `${w.sentence(w.toCard(o.payment.card))}, 5 to 10 days`,
           },
         ]
       : []),

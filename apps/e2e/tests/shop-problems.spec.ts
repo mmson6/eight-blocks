@@ -19,14 +19,8 @@ test.beforeEach(async ({ given }) => {
   });
 });
 
-test("a question that only the shop can answer", { tag: "@s73" }, async ({
-  page,
-  given,
-  stand,
-  see,
-  seeMail,
-}) => {
-  await seeMail("5.57", "theo@cedarandsons.example", "shop_question");
+test("a question that only the shop can answer", { tag: "@s73" }, async ({ page, given, stand, see }) => {
+  await given.mail("theo@cedarandsons.example", "shop_question");
   await workAs(page, given, stand.url, "theo", "/problems");
   await expect(title(page)).toHaveText("One problem needs you");
   await see("14.1");
@@ -87,14 +81,14 @@ test("one of their own, and what the pattern says", { tag: "@s76" }, async ({ pa
   await see("14.5");
 });
 
-test("a whole roast is stopped", { tag: "@s75" }, async ({ page, given, stand, see, seeMail }) => {
+test("a whole roast is stopped", { tag: "@s75" }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "theo", "/problems/stop");
   await expect(title(page)).toHaveText("Stop a batch");
   await expect(page.getByText("2 bags, 2 people")).toBeVisible();
   await see("14.3");
   await press(page, "Stop it and tell 2 people");
   await expect(title(page)).toHaveText("2 people told");
-  await seeMail("5.73", DANA, "batch_not_right");
+  await given.mail(DANA, "batch_not_right");
   await page.getByRole("checkbox", { name: /Take the bags off the shelf/ }).check();
   await expect(page.getByText(/^Theo, /)).toBeVisible();
   await page.getByRole("checkbox", { name: /Write down what happened/ }).click();

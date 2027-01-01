@@ -30,7 +30,7 @@ import { asSystem } from "../roles";
 import { loadPlanned, loadRhythms } from "../stores/days";
 import { mustWorkAt } from "../stores/shops";
 import { makeTx } from "../unit";
-import type { At, WorkPageDeps } from "./work";
+import type { At, WorkPageDeps } from "./work-base";
 
 /** No shop: only the plans themselves. */
 const NOBODY = "00000000-0000-0000-0000-000000000000";

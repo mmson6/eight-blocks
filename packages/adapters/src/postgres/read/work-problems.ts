@@ -24,7 +24,15 @@ import { boxesThatStay } from "../open-matters";
 import { asSystem } from "../roles";
 import { counterNameOf, loadOrders, nameAtShop, partsFrom } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
-import { type At, costOnShop, costsOnShop, firstNamesOf, NEVER_TOLD, NOT_TOLD_YET, SHOP_SEES } from "./work";
+import {
+  type At,
+  costOnShop,
+  costsOnShop,
+  firstNamesOf,
+  NEVER_TOLD,
+  NOT_TOLD_YET,
+  SHOP_SEES,
+} from "./work-base";
 
 // Problems as the shop sees them (Web group 14, 7.13, 7.15). Taste reaches it as a total, never as a name.
 
@@ -285,61 +293,23 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
           const [order] = await loadOrders(trx, now, [r.order_id]);
           if (!order) throw new NotFound("order");
           const zone = order.shop.timeZone;
-          const newBag = await trx
-            .selectFrom("orders")
-            .select(["id", "number", "roast_date", "status", "new_bag_on"])
-            .where("replaces_report_id", "=", id)
-            .where("status", "!=", "cancelled")
-            .orderBy("created_at", "desc")
-            .limit(1)
-            .executeTakeFirst();
-          const [bag] = newBag ? await loadOrders(trx, now, [newBag.id]) : [];
-          const refund = await trx
-            .selectFrom("refund")
-            .select((e) => e.fn.sum<number>("amount_cents").as("n"))
-            .where("problem_report_id", "=", id)
-            .executeTakeFirst();
           const item = [...order.items, ...order.gone].find((i) => i.id === r.order_item_id) ?? null;
           const items = item ? [item] : order.items;
-          const coffees = new Map(
-            (await loadMenu(trx, now, { productIds: items.map((i) => i.productId), everything: true })).map(
-              (c) => [c.id, c],
-            ),
-          );
-          const coffee = item ? coffees.get(item.productId) : undefined;
-          const label = newBag ? await costOnShop(trx, [newBag.id], ["label", "label_cancelled"]) : 0;
-          const commissionBack = newBag ? -(await costOnShop(trx, [newBag.id], ["new_bag"])) : 0;
+          const menu = await loadMenu(trx, now, {
+            productIds: items.map((i) => i.productId),
+            everything: true,
+          });
+          const coffees = new Map(menu.map((c) => [c.id, c]));
+          const coffee = (item && coffees.get(item.productId)) ?? null;
+
+          const newBag = await newBagFor(trx, now, id);
+          const refund = await refundFor(trx, id);
+          const isDecided = ["approved", "declined", "closed"].includes(r.status);
+          const isOnShop = r.cost_on === "roastery";
           const costs = await costsOf(trx, [
             { cost_on: r.cost_on, order_id: r.order_id, id, new_bag_id: newBag?.id ?? null },
           ]);
-          const cost = costs.get(id) ?? 0;
           const decidedOn = r.decided_at ? localTime(r.decided_at, zone).day : null;
-          const day = r.fulfilled_at ? localTime(r.fulfilled_at, zone).day : null;
-          const handed = await trx
-            .selectFrom("order_event")
-            .select(["occurred_at", "actor_user_id", "proof"])
-            .where("order_id", "=", order.id)
-            .where("kind", "=", "handed_over")
-            .orderBy("occurred_at", "desc")
-            .limit(1)
-            .executeTakeFirst();
-          const names = await firstNamesOf(trx, [handed?.actor_user_id ?? null]);
-          const others = day
-            ? await trx
-                .selectFrom("orders")
-                .select(["number", "pickup_name", "name_for_counter", "hides_name", "fulfilled_at"])
-                .where("roastery_id", "=", at.shopId)
-                .where("id", "!=", order.id)
-                .where("fulfilled_at", "is not", null)
-                .where("fulfillment", "=", "pickup")
-                .where(sql<boolean>`(fulfilled_at at time zone ${zone})::date = ${day}`)
-                .execute()
-            : [];
-          const first = (name: string | null) => (name ?? "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-          const theirs = first(counterNameOf(r));
-          /** Nora for Noor: whoever hands out a bag hears the name, and does not see it. */
-          const isLike = (name: string) => nameFits(theirs, name) !== null || nameFits(name, theirs) !== null;
-          const next = coffee ? nextRoastOf(coffee) : null;
           return {
             order,
             today: localTime(now, zone).day,
@@ -353,33 +323,22 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             item,
             items,
             coffees,
-            coffee: coffee ?? null,
+            coffee,
             bags: r.bags,
-            solvedWith: (newBag
-              ? "new_bag"
-              : Number(refund?.n ?? 0) > 0
-                ? "refund"
-                : r.status === "approved" || r.status === "declined" || r.status === "closed"
-                  ? "nothing"
-                  : null) as "new_bag" | "refund" | "nothing" | null,
-            newBag: newBag
-              ? {
-                  number: newBag.number,
-                  roastOn: newBag.roast_date,
-                  status: newBag.status,
-                  mayTakeFromShelf: bag ? allowedActions(bag, "roastery", now).includes("from_shelf") : false,
-                }
-              : null,
-            refund: Number(refund?.n ?? 0) || null,
+            solvedWith: (newBag ? "new_bag" : refund > 0 ? "refund" : isDecided ? "nothing" : null) as
+              | "new_bag"
+              | "refund"
+              | "nothing"
+              | null,
+            newBag,
+            refund: refund || null,
             pays: r.cost_on,
-            cost: r.cost_on === "roastery" ? cost : 0,
-            label,
-            commissionBack: r.cost_on === "roastery" ? commissionBack : 0,
-            paidOn: decidedOn ? payoutDay(decidedOn) : null,
+            cost: isOnShop ? (costs.get(id) ?? 0) : 0,
+            label: newBag ? await costOnShop(trx, [newBag.id], ["label", "label_cancelled"]) : 0,
+            commissionBack: newBag && isOnShop ? -(await costOnShop(trx, [newBag.id], ["new_bag"])) : 0,
+            paidOn: decidedOn && payoutDay(decidedOn),
             disagreeBy:
-              r.cost_on === "roastery" && decidedOn && !r.roastery_disagreed_at
-                ? addDays(decidedOn, DISAGREE_DAYS)
-                : null,
+              isOnShop && decidedOn && !r.roastery_disagreed_at ? addDays(decidedOn, DISAGREE_DAYS) : null,
             agreedAt: r.roastery_agreed_at,
             disagreedAt: r.roastery_disagreed_at,
             disagreedNote: r.roastery_disagrees_note,
@@ -390,18 +349,11 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
               ? {
                   answerBy: r.shop_answer_by,
                   answer: r.shop_answer,
-                  handedOver: handed
-                    ? {
-                        at: handed.occurred_at,
-                        by: names.get(handed.actor_user_id ?? "") ?? null,
-                        proof: handed.proof,
-                      }
-                    : null,
-                  sameName: others
-                    .map((x) => ({ name: counterNameOf(x), at: x.fulfilled_at }))
-                    .filter((x): x is { name: string; at: Date } => x.at !== null && isLike(first(x.name)))
-                    .map((x) => ({ ...x, isSame: first(x.name) === theirs })),
-                  nextRoast: next?.roastOn ?? null,
+                  handedOver: await handedOver(trx, order.id),
+                  sameName: r.fulfilled_at
+                    ? await sameNames(trx, { shop: at.shopId, order: order.id, zone }, r, r.fulfilled_at)
+                    : [],
+                  nextRoast: (coffee && nextRoastOf(coffee)?.roastOn) ?? null,
                 }
               : null,
           };
@@ -738,4 +690,76 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
         });
       }),
   };
+}
+
+// ---- The parts of one problem ----
+
+/** The bags that they get for it. */
+async function newBagFor(trx: Scoped, now: Date, report: string) {
+  const newBag = await trx
+    .selectFrom("orders")
+    .select(["id", "number", "roast_date", "status"])
+    .where("replaces_report_id", "=", report)
+    .where("status", "!=", "cancelled")
+    .orderBy("created_at", "desc")
+    .limit(1)
+    .executeTakeFirst();
+  if (!newBag) return null;
+  const [order] = await loadOrders(trx, now, [newBag.id]);
+  return {
+    id: newBag.id,
+    number: newBag.number,
+    roastOn: newBag.roast_date,
+    status: newBag.status,
+    mayTakeFromShelf: order ? allowedActions(order, "roastery", now).includes("from_shelf") : false,
+  };
+}
+
+async function refundFor(trx: Scoped, report: string): Promise<number> {
+  const refund = await trx
+    .selectFrom("refund")
+    .select((e) => e.fn.sum<number>("amount_cents").as("n"))
+    .where("problem_report_id", "=", report)
+    .executeTakeFirst();
+  return Number(refund?.n ?? 0);
+}
+
+async function handedOver(trx: Scoped, order: string) {
+  const handed = await trx
+    .selectFrom("order_event")
+    .select(["occurred_at", "actor_user_id", "proof"])
+    .where("order_id", "=", order)
+    .where("kind", "=", "handed_over")
+    .orderBy("occurred_at", "desc")
+    .limit(1)
+    .executeTakeFirst();
+  if (!handed) return null;
+  const names = await firstNamesOf(trx, [handed.actor_user_id]);
+  return { at: handed.occurred_at, by: names.get(handed.actor_user_id ?? "") ?? null, proof: handed.proof };
+}
+
+/** Whoever picked something up on that day and is called like them: one of them may have the bag. */
+async function sameNames(
+  trx: Scoped,
+  of: { readonly shop: string; readonly order: string; readonly zone: string },
+  them: Parameters<typeof counterNameOf>[0],
+  gotAt: Date,
+) {
+  const first = (name: string | null) => (name ?? "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+  const theirs = first(counterNameOf(them));
+  const others = await trx
+    .selectFrom("orders")
+    .select(["number", "pickup_name", "name_for_counter", "hides_name", "fulfilled_at"])
+    .where("roastery_id", "=", of.shop)
+    .where("id", "!=", of.order)
+    .where("fulfillment", "=", "pickup")
+    .where(sql<boolean>`(fulfilled_at at time zone ${of.zone})::date = ${localTime(gotAt, of.zone).day}`)
+    .execute();
+  return others.flatMap((o) => {
+    const name = counterNameOf(o);
+    const called = first(name);
+    // Nora for Noor: whoever hands out a bag hears the name, and does not see it.
+    const isLike = nameFits(theirs, called) !== null || nameFits(called, theirs) !== null;
+    return o.fulfilled_at && isLike ? [{ name, at: o.fulfilled_at, isSame: called === theirs }] : [];
+  });
 }

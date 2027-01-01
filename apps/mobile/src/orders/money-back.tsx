@@ -10,7 +10,7 @@ import { paths } from "../paths";
 import { openReports } from "./open-reports";
 import { stopRow } from "./stopped";
 import type { useOrder } from "./use-order";
-import { closedCard, coffeesOf, friendOf, nameOf, toCard, zoneOf } from "./words";
+import { coffeesOf, nameOf, zoneOf } from "./words";
 
 /** "Where is my refund?" (App 5.34) */
 export function MoneyBack({
@@ -23,7 +23,7 @@ export function MoneyBack({
   const back = o.refunds.filter((r) => r.status !== "failed");
   const total = back.reduce((n, r) => n + r.amountCents, 0);
   const last = back.at(-1);
-  const closed = closedCard(o);
+  const closed = w.closedCard(o);
   // The money may be back, and the bag still stands in their kitchen.
   const first = [
     ...o.stops.filter((s) => s.kind === "safety" && !s.fineAgain).map((s) => stopRow(o, s)),
@@ -65,7 +65,7 @@ export function MoneyBack({
   return (
     <Page
       title={isThere ? `${w.usd(total)} went back` : `${w.usd(total)} is on its way back`}
-      sub={w.sentence(toCard(o.payment.card))}
+      sub={w.sentence(w.toCard(o.payment.card))}
       home={paths.orders}
       onRefresh={page.refetch}
     >
@@ -77,7 +77,7 @@ export function MoneyBack({
             name: isMine
               ? "You cancelled"
               : last.reason === "gift_unanswered" && o.gift
-                ? `${friendOf(o.gift)} did not answer`
+                ? `${w.friendOf(o.gift)} did not answer`
                 : "The order ended",
             detail: at(last.at),
             state: "done",

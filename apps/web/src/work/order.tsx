@@ -1,7 +1,6 @@
 import type { ShopOrder, Work } from "@eightblocks/contracts";
 import {
   ButtonLink,
-  Figure,
   Inline,
   Lined,
   Money,
@@ -19,12 +18,10 @@ import {
   Title,
 } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
-import type { ReactNode } from "react";
 import { paths } from "../paths";
-import { CancelLabel, FromShelf, ItIsReady, RoastTest, UndoHandOver } from "./buttons";
 import { CannotMake } from "./cannot-make";
-import { type BagsToHandOver, HandOver } from "./hand-over";
-import { BagIsWrong, HideName, StillHere } from "./what-happened";
+import { HideName } from "./what-happened";
+import { WhereItStands } from "./where";
 
 export const orderSub = (o: ShopOrder): string =>
   [
@@ -37,21 +34,6 @@ export const orderSub = (o: ShopOrder): string =>
   ]
     .filter(Boolean)
     .join(", ");
-
-export const forCounter = (o: ShopOrder): BagsToHandOver => ({
-  number: o.number,
-  name: w.shortName(o.name),
-  coffees: w.bagsOnList(w.thatGo(o.items)),
-  staysHere: w.staysHere(o.items),
-  whyItStays: w.whyItStays(o.items),
-  detail: [
-    w.sentence(w.list([...new Set(o.items.map((i) => w.grind(i.grind)))])),
-    o.roastedOn ? `roasted ${w.day(o.roastedOn, o.today)}` : null,
-  ]
-    .filter(Boolean)
-    .join(", "),
-  alsoCalled: o.sameName,
-});
 
 /** One order as the shop sees it (Web 7.8), also when its box came back (7.20). */
 export function ShopOrderPage({
@@ -134,7 +116,7 @@ export function ShopOrderPage({
             </Note>
           ))}
         <Told work={work} order={o} />
-        <Where work={work} order={o} code={code} />
+        <WhereItStands work={work} order={o} code={code} />
         <Stack gap={10} as="section">
           <Title>Pack</Title>
           {o.items.map((i) => (
@@ -248,329 +230,6 @@ function TheGift({ work, order: o }: { readonly work: Work; readonly order: Shop
         )}
       </Stack>
     </Panel>
-  );
-}
-
-const Card = ({
-  state,
-  day,
-  text,
-  children,
-}: {
-  readonly state: string;
-  readonly day: string;
-  readonly text?: ReactNode;
-  readonly children?: ReactNode;
-}) => (
-  <Panel as="section">
-    <Stack gap={14}>
-      <Stack gap={6}>
-        <Text strong tone="accent" size={14}>
-          {state}
-        </Text>
-        <Figure size={28}>{day}</Figure>
-        {text ? <Text size={15}>{text}</Text> : null}
-      </Stack>
-      {children ? <div className="bar__actions">{children}</div> : null}
-    </Stack>
-  </Panel>
-);
-
-/** Where it stands, and the one thing to do now. */
-function Where({
-  work,
-  order: o,
-  code,
-}: {
-  readonly work: Work;
-  readonly order: ShopOrder;
-  readonly code?: string | undefined;
-}) {
-  const zone = work.timeZone;
-  const to = (page: string) => paths.shop(work.slug, page);
-  const day = (on: string) => w.day(on, o.today);
-  const at = (moment: string) => w.dayAndTime(moment, zone, o.today);
-  const first = w.decides(o);
-  const instead = w.theyGet(o);
-  const give = o.can.includes("hand_over") ? (
-    <HandOver
-      shop={work.slug}
-      order={forCounter(o)}
-      needsCode={o.needsCode}
-      look={o.status === "ready" || o.status === "expired" ? "main" : "second"}
-      small={false}
-      full="phone"
-      code={code}
-      open={code !== undefined}
-    />
-  ) : null;
-  const bagIsWrong =
-    o.can.includes("bag_wrong") && !o.isTest ? <BagIsWrong shop={work.slug} order={o} /> : null;
-  const ready = o.can.includes("mark_ready") ? <ItIsReady shop={work.slug} number={o.number} /> : null;
-  const label = o.can.includes("print_label") ? (
-    <ButtonLink to={to("labels")} full="phone">
-      {o.asks?.chosen === "ship" ? "Print the new label" : "Print the label"}
-    </ButtonLink>
-  ) : null;
-
-  const isReplaced = o.status === "fulfilled" && instead !== null;
-  if (o.items.every((i) => i.stopped) && !["cancelled", "refunded"].includes(o.status) && !isReplaced) {
-    return (
-      <Note kind="bad" title="Its roast was stopped">
-        <span>
-          {["fulfilled", "shipped"].includes(o.status)
-            ? null
-            : "Please do not hand it over and do not ship it. "}
-          {w.wantsForIt(o)}.
-        </span>
-      </Note>
-    );
-  }
-  if (o.asks && o.asks.chosen === null && o.box?.status !== "returned") {
-    return (
-      <Card
-        state={`We asked ${first} what to do`}
-        day={`Answer by ${w.deadline(o.asks.answerBy, zone, o.today)}`}
-        text={`${o.asks.kind === "returned" ? "The box is on its way back to you. " : ""}${w.askedThem(o.asks)}. ${w.ifSilent(o.asks)}.`}
-      >
-        {ready}
-        {give}
-      </Card>
-    );
-  }
-  if (o.gift?.waits && o.status === "placed") {
-    return (
-      <Card
-        state="A gift that waits for an address"
-        day={o.roastOn ? day(o.roastOn) : "Not in a roast yet"}
-        text={`Please do not roast for it yet. It is in this roast if ${w.firstName(o.gift.to)} says where it goes before orders close. Otherwise it moves to the next one by itself.`}
-      />
-    );
-  }
-  switch (o.status) {
-    case "placed":
-    case "scheduled":
-      if (o.roastOn) {
-        const late = o.roastOn < o.today;
-        return (
-          <Card
-            state={late ? "Late" : o.roastOn === o.today ? "In today’s roast" : "In the next roast"}
-            day={day(o.roastOn)}
-            text={
-              late
-                ? "Was it roasted? Then press the button on the roast plan. If not, choose a new day there."
-                : o.get === "pickup"
-                  ? o.pickupFrom
-                    ? `${o.pickupFrom < o.now ? "Promised for" : "Pickup from"} ${at(o.pickupFrom)}`
-                    : undefined
-                  : o.leavesOn
-                    ? w.boxLeaves(o.leavesOn, o.today)
-                    : undefined
-            }
-          >
-            {o.can.includes("roast_test") ? (
-              <RoastTest shop={work.slug} number={o.number} />
-            ) : (
-              <ButtonLink look={late ? "main" : "second"} small to={to(`roasts/${o.roastOn}`)}>
-                Roast plan
-              </ButtonLink>
-            )}
-            {o.can.includes("from_shelf") ? <FromShelf shop={work.slug} number={o.number} /> : null}
-          </Card>
-        );
-      }
-      return (
-        <Card
-          state="From your shelf"
-          day={
-            o.get === "pickup"
-              ? "Set it aside today"
-              : o.leavesOn && o.leavesOn !== o.today
-                ? w.boxLeaves(o.leavesOn, o.today)
-                : "Goes out today"
-          }
-          text={
-            o.get === "pickup"
-              ? `${first} gets an email the moment you say that it is ready.`
-              : `${first} gets a tracking link when USPS scans the box.`
-          }
-        >
-          {ready}
-          {label}
-          {give}
-        </Card>
-      );
-    case "roasted":
-      if (o.box?.status === "returned") return <CameBack work={work} order={o} label={label} ready={ready} />;
-      return (
-        <Card
-          state={
-            o.get === "pickup"
-              ? "Roasted. Set it aside"
-              : o.box
-                ? o.box.printedAt
-                  ? "The label is printed"
-                  : "The label is on its way"
-                : "Ready to ship"
-          }
-          day={o.roastedOn ? `Roasted ${day(o.roastedOn)}` : "Roasted"}
-          text={
-            o.get === "pickup"
-              ? `${first} gets an email the moment you say that it is ready.`
-              : o.box
-                ? o.box.printedAt
-                  ? "Drop it off, or put it out with the mail. Customers hear it when USPS scans the box."
-                  : "We have asked USPS for it. It stands with the other labels as soon as it is there."
-                : "One padded mailer or box, and the label goes on it."
-          }
-        >
-          {ready}
-          {label}
-          {give}
-          {o.can.includes("cancel_label") ? <CancelLabel shop={work.slug} number={o.number} /> : null}
-        </Card>
-      );
-    case "ready":
-      return (
-        <Card
-          state="Waiting for pickup"
-          day={o.holdUntil ? `Until ${day(o.holdUntil)}` : "It is at the counter"}
-          text={o.readyAt ? `Ready since ${at(o.readyAt)}` : undefined}
-        >
-          {give}
-          {bagIsWrong}
-        </Card>
-      );
-    case "shipped": {
-      const late = w.lateBox(o);
-      return (
-        <Card
-          state={w.comesBack(o) ? "On its way back to you" : (instead ?? "On its way")}
-          day={
-            late
-              ? late.now
-                ? `Late. It arrives ${w.day(late.now, o.today)} now`
-                : `${w.daysLate(late.days)}${instead ? "" : ". We look for it"}`
-              : o.arrives && !w.comesBack(o)
-                ? `Arrives ${w.days(o.arrives.from, o.arrives.until)}`
-                : "With USPS"
-          }
-          text={o.box?.news}
-        >
-          {o.box?.tracking ? (
-            <ButtonLink look="second" small to={w.tracking(o.box.tracking)} outside>
-              Track with USPS
-            </ButtonLink>
-          ) : null}
-        </Card>
-      );
-    }
-    case "fulfilled": {
-      const given = o.history.findLast((h) => ["handed_over", "got_it", "delivered"].includes(h.what));
-      const has = w.whoHasIt(o);
-      if (has)
-        return (
-          <Card
-            state={has === "somebody" ? "Somebody else picked it up" : "It was not there"}
-            day={instead ?? w.WHY_NOBODYS.money_back}
-            text={
-              has === "nobody" ? `USPS says that it was delivered, and ${first} does not have it.` : undefined
-            }
-          />
-        );
-      const replaced = instead !== null && !given;
-      return (
-        <Card
-          state={replaced ? "Replaced" : o.get === "pickup" ? "Picked up" : "Delivered"}
-          day={given ? at(given.at) : (instead ?? "Done")}
-          text={given ? w.handedBy(given, first) : replaced ? "These bags stay with you." : undefined}
-        >
-          {o.can.includes("undo_hand_over") && o.undoUntil ? (
-            <>
-              <UndoHandOver shop={work.slug} number={o.number} />
-              <Muted size={14}>Until {w.time(o.undoUntil, zone)}</Muted>
-            </>
-          ) : null}
-          {o.can.includes("still_here") && given && !replaced ? (
-            <StillHere shop={work.slug} order={o} />
-          ) : null}
-          {given && !replaced ? bagIsWrong : null}
-        </Card>
-      );
-    }
-    case "expired":
-      return (
-        <Card
-          state="Nobody came"
-          day={
-            o.keptUntil && o.keptUntil >= o.today
-              ? `Please keep it until ${day(o.keptUntil)}`
-              : "It is yours now"
-          }
-          text={`The order is closed${o.replaces ? "" : ", and you are paid"}.${o.can.includes("hand_over") ? ` ${first} may still come for it, or pay to have it mailed.` : ""}`}
-        >
-          {give}
-          {label}
-        </Card>
-      );
-    default:
-      return (
-        <Card
-          state={o.status === "cancelled" ? "Cancelled" : "The money went back"}
-          day={o.status === "cancelled" ? "Nothing to do" : "This order is over"}
-          text={
-            o.status === "refunded" && o.money && o.money.receiveCents > 0
-              ? "The money is on us. You are paid all the same."
-              : undefined
-          }
-        />
-      );
-  }
-}
-
-function CameBack({
-  work,
-  order: o,
-  label,
-  ready,
-}: {
-  readonly work: Work;
-  readonly order: ShopOrder;
-  readonly label: ReactNode;
-  readonly ready: ReactNode;
-}) {
-  const first = w.decides(o);
-  const chosen = o.asks?.kind === "returned" ? o.asks.chosen : null;
-  return (
-    <Card
-      state="The box came back"
-      day={
-        chosen === "ship"
-          ? "Send it again"
-          : chosen === "pick_up" || o.get === "pickup"
-            ? `It waits here for ${first}`
-            : `${first} has not chosen yet`
-      }
-      text={
-        <>
-          {o.box?.news ? `USPS: ${o.box.news}. ` : ""}
-          {chosen === "ship"
-            ? `${first} chose that, and the new postage is paid.`
-            : chosen === "pick_up" || o.get === "pickup"
-              ? "Set it aside at the counter, then say that it is ready."
-              : o.asks?.withoutAnswer === "pick_up"
-                ? "We asked whether it goes out again or waits at your counter. Please keep it."
-                : "We asked whether it goes out again. Please keep it."}{" "}
-          It costs you nothing.
-        </>
-      }
-    >
-      {label}
-      {ready}
-      <ButtonLink look="second" full="phone" to={paths.shop(work.slug, `orders/${o.number}/damaged`)}>
-        The bags are damaged
-      </ButtonLink>
-    </Card>
   );
 }
 

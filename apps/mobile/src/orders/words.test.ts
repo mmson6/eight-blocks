@@ -1,6 +1,7 @@
 import type { Order } from "@eightblocks/contracts";
 import { describe, expect, it } from "vitest";
-import { linesOfName, starOf, stepsOf, waysToPay } from "./words";
+import { starOf } from "./star";
+import { linesOfName, stepsOf, waysToPay } from "./words";
 
 describe("a name at the counter", () => {
   it("stands below each other", () => {

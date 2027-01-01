@@ -188,8 +188,6 @@ interface World {
    * screen reader or a keyboard (axe, WCAG 2.2 AA).
    */
   readonly see: (id: PageId, ...also: PageId[]) => Promise<void>;
-  /** An email of the designs went out, and says this. */
-  readonly seeMail: (id: PageId, to: string, template: string) => Promise<SentMail>;
   readonly small: boolean;
 }
 
@@ -199,14 +197,11 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
     async ({}, use, info) => {
       const stand = await openStand(info.parallelIndex);
       await use(stand);
-      const { calls, mails } = (await fetch(`${stand.api}/test/used`).then((r) => r.json())) as Record<
-        "calls" | "mails",
-        { readonly all: string[]; readonly used: string[] }
-      >;
+      const { calls } = (await fetch(`${stand.api}/test/used`).then((r) => r.json())) as {
+        readonly calls: { readonly all: string[]; readonly used: string[] };
+      };
       note("all calls", ...calls.all);
       note("calls", ...calls.used);
-      note("all mails", ...mails.all);
-      note("mails", ...mails.used);
       await stand.close();
     },
     { scope: "worker", timeout: 90_000 },
@@ -264,13 +259,6 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
       });
       await linksLead(same, page, stand.url);
       await same.dispose();
-    });
-  },
-  seeMail: async ({ given }, use) => {
-    await use(async (id, to, template) => {
-      const mail = await given.mail(to, template);
-      note("pages", id);
-      return mail;
     });
   },
 });

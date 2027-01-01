@@ -2,7 +2,7 @@
 
 December 2026. Part of the plan for version 1.1 and the app for roasteries that Mike accepted on December 29.
 
-**What.** There are two apps: `apps/mobile` for whoever drinks the coffee, and `apps/roaster` for the people behind the counter. What both need lies in `packages/phone`: colors, letters and spaces for day and night, the parts of a page (button, line, sheet, field), icons, how a page asks our server, how it keeps what it knew last, signing in, the camera, notices, printing, and what each of these is in a browser for the tests. An app holds its pages, its words and its own large parts.
+**What.** There are two apps: `apps/mobile` for whoever drinks the coffee, and `apps/roasters` for the people behind the counter. What both need lies in `packages/phone`: colors, letters and spaces for day and night, the parts of a page (button, line, sheet, field), icons, how a page asks our server, how it keeps what it knew last, signing in, the camera, notices, printing, and what each of these is in a browser for the tests. An app holds its pages, its words and its own large parts.
 
 The package has the same rule as our others: it knows neither of the two apps. Whatever differs between them comes in from outside, at one place in each app: its name, its colors, its address in links, which notices it understands.
 
@@ -14,4 +14,4 @@ The package has the same rule as our others: it knows neither of the two apps. W
 - *Copying the parts.* Quick for a week. After that every repair is done twice, or once.
 - *A library of parts from somebody else.* Our parts are small, and the drawings are ours.
 
-**What follows.** A change in `packages/phone` runs the tests of both apps. A part moves into the package when the second app needs it, and not before. `apps/mobile` and `apps/roaster` never import from each other.
+**What follows.** A change in `packages/phone` runs the tests of both apps. A part moves into the package when the second app needs it, and not before. `apps/mobile` and `apps/roasters` never import from each other.

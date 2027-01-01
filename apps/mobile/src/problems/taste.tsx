@@ -7,7 +7,6 @@ import { T } from "@eightblocks/phone/kit/text";
 import { feel } from "@eightblocks/phone/platform/feel";
 import * as w from "@eightblocks/words";
 import { useState } from "react";
-import { toCard } from "../orders/words";
 import { paths } from "../paths";
 import { TooLate } from "./cannot";
 import { useLookAt } from "./look-at";
@@ -91,7 +90,7 @@ export function Taste({
       </Rows>
       {used || !page ? null : (
         <Rows>
-          <Row title="One bag" sub={`Back ${toCard(o.payment.card)}`} end={back} />
+          <Row title="One bag" sub={`Back ${w.toCard(o.payment.card)}`} end={back} />
         </Rows>
       )}
     </Page>

@@ -31,7 +31,6 @@ test("an owner reads what it costs, finds the page, and proves it with a code", 
   page,
   given,
   see,
-  seeMail,
 }) => {
   await page.goto("/for-roasteries");
   await expect(page.getByText("$21.06")).toBeVisible();
@@ -71,14 +70,14 @@ test("an owner reads what it costs, finds the page, and proves it with a code", 
   await expect(title(page)).toHaveText("Type the code");
   await expect(page.getByText(/We sent 6 numbers to h•+@halsted-street.example/)).toBeVisible();
   await see("6.12");
-  await seeMail("5.19", SHOP_MAIL, "claim_code");
+  await given.mail(SHOP_MAIL, "claim_code");
   const code = await codeIn(given, SHOP_MAIL, "claim_code");
   await page.getByLabel("Code").fill(wrongOne(code));
   await expect(page.getByText("That is not right. You have 4 more tries.")).toBeVisible();
   await page.getByLabel("Code").fill(code);
   await expect(title(page)).toHaveText(`${NAME} is yours`);
   await see("6.18");
-  await seeMail("5.55", BEN.email, "page_is_yours");
+  await given.mail(BEN.email, "page_is_yours");
 });
 
 test("a voice reads the code, and an old link leads to where things stand", { tag: "@s46" }, async ({
@@ -109,7 +108,6 @@ test("a word on the website, or the license, which one of us compares", { tag: [
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await given.signedIn(page.context(), stand.url, BEN);
   await page.goto(`/claim/${SLUG}`);
@@ -143,7 +141,7 @@ test("a word on the website, or the license, which one of us compares", { tag: [
   await expect(title(page)).toHaveText("We could not confirm it");
   await expect(page.getByText(/cut off at the bottom/)).toBeVisible();
   await see("6.11");
-  await seeMail("5.42", BEN.email, "claim_refused");
+  await given.mail(BEN.email, "claim_refused");
   await open(page, "Try again");
   await expect(title(page)).toHaveText(`Show us ${NAME} is yours`);
   await page.getByRole("radio", { name: /^Another way/ }).check();
@@ -260,7 +258,6 @@ test("seven steps, one look, and the shop opens by itself", { tag: "@s49" }, asy
   given,
   stand,
   see,
-  seeMail,
 }) => {
   test.setTimeout(120_000);
   await page.goto(`/chicago/roasters/${SLUG}`);
@@ -327,13 +324,13 @@ test("seven steps, one look, and the shop opens by itself", { tag: "@s49" }, asy
 
   await given.ask("paper", { shop: SLUG });
   await given.ask("opening", { shop: SLUG });
-  await seeMail("5.20", SHOP_MAIL, "opening_is_set");
+  await given.mail(SHOP_MAIL, "opening_is_set");
   await page.reload();
   await expect(page.getByText("We looked at everything, and it is right.")).toBeVisible();
   await given.clock({ to: "2027-04-19T13:06:00Z" });
   await page.goto(SHOP);
   await expect(page.getByText("You are open")).toBeVisible();
-  await seeMail("5.9", "nora@example.com", "tell_who_asked");
+  await given.mail("nora@example.com", "tell_who_asked");
   await page.goto(`/chicago/roasters/${SLUG}`);
   await expect(page.getByText("Kenya Karimikui").first()).toBeVisible();
 });
@@ -343,14 +340,13 @@ test("our look finds something, and the owner reads what", { tag: "@s56" }, asyn
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await given.ask("almostOpen", { listing: SLUG, email: SHOP_MAIL, name: BEN.name });
   await given.signedIn(page.context(), stand.url, { email: SHOP_MAIL });
   await page.goto(`${SHOP}/open/wait`);
   await expect(title(page)).toHaveText("You open on Monday, Apr 19");
   await given.ask("opening", { shop: SLUG, yes: false, change: "The photo of the Kenya shows another bag." });
-  await seeMail("5.43", SHOP_MAIL, "not_open_yet");
+  await given.mail(SHOP_MAIL, "not_open_yet");
   await page.reload();
   await expect(title(page)).toHaveText("Something has to change first");
   await expect(page.getByText("The photo of the Kenya shows another bag.")).toBeVisible();
@@ -361,13 +357,7 @@ test("our look finds something, and the owner reads what", { tag: "@s56" }, asyn
   await see("6.11", "6.6");
 });
 
-test("money waits, and an owner connects the bank", { tag: "@s49" }, async ({
-  page,
-  given,
-  stand,
-  see,
-  seeMail,
-}) => {
+test("money waits, and an owner connects the bank", { tag: "@s49" }, async ({ page, given, stand, see }) => {
   const { number } = await given.order({
     email: "dana@example.com",
     name: "Dana Kim",
@@ -376,7 +366,7 @@ test("money waits, and an owner connects the bank", { tag: "@s49" }, async ({
   await given.until(number, "handed_over");
   await given.ask("noBank", { shop: "blue-door" });
   await given.clock({ to: "2027-04-23T15:00:00Z" });
-  await seeMail("5.77", "ana@bluedoorroasters.example", "money_waits");
+  await given.mail("ana@bluedoorroasters.example", "money_waits");
   await given.signedIn(page.context(), stand.url, { email: "ana@bluedoorroasters.example" });
   await page.goto("/roaster/blue-door/payouts");
   await expect(page.getByText("No bank is connected yet")).toBeVisible();

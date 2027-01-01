@@ -12,6 +12,7 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { changesNothing } from "../changes";
 import { asSystem } from "../roles";
 import { mustWorkAt } from "./shops";
 
@@ -166,11 +167,11 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
     saveBusiness: (shopId, set) =>
       as("manager", shopId, async () => {
         const values = {
-          ...(set.legalName === undefined ? {} : { legal_name: set.legalName }),
-          ...(set.legalAddress === undefined ? {} : { legal_address: set.legalAddress }),
-          ...(set.taxAccount === undefined ? {} : { tax_account: set.taxAccount }),
+          legal_name: set.legalName,
+          legal_address: set.legalAddress,
+          tax_account: set.taxAccount,
         };
-        if (Object.keys(values).length === 0) return;
+        if (changesNothing(values)) return;
         await trx.updateTable("roastery").set(values).where("id", "=", shopId).execute();
         await begin(trx, shopId);
       }),

@@ -169,7 +169,7 @@ the numbers (closed to eb_system)
   the review         weekly_review ──< review_step, month_note
 ```
 
-### Added while building (migrations 0009 to 0083)
+### Added while building (migrations 0009 to 0084)
 
 | Migration | What it brought |
 | --- | --- |
@@ -230,6 +230,7 @@ the numbers (closed to eb_system)
 | 0081 another way to get it | A regular order waits when the shop ends the way it came, and its owner reads why |
 | 0082 a break with another end | `roastery.pause_changed_at`: a break can get another end without ending first |
 | 0083 the bank of a former owner | A roastery is sold in the middle of a week: one payout for each period and each bank |
+| 0084 one payout, also without a bank | A shop that has no bank yet gets one payout for each period, too, and never two |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 

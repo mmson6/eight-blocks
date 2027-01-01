@@ -17,7 +17,6 @@ import {
 } from "../checkout/address-fields";
 import { AddressNote, type Spelled } from "../checkout/address-note";
 import { paths } from "../paths";
-import { friendOf } from "./order-words";
 import { nameOf, Top } from "./top";
 
 export const typedFrom = (a: NonNullable<Order["shipTo"]>): TypedAddress => ({ ...a, unit: a.unit ?? "" });
@@ -99,10 +98,10 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
       <Stack gap={[24, 36]}>
         <Top
           small={nameOf(o)}
-          title={waits && o.gift ? `Where ${friendOf(o.gift)} lives` : "Change your order"}
+          title={waits && o.gift ? `Where ${w.friendOf(o.gift)} lives` : "Change your order"}
         >
           {waits && o.gift
-            ? `Type it here, and the coffee is roasted ${o.roastOn ? w.day(o.roastOn, o.today) : "next"}. The link in our email to ${friendOf(o.gift)} stops working then.`
+            ? `Type it here, and the coffee is roasted ${o.roastOn ? w.day(o.roastOn, o.today) : "next"}. The link in our email to ${w.friendOf(o.gift)} stops working then.`
             : o.changeUntil
               ? `You can change it until ${w.dayAndTime(o.changeUntil, zone, o.today)}.`
               : "You can change it until it is set aside for you."}

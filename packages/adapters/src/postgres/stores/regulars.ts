@@ -12,6 +12,7 @@ import {
 import type { Selectable } from "kysely";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { changesNothing } from "../changes";
 import { asSystem } from "../roles";
 import type { SubscriptionTable, SubscriptionTurnTable } from "../schema";
 
@@ -130,17 +131,17 @@ export function regularStore(trx: Scoped): Regulars {
         await trx
           .updateTable("subscription")
           .set({
-            ...(c.variantId === undefined ? {} : { product_variant_id: c.variantId }),
-            ...(c.grind === undefined ? {} : { grind: c.grind }),
-            ...(c.quantity === undefined ? {} : { quantity: c.quantity }),
-            ...(c.everyWeeks === undefined ? {} : { every_weeks: c.everyWeeks }),
-            ...(c.get === undefined ? {} : { fulfillment: c.get }),
-            ...(c.addressId === undefined ? {} : { address_id: c.addressId }),
-            ...(c.name === undefined ? {} : { name: c.name }),
+            product_variant_id: c.variantId,
+            grind: c.grind,
+            quantity: c.quantity,
+            every_weeks: c.everyWeeks,
+            fulfillment: c.get,
+            address_id: c.addressId,
+            name: c.name,
             ...(c.card === undefined
               ? {}
               : { payment_method_ref: c.card.id, card_brand: c.card.brand, card_last4: c.card.last4 }),
-            ...(c.anchor === undefined ? {} : { anchor_on: c.anchor }),
+            anchor_on: c.anchor,
             ...(c.agreed === undefined
               ? {}
               : { unit_cents: c.agreed.unit, shipping_cents: c.agreed.shipping }),
@@ -298,18 +299,18 @@ export function regularStore(trx: Scoped): Regulars {
     saveTurn: (id, t) =>
       asSystem(trx, async () => {
         const change = {
-          ...(t.status === undefined ? {} : { status: t.status }),
-          ...(t.because === undefined ? {} : { because: t.because }),
-          ...(t.roastId === undefined ? {} : { roast_id: t.roastId }),
-          ...(t.roastOn === undefined ? {} : { roast_on: t.roastOn }),
-          ...(t.chargeAt === undefined ? {} : { charge_at: t.chargeAt }),
-          ...(t.tellAt === undefined ? {} : { tell_at: t.tellAt }),
-          ...(t.toldAt === undefined ? {} : { told_at: t.toldAt }),
-          ...(t.checkoutId === undefined ? {} : { checkout_id: t.checkoutId }),
-          ...(t.round === undefined ? {} : { round: t.round }),
-          ...(t.orderId === undefined ? {} : { order_id: t.orderId }),
+          status: t.status,
+          because: t.because,
+          roast_id: t.roastId,
+          roast_on: t.roastOn,
+          charge_at: t.chargeAt,
+          tell_at: t.tellAt,
+          told_at: t.toldAt,
+          checkout_id: t.checkoutId,
+          round: t.round,
+          order_id: t.orderId,
         };
-        if (Object.keys(change).length === 0) return;
+        if (changesNothing(change)) return;
         await trx.updateTable("subscription_turn").set(change).where("id", "=", id).execute();
       }),
 

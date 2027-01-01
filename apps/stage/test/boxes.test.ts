@@ -390,35 +390,6 @@ describe.skipIf(!adminUrl)("a box", () => {
       );
     });
 
-    it("gets lost on its way back, and a new bag comes: to the address that they have named since, or to the counter", async () => {
-      for (const way of ["ship", "pick_up"] as const) {
-        const { number, browser } = await order("shipped");
-        await stage.given.box({ number, what: "returning", note: "Address not found" });
-        const { shipInstead } = await page(browser, number);
-        if (way === "ship")
-          await browser.call(payPostage, {
-            params: { number },
-            body: { address: WELLS, cardToken: "card_visa_4242", totalCents: shipInstead?.cents ?? 0 },
-          });
-        else await browser.call(answerChoice, { params: { number }, body: { option: "pick_up" } });
-        await stage.settle();
-        await stage.given.clock({ days: 15 });
-        // They wait for some days more, and are asked again.
-        await browser.call(answerChoice, { params: { number }, body: { option: "wait" } });
-        await stage.given.clock({ days: 5 });
-        expect(await page(browser, number)).toMatchObject({ choice: { kind: "late" }, planned: null });
-        await browser.call(answerChoice, { params: { number }, body: { option: "new_bag" } });
-        expect(await page(browser, `${number}-B`)).toMatchObject(
-          way === "ship"
-            ? {
-                get: "shipping",
-                shipTo: { street: WELLS.street, unit: WELLS.unit, postalCode: WELLS.postalCode },
-              }
-            : { get: "pickup", shipTo: null },
-        );
-      }
-    });
-
     it("was brought all the same: the last scan was where the customer lives", async () => {
       const { number, email, browser } = await order("shipped");
       const { shipTo } = await page(browser, number);

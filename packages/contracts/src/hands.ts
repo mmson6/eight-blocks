@@ -95,7 +95,8 @@ export const getBatch = endpoint({
   id: "getBatch",
   method: "GET",
   path: "/v1/roaster/:shop/numbers/batches/:id",
-  door: "member",
+  // It names customers, and whoever does the taxes sees none.
+  door: "staff",
   what: "One batch of the roast log, and who has got it.",
   params: byId,
   answer: BatchPage,

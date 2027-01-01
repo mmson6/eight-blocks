@@ -257,7 +257,7 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
       await trx
         .updateTable("checkout")
         .set({
-          ...(change.paymentId === undefined ? {} : { stripe_payment_intent_id: change.paymentId }),
+          stripe_payment_intent_id: change.paymentId,
           ...(change.card === undefined
             ? {}
             : {
@@ -265,7 +265,7 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
                 card_brand: change.card.brand,
                 card_last4: change.card.last4,
               }),
-          ...(change.declines === undefined ? {} : { declines: change.declines }),
+          declines: change.declines,
           ...(change.paying === undefined
             ? {}
             : { paying_since: change.paying?.since ?? null, bank_asks: change.paying?.bankAsks ?? false }),

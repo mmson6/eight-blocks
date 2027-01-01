@@ -16,7 +16,7 @@ import { type Scoped, withLook } from "../actor";
 import { customersPaid } from "../customers-paid";
 import { asSystem } from "../roles";
 import { mustWorkAt } from "../stores/shops";
-import type { At, WorkPageDeps } from "./work";
+import type { At, WorkPageDeps } from "./work-base";
 
 // The money of a shop as the books have it (Web 9.1, 9.2). A payout pays lines of the books, so a statement is these
 // lines and nothing else, and its total is the deposit at the bank to the cent.

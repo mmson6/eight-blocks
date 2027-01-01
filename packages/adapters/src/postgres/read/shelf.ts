@@ -24,7 +24,7 @@ import { bagsOrdered, catalogStore, loadCoffees } from "../stores/catalog";
 import { loadRhythms } from "../stores/days";
 import { ownStoreStore } from "../stores/imports";
 import { mustWorkAt } from "../stores/shops";
-import type { At, WorkPageDeps } from "./work";
+import type { At, WorkPageDeps } from "./work-base";
 
 // The shelf of a shop, for its team (Web 8.1 to 8.3, 8.11 to 8.17, 8.20 to 8.22). What a bag leaves is not in here: the
 // numbers say it, to whoever may see them (core, `use-cases/numbers/shelf.ts`).

@@ -8,11 +8,10 @@ import { say } from "@eightblocks/phone/kit/say";
 import { Sheet } from "@eightblocks/phone/kit/sheet";
 import { T } from "@eightblocks/phone/kit/text";
 import { feel } from "@eightblocks/phone/platform/feel";
-import { isEmail } from "@eightblocks/words";
+import { friendOf, isEmail } from "@eightblocks/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { renewOrders, useOrder } from "./use-order";
-import { friendOf } from "./words";
 
 /** The letter to the friend once more, maybe to another address (docs/FLOWS.md, situation 38). */
 export function AskFriendSheet() {

@@ -83,38 +83,13 @@ export interface PageProps {
 }
 
 /** One page: a bar that floats, a large name, and everything below each other. */
-export function Page({
-  title,
-  sub,
-  subTo,
-  leave = "back",
-  home,
-  onLeave,
-  right,
-  more,
-  left,
-  field,
-  ground,
-  footer,
-  onRefresh,
-  isTab = false,
-  gap = 22,
-  top,
-  topHeight = 100,
-  topIsDark = false,
-  topRound = false,
-  scroll,
-  onEnd,
-  children,
-  tall = false,
-  wide = false,
-}: PageProps) {
-  const { c, dark, large, width } = useLook();
+export function Page(props: PageProps) {
+  const { title, leave = "back", home, right, left, field, ground, footer, onRefresh, onEnd } = props;
+  const { isTab = false, top, topHeight = 100, topIsDark = false, topRound = false, wide = false } = props;
+  const { c, dark, width } = useLook();
   const insets = useSafeAreaInsets();
   const back = useBack(home);
-  const whose = useWhose();
   const [y, setY] = useState(0);
-  const [busy, setBusy] = useState(false);
   const [below, setBelow] = useState(0);
   /** How high the large name is: one line, or three. */
   const [nameHeight, setNameHeight] = useState(40);
@@ -125,47 +100,23 @@ export function Page({
   const topEnds = topIs > 0 ? topIs - (topRound ? TOP_ROUND : 0) : topHeight;
   const isOver = top !== undefined && y < topEnds - insets.top - bar;
   const isDarkGround = isOver ? topIsDark : field ? field.ink === "#FFFFFF" : dark;
-  const most = wide ? 1100 : PAGE_WIDTH;
-  const side = Math.max(GUTTER, (width - most) / 2);
+  const side = Math.max(GUTTER, (width - (wide ? 1100 : PAGE_WIDTH)) / 2);
   /** What the buttons at the bottom keep free below them. With a keyboard there is none of the phone's own line there. */
   const lowest = isTab ? insets.bottom + ABOVE_THE_TABS : Math.max(insets.bottom, 14) + 2;
   const sight = useKeepInSight({ above: insets.top + bar, below: footer ? below : 0 });
-  useImperativeHandle(scroll, () => sight.scroll.current as ScrollViewInstance);
+  useImperativeHandle(props.scroll, () => sight.scroll.current as ScrollViewInstance);
   /** Nothing stands in the bar, so the words begin where it would be. */
   const hasBar = isTab || leave !== "none" || right !== undefined;
-  /** The name went out of the page and stands in the bar now. */
-  const isUnder = title !== undefined && y > nameHeight + (isIphone ? 4 : 0);
+  const isNameInBar = isTab && !isIphone && !left;
+  const size = isTab ? "tab" : hasBar ? "h1" : "hero";
+  const ring = useRefresh(onRefresh, { top: insets.top + bar, color: field?.ink });
 
-  const refresh = async () => {
-    setBusy(true);
-    await atMost(LONGEST_RING, async () => onRefresh?.());
-    setBusy(false);
-  };
   const onScroll = ({ nativeEvent: e }: NativeSyntheticEvent<NativeScrollEvent>) => {
     setY(e.contentOffset.y);
     sight.onMove(e.contentOffset.y);
     if (onEnd && e.contentOffset.y + e.layoutMeasurement.height > e.contentSize.height - 600) onEnd();
   };
-  const name = (
-    <T k={isTab ? "tab" : hasBar ? "h1" : "hero"} accessibilityRole="header" style={{ flexShrink: 1 }}>
-      {title}
-    </T>
-  );
-  const isNameInBar = isTab && !isIphone && !left;
-  const line = isNameInBar ? (
-    <T k="note" tone="soft" lines={1}>
-      {sub}
-    </T>
-  ) : (
-    <T tone="soft">{sub}</T>
-  );
-  const under = !sub ? null : subTo ? (
-    <Press to={subTo} style={{ alignSelf: "flex-start", paddingVertical: 8, marginVertical: -8 }}>
-      {line}
-    </Press>
-  ) : (
-    line
-  );
+  const startsAt = insets.top + (hasBar ? bar + (isNameInBar ? 8 : 4) : 34);
 
   return (
     <On field={field ?? null}>
@@ -190,19 +141,7 @@ export function Page({
                 keyboardDismissMode={isBrowser ? "none" : isIphone ? "interactive" : "on-drag"}
                 contentInsetAdjustmentBehavior="never"
                 showsVerticalScrollIndicator={false}
-                {...(onRefresh
-                  ? {
-                      refreshControl: (
-                        <RefreshControl
-                          refreshing={busy}
-                          onRefresh={() => void refresh()}
-                          progressViewOffset={insets.top + bar}
-                          tintColor={field?.ink ?? c.soft}
-                          colors={[c.blue]}
-                        />
-                      ),
-                    }
-                  : {})}
+                {...ring}
                 contentContainerStyle={{
                   flexGrow: 1,
                   paddingBottom: footer ? below : insets.bottom + (isTab ? 100 : 12),
@@ -210,59 +149,25 @@ export function Page({
               >
                 {top ? <View onLayout={(e) => setTopIs(e.nativeEvent.layout.height)}>{top}</View> : null}
                 <Box
-                  gap={gap}
+                  gap={props.gap ?? 22}
                   style={{
-                    paddingTop: top ? 22 : insets.top + (hasBar ? bar + (isNameInBar ? 8 : 4) : 34),
+                    paddingTop: top ? 22 : startsAt,
                     paddingHorizontal: side,
-                    ...(topRound
-                      ? {
-                          marginTop: -TOP_ROUND,
-                          borderTopLeftRadius: TOP_ROUND,
-                          borderTopRightRadius: TOP_ROUND,
-                          backgroundColor: page,
-                        }
-                      : {}),
-                    ...(tall ? { flexGrow: 1 } : {}),
+                    ...(topRound ? roundOver(page) : {}),
+                    ...(props.tall ? { flexGrow: 1 } : {}),
                   }}
                 >
                   {title !== undefined && !isNameInBar ? (
-                    <Box
-                      gap={6}
-                      pt={isIphone ? 0 : 8}
-                      onLayout={(e) => setNameHeight(e.nativeEvent.layout.height)}
-                    >
-                      {more ? (
-                        <Box row spread="between" gap={12}>
-                          {name}
-                          {more}
-                        </Box>
-                      ) : (
-                        name
-                      )}
-                      {under}
-                    </Box>
+                    <LargeName {...props} size={size} onHeight={setNameHeight} />
                   ) : null}
-                  {children}
+                  {props.children}
                 </Box>
               </ScrollView>
             </KeepInSight>
             {footer ? (
-              <View
-                onLayout={(e) => setBelow(e.nativeEvent.layout.height)}
-                style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}
-              >
-                <Box
-                  gap={10}
-                  pt={18}
-                  style={{
-                    paddingHorizontal: side,
-                    paddingBottom: lowest,
-                    backgroundImage: `linear-gradient(to bottom, ${transparent(page)} 0px, ${page} 16px)`,
-                  }}
-                >
-                  {footer}
-                </Box>
-              </View>
+              <Bottom page={page} side={side} lowest={lowest} onHeight={setBelow}>
+                {footer}
+              </Bottom>
             ) : null}
           </View>
         </KeyboardAvoidingView>
@@ -281,66 +186,192 @@ export function Page({
           >
             {/* Without a bar there is only the ground below the clock of the phone. More would lie over the first words. */}
             {hasBar ? (
-              <Box
-                row
-                gap={isIphone ? 10 : 4}
-                spread="between"
-                pointerEvents="box-none"
-                style={{
-                  minHeight: bar,
-                  paddingLeft: isIphone || leave === "none" ? 16 : 4,
-                  paddingRight: isIphone ? 16 : 4,
-                }}
+              <Bar
+                height={bar}
+                leave={leave}
+                onLeave={props.onLeave ?? back}
+                left={left}
+                startsWithName={isNameInBar}
+                right={right}
               >
-                {left ? (
-                  left
-                ) : leave === "none" ? (
-                  isNameInBar ? null : (
-                    <Box w={44} />
-                  )
+                {isNameInBar ? (
+                  <>
+                    <Name size={size}>{title}</Name>
+                    <Sub {...props} isInBar />
+                  </>
                 ) : (
-                  <Round
-                    icon={leave === "close" ? "close" : isIphone ? "back" : "backArrow"}
-                    label={leave === "close" ? "Close" : "Back"}
-                    onPress={onLeave ?? back}
+                  // The name went out of the page and stands in the bar now.
+                  <InTheBar
+                    title={y > nameHeight + (isIphone ? 4 : 0) ? title : undefined}
+                    isBelow={leave !== "none"}
                   />
                 )}
-                {isNameInBar ? (
-                  <Box flex>
-                    {name}
-                    {under}
-                  </Box>
-                ) : (
-                  <Box flex>
-                    {isUnder ? (
-                      // The name of the page once more, which a screen reader knows already.
-                      <T
-                        k="row"
-                        w={600}
-                        center={isIphone}
-                        lines={1}
-                        aria-hidden
-                        style={{ opacity: large ? 0 : 1 }}
-                      >
-                        {title.replace("\n", " ")}
-                      </T>
-                    ) : whose && leave !== "none" ? (
-                      <T k="small" w={600} tone="soft" center={isIphone} lines={1}>
-                        {whose}
-                      </T>
-                    ) : null}
-                  </Box>
-                )}
-                <Box row gap={isIphone ? 10 : 0} spread="end" style={{ minWidth: 44 }}>
-                  {right}
-                </Box>
-              </Box>
+              </Bar>
             ) : null}
           </View>
         </On>
       </View>
     </On>
   );
+}
+
+/** The ring that turns while the page is pulled down. */
+export function useRefresh(
+  onRefresh: PageProps["onRefresh"],
+  at: { readonly top: number; readonly color: string | undefined },
+) {
+  const { c } = useLook();
+  const [busy, setBusy] = useState(false);
+  if (!onRefresh) return {};
+  const refresh = async () => {
+    setBusy(true);
+    await atMost(LONGEST_RING, async () => onRefresh());
+    setBusy(false);
+  };
+  return {
+    refreshControl: (
+      <RefreshControl
+        refreshing={busy}
+        onRefresh={() => void refresh()}
+        progressViewOffset={at.top}
+        tintColor={at.color ?? c.soft}
+        colors={[c.blue]}
+      />
+    ),
+  };
+}
+
+/** The page lies over the end of the picture above it. */
+const roundOver = (page: string): ViewStyle => ({
+  marginTop: -TOP_ROUND,
+  borderTopLeftRadius: TOP_ROUND,
+  borderTopRightRadius: TOP_ROUND,
+  backgroundColor: page,
+});
+
+const Name = ({ size, children }: { readonly size: "tab" | "h1" | "hero"; readonly children: ReactNode }) => (
+  <T k={size} accessibilityRole="header" style={{ flexShrink: 1 }}>
+    {children}
+  </T>
+);
+function Sub({ sub, subTo, isInBar = false }: PageProps & { readonly isInBar?: boolean }) {
+  if (!sub) return null;
+  const line = isInBar ? (
+    <T k="note" tone="soft" lines={1}>
+      {sub}
+    </T>
+  ) : (
+    <T tone="soft">{sub}</T>
+  );
+  if (!subTo) return line;
+  return (
+    <Press to={subTo} style={{ alignSelf: "flex-start", paddingVertical: 8, marginVertical: -8 }}>
+      {line}
+    </Press>
+  );
+}
+function LargeName({
+  size,
+  onHeight,
+  ...page
+}: PageProps & { readonly size: "tab" | "h1" | "hero"; readonly onHeight: (height: number) => void }) {
+  const name = <Name size={size}>{page.title}</Name>;
+  return (
+    <Box gap={6} pt={isIphone ? 0 : 8} onLayout={(e) => onHeight(e.nativeEvent.layout.height)}>
+      {page.more ? (
+        <Box row spread="between" gap={12}>
+          {name}
+          {page.more}
+        </Box>
+      ) : (
+        name
+      )}
+      <Sub {...page} />
+    </Box>
+  );
+}
+
+/** What stays at the bottom while the rest moves. */
+function Bottom(p: {
+  readonly page: string;
+  readonly side: number;
+  readonly lowest: number;
+  readonly onHeight: (height: number) => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <View
+      onLayout={(e) => p.onHeight(e.nativeEvent.layout.height)}
+      style={{ position: "absolute", left: 0, right: 0, bottom: 0 }}
+    >
+      <Box
+        gap={10}
+        pt={18}
+        style={{
+          paddingHorizontal: p.side,
+          paddingBottom: p.lowest,
+          backgroundImage: `linear-gradient(to bottom, ${transparent(p.page)} 0px, ${p.page} 16px)`,
+        }}
+      >
+        {p.children}
+      </Box>
+    </View>
+  );
+}
+
+function Bar(p: {
+  readonly height: number;
+  readonly leave: "back" | "close" | "none";
+  readonly onLeave: () => void;
+  /** In the place of "back". */
+  readonly left: ReactNode;
+  readonly startsWithName: boolean;
+  readonly right: ReactNode;
+  readonly children: ReactNode;
+}) {
+  const isClosed = p.leave === "close";
+  const away = (
+    <Round
+      icon={isClosed ? "close" : isIphone ? "back" : "backArrow"}
+      label={isClosed ? "Close" : "Back"}
+      onPress={p.onLeave}
+    />
+  );
+  return (
+    <Box
+      row
+      gap={isIphone ? 10 : 4}
+      spread="between"
+      pointerEvents="box-none"
+      style={{
+        minHeight: p.height,
+        paddingLeft: isIphone || p.leave === "none" ? 16 : 4,
+        paddingRight: isIphone ? 16 : 4,
+      }}
+    >
+      {p.left ?? (p.leave !== "none" ? away : p.startsWithName ? null : <Box w={44} />)}
+      <Box flex>{p.children}</Box>
+      <Box row gap={isIphone ? 10 : 0} spread="end" style={{ minWidth: 44 }}>
+        {p.right}
+      </Box>
+    </Box>
+  );
+}
+/** The name of the page once more, which a screen reader knows already. Or whose page it is. */
+function InTheBar({ title, isBelow }: { readonly title: string | undefined; readonly isBelow: boolean }) {
+  const { large } = useLook();
+  const whose = useWhose();
+  if (title !== undefined)
+    return (
+      <T k="row" w={600} center={isIphone} lines={1} aria-hidden style={{ opacity: large ? 0 : 1 }}>
+        {title.replace("\n", " ")}
+      </T>
+    );
+  return whose && isBelow ? (
+    <T k="small" w={600} tone="soft" center={isIphone} lines={1}>
+      {whose}
+    </T>
+  ) : null;
 }
 
 /** What lies below the signs at the top, so that no word runs through them. On an iPhone the words fade away below the clock. */

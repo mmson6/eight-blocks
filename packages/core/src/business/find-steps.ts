@@ -134,253 +134,297 @@ const ENDS_SOON_DAYS = 28;
 /** A date of the season is said so long before (Web 16.13). */
 const SEASON_NOTICE_DAYS = 14;
 
-export function findSteps(book: Book, f: StepFacts): FoundStep[] {
-  const { today } = book;
-  const steps: FoundStep[] = [];
-  const within = (day: PlainDate, days: number) => day <= addDays(today, days);
-  const weekly = (coffeeId: string): number => {
-    const weeks = book.completeWeeks(8);
-    if (weeks.length === 0) return 0;
-    return (
-      weeks.reduce((n, w) => n + (w.coffees.find((c) => c.coffeeId === coffeeId)?.bags ?? 0), 0) /
-      weeks.length
-    );
-  };
+/** One rule looks for one kind of step. A new one is a function of its own in RULES. */
+type Rule = (book: Book, f: StepFacts) => readonly FoundStep[];
 
-  // ---- with a date
-  for (const o of f.orders.filter((x) => within(x.by, 21)).slice(0, 3)) {
-    const first = f.lots.find((l) => l.lotId === o.lines[0]?.lotId);
-    steps.push({
-      kind: "order_green",
-      about: o.supplierId ?? o.lines[0]?.lotId ?? "",
-      due: o.by,
-      worthCents: null,
-      detail: {
-        supplierId: o.supplierId,
-        lots: o.lines.map((l) => ({ lotId: l.lotId, bags: l.bags })),
-        runsOutOn: first?.runsOutOn ?? null,
-        leadDays: f.leadDays(o.lines[0]?.lotId ?? ""),
-        cents: o.cents,
-      },
-    });
-  }
-  if (f.salesTax && within(f.salesTax.due, 10)) {
-    const { due, ...detail } = f.salesTax;
-    steps.push({ kind: "sales_tax", about: detail.from, due, worthCents: null, detail });
-  }
-  if (f.incomeTax && within(f.incomeTax.due, 10)) {
-    const { due, ...detail } = f.incomeTax;
-    steps.push({ kind: "income_tax", about: detail.from, due, worthCents: null, detail });
-  }
-  if (f.taxRate && f.taxRate.from > today && within(f.taxRate.from, 21)) {
-    steps.push({
-      kind: "tax_rate",
-      about: f.taxRate.from,
-      due: f.taxRate.from,
-      worthCents: null,
-      detail: f.taxRate,
-    });
-  }
-  if (f.licenseEndsOn && within(f.licenseEndsOn, 30)) {
-    steps.push({ kind: "license", about: "", due: f.licenseEndsOn, worthCents: null, detail: {} });
-  }
-  for (const lot of f.lots) {
-    if (!lot.isLast || !lot.runsOutOn) continue;
-    for (const c of book.facts.coffees) {
-      if (!c.onSale || !c.madeOf.some((m) => m.lotId === lot.lotId)) continue;
-      const pageSays = f.pageUntil.get(c.id) ?? null;
-      if (pageSays !== null && pageSays <= lot.runsOutOn) continue;
-      steps.push({
-        kind: "page_date",
-        about: c.id,
-        due: lot.runsOutOn,
+const isWithin = (book: Book, day: PlainDate, days: number): boolean => day <= addDays(book.today, days);
+/** So many bags of it in a usual week. */
+function weekly(book: Book, coffeeId: string): number {
+  const weeks = book.completeWeeks(8);
+  const bags = weeks.reduce((n, w) => n + (w.coffees.find((c) => c.coffeeId === coffeeId)?.bags ?? 0), 0);
+  return weeks.length === 0 ? 0 : bags / weeks.length;
+}
+const endsSoon = (book: Book, f: StepFacts, coffeeId: string): boolean =>
+  f.lots.some(
+    (l) =>
+      l.isLast &&
+      l.days <= ENDS_SOON_DAYS &&
+      (book.coffee(coffeeId)?.madeOf.some((m) => m.lotId === l.lotId) ?? false),
+  );
+/** The coffees of the page that can be compared. A set of several is none. */
+const shelf = (book: Book, f: StepFacts) =>
+  f.page.flatMap((id) => {
+    const bag = book.bagAt(id, { place: "counter" });
+    const coffee = book.coffee(id);
+    return bag && coffee && coffee.parts.length === 0 ? [{ id, bag, coffee }] : [];
+  });
+
+// ---- With a date ----
+
+const orderGreen: Rule = (book, f) =>
+  f.orders
+    .filter((o) => isWithin(book, o.by, 21))
+    .slice(0, 3)
+    .map((o) => {
+      const first = o.lines[0]?.lotId ?? "";
+      return {
+        kind: "order_green",
+        about: o.supplierId ?? first,
+        due: o.by,
         worthCents: null,
-        detail: { coffeeId: c.id, pageSays, endsOn: lot.runsOutOn },
-      });
-    }
-  }
-  if (f.bank && within(f.bank.tightOn, 28)) {
-    steps.push({
-      kind: "cash_tight",
-      about: "",
-      due: f.bank.tightOn,
-      worthCents: null,
-      detail: { on: f.bank.tightOn, cents: f.bank.cents, floor: f.bank.floor },
+        detail: {
+          supplierId: o.supplierId,
+          lots: o.lines.map((l) => ({ lotId: l.lotId, bags: l.bags })),
+          runsOutOn: f.lots.find((l) => l.lotId === first)?.runsOutOn ?? null,
+          leadDays: f.leadDays(first),
+          cents: o.cents,
+        },
+      };
     });
-  }
-  for (const r of f.renewals) {
-    if (r.cents < 50_000 || !within(r.on, 60)) continue;
-    // Its day is a month before the bill, while one can still change.
-    const due = addDays(r.on, -30) < today ? r.on : addDays(r.on, -30);
-    steps.push({
-      kind: "renewal",
-      about: r.id,
-      due,
-      worthCents: null,
-      detail: { costId: r.id, name: r.name, cents: r.cents, on: r.on },
-    });
-  }
-  for (const s of f.seasons) {
-    if (s.on < today || !within(s.on, SEASON_NOTICE_DAYS)) continue;
-    steps.push({ kind: "season", about: s.what, due: s.on, worthCents: null, detail: s });
-  }
 
-  // ---- tips
-  for (const b of f.oddBatches) {
-    const price = book.coffee(b.coffeeId)?.sizes.find((s) => s.grams <= SMALL);
-    const perLb = price ? (price.price * 453.592) / price.grams : 0;
-    steps.push({
+const salesTax: Rule = (book, { salesTax: tax }) => {
+  if (!tax || !isWithin(book, tax.due, 10)) return [];
+  const { due, ...detail } = tax;
+  return [{ kind: "sales_tax", about: detail.from, due, worthCents: null, detail }];
+};
+const incomeTax: Rule = (book, { incomeTax: tax }) => {
+  if (!tax || !isWithin(book, tax.due, 10)) return [];
+  const { due, ...detail } = tax;
+  return [{ kind: "income_tax", about: detail.from, due, worthCents: null, detail }];
+};
+const taxRate: Rule = (book, { taxRate: rate }) =>
+  rate && rate.from > book.today && isWithin(book, rate.from, 21)
+    ? [{ kind: "tax_rate", about: rate.from, due: rate.from, worthCents: null, detail: rate }]
+    : [];
+
+const license: Rule = (book, { licenseEndsOn: due }) =>
+  due && isWithin(book, due, 30) ? [{ kind: "license", about: "", due, worthCents: null, detail: {} }] : [];
+
+/** The page of a coffee promises it for longer than its green lasts. */
+const pageDate: Rule = (book, f) =>
+  f.lots.flatMap(({ isLast, runsOutOn, lotId }) => {
+    if (!isLast || !runsOutOn) return [];
+    return book.facts.coffees.flatMap((c) => {
+      const pageSays = f.pageUntil.get(c.id) ?? null;
+      const isMadeOfIt = c.onSale && c.madeOf.some((m) => m.lotId === lotId);
+      if (!isMadeOfIt || (pageSays !== null && pageSays <= runsOutOn)) return [];
+      return [
+        {
+          kind: "page_date" as const,
+          about: c.id,
+          due: runsOutOn,
+          worthCents: null,
+          detail: { coffeeId: c.id, pageSays, endsOn: runsOutOn },
+        },
+      ];
+    });
+  });
+
+const cashTight: Rule = (book, { bank }) =>
+  bank && isWithin(book, bank.tightOn, 28)
+    ? [
+        {
+          kind: "cash_tight",
+          about: "",
+          due: bank.tightOn,
+          worthCents: null,
+          detail: { on: bank.tightOn, cents: bank.cents, floor: bank.floor },
+        },
+      ]
+    : [];
+
+const renewal: Rule = (book, f) =>
+  f.renewals
+    .filter((r) => r.cents >= 50_000 && isWithin(book, r.on, 60))
+    .map((r) => {
+      // Its day is a month before the bill, while one can still change.
+      const before = addDays(r.on, -30);
+      return {
+        kind: "renewal",
+        about: r.id,
+        due: before < book.today ? r.on : before,
+        worthCents: null,
+        detail: { costId: r.id, name: r.name, cents: r.cents, on: r.on },
+      };
+    });
+
+const season: Rule = (book, f) =>
+  f.seasons
+    .filter((s) => s.on >= book.today && isWithin(book, s.on, SEASON_NOTICE_DAYS))
+    .map((s) => ({ kind: "season", about: s.what, due: s.on, worthCents: null, detail: s }));
+
+// ---- Tips ----
+
+const batchLoss: Rule = (book, f) =>
+  f.oddBatches.map((b) => {
+    const size = book.coffee(b.coffeeId)?.sizes.find((s) => s.grams <= SMALL);
+    const perLb = size ? (size.price * 453.592) / size.grams : 0;
+    return {
       kind: "batch_loss",
       about: `${b.coffeeId} ${b.on}`,
       due: null,
       worthCents: cents(Math.round(b.shortLb * perLb)),
       detail: { coffeeId: b.coffeeId, on: b.on, lossBps: b.lossBps, usualBps: b.usualBps },
-    });
-  }
-  for (const m of f.mistakes) {
-    if (m.count < 3) continue;
-    steps.push({
+    };
+  });
+
+const problemPattern: Rule = (_, f) =>
+  f.mistakes
+    .filter((m) => m.count >= 3)
+    .map((m) => ({
       kind: "problem_pattern",
       about: m.problem,
       due: null,
       worthCents: cents(Math.round(m.cents / 6)),
       detail: { problem: m.problem, count: m.count },
-    });
-  }
-  const quiet = f.people?.quiet ?? [];
-  if (quiet.length >= 3 && f.usual) {
-    const bags = quiet.reduce((n, q) => n + q.bagsAMonth, 0);
-    steps.push({
+    }));
+
+const quietRegulars: Rule = (_, { people, usual }) => {
+  const quiet = people?.quiet ?? [];
+  if (quiet.length < 3 || !usual) return [];
+  const bags = quiet.reduce((n, q) => n + q.bagsAMonth, 0);
+  return [
+    {
       kind: "quiet_regulars",
       about: "",
       due: null,
-      worthCents: cents(Math.round(bags * f.usual.leftPerBag)),
+      worthCents: cents(Math.round(bags * usual.leftPerBag)),
       detail: { count: quiet.length },
-    });
-  }
+    },
+  ];
+};
 
-  const ends = (id: string): boolean =>
-    f.lots.some(
-      (l) =>
-        l.isLast &&
-        l.days <= ENDS_SOON_DAYS &&
-        (book.coffee(id)?.madeOf.some((m) => m.lotId === l.lotId) ?? false),
-    );
-  const shelf = f.page.flatMap((id) => {
-    const bag = book.bagAt(id, { place: "counter" });
-    const coffee = book.coffee(id);
-    return bag && coffee && coffee.parts.length === 0 ? [{ id, bag, coffee }] : [];
-  });
-  if (shelf.length >= 3) {
-    const byShare = [...shelf].sort((a, b) => a.bag.leftBps - b.bag.leftBps);
-    const middle = byShare[Math.floor(byShare.length / 2)]?.bag.leftBps ?? 0;
-    const least = byShare[0] as (typeof shelf)[number];
-    const changed = f.priceChangedOn.get(least.id);
-    const settled = changed === undefined || changed <= addDays(today, -56);
-    if (middle - least.bag.leftBps >= 500 && settled) {
-      const dearer = book.bagAt(least.id, { place: "counter", price: cents(least.bag.price + 100) });
-      steps.push({
-        kind: "raise_price",
-        about: least.id,
-        due: null,
-        worthCents: cents(Math.round(weekly(least.id) * 4.35 * ((dearer?.left ?? 0) - least.bag.left))),
-        detail: {
-          coffeeId: least.id,
-          shareBps: least.bag.leftBps,
-          canLose: dearer ? priceChange(least.bag.left, dearer.left, 100).canLose : null,
-        },
-      });
-    }
-    const best = [...shelf]
-      .filter((s) => !ends(s.id))
-      .sort((a, b) => b.bag.left - a.bag.left)
-      .slice(0, 2)
-      .map((s) => s.id);
-    if (best.length === 2 && !best.every((id) => f.page.slice(0, 2).includes(id))) {
-      steps.push({ kind: "menu_order", about: "", due: null, worthCents: null, detail: { coffeeIds: best } });
-    }
-  }
-
-  const recent = book.completeWeeks(13);
-  if (recent.length >= 8) {
-    const since = recent[0]?.from ?? today;
-    const share = (id: string, place: "website" | "eightblocks") => {
-      const rows = book.facts.sold.filter((r) => r.coffeeId === id && r.place === place && r.on >= since);
-      const all = rows.reduce((n, r) => n + r.bags, 0);
-      return {
-        all,
-        big: rows.reduce((n, r) => n + ((r.grams ?? 0) > SMALL ? r.bags : 0), 0) / Math.max(1, all),
-      };
-    };
-    for (const { id, coffee, bag } of shelf) {
-      if (ends(id)) continue;
-      const big = coffee.sizes.find((s) => s.grams > SMALL && s.grams < 1500 && s.onSale);
-      if (!big && weekly(id) >= 10) {
-        steps.push({
-          kind: "two_pound",
-          about: id,
-          due: null,
-          worthCents: null,
-          detail: { coffeeId: id, hasSize: false },
-        });
-      } else if (big) {
-        const web = share(id, "website");
-        const here = share(id, "eightblocks");
-        if (web.all < 16 || here.all < 8 || web.big < 0.125 || here.big >= 0.05) continue;
-        const left = book.bagAt(id, { place: "eightblocks", grams: big.grams });
-        const month = (here.all / recent.length) * 4.35 * web.big;
-        steps.push({
-          kind: "two_pound",
-          about: id,
-          due: null,
-          worthCents: left ? cents(Math.round(month * (left.left - bag.left))) : null,
-          detail: { coffeeId: id, hasSize: true },
-        });
-      }
-    }
-  }
-  if (!f.hasSet && f.people) {
-    const at = (weeks: number) => {
-      const points = f.people?.curves.flatMap((c) => c.points[weeks] ?? []) ?? [];
-      return points.length === 0 ? null : points.reduce((n, p) => n + p, 0) / points.length;
-    };
-    const share = at(3);
-    if (share !== null && share < 50) {
-      steps.push({
-        kind: "coffee_set",
-        about: "",
-        due: null,
-        worthCents: null,
-        detail: { share: Math.round(share) },
-      });
-    }
-  }
-  for (const b of f.bills) {
-    const over = b.cents - b.usual;
-    if (over < 2000 || over * 10 < b.usual || b.on < addDays(today, -45)) continue;
-    steps.push({
-      kind: "bill_jumped",
-      about: `${b.id} ${b.on}`,
+/** One coffee leaves much less than the others, and its price has been the same for two months. */
+const raisePrice: Rule = (book, f) => {
+  const byShare = shelf(book, f).sort((a, b) => a.bag.leftBps - b.bag.leftBps);
+  const [least] = byShare;
+  if (!least || byShare.length < 3) return [];
+  const middle = byShare[Math.floor(byShare.length / 2)]?.bag.leftBps ?? 0;
+  const changed = f.priceChangedOn.get(least.id);
+  const isSettled = changed === undefined || changed <= addDays(book.today, -56);
+  if (middle - least.bag.leftBps < 500 || !isSettled) return [];
+  const dearer = book.bagAt(least.id, { place: "counter", price: cents(least.bag.price + 100) });
+  const more = (dearer?.left ?? 0) - least.bag.left;
+  return [
+    {
+      kind: "raise_price",
+      about: least.id,
       due: null,
-      worthCents: cents(over),
-      detail: { costId: b.id, name: b.name, cents: b.cents, usual: b.usual, on: b.on },
-    });
-  }
-  if (f.startedOn && f.startedOn > addDays(today, -56) && book.firstWeek !== null) {
-    const now = book.week(book.lastWeek);
-    const { guesses } = howExact(book, now, { hasBills: f.hasBills });
-    const guess = guesses[0];
-    if (guess) {
-      const guessed = book.facts.coffees.filter((c) => c.onSale && c.lossFrom === "usual");
-      const most = guessed.sort((a, b) => weekly(b.id) - weekly(a.id))[0];
-      steps.push({
-        kind: "make_it_exact",
-        about: guess,
+      worthCents: cents(Math.round(weekly(book, least.id) * 4.35 * more)),
+      detail: {
+        coffeeId: least.id,
+        shareBps: least.bag.leftBps,
+        canLose: dearer ? priceChange(least.bag.left, dearer.left, 100).canLose : null,
+      },
+    },
+  ];
+};
+
+/** The two that leave the most do not stand first. */
+const menuOrder: Rule = (book, f) => {
+  const all = shelf(book, f);
+  const best = all
+    .filter((s) => !endsSoon(book, f, s.id))
+    .sort((a, b) => b.bag.left - a.bag.left)
+    .slice(0, 2)
+    .map((s) => s.id);
+  const isSo = best.every((id) => f.page.slice(0, 2).includes(id));
+  if (all.length < 3 || best.length < 2 || isSo) return [];
+  return [{ kind: "menu_order", about: "", due: null, worthCents: null, detail: { coffeeIds: best } }];
+};
+
+/** A two-pound bag: there is none, or it sells on their own website and not here. */
+const twoPound: Rule = (book, f) => {
+  const recent = book.completeWeeks(13);
+  if (recent.length < 8) return [];
+  const since = recent[0]?.from ?? book.today;
+  const sold = (id: string, place: "website" | "eightblocks") => {
+    const rows = book.facts.sold.filter((r) => r.coffeeId === id && r.place === place && r.on >= since);
+    const all = rows.reduce((n, r) => n + r.bags, 0);
+    const big = rows.reduce((n, r) => n + ((r.grams ?? 0) > SMALL ? r.bags : 0), 0);
+    return { all, big: big / Math.max(1, all) };
+  };
+  return shelf(book, f).flatMap(({ id, coffee, bag }): readonly FoundStep[] => {
+    if (endsSoon(book, f, id)) return [];
+    const step = { kind: "two_pound", about: id, due: null } as const;
+    const size = coffee.sizes.find((s) => s.grams > SMALL && s.grams < 1500 && s.onSale);
+    if (!size)
+      return weekly(book, id) >= 10
+        ? [{ ...step, worthCents: null, detail: { coffeeId: id, hasSize: false } }]
+        : [];
+    const web = sold(id, "website");
+    const here = sold(id, "eightblocks");
+    if (web.all < 16 || here.all < 8 || web.big < 0.125 || here.big >= 0.05) return [];
+    const left = book.bagAt(id, { place: "eightblocks", grams: size.grams });
+    const month = (here.all / recent.length) * 4.35 * web.big;
+    const worthCents = left ? cents(Math.round(month * (left.left - bag.left))) : null;
+    return [{ ...step, worthCents, detail: { coffeeId: id, hasSize: true } }];
+  });
+};
+
+/** Less than half of the new customers have come back after three months. */
+const coffeeSet: Rule = (_, f) => {
+  if (f.hasSet || !f.people) return [];
+  const points = f.people.curves.flatMap((c) => c.points[3] ?? []);
+  const share = points.reduce((n, p) => n + p, 0) / points.length;
+  if (points.length === 0 || share >= 50) return [];
+  return [
+    { kind: "coffee_set", about: "", due: null, worthCents: null, detail: { share: Math.round(share) } },
+  ];
+};
+
+const billJumped: Rule = (book, f) =>
+  f.bills.flatMap((b) => {
+    const over = b.cents - b.usual;
+    if (over < 2000 || over * 10 < b.usual || b.on < addDays(book.today, -45)) return [];
+    return [
+      {
+        kind: "bill_jumped" as const,
+        about: `${b.id} ${b.on}`,
         due: null,
-        worthCents: null,
-        detail: { guess, coffeeId: guess === "loss" ? (most?.id ?? null) : null },
-      });
-    }
-  }
-  return steps;
-}
+        worthCents: cents(over),
+        detail: { costId: b.id, name: b.name, cents: b.cents, usual: b.usual, on: b.on },
+      },
+    ];
+  });
+
+/** In their first eight weeks: the guess that matters the most. */
+const makeItExact: Rule = (book, f) => {
+  if (!f.startedOn || f.startedOn <= addDays(book.today, -56) || book.firstWeek === null) return [];
+  const [guess] = howExact(book, book.week(book.lastWeek), { hasBills: f.hasBills }).guesses;
+  if (!guess) return [];
+  const [most] = book.facts.coffees
+    .filter((c) => c.onSale && c.lossFrom === "usual")
+    .sort((a, b) => weekly(book, b.id) - weekly(book, a.id));
+  return [
+    {
+      kind: "make_it_exact",
+      about: guess,
+      due: null,
+      worthCents: null,
+      detail: { guess, coffeeId: guess === "loss" ? (most?.id ?? null) : null },
+    },
+  ];
+};
+
+const RULES: readonly Rule[] = [
+  orderGreen,
+  salesTax,
+  incomeTax,
+  taxRate,
+  license,
+  pageDate,
+  cashTight,
+  renewal,
+  season,
+  batchLoss,
+  problemPattern,
+  quietRegulars,
+  raisePrice,
+  menuOrder,
+  twoPound,
+  coffeeSet,
+  billJumped,
+  makeItExact,
+];
+export const findSteps = (book: Book, f: StepFacts): FoundStep[] => RULES.flatMap((rule) => rule(book, f));

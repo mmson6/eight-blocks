@@ -171,9 +171,12 @@ interface MayBeStopped {
   }[];
   readonly gift?: { readonly to: string } | null;
 }
-/** Whoever drinks it, if that is not the one who bought it. */
-const friendOf = (gift: { readonly to: string } | null | undefined): string | null =>
-  gift ? firstName(gift.to) || "your friend" : null;
+/** The first name of whoever drinks it. null: it is for the one who bought it. */
+export function friendOf(gift: { readonly to: string }): string;
+export function friendOf(gift: { readonly to: string } | null | undefined): string | null;
+export function friendOf(gift: { readonly to: string } | null | undefined): string | null {
+  return gift ? firstName(gift.to) || "your friend" : null;
+}
 /** We only know what the shop has told us, and somebody can forget to press "Hand over". This is not the matter to be wrong about. */
 export const ifTheyHaveIt = (gift: { readonly to: string } | null | undefined, bags = 1): string => {
   const friend = friendOf(gift);

@@ -33,7 +33,6 @@ test("send it regularly: the days and the price first, then the first one is pai
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   // Something else lies in the bag, and stays there.
@@ -69,7 +68,7 @@ test("send it regularly: the days and the price first, then the first one is pai
 
   await expect(title(page)).toContainText("Thanks, Dana.");
   await expect(page.getByRole("heading", { name: "Every two weeks from now on" })).toBeVisible();
-  const mail = await seeMail("5.49", DANA, "regular_started");
+  const mail = await given.mail(DANA, "regular_started");
   expect(mail.subject).toBe("Colombia Pink Bourbon, every two weeks");
   expect(mail.text).toContain("$47.50 plus tax, charged to this card every two weeks");
 
@@ -158,10 +157,10 @@ test("the next ones: skip, take it after all, another card, another coffee", { t
 
 test("the day before: an email with the exact amount, one is skipped from it, and one is charged", {
   tag: "@s37",
-}, async ({ page, given, stand, seeMail, see }) => {
+}, async ({ page, given, stand, see }) => {
   const here = await regular(page, given, stand.url);
   await given.clock({ to: DAY_BEFORE });
-  const mail = await seeMail("5.50", DANA, "regular_soon");
+  const mail = await given.mail(DANA, "regular_soon");
   expect(mail.text).toMatch(/\$48\.\d\d on Thursday evening\./);
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await page.goto(here);
@@ -184,10 +183,10 @@ test("the day before: an email with the exact amount, one is skipped from it, an
 
 test("a card that does not work: another one in time, and the coffee keeps its place", {
   tag: "@s37",
-}, async ({ page, given, stand, see, seeMail }) => {
+}, async ({ page, given, stand, see }) => {
   const here = await regular(page, given, stand.url, { card: FAILS_LATER });
   await given.clock({ to: DAY_BEFORE });
-  const mail = await seeMail("5.51", DANA, "regular_no_card");
+  const mail = await given.mail(DANA, "regular_no_card");
   const link = /https?:\/\/[^"\s]*?(\/orders\/regular\/[^"\s]*look=card[^"\s]*)/.exec(mail.html)?.[1] ?? "";
   expect(link).toContain(here);
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });

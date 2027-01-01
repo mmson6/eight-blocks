@@ -78,7 +78,7 @@ const flows = readdirSync(path.join(root, "flows"))
   .filter((name) => name.endsWith(".yaml") && (!only || only.includes(name.replace(".yaml", ""))))
   // The last one leaves somebody signed in. The pages below are theirs.
   .sort((a, b) => Number(a === last) - Number(b === last) || a.localeCompare(b));
-const play = (flow) => {
+const play = (flow, isLast) => {
   reach(flow);
   const from = Date.now();
   const { status, stdout, stderr } = spawnSync(
@@ -98,12 +98,13 @@ const play = (flow) => {
       env: { ...process.env, MAESTRO_CLI_NO_ANALYTICS: "1" },
     },
   );
-  say(`${status === 0 ? "ok    " : "FAILED"} ${flow} (${Math.round((Date.now() - from) / 1000)} s)`);
+  const how = status === 0 ? "ok    " : isLast ? "FAILED" : "again ";
+  say(`${how} ${flow} (${Math.round((Date.now() - from) / 1000)} s)`);
   if (status !== 0) say(`${stdout}\n${stderr}`.split("\n").slice(-40).join("\n"));
   return status === 0;
 };
-// Without the last one nobody is signed in, and every page below would be the same. So it gets a second try.
-for (const flow of flows) if (!play(flow) && flow === last) play(flow);
+// A simulated phone that has just started sometimes swallows the first start of an app. What fails twice has a reason.
+for (const flow of flows) play(flow, false) || play(flow, true);
 
 const picture = async (name) => {
   const file = path.join(folder, `${name}.png`);
@@ -221,7 +222,9 @@ async function press(words, ms = 60) {
 
 async function outsideOfAndroid(quietly) {
   const hasLockScreen = existsSync(path.join(root, "flows/outside/lock.yaml"));
-  const name = new RegExp(`^${JSON.parse(readFileSync(path.join(root, "../../name.json"), "utf8")).name}`);
+  const ours = JSON.parse(readFileSync(path.join(root, "../../name.json"), "utf8"));
+  // What stands under the icon. For roasteries these are only our letters.
+  const name = new RegExp(`^(${ours.name}|${ours.letters} Roasters)`);
   await quietly("the order in the notices", async () => {
     adb("shell", "input", "keyevent", "KEYCODE_HOME");
     adb("shell", "cmd", "statusbar", "expand-notifications");

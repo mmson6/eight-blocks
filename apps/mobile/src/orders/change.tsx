@@ -18,7 +18,7 @@ import { type PickedAddress, useAddress } from "../checkout/address-pick";
 import { typedOf } from "../checkout/state";
 import { paths } from "../paths";
 import { renewOrders, useOrder } from "./use-order";
-import { coffeesOf, friendOf, zoneOf } from "./words";
+import { coffeesOf, zoneOf } from "./words";
 
 /** "Change this order", until the order-by time (App 5.30). */
 export function ChangeScreen() {
@@ -111,7 +111,7 @@ function Form({ order: o }: { readonly order: Order }) {
   const mayChooseHow = !o.gift && (o.get === "shipping" || o.shipInstead !== null);
   return (
     <Page
-      title={waits && o.gift ? `Where ${friendOf(o.gift)} lives` : "Change this order"}
+      title={waits && o.gift ? `Where ${w.friendOf(o.gift)} lives` : "Change this order"}
       sub={o.changeUntil ? `Until ${w.dayAndTime(o.changeUntil, zoneOf(o), today)}` : undefined}
       home={paths.order(o.number)}
       footer={

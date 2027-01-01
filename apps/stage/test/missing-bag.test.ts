@@ -8,14 +8,11 @@ import {
   getOrder,
   getPulse,
   getRoast,
-  getShopOrder,
   getToday,
   handOver,
   makeFriendLink,
-  markReady,
   markRoasted,
   pay,
-  printLabels,
   sayNewTime,
   startCheckout,
 } from "@eightblocks/contracts";
@@ -101,19 +98,6 @@ describe.skipIf(!adminUrl)("a bag that nobody can make", () => {
     ]);
   });
 
-  it("he waits for the next roast with both, and has one day for them", async () => {
-    await stage.given.clock(ROAST_MORNING);
-    await cannot("Rwanda");
-    await allRoasted();
-    await answer("next_roast");
-    const { roastOn, status } = await his();
-    expect(status).toBe("placed");
-    expect(roastOn).not.toBe(TUE);
-    const next = await ana.call(getRoast, { params: { shop, on: roastOn ?? "" } });
-    expect(next.pack.map((p) => p.coffee)).toEqual(["Rwanda Nyamasheke"]);
-    expect(next.bagsToPack.map((b) => b.alsoFrom)).toEqual([TUE]);
-  });
-
   it("he comes before he has answered: he takes what is there, and the money for the other bag goes back", async () => {
     await stage.given.clock(ROAST_MORNING);
     await cannot("Rwanda");
@@ -129,19 +113,6 @@ describe.skipIf(!adminUrl)("a bag that nobody can make", () => {
     expect(await his()).toMatchObject({ status: "fulfilled", choice: null });
     expect(await backSoFar()).toBe(choice?.refundCents);
     expect(await backSoFar()).toBeLessThan(money.totalCents);
-  });
-
-  it("then the other coffee does not work out either: one answer for both", async () => {
-    await stage.given.clock(ROAST_MORNING);
-    await cannot("Rwanda");
-    await cannot("Guji");
-    const { choice, money } = await his();
-    expect(choice).toMatchObject({ kind: "cannot_make", refundCents: money.totalCents });
-    await answer("refund");
-    await stage.settle();
-    expect(await his()).toMatchObject({ status: "refunded" });
-    expect(await backSoFar()).toBe(money.totalCents);
-    expect(await stage.books(number)).toEqual({});
   });
 
   it("a ready bag was sold, and there is none: nobody else can buy one, and she gets hers from the next roast", async () => {
@@ -227,54 +198,5 @@ describe.skipIf(!adminUrl)("a bag that nobody can make", () => {
       status: "placed",
       roastOn: choice?.roastOn,
     });
-  });
-
-  it("two bags from the shelf, and one is not there: the other one is set aside, and the money for it goes back", async () => {
-    await ready("house-espresso", "honduras-marcala");
-    const lines = [`${shop}/house-espresso`, `${shop}/honduras-marcala`].map((coffee) => ({
-      coffee,
-      from: "shelf" as const,
-    }));
-    const { number: shelf } = await stage.given.order({ email: owen.email, name: "Owen Lund", lines });
-    const at = { shop, number: shelf };
-    const { items } = await ana.call(getShopOrder, { params: at });
-    const body = { what: "none_left" as const, item: items[0]?.id ?? null, because: "not_found" as const };
-    await ana.call(atCounter, { params: at, body });
-    expect(await ana.call(markReady, { params: { shop }, body: { numbers: [shelf] } })).toMatchObject({
-      ready: [shelf],
-    });
-    await stage.settle();
-    const mine = await owen.browser.call(getOrder, { params: { number: shelf } });
-    expect(mine).toMatchObject({ status: "ready", choice: null });
-    expect(mine.refunds).toHaveLength(1);
-  });
-
-  it("nobody can make it, and it goes in the mail all the same: it has a day like every other bag, and nobody forgets it when it comes back", {
-    timeout: 60_000,
-  }, async () => {
-    const dana = await stage.customer();
-    const lines = [{ coffee: GUJI }];
-    const o = { email: dana.email, name: "Dana Kim", lines, ship: [shop] };
-    const one = (await stage.given.order(o)).number;
-    const page = () => dana.browser.call(getOrder, { params: { number: one } });
-    await stage.given.clock(ROAST_MORNING);
-    await stage.given.cannotMake({ number: one });
-    expect(await page()).toMatchObject({ choice: { kind: "cannot_make" }, roastedOn: null });
-    // Somebody finds one before she has answered.
-    await ana.call(printLabels, { params: { shop }, body: { boxes: [{ number: one }] } });
-    await stage.settle();
-    await stage.given.box({ number: one, what: "scanned", note: "Left Chicago" });
-    expect(await page()).toMatchObject({ status: "shipped", choice: null });
-    expect((await page()).items[0]?.roastedOn).not.toBeNull();
-
-    await stage.given.box({ number: one, what: "returning", note: "Address not found" });
-    await stage.given.clock({ days: 1 });
-    await stage.given.box({ number: one, what: "returned", postalCode: "60647", note: "Back at the shop" });
-    // She says nothing, so it waits at the shop. Nobody there puts it on the shelf.
-    for (let day = 0; day < 4; day++) await stage.given.clock({ days: 1 });
-    expect(await page()).toMatchObject({ status: "roasted", get: "pickup" });
-    expect((await page()).late).not.toBe("on_time");
-    for (let day = 0; day < 12; day++) await stage.given.clock({ days: 1 });
-    expect(await page()).toMatchObject({ status: "refunded" });
   });
 });

@@ -70,46 +70,31 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
       // The friend has said where it goes and how it is ground.
       if (order.gift?.answeredBy === "friend") throw new Refused("not_yours", { why: "friend_decides" });
       if (order.gift && wish.get === "pickup") throw new Refused("invalid_request", { field: "get" });
-      const what: string[] = [];
       // Such a bag is ground, and its name stands on it.
       const setAside = await tx.orders.setAsideOf(order.id);
+      const isGround = await changeGrinds(tx, order, wish.grinds ?? {}, setAside);
 
-      for (const [itemId, grind] of Object.entries(wish.grinds ?? {})) {
-        const item = order.items.find((i) => i.id === itemId);
-        if (!item) throw new Refused("invalid_request", { field: "grinds" });
-        if (item.grind === grind) continue;
-        if (setAside.includes(item.id)) throw new Refused("too_late", { why: "set_aside", field: "grinds" });
-        const [coffee] = await tx.shopping.menu([item.variantId]);
-        const size = coffee?.sizes.find((s) => s.variantId === item.variantId);
-        // The page offered it, and the shop does not grind it so anymore.
-        if (!size?.grinds.includes(grind)) throw new Refused("changed_meanwhile", { field: "grinds" });
-        await tx.orders.changeItem(item.id, { grind });
-        what.push("grind");
-      }
-
-      const toPickup = wish.get === "pickup" && order.fulfillment === "shipping";
-      const newAddress = wish.address && order.fulfillment === "shipping" && !toPickup ? wish.address : null;
+      const isBox = order.fulfillment === "shipping";
+      const toPickup = isBox && wish.get === "pickup";
+      const newAddress = (isBox && !toPickup && wish.address) || null;
       // Its roast had moved, so it can be changed again, and the shop had printed a label for the old address.
       if (toPickup || newAddress) await noBoxGoes(tx, order, byCustomer(who), now);
-      if (toPickup) {
-        if (!order.shop.pickup) throw new Refused("invalid_request", { field: "get" });
-        await postageBack(tx, order, now);
-        // It was a pickup before, and they had paid for the box later.
-        await givePostageBack(tx, order, { reason: "became_pickup", by: "customer", now });
-        what.push("pickup");
-      }
-      const newName = wish.name?.trim();
-      if (newName && newName !== order.pickupName) {
-        if (setAside.length > 0 && !toPickup)
-          throw new Refused("too_late", { why: "set_aside", field: "name" });
-        what.push("name");
-      }
+      if (toPickup) await nobodyPaysPostage(tx, order, now);
+      const name = wish.name?.trim();
+      const newName = name && name !== order.pickupName ? name : null;
+      if (newName && setAside.length > 0 && !toPickup)
+        throw new Refused("too_late", { why: "set_aside", field: "name" });
       if (newAddress) {
         const { shipsTo } = order.shop.market;
         const region = newAddress.region.toUpperCase();
         if (!shipsTo.includes(region)) throw new Refused("does_not_ship_there", { region, shipsTo });
-        what.push("address");
       }
+      const what = [
+        isGround && "grind",
+        toPickup && "pickup",
+        newName && "name",
+        newAddress && "address",
+      ].filter(Boolean);
       if (what.length === 0) return;
 
       await tx.orders.step(order, {
@@ -117,7 +102,7 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
         event: "changed",
         at: now,
         by: byCustomer(who),
-        note: [...new Set(what)].join(","),
+        note: what.join(","),
         change: {
           ...(newName ? { pickupName: newName } : {}),
           ...(newAddress ? { shipTo: plainAddress(newAddress), waitsForAddress: false } : {}),
@@ -131,10 +116,41 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
       await tx.outbox.add({
         kind: "email",
         email: "order_changed",
-        about: { orderId: order.id, what: [...new Set(what)].join(","), at: now.toISOString() },
+        about: { orderId: order.id, what: what.join(","), at: now.toISOString() },
       });
     });
   };
+}
+
+/** True: at least one of them is another one now. */
+async function changeGrinds(
+  tx: Tx,
+  order: OrderRecord,
+  grinds: Readonly<Record<string, string>>,
+  setAside: readonly string[],
+): Promise<boolean> {
+  let isChanged = false;
+  for (const [itemId, grind] of Object.entries(grinds)) {
+    const item = order.items.find((i) => i.id === itemId);
+    if (!item) throw new Refused("invalid_request", { field: "grinds" });
+    if (item.grind === grind) continue;
+    if (setAside.includes(item.id)) throw new Refused("too_late", { why: "set_aside", field: "grinds" });
+    const [coffee] = await tx.shopping.menu([item.variantId]);
+    const size = coffee?.sizes.find((s) => s.variantId === item.variantId);
+    // The page offered it, and the shop does not grind it so anymore.
+    if (!size?.grinds.includes(grind)) throw new Refused("changed_meanwhile", { field: "grinds" });
+    await tx.orders.changeItem(item.id, { grind });
+    isChanged = true;
+  }
+  return isChanged;
+}
+
+/** They pick it up after all. */
+async function nobodyPaysPostage(tx: Tx, order: OrderRecord, now: Date): Promise<void> {
+  if (!order.shop.pickup) throw new Refused("invalid_request", { field: "get" });
+  await postageBack(tx, order, now);
+  // It was a pickup before, and they had paid for the box later.
+  await givePostageBack(tx, order, { reason: "became_pickup", by: "customer", now });
 }
 
 export const plainAddress = ({

@@ -18,7 +18,7 @@ import { Linking } from "react-native";
 import { paths } from "../paths";
 import { CallForHelp } from "../problems/safety";
 import { renewOrders, useOrder } from "./use-order";
-import { friendOf, toCard, zoneOf } from "./words";
+import { zoneOf } from "./words";
 
 type MyStop = AnswerOf<typeof getMyStop>;
 
@@ -73,7 +73,7 @@ function MyStopPage({
   /** We had said that nobody should drink it, and nothing was wrong. What we promised with it stays. */
   const isFalseAlarm = isSafety && s.fineAgain;
   const back = w.usd(s.refundCents);
-  const card = toCard(s.card);
+  const card = w.toCard(s.card);
   const choose = (option: "new_bag" | "refund") =>
     void run(
       async (key) => {
@@ -153,7 +153,7 @@ function MyStopPage({
         {isOpen && s.newBag ? (
           <>
             <Button onPress={() => choose("new_bag")} busy={busy}>
-              {w.wantsNew(s.newBag.bags, isSafety ? (o.gift ? friendOf(o.gift) : "me") : null)}
+              {w.wantsNew(s.newBag.bags, isSafety ? (o.gift ? w.friendOf(o.gift) : "me") : null)}
             </Button>
             {bag ? (
               <T k="note" tone="soft" center>

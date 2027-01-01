@@ -123,7 +123,6 @@ test("a roastery that wants no page has none, and whoever asked hears it", { tag
   given,
   stand,
   see,
-  seeMail,
 }) => {
   const slug = "wolf-point-roasters";
   await given.ask("pageIsWrong", {
@@ -142,7 +141,7 @@ test("a roastery that wants no page has none, and whoever asked hears it", { tag
   await see("10.10");
   await sheet.getByRole("button", { name: "Remove it" }).click();
   await expect(page.getByText(/^Taken down today/)).toBeVisible();
-  await seeMail("5.40", "owner@wolf-point.example", "page_removed");
+  await given.mail("owner@wolf-point.example", "page_removed");
   const gone = await page.goto(`/chicago/roasters/${slug}`);
   expect(gone?.status()).toBe(404);
   await page.goto("/admin/listings?show=down");

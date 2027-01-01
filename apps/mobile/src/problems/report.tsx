@@ -23,7 +23,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { useHere } from "../me/visitor";
 import { renewOrders, useOrder } from "../orders/use-order";
-import { toCard, zoneOf } from "../orders/words";
+import { zoneOf } from "../orders/words";
 import { paths } from "../paths";
 import { OneCoffee } from "../shop/coffee-grid";
 import { Photos, usePhotos } from "./photos";
@@ -186,7 +186,7 @@ function MoneyComes({ order: o, report: r }: About) {
       footer={<DoneButton order={o} />}
     >
       {r.amountCents > 0 ? (
-        <Says text={`${w.sentence(toCard(o.payment.card))}, in 5 to 10 days.${keep}`} />
+        <Says text={`${w.sentence(w.toCard(o.payment.card))}, in 5 to 10 days.${keep}`} />
       ) : null}
       {r.answer ? <Answer text={r.answer} /> : null}
       <Instead order={o} report={r} />
@@ -279,7 +279,7 @@ function WeCall({ order: o, report: r }: About) {
             ? [
                 {
                   name: `${w.usd(r.refund.amountCents)} goes back`,
-                  detail: w.sentence(toCard(o.payment.card)),
+                  detail: w.sentence(w.toCard(o.payment.card)),
                   state: "done" as const,
                 },
               ]

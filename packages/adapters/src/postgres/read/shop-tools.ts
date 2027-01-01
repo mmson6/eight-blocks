@@ -21,7 +21,7 @@ import { asSystem } from "../roles";
 import { dayStore, loadPlanned, loadRhythms } from "../stores/days";
 import { mustWorkAt } from "../stores/shops";
 import { makeTx } from "../unit";
-import type { At, WorkPageDeps } from "./work";
+import type { At, WorkPageDeps } from "./work-base";
 
 // Days, place, page, links and the roaster of a shop, for the pages where its owner changes them (Web 8.6 to 8.10,
 // 8.18, 8.25).

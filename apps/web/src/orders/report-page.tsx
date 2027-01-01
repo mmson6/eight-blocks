@@ -4,7 +4,6 @@ import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
 import { Cards } from "../shop/cards";
-import { toCard } from "./order-words";
 import { PhotoForReport, TurnedUp } from "./report-actions";
 import { nameOf, Top } from "./top";
 
@@ -27,256 +26,281 @@ const Buttons = ({ children }: { readonly children: ReactNode }) => (
   </div>
 );
 
-/** What became of a report (Web 3.13, 3.25, 3.26, 3.30). */
-export function ReportPage({
-  order: o,
-  report: r,
-  instead,
-}: {
+interface Props {
   readonly order: Order;
   readonly report: Report;
   readonly instead?: Instead | null;
-}) {
-  const zone = o.shop.timeZone;
-  const at = (m: string) => w.dayAndTime(m, zone, o.today);
-  const shop = w.shortShop(o.shop.name);
-  const about = `${o.number}, ${w.problemInText(r.kind)}`;
-  const back = o.isGuest ? (
-    <ButtonLink to={paths.order(o.number)} full="phone">
-      Back to my order
-    </ButtonLink>
-  ) : (
-    <ButtonLink to={paths.orders} full="phone">
-      Back to my orders
-    </ButtonLink>
-  );
-  const add = (
-    <Muted as="p">
-      Need to add something? <Inline to={paths.order(o.number, "talk")}>Write to us</Inline>
-    </Muted>
-  );
+}
 
-  if (r.status === "tip_given") return <Tip order={o} report={r} />;
-
-  if (r.status === "waits_for_photo") {
-    return (
-      <Page>
-        <Top small={about} title="One photo, please">
-          With it we can sort this out in the same minute. Without one we close it after a week, and you can
-          tell us again until{" "}
-          {r.kind === "old_date" ? "then" : `the ${w.count(o.promises.reportDays, "day")} are over`}.
-        </Top>
-        <PhotoForReport order={o} report={r} />
-      </Page>
-    );
+/** What became of a report (Web 3.13, 3.25, 3.26, 3.30). */
+export function ReportPage(props: Props) {
+  const { report: r } = props;
+  switch (r.status) {
+    case "tip_given":
+      return <Tip {...props} />;
+    case "waits_for_photo":
+      return <OnePhoto {...props} />;
+    case "approved":
+      return r.newBag ? <NewBagComes {...props} bag={r.newBag} /> : <MoneyGoesBack {...props} />;
+    case "declined":
+      return <SaidNo {...props} />;
+    case "calling":
+      return <WeCall {...props} />;
+    case "closed":
+      return <IsClosed {...props} />;
+    default:
+      return <SomebodyReadsIt {...props} />;
   }
+}
 
-  if (r.status === "approved" && r.newBag) {
-    const n = r.newBag;
-    const roast = n.roastOn ? w.day(n.roastOn, o.today) : null;
-    const pickup = o.get === "pickup";
-    return (
-      <Page>
-        <Top
-          small={about}
-          title={r.bags > 1 ? "Sorted. New bags are coming." : "Sorted. A new bag is coming."}
-        >
-          {roast ? `${shop} roasts it on ${roast}. ` : ""}
-          {["not_here", "late"].includes(r.kind)
-            ? "If the first box still turns up, it is yours."
-            : "Keep the first bag, or give it to someone who can use it."}
-        </Top>
-        <Timeline
-          steps={[
-            { name: "Reported", detail: at(r.at), state: "done" },
-            {
-              name: "Approved",
-              detail: r.byItself || !r.decidedAt ? "Right away" : at(r.decidedAt),
-              state: "done",
-            },
-            {
-              name: (
-                <>
-                  New order <Inline to={paths.order(n.number)}>{n.number}</Inline>
-                </>
-              ),
-              detail: "Nothing to pay",
-              state: "done",
-            },
-            {
-              name: pickup ? "Roasts" : "Roasts and ships",
-              detail: roast ?? "We write to you",
-              state: ["placed", "scheduled"].includes(n.status) ? "next" : "done",
-            },
-            pickup
-              ? {
-                  name: "Ready",
-                  detail: n.pickupFrom ? at(n.pickupFrom) : "We write to you",
-                  state: n.status === "fulfilled" ? "done" : "later",
-                }
-              : {
-                  name: "Arrives",
-                  detail: n.arrives ? w.days(n.arrives.from, n.arrives.until) : "We write to you",
-                  state: n.status === "fulfilled" ? "done" : "later",
-                },
-          ]}
-        />
-        <Buttons>
-          <ButtonLink to={paths.order(n.number)} full="phone">
-            Open the new order
-          </ButtonLink>
-          <ButtonLink to={o.isGuest ? paths.order(o.number) : paths.orders} look="second" full="phone">
-            {o.isGuest ? "Back to the first one" : "Back to my orders"}
-          </ButtonLink>
-        </Buttons>
-        {add}
-      </Page>
-    );
-  }
+const about = ({ order, report }: Props): string => `${order.number}, ${w.problemInText(report.kind)}`;
+const at = (o: Order, moment: string): string => w.dayAndTime(moment, o.shop.timeZone, o.today);
+/** Nobody knows whether the first box still comes. */
+const mayTurnUp = (r: Report): boolean => r.kind === "not_here" || r.kind === "late";
 
-  if (r.status === "approved") {
-    const amount = w.usd(r.amountCents);
-    const keep =
-      r.kind === "not_my_taste" || r.kind === "burnt_or_stale"
-        ? " Keep the coffee, or give it to someone who likes it."
-        : ["not_here", "late"].includes(r.kind)
-          ? " If the box still turns up, it is yours."
-          : ["shop_closed", "not_ready"].includes(r.kind)
-            ? ""
-            : " There is nothing to send back.";
-    return (
-      <Stack gap={[40, 64]}>
-        <div className="narrow">
-          <Stack gap={[28, 44]}>
-            <Top small={about} title={r.amountCents > 0 ? `${amount} is on its way back` : "Sorted"}>
-              {r.amountCents > 0 ? `${w.sentence(toCard(o.payment.card))}, in 5 to 10 days.${keep}` : ""}
-            </Top>
-            {r.answer ? <Answer text={r.answer} /> : null}
-            <Buttons>{back}</Buttons>
-          </Stack>
-        </div>
-        {instead && instead.coffees.length > 0 ? (
-          <Section title={instead.title} more={{ label: "See all", to: instead.all }}>
-            <Cards coffees={instead.coffees} market={instead.market} today={o.today} cols={3} slide />
-          </Section>
-        ) : null}
-      </Stack>
-    );
-  }
+const Back = ({ order: o }: Props) => (
+  <ButtonLink to={o.isGuest ? paths.order(o.number) : paths.orders} full="phone">
+    {o.isGuest ? "Back to my order" : "Back to my orders"}
+  </ButtonLink>
+);
+const AddSomething = ({ order: o }: Props) => (
+  <Muted as="p">
+    Need to add something? <Inline to={paths.order(o.number, "talk")}>Write to us</Inline>
+  </Muted>
+);
 
-  if (r.status === "declined") {
-    const final = !r.mayAskAgain;
-    const before = r.answers.before;
-    return (
-      <Page>
-        <Top small={about} title={w.saidNo(r.kind)}>
-          {r.answer ??
-            (before
-              ? `We cover taste once per customer, and we did that on ${w.day(before, o.today)}.`
-              : "What you told us does not fit our rules for a refund.")}
-        </Top>
-        {instead?.coffees[0] ? (
-          <P>
-            From what you told us,{" "}
-            <Inline to={paths.coffee(instead.market, instead.coffees[0].shop.slug, instead.coffees[0].slug)}>
-              {instead.coffees[0].name}
-            </Inline>{" "}
-            may suit you better.
-          </P>
-        ) : null}
-        <Buttons>
-          {back}
-          {final ? null : (
-            <ButtonLink to={paths.order(o.number, `report/${r.id}/again`)} look="second" full="phone">
-              Ask us to look again
-            </ButtonLink>
-          )}
-        </Buttons>
-        {final ? <Muted as="p">A person looked at it twice. This answer is final.</Muted> : null}
-      </Page>
-    );
-  }
+const OnePhoto = (props: Props) => (
+  <Page>
+    <Top small={about(props)} title="One photo, please">
+      With it we can sort this out in the same minute. Without one we close it after a week, and you can tell
+      us again until{" "}
+      {props.report.kind === "old_date"
+        ? "then"
+        : `the ${w.count(props.order.promises.reportDays, "day")} are over`}
+      .
+    </Top>
+    <PhotoForReport order={props.order} report={props.report} />
+  </Page>
+);
 
-  if (r.status === "calling") {
-    return (
-      <Page>
-        <Top small={about} title="We call you today">
-          Please keep the bag, closed. Nobody gets another one from this roast, and {shop} knows.
-        </Top>
-        <Timeline
-          steps={[
-            { name: "You told us", detail: at(r.at), state: "done" },
-            { name: "The batch is off sale", detail: "Right away", state: "done" },
-            ...(r.refund
-              ? [
-                  {
-                    name: `${w.usd(r.refund.amountCents)} goes back`,
-                    detail: w.sentence(toCard(o.payment.card)),
-                    state: "done" as const,
-                  },
-                ]
-              : []),
-            { name: "A person calls you", detail: "Today", state: "next" },
-          ]}
-        />
-        <Note kind="bad" title="If someone is not well" live={false}>
-          <span>
-            Call a doctor or Poison Control, <Inline to="tel:+18002221222">1-800-222-1222</Inline>, day and
-            night. In an emergency call <Inline to="tel:911">911</Inline>.
-          </span>
-        </Note>
-        <Buttons>{back}</Buttons>
-      </Page>
-    );
-  }
-
-  if (r.status === "closed") {
-    return (
-      <Page>
-        <Top
-          small={about}
-          title={r.kind === "discount_missing" ? "Everything is as it should be" : "This one is closed"}
-        >
-          {r.kind === "discount_missing"
-            ? `The discount is for a first order at a roaster, and you have ordered from ${shop} before.`
-            : "If something is still wrong, tell us again."}
-        </Top>
-        <Buttons>
-          {back}
-          <ButtonLink to={paths.order(o.number, "problem")} look="second" full="phone">
-            Something is still wrong
-          </ButtonLink>
-        </Buttons>
-      </Page>
-    );
-  }
-
-  // One of us reads it, or the shop has to answer first.
-  const shopFirst = r.status === "waits_for_shop";
-  const second = r.status === "second_look";
-  const until = shopFirst ? r.shopAnswersBy : r.answerBy;
+function NewBagComes({ bag: n, ...props }: Props & { readonly bag: NonNullable<Report["newBag"]> }) {
+  const { order: o, report: r } = props;
+  const roast = n.roastOn ? w.day(n.roastOn, o.today) : null;
+  const isPickup = o.get === "pickup";
+  const comes = isPickup
+    ? n.pickupFrom && at(o, n.pickupFrom)
+    : n.arrives && w.days(n.arrives.from, n.arrives.until);
   return (
     <Page>
       <Top
-        small={about}
-        title={shopFirst ? `We asked ${shop}` : second ? "We look at it again" : "A person is looking at it"}
+        small={about(props)}
+        title={r.bags > 1 ? "Sorted. New bags are coming." : "Sorted. A new bag is coming."}
       >
-        {shopFirst
-          ? `They have until ${until ? at(until) : "tomorrow"} to answer. If they do not, you get ${w.newBags(r.bags)}.`
-          : second
-            ? "Somebody reads all of it again, with what you added. We email you the answer."
-            : "Larger amounts, and a second or third report, are read by a person first. We email you the answer."}
+        {roast ? `${w.shortShop(o.shop.name)} roasts it on ${roast}. ` : ""}
+        {mayTurnUp(r)
+          ? "If the first box still turns up, it is yours."
+          : "Keep the first bag, or give it to someone who can use it."}
       </Top>
       <Timeline
         steps={[
-          { name: "You told us", detail: at(r.at), state: "done" },
+          { name: "Reported", detail: at(o, r.at), state: "done" },
           {
-            name: shopFirst
-              ? `${shop} looks for it`
-              : r.kind === "not_here" || r.kind === "late"
-                ? "We ask USPS"
-                : "We read it",
-            detail: until ? `Until ${at(until)}` : "Today",
+            name: "Approved",
+            detail: r.byItself || !r.decidedAt ? "Right away" : at(o, r.decidedAt),
+            state: "done",
+          },
+          {
+            name: (
+              <>
+                New order <Inline to={paths.order(n.number)}>{n.number}</Inline>
+              </>
+            ),
+            detail: "Nothing to pay",
+            state: "done",
+          },
+          {
+            name: isPickup ? "Roasts" : "Roasts and ships",
+            detail: roast ?? "We write to you",
+            state: ["placed", "scheduled"].includes(n.status) ? "next" : "done",
+          },
+          {
+            name: isPickup ? "Ready" : "Arrives",
+            detail: comes ?? "We write to you",
+            state: n.status === "fulfilled" ? "done" : "later",
+          },
+        ]}
+      />
+      <Buttons>
+        <ButtonLink to={paths.order(n.number)} full="phone">
+          Open the new order
+        </ButtonLink>
+        <ButtonLink to={o.isGuest ? paths.order(o.number) : paths.orders} look="second" full="phone">
+          {o.isGuest ? "Back to the first one" : "Back to my orders"}
+        </ButtonLink>
+      </Buttons>
+      <AddSomething {...props} />
+    </Page>
+  );
+}
+
+/** What becomes of the bag itself. */
+function theBag(r: Report): string {
+  if (r.kind === "not_my_taste" || r.kind === "burnt_or_stale")
+    return " Keep the coffee, or give it to someone who likes it.";
+  if (mayTurnUp(r)) return " If the box still turns up, it is yours.";
+  return r.kind === "shop_closed" || r.kind === "not_ready" ? "" : " There is nothing to send back.";
+}
+function MoneyGoesBack(props: Props) {
+  const { order: o, report: r, instead } = props;
+  return (
+    <Stack gap={[40, 64]}>
+      <Page>
+        {r.amountCents > 0 ? (
+          <Top small={about(props)} title={`${w.usd(r.amountCents)} is on its way back`}>
+            {`${w.sentence(w.toCard(o.payment.card))}, in 5 to 10 days.${theBag(r)}`}
+          </Top>
+        ) : (
+          <Top small={about(props)} title="Sorted" />
+        )}
+        {r.answer ? <Answer text={r.answer} /> : null}
+        <Buttons>
+          <Back {...props} />
+        </Buttons>
+      </Page>
+      {instead && instead.coffees.length > 0 ? (
+        <Section title={instead.title} more={{ label: "See all", to: instead.all }}>
+          <Cards coffees={instead.coffees} market={instead.market} today={o.today} cols={3} slide />
+        </Section>
+      ) : null}
+    </Stack>
+  );
+}
+
+function SaidNo(props: Props) {
+  const { order: o, report: r, instead } = props;
+  const { before } = r.answers;
+  const another = instead?.coffees[0];
+  return (
+    <Page>
+      <Top small={about(props)} title={w.saidNo(r.kind)}>
+        {r.answer ??
+          (before
+            ? `We cover taste once per customer, and we did that on ${w.day(before, o.today)}.`
+            : "What you told us does not fit our rules for a refund.")}
+      </Top>
+      {instead && another ? (
+        <P>
+          From what you told us,{" "}
+          <Inline to={paths.coffee(instead.market, another.shop.slug, another.slug)}>{another.name}</Inline>{" "}
+          may suit you better.
+        </P>
+      ) : null}
+      <Buttons>
+        <Back {...props} />
+        {r.mayAskAgain ? (
+          <ButtonLink to={paths.order(o.number, `report/${r.id}/again`)} look="second" full="phone">
+            Ask us to look again
+          </ButtonLink>
+        ) : null}
+      </Buttons>
+      {r.mayAskAgain ? null : <Muted as="p">A person looked at it twice. This answer is final.</Muted>}
+    </Page>
+  );
+}
+
+function WeCall(props: Props) {
+  const { order: o, report: r } = props;
+  return (
+    <Page>
+      <Top small={about(props)} title="We call you today">
+        Please keep the bag, closed. Nobody gets another one from this roast, and {w.shortShop(o.shop.name)}{" "}
+        knows.
+      </Top>
+      <Timeline
+        steps={[
+          { name: "You told us", detail: at(o, r.at), state: "done" },
+          { name: "The batch is off sale", detail: "Right away", state: "done" },
+          ...(r.refund
+            ? [
+                {
+                  name: `${w.usd(r.refund.amountCents)} goes back`,
+                  detail: w.sentence(w.toCard(o.payment.card)),
+                  state: "done" as const,
+                },
+              ]
+            : []),
+          { name: "A person calls you", detail: "Today", state: "next" },
+        ]}
+      />
+      <Note kind="bad" title="If someone is not well" live={false}>
+        <span>
+          Call a doctor or Poison Control, <Inline to="tel:+18002221222">1-800-222-1222</Inline>, day and
+          night. In an emergency call <Inline to="tel:911">911</Inline>.
+        </span>
+      </Note>
+      <Buttons>
+        <Back {...props} />
+      </Buttons>
+    </Page>
+  );
+}
+
+function IsClosed(props: Props) {
+  const { order: o, report: r } = props;
+  const [title, text] =
+    r.kind === "discount_missing"
+      ? [
+          "Everything is as it should be",
+          `The discount is for a first order at a roaster, and you have ordered from ${w.shortShop(o.shop.name)} before.`,
+        ]
+      : ["This one is closed", "If something is still wrong, tell us again."];
+  return (
+    <Page>
+      <Top small={about(props)} title={title ?? ""}>
+        {text}
+      </Top>
+      <Buttons>
+        <Back {...props} />
+        <ButtonLink to={paths.order(o.number, "problem")} look="second" full="phone">
+          Something is still wrong
+        </ButtonLink>
+      </Buttons>
+    </Page>
+  );
+}
+
+/** One of us reads it, or the shop has to answer first. */
+function SomebodyReadsIt(props: Props) {
+  const { order: o, report: r } = props;
+  const shop = w.shortShop(o.shop.name);
+  const isAtShop = r.status === "waits_for_shop";
+  const by = isAtShop ? r.shopAnswersBy : r.answerBy;
+  const until = by && at(o, by);
+  const [title, text] = isAtShop
+    ? [
+        `We asked ${shop}`,
+        `They have until ${until ?? "tomorrow"} to answer. If they do not, you get ${w.newBags(r.bags)}.`,
+      ]
+    : r.status === "second_look"
+      ? [
+          "We look at it again",
+          "Somebody reads all of it again, with what you added. We email you the answer.",
+        ]
+      : [
+          "A person is looking at it",
+          "Larger amounts, and a second or third report, are read by a person first. We email you the answer.",
+        ];
+  return (
+    <Page>
+      <Top small={about(props)} title={title ?? ""}>
+        {text}
+      </Top>
+      <Timeline
+        steps={[
+          { name: "You told us", detail: at(o, r.at), state: "done" },
+          {
+            name: isAtShop ? `${shop} looks for it` : mayTurnUp(r) ? "We ask USPS" : "We read it",
+            detail: until ? `Until ${until}` : "Today",
             state: "next",
           },
           {
@@ -290,12 +314,12 @@ export function ReportPage({
         ]}
       />
       <Buttons>
-        {back}
-        {["not_here", "late", "given_to_someone_else", "missing_bag"].includes(r.kind) ? (
+        <Back {...props} />
+        {mayTurnUp(r) || r.kind === "given_to_someone_else" || r.kind === "missing_bag" ? (
           <TurnedUp order={o} id={r.id} />
         ) : null}
       </Buttons>
-      {add}
+      <AddSomething {...props} />
     </Page>
   );
 }

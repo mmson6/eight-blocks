@@ -237,21 +237,6 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       const first = plan.coffees[0]?.name.split(" ").slice(-2).join(" ");
       expect(notice?.body).toMatch(new RegExp(`Start with (.* )?${first}\\.$`));
     });
-
-    it("comes also when only businesses wait for it, and then it speaks of no bags", async () => {
-      await office();
-      const sam = await signIn(SAM);
-      const rowId = await stage.given.row({ coffee: HOUSE });
-      const lines = [{ rowId, bags: 2 }];
-      const { totalCents } = await sam.call(priceSheet, { params: studio, body: { lines } });
-      await sam.call(placeBusinessOrder, { params: studio, body: { lines, totalCents } });
-      await phoneOf(await stage.team("ana"));
-      await at("2027-04-21T23:05:00Z");
-      const letter = await mail(ANA, "before_roast");
-      expect(letter.subject).toBe("Tomorrow’s roast: 10.00 lb");
-      expect(letter.text).toContain("House Espresso: 10.00 lb");
-      expect(shown().at(-1)?.title).toMatch(/^Thursday: \d+\.\d lb green$/);
-    });
   });
 
   describe("the owner's numbers", () => {

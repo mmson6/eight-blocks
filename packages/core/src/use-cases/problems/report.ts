@@ -228,10 +228,8 @@ export const makeReportProblem =
         wish.kind === "not_my_taste" && wish.answers.off === "tasted_old" ? "burnt_or_stale" : wish.kind;
       if (!canReport(order, kind, now)) throw new Refused("too_late", { status: order.status, kind });
       const affected = affectedBy(order, { ...wish, kind });
-      const { item, bags } = affected;
+      const { item } = affected;
       const { market } = order.shop;
-      const by = byCustomer(who);
-      const h = HANDLING[kind];
 
       // The same thing told twice is one report. A tip or a missing photo goes on where it stopped.
       const before = await tx.problems.openLike(order.id, item?.id ?? null, kind);
@@ -240,7 +238,6 @@ export const makeReportProblem =
       }
 
       const photos = await tx.uploads.use(wish.uploads, "problem", now);
-      const hasPhoto = photos.length > 0 || (before?.photos.length ?? 0) > 0;
       const money = await moneyFor(tx, order, affected, kind);
       const seen = await tx.problems.counts({
         person: order.person,
@@ -254,7 +251,7 @@ export const makeReportProblem =
           kind,
           amountCents: money.amount,
           daysSince: daysSince(order, now),
-          hasPhoto,
+          hasPhoto: photos.length + (before?.photos.length ?? 0) > 0,
           customerReports: seen.byCustomer + 1,
           batchReports: seen.aboutRoast + 1,
           tasteRefundUsed: seen.tasteRefundOn !== null,
@@ -273,196 +270,201 @@ export const makeReportProblem =
 
       const answers: Record<string, string> = { ...wish.answers };
       if (seen.tasteRefundOn && decision.next === "no") answers.before = seen.tasteRefundOn;
-      const wants: Remedy = wish.wants ?? h.remedies[0] ?? "answer";
-
-      const write = async (status: ReportStatus): Promise<string> => {
-        const decided = status === "approved" || status === "declined";
-        const about = {
-          status,
-          bags,
-          wants,
-          amount: money.amount,
-          note: wish.note?.trim() || null,
-          answers,
-          decidedBy: decided ? "rule" : null,
-          costOn: decision.pays,
-          phone: status === "calling" ? wish.phone : null,
-          at: now,
-        };
-        if (before) {
-          await tx.problems.goOn(before.id, { ...about, photos });
-          return before.id;
-        }
-        const { id } = await tx.problems.add({ ...about, order, item, kind, photos, by });
-        await tx.orders.note(order.id, "problem_reported", now, by, kind);
-        return id;
-      };
-      const mail = (email: string, about: Record<string, string>) =>
-        tx.outbox.add({ kind: "email", email, about: { orderId: order.id, ...about } });
-      /** The shop hears of everything it can do something about. Taste reaches it as a total only. */
-      const tellShop = async (reportId: string) => {
-        if (h.roasterySees !== "all") return;
-        await mail("shop_problem", { reportId, ...(decision.checkBatch ? { batch: "yes" } : {}) });
-      };
-
-      switch (decision.next) {
-        case "photo":
-          return { reportId: await write("waits_for_photo"), next: "photo" };
-
-        case "no": {
-          const reportId = await write("declined");
-          await mail("said_no", { reportId });
-          return { reportId, next: "declined" };
-        }
-
-        case "person": {
-          const reportId = await write("open");
-          await mail("report_got", { reportId });
-          await tellShop(reportId);
-          return { reportId, next: "person" };
-        }
-
-        case "try": {
-          if (!isOff(answers.off)) throw new Refused("invalid_request", { field: "off" });
-          const tips = before ? [] : await tipsNow(tx, order, item, answers.off, now);
-          if (tips.length > 0 && answers.tip !== "tried") {
-            answers.tips = tips.join(",");
-            return { reportId: await write("tip_given"), next: "tip" };
-          }
-          const reportId = await write("approved");
-          await solved(reportId, "refund");
-          return { reportId, next: "solved" };
-        }
-
-        case "check":
-          return check();
-
-        case "call":
-          return safety();
-
-        case "solve": {
-          if (kind === "shop_closed" || kind === "not_ready") {
-            const reportId = await write("approved");
-            await askWhatNow(tx, order, reportId, kind, now);
-            // They stand there right now, and one tap in the shop says when it opens.
-            if (kind === "shop_closed") await ring(tx, order, "door", now);
-            await tellShop(reportId);
-            return { reportId, next: "choose" };
-          }
-          if (kind === "discount_missing") return discount();
-          const reportId = await write("approved");
-          await solved(reportId, wants === "refund" ? "refund" : "new_bag");
-          if (kind === "damaged_box") await askTheMail(tx, order, "damaged", now);
-          // One that the shop gave away late is not lost: the mail is in time with it.
-          if (kind === "late" && decision.pays === "platform") await askTheMail(tx, order, "lost", now);
-          await tellShop(reportId);
-          return { reportId, next: "solved" };
-        }
-      }
-
-      async function solved(reportId: string, how: "new_bag" | "refund"): Promise<Solved> {
-        const done = await newBagOrMoney(tx, {
-          order,
-          reportId,
-          kind,
-          affected,
-          wants: how,
-          pays: decision.pays,
-          by,
-          signed: "rule",
-          now,
-        });
-        await tx.orders.note(order.id, "problem_decided", now, { kind: "system" }, done.with);
-        await mail(done.with === "new_bag" ? "problem_solved" : "refund", { reportId });
-        return done;
-      }
-
-      async function check(): Promise<Reported> {
-        if (kind === "not_here") {
-          // Boxes marked "delivered" often stand next door. The page asked, and they looked.
-          if (answers.looked !== "yes") throw new Refused("invalid_request", { field: "looked" });
-          const reportId = await write("approved");
-          await solved(reportId, wants === "refund" ? "refund" : "new_bag");
-          await tellShop(reportId);
-          return { reportId, next: "solved" };
-        }
-        if (h.group === "payment") {
-          // 3.33 has shown every payment, and something is still not right. So a person looks.
-          const reportId = await write("open");
-          await mail("report_got", { reportId });
-          return { reportId, next: "person" };
-        }
-        const reportId = await write("waits_for_shop");
-        const until = shopAnswersBy(order.shop, now, market.shopAnswerHours);
-        await tx.problems.askShop({ reportId, roasteryId: order.shop.id, answerBy: until, at: now });
-        await tx.orders.note(order.id, "shop_asked", now, { kind: "system" }, kind);
-        await tx.outbox.add({ kind: "email", email: "shop_question", about: { reportId } });
-        // Whoever stands at the counter reads the answer right there.
-        if (kind === "not_found") await startTalk(tx, { order, about: "not_found", reportId, now });
-        else await mail("report_got", { reportId });
-        return { reportId, next: "asked_shop" };
-      }
-
-      async function safety(): Promise<Reported> {
-        const phone = wish.phone?.replace(/[^\d+]/g, "") ?? "";
-        if (phone.length < 10) throw new Refused("invalid_request", { field: "phone" });
-        const reportId = await write("calling");
-        // First of all it leaves the shelf, and everybody who has it hears of it.
-        const stops = item
-          ? await stopBag(tx, item, {
-              shop: order.shop,
-              kind: "safety",
-              by: "rule",
-              actor: null,
-              message: (kind === "foreign_object"
-                ? "something_in_it"
-                : kind === "felt_ill"
-                  ? "felt_ill"
-                  : "mold") satisfies StopReason,
-              now,
-            })
-          : [];
-        await tx.outbox.add({ kind: "alarm", about: { what: "safety", reportId } });
-        if (money.coffee > 0) {
-          await newBagOrMoney(tx, {
-            order,
-            reportId,
-            kind,
-            affected,
-            wants: "refund",
-            pays: decision.pays,
-            by,
-            signed: "rule",
-            now,
-          });
-          await answeredByReport(tx, order.id, stops, now);
-          await mail("refund", { reportId });
-        } else {
-          await mail("report_got", { reportId });
-        }
-        await tellShop(reportId);
-        return { reportId, next: "calling" };
-      }
-
-      async function discount(): Promise<Reported> {
-        const missing = await missingDiscount(tx, order, now);
-        if (missing === null || !(await tx.checkouts.redeemLate(order, missing.ruleId, missing.amount))) {
-          const reportId = await write("closed");
-          return { reportId, next: "fine" };
-        }
-        const reportId = await write("approved");
-        await giveAmountBack(tx, {
-          order,
-          amount: missing.amount,
-          reason: "discount",
-          by: "rule",
-          reportId,
-          now,
-        });
-        await mail("refund", { reportId });
-        return { reportId, next: "solved" };
-      }
+      const wants: Remedy = wish.wants ?? HANDLING[kind].remedies[0] ?? "answer";
+      const by = byCustomer(who);
+      return THEN[decision.next]({
+        ...{ tx, order, kind, wish, wants, answers, affected, before, photos, money, by, now },
+        pays: decision.pays,
+        isForBatch: decision.checkBatch,
+      });
     });
+
+/** A report that is new, or goes on, with everything that the rule knew about it. */
+interface Told {
+  readonly tx: Tx;
+  readonly order: OrderRecord;
+  readonly kind: ProblemKind;
+  readonly wish: ReportWish;
+  readonly wants: Remedy;
+  /** What they have tapped on the way. The tips that we give are written down with it. */
+  readonly answers: Record<string, string>;
+  readonly affected: Affected;
+  /** It waited for a photo, or for another try. */
+  readonly before: Awaited<ReturnType<Tx["problems"]["openLike"]>>;
+  readonly photos: readonly string[];
+  readonly money: Awaited<ReturnType<typeof moneyFor>>;
+  readonly pays: Payer;
+  /** Several people say it about the same roast. */
+  readonly isForBatch: boolean;
+  readonly by: ReturnType<typeof byCustomer>;
+  readonly now: Date;
+}
+
+async function write(it: Told, status: ReportStatus): Promise<string> {
+  const { tx, order, kind, wish, affected, before, photos, by, now } = it;
+  const about = {
+    status,
+    bags: affected.bags,
+    wants: it.wants,
+    amount: it.money.amount,
+    note: wish.note?.trim() || null,
+    answers: it.answers,
+    decidedBy: status === "approved" || status === "declined" ? "rule" : null,
+    costOn: it.pays,
+    phone: status === "calling" ? wish.phone : null,
+    at: now,
+  };
+  if (before) {
+    await tx.problems.goOn(before.id, { ...about, photos });
+    return before.id;
+  }
+  const { id } = await tx.problems.add({ ...about, order, item: affected.item, kind, photos, by });
+  await tx.orders.note(order.id, "problem_reported", now, by, kind);
+  return id;
+}
+const mail = ({ tx, order }: Told, email: string, reportId: string, about: Record<string, string> = {}) =>
+  tx.outbox.add({ kind: "email", email, about: { orderId: order.id, reportId, ...about } });
+/** The shop hears of everything it can do something about. Taste reaches it as a total only. */
+async function tellShop(it: Told, reportId: string): Promise<void> {
+  if (HANDLING[it.kind].roasterySees === "all")
+    await mail(it, "shop_problem", reportId, it.isForBatch ? { batch: "yes" } : {});
+}
+const give = ({ tx, order, kind, affected, pays, by, now }: Told, reportId: string, wants: SolvedWith) =>
+  newBagOrMoney(tx, { order, reportId, kind, affected, wants, pays, by, signed: "rule", now });
+type SolvedWith = Solved["with"];
+async function solve(it: Told, reportId: string, wants: SolvedWith): Promise<void> {
+  const { tx, order, now } = it;
+  const done = await give(it, reportId, wants);
+  await tx.orders.note(order.id, "problem_decided", now, { kind: "system" }, done.with);
+  await mail(it, done.with === "new_bag" ? "problem_solved" : "refund", reportId);
+}
+const wanted = (it: Told): SolvedWith => (it.wants === "refund" ? "refund" : "new_bag");
+
+/** What the rule can say, and what happens then. */
+const THEN: Readonly<
+  Record<Exclude<ReturnType<typeof decideProblem>["next"], "too_late">, (it: Told) => Promise<Reported>>
+> = {
+  photo: async (it) => ({ reportId: await write(it, "waits_for_photo"), next: "photo" }),
+  no: async (it) => {
+    const reportId = await write(it, "declined");
+    await mail(it, "said_no", reportId);
+    return { reportId, next: "declined" };
+  },
+  person: async (it) => {
+    const reportId = await write(it, "open");
+    await mail(it, "report_got", reportId);
+    await tellShop(it, reportId);
+    return { reportId, next: "person" };
+  },
+  try: async (it) => {
+    const { tx, order, answers, affected, before, now } = it;
+    if (!isOff(answers.off)) throw new Refused("invalid_request", { field: "off" });
+    const tips = before ? [] : await tipsNow(tx, order, affected.item, answers.off, now);
+    if (tips.length > 0 && answers.tip !== "tried") {
+      answers.tips = tips.join(",");
+      return { reportId: await write(it, "tip_given"), next: "tip" };
+    }
+    const reportId = await write(it, "approved");
+    await solve(it, reportId, "refund");
+    return { reportId, next: "solved" };
+  },
+  check: (it) =>
+    it.kind === "not_here"
+      ? lookedNextDoor(it)
+      : HANDLING[it.kind].group === "payment"
+        ? somebodyLooks(it)
+        : shopLooks(it),
+  call: weCall,
+  solve: (it) =>
+    it.kind === "shop_closed" || it.kind === "not_ready"
+      ? theyChoose(it, it.kind)
+      : it.kind === "discount_missing"
+        ? discountComes(it)
+        : rightAway(it),
+};
+
+/** Boxes marked "delivered" often stand next door. The page asked, and they looked. */
+async function lookedNextDoor(it: Told): Promise<Reported> {
+  if (it.answers.looked !== "yes") throw new Refused("invalid_request", { field: "looked" });
+  const reportId = await write(it, "approved");
+  await solve(it, reportId, wanted(it));
+  await tellShop(it, reportId);
+  return { reportId, next: "solved" };
+}
+
+/** 3.33 has shown every payment, and something is still not right. So a person looks. */
+async function somebodyLooks(it: Told): Promise<Reported> {
+  const reportId = await write(it, "open");
+  await mail(it, "report_got", reportId);
+  return { reportId, next: "person" };
+}
+
+async function shopLooks(it: Told): Promise<Reported> {
+  const { tx, order, kind, now } = it;
+  const reportId = await write(it, "waits_for_shop");
+  const until = shopAnswersBy(order.shop, now, order.shop.market.shopAnswerHours);
+  await tx.problems.askShop({ reportId, roasteryId: order.shop.id, answerBy: until, at: now });
+  await tx.orders.note(order.id, "shop_asked", now, { kind: "system" }, kind);
+  await tx.outbox.add({ kind: "email", email: "shop_question", about: { reportId } });
+  // Whoever stands at the counter reads the answer right there.
+  if (kind === "not_found") await startTalk(tx, { order, about: "not_found", reportId, now });
+  else await mail(it, "report_got", reportId);
+  return { reportId, next: "asked_shop" };
+}
+
+/** Somebody could get hurt. */
+async function weCall(it: Told): Promise<Reported> {
+  const { tx, order, kind, wish, affected, money, now } = it;
+  const phone = wish.phone?.replace(/[^\d+]/g, "") ?? "";
+  if (phone.length < 10) throw new Refused("invalid_request", { field: "phone" });
+  const reportId = await write(it, "calling");
+  // First of all it leaves the shelf, and everybody who has it hears of it.
+  const message: StopReason =
+    kind === "foreign_object" ? "something_in_it" : kind === "felt_ill" ? "felt_ill" : "mold";
+  const stop = { shop: order.shop, kind: "safety", by: "rule", actor: null, message, now } as const;
+  const stops = affected.item ? await stopBag(tx, affected.item, stop) : [];
+  await tx.outbox.add({ kind: "alarm", about: { what: "safety", reportId } });
+  if (money.coffee > 0) {
+    await give(it, reportId, "refund");
+    await answeredByReport(tx, order.id, stops, now);
+  }
+  await mail(it, money.coffee > 0 ? "refund" : "report_got", reportId);
+  await tellShop(it, reportId);
+  return { reportId, next: "calling" };
+}
+
+async function theyChoose(it: Told, kind: "shop_closed" | "not_ready"): Promise<Reported> {
+  const { tx, order, now } = it;
+  const reportId = await write(it, "approved");
+  await askWhatNow(tx, order, reportId, kind, now);
+  // They stand there right now, and one tap in the shop says when it opens.
+  if (kind === "shop_closed") await ring(tx, order, "door", now);
+  await tellShop(it, reportId);
+  return { reportId, next: "choose" };
+}
+
+async function discountComes(it: Told): Promise<Reported> {
+  const { tx, order, now } = it;
+  const missing = await missingDiscount(tx, order, now);
+  if (missing === null || !(await tx.checkouts.redeemLate(order, missing.ruleId, missing.amount)))
+    return { reportId: await write(it, "closed"), next: "fine" };
+  const reportId = await write(it, "approved");
+  const { amount } = missing;
+  await giveAmountBack(tx, { order, amount, reason: "discount", by: "rule", reportId, now });
+  await mail(it, "refund", reportId);
+  return { reportId, next: "solved" };
+}
+
+async function rightAway(it: Told): Promise<Reported> {
+  const { tx, order, kind, now } = it;
+  const reportId = await write(it, "approved");
+  await solve(it, reportId, wanted(it));
+  if (kind === "damaged_box") await askTheMail(tx, order, "damaged", now);
+  // One that the shop gave away late is not lost: the mail is in time with it.
+  if (kind === "late" && it.pays === "platform") await askTheMail(tx, order, "lost", now);
+  await tellShop(it, reportId);
+  return { reportId, next: "solved" };
+}
 
 /** The $3.00 that should have come off, worked out like at the checkout. null: everything is as it should be. */
 export async function missingDiscount(

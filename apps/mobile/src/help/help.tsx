@@ -6,7 +6,7 @@ import { Page } from "@eightblocks/phone/kit/page";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { useMe } from "@eightblocks/phone/me/me";
 import * as w from "@eightblocks/words";
-import { cardOfOrder } from "../orders/words";
+import { cardOfOrder } from "../orders/brief";
 import { paths } from "../paths";
 import { usePromises } from "./use-promises";
 

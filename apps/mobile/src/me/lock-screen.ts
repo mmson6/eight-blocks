@@ -14,7 +14,7 @@ import { useKept } from "@eightblocks/phone/platform/kept-value";
 import { mayNotify, phoneAddress } from "@eightblocks/phone/platform/notices";
 import { useEffect } from "react";
 import { AppState } from "react-native";
-import { isBetween } from "../orders/words";
+import { isBetween } from "../orders/star";
 import { outside } from "../platform/outside";
 
 // The order on the lock screen (App C.1). Our server decides which order belongs there, and sends it to phones that let us. The app only

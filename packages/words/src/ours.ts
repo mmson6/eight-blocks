@@ -112,143 +112,152 @@ interface NeedLike {
   readonly timeZone: string;
 }
 
+/** What nearly every one of them says. Empty: there is none. */
+interface Around {
+  readonly shop: string;
+  readonly waits: string;
+  readonly until: string;
+  readonly money: string;
+  readonly today: string;
+  readonly now: Date;
+}
+const line = (...parts: string[]): string => sentence(parts.filter(Boolean).join(", "));
+const NEEDS: Readonly<Record<string, (n: NeedLike, around: Around) => NeedInWords>> = {
+  batch: (n, { shop, waits }) => ({
+    title: `${n.what} by ${shop}: nobody should drink it`,
+    sub: line("nobody has told the customers yet", waits),
+    button: "Open",
+  }),
+  call: (n, { waits }) => ({
+    title: `Call the customer of ${n.number}`,
+    sub: line(problemForUs(n.what ?? ""), n.name ?? "", waits),
+    button: "Open",
+  }),
+  books: (n) => ({
+    title: "Our books and Stripe differ",
+    sub: `${count(n.count ?? 0, "line")}. The payouts have stopped until one of us has looked`,
+    button: "Look",
+  }),
+  mistakes: (n, { now }) => ({
+    title:
+      n.count === 1
+        ? "Something of ours broke"
+        : `${sentence(numberWord(n.count ?? 0))} things of ours broke`,
+    sub: line(n.what ?? "", n.since ? `first ${howLong(n.since, now)} ago` : ""),
+    button: "Look",
+  }),
+  dispute: (n, { waits, until, money }) => ({
+    title: `The customer of ${n.number} went to the bank`,
+    sub: line(money, until ? `send proof by ${until}` : waits),
+    button: "Decide",
+  }),
+  refund_back: (n, { waits, money }) => ({
+    title: `${money} for ${n.number} came back to us`,
+    sub: line("the card is closed. Pay it another way", waits),
+    button: "Open",
+  }),
+  report: (n, { waits, money }) => {
+    const again = (n.count ?? 1) > 1 ? `, the ${ordinal(n.count ?? 1)} one from this customer` : "";
+    return {
+      title: `${problemForUs(n.what ?? "")}${again}`,
+      sub: line(`order ${n.number}`, money, waits),
+      button: "Decide",
+    };
+  },
+  unpaid_invoice: (n, { money, today }) => ({
+    title: `${n.name} has not paid ${n.number}`,
+    sub: line(
+      money,
+      n.since ? `due ${day(dayAt(n.since, n.timeZone), today)}` : "",
+      "they cannot order until it is paid",
+    ),
+    button: "Look",
+  }),
+  late_order: (n, { shop, today }) => {
+    const ships = n.what === "shipping";
+    // A box had the whole day. Its time is the end of that day.
+    const due = n.since && (ships ? new Date(new Date(n.since).getTime() - 1) : n.since);
+    const kept = n.until && latelyInText(n.until, n.timeZone, today);
+    return {
+      title: ships ? `${shop} did not ship ${n.number} in time` : `${shop} missed “ready” on ${n.number}`,
+      sub: line(
+        due ? `due ${ships ? day(dayAt(due, n.timeZone), today) : dayAndTime(due, n.timeZone, today)}` : "",
+        kept ? `${ships ? "with USPS" : "marked ready"} ${kept}` : ships ? "still there" : "not ready yet",
+      ),
+      button: "Look",
+    };
+  },
+  claim: (n, { waits }) => ({
+    title: `Claim: ${n.name}`,
+    sub: line(PROOFS[n.what ?? ""] ?? "a person decides", waits),
+    button: "Check",
+  }),
+  opening: (n, { waits, today }) => ({
+    title: `${n.name} finished set-up`,
+    sub: n.until ? `Wants to open ${day(dayAt(n.until, n.timeZone), today)}` : line(waits),
+    button: "Approve",
+  }),
+  license: (n, { waits }) => ({
+    title: `${n.name}: a license to look at`,
+    sub: line(waits),
+    button: "Check",
+  }),
+  page_change: (n, { waits }) => ({
+    title: `${n.name}: another ${n.what === "phone" ? "phone number" : n.what}`,
+    sub: line(n.count ? "it is on the page already" : "the page is new, so we look first", waits),
+    button: "Check",
+  }),
+  removal: (n, { waits }) => ({
+    title: `${n.name} wants its page removed`,
+    sub: line(waits),
+    button: "Check",
+  }),
+  suggestion: (n, { waits }) => ({
+    title: `Not listed yet: ${n.name}`,
+    sub: line(n.what ?? "", waits),
+    button: "Look",
+  }),
+  concern: (n, { waits }) => ({
+    title: `A concern about ${n.name}`,
+    sub: line(CONCERNS[n.what ?? ""] ?? "", waits),
+    button: "Read",
+  }),
+  disagreement: (n, { shop, waits, money }) => ({
+    title: `${shop} does not agree about ${n.number}`,
+    sub: line(inText(n.what ?? ""), money, waits),
+    button: "Decide",
+  }),
+  boxes: (n, { until, money }) => ({
+    title: `${count(n.count ?? 0, "claim")} to send to USPS`,
+    sub: line(money ? `${money} to get back` : "", until ? `the first until ${until}` : ""),
+    button: "Open",
+  }),
+  tax_towns: (n) => ({
+    title: "Look up the sales tax",
+    sub: `${n.what}. Towns change their rates on January 1 and July 1`,
+    button: "Open",
+  }),
+  look: (n, { today }) => ({
+    title: `${n.name} lets us look at its numbers`,
+    sub: n.until ? `Until ${dayAndTime(n.until, n.timeZone, today)}` : "",
+    button: "Look",
+  }),
+};
+
 /** One thing that waits for one of us, as two lines and a button (Web 10.1). */
 export function need(n: NeedLike, now: Date): NeedInWords {
   const today = dayAt(now, n.timeZone);
-  const shop = shortShop(n.name ?? "");
   const waits = n.since ? `waiting ${howLong(n.since, now)}` : "";
-  const until = n.until ? dayAndTime(n.until, n.timeZone, today) : "";
-  const money = n.cents === null ? "" : usd(n.cents);
-  const line = (...parts: string[]) => sentence(parts.filter(Boolean).join(", "));
-  switch (n.kind) {
-    case "batch":
-      return {
-        title: `${n.what} by ${shop}: nobody should drink it`,
-        sub: line("nobody has told the customers yet", waits),
-        button: "Open",
-      };
-    case "call":
-      return {
-        title: `Call the customer of ${n.number}`,
-        sub: line(problemForUs(n.what ?? ""), n.name ?? "", waits),
-        button: "Open",
-      };
-    case "books":
-      return {
-        title: "Our books and Stripe differ",
-        sub: `${count(n.count ?? 0, "line")}. The payouts have stopped until one of us has looked`,
-        button: "Look",
-      };
-    case "mistakes":
-      return {
-        title:
-          n.count === 1
-            ? "Something of ours broke"
-            : `${sentence(numberWord(n.count ?? 0))} things of ours broke`,
-        sub: line(n.what ?? "", n.since ? `first ${howLong(n.since, now)} ago` : ""),
-        button: "Look",
-      };
-    case "dispute":
-      return {
-        title: `The customer of ${n.number} went to the bank`,
-        sub: line(money, until ? `send proof by ${until}` : waits),
-        button: "Decide",
-      };
-    case "refund_back":
-      return {
-        title: `${money} for ${n.number} came back to us`,
-        sub: line("the card is closed. Pay it another way", waits),
-        button: "Open",
-      };
-    case "report": {
-      const again = (n.count ?? 1) > 1 ? `, the ${ordinal(n.count ?? 1)} one from this customer` : "";
-      return {
-        title: `${problemForUs(n.what ?? "")}${again}`,
-        sub: line(`order ${n.number}`, money, waits),
-        button: "Decide",
-      };
-    }
-    case "unpaid_invoice":
-      return {
-        title: `${n.name} has not paid ${n.number}`,
-        sub: line(
-          money,
-          n.since ? `due ${day(dayAt(n.since, n.timeZone), today)}` : "",
-          "they cannot order until it is paid",
-        ),
-        button: "Look",
-      };
-    case "late_order": {
-      const ships = n.what === "shipping";
-      // A box had the whole day. Its time is the end of that day.
-      const due = n.since && (ships ? new Date(new Date(n.since).getTime() - 1) : n.since);
-      const kept = n.until && latelyInText(n.until, n.timeZone, today);
-      return {
-        title: ships ? `${shop} did not ship ${n.number} in time` : `${shop} missed “ready” on ${n.number}`,
-        sub: line(
-          due ? `due ${ships ? day(dayAt(due, n.timeZone), today) : dayAndTime(due, n.timeZone, today)}` : "",
-          kept ? `${ships ? "with USPS" : "marked ready"} ${kept}` : ships ? "still there" : "not ready yet",
-        ),
-        button: "Look",
-      };
-    }
-    case "claim":
-      return {
-        title: `Claim: ${n.name}`,
-        sub: line(PROOFS[n.what ?? ""] ?? "a person decides", waits),
-        button: "Check",
-      };
-    case "opening":
-      return {
-        title: `${n.name} finished set-up`,
-        sub: n.until ? `Wants to open ${day(dayAt(n.until, n.timeZone), today)}` : line(waits),
-        button: "Approve",
-      };
-    case "license":
-      return { title: `${n.name}: a license to look at`, sub: line(waits), button: "Check" };
-    case "page_change":
-      return {
-        title: `${n.name}: another ${n.what === "phone" ? "phone number" : n.what}`,
-        sub: line(n.count ? "it is on the page already" : "the page is new, so we look first", waits),
-        button: "Check",
-      };
-    case "removal":
-      return { title: `${n.name} wants its page removed`, sub: line(waits), button: "Check" };
-    case "suggestion":
-      return { title: `Not listed yet: ${n.name}`, sub: line(n.what ?? "", waits), button: "Look" };
-    case "concern":
-      return {
-        title: `A concern about ${n.name}`,
-        sub: line(CONCERNS[n.what ?? ""] ?? "", waits),
-        button: "Read",
-      };
-    case "disagreement":
-      return {
-        title: `${shop} does not agree about ${n.number}`,
-        sub: line(inText(n.what ?? ""), money, waits),
-        button: "Decide",
-      };
-    case "boxes":
-      return {
-        title: `${count(n.count ?? 0, "claim")} to send to USPS`,
-        sub: line(money ? `${money} to get back` : "", until ? `the first until ${until}` : ""),
-        button: "Open",
-      };
-    case "tax_towns":
-      return {
-        title: "Look up the sales tax",
-        sub: `${n.what}. Towns change their rates on January 1 and July 1`,
-        button: "Open",
-      };
-    case "look":
-      return {
-        title: `${n.name} lets us look at its numbers`,
-        sub: n.until ? `Until ${dayAndTime(n.until, n.timeZone, today)}` : "",
-        button: "Look",
-      };
-    default:
-      return { title: n.name ?? n.number ?? "", sub: line(waits), button: "Open" };
-  }
+  const says = NEEDS[n.kind];
+  if (!says) return { title: n.name ?? n.number ?? "", sub: line(waits), button: "Open" };
+  return says(n, {
+    shop: shortShop(n.name ?? ""),
+    waits,
+    until: n.until ? dayAndTime(n.until, n.timeZone, today) : "",
+    money: n.cents === null ? "" : usd(n.cents),
+    today,
+    now,
+  });
 }
 
 export const REFUND_WHY = {

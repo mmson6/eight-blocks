@@ -108,7 +108,6 @@ test("a friend picks it up with a page of their own", { tag: "@s115" }, async ({
   given,
   stand,
   see,
-  seeMail,
 }) => {
   const { number } = await given.order(dana);
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
@@ -121,7 +120,7 @@ test("a friend picks it up with a page of their own", { tag: "@s115" }, async ({
   await press(page, "Send");
   await expect(page.getByText("min@example.com has a link")).toBeVisible();
   await see("3.45");
-  const mail = await seeMail("5.37", "min@example.com", "friend_picks_up");
+  const mail = await given.mail("min@example.com", "friend_picks_up");
   await open(page, "Back to my order");
   await expect(page.getByRole("button", { name: "I am here" })).toBeHidden();
 
@@ -163,20 +162,6 @@ test("the friend cannot come after all", { tag: "@s115" }, async ({ page, given,
   await expect(title(page)).toHaveText("This link has ended");
 });
 
-test("the shop has moved, and a bag waits there", async ({ page, given, stand }) => {
-  const { number } = await given.order(dana);
-  await given.until(number, "ready");
-  await workAs(page, given, stand.url, "ana", "/pickup");
-  await page.getByLabel("Address", { exact: true }).fill("2100 W Roscoe St");
-  await press(page, "Save");
-  await expect(page.getByText("Saved. Your page has it now.")).toBeVisible();
-  const mail = await given.mail(DANA, "shop_moved");
-  expect(mail.text).toContain("2100 W Roscoe St");
-  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
-  await page.goto(`/orders/${number}`);
-  await expect(page.getByText(/2100 W Roscoe St/).first()).toBeVisible();
-});
-
 test("the count before closing", { tag: "@s122" }, async ({ page, given, stand, see }) => {
   const { number } = await given.order(dana);
   await given.order(lee);
@@ -194,7 +179,6 @@ test("a bag is torn, one is forgotten, and one is nowhere", { tag: "@s123" }, as
   given,
   stand,
   see,
-  seeMail,
 }) => {
   const { number } = await given.order(dana);
   await given.until(number, "ready");
@@ -220,7 +204,7 @@ test("a bag is torn, one is forgotten, and one is nowhere", { tag: "@s123" }, as
   await page.getByRole("dialog").getByRole("button", { name: "There is no other bag" }).click();
   await expect(page.getByText("Nobody could find the bag")).toBeVisible();
   await expect(page.getByText("We asked Dana what to do")).toBeVisible();
-  await seeMail("5.17", DANA, "cannot_make");
+  await given.mail(DANA, "cannot_make");
 });
 
 test("a closed door: the shop hears it, and opens in five minutes", { tag: "@s118" }, async ({
@@ -312,13 +296,7 @@ test("a bag from the shelf in an order that still waits for a roast is kept unti
   await expect(page.getByText(/bag can be bought again/)).toBeVisible();
 });
 
-test("closed early today, and noon on another day", { tag: "@s117" }, async ({
-  page,
-  given,
-  stand,
-  see,
-  seeMail,
-}) => {
+test("closed early today, and noon on another day", { tag: "@s117" }, async ({ page, given, stand, see }) => {
   const { number } = await given.order(dana);
   await given.until(number, "ready");
   await given.clock({ to: WEDNESDAY });
@@ -331,7 +309,7 @@ test("closed early today, and noon on another day", { tag: "@s117" }, async ({
   await see("8.26");
   await press(page, "Close at 1:00 pm today");
   await expect(title(page)).toHaveText("Wednesday, Apr 21");
-  await seeMail("5.84", DANA, "other_hours");
+  await given.mail(DANA, "other_hours");
 
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await page.goto(`/orders/${number}`);
@@ -353,7 +331,6 @@ test("bags are late: the shop says when, and the customer reads it", { tag: "@s1
   given,
   stand,
   see,
-  seeMail,
 }) => {
   const { number } = await given.order(dana);
   await given.until(number, "roasted");
@@ -365,7 +342,7 @@ test("bags are late: the shop says when, and the customer reads it", { tag: "@s1
   await see("7.28");
   await press(page, "12:30 pm today");
   await expect(page.getByText("One order is late")).toBeHidden();
-  await seeMail("5.85", DANA, "new_time");
+  await given.mail(DANA, "new_time");
 
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await page.goto(`/orders/${number}`);

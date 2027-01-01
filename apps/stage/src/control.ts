@@ -1,7 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import path from "node:path";
-import { MAIL_NAMES } from "@eightblocks/backend";
 import { tellMistake } from "@eightblocks/contracts";
 import { BANK_FORM } from "./bank-form";
 import { CARD_FIELDS } from "./card-fields";
@@ -45,15 +44,9 @@ export async function startControl(
   const closing = new Set<Promise<void>>();
   /** Which calls of the API somebody used since this process started, for the list of all calls. */
   const called = new Set<string>();
-  /** The same for our emails. */
-  const mailed = new Set<string>();
-  const noteMails = () => {
-    for (const m of stage.outside.mailbox.sent) mailed.add(m.template);
-  };
 
   async function startAgain(empty = false): Promise<Stage> {
     const old = stage;
-    noteMails();
     down = null;
     stage = await openStage({ ...options, empty });
     const done = old.close().finally(() => closing.delete(done));
@@ -111,10 +104,8 @@ export async function startControl(
       return send(response, 200, {});
     }
     if (url.pathname === "/test/used") {
-      noteMails();
       return send(response, 200, {
         calls: { all: stage.server.opened.map((e) => `${e.method} ${e.path}`), used: [...called] },
-        mails: { all: MAIL_NAMES, used: [...mailed] },
       });
     }
     if (url.pathname === "/test/problems") return send(response, 200, stage.problems);

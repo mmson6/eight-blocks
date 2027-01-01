@@ -17,6 +17,28 @@ Eight Blocks is a marketplace for local coffee roasteries. Read these before cha
 - `docs/MOBILE.md`: the two apps, for customers and for roasteries: how they are made, tested, built and sent out. The words for the stores: `docs/STORES.md`
 - `docs/BUILD_PLAN.md`: what is built and what is open. `docs/DEPLOY.md`: how it gets onto the servers. `docs/NEEDS_MIKE.md`: what only the product owner can do
 
+## Code standards
+
+Mike asked for these on December 31, 2026: simple code that scales and that somebody else can keep up. A longer set, with a command that says whether the code is sound, waits for his yes. Until then these count.
+
+1. **The smallest change that solves the problem for good.** No layer, option, setting or helper that nothing uses yet.
+2. **Look for the home first.** A business rule has one, in `core`; a sentence that the website and the apps both say has one, in `packages/words`; a call has one shape, in `contracts`. Change it there, and do not write a second one.
+3. **What is true about an order is decided once,** from the facts and the time, in `packages/core/src/orders/situation.ts`. A page, an email, a notice or a widget only puts the answer into words. It never works it out from `status` and other fields.
+4. **Take something out.** Whoever makes something unused takes it away in the same change: code, test, sentence, column, document.
+5. **Repair the cause, not the screen on which somebody saw it.** The second time the same kind of mistake comes up, change the structure so that it cannot happen: a type, a constraint, one function in place of three.
+6. **It works for many.** A list is read by key and has an end. A call asks the database as often for many rows as for a few. What runs every minute, or for every tablet every ten seconds, reads through an index. The servers keep nothing in memory that another one would miss, and slow work goes to the worker.
+7. **A function does one thing.** `pnpm lint` stops a function that is too tangled and a file that is too long (`biome.json`).
+
+**A test** has to answer three questions with yes, or it is not written, and if it exists it goes: Would it fail for something that costs somebody money, safety, data or a main job? Is it the only one that would? Would it still pass if the code were written anew with the same behavior? A mistake brings at most one, best as one more row of a table that is there, and none if the compiler or the database forbids it from now on.
+
+| Level                                  | For                                                                                                      | Not for                                                  |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| Unit tests (`core`, `words`, the apps) | Every edge of a rule, as one table                                                                       | How parts are wired                                      |
+| `apps/stage`                           | What only a server with a database shows: who may, what is saved, what money moves, which message leaves | Every edge of a rule once more                           |
+| `apps/e2e`                             | That a person gets through a situation of `docs/FLOWS.md`                                                | Amounts, letters, what happens without anybody on a page |
+
+**A review** is done once, by somebody who did not write the change, and looks for what would hurt: wrong money, coffee that nobody should drink, data that is lost or goes to the wrong person, a main job that cannot be done, a false sentence that costs a trip or a bag, a second home for a rule. What it finds is repaired and looked at once more. Then it is over. Anything smaller is noted, and nobody starts a new round for it.
+
 ## Rules
 
 1. **Dependency direction is `apps → adapters → core`.** `packages/core` never imports Fastify, Kysely, Stripe, Next, or any vendor SDK. Reach the outside world through a port. The website imports `contracts`, `words`, `ui` and `@eightblocks/core/live`, nothing else. The apps the same with `phone` in the place of `ui`.
@@ -45,10 +67,11 @@ Eight Blocks is a marketplace for local coffee roasteries. Read these before cha
 
 ## Definition of done for a slice
 
-- Use-case tests over HTTP on a real database (`apps/stage`), with fakes only for the companies outside, including the unhappy paths
-- Every situation of `docs/FLOWS.md` that the slice touches has its Playwright test, on a computer, an Android phone and an iPhone, and passes in CI. No page, email or route without one. The test carries the number of its situation as a tag (`@s13`), and `apps/e2e/src/lists.ts` fails a full run with a gap. A new piece of the kit stands on `/gallery`
+- The code standards above hold, for what was there before, too, if the change touches it
+- What the calls of the slice change is tested over HTTP on a real database (`apps/stage`), with fakes only for the companies outside: the way it should go, and each no that matters
+- Every situation of `docs/FLOWS.md` that the slice touches has one Playwright test, which carries its number as a tag (`@s13`). `apps/e2e/src/lists.ts` fails a full run if a situation, a page or a call has none. A new piece of the kit stands on `/gallery`
 - `pnpm openapi` run: it writes `openapi.json` and `docs/CALLS.md`. After a new migration `pnpm --filter @eightblocks/adapters schema`: the types and `docs/TABLES.md`
-- A screen of the app has its test in `apps/e2e/app`, in both looks, and stands in `apps/e2e/lists/screens.ts`. One of the app for roasteries has it in `apps/e2e/roasters`, as a phone and as a tablet, and stands in `apps/e2e/lists/roaster-screens.ts`. A call that an app uses only ever gets more fields (`pnpm api:check`)
+- A screen of the app is seen by a test in `apps/e2e/app` and stands in `apps/e2e/lists/screens.ts`. One of the app for roasteries: `apps/e2e/roasters`, `apps/e2e/lists/roaster-screens.ts`. A call that an app uses only ever gets more fields (`pnpm api:check`)
 - UI checked with a browser screenshot at 390px and 1280px, and axe has no violations
 - No new lint or type errors
 

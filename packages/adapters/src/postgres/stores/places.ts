@@ -1,6 +1,7 @@
 import { type Goods, NotFound, type Places, type Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { changesNothing } from "../changes";
 import { asSystem } from "../roles";
 import { clockTime } from "./days";
 import { tellScreensOfShop } from "./lock-screens";
@@ -51,14 +52,14 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
 
     async save(shopId, s) {
       const set = {
-        ...(s.pickup === undefined ? {} : { pickup_enabled: s.pickup }),
+        pickup_enabled: s.pickup,
         ...(s.note === undefined ? {} : { pickup_note: s.note || null }),
-        ...(s.proof === undefined ? {} : { pickup_proof: s.proof }),
-        ...(s.ships === undefined ? {} : { ships: s.ships }),
-        ...(s.freeFrom === undefined ? {} : { free_shipping_threshold_cents: s.freeFrom }),
-        ...(s.ringsHere === undefined ? {} : { rings_here: s.ringsHere }),
+        pickup_proof: s.proof,
+        ships: s.ships,
+        free_shipping_threshold_cents: s.freeFrom,
+        rings_here: s.ringsHere,
       };
-      if (Object.keys(set).length > 0) {
+      if (!changesNothing(set)) {
         const done = await trx
           .updateTable("roastery")
           .set({ ...set, updated_at: now() })
@@ -134,8 +135,8 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
       await trx
         .updateTable("listing")
         .set({
-          ...(s.name === undefined ? {} : { name: s.name }),
-          ...(s.phone === undefined ? {} : { phone: s.phone }),
+          name: s.name,
+          phone: s.phone,
           ...(s.address
             ? { street: s.address.street, city: s.address.town, postal_code: s.address.postalCode }
             : {}),
@@ -277,7 +278,7 @@ export function goodStore(trx: Scoped): Goods {
         price_cents: g.price,
         is_from: g.from,
         shown: g.shown,
-        ...(g.photo === undefined ? {} : { photo_key: g.photo }),
+        photo_key: g.photo,
       };
       if (g.id) {
         const done = await trx

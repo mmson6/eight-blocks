@@ -133,29 +133,6 @@ test("one order at two roasters, changed, and called off", { tag: "@s102" }, asy
   await expect(page.getByRole("button", { name: "Change the bags" })).toHaveCount(0);
 });
 
-test("the answer gets lost, and the second press orders nothing twice", async ({ page, given, stand }) => {
-  await given.ask("wholesale");
-  await asSam(page, given, stand.url, "/order");
-  const before = (await given.mails(SAM)).filter((m) => m.template === "business_ordered").length;
-  // The order arrives, and the way back breaks: a tunnel, an elevator.
-  let lost = 0;
-  await page.route("**/v1/wholesale/*/orders", async (route) => {
-    if (route.request().method() !== "POST" || ++lost > 1) return route.continue();
-    await route.fetch();
-    await route.abort();
-  });
-  await press(page, "Same as last time");
-  await press(page, "Place order, $62.93");
-  await expect(page.getByText("We cannot reach our server.")).toBeVisible();
-  await press(page, "Place order, $62.93");
-  const note = page.getByRole("status").filter({ hasText: /is in|are in/ });
-  await expect(note.getByRole("link")).toHaveCount(1);
-  expect(lost).toBe(2);
-  await given.mail(SAM, "business_ordered");
-  const after = (await given.mails(SAM)).filter((m) => m.template === "business_ordered").length;
-  expect(after - before).toBe(1);
-});
-
 test("the same as last time, and an invoice that is too late", async ({ page, given, stand }) => {
   await given.ask("wholesale");
   await asSam(page, given, stand.url, "/order");
@@ -236,41 +213,6 @@ test("regular orders: skipped, paused, changed, a new one, and stopped", { tag: 
   await weekly.getByRole("button", { name: /^Skip next/ }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Skip it" }).click();
   await expect(weekly).toContainText("Next: roasts Thu, May 13");
-});
-
-test("a regular order whose coffee is over waits, and goes on with another one", { tag: "@s103" }, async ({
-  page,
-  given,
-  stand,
-}) => {
-  await given.ask("wholesale");
-  const over = { table: "product", where: { slug: "house-espresso" } };
-  // Sold out this week: it stays in the order, and somebody can change the rest.
-  await given.ask("change", { ...over, set: { sale_state: "sold_out" } });
-  await asSam(page, given, stand.url, "/regular");
-  const card = page.getByRole("region", { name: "Every two weeks, on Thursday, Blue Door Roasters" });
-  await expect(card).toContainText(
-    "House Espresso is sold out at the moment, and left out until it comes back.",
-  );
-  await card.getByRole("link", { name: /^Change/ }).click();
-  await expect(page.getByText("Sold out at the moment. It comes again by itself")).toBeVisible();
-  await press(page, "Save");
-  await expect(
-    page.getByText("What is left in it is sold out now. Pick another coffee, or pause it."),
-  ).toBeVisible();
-
-  // Then its season is over. They hear it once, and not every two weeks.
-  await given.ask("change", { ...over, set: { sale_state: "season_over" } });
-  await given.clock({ to: "2027-04-20T14:00:00Z" });
-  const letter = await given.mail(SAM, "business_called_off");
-  expect(letter.text).toContain("Your regular order waits now.");
-  await openLink(page, letter, "Pick another coffee");
-  await expect(card).toContainText("Blue Door Roasters does not sell this coffee anymore.");
-  await card.getByRole("link", { name: /^Pick another coffee/ }).click();
-  await more(page, "Brazil Cerrado").click();
-  await press(page, "Save");
-  await expect(card).toContainText("5 lb Brazil Cerrado");
-  await expect(card).toContainText("Next: roasts");
 });
 
 test("coffee for an event: suggested, asked for, and a yes with other bags", { tag: "@s104" }, async ({

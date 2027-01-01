@@ -1,11 +1,14 @@
 import {
   getAccount,
   getCoffee,
+  listBoxes,
   listMistakes,
   lookAtBag,
   setOldestApp,
+  setShopHabits,
   startCheckout,
   tellMistake,
+  tickPacked,
   whoAmI,
 } from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -49,6 +52,21 @@ describe.skipIf(!adminUrl)("our app", () => {
     expect((await phone("1.4").ask(startCheckout, { body: order })).status).toBe(200);
     // The website has no version, and what nobody can read is no version.
     expect((await stage.browser().ask(startCheckout, { body: order })).status).toBe(200);
+  });
+
+  it("an old app for roasteries still packs, and asks for the new one before it changes anything else", async () => {
+    const params = { shop: "blue-door" };
+    const jamie = (await stage.team("jamie")).with({ "x-app": "roaster-ios 1.0.0" });
+    await (await stage.us()).call(setOldestApp, { body: { version: "1.2", app: "roaster" } });
+    expect((await jamie.ask(listBoxes, { params })).status).toBe(200);
+    expect((await jamie.ask(setShopHabits, { params, body: { mailComesAt: 800 } })).code).toBe(
+      "update_needed",
+    );
+    const bags = [{ item: "0c9f7f0e-3f2a-4c56-9d0c-0d5f0f3b7a11", bag: 1 }];
+    expect((await jamie.ask(tickPacked, { params, body: { bags, packed: true } })).status).toBe(200);
+    // The app for customers has a number of its own.
+    const newer = (await stage.team("jamie")).with({ "x-app": "roaster-android 1.2.0" });
+    expect((await newer.ask(setShopHabits, { params, body: { mailComesAt: 800 } })).status).toBe(200);
   });
 
   it("signs in with a code, without a page that asks for it", async () => {

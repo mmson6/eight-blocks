@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
 import { countPrints, DOOR, GUJI, open, press, RWANDA, title, workAs } from "../src/shop";
-import { fillCard } from "../src/shopping";
 import { expect, type Given, test } from "../src/test";
 
 // The money of a shop, week by week (Web 9.1, 9.2). Bags roasted on Tuesday, April 20 are handed over on the day after.
@@ -28,7 +27,6 @@ test("a week is paid, and the statement explains every cent", { tag: "@s70" }, a
   given,
   stand,
   see,
-  seeMail,
 }) => {
   const prints = await countPrints(page);
   await aWeek(given);
@@ -38,7 +36,7 @@ test("a week is paid, and the statement explains every cent", { tag: "@s70" }, a
 
   await given.clock({ to: MONEY_LEAVES });
   await given.clock({ to: MAILS_LEAVE });
-  const mail = await seeMail("5.13", ANA, "payout_sent");
+  const mail = await given.mail(ANA, "payout_sent");
   await page.reload();
   await expect(page.getByText("On its way")).toBeVisible();
   await expect(page.getByText(/Arrives Fri, Apr 30, in the account ending 2207/)).toBeVisible();
@@ -97,42 +95,12 @@ test("the year for the accountant, who sees no names and cannot send money", asy
   await expect(title(page)).toHaveText("There is no page here.");
 });
 
-test("what a business paid has a name of its own: in the letter, in the list and in the year", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
-  await given.ask("wholesale");
-  await given.signedIn(page.context(), stand.url, { email: "sam@fullertonstudio.example" });
-  await page.goto("/business/fullerton-studio/invoices");
-  await open(page, "Pay now: April 2027, so far, Blue Door");
-  await fillCard(page);
-  await press(page, "Pay $62.93");
-  await expect(page.getByText("Paid Thu, Apr 15 by card")).toBeVisible();
-  await page.context().clearCookies();
-  await aWeek(given);
-  // Nobody had a bag of theirs in the week before. The invoice comes alone.
-  const mail = await given.mail(ANA, "payout_sent");
-  expect(mail.text).toContain("Invoices that businesses paid, less our part: $53.68");
-  expect(mail.text).not.toContain("Coffee sold");
-  await given.clock({ to: MONEY_LEAVES });
-  await workAs(page, given, stand.url, "ana", "/payouts");
-  await expect(page.getByText("$53.68").filter({ visible: true }).first()).toBeVisible();
-  await see("9.1");
-  await open(page, /^Open 2027/);
-  await expect(title(page)).toHaveText("2027, month by month");
-  // The sum of what reached the bank, on a phone, too. Not the one of the last column.
-  await expect(page.getByText("$92.44").filter({ visible: true })).toHaveCount(2);
-  await see("9.1");
-});
-
-test("the bank sends it back", { tag: "@s70" }, async ({ page, given, stand, see, seeMail }) => {
+test("the bank sends it back", { tag: "@s70" }, async ({ page, given, stand, see }) => {
   await aWeek(given);
   await given.ask("shopBank", { shop: "blue-door", last4: "0000" });
   await given.clock({ to: MONEY_LEAVES });
   await given.clock({ to: MAILS_LEAVE });
-  await seeMail("5.34", ANA, "payout_failed");
+  await given.mail(ANA, "payout_failed");
   await workAs(page, given, stand.url, "ana", "/payouts");
   await expect(page.getByText(/^Your bank sent \$[\d.]+ back$/)).toBeVisible();
   await expect(page.getByText(/The bank account has been closed/)).toBeVisible();

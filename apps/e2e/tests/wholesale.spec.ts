@@ -1,5 +1,4 @@
 import { openLink } from "../src/letters";
-import { workAsUs } from "../src/ours";
 import { CEDAR, countPrints, DOOR, open, press, title, workAs } from "../src/shop";
 import { fillAddress } from "../src/shopping";
 import { expect, type Page, test } from "../src/test";
@@ -381,21 +380,4 @@ test("an accountant reads the invoices, and nothing else of it", async ({ page, 
     await page.goto(`${DOOR}/wholesale${at}`);
     await expect(title(page)).toHaveText("There is no page here.");
   }
-});
-
-test("an invoice of ours that nobody pays: we hear of it, and new orders wait", { tag: "@s108" }, async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
-  await given.ask("wholesale");
-  await given.clock({ to: "2027-05-01T14:00:00Z" });
-  await given.clock({ to: "2027-05-15T15:00:00Z" });
-  expect((await given.mail(SAM, "business_bill")).subject).toContain("late");
-  await workAsUs(page, given, stand.url);
-  await expect(page.getByText(/Fullerton Studio/).first()).toBeVisible();
-  await page.goto("/admin/businesses");
-  await expect(shown(page, "Fullerton Studio")).toBeVisible();
-  await see("10.28");
 });

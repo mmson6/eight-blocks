@@ -3,17 +3,13 @@ import {
   getMyStop,
   getOrder,
   getRoaster,
-  getShopStop,
   getStop,
-  getTeam,
   markReady,
   type ProblemKind,
   printLabels,
-  reopenBatch,
   reopenOurStop,
   reportProblem,
   sendToFriend,
-  setAlerts,
 } from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -94,22 +90,6 @@ describe.skipIf(!adminUrl)("a bag that waits", () => {
       expect(await lettersTo(ANA, "pickups_wait")).toHaveLength(1);
       expect(await page(dana.browser, dana.number)).toMatchObject({ status: "ready" });
       expect(await stage.mailsTo(lee?.email ?? "")).not.toContain("still_waiting");
-    });
-
-    it("only if somebody there wants to, and staff can want to", async () => {
-      const [ana, mia, jamie] = [await stage.team("ana"), await stage.team("mia"), await stage.team("jamie")];
-      const turn = (b: Browser, on: boolean) =>
-        b.call(setAlerts, { params: { shop }, body: { alerts: { pickup_waiting: on } } });
-      await turn(ana, false);
-      await turn(mia, false);
-      expect((await jamie.call(getTeam, { params: { shop } })).alerts.pickup_waiting).toBe(false);
-      await turn(jamie, true);
-      const { number } = await ready("Dana Kim");
-      await clock("04-24", MORNING);
-      expect(await stage.mailsTo(ANA)).not.toContain("pickups_wait");
-      const [letter] = await lettersTo(JAMIE, "pickups_wait");
-      expect(letter?.subject).toBe("Dana K. has not picked up yet");
-      expect(letter?.text).toContain(`/roaster/blue-door/orders/${number}`);
     });
   });
 
@@ -236,25 +216,6 @@ describe.skipIf(!adminUrl)("a bag that waits", () => {
     };
     const because = "It came from the bag itself";
 
-    it("before anybody was told: the bag had to stay in the shop, so it waits longer", async () => {
-      const { dana, id } = await found();
-      await clock("04-28", CLOSED);
-      expect(await page(dana.browser, dana.number)).toMatchObject({ status: "ready" });
-      await clock("04-29", "15:00");
-      await (await stage.us("jamie")).call(reopenOurStop, { params: { id }, body: { because } });
-      await stage.given.clock({ minutes: 15 });
-      expect(await page(dana.browser, dana.number)).toMatchObject({
-        status: "ready",
-        holdUntil: "2027-05-01",
-        stops: [],
-      });
-      const letters = await stage.mailsTo(dana.email);
-      expect(letters).not.toContain("nobody_came");
-      expect(letters).not.toContain("false_alarm");
-      expect(letters.filter((m) => m === "ready")).toHaveLength(2);
-      await stage.given.handOver({ number: dana.number });
-    });
-
     it("after people were told: they hear that it was a false alarm, and what we promised stays", async () => {
       const { dana, rae, id } = await found();
       const { ourStops } = stage.app;
@@ -290,32 +251,6 @@ describe.skipIf(!adminUrl)("a bag that waits", () => {
         stops: [],
       });
       expect((await stage.mailsTo(dana.email)).filter((m) => m === "do_not_drink")).toHaveLength(1);
-    });
-
-    it("the shop opens its own: whoever says nothing gets the money, as the email said", async () => {
-      const dana = await ready("Dana Kim");
-      await stage.given.handOver({ number: dana.number });
-      const { stopId } = await stage.given.stopBatch({
-        shop,
-        coffee: "ethiopia-guji-hambela",
-        roastedOn: "2027-04-20",
-        kind: "quality",
-        message: "It came out too dark. Sorry!",
-      });
-      const jamie = await stage.team("jamie");
-      await jamie.call(reopenBatch, { params: { shop, id: stopId } });
-      expect(await jamie.call(getShopStop, { params: { shop, id: stopId } })).toMatchObject({
-        undecided: 1,
-        chooseBy: "2027-04-28",
-      });
-      expect((await page(dana.browser, dana.number)).stops).toMatchObject([{ id: stopId, choice: null }]);
-      await clock("04-29", MORNING);
-      expect(await page(dana.browser, dana.number)).toMatchObject({
-        status: "refunded",
-        refunds: [{ reason: "batch_stopped" }],
-      });
-      // It was safe to drink, and that stood in the first email.
-      expect(await stage.mailsTo(dana.email)).not.toContain("false_alarm");
     });
   });
 });

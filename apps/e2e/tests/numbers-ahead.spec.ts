@@ -80,7 +80,6 @@ test("staff count the shelf and weigh a batch, and see no money", { tag: "@s85" 
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await workAs(page, given, stand.url, "jamie", "/ahead/green/count");
   await expect(title(page)).toHaveText("Count what is on the shelf");
@@ -102,7 +101,7 @@ test("staff count the shelf and weigh a batch, and see no money", { tag: "@s85" 
   await expect(page.getByLabel("Green in")).toHaveValue("22");
   await expect(page.getByLabel("Roasted out")).toHaveValue("");
   await given.clock({ minutes: 5 });
-  const mail = await seeMail("5.63", ANA, "batch_lost");
+  const mail = await given.mail(ANA, "batch_lost");
   expect(mail.text).not.toContain("$");
 
   await workAs(page, given, stand.url, "ana", "/roasts/log");

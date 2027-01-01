@@ -27,7 +27,7 @@ import { loadShops } from "../menu";
 import { asSystem } from "../roles";
 import { loadPlanned, loadRhythms } from "../stores/days";
 import { makeTx } from "../unit";
-import type { At } from "./work";
+import type { At } from "./work-base";
 
 // A shop that we typed in after a visit: for us while we type (Web 10.23), for whoever has the button, and for its owner
 // (6.20). All three read the same lines, so what Kim checks is what Mike saw.

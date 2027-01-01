@@ -16,6 +16,7 @@ export * from "./live";
 export * from "./log";
 export * from "./notices";
 export * from "./numbers";
+export * from "./order-page";
 export * from "./orders";
 export * from "./ours";
 export * from "./policies";

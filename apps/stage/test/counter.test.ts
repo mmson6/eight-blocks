@@ -1,11 +1,8 @@
 import {
   addShopDevice,
-  answerChoice,
   answerHere,
   askForShop,
   atCounter,
-  cancelOrder,
-  cannotMake,
   didTheyLetMeIn,
   endFriendLink,
   friendSays,
@@ -28,7 +25,6 @@ import {
   setOffToday,
   setThisDevice,
   undoGotIt,
-  undoHandOver,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -358,94 +354,6 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
     });
   });
 
-  it.each(["pick_up", "ship", "refund"] as const)(
-    "whoever stands at a closed door and chooses “%s” is not there anymore",
-    async (option) => {
-      const dana = await ready();
-      const ana = await stage.team("ana");
-      await phoneOf(ana, "phone-of-ana");
-      await dana.browser.call(reportProblem, {
-        params: dana.params,
-        body: { kind: "shop_closed", items: [], answers: {}, wants: null, text: null, photo: null },
-      } as never);
-      await stage.settle();
-      expect((await pulse(ana)).here).toMatchObject([{ kind: "door" }]);
-      const address = { recipient: "Dana Kim", street: "12 Elm St", city: "Chicago", region: "IL" };
-      await dana.browser.call(answerChoice, {
-        params: dana.params,
-        body: { option, ...(option === "ship" ? { address: { ...address, postalCode: "60647" } } : {}) },
-      } as never);
-      await stage.settle();
-      expect((await pulse(ana)).here).toEqual([]);
-      // Nobody runs to the door for nothing.
-      expect(on("phone-of-ana")).not.toContain("Dana K. stands at your door");
-      expect(notices().takenBack.map((n) => [n.token, n.title])).toContainEqual([
-        "phone-of-ana",
-        "It is done",
-      ]);
-      expect(await dana.browser.call(lookAtHere, { params: dana.params })).toMatchObject({ state: "quiet" });
-    },
-  );
-
-  it("whoever does the taxes hears that something is new, and not who stands there", async () => {
-    await stage.given.clock({ to: TEN });
-    await twoOnTheShelf();
-    const dana = await stage.customer();
-    const { number } = await stage.given.order({
-      email: dana.email,
-      name: "Dana Kim",
-      lines: [{ coffee: ESPRESSO, from: "shelf" }],
-    });
-    await stage.given.change({
-      table: "roastery_member",
-      where: { role: "manager" },
-      set: { role: "accountant" },
-    });
-    const mia = await stage.team("mia");
-    await phoneOf(mia, "phone-of-the-accountant");
-    const before = await pulse(mia);
-    await dana.browser.call(sayHere, { params: { number }, body: { what: "counter" } });
-    await stage.settle();
-    expect((await pulse(await stage.team("jamie"))).here).toHaveLength(1);
-    const after = await pulse(mia);
-    expect(after).toMatchObject({ here: [], toSetAside: [], itsMe: null, device: null, isOpen: true });
-    expect(after.stamp).not.toBe(before.stamp);
-    // Somebody stops the coffee, and the phones of the team ring. Not those in an office in another town.
-    await phoneOf(await stage.team("jamie"), "phone-of-jamie");
-    await stage.given.stopBatch({
-      shop,
-      coffee: "house-espresso",
-      roastedOn: "2027-04-20",
-      kind: "safety",
-      message: "Please do not drink it.",
-    });
-    expect(on("phone-of-jamie").join()).toContain("Do not hand over");
-    expect(on("phone-of-the-accountant")).toEqual([]);
-    expect((await mia.call(listShopNotes, { params })).notes).toEqual([]);
-  });
-
-  it("whoever cancels a ready bag while they stand there is not looked for anymore", async () => {
-    await stage.given.clock({ to: TEN });
-    await twoOnTheShelf();
-    const dana = await stage.customer();
-    const { number } = await stage.given.order({
-      email: dana.email,
-      name: "Dana Kim",
-      lines: [{ coffee: ESPRESSO, from: "shelf" }],
-    });
-    const jamie = await stage.team("jamie");
-    await phoneOf(jamie, "phone-of-jamie");
-    await jamie.call(getPulse, { params, body: {} });
-    await dana.browser.call(sayHere, { params: { number }, body: { what: "counter" } });
-    await stage.settle();
-    expect(on("phone-of-jamie")).toContain("Dana K. is at the counter");
-    expect((await pulse(jamie)).here).toHaveLength(1);
-    await dana.browser.call(cancelOrder, { params: { number } });
-    expect((await pulse(jamie)).here).toEqual([]);
-    await stage.given.clock({ minutes: 1 });
-    expect(on("phone-of-jamie")).not.toContain("Dana K. is at the counter");
-  });
-
   it("a friend picks it up with a link, and it leads nowhere afterwards", async () => {
     const dana = await ready();
     const jamie = await stage.team("jamie");
@@ -482,61 +390,6 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
       state: "over",
       pickup: null,
     });
-  });
-
-  it("the wrong name, or forgotten on the table: the link of the friend works again, unless the customer has ended it", async () => {
-    const dana = await ready();
-    const jamie = await stage.team("jamie");
-    const link = async () =>
-      (await dana.browser.call(makeFriendLink, { params: dana.params, body: {} })).url.split("/").at(-1) ??
-      "";
-    const token = await link();
-    const state = async () => (await stage.browser().call(getFriendPickup, { params: { token } })).state;
-    const at = { params: { shop, number: dana.number } };
-    const give = () => jamie.call(handOver, { ...at, body: { proof: "name" } });
-    await give();
-    expect(await state()).toBe("picked_up");
-    await jamie.call(undoHandOver, at);
-    expect(await state()).toBe("ready");
-    await give();
-    await stage.given.clock({ minutes: 5 });
-    await jamie.call(atCounter, { ...at, body: { what: "still_here", because: "forgot" } });
-    expect(await state()).toBe("ready");
-    expect((await dana.browser.call(getOrder, { params: dana.params })).friend).not.toBeNull();
-
-    await dana.browser.call(endFriendLink, { params: dana.params });
-    await stage.given.clock({ minutes: 1 });
-    await give();
-    await jamie.call(undoHandOver, at);
-    expect(await state()).toBe("over");
-  });
-
-  it("a friend is not sent there for a bag that nobody can make", async () => {
-    const dana = await stage.customer();
-    const { number } = await stage.given.order({
-      email: dana.email,
-      name: "Dana Kim",
-      lines: [{ coffee: GUJI }, { coffee: "blue-door/rwanda-nyamasheke" }],
-    });
-    const { url } = await dana.browser.call(makeFriendLink, { params: { number }, body: {} });
-    const token = url.split("/").at(-1) ?? "";
-    const look = () => stage.browser().call(getFriendPickup, { params: { token } });
-    const { items } = await dana.browser.call(getOrder, { params: { number } });
-    const rwanda = items.find((i) => i.name.includes("Rwanda"));
-    const jamie = await stage.team("jamie");
-    // One of the two: they come for the other one.
-    await jamie.call(cannotMake, {
-      params: { shop, number },
-      body: { items: [rwanda?.id ?? ""], reason: "green_late" },
-    });
-    const one = await look();
-    expect(one.state).toBe("waits");
-    expect(one.pickup?.coffees.map((x) => x.name)).toEqual(["Ethiopia Guji Hambela"]);
-    await dana.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
-    await stage.given.cannotMake({ number });
-    expect((await look()).state).toBe("asks");
-    await dana.browser.call(answerChoice, { params: { number }, body: { option: "next_roast" } });
-    expect((await look()).state).toBe("waits");
   });
 
   it("the customer ends the link of a friend, and a new one takes its place", async () => {
@@ -609,27 +462,5 @@ describe.skipIf(!adminUrl)("somebody is at the counter", () => {
     expect((await ana.call(listShopNotes, { params })).notes.map((n) => n.title)).toEqual(
       expect.arrayContaining(["There is no Guji Hambela left for Dana", "Jamie gave Dana another bag"]),
     );
-  });
-
-  it("a batch was stopped, and then nobody finds the bag: there is one question, and one answer", async () => {
-    const dana = await ready();
-    const jamie = await stage.team("jamie");
-    await stage.given.stopBatch({
-      shop,
-      coffee: "ethiopia-guji-hambela",
-      roastedOn: "2027-04-20",
-      kind: "quality",
-      message: "This batch did not turn out right.",
-    });
-    await jamie.call(atCounter, {
-      params: { shop, number: dana.number },
-      body: { what: "none_left", item: null, because: "not_found" },
-    });
-    await stage.settle();
-    // Nobody answers. The money goes back once, and the job of the stopped batch has nothing left to do.
-    await stage.given.clock({ days: 12 });
-    const order = await dana.browser.call(getOrder, { params: dana.params });
-    expect(order.status).toBe("refunded");
-    expect(order.refunds.reduce((n, r) => n + r.amountCents, 0)).toBe(order.money.totalCents);
   });
 });

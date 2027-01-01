@@ -28,7 +28,7 @@ import { CoffeePhoto } from "../shop/picture";
 import { AskFriend, BuyAgain, CancelOrder, ShopIsClosed } from "./act";
 import { ChoiceForm, MovedButtons, WaitButtons } from "./choice-form";
 import { ImHere, ReadableName, UndoGotIt } from "./counter";
-import { closedCard, directionsTo, friendOf, type Star, starOf, stepsOf, toCard } from "./order-words";
+import { directionsTo, type Star, starOf, stepsOf } from "./order-words";
 import { nameOf, OrderCrumbs, Top } from "./top";
 import { IntoWallet } from "./wallet";
 
@@ -262,7 +262,7 @@ function Buttons({ order: o, cancel }: { readonly order: Order; readonly cancel:
           {o.gotItAt && !o.isReplaced ? (
             o.get === "shipping" ? (
               <ButtonLink to={page("problem/missing")} look="second" className="grow-phone">
-                {o.gift ? `${friendOf(o.gift)} does not have it` : "It is not here"}
+                {o.gift ? `${w.friendOf(o.gift)} does not have it` : "It is not here"}
               </ButtonLink>
             ) : o.allowed.includes("undo_got_it") ? (
               <UndoGotIt number={o.number} />
@@ -337,7 +337,7 @@ function Notes({ order: o }: { readonly order: Order }) {
       ) : null}
       {stops.length > 0 ? <Stops order={o} stops={stops} /> : null}
       {lost ? (
-        <Note kind="look" title={`Our email to ${friendOf(lost)} came back`} icon="mail" live={false}>
+        <Note kind="look" title={`Our email to ${w.friendOf(lost)} came back`} icon="mail" live={false}>
           {lost.email} does not work. Write to another address, or tell us yourself where it goes.
         </Note>
       ) : null}
@@ -589,10 +589,10 @@ function Payment({ order: o }: { readonly order: Order }) {
         {back > 0 ? (
           <Text as="p" size={15}>
             {w.usd(back)} {toTheCard.every((r) => r.statementBy < o.today) ? "went back" : "goes back"}{" "}
-            {toCard(payment.card)}
+            {w.toCard(payment.card)}
           </Text>
         ) : null}
-        {closedCard(o).map((line) => (
+        {w.closedCard(o).map((line) => (
           <Text key={line} as="p" size={15}>
             {line}
           </Text>
@@ -662,7 +662,7 @@ function MoneyBack({ order: o }: { readonly order: Order }) {
   const back = o.refunds.filter((r) => r.status !== "failed");
   const total = back.reduce((n, r) => n + r.amountCents, 0);
   const last = back.at(-1);
-  const closed = closedCard(o);
+  const closed = w.closedCard(o);
   if (!last) {
     return (
       <Stack gap={[28, 44]}>
@@ -693,7 +693,7 @@ function MoneyBack({ order: o }: { readonly order: Order }) {
         small={nameOf(o)}
         title={arrived ? `${w.usd(total)} went back` : `${w.usd(total)} is on its way back`}
       >
-        {w.sentence(toCard(o.payment.card))}.
+        {w.sentence(w.toCard(o.payment.card))}.
       </Top>
       {sent ? null : <LookSoon />}
       <Timeline
@@ -702,7 +702,7 @@ function MoneyBack({ order: o }: { readonly order: Order }) {
             name: mine
               ? "You cancelled"
               : last.reason === "gift_unanswered" && o.gift
-                ? `${friendOf(o.gift)} did not answer`
+                ? `${w.friendOf(o.gift)} did not answer`
                 : "The order ended",
             detail: at(last.at),
             state: "done",

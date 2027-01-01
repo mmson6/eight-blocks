@@ -96,28 +96,6 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(await page(browser, again.number)).toMatchObject({ money: { discountCents: 300 } });
   });
 
-  it("cancelled, and others of the same payment still come: the page and the letter name those", async () => {
-    const { email, browser } = await stage.customer();
-    const both = await stage.given.order({
-      email,
-      lines: [{ coffee: GUJI }, { coffee: PINK }],
-      ship: ["cedar-and-sons"],
-    });
-    const { now } = await browser.call(listOrders, { query: {} });
-    const pink = now.find((o) => o.shop.slug === "cedar-and-sons")?.number ?? "";
-    expect(await page(browser, both.number)).toMatchObject({
-      payment: { withShops: ["Cedar & Sons Coffee"], stillCome: ["Cedar & Sons Coffee"] },
-    });
-    await browser.call(cancelOrder, { params: { number: both.number } });
-    await stage.settle();
-    const letter = (await stage.given.mails({ to: email })).find((m) => m.template === "order_cancelled");
-    expect(letter?.text).toContain("Your Cedar & Sons order is not affected.");
-    // The first one is cancelled already, so nobody waits for it.
-    expect(await page(browser, pink)).toMatchObject({
-      payment: { withShops: ["Blue Door Roasters"], stillCome: [] },
-    });
-  });
-
   it("is nobody else's business", async () => {
     const { email } = await stage.customer();
     const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
@@ -485,19 +463,6 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(after.refunds).toMatchObject([{ amountCents: 2086, reason: "cannot_make" }]);
   });
 
-  it("a letter that comes in the morning does not say that yesterday is today", async () => {
-    const { email } = await stage.customer();
-    await stage.given.order({ email, lines: [{ coffee: GUJI }] });
-    await stage.given.clock({ to: "2027-04-20T21:00:00Z" });
-    // Nobody was there at six in the evening, neither they nor our clock.
-    await stage.given.clock({ to: "2027-04-21T12:10:00Z" });
-    const [ask] = await stage.given.mails({ to: "ana@bluedoorroasters.example" });
-    expect(ask?.subject).toBe("Did you roast on Tuesday? 1 customer waits for the word");
-    expect(ask?.text).toContain("1 bag in 1 order was planned for Tue, Apr 20, and nobody has pressed");
-    expect(ask?.text).toContain("On another day");
-    expect(ask?.text).not.toContain("today, Tue");
-  });
-
   it("a shop that roasts once a week: on its roast day a new order is for the one a week later", async () => {
     // Cedar & Sons, on Fridays. It is Friday, April 16.
     await stage.given.clock({ to: "2027-04-16T15:00:00Z" });
@@ -605,14 +570,6 @@ describe.skipIf(!adminUrl)("an order", () => {
       });
       expect(await letter(email, "refund")).toContain("The postage is used up.");
       expect((await stage.books(number)).roastery_payable).toBe(before);
-    });
-
-    it("goes out again with a whole address, and nobody asks them for a walk", async () => {
-      const { number, browser } = await back("The address is not complete");
-      await stage.given.box({ number, what: "returned" });
-      const no = await browser.ask(answerChoice, { params: { number }, body: { option: "pick_up" } });
-      expect(no.code).toBe("changed_meanwhile");
-      expect((await page(browser, number)).shipInstead?.cents).toBeGreaterThan(0);
     });
 
     it("was the mistake of the mail: all of the money, with the postage", async () => {

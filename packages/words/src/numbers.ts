@@ -249,227 +249,210 @@ export const SEASON_STEPS: Readonly<Record<string, { readonly title: string; rea
   },
 };
 
-export function stepWords(s: StepForWords, today: Day): StepWords {
-  const done = (quiet: string, after: readonly [string, string]) => ({
-    quiet,
-    after,
-    answer: "done" as const,
-  });
-  const later = (name: string) => ({
-    quiet: "Not now",
-    after: [`${name}, not now`, NOT_NOW] as const,
-    answer: "not_now" as const,
-  });
-  switch (s.kind) {
-    case "order_green": {
-      const names = list(s.lots.map((l) => l.name));
-      const until = by(s.due ?? today, today);
-      const [lot] = s.lots;
-      const bags =
-        s.lots.length === 1 && lot
-          ? `${sentence(numberWord(lot.bags))} ${lot.bags === 1 ? "bag costs" : "bags cost"}`
-          : `${list(s.lots.map((l) => `${l.bags} of ${l.name}`))} cost`;
-      const cost = s.cents > 0 ? ` ${bags} ${whole(s.cents)}.` : "";
-      return {
-        title: `Order ${names} ${until}`,
-        text: `${s.runsOutOn ? `At this pace ${s.lots.length === 1 ? "it" : lot?.name} runs out on ${monthDay(s.runsOutOn)}, and your importer needs ${count(s.leadDays, "day")}.` : `Your importer needs ${count(s.leadDays, "day")}.`}${cost}`,
-        button: "See the order",
-        to: `/ahead/green/order?${s.supplierId ? `supplier=${s.supplierId}` : `lot=${lot?.id ?? ""}`}`,
-        ...done("I ordered it", [
-          `${names} ${s.lots.length === 1 ? "is" : "are"} ordered`,
-          "We ask for the pounds and the price when it should have arrived.",
-        ]),
-        short: [`Order ${names}`, until.charAt(0).toUpperCase() + until.slice(1)],
-      };
-    }
-    case "sales_tax":
-      return {
-        title: `Sales tax is due ${dueOn(s.due ?? today, today)}`,
-        text: `${whole(s.cents)} for ${periodShort(s.from, s.until)}. ${s.gaps > 0 ? `The sheet is filled in but for ${count(s.gaps, "counter day")}.` : "The sheet is filled in."}`,
-        button: "Open the sheet",
-        to: `/tax?from=${s.from}`,
-        ...done("I filed it", [
-          "Sales tax is filed",
-          "Write down the day and the number the state gave you.",
-        ]),
-        short: [`Sales tax, ${whole(s.cents)}`, `Due ${dueOn(s.due ?? today, today).replace(/^on /, "")}`],
-      };
-    case "income_tax":
-      return {
-        title: `Income tax is due ${dueOn(s.due ?? today, today)}`,
-        text: `About ${whole(s.cents)} for ${periodShort(s.from, s.until)}, from the part you chose.`,
-        button: "Look at it",
-        to: "/tax/income",
-        ...done("I paid it", ["Income tax is paid", "Write down what you paid, so the cash plan knows."]),
-        short: [
-          `Income tax, about ${whole(s.cents)}`,
-          `Due ${dueOn(s.due ?? today, today).replace(/^on /, "")}`,
-        ],
-      };
-    case "tax_rate":
-      return {
-        title: `Coffee is taxed at ${percent(s.rateBps)} from ${monthDay(s.from)}`,
-        text: `That is the new rate in ${s.town}. Here it changes by itself. Tell your register and your own website.`,
-        button: "See your tax",
-        to: "/tax",
-        ...done("I did that", ["The new rate is in", "Here it changes by itself on that day."]),
-        short: [`New sales tax in ${s.town}`, `From ${monthDay(s.from)}`],
-      };
-    case "license":
-      return {
-        title: `Your food license ends ${s.due && s.due < today ? `on ${monthDay(s.due)}` : dueOn(s.due ?? today, today)}`,
-        text: "Send us the new one, or the receipt of its renewal. Without it new orders have to wait.",
-        button: "Send it",
-        to: "/open/business",
-        ...done("I sent it", ["The license is on its way", "We look at it within one working day."]),
-        short: ["Your food license ends", s.due ? monthDay(s.due) : ""],
-      };
-    case "page_date":
-      return {
-        title: s.pageSays
-          ? `${s.name} ends earlier than your page says`
-          : `Your page does not say that ${s.name} ends`,
-        text: `${s.pageSays ? `Your page says ${monthDay(s.pageSays)}. ` : ""}The beans last until ${monthDay(s.endsOn)}, and the importer has none left.`,
-        button: s.pageSays ? "Change the date" : "Say so",
-        to: `/coffees/${s.coffeeId}`,
-        ...later(s.name),
-        short: [`${s.name} ends on ${monthDay(s.endsOn)}`, "Change your page"],
-      };
-    case "cash_tight":
-      return {
-        title: `The bank gets tight on ${monthDay(s.on)}`,
-        text:
-          s.cents < 0
-            ? `You are about ${whole(-s.cents)} short that day, if nothing changes.`
-            : `About ${whole(s.cents)} is left that day. You never want less than ${whole(s.floor)}.`,
-        button: "See the cash plan",
-        to: "/ahead/cash",
-        ...later("The bank"),
-        short: [`The bank on ${monthDay(s.on)}`, `About ${whole(s.cents)}`],
-      };
-    case "renewal":
-      return {
-        title: `${s.name} renews on ${monthDay(s.on)}`,
-        text: `${whole(s.cents)} at once. Ask for a second offer now, it is the only time you can change.`,
-        button: "See the cost",
-        to: "/costs/regular",
-        ...later(s.name),
-        short: [`${s.name} renews`, monthDay(s.on)],
-      };
-    case "season": {
-      const w = SEASON_STEPS[s.what] ?? { title: s.what, text: "" };
-      return {
-        title: w.title,
-        text: w.text,
-        button: "See the season",
-        to: "/ahead/seasons",
-        ...later("This date"),
-        short: [w.title, monthDay(s.on)],
-      };
-    }
-    case "batch_loss":
-      return {
-        title: `One batch of ${s.name} lost ${percent(s.lossBps)}`,
-        text: `On ${longDay(s.on)}. Usually it loses ${percent(s.usualBps)}. Once is an accident. Write down why, if you know.`,
-        button: "See the log",
-        to: `/roasts/log?coffee=${s.coffeeId}`,
-        ...later("That batch"),
-        short: [`${s.name} lost ${percent(s.lossBps)}`, "See the log"],
-      };
-    case "problem_pattern":
-      return {
-        title: `${count(s.count, "time")} the same mistake`,
-        text: `“${problemInText(s.problem)}”, in six months. ${s.worthCents ? `That costs you about ${roughly(s.worthCents)} a month.` : ""}`.trim(),
-        button: "See the pattern",
-        to: "/problems/pattern",
-        ...later("This one"),
-        short: ["The same mistake again", "See the pattern"],
-      };
-    case "quiet_regulars":
-      return {
-        title: `${count(s.count, "regular")} ${s.count === 1 ? "has" : "have"} gone quiet`,
-        text: `They bought often, and twice their usual time has passed.${s.worthCents ? ` Their bags left you about ${roughly(s.worthCents)} a month.` : ""}`,
-        button: "See who",
-        to: "/review/customers",
-        ...later("The regulars"),
-        short: [`${count(s.count, "regular")} gone quiet`, "See who"],
-      };
-    case "raise_price":
-      return {
-        title: `Try $1 more for ${s.name}`,
-        text: `Only ${Math.round(s.shareBps / 100)}¢ of its dollar stays with you, less than with any other coffee.${s.canLose ? ` You could lose ${s.canLose} of 100 bags and still keep the same.` : ""}`,
-        button: "Try it out",
-        to: "/ahead/what-if",
-        ...later(s.name),
-        short: [`$1 more for ${s.name}`, "Try it out"],
-      };
-    case "menu_order":
-      return {
-        title: `Put ${list(s.names)} first on your page`,
-        text: "These two leave you the most, and people buy what they see first.",
-        button: "Change the order",
-        to: "/coffees",
-        ...later("The order"),
-        short: [`${list(s.names)} first`, "Change the order"],
-      };
-    case "two_pound":
-      return {
-        title: s.hasSize ? `Show the 2 lb bag of ${s.name}` : `Sell ${s.name} in 2 lb, too`,
-        text: s.hasSize
-          ? "On your own website one in eight takes it. Here almost nobody has seen it."
-          : "It is your best seller, and it comes in one size only. One box, one label, more coffee in it.",
-        button: s.hasSize ? "See its sizes" : "Add the size",
-        to: `/coffees/${s.coffeeId}`,
-        ...later("The bigger bag"),
-        short: [`${s.name} in 2 lb`, s.hasSize ? "See its sizes" : "Add the size"],
-      };
-    case "coffee_set":
-      return {
-        title: "Offer a set of three",
-        text: `Of 100 people who buy once, ${s.share} come back within eight weeks. Whoever tries three coffees has found one they like.`,
-        button: "Make a set",
-        to: "/coffees/sets",
-        ...later("The set"),
-        short: ["A set of three coffees", "Make a set"],
-      };
-    case "bill_jumped":
-      return {
-        title: `${s.name} went up by ${Math.round((s.cents / Math.max(1, s.usual) - 1) * 100)}%`,
-        text: `${usd(s.cents)} in ${monthName(s.on)}, ${usd(s.usual)} on average. Look at how many days the bill is for.`,
-        button: "See the cost",
-        to: "/costs/regular",
-        ...later(s.name),
-        short: [`${s.name} went up`, whole(s.cents)],
-      };
-    case "make_it_exact":
-      return s.guess === "loss"
+const done = (quiet: string, after: readonly [string, string]) => ({
+  quiet,
+  after,
+  answer: "done" as const,
+});
+const later = (name: string) => ({
+  quiet: "Not now",
+  after: [`${name}, not now`, NOT_NOW] as const,
+  answer: "not_now" as const,
+});
+
+/** One entry for each kind of step. */
+const STEPS: {
+  readonly [K in StepForWords["kind"]]: (s: Extract<StepForWords, { kind: K }>, today: Day) => StepWords;
+} = {
+  order_green: (s, today) => {
+    const names = list(s.lots.map((l) => l.name));
+    const until = by(s.due ?? today, today);
+    const [lot] = s.lots;
+    const bags =
+      s.lots.length === 1 && lot
+        ? `${sentence(numberWord(lot.bags))} ${lot.bags === 1 ? "bag costs" : "bags cost"}`
+        : `${list(s.lots.map((l) => `${l.bags} of ${l.name}`))} cost`;
+    const cost = s.cents > 0 ? ` ${bags} ${whole(s.cents)}.` : "";
+    return {
+      title: `Order ${names} ${until}`,
+      text: `${s.runsOutOn ? `At this pace ${s.lots.length === 1 ? "it" : lot?.name} runs out on ${monthDay(s.runsOutOn)}, and your importer needs ${count(s.leadDays, "day")}.` : `Your importer needs ${count(s.leadDays, "day")}.`}${cost}`,
+      button: "See the order",
+      to: `/ahead/green/order?${s.supplierId ? `supplier=${s.supplierId}` : `lot=${lot?.id ?? ""}`}`,
+      ...done("I ordered it", [
+        `${names} ${s.lots.length === 1 ? "is" : "are"} ordered`,
+        "We ask for the pounds and the price when it should have arrived.",
+      ]),
+      short: [`Order ${names}`, until.charAt(0).toUpperCase() + until.slice(1)],
+    };
+  },
+  sales_tax: (s, today) => ({
+    title: `Sales tax is due ${dueOn(s.due ?? today, today)}`,
+    text: `${whole(s.cents)} for ${periodShort(s.from, s.until)}. ${s.gaps > 0 ? `The sheet is filled in but for ${count(s.gaps, "counter day")}.` : "The sheet is filled in."}`,
+    button: "Open the sheet",
+    to: `/tax?from=${s.from}`,
+    ...done("I filed it", ["Sales tax is filed", "Write down the day and the number the state gave you."]),
+    short: [`Sales tax, ${whole(s.cents)}`, `Due ${dueOn(s.due ?? today, today).replace(/^on /, "")}`],
+  }),
+  income_tax: (s, today) => ({
+    title: `Income tax is due ${dueOn(s.due ?? today, today)}`,
+    text: `About ${whole(s.cents)} for ${periodShort(s.from, s.until)}, from the part you chose.`,
+    button: "Look at it",
+    to: "/tax/income",
+    ...done("I paid it", ["Income tax is paid", "Write down what you paid, so the cash plan knows."]),
+    short: [`Income tax, about ${whole(s.cents)}`, `Due ${dueOn(s.due ?? today, today).replace(/^on /, "")}`],
+  }),
+  tax_rate: (s) => ({
+    title: `Coffee is taxed at ${percent(s.rateBps)} from ${monthDay(s.from)}`,
+    text: `That is the new rate in ${s.town}. Here it changes by itself. Tell your register and your own website.`,
+    button: "See your tax",
+    to: "/tax",
+    ...done("I did that", ["The new rate is in", "Here it changes by itself on that day."]),
+    short: [`New sales tax in ${s.town}`, `From ${monthDay(s.from)}`],
+  }),
+  license: (s, today) => ({
+    title: `Your food license ends ${s.due && s.due < today ? `on ${monthDay(s.due)}` : dueOn(s.due ?? today, today)}`,
+    text: "Send us the new one, or the receipt of its renewal. Without it new orders have to wait.",
+    button: "Send it",
+    to: "/open/business",
+    ...done("I sent it", ["The license is on its way", "We look at it within one working day."]),
+    short: ["Your food license ends", s.due ? monthDay(s.due) : ""],
+  }),
+  page_date: (s) => ({
+    title: s.pageSays
+      ? `${s.name} ends earlier than your page says`
+      : `Your page does not say that ${s.name} ends`,
+    text: `${s.pageSays ? `Your page says ${monthDay(s.pageSays)}. ` : ""}The beans last until ${monthDay(s.endsOn)}, and the importer has none left.`,
+    button: s.pageSays ? "Change the date" : "Say so",
+    to: `/coffees/${s.coffeeId}`,
+    ...later(s.name),
+    short: [`${s.name} ends on ${monthDay(s.endsOn)}`, "Change your page"],
+  }),
+  cash_tight: (s) => ({
+    title: `The bank gets tight on ${monthDay(s.on)}`,
+    text:
+      s.cents < 0
+        ? `You are about ${whole(-s.cents)} short that day, if nothing changes.`
+        : `About ${whole(s.cents)} is left that day. You never want less than ${whole(s.floor)}.`,
+    button: "See the cash plan",
+    to: "/ahead/cash",
+    ...later("The bank"),
+    short: [`The bank on ${monthDay(s.on)}`, `About ${whole(s.cents)}`],
+  }),
+  renewal: (s) => ({
+    title: `${s.name} renews on ${monthDay(s.on)}`,
+    text: `${whole(s.cents)} at once. Ask for a second offer now, it is the only time you can change.`,
+    button: "See the cost",
+    to: "/costs/regular",
+    ...later(s.name),
+    short: [`${s.name} renews`, monthDay(s.on)],
+  }),
+  season: (s) => {
+    const w = SEASON_STEPS[s.what] ?? { title: s.what, text: "" };
+    return {
+      title: w.title,
+      text: w.text,
+      button: "See the season",
+      to: "/ahead/seasons",
+      ...later("This date"),
+      short: [w.title, monthDay(s.on)],
+    };
+  },
+  batch_loss: (s) => ({
+    title: `One batch of ${s.name} lost ${percent(s.lossBps)}`,
+    text: `On ${longDay(s.on)}. Usually it loses ${percent(s.usualBps)}. Once is an accident. Write down why, if you know.`,
+    button: "See the log",
+    to: `/roasts/log?coffee=${s.coffeeId}`,
+    ...later("That batch"),
+    short: [`${s.name} lost ${percent(s.lossBps)}`, "See the log"],
+  }),
+  problem_pattern: (s) => ({
+    title: `${count(s.count, "time")} the same mistake`,
+    text: `“${problemInText(s.problem)}”, in six months. ${s.worthCents ? `That costs you about ${roughly(s.worthCents)} a month.` : ""}`.trim(),
+    button: "See the pattern",
+    to: "/problems/pattern",
+    ...later("This one"),
+    short: ["The same mistake again", "See the pattern"],
+  }),
+  quiet_regulars: (s) => ({
+    title: `${count(s.count, "regular")} ${s.count === 1 ? "has" : "have"} gone quiet`,
+    text: `They bought often, and twice their usual time has passed.${s.worthCents ? ` Their bags left you about ${roughly(s.worthCents)} a month.` : ""}`,
+    button: "See who",
+    to: "/review/customers",
+    ...later("The regulars"),
+    short: [`${count(s.count, "regular")} gone quiet`, "See who"],
+  }),
+  raise_price: (s) => ({
+    title: `Try $1 more for ${s.name}`,
+    text: `Only ${Math.round(s.shareBps / 100)}¢ of its dollar stays with you, less than with any other coffee.${s.canLose ? ` You could lose ${s.canLose} of 100 bags and still keep the same.` : ""}`,
+    button: "Try it out",
+    to: "/ahead/what-if",
+    ...later(s.name),
+    short: [`$1 more for ${s.name}`, "Try it out"],
+  }),
+  menu_order: (s) => ({
+    title: `Put ${list(s.names)} first on your page`,
+    text: "These two leave you the most, and people buy what they see first.",
+    button: "Change the order",
+    to: "/coffees",
+    ...later("The order"),
+    short: [`${list(s.names)} first`, "Change the order"],
+  }),
+  two_pound: (s) => ({
+    title: s.hasSize ? `Show the 2 lb bag of ${s.name}` : `Sell ${s.name} in 2 lb, too`,
+    text: s.hasSize
+      ? "On your own website one in eight takes it. Here almost nobody has seen it."
+      : "It is your best seller, and it comes in one size only. One box, one label, more coffee in it.",
+    button: s.hasSize ? "See its sizes" : "Add the size",
+    to: `/coffees/${s.coffeeId}`,
+    ...later("The bigger bag"),
+    short: [`${s.name} in 2 lb`, s.hasSize ? "See its sizes" : "Add the size"],
+  }),
+  coffee_set: (s) => ({
+    title: "Offer a set of three",
+    text: `Of 100 people who buy once, ${s.share} come back within eight weeks. Whoever tries three coffees has found one they like.`,
+    button: "Make a set",
+    to: "/coffees/sets",
+    ...later("The set"),
+    short: ["A set of three coffees", "Make a set"],
+  }),
+  bill_jumped: (s) => ({
+    title: `${s.name} went up by ${Math.round((s.cents / Math.max(1, s.usual) - 1) * 100)}%`,
+    text: `${usd(s.cents)} in ${monthName(s.on)}, ${usd(s.usual)} on average. Look at how many days the bill is for.`,
+    button: "See the cost",
+    to: "/costs/regular",
+    ...later(s.name),
+    short: [`${s.name} went up`, whole(s.cents)],
+  }),
+  make_it_exact: (s) =>
+    s.guess === "loss"
+      ? {
+          title: `Weigh one batch${s.name ? ` of ${s.name}` : ""}`,
+          text: "What the roaster takes is still a guess. Two weights make it yours.",
+          button: "Weigh a batch",
+          to: "/roasts/weigh",
+          ...later("The scale"),
+          short: ["Weigh one batch", "Make it exact"],
+        }
+      : s.guess === "shop"
         ? {
-            title: `Weigh one batch${s.name ? ` of ${s.name}` : ""}`,
-            text: "What the roaster takes is still a guess. Two weights make it yours.",
-            button: "Weigh a batch",
-            to: "/roasts/weigh",
-            ...later("The scale"),
-            short: ["Weigh one batch", "Make it exact"],
+            title: "Add your last bills",
+            text: "Rent, power, and wages are typed once and may be off. Three real bills are better.",
+            button: "Take a photo",
+            to: "/costs/receipt",
+            ...later("The bills"),
+            short: ["Add your last bills", "Make it exact"],
           }
-        : s.guess === "shop"
-          ? {
-              title: "Add your last bills",
-              text: "Rent, power, and wages are typed once and may be off. Three real bills are better.",
-              button: "Take a photo",
-              to: "/costs/receipt",
-              ...later("The bills"),
-              short: ["Add your last bills", "Make it exact"],
-            }
-          : {
-              title: "Send the file instead of one number",
-              text: "A single number does not say which coffees you sold, so we take the usual mix.",
-              button: "Upload a file",
-              to: "/review/files/new",
-              ...later("The file"),
-              short: ["Send a file", "Make it exact"],
-            };
-  }
-}
+        : {
+            title: "Send the file instead of one number",
+            text: "A single number does not say which coffees you sold, so we take the usual mix.",
+            button: "Upload a file",
+            to: "/review/files/new",
+            ...later("The file"),
+            short: ["Send a file", "Make it exact"],
+          },
+};
+export const stepWords = (s: StepForWords, today: Day): StepWords =>
+  (STEPS[s.kind] as (s: StepForWords, today: Day) => StepWords)(s, today);
 
 /** What stands in a calendar, without any amount. */
 export function calendarWords(d: { readonly what: string; readonly name: string }): string {

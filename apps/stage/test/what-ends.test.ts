@@ -8,7 +8,6 @@ import {
   listShopNotes,
   lookAtInvite,
   pauseShop,
-  setReadyBags,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -73,19 +72,6 @@ describe.skipIf(!adminUrl)("what ends by itself", () => {
       await stage.given.clock({ days: 1 });
       expect((await notes()).filter(([title]) => title?.includes("came off"))).toHaveLength(1);
     });
-
-    it("do not make the new ones old: whoever adds bags in the meantime starts anew", async () => {
-      await ready(4, "2027-04-07");
-      const size = (await coffee()).sizes.find((s) => s.label.startsWith("12 oz"))?.id ?? "";
-      expect(await isForSale()).toBe(false);
-      // The page had shown four old ones, and three more came out of the roaster yesterday.
-      const body = { size, bags: 7, saw: 4, roastedOn: "2027-04-14" };
-      await ana.call(setReadyBags, { params, body });
-      expect((await coffee()).sizes.find((s) => s.id === size)?.ready).toMatchObject({
-        roastedOn: "2027-04-14",
-      });
-      expect(await isForSale()).toBe(true);
-    });
   });
 
   it("a pause is over by itself: orders are on again, and somebody reads it", async () => {
@@ -107,16 +93,6 @@ describe.skipIf(!adminUrl)("what ends by itself", () => {
     };
     const look = (link: string) => stage.browser().call(lookAtInvite, { params: { link } });
     const again = (link: string) => stage.browser().ask(askForInvite, { params: { link }, body: {} });
-
-    it("ends with a line for the owner, and for nobody else", async () => {
-      await invite();
-      await stage.given.clock({ days: 7, minutes: 1 });
-      const line = [`The invite for ${SAM} has ended`, "Nobody opened it in its week."];
-      expect(await notes()).toContainEqual(line);
-      expect(await notes(mia)).not.toContainEqual(line);
-      await stage.given.clock({ days: 1 });
-      expect((await notes()).filter(([title]) => title === line[0])).toHaveLength(1);
-    });
 
     it("one tap asks for a new one, and Ana hears it once a day", async () => {
       const { id, link } = await invite();

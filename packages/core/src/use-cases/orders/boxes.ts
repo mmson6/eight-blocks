@@ -242,8 +242,6 @@ export const makeBoxNews =
       const now = clock.now();
       const order = await tx.orders.get({ id: box.orderId });
       const news = await withADay(tx, order, box, heard);
-      const mail = (email: string, about: Record<string, string> = {}) =>
-        tx.outbox.add({ kind: "email", email, about: { orderId: order.id, boxId: box.id, ...about } });
       const means = whatItMeans(
         news,
         { isReturning: box.status === "returning", expectedOn: box.expectedOn },
@@ -256,114 +254,128 @@ export const makeBoxNews =
       if (box.status === "cancelled" && !(await wentAllTheSame(tx, order, box, means, now))) return;
       await tx.boxes.heard(box.id, means, news);
       await tx.boxes.heardOf(box.id, now);
-
-      /**
-       * Its roast was stopped, and the mail had it before the shop could keep it. They have read that the bag stays there, or that another one comes. So
-       * whoever finds a box at the door has to know what is in it. True: then the usual letters about a box do not go out.
-       */
-      const leftAllTheSame = async (): Promise<boolean> => {
-        const stop = await tx.stops.whyHeldBack(order.id);
-        if (!stop || stop.isFineAgain) return false;
-        const isAll = await staysInTheShop(tx, order);
-        // With two coffees the shop takes the stopped one out, if it knew of it when it printed the label.
-        if (isAll || (stop.kind === "safety" && box.askedAt < stop.stoppedAt))
-          await mail("left_all_the_same", { stopId: stop.stopId });
-        return isAll;
-      };
-
-      // The money went back while the box was in a mailbox, another bag goes out instead, or they pick it up by now. It travels all the same, so the
-      // history says where it is, and nothing else happens.
-      if (
-        order.status === "cancelled" ||
-        order.status === "refunded" ||
-        order.fulfillment === "pickup" ||
-        order.neverLeft
-      ) {
-        const isFirst = means !== "other" && box.scannedAt === null;
-        const event = means === "delivered" || means === "returned" ? means : isFirst ? "shipped" : null;
-        if (isFirst && event !== "shipped") await tx.orders.note(order.id, "shipped", news.at, system);
-        if (event) await tx.orders.note(order.id, event, news.at, system);
-        if (isFirst && means !== "returned") await leftAllTheSame();
-        // They have read it days ago. Now the box stands at their door.
-        if (means === "delivered") {
-          const stop = await tx.stops.whyHeldBack(order.id);
-          if (stop?.kind === "safety" && !stop.isFineAgain) await mail("delivered");
-        }
-        return;
-      }
-
-      /** true: the letter that it is on its way goes out with this news. */
-      const scanned = async (): Promise<boolean> => {
-        if (order.status === "shipped" || order.status === "fulfilled") return false;
-        const sent = await withoutTheStopped(tx, await withoutTheMissing(tx, order, now), now, box.askedAt);
-        const to = may(sent, "scan", "clock", now);
-        await tx.orders.step(sent, { to, event: "shipped", at: news.at, by: system });
-        if (!order.isTest) await tx.orders.release(order.id, news.at);
-        await tx.choices.close(order.id, "outdated", now);
-        if (await leftAllTheSame()) return true;
-        await mail("shipped");
-        // Their friend has told us where it goes, so they hear it as well. A surprise stays one.
-        if (order.gift?.answeredBy === "friend") await mail("gift_shipped");
-        return true;
-      };
-
-      switch (means) {
-        case "moving":
-          await scanned();
-          return;
-        case "late": {
-          const isFirst = await scanned();
-          // Every scan names the new day again. We say it once, and at the start the letter that it is on its way says it.
-          const day = news.expectedOn ?? box.expectedOn;
-          if (day && (await tx.once(`box_late:${box.id}:${day}`))) {
-            await tx.orders.note(order.id, "late", now, system, day);
-            if (!isFirst && (await isWaitedFor(tx, order))) await mail("box_late", { on: day });
-          }
-          return;
-        }
-        case "delivered": {
-          await scanned();
-          const again = await tx.orders.get({ id: order.id });
-          if (again.status !== "shipped") return;
-          await tx.orders.step(again, {
-            to: may(again, "deliver", "clock", now),
-            event: "delivered",
-            at: news.at,
-            by: system,
-            ...(news.note ? { note: news.note } : {}),
-            change: { fulfilledAt: news.at },
-          });
-          await tx.choices.close(order.id, "outdated", now);
-          await mail("delivered");
-          return;
-        }
-        case "returning": {
-          // Each scan on the way back says it again. They were asked, and may have answered by now.
-          if (box.status === "returning") return;
-          await scanned();
-          const again = await tx.orders.get({ id: order.id });
-          if (again.status !== "shipped" || (await tx.choices.openOf(order.id))) return;
-          // They have another bag for it, or their money. Nobody has to say where this one goes.
-          if (await isWaitedFor(tx, again)) await askAboutReturn(tx, again, box.id, news.note, now);
-          return;
-        }
-        case "returned": {
-          const again = await tx.orders.get({ id: order.id });
-          if (again.status !== "shipped") return;
-          await tx.orders.step(again, {
-            to: may(again, "return_to_roastery", "clock", now),
-            event: "returned",
-            at: news.at,
-            by: system,
-          });
-          if (openLines(again.items).length > 0) await goOnAfterReturn(tx, order.id, box.id, news.note, now);
-          else await endIfSettled(tx, await tx.orders.get({ id: order.id }), [], "problem_decided", now);
-          return;
-        }
-        case "other":
-          return;
-      }
+      const it = { tx, order, box, news, now };
+      // The money went back while the box was in a mailbox, another bag goes out instead, or they pick it up by now.
+      const isOver = order.status === "cancelled" || order.status === "refunded";
+      if (isOver || order.fulfillment === "pickup" || order.neverLeft) await travelsForNobody(it, means);
+      else if (means !== "other") await AFTER[means](it);
     });
+
+/** One piece of news, with the box and the order as they stood before it. */
+interface Heard {
+  readonly tx: Tx;
+  readonly order: OrderRecord;
+  readonly box: BoxRecord;
+  readonly news: BoxNews;
+  readonly now: Date;
+}
+const mail = ({ tx, order, box }: Heard, email: string, about: Record<string, string> = {}) =>
+  tx.outbox.add({ kind: "email", email, about: { orderId: order.id, boxId: box.id, ...about } });
+
+/** It travels all the same, so the history says where it is, and nothing else happens. */
+async function travelsForNobody(it: Heard, means: ReturnType<typeof whatItMeans>): Promise<void> {
+  const { tx, order, box, news } = it;
+  const isFirst = means !== "other" && box.scannedAt === null;
+  const isEnd = means === "delivered" || means === "returned";
+  if (isFirst) await tx.orders.note(order.id, "shipped", news.at, system);
+  if (isEnd) await tx.orders.note(order.id, means, news.at, system);
+  if (isFirst && means !== "returned") await leftAllTheSame(it);
+  // They have read it days ago. Now the box stands at their door.
+  if (means === "delivered") {
+    const stop = await tx.stops.whyHeldBack(order.id);
+    if (stop?.kind === "safety" && !stop.isFineAgain) await mail(it, "delivered");
+  }
+}
+
+/**
+ * Its roast was stopped, and the mail had it before the shop could keep it. They have read that the bag stays there, or that another one comes. So
+ * whoever finds a box at the door has to know what is in it. True: then the usual letters about a box do not go out.
+ */
+async function leftAllTheSame(it: Heard): Promise<boolean> {
+  const { tx, order, box } = it;
+  const stop = await tx.stops.whyHeldBack(order.id);
+  if (!stop || stop.isFineAgain) return false;
+  const isAll = await staysInTheShop(tx, order);
+  // With two coffees the shop takes the stopped one out, if it knew of it when it printed the label.
+  if (isAll || (stop.kind === "safety" && box.askedAt < stop.stoppedAt))
+    await mail(it, "left_all_the_same", { stopId: stop.stopId });
+  return isAll;
+}
+
+/** The mail has it. True: the letter that it is on its way goes out with this news. */
+async function scanned(it: Heard): Promise<boolean> {
+  const { tx, order, box, news, now } = it;
+  if (order.status === "shipped" || order.status === "fulfilled") return false;
+  const sent = await withoutTheStopped(tx, await withoutTheMissing(tx, order, now), now, box.askedAt);
+  const to = may(sent, "scan", "clock", now);
+  await tx.orders.step(sent, { to, event: "shipped", at: news.at, by: system });
+  if (!order.isTest) await tx.orders.release(order.id, news.at);
+  await tx.choices.close(order.id, "outdated", now);
+  if (await leftAllTheSame(it)) return true;
+  await mail(it, "shipped");
+  // Their friend has told us where it goes, so they hear it as well. A surprise stays one.
+  if (order.gift?.answeredBy === "friend") await mail(it, "gift_shipped");
+  return true;
+}
+
+async function isLate(it: Heard): Promise<void> {
+  const { tx, order, box, news, now } = it;
+  const isFirst = await scanned(it);
+  // Every scan names the new day again. We say it once, and at the start the letter that it is on its way says it.
+  const day = news.expectedOn ?? box.expectedOn;
+  if (!day || !(await tx.once(`box_late:${box.id}:${day}`))) return;
+  await tx.orders.note(order.id, "late", now, system, day);
+  if (!isFirst && (await isWaitedFor(tx, order))) await mail(it, "box_late", { on: day });
+}
+
+async function isDelivered(it: Heard): Promise<void> {
+  const { tx, order, news, now } = it;
+  await scanned(it);
+  const again = await tx.orders.get({ id: order.id });
+  if (again.status !== "shipped") return;
+  await tx.orders.step(again, {
+    to: may(again, "deliver", "clock", now),
+    event: "delivered",
+    at: news.at,
+    by: system,
+    ...(news.note ? { note: news.note } : {}),
+    change: { fulfilledAt: news.at },
+  });
+  await tx.choices.close(order.id, "outdated", now);
+  await mail(it, "delivered");
+}
+
+async function goesBack(it: Heard): Promise<void> {
+  const { tx, order, box, news, now } = it;
+  // Each scan on the way back says it again. They were asked, and may have answered by now.
+  if (box.status === "returning") return;
+  await scanned(it);
+  const again = await tx.orders.get({ id: order.id });
+  if (again.status !== "shipped" || (await tx.choices.openOf(order.id))) return;
+  // They have another bag for it, or their money. Nobody has to say where this one goes.
+  if (await isWaitedFor(tx, again)) await askAboutReturn(tx, again, box.id, news.note, now);
+}
+
+async function isBackAtTheShop({ tx, order, box, news, now }: Heard): Promise<void> {
+  const again = await tx.orders.get({ id: order.id });
+  if (again.status !== "shipped") return;
+  await tx.orders.step(again, {
+    to: may(again, "return_to_roastery", "clock", now),
+    event: "returned",
+    at: news.at,
+    by: system,
+  });
+  if (openLines(again.items).length > 0) await goOnAfterReturn(tx, order.id, box.id, news.note, now);
+  else await endIfSettled(tx, await tx.orders.get({ id: order.id }), [], "problem_decided", now);
+}
+
+const AFTER = {
+  moving: scanned,
+  late: isLate,
+  delivered: isDelivered,
+  returning: goesBack,
+  returned: isBackAtTheShop,
+} as const;
 
 /**
  * The shop gave it to the mail days later than planned, and the mail names no day. Then the days that we had promised cannot be, and ours are counted

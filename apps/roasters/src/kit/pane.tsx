@@ -1,10 +1,9 @@
-import { atMost } from "@eightblocks/phone/api/within";
 import { Box, share } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
 import { useBack } from "@eightblocks/phone/kit/go";
 import { KeepInSight, useKeepInSight } from "@eightblocks/phone/kit/in-sight";
-import { LONGEST_RING, Page, TOP_ROUND, transparent } from "@eightblocks/phone/kit/page";
+import { Page, TOP_ROUND, transparent, useRefresh } from "@eightblocks/phone/kit/page";
 import { Round } from "@eightblocks/phone/kit/round";
 import { On, T } from "@eightblocks/phone/kit/text";
 import type { Field } from "@eightblocks/phone/look/colors";
@@ -12,7 +11,7 @@ import { useLook } from "@eightblocks/phone/look/look";
 import { byOs, isBrowser, isIphone } from "@eightblocks/phone/look/os";
 import type { Href } from "expo-router";
 import { Children, Fragment, isValidElement, type ReactNode, useLayoutEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, RefreshControl, ScrollView, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSpot } from "./beside";
 import { ClockLine } from "./clock-line";
 import { useRoom, useScale, useShape } from "./shape";
@@ -125,6 +124,56 @@ function OnPhone({
   );
 }
 
+/** The way back, the name, and what stands beside it. Nothing of it: then there is no line for it. */
+function NameOnTablet({
+  title,
+  sub,
+  head,
+  right,
+  leaves,
+  isNarrow,
+}: Pick<PaneProps, "title" | "sub" | "head" | "right"> & {
+  readonly leaves: ReactNode;
+  /** Half a screen, or a line with buttons in it, has no room for a long word in very large letters. */
+  readonly isNarrow: boolean;
+}) {
+  const { large } = useLook();
+  const scale = useScale();
+  if (!title && !head && !leaves && !right) return null;
+  return (
+    // In very large letters what stands beside the name goes below it, if the name gets too narrow.
+    <Box row wrap={large} at="start" gap={14}>
+      {leaves}
+      <Box flex gap={4} pt={head ? 0 : 2} style={large ? { minWidth: 260 } : {}}>
+        {head}
+        {title ? (
+          <T
+            k="h1"
+            maxFontSizeMultiplier={isNarrow ? 1.2 : 1.6}
+            style={{
+              fontSize: 40 * scale,
+              lineHeight: 45 * scale,
+              letterSpacing: byOs(-0.026, -0.01) * 40 * scale,
+            }}
+          >
+            {title}
+          </T>
+        ) : null}
+        {sub ? (
+          <T k="body" tone="soft">
+            {sub}
+          </T>
+        ) : null}
+      </Box>
+      {right ? (
+        <Box row gap={10}>
+          {right}
+        </Box>
+      ) : null}
+    </Box>
+  );
+}
+
 function OnTablet({
   title,
   sub,
@@ -146,7 +195,7 @@ function OnTablet({
   cover,
   children,
 }: PaneProps) {
-  const { c, large } = useLook();
+  const { c } = useLook();
   const spot = useSpot();
   const takeAll = spot?.takeAll;
   useLayoutEffect(() => {
@@ -160,7 +209,6 @@ function OnTablet({
   const back = useBack(home);
   const [below, setBelow] = useState(0);
   const [high, setHigh] = useState({ page: 0, words: 0 });
-  const [isBusy, setIsBusy] = useState(false);
   const isFull = spot?.how === "full";
   const page = ground ?? field?.field ?? c.page;
   const goes = spot ? spot.leave : back;
@@ -182,45 +230,7 @@ function OnTablet({
       ground="fill"
     />
   ) : null;
-  const name =
-    title || head || (goes && !cover) || (right && !inCorner) ? (
-      // In very large letters what stands beside the name goes below it, if the name gets too narrow.
-      <Box row wrap={large} at="start" gap={14}>
-        {cover ? null : leaves}
-        <Box flex gap={4} pt={head ? 0 : 2} style={large ? { minWidth: 260 } : {}}>
-          {head}
-          {title ? (
-            <T
-              k="h1"
-              // Half a screen, or a line with buttons in it, has no room for a long word in very large letters.
-              maxFontSizeMultiplier={isTwo || right ? 1.2 : 1.6}
-              style={{
-                fontSize: 40 * scale,
-                lineHeight: 45 * scale,
-                letterSpacing: byOs(-0.026, -0.01) * 40 * scale,
-              }}
-            >
-              {title}
-            </T>
-          ) : null}
-          {sub ? (
-            <T k="body" tone="soft">
-              {sub}
-            </T>
-          ) : null}
-        </Box>
-        {right ? (
-          <Box row gap={10}>
-            {right}
-          </Box>
-        ) : null}
-      </Box>
-    ) : null;
-  const refresh = async () => {
-    setIsBusy(true);
-    await atMost(LONGEST_RING, async () => onRefresh?.());
-    setIsBusy(false);
-  };
+  const ring = useRefresh(onRefresh, { top: room.top, color: field?.ink });
   return (
     <On field={field ?? null}>
       <View style={{ flex: 1, backgroundColor: page, overflow: "hidden" }}>
@@ -244,19 +254,7 @@ function OnTablet({
               keyboardDismissMode={isBrowser ? "none" : "on-drag"}
               contentInsetAdjustmentBehavior="never"
               showsVerticalScrollIndicator={false}
-              {...(onRefresh
-                ? {
-                    refreshControl: (
-                      <RefreshControl
-                        refreshing={isBusy}
-                        onRefresh={() => void refresh()}
-                        progressViewOffset={room.top}
-                        tintColor={field?.ink ?? c.soft}
-                        colors={[c.blue]}
-                      />
-                    ),
-                  }
-                : {})}
+              {...ring}
               contentContainerStyle={{
                 flexGrow: 1,
                 paddingBottom: footer ? below : room.bottom + 10,
@@ -297,7 +295,13 @@ function OnTablet({
                     ...(tall ? { flexGrow: 1 } : {}),
                   }}
                 >
-                  {name}
+                  {inCorner ? null : (
+                    <NameOnTablet
+                      {...{ title, sub, head, right }}
+                      leaves={cover ? null : leaves}
+                      isNarrow={isTwo || Boolean(right)}
+                    />
+                  )}
                   {children}
                 </Box>
                 {aside ? (

@@ -105,7 +105,7 @@ export function ourCityStore(trx: Scoped): OurCities {
         await trx
           .updateTable("market")
           .set({
-            ...(o.name === undefined ? {} : { name: o.name }),
+            name: o.name,
             ...(o.center === undefined
               ? {}
               : {
@@ -115,9 +115,9 @@ export function ourCityStore(trx: Scoped): OurCities {
                 }),
             ...(o.at === undefined ? {} : { center_lat: o.at.lat, center_lng: o.at.lng }),
             ...(o.shipsTo === undefined ? {} : { shipping_regions: [...o.shipsTo] }),
-            ...(o.taxFiledBy === undefined ? {} : { tax_filed_by: o.taxFiledBy }),
-            ...(o.status === undefined ? {} : { status: o.status }),
-            ...(o.announcedAt === undefined ? {} : { announced_at: o.announcedAt }),
+            tax_filed_by: o.taxFiledBy,
+            status: o.status,
+            announced_at: o.announcedAt,
           })
           .where("id", "=", id)
           .execute();

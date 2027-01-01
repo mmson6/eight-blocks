@@ -26,6 +26,7 @@ Version of December 30, 2026. Everything that could be built without an account,
 You need Node 26, pnpm (`npm i -g pnpm@12.30.1`) and Docker for the database. The code is in the folder `eight-blocks` on your computer, with every step of its history. In that folder:
 
 ```bash
+git fetch && git switch mobile-next     # until it is merged, both apps and everything new are on this branch
 pnpm install && docker compose up -d
 pnpm demo
 ```

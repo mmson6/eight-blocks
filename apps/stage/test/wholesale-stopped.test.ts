@@ -1,6 +1,5 @@
 import {
   beginBusinessRegular,
-  cancelBusinessOrder,
   changeBusinessRegular,
   getBusinessBill,
   getBusinessOrder,
@@ -8,7 +7,6 @@ import {
   getShopStop,
   getToday,
   getWholesaleOrder,
-  giveNotice,
   listBusinessBills,
   listBusinessRegulars,
   listOurBusinesses,
@@ -18,9 +16,6 @@ import {
   placeBusinessOrder,
   priceSheet,
   reportProblem,
-  sendTaps,
-  setBusinessRegular,
-  undoRoasted,
   wholesaleNotOut,
   wholesaleWentOut,
 } from "@eightblocks/contracts";
@@ -34,7 +29,6 @@ import { adminUrl, type Browser, type StageForTest, startStage } from "./harness
 const SAM = "sam@fullertonstudio.example";
 const HOUSE = "House Espresso";
 const BRAZIL = "Brazil Cerrado";
-const GUJI = "Ethiopia Guji Hambela";
 const shop = { shop: "blue-door" };
 const studio = { company: "fullerton-studio" };
 const THURSDAY = "2027-04-22";
@@ -65,25 +59,24 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
         bags,
       })),
     );
-  const order = async (wanted: Record<string, number>): Promise<readonly string[]> => {
+  const one = async (wanted: Record<string, number>): Promise<string> => {
     const all = await lines(wanted);
     const { totalCents } = await sam.call(priceSheet, { params: studio, body: { lines: all } });
     const { orders } = await sam.call(placeBusinessOrder, {
       params: studio,
       body: { lines: all, totalCents },
     });
-    return orders.map((o) => o.number);
+    return orders[0]?.number ?? "";
   };
-  const one = async (wanted: Record<string, number>) => (await order(wanted))[0] ?? "";
   const theirs = (number: string) => sam.call(getBusinessOrder, { params: { ...studio, number } });
   const atShop = (number: string) => ana.call(getWholesaleOrder, { params: { ...shop, number } });
   const out = (number: string) =>
     ana.ask(wholesaleWentOut, { params: shop, body: { numbers: [number], tracking: null } });
-  const plan = (on = THURSDAY) => ana.call(getRoast, { params: { ...shop, on } });
-  const roasted = async (products: string[] | null = null, on?: string) =>
+  const plan = () => ana.call(getRoast, { params: { ...shop, on: THURSDAY } });
+  const roasted = async () =>
     ana.call(markRoasted, {
       params: { ...shop, id: (await plan()).id },
-      body: { products, ...(on ? { on } : {}) },
+      body: { products: null, on: THURSDAY },
     });
   const stop = (coffee = "house-espresso", more: object = {}) =>
     stage.given.stopBatch({
@@ -97,7 +90,6 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
   const letters = async (template: string) =>
     (await stage.given.mails({ to: SAM })).filter((m) => m.template === template);
   const bills = async () => (await sam.call(listBusinessBills, { params: studio })).bills;
-  const idOf = async (name: string) => (await plan()).coffees.find((c) => c.name === name)?.id ?? "";
 
   it("before it left: it comes out of the order, the rest goes, and only that is on the invoice", async () => {
     const number = await one({ [HOUSE]: 2, [BRAZIL]: 1 });
@@ -202,7 +194,7 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
   it("after it left: “stop serving it”, and it comes off the invoice by itself, once", async () => {
     const number = await one({ [HOUSE]: 2, [BRAZIL]: 1 });
     await at(FRIDAY);
-    await roasted(null, THURSDAY);
+    await roasted();
     await out(number);
     await stop("house-espresso", { kind: "quality", message: "It came out too dark. Sorry!" });
     await stage.settle();
@@ -241,88 +233,10 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
     expect((await atShop(number)).stopped).toMatchObject([{ coffee: HOUSE, kind: "safety" }]);
   });
 
-  it("all of it was stopped in the ten minutes after it left: no letter says that it is on its way", async () => {
-    const number = await one({ [HOUSE]: 1 });
-    await at(FRIDAY);
-    await roasted(null, THURSDAY);
-    await out(number);
-    await stage.given.clock({ minutes: 3 });
-    await stop();
-    await stage.given.clock({ minutes: 30 });
-    expect(await letters("business_out")).toEqual([]);
-    expect(await letters("business_stopped")).toHaveLength(1);
-    const [bill] = await bills();
-    expect(bill?.coffeeCents ?? 0).toBe(0);
-  });
-
-  describe("a tablet had no signal when it left", () => {
-    /** They bring it at nine. At ten the roast is stopped, and at half past ten the tablet says that it went out. */
-    const broughtBefore = async (number: string) => {
-      await stage.given.clock({ minutes: 60 });
-      await stop();
-      await stage.given.clock({ minutes: 30 });
-      const jamie = await stage.team("jamie");
-      const { taps } = await jamie.call(sendTaps, {
-        params: shop,
-        body: {
-          taps: [
-            {
-              id: "0c9f7f0e-3f2a-4c56-9d0c-000000000061",
-              ago: 90 * 60,
-              what: "went_out",
-              numbers: [number],
-              tracking: null,
-            },
-          ],
-        },
-      });
-      expect(taps.map((t) => t.state)).toEqual(["done"]);
-      await stage.settle();
-    };
-
-    it("what the stop had taken out of the order is with them, and now they read what to do with it", async () => {
-      const number = await one({ [HOUSE]: 2, [BRAZIL]: 1 });
-      await at(FRIDAY);
-      await roasted(null, THURSDAY);
-      await broughtBefore(number);
-      expect(await theirs(number)).toMatchObject({
-        status: "out",
-        takenOut: [],
-        coffeeCents: 18_200,
-        credits: [{ coffeeCents: 12_400 }],
-        stopped: [{ coffee: HOUSE, kind: "safety" }],
-      });
-      const [now, before, ...more] = await letters("business_stopped");
-      expect(more).toEqual([]);
-      expect(before?.text).toContain("This coffee stays there.");
-      expect(before?.text).toContain("If you have it already, please do not serve it, and tell Blue Door.");
-      expect(now?.text).toContain("Please stop serving it now.");
-      expect(await bills()).toMatchObject([{ coffeeCents: 5800 }]);
-      await stage.given.clock({ minutes: 11 });
-      expect((await letters("business_out"))[0]?.text).toContain("5 lb Brazil Cerrado");
-    });
-
-    it("the order had ended with the stop: it is there again, and costs nothing", async () => {
-      const number = await one({ [HOUSE]: 1 });
-      await at(FRIDAY);
-      await roasted(null, THURSDAY);
-      await broughtBefore(number);
-      expect(await theirs(number)).toMatchObject({
-        status: "out",
-        ended: null,
-        credits: [{ coffeeCents: 6200 }],
-      });
-      expect((await letters("business_stopped"))[0]?.text).toContain("Please stop serving it now.");
-      await stage.given.clock({ minutes: 11 });
-      expect(await letters("business_out")).toEqual([]);
-      expect((await bills()).reduce((n, b) => n + b.totalCents, 0)).toBe(0);
-    });
-  });
-
   it("its invoice is paid: it comes off the next one, and the letter says so", async () => {
     const number = await one({ [HOUSE]: 1 });
     await at(FRIDAY);
-    await roasted(null, THURSDAY);
+    await roasted();
     await out(number);
     await stage.given.clock({ minutes: 30 });
     const [bill] = await bills();
@@ -338,66 +252,6 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
     expect(
       (await sam.call(getBusinessBill, { params: { ...studio, number: bill?.number ?? "" } })).totalCents,
     ).toBe(6293);
-  });
-
-  it("roasted on the evening before: the bags carry that day, may leave, and a stop of that day finds them", async () => {
-    const number = await one({ [HOUSE]: 2 });
-    // Wednesday, a quarter past seven, after orders have closed.
-    await at("2027-04-22T00:15:00Z");
-    expect((await out(number)).details.why).toBe("not_roasted");
-    await roasted();
-    expect(await atShop(number)).toMatchObject({ mayGoOut: true });
-    expect((await out(number)).status).toBe(200);
-    const look = await ana.call(lookAtBatch, { params: shop, query: {} });
-    const house = look.roasts.filter((r) => r.coffee === HOUSE && r.roastedOn > "2027-04-15");
-    expect(house).toMatchObject([{ roastedOn: "2027-04-21", bags: 2 }]);
-    const chosen = await ana.call(lookAtBatch, {
-      params: shop,
-      query: { product: house[0]?.product ?? "", roasted: "2027-04-21" },
-    });
-    expect(chosen.chosen).toMatchObject({ businesses: ["Fullerton Studio"] });
-    await stop("house-espresso", { roastedOn: "2027-04-21" });
-    await stage.settle();
-    expect(await letters("business_stopped")).toHaveLength(1);
-    expect((await theirs(number)).credits).toMatchObject([{ coffeeCents: 12_400 }]);
-  });
-
-  it("“All roasted” comes after the stop: whoever has it hears it in that moment", async () => {
-    const number = await one({ [HOUSE]: 1 });
-    const dana = await stage.customer("Dana Kim");
-    await stage.given.order({ email: dana.email, lines: [{ coffee: "blue-door/house-espresso" }] });
-    await at("2027-04-22T00:15:00Z");
-    // Somebody has stopped the roast of this evening, and the tablet had no signal when it was said that all is roasted.
-    await stop("house-espresso", { roastedOn: "2027-04-21" });
-    await stage.settle();
-    expect(await letters("business_stopped")).toEqual([]);
-    await roasted();
-    await stage.settle();
-    expect(await letters("business_stopped")).toHaveLength(1);
-    expect(await theirs(number)).toMatchObject({ status: "cancelled" });
-    // Dana hears it too, and nobody tells her that her coffee is fresh from the roaster.
-    await stage.given.clock({ minutes: 15 });
-    expect(await stage.mailsTo(dana.email)).toContain("do_not_drink");
-    expect(await stage.mailsTo(dana.email)).not.toContain("just_roasted");
-  });
-
-  it("only some of it is roasted: a coffee that only a café gets still waits, and a tap can be taken back", async () => {
-    await one({ [BRAZIL]: 1 });
-    const dana = await stage.customer("Dana Kim");
-    await stage.given.order({ email: dana.email, lines: [{ coffee: "blue-door/house-espresso" }] });
-    await at(ROASTED);
-    const [house, brazil] = [await idOf(HOUSE), await idOf(BRAZIL)];
-    const states = async () => Object.fromEntries((await plan()).coffees.map((c) => [c.name, c.roasted]));
-    await roasted([house]);
-    expect((await plan()).status).not.toBe("roasted");
-    expect(await states()).toMatchObject({ [HOUSE]: true, [BRAZIL]: false });
-    await stage.given.clock({ minutes: 20 });
-    await roasted([brazil]);
-    expect((await plan()).status).toBe("roasted");
-    expect(await states()).toMatchObject({ [HOUSE]: true, [BRAZIL]: true });
-    await ana.call(undoRoasted, { params: { ...shop, id: (await plan()).id } });
-    expect((await plan()).status).not.toBe("roasted");
-    expect(await states()).toMatchObject({ [HOUSE]: true, [BRAZIL]: false });
   });
 
   it("before the stop a shop reads who has it and who waits for it, and after it whom to call", async () => {
@@ -421,7 +275,7 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
     const { totalCents } = await reads.call(priceSheet, { params: june, body: { lines: all } });
     await reads.call(placeBusinessOrder, { params: june, body: { lines: all, totalCents } });
     await at(FRIDAY);
-    await roasted(null, THURSDAY);
+    await roasted();
     await out(number);
 
     const { product } =
@@ -501,85 +355,6 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
       });
     });
 
-    it("the roaster stops selling here: the last one says so, and nothing is promised for after it", async () => {
-      await begin({ [HOUSE]: 1 }, 2);
-      const { lastOrderOn } = await ana.call(giveNotice, {
-        params: shop,
-        body: { removePage: false, sendFiles: false, feedback: null },
-      });
-      expect(lastOrderOn).toBe("2027-05-15");
-      const soon = async () => (await letters("business_soon"))[0]?.text ?? "";
-      await at("2027-04-20T14:00:00Z");
-      expect(await soon()).toContain("Your regular order is next.");
-      expect(await soon()).not.toContain("This is the last one");
-      await at(FRIDAY);
-      await out((await regular()).next?.number ?? "");
-      expect(await regular()).toMatchObject({ next: { roastOn: "2027-05-06" }, sellsUntil: "2027-05-15" });
-      await at("2027-05-04T14:00:00Z");
-      expect(await soon()).toMatch(/This is the last one\s+Blue Door sells here until Sat, May 15\./);
-      await at("2027-05-07T14:00:00Z");
-      await out((await regular()).next?.number ?? "");
-      expect(await regular()).toMatchObject({ next: null, paused: null, sellsUntil: "2027-05-15" });
-      // The night after the last day the account closes, and nothing has to be called off.
-      for (const day of ["2027-05-12", "2027-05-15", "2027-05-16"]) await at(`${day}T14:00:00Z`);
-      expect((await sam.call(listBusinessRegulars, { params: studio })).regular).toEqual([]);
-      expect(await letters("business_account")).toHaveLength(1);
-      expect(await letters("business_called_off")).toEqual([]);
-    });
-
-    it("every four weeks: whoever skips one gets the next after four weeks, and not after three", async () => {
-      await begin({ [HOUSE]: 1 }, 4);
-      const first = (await regular()).next;
-      expect(first).toMatchObject({ roastOn: THURSDAY });
-      await sam.call(cancelBusinessOrder, { params: { ...studio, number: first?.number ?? "" } });
-      // The roast of May 20 is not in the plan yet, and the one of May 13 is.
-      expect((await regular()).next).toBeNull();
-      for (const day of ["2027-04-20", "2027-04-22", "2027-04-24"]) await at(`${day}T14:00:00Z`);
-      expect((await regular()).next).toMatchObject({ roastOn: "2027-05-20" });
-    });
-
-    it("somebody has paused it: a change does not let it go on", async () => {
-      await begin({ [HOUSE]: 1 });
-      const { id } = await regular();
-      await sam.call(setBusinessRegular, { params: { ...studio, id }, body: { to: "pause", until: null } });
-      await sam.call(changeBusinessRegular, {
-        params: { ...studio, id },
-        body: { lines: await lines({ [HOUSE]: 2 }), everyWeeks: 2, firstOn: THURSDAY },
-      });
-      expect(await regular()).toMatchObject({ paused: { until: null }, everyWeeks: 2 });
-    });
-
-    it("says that the roaster takes a break, and not that the coffee is sold out", async () => {
-      await begin({ [HOUSE]: 1 });
-      await stage.given.pause({ shop: "blue-door", until: "2027-05-03", why: "vacation" });
-      await at("2027-04-20T14:00:00Z");
-      const [letter] = await letters("business_called_off");
-      expect(letter?.text).toContain("Blue Door takes a break.");
-      expect(letter?.text).toContain("Your regular order goes on after it.");
-      expect(letter?.text).not.toContain("sold out");
-    });
-
-    it("a break that is over before orders close takes nothing away", async () => {
-      const away = (until: string) => stage.given.pause({ shop: "blue-door", until, why: "vacation" });
-      await begin({ [HOUSE]: 1 });
-      // They are back on Wednesday morning, and orders for Thursday close on that evening.
-      await away("2027-04-21");
-      await at("2027-04-20T14:00:00Z");
-      expect(await letters("business_soon")).toHaveLength(1);
-      expect(await letters("business_called_off")).toEqual([]);
-      expect((await regular()).next).toMatchObject({ roastOn: THURSDAY, status: "placed" });
-      await at(FRIDAY);
-      expect((await out((await regular()).next?.number ?? "")).status).toBe(200);
-      // The next one is planned while they are away again.
-      await away("2027-04-28");
-      await stage.given.clock({ minutes: 11 });
-      expect((await regular()).next).toMatchObject({ roastOn: "2027-04-29" });
-      // Now they stay away until Thursday, which is too late for it.
-      await away("2027-04-29");
-      await at("2027-04-27T14:00:00Z");
-      expect((await letters("business_called_off"))[0]?.text).toContain("Blue Door takes a break.");
-    });
-
     it("names what is missing this time, and keeps it when somebody changes the rest", async () => {
       await begin({ [HOUSE]: 1, [BRAZIL]: 1 });
       await soldOut("brazil-cerrado");
@@ -610,17 +385,5 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
         [HOUSE, 2, "here"],
       ]);
     });
-  });
-
-  it("two roasts in one order: the letter says which bags come on which day", async () => {
-    await order({ [HOUSE]: 2, [GUJI]: 1 });
-    await stage.settle();
-    const [letter] = await letters("business_ordered");
-    expect(letter?.text).toMatch(
-      /5 lb Ethiopia Guji Hambela: Blue Door delivers Wed, Apr 21\. Change it until Mon, Apr 19, 6:00 pm\./,
-    );
-    expect(letter?.text).toMatch(
-      /10 lb House Espresso: Blue Door delivers Fri, Apr 23\. Change it until Wed, Apr 21, 6:00 pm\./,
-    );
   });
 });

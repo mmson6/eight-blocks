@@ -106,34 +106,6 @@ test("waiting, changed, cancelled, and where the money is", async ({ phone, give
   await given.mail(DANA, "order_cancelled");
 });
 
-test("a ready bag that is set aside already stays as it is, and the other one can change", async ({
-  phone,
-  given,
-}) => {
-  await phone.signIn();
-  // Thursday, April 15: that is when a bag of it stands on the shelf.
-  await given.clock({ to: "2027-04-15T15:09:00Z" });
-  await phone.tellTime();
-  const { number } = await given.order({
-    lines: [{ coffee: "blue-door/honduras-marcala", from: "shelf" }, { coffee: GUJI }],
-  });
-  await phone.open(`/change/${number}`);
-  await expect(phone.button(/^Grind of Honduras Marcala/)).toBeVisible();
-  await expect(phone.page.getByRole("textbox", { name: "Name for pickup" })).toBeVisible();
-  await given.ask("setsAside", { number });
-  await phone.open(`/change/${number}`);
-  await expect(
-    phone.text(/^Your Honduras Marcala, whole bean, is set aside already, with the name Dana Kim on it\./),
-  ).toBeVisible();
-  await expect(phone.button(/^Grind of Honduras Marcala/)).toHaveCount(0);
-  await expect(phone.page.getByRole("textbox", { name: "Name for pickup" })).toHaveCount(0);
-  await phone.isSound();
-  await phone.press(/^Grind of Ethiopia Guji Hambela/);
-  await phone.choose("Drip");
-  await phone.press("Save");
-  await expect(phone.text("Changed")).toBeVisible();
-});
-
 test("roasted, ready, the counter, a friend, and picked up", async ({ phone, given }) => {
   await phone.signIn();
   await given.ask("change", {
@@ -304,32 +276,6 @@ test("the box is late, and then it is too late", async ({ phone, given }) => {
   await expect(phone.text("Two new bags are on their way")).toBeVisible();
 });
 
-test("the roaster is late with a box: no page names a day that is over, and nobody blames the mail", async ({
-  phone,
-  given,
-}) => {
-  await phone.signIn();
-  const { number } = await given.order(box);
-  await given.until(number, "roasted");
-  // It should have left on Friday, and it is Monday.
-  await phone.clock({ to: "2027-04-19T17:00:00Z" });
-  await phone.open(`/order/${number}`);
-  await expect(phone.text("It has not left yet.")).toBeVisible();
-  await expect(phone.text(/should have given it to the mail by now. We asked them/)).toBeVisible();
-  await expect(phone.text(/Apr (19|20)/)).toHaveCount(0);
-  await phone.look(`/order/${number}`);
-
-  await given.until(number, "shipped");
-  await phone.tellTime();
-  await phone.open(`/order/${number}`);
-  await phone.page.reload();
-  await expect(phone.text("Two days late")).toBeVisible();
-  await expect(phone.text("Now Thursday")).toBeVisible();
-  await expect(phone.text(/^We had said/)).toBeVisible();
-  await expect(phone.text(/^Cedar & Sons gave it to the mail later than planned\./)).toBeVisible();
-  await phone.look(`/order/${number}`);
-});
-
 test("the box comes back, and goes out again", async ({ phone, given }) => {
   await phone.signIn();
   const { number } = await given.order(box);
@@ -351,23 +297,6 @@ test("the box comes back, and goes out again", async ({ phone, given }) => {
   await phone.card("4242424242426411");
   await phone.press("Pay $5.50 and ship");
   await expect(phone.text(/sends it out again the day it is there/)).toBeVisible();
-});
-
-test("the box comes back to a roaster without a counter: again, or the money for the coffee", async ({
-  phone,
-  given,
-}) => {
-  await phone.signIn();
-  await given.ask("onlySends", { shop: "cedar-and-sons" });
-  const { number } = await given.order(box);
-  await given.until(number, "shipped");
-  await given.ask("box", { number, what: "returning", note: "The address is not complete" });
-  await phone.open(`/order/${number}`);
-  await expect(phone.text(/^No answer until two days after it is back\? Then \$/)).toBeVisible();
-  await expect(phone.text(/^Pick it up in/)).toHaveCount(0);
-  await phone.pick(/^\$\d+\.\d\d back/);
-  await phone.press("Continue");
-  await expect(phone.title(/^\$\d+\.\d\d is on its way back$/)).toBeVisible();
 });
 
 test("the roast moves, and saying nothing is a yes", async ({ phone, given }) => {

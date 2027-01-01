@@ -21,13 +21,7 @@ const send = async (
     .setInputFiles({ name: `${kind}.csv`, mimeType: "text/csv", buffer: Buffer.from(text) });
 };
 
-test("three steps, and the first answer", { tag: ["@s77", "@s91"] }, async ({
-  page,
-  given,
-  stand,
-  see,
-  seeMail,
-}) => {
+test("three steps, and the first answer", { tag: ["@s77", "@s91"] }, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/review");
   await expect(title(page)).toHaveText("Know what you really keep, in five minutes");
   await see("18.1");
@@ -82,7 +76,7 @@ test("three steps, and the first answer", { tag: ["@s77", "@s91"] }, async ({
   await expect(title(page)).toHaveText("Your numbers are set up");
   // And it comes by email, once, to whoever may read it.
   await given.clock({ minutes: 20 });
-  const mail = await seeMail("5.70", ANA, "week_ready");
+  const mail = await given.mail(ANA, "week_ready");
   await openLink(page, mail, "Weigh one batch, make it exact");
   await expect(page).toHaveURL(new RegExp(`${DOOR}/roasts/weigh$`));
 });
@@ -91,12 +85,11 @@ test("the last day for the sales tax, and the month that is over", { tag: "@s88"
   page,
   given,
   stand,
-  seeMail,
 }) => {
   await given.ask("business");
   await workAs(page, given, stand.url, "ana", "/review");
   await given.clock({ to: "2027-04-20T14:12:00Z" });
-  const tax = await seeMail("5.76", ANA, "tax_date");
+  const tax = await given.mail(ANA, "tax_date");
   expect(tax.subject).toMatch(/^Sales tax is due today, \$\d+$/);
   await openLink(page, tax, "I filed it");
   await expect(title(page)).toBeVisible();
@@ -115,7 +108,7 @@ test("the last day for the sales tax, and the month that is over", { tag: "@s88"
     expect(saved.status()).toBe(200);
   }
   await given.clock({ to: "2027-05-03T12:10:00Z" });
-  const month = await seeMail("5.62", ANA, "month_ready");
+  const month = await given.mail(ANA, "month_ready");
   await openLink(page, month, "Open April");
   await expect(title(page)).toContainText("April");
 });
@@ -203,11 +196,10 @@ test("Monday: a number is missing, and one that looks like a slip", { tag: ["@s7
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await given.ask("business");
   await given.clock({ to: "2027-04-19T12:05:00Z" });
-  await seeMail("5.71", ANA, "number_missing");
+  await given.mail(ANA, "number_missing");
   await workAs(page, given, stand.url, "ana", "/review");
   await expect(
     page
@@ -230,7 +222,7 @@ test("Monday: a number is missing, and one that looks like a slip", { tag: ["@s7
   await press(page, "Save and see my week");
   await expect(title(page)).toHaveText(/^You kept \$[\d,]+ last week$/);
   await given.clock({ minutes: 10 });
-  await seeMail("5.59", ANA, "week_ready");
+  await given.mail(ANA, "week_ready");
 });
 
 test("drinks help to pay the rent", { tag: "@s77" }, async ({ page, given, stand, see }) => {
@@ -249,7 +241,6 @@ test("where the numbers come from, and whom we tell", { tag: "@s92" }, async ({
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await given.ask("business");
   // Our apps at these companies are not approved yet, as on the first day.
@@ -267,7 +258,7 @@ test("where the numbers come from, and whom we tell", { tag: "@s92" }, async ({
   const look = page.getByRole("switch", { name: /^Let one of us look/ });
   await look.click();
   await expect(page.getByText(/We can look until 9:00 pm today/)).toBeVisible();
-  const told = await seeMail("5.72", ANA, "you_let_us_look");
+  const told = await given.mail(ANA, "you_let_us_look");
   expect(told.text).toContain("9:00 pm");
 
   const waiting = page.waitForEvent("download");

@@ -140,7 +140,7 @@ export function ownStoreStore(trx: Scoped, who: Who): OwnStores {
                 looks_every_night: set.looksEveryNight,
                 ...(set.looksEveryNight ? { silent_nights: 0, last_error: null } : {}),
               }),
-          ...(set.takePriceUpTo === undefined ? {} : { take_price_up_to_cents: set.takePriceUpTo }),
+          take_price_up_to_cents: set.takePriceUpTo,
         })
         .where("roastery_id", "=", shopId)
         .execute();

@@ -149,7 +149,6 @@ test("it stops, one email says so, and connecting again brings what is missing",
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await store(given, { orders: [order("#1", "2027-04-06", ["House Espresso - 12 oz", 2, 3600])] });
   await workAs(page, given, stand.url, "ana", SOURCES);
@@ -163,7 +162,7 @@ test("it stops, one email says so, and connecting again brings what is missing",
     orders: [order("#2", "2027-04-07", ["House Espresso - 12 oz", 1, 1800])],
   });
   await given.clock({ minutes: 61 });
-  const mail = await seeMail("5.83", ANA, "source_stopped");
+  const mail = await given.mail(ANA, "source_stopped");
   expect(mail.subject).toBe("Shopify does not let us in anymore");
   await openLink(page, mail, "Connect it again");
   await expect(shown(page, "Stopped")).toBeVisible();

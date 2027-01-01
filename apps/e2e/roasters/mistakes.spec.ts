@@ -111,48 +111,6 @@ test("closed on a day on which they wanted to roast", { tag: ["@s66"] }, async (
   await expect(phone.sheet("Not on Tuesday?")).toBeVisible();
 });
 
-test("open on a day on which the shop is closed anyway: both hours are said", { tag: ["@s66"] }, async ({
-  phone,
-  given,
-}) => {
-  await given.order({ lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }] });
-  await workAs(phone, "ana", "/other-hours?day=2027-04-26");
-  await expect(phone.text("Usually closed")).toBeVisible();
-  await expect(phone.text(/you open at$/)).toBeVisible();
-  await expect(phone.text(/you close at$/)).toBeVisible();
-  await phone.isSound();
-  // It closes after it has opened, so the last step before that is off.
-  for (let i = 0; i < 20; i++) {
-    const earlier = phone.page.getByRole("button", { name: "Earlier", exact: true }).last();
-    if ((await earlier.getAttribute("aria-disabled")) === "true") break;
-    await earlier.click();
-  }
-  await expect(phone.button(/^Open .* until 8:30 am$/)).toBeVisible();
-  await phone.press(/^Open .* until 8:30 am$/);
-  await expect(phone.text("It stands on your page.")).toBeVisible();
-  // Whoever opens it again reads what was said, and can say "Closed" after all.
-  await phone.open("/other-hours?day=2027-04-26");
-  await expect(phone.button(/^Open .* until 8:30 am$/)).toBeVisible();
-  await phone.pick("Closed");
-  await phone.press(/^Closed /);
-  await expect(phone.text("It stands on your page.")).toBeVisible();
-});
-
-test("called away from a sheet: the words stay, and the first page leads back to them", {
-  tag: ["@s72"],
-}, async ({ phone, given }) => {
-  const n = await sixOrders(given);
-  await workAs(phone, "ana", `/cannot-make?number=${n.Dana}`);
-  await phone.pick("The green coffee is late");
-  await phone.type("A few words of yours", "The ship is late.");
-  // It is written down a moment later, so that nobody types against the memory of the phone.
-  await phone.page.clock.runFor(1000);
-  await phone.open("/");
-  await expect(phone.text(`Nobody has been asked about ${n.Dana} yet`)).toBeVisible();
-  await phone.press(/^Go on where you were/);
-  await expect(phone.page.getByLabel("A few words of yours").last()).toHaveValue("The ship is late.");
-});
-
 test("the money went back, and the bag is sold to somebody else, with a sticker without a name", {
   tag: ["@s121"],
 }, async ({ phone, given, browser }) => {

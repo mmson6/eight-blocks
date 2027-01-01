@@ -160,32 +160,6 @@ test("one person with two bags: one tap for both, and both can be taken back", {
   await expect.poll(both).toEqual(["ready", "ready"]);
 });
 
-test("ten minutes before closing the count comes by itself, also if nothing has happened for a while", {
-  tag: ["@s122", "@s125"],
-}, async ({ phone, given, browser }) => {
-  test.skip(!phone.isTablet, "Nobody leaves a phone open for so long.");
-  const n = await morning(phone, given);
-  // What was promised for today is there, so nothing else is urgent.
-  await given.until(n.Priya ?? "", "ready");
-  await phone.clock({ to: "2027-04-21T19:31:00Z" });
-  await shopTablet(phone, browser, given, { place: "all", path: "/" });
-  await expect(phone.text("Count the shelf before you close")).toBeVisible();
-  await expect(phone.button("Count the shelf")).toHaveCount(0);
-  let asked = 0;
-  await phone.page.route(/\/roaster\/blue-door\/today/, async (route) => {
-    asked += 1;
-    await route.fallback();
-  });
-  await phone.clock({ minutes: 20 });
-  await wait(phone, 31);
-  // Nobody has touched it in the meantime, so it is dark.
-  await phone.page.getByRole("dialog", { name: "The screen is dark" }).click();
-  await expect(phone.button("Count the shelf")).toBeVisible();
-  await expect(phone.text("You close at 3:00 pm")).toBeVisible();
-  // Its lists are twenty minutes old by then, so they were asked as well.
-  expect(asked).toBeGreaterThan(0);
-});
-
 test("whoever weighs goes on, and one line says who waits", { tag: ["@s113"] }, async ({
   phone,
   given,

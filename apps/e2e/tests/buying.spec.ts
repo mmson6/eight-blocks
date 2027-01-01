@@ -7,7 +7,6 @@ test("a guest buys from two roasters with one payment", { tag: ["@s1", "@s8"] },
   page,
   see,
   given,
-  seeMail,
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fresh coffee from Chicagoland roasters.");
@@ -49,7 +48,7 @@ test("a guest buys from two roasters with one payment", { tag: ["@s1", "@s8"] },
   await expect(page.getByRole("link", { name: /Roasts Tuesday/ })).toBeVisible();
   await see("2.7");
 
-  const receipt = await seeMail("5.2", "dana@example.com", "receipt");
+  const receipt = await given.mail("dana@example.com", "receipt");
   expect(receipt.subject).toContain("Your coffee is in the next roast");
   expect(receipt.text).toContain("$64.46");
 

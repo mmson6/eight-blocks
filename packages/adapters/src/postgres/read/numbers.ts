@@ -1,5 +1,5 @@
 import { withLook } from "../actor";
-import type { At, WorkPageDeps } from "./work";
+import type { At, WorkPageDeps } from "./work-base";
 
 // The review for somebody on the team who may see it and nothing else (docs/NUMBERS.md, part 5). They read what was
 // written on Monday morning, never the numbers behind it. The database decides who that is.

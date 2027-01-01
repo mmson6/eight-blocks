@@ -18,7 +18,6 @@ test("the week: what was kept, and three things to do", { tag: "@s78" }, async (
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await workAs(page, given, stand.url, "ana", "/review");
   await expect(title(page)).toHaveText("You kept $1,008 last week");
@@ -46,9 +45,9 @@ test("the week: what was kept, and three things to do", { tag: "@s78" }, async (
 
   // What cannot wait is told in the morning, once.
   await given.clock({ to: "2027-04-16T14:12:00Z" });
-  await seeMail("5.60", ANA, "order_green");
-  await seeMail("5.61", ANA, "tax_date");
-  await seeMail("5.64", ANA, "cash_low");
+  await given.mail(ANA, "order_green");
+  await given.mail(ANA, "tax_date");
+  await given.mail(ANA, "cash_low");
 });
 
 test("a repair eats a week", { tag: "@s79" }, async ({ page, given, stand, see }) => {

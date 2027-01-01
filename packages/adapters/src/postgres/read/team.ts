@@ -17,7 +17,7 @@ import { type Scoped, withLook } from "../actor";
 import { asSystem } from "../roles";
 import { mustWorkAt } from "../stores/shops";
 import { makeTx } from "../unit";
-import type { At, WorkPageDeps } from "./work";
+import type { At, WorkPageDeps } from "./work-base";
 
 // The team, what each of them hears, and the pages of leaving and of the yearly question (Web 9.4, 9.6, 9.7, 9.9, 6.22).
 

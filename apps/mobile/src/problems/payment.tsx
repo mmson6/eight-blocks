@@ -8,7 +8,6 @@ import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import * as w from "@eightblocks/words";
 import { useRouter } from "expo-router";
-import { refundCameBack } from "../orders/words";
 import { paths } from "../paths";
 import { useReport } from "./use-report";
 
@@ -98,7 +97,7 @@ function Looked({ order: o, looked }: { readonly order: Order; readonly looked: 
             title={`Refund of ${w.day(w.dayAt(r.at, zone), today)}`}
             sub={
               r.status === "failed"
-                ? refundCameBack(r, zone)
+                ? w.refundCameBack(r, zone)
                 : r.status === "waiting"
                   ? `${w.usd(r.amountCents)}, we are sending it`
                   : `${w.usd(r.amountCents)}, your bank has it. On your statement by ${w.day(r.statementBy, today)}`

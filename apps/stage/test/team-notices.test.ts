@@ -1,23 +1,20 @@
 import {
   answerBusinessAccount,
-  answerHere,
-  answerLetter,
   changeBusinessAccount,
   getIncomeTax,
-  getPulse,
   getToday,
   holdShop,
   keepTeamPhone,
-  listLetters,
   listShopNotes,
+  markRoasted,
   openCompany,
   printLabels,
   releaseShop,
   saveNumbersSetting,
   saveTypedWeek,
-  sayHere,
   setShopHabits,
-  writeToUs,
+  writeAboutOrder,
+  writeToCustomer,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -61,27 +58,6 @@ describe.skipIf(!adminUrl)("what the phones of a team show", () => {
     return { ...dana, number };
   };
 
-  it("somebody is still at the counter, because nobody finds the bag", async () => {
-    const jamie = await withPhone("jamie");
-    const dana = await buy();
-    await stage.given.until({ number: dana.number, status: "ready" });
-    await at("2027-04-21T10:12:00-05:00");
-    const say = (what: "counter" | "not_found") =>
-      dana.browser.call(sayHere, { params: { number: dana.number }, body: { what } });
-    await say("counter");
-    await stage.settle();
-    expect(jamie.shows()).toEqual([["Dana K. is at the counter", "Guji Hambela, 12 oz, whole bean. Paid."]]);
-    const [here] = (await jamie.browser.call(getPulse, { params, body: {} })).here;
-    await jamie.browser.call(answerHere, {
-      params: { shop, id: here?.id ?? "" },
-      body: { answer: "one_minute" },
-    });
-    await stage.given.clock({ minutes: 1 });
-    await say("not_found");
-    await stage.settle();
-    expect(jamie.shows()).toEqual([["Dana K. is still at the counter", "Nobody can find the bag."]]);
-  });
-
   it("a box without a label, an hour before the shop closes and long before the mail comes", async () => {
     const [ana, jamie] = [await withPhone("ana"), await withPhone("jamie")];
     await jamie.browser.call(setShopHabits, { params, body: { mailComesAt: 17 * 60 } });
@@ -101,16 +77,26 @@ describe.skipIf(!adminUrl)("what the phones of a team show", () => {
     expect((await ana.browser.call(getToday, { params })).mailAt).toBeNull();
   });
 
-  it("the same for a shop that only sends boxes, an hour before the mail", async () => {
+  it("a customer who writes back, without the words on a locked phone, and that somebody heard “just roasted”", async () => {
+    const { browser, number } = await buy();
     const ana = await withPhone("ana");
-    await stage.world.change("roastery", { slug: shop }, { pickup_enabled: false });
-    await ana.browser.call(setShopHabits, { params, body: { mailComesAt: 17 * 60 } });
-    const { number } = await buy({ ship: [shop] });
-    await stage.given.until({ number, status: "roasted" });
-    await at("2027-04-21T15:55:00-05:00");
-    expect(ana.shows().map(([title]) => title)).not.toContain("One box has no label yet");
-    await at("2027-04-21T16:02:00-05:00");
-    expect(ana.shows()).toContainEqual(["One box has no label yet", "The mail comes at 5:00 pm."]);
+    await ana.browser.call(writeToCustomer, {
+      params: { shop, number },
+      body: { body: "Is drip all right?" },
+    });
+    await stage.settle();
+    await browser.call(writeAboutOrder, { params: { number }, body: { body: "Drip is fine!" } });
+    await stage.settle();
+    expect(ana.shows().at(-1)?.[0]).toBe("Dana wrote back");
+    expect(JSON.stringify(ana.shows())).not.toContain("Drip is fine");
+
+    await at("2027-04-20T13:00:00-05:00");
+    const { roast } = await ana.browser.call(getToday, { params });
+    await ana.browser.call(markRoasted, { params: { shop, id: roast?.id ?? "" }, body: { products: null } });
+    await stage.given.clock({ minutes: 11 });
+    await stage.settle();
+    const { notes } = await ana.browser.call(listShopNotes, { params });
+    expect(notes[0]?.title).toBe("One person heard: just roasted");
   });
 
   it("a business that came through the link of the shop, and later the end of its certificate", async () => {
@@ -172,20 +158,6 @@ describe.skipIf(!adminUrl)("what the phones of a team show", () => {
     expect(parts.find((p) => p.isNext)?.dueOn).toBe("2027-06-15");
     await at("2027-06-10T14:12:00Z");
     expect(ana.shows()).toContainEqual(["Income tax is due on June 15", ""]);
-  });
-
-  it("our answer to a question of the shop, only to whoever asked", async () => {
-    const [ana, jamie] = [await withPhone("ana"), await withPhone("jamie")];
-    await jamie.browser.call(writeToUs, { body: { body: "Which labels fit the printer?", shop } });
-    const us = await stage.us("jamie");
-    const { letters } = await us.call(listLetters, { query: {} });
-    await us.call(answerLetter, {
-      params: { id: letters[0]?.id ?? "" },
-      body: { body: "Hi Jamie, those of 2 by 4 inches.", from: null },
-    });
-    await stage.settle();
-    expect(jamie.shows()).toContainEqual(["We answered your question", ""]);
-    expect(ana.shows().map(([title]) => title)).not.toContain("We answered your question");
   });
 
   it("orders are off, and on again", async () => {

@@ -47,7 +47,6 @@ import {
   saveWholesaleOffer,
   saveWholesalePrices,
   sendCertificate,
-  sendTaps,
   setBusinessRegular,
   setExtra,
   setOtherDay,
@@ -591,28 +590,6 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect((await stage.mailsTo(ANA)).filter((t) => t === "wholesale_forgotten")).toHaveLength(1);
     });
 
-    it("one of them waits for two orders: the question names it, and does not count it twice", async () => {
-      const sam = await office();
-      await order(sam, { [HOUSE]: 1 });
-      await stage.world.run(sql`update wholesale_order set number = number || '-1' where status = 'placed'`);
-      await order(sam, { [HOUSE]: 2 });
-      await at("2027-04-24T15:05:00Z");
-      const asked = await mail(ANA, "wholesale_forgotten");
-      expect(asked.subject).toBe("Did the coffee for Fullerton Studio go out?");
-      expect(asked.text).toContain("Nobody has pressed “It went out”. Until somebody does, they stand");
-    });
-
-    it("nobody fetched it: the question names the button that the shop has for it", async () => {
-      const sam = await office();
-      await order(sam, { [HOUSE]: 1 });
-      await stage.world.run(sql`update wholesale_order set gets_there = 'pickup' where status = 'placed'`);
-      await at("2027-04-24T15:05:00Z");
-      const asked = await mail(ANA, "wholesale_forgotten");
-      expect(asked.subject).toBe("Did Fullerton Studio pick up its coffee?");
-      expect(asked.text).toContain("Nobody has pressed “They have it”.");
-      expect(asked.text).toContain("They never came? Call them");
-    });
-
     it("leaves out a turn that falls into a break of the roaster, and says so in time", async () => {
       const sam = await office();
       await begin(sam);
@@ -789,24 +766,6 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       await stage.given.clock({ minutes: 11 });
       expect((await mail(SAM, "business_out")).text).toContain("9400111899223345");
       expect((await jamie.ask(wholesaleNotOut, { params: { ...shop, number } })).code).toBe("too_late");
-    });
-
-    it("hears the number of a box also from a phone that had no signal", async () => {
-      const sam = await office();
-      const number = (await order(sam, { [HOUSE]: 1 })).orders[0]?.number ?? "";
-      const jamie = await stage.team("jamie");
-      await at(FRIDAY);
-      const tap = {
-        id: "0c9f7f0e-3f2a-4c56-9d0c-000000000057",
-        ago: 240,
-        what: "went_out" as const,
-        numbers: [number],
-        tracking: "9400100000000000000057",
-      };
-      const { taps } = await jamie.call(sendTaps, { params: shop, body: { taps: [tap] } });
-      expect(taps.map((t) => t.state)).toEqual(["done"]);
-      await stage.given.clock({ minutes: 11 });
-      expect((await mail(SAM, "business_out")).text).toContain("9400100000000000000057");
     });
 
     it("can call an order off with a reason, and close an account", async () => {

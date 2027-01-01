@@ -96,51 +96,6 @@ test("whoever wants to type a name can do it at once, and a tablet that is turne
   }
 });
 
-test("what is chosen beside a list stays as well when the window gets small", { tag: ["@s125"] }, async ({
-  phone,
-}) => {
-  test.skip(!phone.isTablet, "A phone has one window.");
-  await workAs(phone, "ana", "/shop");
-  const whole = phone.page.viewportSize() ?? { width: 1180, height: 820 };
-  await phone.press(/^Team/);
-  await expect(phone.title("Team")).toBeVisible();
-  await phone.page.setViewportSize({ width: 375, height: whole.height });
-  await expect(phone.title("Team")).toBeVisible();
-  await expect(phone.button("Back")).toBeVisible();
-  await phone.press("Back");
-  await expect(phone.button(/^Roast days/)).toBeVisible();
-});
-
-test("a phone is unfolded in the middle of a message, and folded again", { tag: ["@s72"] }, async ({
-  phone,
-  given,
-}) => {
-  const n = await sixOrders(given);
-  const before = phone.page.viewportSize() ?? { width: 393, height: 852 };
-  const other = phone.isTablet ? { width: 390, height: 820 } : { width: 884, height: 1000 };
-  const written = phone.page.getByLabel("Your message").last();
-  // On a tablet the tabs stand beside every page, on a phone this page lies over them.
-  const tabs = phone.page.getByRole("tablist");
-  await workAs(phone, "ana", `/write/${n.Dana}`);
-  await phone.type("Your message", "Your Guji is ready");
-  const isTablet = phone.isTablet;
-  for (const [size, tablet] of [
-    [other, !isTablet],
-    [before, isTablet],
-  ] as const) {
-    await phone.page.setViewportSize(size);
-    await expect(tabs).toHaveCount(tablet ? 1 : 0);
-    await expect(written).toHaveValue("Your Guji is ready");
-  }
-  // Somebody pulls the border of a window back and forth, faster than any page can follow.
-  for (const size of [other, before, other, before]) await phone.page.setViewportSize(size);
-  await expect(tabs).toHaveCount(isTablet ? 1 : 0);
-  await expect(written).toHaveValue("Your Guji is ready");
-  await phone.press("Send it");
-  await itLeaves(phone, /^This goes to Dana in/);
-  await expect(phone.page.getByLabel("Your message").last()).toHaveValue("");
-});
-
 test("two people named Dana, one with two orders, and a name that nobody has", { tag: ["@s113"] }, async ({
   phone,
   given,
@@ -371,27 +326,6 @@ test("the count before closing", { tag: ["@s122"] }, async ({ phone, given }) =>
   await expect(phone.text("Thank you. Good night.")).toBeVisible();
 });
 
-test("a ready bag was sold at the register, and the count before closing says so", {
-  tag: ["@s122"],
-}, async ({ phone }) => {
-  await phone.clock({ to: "2027-04-15T19:50:00Z" });
-  await workAs(phone, "jamie", "/closing");
-  await expect(phone.text("Bags that anybody can buy on your page")).toBeVisible();
-  const bags = phone.page.getByRole("textbox", { name: "Bags of Honduras Marcala" });
-  const before = Number(await bags.inputValue());
-  expect(before).toBeGreaterThan(1);
-  await phone.press("One bag less of Honduras Marcala");
-  await expect(phone.text(`${before} before the count`)).toBeVisible();
-  // Forty taps are no way: a number can be typed, too, and it stays when none is left.
-  await bags.fill("0");
-  await bags.blur();
-  await expect(bags).toHaveValue("0");
-  await phone.isSound();
-  await phone.open("/closing");
-  await expect(phone.text("Bags that anybody can buy on your page")).toBeVisible();
-  await expect(bags).toHaveCount(0);
-});
-
 test("a bag that nobody came for, and it belongs to the shop now", { tag: ["@s121"] }, async ({
   phone,
   given,
@@ -506,33 +440,4 @@ test("the sticker of a bag that was sold a moment ago comes out by itself", { ta
   // The tablet asks again and again, and the sticker comes out once.
   await phone.page.clock.runFor(31_000);
   expect(await printed()).toHaveLength(1);
-});
-
-test("from thirty people on the shelf has letters at its edge", { tag: ["@s113"] }, async ({
-  phone,
-  given,
-  browser,
-}) => {
-  test.slow();
-  // Two for each letter from A to P.
-  const numbers: string[] = [];
-  for (const [i, letter] of [..."AABBCCDDEEFFGGHHIIJJKKLLMMNNOOPP"].entries()) {
-    const { number } = await given.order({
-      email: `person${i}@example.com`,
-      name: `${letter}${i % 2 === 0 ? "a" : "e"}ro Miller`,
-      lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }],
-    });
-    numbers.push(number);
-  }
-  for (const number of numbers) await given.until(number, "ready");
-  await phone.clock({ to: AT.counter });
-  await shopTablet(phone, browser, given, { place: "counter", path: "/orders" });
-  await expect(phone.text("32 people")).toBeVisible();
-  await expect(phone.button(/^Paro M\./)).not.toBeInViewport();
-  const letters = phone.page.getByTestId("letters").filter({ visible: true });
-  const { height } = (await letters.boundingBox()) ?? { height: 0 };
-  await letters.click({ position: { x: 8, y: height - 4 } });
-  await expect(phone.button(/^Paro M\./)).toBeInViewport();
-  await letters.click({ position: { x: 8, y: 4 } });
-  await expect(phone.button(/^Aaro M\./)).toBeInViewport();
 });

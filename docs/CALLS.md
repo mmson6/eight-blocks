@@ -213,7 +213,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `PUT /v1/roaster/:shop/printer` | `notePrinted` | Staff, managers, owners | What the label printer has printed last, so that the next person puts the right paper in. |  |
 | `PATCH /v1/roaster/:shop/habits` | `setShopHabits` | Staff, managers, owners | What a page asks once, and everybody on the shift may answer: when the mail comes, and whether our sticker has to name the shop. |  |
 | `PUT /v1/roaster/:shop/shelf-count` | `shelfIsRight` | Staff, managers, owners | Somebody has counted the shelf before closing, and it is right now. |  |
-| `GET /v1/roaster/:shop/numbers/batches/:id` | `getBatch` | The whole team | One batch of the roast log, and who has got it. |  |
+| `GET /v1/roaster/:shop/numbers/batches/:id` | `getBatch` | Staff, managers, owners | One batch of the roast log, and who has got it. |  |
 | `PUT /v1/roaster/:shop/numbers/batches/:id` | `changeBatch` | Staff, managers, owners | Weighed again, or why it lost so much. What stood there before stays readable. |  |
 | `PUT /v1/roaster/:shop/coffees/:id/without` | `soldOutOnce` | Staff, managers, owners | Nobody can order it for its next roast anymore. For the one after that it is there again by itself. |  |
 | `DELETE /v1/roaster/:shop/coffees/:id/without` | `backForRoast` | Staff, managers, owners | There is some for that roast after all. |  |

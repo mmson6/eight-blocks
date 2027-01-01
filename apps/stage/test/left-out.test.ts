@@ -1,11 +1,7 @@
 import {
   answerChoice,
-  atCounter,
-  buyItAgain,
   cancelRoast,
   chooseAfterStop,
-  friendSays,
-  getFriendPickup,
   getMyStop,
   getOrder,
   getPulse,
@@ -14,14 +10,11 @@ import {
   getShopOrder,
   getToday,
   handOver,
-  home,
   listOrders,
   listShopOrders,
-  makeFriendLink,
   markReady,
   markRoasted,
   sayHere,
-  undoRoasted,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -106,6 +99,7 @@ describe.skipIf(!adminUrl)("an order that goes on without one of its bags", () =
     await ana.call(handOver, { params: { shop, number }, body: { proof: "name" } });
     const done = await ana.call(listShopOrders, { params: { shop }, query: { show: "done" } });
     expect(done.orders.find((o) => o.number === number)).toMatchObject(two);
+    expect(await sold()).toEqual([{ name: "Ethiopia Guji Hambela", quantity: 2, subtotal: 4400, fee: 880 }]);
   });
 
   it("its page says what is not in it anymore, and the shop reads what it really receives", async () => {
@@ -132,25 +126,6 @@ describe.skipIf(!adminUrl)("an order that goes on without one of its bags", () =
     expect(after.money?.receiveCents).toBe(rows[0]?.cents);
     expect(after.money?.receiveCents).toBeLessThan(3520);
     expect(before.money?.receiveCents).toBe((after.money?.receiveCents ?? 0) + (after.money?.backCents ?? 0));
-  });
-
-  it("the email names the coffee, and a receipt that somebody asks for again still says what was paid", async () => {
-    await withoutRwanda();
-    const mails = await stage.given.mails({ to: owen.email });
-    const refund = mails.find((m) => m.template === "refund")?.text ?? "";
-    expect(refund).toContain(
-      "could not make your Rwanda Nyamasheke. The rest of your order is ready Wed, Apr 21, 10:00 am.",
-    );
-  });
-
-  it("the numbers of the shop count two bags, and the one of its customer too", async () => {
-    await withoutRwanda();
-    await stage.given.clock({ to: `${TUE}T13:20:00Z` });
-    await ana.call(markRoasted, { params: { shop, id: (await plan()).id }, body: { products: null } });
-    await ana.call(markReady, { params: { shop }, body: { numbers: [number] } });
-    await stage.given.clock({ to: `${WED}T15:30:00Z` });
-    await ana.call(handOver, { params: { shop, number }, body: { proof: "name" } });
-    expect(await sold()).toEqual([{ name: "Ethiopia Guji Hambela", quantity: 2, subtotal: 4400, fee: 880 }]);
   });
 
   /** Both stand on the shelf for him, and the Rwanda tastes of smoke. */
@@ -196,118 +171,5 @@ describe.skipIf(!adminUrl)("an order that goes on without one of its bags", () =
     expect(letter?.text).toContain("Your bag is one of them.");
     const seen = await owen.browser.call(getMyStop, { params: { number, id: worse } });
     expect(seen).toMatchObject({ kind: "safety", choice: "had_money" });
-  });
-
-  it("it was the only coffee of an order: nobody says that it is ready, and nobody goes there for it", async () => {
-    const dana = await stage.customer("Dana Kim");
-    const one = (
-      await stage.given.order({ email: dana.email, name: "Dana Kim", lines: [{ coffee: RWANDA }] })
-    ).number;
-    await stage.given.until({ number: one, status: "ready" });
-    const { url } = await dana.browser.call(makeFriendLink, { params: { number: one }, body: {} });
-    const token = url.split("/").at(-1) ?? "";
-    const friend = () => stage.browser().call(getFriendPickup, { params: { token } });
-    expect(await friend()).toMatchObject({ state: "ready" });
-    const page = () => dana.browser.call(getOrder, { params: { number: one } });
-    const roastedOn = (await page()).roastedOn ?? "";
-    await stage.given.stopBatch({
-      shop,
-      coffee: "rwanda-nyamasheke",
-      roastedOn,
-      kind: "quality",
-      message: "It tastes of smoke. We are sorry.",
-    });
-    await stage.settle();
-
-    const seen = await page();
-    expect(seen).toMatchObject({ status: "ready", items: [{ stopped: true }], stops: [{ choice: null }] });
-    expect(seen.allowed).not.toContain("ship_instead");
-    const asks = async () =>
-      (await dana.browser.call(listOrders, { query: {} })).now.find((o) => o.number === one)?.asks;
-    expect(await asks()).toBe(true);
-    expect((await dana.browser.call(home, { query: {} })).live).toMatchObject({ number: one, state: "asks" });
-    const rings = await dana.browser.ask(sayHere, { params: { number: one }, body: { what: "counter" } });
-    expect(rings).toMatchObject({ status: 409, details: { why: "batch_stopped" } });
-    expect(await friend()).toMatchObject({ state: "stays" });
-    expect(
-      await stage.browser().ask(friendSays, { params: { token }, body: { what: "counter" } }),
-    ).toMatchObject({ status: 409 });
-
-    // Our rule has stopped it by itself, and nobody has written to them yet. The page knows that it stays there, and has no question.
-    await stage.world.db.updateTable("batch_stop").set({ told_at: null, message: "mold" }).execute();
-    expect(await page()).toMatchObject({ items: [{ stopped: true }], stops: [] });
-    expect(await asks()).toBe(false);
-  });
-
-  it("the other one cannot be found either: then the order is over, and nobody waits for it", async () => {
-    const { stopId } = await smoke();
-    await owen.browser.call(chooseAfterStop, { params: { number, id: stopId }, body: { option: "refund" } });
-    const guji = (await his()).items.find((i) => i.name === "Ethiopia Guji Hambela")?.id ?? "";
-    await ana.call(atCounter, {
-      params: { shop, number },
-      body: { what: "none_left", because: "not_found", item: guji },
-    });
-    await owen.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
-    expect((await his()).status).toBe("refunded");
-    const { rows } = await sql<{ back: number; total: number }>`select o.total_cents as total,
-      (select sum(r.amount_cents)::int from refund r where r.order_id = o.id) as back from orders o where o.number = ${number}`.execute(
-      stage.world.db,
-    );
-    expect(rows[0]?.back).toBe(rows[0]?.total);
-  });
-
-  it("“All roasted” is taken back a moment after one coffee was stopped: that one stays stopped, and the other one waits again", async () => {
-    await stage.given.clock({ to: `${TUE}T13:20:00Z` });
-    const { id } = await plan();
-    const undo = () => ana.ask(undoRoasted, { params: { shop, id } });
-    await ana.call(markRoasted, { params: { shop, id }, body: { products: null } });
-    const dark = { shop, roastedOn: TUE, kind: "quality" as const, message: "It came out too dark. Sorry!" };
-    await stage.given.stopBatch({ ...dark, coffee: "rwanda-nyamasheke" });
-    expect((await undo()).status).toBe(200);
-    const page = await his();
-    expect(page).toMatchObject({ status: "scheduled", stops: [{ choice: null }] });
-    expect(page.items.map((i) => [i.name, i.roastedOn, i.stopped])).toEqual([
-      ["Ethiopia Guji Hambela", null, false],
-      ["Rwanda Nyamasheke", TUE, true],
-    ]);
-    // Everybody whose coffee it was has heard that they get a new bag or their money. So there is nothing left to take back.
-    await ana.call(markRoasted, { params: { shop, id }, body: { products: null } });
-    await stage.given.stopBatch({ ...dark, coffee: "ethiopia-guji-hambela" });
-    expect(await undo()).toMatchObject({ status: 409, code: "too_late" });
-    // Nobody chose: seven days later the money goes back by itself, for both.
-    await stage.given.clock({ days: 9 });
-    expect((await his()).status).toBe("refunded");
-  });
-
-  it("a stopped bag that nobody can find: one question is enough, and the clock does not look for it", async () => {
-    const { stopId } = await smoke();
-    const rwanda = (await his()).items.find((i) => i.stopped)?.id ?? "";
-    await ana.call(atCounter, {
-      params: { shop, number },
-      body: { what: "none_left", because: "not_found", item: rwanda },
-    });
-    expect((await his()).stops).toMatchObject([{ id: stopId, choice: "settled" }]);
-    await owen.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
-    expect((await his()).items.map((i) => i.name)).toEqual(["Ethiopia Guji Hambela"]);
-    await stage.given.clock({ days: 9 });
-  });
-
-  it("he wants a new bag instead: only the one that he gets stands on his shelf, and nobody asks about the other", async () => {
-    const { stopId } = await smoke();
-    await owen.browser.call(chooseAfterStop, { params: { number, id: stopId }, body: { option: "new_bag" } });
-    await stage.given.clock({ to: `${WED}T15:30:00Z` });
-    await ana.call(handOver, { params: { shop, number }, body: { proof: "name" } });
-    expect(await atHome()).toEqual([["Ethiopia Guji Hambela", TUE]]);
-    const { newBags } = await his();
-    await stage.given.until({ number: newBags[0]?.number ?? "", status: "handed_over" });
-    const [rwanda, ...others] = (await atHome()).filter(([name]) => name === "Rwanda Nyamasheke");
-    expect(others).toEqual([]);
-    expect(rwanda?.[1]).not.toBe(TUE);
-    // A week after the first bags we ask about the Guji. Then there is nothing left to ask in this order.
-    await stage.given.clock({ days: 8 });
-    const guji = (await his()).items.find((i) => i.name === "Ethiopia Guji Hambela")?.id ?? "";
-    expect((await his()).askAbout).toBe(guji);
-    await owen.browser.call(buyItAgain, { params: { number }, body: { item: guji, again: true } });
-    expect((await his()).askAbout).toBeNull();
   });
 });

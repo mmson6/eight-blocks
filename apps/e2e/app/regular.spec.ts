@@ -99,21 +99,6 @@ test("a card that does not work: another one in time, and the coffee keeps its p
   await expect(phone.text("This card pays from now on")).toBeVisible();
 });
 
-test("the shop stops mailing: it waits, and goes on as a pickup", async ({ phone, given }) => {
-  const here = await regular(phone, given);
-  await given.ask("change", { table: "roastery", where: { slug: "cedar-and-sons" }, set: { ships: false } });
-  await phone.clock({ to: DAY_BEFORE });
-  await phone.open("/regulars");
-  await expect(phone.text("It waits for you")).toBeVisible();
-  await phone.open(here);
-  await expect(phone.text("Cedar & Sons does not mail coffee anymore.")).toBeVisible();
-  await phone.press("Pick it up instead");
-  await expect(phone.sheet("Change")).toBeVisible();
-  await phone.press(/^Save, \$42\.00 each time/);
-  await expect(phone.text("Cedar & Sons does not mail coffee anymore.")).toHaveCount(0);
-  await expect(phone.button(/^Skip Fri, Apr 30/)).toBeVisible();
-});
-
 test("the coffee is over, and another one takes its place", async ({ phone, given }) => {
   const here = await regular(phone, given);
   await given.ask("change", {

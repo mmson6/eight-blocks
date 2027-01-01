@@ -101,7 +101,6 @@ test("a new name, a new email, and the old address takes it back", { tag: "@s43"
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await page.goto("/account");
@@ -122,7 +121,7 @@ test("a new name, a new email, and the old address takes it back", { tag: "@s43"
   await expect(page.getByLabel("Email", { exact: true })).toHaveValue("dana.new@example.com");
 
   // The old mailbox hears about it, on another computer. Opening the link alone changes nothing.
-  const mail = await seeMail("5.44", DANA, "email_changed");
+  const mail = await given.mail(DANA, "email_changed");
   const other = await browser.newPage();
   await other.goto(stand.url + linkIn(mail.html, "email-back"));
   await expect(title(other)).toHaveText("Change it back?");
@@ -183,7 +182,6 @@ test("a sign-in somewhere else, and everybody is out", { tag: "@s42" }, async ({
   browser,
   given,
   stand,
-  seeMail,
 }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await page.goto("/account");
@@ -200,7 +198,7 @@ test("a sign-in somewhere else, and everybody is out", { tag: "@s42" }, async ({
   const code = (await given.mail(DANA, "sign_in_code")).subject.replace(/\D/g, "");
   await phone.getByLabel("Code").fill(code);
   await expect(phone).toHaveURL(/\/account$/);
-  const mail = await seeMail("5.25", DANA, "new_sign_in");
+  const mail = await given.mail(DANA, "new_sign_in");
   expect(mail.text).toContain("Safari on iPhone");
 
   await page.reload();
@@ -219,7 +217,6 @@ test("deletes the account while an order is on its way", { tag: "@s44" }, async 
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   const { number } = await given.order({ lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }] });
@@ -236,7 +233,7 @@ test("deletes the account while an order is on its way", { tag: "@s44" }, async 
 
   await given.until(number, "handed_over");
   await given.clock({ days: 15 });
-  await seeMail("5.23", DANA, "account_deleted");
+  await given.mail(DANA, "account_deleted");
 });
 
 test("deletes the account while we look at a report", { tag: "@s44" }, async ({ page, given, stand }) => {

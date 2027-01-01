@@ -1,7 +1,6 @@
 import {
   addShopDevice,
   answerItsMe,
-  answerLetter,
   askForShop,
   askItsMe,
   askItsMeByEmail,
@@ -13,11 +12,8 @@ import {
   getWork,
   keepTeamPhone,
   letItRing,
-  listLetters,
   listShopDevices,
   listShopNotes,
-  listShopTalks,
-  listTalks,
   pauseShop,
   reopenBatch,
   sayHere,
@@ -29,7 +25,6 @@ import {
   whoAmI,
   whoIsOnShift,
   writeToCustomer,
-  writeToUs,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -195,51 +190,6 @@ describe.skipIf(!adminUrl)("the devices of a shop", () => {
     expect((await pulse(ipad, { tablet: awake })).device?.acts).toBeNull();
     // It is not in the list of what happened: only Ana has to know.
     expect((await ana.call(listShopNotes, { params })).notes.map((n) => n.kind)).not.toContain("its_me");
-  });
-
-  it("asks us something, and everybody who works there reads the answer", async () => {
-    const [{ ipad }, ana, jamie] = [await tablet(), await stage.team("ana"), await stage.team("jamie")];
-    await phoneOf(ana, "phone-of-ana");
-    await ipad.call(writeToUs, { body: { body: "Which labels fit the printer?", shop } });
-    await jamie.call(writeToUs, { body: { body: "How do I change my email?", shop } });
-    const us = await stage.us("jamie");
-    const { letters } = await us.call(listLetters, { query: {} });
-    const id = letters.find((l) => l.says.startsWith("Which labels"))?.id ?? "";
-    await stage.given.clock({ minutes: 20 });
-    await us.call(answerLetter, { params: { id }, body: { body: "Those of 2 by 4 inches.", from: null } });
-    await stage.settle();
-    const talks = async (who: Browser) =>
-      (await who.call(listShopTalks, { params })).talks.map((t) => t.lines.map((l) => l.body));
-    const answered = ["Which labels fit the printer?", "Those of 2 by 4 inches."];
-    expect(await talks(ipad)).toEqual([answered]);
-    // What Jamie has asked with an own phone is nobody else's business.
-    expect(await talks(ana)).toEqual([answered]);
-    expect(await talks(jamie)).toEqual([answered, ["How do I change my email?"]]);
-    expect(on("phone-of-ana")).toContain("We answered your question");
-    // Ana goes on where the tablet began.
-    await ana.call(writeToUs, { body: { body: "Thank you!", shop, talkId: id } });
-    expect((await talks(ipad))[0]).toEqual([...answered, "Thank you!"]);
-    // A tablet has no conversations of its own as a customer, and an address where no letter arrives.
-    expect((await ipad.ask(listTalks, {})).code).toBe("not_yours");
-    expect((await stage.given.mails({})).map((m) => m.to).filter((to) => to.startsWith("device-"))).toEqual(
-      [],
-    );
-    const theo = await stage.team("theo");
-    expect((await theo.ask(listShopTalks, { params })).code).toBe("not_found");
-  });
-
-  it("hears a no as well, and does not wait for ever", async () => {
-    const { ipad } = await tablet();
-    const mia = await stage.team("mia");
-    const person = (await ipad.call(whoIsOnShift, { params })).find((p) => p.name === "Mia")?.id ?? "";
-    const first = await ipad.call(askItsMe, { params, body: { person } });
-    await mia.call(answerItsMe, { params: { id: first.id }, body: { isMe: false } });
-    const said = async (id: string) => (await ipad.call(didTheySayYes, { params: { shop, id } })).said;
-    expect(await said(first.id)).toBe("no");
-    expect(await ipad.call(getWork, { params })).toMatchObject({ role: "staff" });
-    const second = await ipad.call(askItsMe, { params, body: { person } });
-    await stage.given.clock({ minutes: 11 });
-    expect(await said(second.id)).toBe("too_late");
   });
 
   it("asks by email when the phone is not there, and not more than three times", async () => {

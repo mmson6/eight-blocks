@@ -19,9 +19,10 @@ import { BagSign, YouSign } from "../kit/tops";
 import { FromUs } from "../me/from-us";
 import { paths } from "../paths";
 import { NearbyToday } from "../shop/nearby";
+import { asksForRefund, cardOfOrder, earlierSays } from "./brief";
 import { useBuyAgain } from "./buy-again";
 import { useOrderMenu } from "./order-menu";
-import { asksForRefund, cardOfOrder, coffeesOf, earlierSays } from "./words";
+import { coffeesOf } from "./words";
 
 type Orders = AnswerOf<typeof listOrders>;
 

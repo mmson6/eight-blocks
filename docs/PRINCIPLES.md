@@ -13,7 +13,7 @@ A principle that nothing checks is gone after the first busy week. So each one h
 | 5 | **One API for every client** (contract first) | One Zod schema makes the check, the types, the OpenAPI document and the client. The website uses the same calls the phone app will use | CI fails if `openapi.json`, `CALLS.md` or the light list of calls is old, or if a change would break an app that is already installed (`scripts/check-api-changes.mjs`) | Works |
 | 6 | **Every rule has one home** | Amounts are rows, steps are one table, screens ask the server what is possible | Types such as `Cents`, the tested table of order steps, constraints in the database | Works |
 | 7 | **Anything can happen twice, or stop halfway** (idempotency) | A key for every call that creates something, and the same key again when its answer got lost. An outbox for messages, jobs that may run again | Tests that press twice at the same moment, lose an answer, and run each job twice | Works |
-| 8 | **Everything works in a real browser, and every rule is proven on its own** | Every situation and every page has a Playwright test. Below them, small tests prove each rule for every amount and date (parts 3 and 4) | A full run fails if a situation, a page, an email or a call has no browser test (`apps/e2e/src/lists.ts`). Limits for coverage and for planted faults | Works, in Chromium. WebKit ran on GitHub for the first time on 2026-12-27 and found two faults that Chromium had not shown. Firefox runs there every Monday |
+| 8 | **Everything works in a real browser, and every rule is proven once** | Every situation has a Playwright test. Below them, small tests prove each rule for every amount and date (parts 3 and 4) | A full run fails if a situation, a page or a call has no browser test (`apps/e2e/src/lists.ts`). Limits for coverage and for planted faults | Works, in Chromium. WebKit ran on GitHub for the first time on 2026-12-27 and found two faults that Chromium had not shown. Firefox runs there every Monday |
 | 9 | **Closed until somebody opens it** (least privilege) | The database shows each person only their rows. The API asks again | Tests as a stranger for every table and every route | Works |
 | 10 | **Measured before it is made faster** | Budgets for pages, calls and queries (part 6) | A test that a list asks the database as often for many rows as for a few. Each line of the log says how long a call took and how often it asked | Works. Numbers from real visitors come with them |
 | 11 | **Small steps that could go live any day** | One change does one thing. The database grows first and shrinks later | All checks in under 10 minutes | The workflows are written. They have never run, because the repository is not on GitHub yet |
@@ -84,7 +84,7 @@ for (const name of names) container.resolve(name);
 
 Two questions need two kinds of tests. **Does it work for a person?** Playwright answers that, for every situation (part 4). **Is the rule right for every amount, every date and two people at once?** Small tests answer that in milliseconds. One does not replace the other.
 
-The usual advice is to keep browser tests [few](https://martinfowler.com/articles/practical-test-pyramid.html), because they are slow and break for many reasons. We want all situations covered, so part 4 also says how they stay fast and steady.
+Browser tests are slow and break for many reasons, so the usual advice is to keep them [few](https://martinfowler.com/articles/practical-test-pyramid.html). Each situation has one, and what a smaller test can see is not in it. Every test is also something that somebody has to read, run and change, so each rule is tested once, at the lowest level that can see the mistake. What belongs where, and when a mistake is worth a test: `CLAUDE.md`, code standards.
 
 | Level | Proves | With | How many | When |
 | --- | --- | --- | --- | --- |
@@ -106,7 +106,7 @@ The usual advice is to keep browser tests [few](https://martinfowler.com/article
 3. **A real database.** SQL, constraints and row-level security are half of our safety, so no test pretends to be PostgreSQL. Each test file makes its own database. That works already, so we do not need Testcontainers.
 4. **Time is given, never read.** Nearly every rule here depends on a day or an hour.
 5. **Tests share nothing and wait for nothing.** Each makes its own shop and its own customer. No fixed pauses.
-6. **A fault gets a test before it gets a fix.**
+6. **A mistake that would hurt gets a test before it gets a fix,** if none could have seen it. The others are only repaired.
 7. **A test that sometimes fails** has a week to be repaired, or it goes. [Fowler](https://martinfowler.com/articles/nonDeterminism.html) gives the reason: people stop looking at a red light that is often wrong.
 
 **Coverage is a smoke alarm, not a goal.** It shows what no test touched. It does not show whether a test would notice a mistake. So there are two kinds of numbers:
@@ -143,27 +143,19 @@ A run of the crowd is repeated with its number, though not to the letter, becaus
 
 ## 4. In a real browser: Playwright
 
-**Full coverage, and how we know.** `FLOWS.md` lists 135 situations, step by step. 128 of them have pages on the website, and each has at least one test. The others exist only in our two apps and are tested there. What a phone draws by itself, such as a widget, is in no browser: small tests look at its words, and a simulated phone takes a picture of it. A test says with a tag which situations it goes through (`@s13`), and notes each page of the designs that it sees.
+**Each situation, and how we know.** `FLOWS.md` lists 135 situations, step by step. 128 of them have pages on the website, and each has at least one test. The others exist only in our two apps and are tested there. What a phone draws by itself, such as a widget, is in no browser: small tests look at its words, and a simulated phone takes a picture of it. A test says with a tag which situations it goes through (`@s13`), and notes each page of the designs that it sees.
 
 A test of one of our apps also fails when a page asks our server for something that its reader may not see. Nobody would notice that before the page needs the answer.
 
-At its end a full run compares four lists and fails if one has a gap (`apps/e2e/src/lists.ts`):
-
-1. Every situation has a test.
-2. Every page and every email of the designs was opened by one.
-3. Every email that the code can send went out in one.
-4. Every call of the API was used by one.
-
-We also measure how many lines of our code the browser tests reach by themselves, and look at what they never touch.
+At its end a full run compares three lists and fails if one has a gap (`apps/e2e/src/lists.ts`): every situation has a test, every page of the designs was opened by one, and every call of the API was used by one. When which email goes out, and what it says, is tested without a browser.
 
 **Which browsers.** Chromium alone would miss more than half of the phones: Safari had [51% of mobile visits in the US](https://gs.statcounter.com/browser-market-share/mobile/united-states-of-america) (January 2026), and most of our customers will come from a QR code on a counter. So the iPhone counts as much as Chromium.
 
 | Setting | Engine | Runs |
 | --- | --- | --- |
 | Computer (`Desktop Chrome`) | Chromium, also the engine of Edge | Every change, all situations |
-| Android phone (`Pixel 7`) | Chromium | Every change, all situations |
 | iPhone (`iPhone 15`) | WebKit, the engine of Safari | Every change, all situations |
-| Firefox, and Safari's engine on a computer | Firefox, WebKit | On the first day of a month, all situations |
+| Android phone (`Pixel 7`), Firefox, and Safari's engine on a computer | Chromium, Firefox, WebKit | On the first day of a month and before a release, all situations |
 | Safari's engine on a real Mac | WebKit on macOS, [the closest to Safari](https://playwright.dev/docs/browsers) | Before each release. A Mac minute costs [ten times](https://docs.github.com/en/billing/reference/actions-runner-pricing) a Linux minute |
 
 **The rules**
@@ -182,7 +174,7 @@ We also measure how many lines of our code the browser tests reach by themselves
 - A test starts where its situation starts. What came before is made through the API, not by clicking through checkout once more.
 - Each has its own shop, customer and orders, so eight can run at once.
 - Nobody waits: the clock is set, and Playwright waits for what it expects to see.
-- A full run on one screen takes about 20 minutes here, with two at a time. On GitHub the three screens run side by side.
+- A screen is tested once for each layout: a computer and a phone. An Android phone has the layout of an iPhone, so it waits for the first day of the month. The apps the same: an iPhone for customers, an iPhone and an iPad for roasteries.
 
 **What stays with the small tests**
 

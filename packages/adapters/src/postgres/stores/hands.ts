@@ -1,6 +1,7 @@
 import type { Hands, PackedBag, Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { changesNothing } from "../changes";
 import { itBegins } from "../roast-plan";
 import { asSystem } from "../roles";
 import { mustWorkAt } from "./shops";
@@ -153,10 +154,10 @@ export function handStore(trx: Scoped, who: Who): Hands {
     async habits(shopId, h) {
       await mustWorkAt(trx, who, shopId, "staff");
       const set = {
-        ...(h.mailComesAt === undefined ? {} : { mail_comes_at: h.mailComesAt }),
-        ...(h.stickerWithAddress === undefined ? {} : { sticker_with_address: h.stickerWithAddress }),
+        mail_comes_at: h.mailComesAt,
+        sticker_with_address: h.stickerWithAddress,
       };
-      if (Object.keys(set).length === 0) return;
+      if (changesNothing(set)) return;
       await asSystem(trx, () => trx.updateTable("roastery").set(set).where("id", "=", shopId).execute());
     },
 

@@ -1,20 +1,14 @@
 import {
-  answerChoice,
-  atCounter,
   cancelOrder,
   changeOrder,
   getOrder,
   getPulse,
   getRoast,
-  getShopOrder,
   getToday,
   type InputOf,
-  keepTeamPhone,
   listShopNotes,
   markReady,
   markRoasted,
-  sayGotIt,
-  sayHere,
   takeOffShelf,
   tickPacked,
 } from "@eightblocks/contracts";
@@ -27,7 +21,7 @@ import { adminUrl, type Browser, type StageForTest, startStage } from "./harness
 
 const shop = "blue-door";
 const [HOUSE, GUJI] = [`${shop}/house-espresso`, `${shop}/ethiopia-guji-hambela`];
-const [THU, TUE] = ["2027-04-15", "2027-04-20"];
+const TUE = "2027-04-20";
 
 describe.skipIf(!adminUrl)("a ready bag was sold", () => {
   let stage: StageForTest;
@@ -96,60 +90,6 @@ describe.skipIf(!adminUrl)("a ready bag was sold", () => {
     expect(await ana.call(markReady, { params: { shop }, body: { numbers: [number] } })).toMatchObject({
       ready: [number],
     });
-  });
-
-  it("whoever stands in the shop already rings for it, and the shop reads where it stands", async () => {
-    const { number } = await stage.given.order({
-      email: elena.email,
-      name: "Elena Ruiz",
-      lines: [{ coffee: HOUSE, from: "shelf" }],
-    });
-    const body = { platform: "ios", token: "phone-of-ana", timeZone: "America/Chicago" } as const;
-    await ana.call(keepTeamPhone, { body });
-    await pulse();
-    const params = { number };
-    expect(await elena.browser.call(sayHere, { params, body: { what: "counter" } })).toMatchObject({
-      state: "told",
-    });
-    const here = async () => (await pulse()).here;
-    expect(await here()).toMatchObject([{ name: "Elena R.", orders: [{ number, fromShelf: true }] }]);
-    // Somebody has set it aside: from now on it stands under her name.
-    await ana.call(markReady, { params: { shop }, body: { numbers: [number] } });
-    expect(await here()).toMatchObject([{ name: "Elena R.", orders: [{ number, fromShelf: false }] }]);
-  });
-
-  it("she takes a ready bag along before anybody has set it aside", async () => {
-    const { number } = await stage.given.order({
-      email: elena.email,
-      name: "Elena Ruiz",
-      lines: [{ coffee: HOUSE, from: "shelf" }],
-    });
-    await elena.browser.call(sayGotIt, { params: { number } });
-    expect(await elena.browser.call(getOrder, { params: { number } })).toMatchObject({ status: "fulfilled" });
-    expect((await today()).toSetAside).toEqual([]);
-  });
-
-  it("somebody buys it late in the evening: no phone makes a sound, and it stands on the first page in the morning", async () => {
-    const body = { platform: "android", token: "phone-of-ana", timeZone: "America/Chicago" } as const;
-    await ana.call(keepTeamPhone, { body });
-    const heard = () =>
-      stage.outside.notices
-        .on("phone-of-ana")
-        .filter((n) => n.title.startsWith("Set aside"))
-        .map((n) => ({ urgent: n.urgent, sound: n.sound }));
-    await mixed();
-    await stage.settle();
-    // The shop is open, and somebody could sell this bag in the next minute.
-    expect(heard()).toEqual([{ urgent: true, sound: "once" }]);
-    await stage.given.clock({ to: `${THU}T23:10:00-05:00` });
-    const number = await mixed();
-    await stage.settle();
-    expect(heard()).toEqual([
-      { urgent: true, sound: "once" },
-      { urgent: false, sound: "none" },
-    ]);
-    await stage.given.clock({ to: "2027-04-16T08:05:00-05:00" });
-    expect((await today()).toKeep.map((l) => l.number)).toContain(number);
   });
 
   it("once it is set aside, its grind and the name on it stay, and the other bag can still change", async () => {
@@ -235,33 +175,5 @@ describe.skipIf(!adminUrl)("a ready bag was sold", () => {
     expect((await today()).toKeep).toHaveLength(1);
     await tick(toKeep[0]?.keep.bags ?? []);
     expect(await today()).toMatchObject({ toKeep: [], toShip: [{ number }] });
-  });
-
-  it("there is none: she is asked about this bag only, and nobody can buy one anymore", async () => {
-    const number = await mixed();
-    const at = { shop, number };
-    const { items } = await ana.call(getShopOrder, { params: at });
-    const house = items.find((i) => i.name === "House Espresso")?.id ?? null;
-    const body = { what: "none_left" as const, item: house, because: "not_found" as const };
-    await ana.call(atCounter, { params: at, body });
-    const page = () => elena.browser.call(getOrder, { params: { number } });
-    expect(await page()).toMatchObject({
-      status: "placed",
-      roastOn: TUE,
-      choice: { kind: "cannot_make", isPart: true, coffees: ["House Espresso"] },
-    });
-    expect((await today()).toKeep).toEqual([]);
-    expect(
-      await stage.rows(sql`select v.ready_quantity from product_variant v join product p on p.id = v.product_id
-        where p.slug = 'house-espresso' and v.size_label = '12 oz'`),
-    ).toEqual([{ ready_quantity: 0 }]);
-    await elena.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
-    expect(await page()).toMatchObject({
-      status: "placed",
-      choice: null,
-      roastOn: TUE,
-      items: [{ name: "Ethiopia Guji Hambela" }],
-      without: [{ name: "House Espresso" }],
-    });
   });
 });

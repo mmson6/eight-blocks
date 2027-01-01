@@ -1,5 +1,5 @@
 # The app for iPhone and Android (docs/MOBILE.md, part 3): packed for both phones, walked through in a browser, and started like on a phone.
-# Only when something has changed that it is made of. Each run takes about 45 minutes of machine time.
+# Only when something has changed that it is made of. Each run takes about 35 minutes of machine time.
 name: App
 
 on:
@@ -44,7 +44,7 @@ jobs:
       - run: pnpm --filter @eightblocks/mobile pack:ios
       - run: pnpm --filter @eightblocks/mobile pack:android
 
-  # Every situation, once as an iPhone and once as an Android phone. It also checks that every drawn screen was seen.
+  # Every situation as an iPhone. It also checks that every drawn screen was seen. As an Android phone: weekly.yml.
   walk:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -67,7 +67,7 @@ jobs:
       - uses: ./.github/actions/ready
       - run: pnpm --filter @eightblocks/e2e exec playwright install --with-deps chromium
       - run: pnpm --filter @eightblocks/mobile browser
-      - run: pnpm --filter @eightblocks/e2e app
+      - run: pnpm --filter @eightblocks/e2e app --project=iphone
         env:
           E2E_WORKERS: 2
           E2E_LISTS: "1"

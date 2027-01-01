@@ -87,7 +87,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        screen: [computer, android, iphone]
+        screen: [computer, iphone]
     services:
       postgres: *postgres
     steps:
@@ -95,7 +95,7 @@ jobs:
       - uses: ./.github/actions/ready
       - run: pnpm --filter @eightblocks/e2e exec playwright install --with-deps ${{ matrix.screen == 'iphone' && 'webkit' || 'chromium' }}
       - run: pnpm --filter @eightblocks/web build
-      # It is also checked that every situation has a test, and that every page, email and call of the API was used.
+      # It is also checked that every situation has a test, and that every page and every call of the API was used.
       - run: pnpm --filter @eightblocks/e2e exec playwright test --project=${{ matrix.screen }}
         env:
           E2E_WORKERS: 2

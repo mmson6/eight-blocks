@@ -30,7 +30,7 @@ import { shopDeviceStore } from "../stores/shop-devices";
 import { mustWorkAt } from "../stores/shops";
 import { tabletsAtTheCounter } from "../team-phones";
 import { notKeptYet, tickedSince } from "./bench";
-import type { At } from "./work";
+import type { At } from "./work-base";
 
 // The floor of a shop: who stands at the counter, whether anything is new, its tablets, and the phones of the team (roasters 2.2, 2.8, 8.7,
 // 8.10). A tablet asks for the first one every ten seconds, so it reads as little as possible.

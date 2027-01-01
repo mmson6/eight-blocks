@@ -13,7 +13,6 @@ import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { friendOf, toCard } from "./order-words";
 import { nameOf, Top } from "./top";
 
 type MyStop = AnswerOf<typeof getMyStop>;
@@ -41,7 +40,7 @@ export function MyStopPage({
   /** We had said that nobody should drink it, and nothing was wrong. What we promised with it stays. */
   const falseAlarm = safety && s.fineAgain;
   const back = w.usd(s.refundCents);
-  const card = toCard(s.card);
+  const card = w.toCard(s.card);
   const choose = (option: "new_bag" | "refund") =>
     run(
       async (key) => {
@@ -92,7 +91,7 @@ export function MyStopPage({
     s.newBag
       ? {
           option: "new_bag" as const,
-          label: w.wantsNew(s.newBag.bags, safety ? (o.gift ? friendOf(o.gift) : "me") : null),
+          label: w.wantsNew(s.newBag.bags, safety ? (o.gift ? w.friendOf(o.gift) : "me") : null),
         }
       : null,
     { option: "refund" as const, label: `${back} back` },

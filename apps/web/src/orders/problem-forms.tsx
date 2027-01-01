@@ -39,7 +39,6 @@ import { askApi } from "../browser/api";
 import { Photos, type SentPhoto } from "../browser/photos";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { refundCameBack, toCard } from "./order-words";
 import { nameOf, Top } from "./top";
 
 type Item = Order["items"][number];
@@ -115,7 +114,7 @@ function wantsOptions(o: Order, page: ProblemPage, bags: number) {
           {
             value: "refund" as const,
             title: `Refund ${w.usd(back)}`,
-            detail: `${w.sentence(toCard(o.payment.card))}, 5 to 10 days`,
+            detail: `${w.sentence(w.toCard(o.payment.card))}, 5 to 10 days`,
           },
         ]
       : []),
@@ -362,7 +361,7 @@ export function Taste({
       </Stack>
       {used ? null : (
         <Panel>
-          <Money rows={[{ label: `One bag, back ${toCard(o.payment.card)}`, value: back, kind: "sum" }]} />
+          <Money rows={[{ label: `One bag, back ${w.toCard(o.payment.card)}`, value: back, kind: "sum" }]} />
         </Panel>
       )}
       <Stack gap={12}>
@@ -714,7 +713,7 @@ export function PaymentProblem({ order: o, looked }: { readonly order: Order; re
           (r): Fact => [
             `Refund of ${w.day(w.dayAt(r.at, zone), today)}`,
             r.status === "failed"
-              ? refundCameBack(r, zone)
+              ? w.refundCameBack(r, zone)
               : r.status === "waiting"
                 ? `${w.usd(r.amountCents)}, we are sending it`
                 : `${w.usd(r.amountCents)}, your bank has it. On your statement by ${w.day(r.statementBy, today)}`,

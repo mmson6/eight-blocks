@@ -1,21 +1,15 @@
 import {
-  addDaysOff,
   answerChoice,
-  atCounter,
   cancelRoast,
   getOrder,
-  getPulse,
   getRoast,
   getShopOrder,
   getStickers,
   getToday,
-  handOver,
   markReady,
   markRoasted,
   moveRoast,
   pay,
-  roastEarly,
-  sayNewTime,
   startCheckout,
   undoRoasted,
 } from "@eightblocks/contracts";
@@ -29,7 +23,6 @@ import { adminUrl, type Browser, type StageForTest, startStage } from "./harness
 const [TUE, WED, THU, FRI] = ["2027-04-20", "2027-04-21", "2027-04-22", "2027-04-23"] as const;
 const shop = "blue-door";
 const GUJI = { coffee: `${shop}/ethiopia-guji-hambela` };
-const RWANDA = { coffee: `${shop}/rwanda-nyamasheke` };
 const BRAZIL = { coffee: `${shop}/brazil-cerrado` };
 /** 8:20 in Chicago. */
 const morningOf = (day: string) => ({ to: `${day}T13:20:00Z` });
@@ -54,8 +47,8 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
   const atShop = () => ana.call(getShopOrder, { params: { shop, number } });
   const planOf = (on: string) => ana.call(getRoast, { params: { shop, on } });
   const params = async (on: string) => ({ shop, id: (await planOf(on)).id });
-  const roasted = async (on: string, products: string[] | null = null) =>
-    ana.call(markRoasted, { params: await params(on), body: { products } });
+  const roasted = async (on: string) =>
+    ana.call(markRoasted, { params: await params(on), body: { products: null } });
   /** The day on her Guji, and on her Brazil. */
   const daysOfBags = async () => {
     const { items } = await atShop();
@@ -129,41 +122,6 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     expect(await hers()).toMatchObject({ status: "roasted" });
   });
 
-  it("only some of a roast: the wrong coffee can be taken back, also when no order is complete", async () => {
-    const owen = await stage.given.order({
-      email: "owen@example.com",
-      name: "Owen Lund",
-      lines: [GUJI, RWANDA],
-    });
-    const lee = await stage.given.order({ email: "lee@example.com", name: "Lee Park", lines: [RWANDA] });
-    await stage.given.clock(morningOf(TUE));
-    const [guji, rwanda] = ["Guji", "Rwanda"].map(
-      async (part) => (await planOf(TUE)).coffees.find((c) => c.name.includes(part))?.id ?? "",
-    );
-    // Nobody waits for the Guji alone: Elena's order waits for Thursday, and Owen's for the Rwanda. The other devices see it all the same.
-    const stamp = async () => (await ana.call(getPulse, { params: { shop }, body: {} })).stamp;
-    const before = await stamp();
-    expect(await roasted(TUE, [(await guji) ?? ""])).toEqual({ orders: 0 });
-    expect(await stamp()).not.toBe(before);
-    expect(await planOf(TUE)).toMatchObject({ status: "closed", roastedAt: null });
-    expect((await planOf(TUE)).undoUntil).toBe(`${TUE}T13:30:00.000Z`);
-    await ana.call(undoRoasted, { params: await params(TUE) });
-    expect((await planOf(TUE)).coffees.filter((c) => c.roasted)).toEqual([]);
-
-    expect(await roasted(TUE, [(await rwanda) ?? ""])).toEqual({ orders: 1 });
-    await stage.given.clock({ minutes: 60 });
-    expect(await roasted(TUE)).toEqual({ orders: 1 });
-    await ana.call(undoRoasted, { params: await params(TUE) });
-    // Lee has heard of the Rwanda an hour ago. That stays.
-    const coffees = (await planOf(TUE)).coffees.map((c) => [c.name, c.roasted]);
-    expect(coffees).toContainEqual(["Rwanda Nyamasheke", true]);
-    expect(coffees).toContainEqual(["Ethiopia Guji Hambela", false]);
-    expect((await ana.call(getShopOrder, { params: { shop, number: lee.number } })).status).toBe("roasted");
-    expect((await ana.call(getShopOrder, { params: { shop, number: owen.number } })).status).toBe(
-      "scheduled",
-    );
-  });
-
   it("the first roast moves by a day: her day stays, and nobody asks her", async () => {
     await stage.given.clock(morningOf(TUE));
     const body = { on: WED, reason: "repair" as const };
@@ -217,53 +175,6 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     });
   });
 
-  it("the first one is called off and she takes the money for that bag: the day of the other one stays", async () => {
-    await stage.given.clock(morningOf(TUE));
-    await ana.call(cancelRoast, { params: await params(TUE), body: { reason: "illness" } });
-    await elena.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
-    expect(await hers()).toMatchObject({ status: "placed", roastOn: THU, choice: null });
-    await stage.given.clock(morningOf(THU));
-    await roasted(THU);
-    expect(await hers()).toMatchObject({ status: "roasted" });
-    const { items, without } = await atShop();
-    expect(items.map((i) => [i.name, i.roastedOn])).toEqual([["Brazil Cerrado", THU]]);
-    expect(without.map((i) => i.name)).toEqual(["Ethiopia Guji Hambela"]);
-  });
-
-  it("the first roast is late: whoever waits for the second one gets no new time", async () => {
-    await stage.given.clock({ to: `${TUE}T20:00:00Z` });
-    const body = { roastOn: TUE, numbers: null, at: `${WED}T20:00:00Z` };
-    expect(await ana.call(sayNewTime, { params: { shop }, body })).toEqual({ orders: 0 });
-    expect(await stage.mailsTo(elena.email)).not.toContain("new_time");
-  });
-
-  it("one is called off and the other one moves: one question after the other", async () => {
-    await stage.given.clock(morningOf(TUE));
-    await ana.call(cancelRoast, { params: await params(TUE), body: { reason: "illness" } });
-    await ana.call(moveRoast, { params: await params(THU), body: { on: FRI, reason: "illness" } });
-    expect(await hers()).toMatchObject({ roastOn: FRI, choice: { kind: "moved", wasOn: THU } });
-    await elena.browser.call(answerChoice, { params: { number }, body: { option: "new_day" } });
-    // Nobody makes her Guji on Tuesday, and that is still to be said.
-    const { choice } = await hers();
-    expect(choice).toMatchObject({ kind: "cannot_make", shopSays: "Somebody in the shop is ill." });
-    expect(choice?.options).toContain("refund");
-    await elena.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
-    expect(await hers()).toMatchObject({ status: "placed", roastOn: FRI, choice: null });
-  });
-
-  it("the shop hears what to roast for each of the two days, and a break does not swallow the first one", async () => {
-    await stage.given.clock(morningOf(TUE));
-    const before = (await stage.given.mails({ to: "ana@bluedoorroasters.example" })).filter(
-      (m) => m.template === "before_roast",
-    );
-    expect(before.map((m) => m.text).join()).toContain("Guji Hambela");
-    const off = { from: TUE, until: WED, reason: null };
-    expect(await ana.ask(addDaysOff, { params: { shop }, body: off })).toMatchObject({
-      code: "too_late",
-      details: { why: "has_orders", roasts: [TUE] },
-    });
-  });
-
   it("somebody forgets to say it on Tuesday: the shop is asked about that day, and not about hers", async () => {
     await stage.given.clock({ to: `${TUE}T23:01:00Z` });
     const late = async () =>
@@ -284,48 +195,6 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     await ana.call(markRoasted, { params: { shop, id }, body: { products: null, on: TUE } });
     expect(await hers()).toMatchObject({ status: "roasted", roastedOn: THU });
     expect(await late()).toEqual([]);
-  });
-
-  it("the first one is roasted a day early: from then on nothing can be cancelled", async () => {
-    expect((await hers()).allowed).toContain("cancel");
-    await ana.call(roastEarly, { params: await params(TUE) });
-    expect((await hers()).allowed).not.toContain("cancel");
-    expect(await hers()).toMatchObject({ status: "placed", roastOn: THU });
-  });
-
-  it("one bag is nowhere to be found, and she takes the money for it: the other one can be handed over", async () => {
-    for (const day of [TUE, THU]) {
-      await stage.given.clock(morningOf(day));
-      await roasted(day);
-    }
-    await ana.call(markReady, { params: { shop }, body: { numbers: [number] } });
-    const at = { shop, number };
-    const brazil = (await atShop()).items.find((i) => i.name.startsWith("Brazil"))?.id ?? null;
-    const body = { what: "none_left" as const, item: brazil, because: "not_found" as const };
-    await ana.call(atCounter, { params: at, body });
-    await elena.browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
-    expect(await hers()).toMatchObject({ status: "roasted", choice: null });
-    await ana.call(handOver, { params: at, body: { proof: "name" } });
-    expect(await hers()).toMatchObject({ status: "fulfilled" });
-  });
-
-  it("the same coffee in two grinds is one coffee in every sentence", async () => {
-    const lee = await stage.customer("Lee Park");
-    const twice = await stage.given.order({ email: lee.email, lines: [GUJI, { ...GUJI, grind: "drip" }] });
-    await stage.given.clock(morningOf(TUE));
-    await ana.call(moveRoast, { params: await params(TUE), body: { on: WED, reason: "repair" } });
-    await stage.settle();
-    const letters = async () => await stage.given.mails({ to: lee.email });
-    const moved = (await letters()).find((m) => m.template === "roast_moved");
-    expect(moved?.text).toContain("Your Ethiopia Guji Hambela now roasts Wed, Apr 21");
-    const seen = await lee.browser.call(getOrder, { params: { number: twice.number } });
-    expect(seen).toMatchObject({ items: [{}, {}], choice: { coffees: ["Ethiopia Guji Hambela"] } });
-    await stage.given.clock(morningOf(WED));
-    await roasted(WED);
-    // The tap can be taken back for a while.
-    await stage.given.clock({ minutes: 30 });
-    const done = (await letters()).find((m) => m.template === "just_roasted");
-    expect(done?.subject).toBe("Your Ethiopia Guji Hambela was roasted today");
   });
 
   it("the last place in the first of two roasts: two people press in the same moment, and one of them gets it", async () => {

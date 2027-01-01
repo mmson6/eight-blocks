@@ -534,6 +534,35 @@ export interface ManyLine {
 
 const MIN_PRICE = 100;
 
+/** What it costs afterwards. null: it has no such size. */
+function newPrice(c: CoffeeRecord, change: Extract<ManyChange, { what: "price" }>): ManyLine["price"] {
+  const size = c.sizes.find((s) => s.grams === change.grams);
+  if (!size) return null;
+  const after = {
+    set: change.amount,
+    add: cents(size.price + change.amount),
+    take_off: cents(size.price - change.amount),
+  }[change.how];
+  if (after < MIN_PRICE) throw new Refused("invalid_request", { field: "cents", why: "too_low" });
+  return { grams: size.grams, now: size.price, after };
+}
+async function changeOne(tx: Tx, m: Member, c: CoffeeRecord, change: ManyChange, now: Date): Promise<void> {
+  switch (change.what) {
+    case "price": {
+      const price = newPrice(c, change);
+      const size = c.sizes.find((s) => s.grams === change.grams);
+      if (size && price) await tx.catalog.saveSize(c.id, { ...size, price: price.after });
+      return;
+    }
+    case "days":
+      return tx.catalog.setDays(c.id, change.days);
+    case "on_sale":
+      return tx.catalog.change(c.id, { saleState: change.on ? "on_sale" : "sold_out" }, m.userId, now);
+    case "grinds":
+      for (const s of c.sizes) await tx.catalog.saveSize(c.id, { ...s, grinds: change.grinds });
+  }
+}
+
 /** "Change 4 prices" (Web 8.16). Looking and doing go the same way, so the page never promises something else. */
 export const makeChangeMany =
   ({ unit, clock }: ShopToolDeps) =>
@@ -547,34 +576,18 @@ export const makeChangeMany =
       const now = clock.now();
       const all = await tx.catalog.of(m.shopId);
       const chosen = ids.flatMap((id) => all.filter((c) => c.id === id && c.status !== "archived"));
-      const lines: ManyLine[] = [];
-      for (const c of chosen) {
-        let price: ManyLine["price"] = null;
-        if (change.what === "price") {
-          const size = c.sizes.find((s) => s.grams === change.grams);
-          if (!size) continue;
-          const after = cents(
-            change.how === "set"
-              ? change.amount
-              : size.price + (change.how === "add" ? change.amount : -change.amount),
-          );
-          if (after < MIN_PRICE) throw new Refused("invalid_request", { field: "cents", why: "too_low" });
-          price = { grams: size.grams, now: size.price, after };
-          if (!look) await tx.catalog.saveSize(c.id, { ...size, price: after });
-        } else if (!look) {
-          if (change.what === "days") await tx.catalog.setDays(c.id, change.days);
-          if (change.what === "on_sale") {
-            await tx.catalog.change(c.id, { saleState: change.on ? "on_sale" : "sold_out" }, m.userId, now);
-          }
-          if (change.what === "grinds") {
-            for (const s of c.sizes) await tx.catalog.saveSize(c.id, { ...s, grinds: change.grinds });
-          }
-        }
+      const lines = chosen.flatMap((c): ManyLine[] => {
+        const price = change.what === "price" ? newPrice(c, change) : null;
+        if (change.what === "price" && !price) return [];
         const after: CoffeeRecord =
           change.what === "days" ? { ...c, days: change.days, weekdays: change.days.map(() => 1) } : c;
-        lines.push({ id: c.id, name: c.name, price, before: c, missing: missingToPublish(draftOf(after)) });
-        if (!look) await settle(tx, m, c.id, now);
-      }
+        return [{ id: c.id, name: c.name, price, before: c, missing: missingToPublish(draftOf(after)) }];
+      });
+      if (!look)
+        for (const { before } of lines) {
+          await changeOne(tx, m, before, change, now);
+          await settle(tx, m, before.id, now);
+        }
       const ordered = await tx.catalog.ordered(chosen.map((c) => c.id));
       return { lines, ordered: [...ordered.values()].reduce((n, x) => n + x, 0) };
     });

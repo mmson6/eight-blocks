@@ -147,7 +147,13 @@ describe.skipIf(!adminUrl)("a stranger at every door", () => {
       .insertInto("roastery_member")
       .values({ roastery_id: id, user_id: person.id, role: "accountant" })
       .execute();
-    await opens(await stage.browser().signIn(person), ["member", "numbers"]);
+    const books = await stage.browser().signIn(person);
+    await opens(books, ["member", "numbers"]);
+    await hears(
+      books,
+      behind(["staff", "manager", "owner"]),
+      (a) => a.status === 403 && a.code === "not_yours",
+    );
   });
 
   it("one of us without the passkey, and one who only answers customers", async () => {

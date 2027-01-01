@@ -22,9 +22,10 @@ import { useBrewSettings } from "../brew/settings";
 import { inUnits } from "../brew/units";
 import { BREW_PHOTO } from "../look/photos";
 import { registerPhone } from "../me/this-phone";
+import { choiceStar, starOf } from "../orders/star";
 import { useImHere } from "../orders/use-counter";
 import { useOrder } from "../orders/use-order";
-import { bagsThere, choiceStar, coffeesOf, isUnsafe, lookOf, starOf, zoneOf } from "../orders/words";
+import { bagsThere, coffeesOf, lookOf, zoneOf } from "../orders/words";
 import { paths } from "../paths";
 import { useRoaster } from "../roaster/use-roaster";
 import { openText, walkText } from "../roaster/words";
@@ -177,7 +178,7 @@ function whenOf(o: Order): { readonly name: string; readonly lines: readonly str
   }
   if (w.staysInTheShop(o))
     return w.openStop(o) ? { name: "You choose", lines: ["A new bag, or your money back"] } : null;
-  if (isUnsafe(o)) return null;
+  if (w.isUnsafe(o)) return null;
   if (o.late !== "on_time") return null;
   if (o.get === "pickup") {
     if (!o.pickupFrom || o.status === "ready") return null;

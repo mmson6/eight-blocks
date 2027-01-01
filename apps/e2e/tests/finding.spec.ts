@@ -168,7 +168,7 @@ test("a roastery takes a break", { tag: "@s10" }, async ({ page, see, given }) =
   await expect(page.getByText("First order here")).toBeHidden();
 });
 
-test("a roastery that has not joined", { tag: ["@s10", "@s33"] }, async ({ page, see, seeMail }) => {
+test("a roastery that has not joined", { tag: ["@s10", "@s33"] }, async ({ page, see, given }) => {
   await page.goto("/chicago/roasters/halsted-street-coffee");
   await expect(page.getByText("Not on Eight Blocks yet")).toBeVisible();
   await expect(page.getByText("$18 to $24")).toBeVisible();
@@ -182,7 +182,7 @@ test("a roastery that has not joined", { tag: ["@s10", "@s33"] }, async ({ page,
   await page.getByRole("button", { name: "Tell me" }).click();
   await expect(page.getByText("You get one email on the day Halsted Street Coffee opens")).toBeVisible();
   await see("1.16");
-  const mail = await seeMail("5.24", "lea@example.com", "tell_me_when");
+  const mail = await given.mail("lea@example.com", "tell_me_when");
   // The button in it takes it back.
   await page.goto(String(/https?:\/\/\S+\/stop\/\S+/.exec(mail.text)?.[0]));
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Done.");

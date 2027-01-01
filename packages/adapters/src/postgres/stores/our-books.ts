@@ -109,7 +109,7 @@ export function switchStore(trx: Scoped): Switches {
           enabled: on,
           changed_by: by,
           changed_at: at,
-          ...(value === undefined ? {} : { value }),
+          value,
         };
         await trx
           .insertInto("switch")

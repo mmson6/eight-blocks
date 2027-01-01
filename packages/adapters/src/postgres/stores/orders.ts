@@ -7,6 +7,7 @@ import {
   isMissing,
   localTime,
   NotFound,
+  type OrderChange,
   type OrderItem,
   type OrderRecord,
   type OrderStatus,
@@ -291,49 +292,16 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
 
     async step(order, { to, event, at, by, proof, note, change }) {
       await asSystem(trx, async () => {
+        const columns = {
+          ...(to === order.status ? {} : { status: to }),
+          ...(order.status === "draft" && to === "placed" ? { placed_at: at } : {}),
+          ...(change ? columnsOf(change) : {}),
+          updated_at: at,
+        };
         try {
           const result = await trx
             .updateTable("orders")
-            .set({
-              ...(to === order.status ? {} : { status: to }),
-              ...(order.status === "draft" && to === "placed" ? { placed_at: at } : {}),
-              ...(change?.roastId === undefined ? {} : { roast_id: change.roastId }),
-              ...(change?.roastOn === undefined ? {} : { roast_date: change.roastOn }),
-              ...(change?.changeUntil === undefined ? {} : { change_until: change.changeUntil }),
-              ...(change?.readyAt === undefined ? {} : { ready_at: change.readyAt }),
-              ...(change?.readyBy === undefined ? {} : { ready_by: change.readyBy }),
-              ...(change?.holdUntil === undefined ? {} : { hold_until: change.holdUntil }),
-              ...(change?.fulfilledAt === undefined ? {} : { fulfilled_at: change.fulfilledAt }),
-              ...(change?.fulfillment === undefined ? {} : { fulfillment: change.fulfillment }),
-              ...(change?.labelOn === undefined ? {} : { label_on: change.labelOn }),
-              ...(change?.leavesOn === undefined ? {} : { leaves_on: change.leavesOn }),
-              ...(change?.waitsForAddress === undefined ? {} : { waits_for_address: change.waitsForAddress }),
-              // What the counter read in place of the old name goes with it.
-              ...(change?.pickupName === undefined
-                ? {}
-                : {
-                    pickup_name: change.pickupName,
-                    hides_name: false,
-                    name_for_counter:
-                      change.pickupName === null || canReadAtCounter(change.pickupName)
-                        ? null
-                        : (q) =>
-                            q
-                              .selectFrom("customer_profile as c")
-                              .select("c.name_for_counter")
-                              .whereRef("c.user_id", "=", "orders.user_id"),
-                  }),
-              ...(change?.shipTo === undefined
-                ? {}
-                : { ship_to: change.shipTo === null ? null : JSON.stringify(change.shipTo) }),
-              ...(change?.arrives === undefined
-                ? {}
-                : {
-                    arrives_from: change.arrives?.from ?? null,
-                    arrives_until: change.arrives?.until ?? null,
-                  }),
-              updated_at: at,
-            })
+            .set(columns)
             .where("id", "=", order.id)
             .where("status", "=", order.status)
             .executeTakeFirst();
@@ -359,15 +327,15 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
         await trx
           .updateTable("order_item")
           .set({
-            ...(change.grind === undefined ? {} : { grind: change.grind }),
-            ...(change.roastId === undefined ? {} : { roast_id: change.roastId }),
-            ...(change.roastedOn === undefined ? {} : { roasted_on: change.roastedOn }),
-            ...(change.saidRoastedAt === undefined ? {} : { said_roasted_at: change.saidRoastedAt }),
-            ...(change.variantId === undefined ? {} : { product_variant_id: change.variantId }),
-            ...(change.name === undefined ? {} : { name_snapshot: change.name }),
-            ...(change.size === undefined ? {} : { size_snapshot: change.size }),
-            ...(change.grams === undefined ? {} : { grams: change.grams }),
-            ...(change.price === undefined ? {} : { unit_price_cents: change.price }),
+            grind: change.grind,
+            roast_id: change.roastId,
+            roasted_on: change.roastedOn,
+            said_roasted_at: change.saidRoastedAt,
+            product_variant_id: change.variantId,
+            name_snapshot: change.name,
+            size_snapshot: change.size,
+            grams: change.grams,
+            unit_price_cents: change.price,
           })
           .where("id", "=", itemId)
           .execute();
@@ -780,6 +748,37 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
 }
 
 type EventArgs = Parameters<Orders["note"]>;
+
+/** A change of an order, as columns. What is not named stays as it is. */
+const columnsOf = (c: OrderChange) => ({
+  roast_id: c.roastId,
+  roast_date: c.roastOn,
+  change_until: c.changeUntil,
+  ready_at: c.readyAt,
+  ready_by: c.readyBy,
+  hold_until: c.holdUntil,
+  fulfilled_at: c.fulfilledAt,
+  fulfillment: c.fulfillment,
+  label_on: c.labelOn,
+  leaves_on: c.leavesOn,
+  waits_for_address: c.waitsForAddress,
+  ...(c.pickupName === undefined ? {} : nameColumns(c.pickupName)),
+  ...(c.shipTo === undefined ? {} : { ship_to: c.shipTo && JSON.stringify(c.shipTo) }),
+  ...(c.arrives === undefined
+    ? {}
+    : { arrives_from: c.arrives?.from ?? null, arrives_until: c.arrives?.until ?? null }),
+});
+/** What the counter read in place of the old name goes with it. */
+const nameColumns = (name: string | null) => ({
+  pickup_name: name,
+  hides_name: false,
+  name_for_counter:
+    name === null || canReadAtCounter(name)
+      ? null
+      : sql<
+          string | null
+        >`(select c.name_for_counter from customer_profile c where c.user_id = orders.user_id)`,
+});
 
 async function writeEvent(
   trx: Scoped,

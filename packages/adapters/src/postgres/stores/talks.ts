@@ -105,9 +105,9 @@ export function talkStore(trx: Scoped): Talks {
         await trx
           .updateTable("support_thread")
           .set({
-            ...(c.status === undefined ? {} : { status: c.status }),
-            ...(c.solvedAt === undefined ? {} : { solved_at: c.solvedAt }),
-            ...(c.wasAllRight === undefined ? {} : { was_all_right: c.wasAllRight }),
+            status: c.status,
+            solved_at: c.solvedAt,
+            was_all_right: c.wasAllRight,
           })
           .where("id", "=", id)
           .execute();

@@ -18,7 +18,6 @@ test("the morning of a roast: how much, all roasted, packed, handed over", { tag
   given,
   stand,
   see,
-  seeMail,
   small,
 }) => {
   const { number } = await given.order(dana);
@@ -66,10 +65,10 @@ test("the morning of a roast: how much, all roasted, packed, handed over", { tag
   await given.clock({ minutes: 11 });
   await press(page, "Tell 1 pickup customer it is ready");
   await expect(page.getByRole("button", { name: /^Tell/ })).toBeHidden();
-  await seeMail("5.3", DANA, "just_roasted");
+  await given.mail(DANA, "just_roasted");
   // Two minutes, in which a wrong tap can be taken back.
   await given.clock({ minutes: 3 });
-  await seeMail("5.4", DANA, "ready");
+  await given.mail(DANA, "ready");
 
   await page.goto(DOOR);
   await press(page, "Hand over");
@@ -80,7 +79,7 @@ test("the morning of a roast: how much, all roasted, packed, handed over", { tag
   await expect(title(page)).toHaveText("Handed over");
   await expect(page.getByText(/by Jamie\. We emailed Dana\./)).toBeVisible();
   await see("7.18");
-  await seeMail("5.5", DANA, "picked_up");
+  await given.mail(DANA, "picked_up");
   await press(page, "Undo, wrong person");
   await expect(title(page)).toHaveText("Tuesday, Apr 20");
   await expect(page.getByRole("button", { name: "Hand over" })).toBeVisible();
@@ -101,13 +100,7 @@ test("it is six in the evening, and nobody has roasted yet", { tag: "@s116" }, a
   await expect(page.getByText("We ask you again at 9:00 pm.")).toBeVisible();
 });
 
-test("only one coffee came out of the roaster", { tag: "@s69" }, async ({
-  page,
-  given,
-  stand,
-  see,
-  seeMail,
-}) => {
+test("only one coffee came out of the roaster", { tag: "@s69" }, async ({ page, given, stand, see }) => {
   await given.order(dana);
   const { number } = await given.order({ ...lee, ship: [] });
   await given.clock({ to: ROAST_DAY });
@@ -123,7 +116,7 @@ test("only one coffee came out of the roaster", { tag: "@s69" }, async ({
   await see("7.17");
   await press(page, "Save and tell 2 customers");
   await expect(page.getByText(/^Roasted at/)).toBeVisible();
-  await seeMail("5.38", "lee@example.com", "roast_moved");
+  await given.mail("lee@example.com", "roast_moved");
   await page.goto(`${DOOR}/orders/${number}`);
   await expect(page.getByText("We asked Lee what to do")).toBeVisible();
 });
@@ -169,7 +162,6 @@ test("orders, one of them, a line to the customer, and one that cannot be made",
   given,
   stand,
   see,
-  seeMail,
 }) => {
   const { number } = await given.order(dana);
   await given.order(lee);
@@ -194,7 +186,7 @@ test("orders, one of them, a line to the customer, and one that cannot be made",
   await press(page, "Send");
   await expect(title(page)).toHaveText("Dana K.");
   await expect(page.getByText("Your order is ready early. Come by today if you like.")).toBeVisible();
-  await seeMail("5.68", DANA, "line_from_shop");
+  await given.mail(DANA, "line_from_shop");
 
   await press(page, "I cannot make this order");
   await page.getByLabel("Why? Dana reads this").selectOption("repair");
@@ -202,7 +194,7 @@ test("orders, one of them, a line to the customer, and one that cannot be made",
   await see("7.9");
   await press(page, "Send to Dana");
   await expect(page.getByText("We asked Dana what to do")).toBeVisible();
-  await seeMail("5.17", DANA, "cannot_make");
+  await given.mail(DANA, "cannot_make");
 });
 
 test("labels for the boxes, and the mail collects them", { tag: "@s66" }, async ({
@@ -272,7 +264,6 @@ test("a box comes back, and the bags in it are damaged", { tag: "@s66" }, async 
   given,
   stand,
   see,
-  seeMail,
 }) => {
   const { number } = await given.order(lee);
   await given.until(number, "shipped");
@@ -288,12 +279,12 @@ test("a box comes back, and the bags in it are damaged", { tag: "@s66" }, async 
   await expect(page.getByText(/^Lee has not told us yet where they go/)).toBeVisible();
   await press(page, "Yes, they are damaged");
   await expect(page.getByText("They get another bag for it").first()).toBeVisible();
-  await seeMail("5.22", "lee@example.com", "problem_solved");
+  await given.mail("lee@example.com", "problem_solved");
   await open(page, `${number}-B`);
   await expect(page.getByText("We buy the bag from you")).toBeHidden();
 });
 
-test("a break, and back again", { tag: "@s69" }, async ({ page, given, stand, see, seeMail }) => {
+test("a break, and back again", { tag: "@s69" }, async ({ page, given, stand, see }) => {
   await given.order(dana);
   await workAs(page, given, stand.url, "mia");
   await open(page, "Pause new orders");
@@ -303,7 +294,7 @@ test("a break, and back again", { tag: "@s69" }, async ({ page, given, stand, se
   await press(page, "Pause");
   await expect(page.getByText(/^New orders are paused/)).toBeVisible();
   await expect(page.getByText(/The roaster gets a new belt/)).toBeVisible();
-  await seeMail("5.29", TEAM.ana.email, "orders_paused");
+  await given.mail(TEAM.ana.email, "orders_paused");
   // It gets an end, and nobody has to take orders for a moment for that.
   await open(page, "Change the day");
   await expect(page.getByLabel("What customers read")).toHaveValue("The roaster gets a new belt.");

@@ -12,7 +12,7 @@ import { type Scoped, withLook } from "../actor";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
 import { mustWorkAt } from "../stores/shops";
-import type { At, WorkPageDeps } from "./work";
+import type { At, WorkPageDeps } from "./work-base";
 
 // Who buys at a shop (Web 13.1). An account and a guest with the same address are one person here. An address is only given out
 // for people the shop brought itself: everybody else it reaches through us (docs/PRODUCT.md, "Attribution").

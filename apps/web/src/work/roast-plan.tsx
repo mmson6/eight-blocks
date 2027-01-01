@@ -65,34 +65,61 @@ export const planTitle = (plan: RoastPlan, today: string) => {
 export const planSub = (plan: RoastPlan, work: Work): string =>
   `${w.longDay(plan.on).replace(/, (\w{3})\w* /, ", $1 ")}. Orders ${plan.status === "open" ? "close" : "closed"} ${w.dayAndTime(plan.orderBy, work.timeZone, work.today).replace(/, \w{3} \d+,/, ",")}`;
 
+interface Props {
+  readonly work: Work;
+  readonly plan: RoastPlan;
+}
+const isLead = (work: Work): boolean => work.role === "owner" || work.role === "manager";
+/** Closed a day early, or roasted on the evening before: the bags carry the day of the tap. */
+const mayRoast = (plan: RoastPlan, work: Work): boolean =>
+  plan.status !== "roasted" && (plan.on <= work.today || plan.status === "closed");
+const somebodyWaits = (plan: RoastPlan): boolean => plan.orders + plan.businesses.length > 0;
+const bagsOf = (rows: readonly { readonly bags: number }[]): number => rows.reduce((n, r) => n + r.bags, 0);
+
 /** How much of each coffee, then what to pack (Web 7.3). After the roast, what to do with it (7.5). */
 export function RoastPlanPage({
   work,
   plan,
-  ask,
-}: {
-  readonly work: Work;
-  readonly plan: RoastPlan;
+  ask = false,
+}: Props & {
   /** An email asked "Did you roast today?", and they said yes there. */
   readonly ask?: boolean;
 }) {
-  const to = (page: string, query = {}) => paths.shop(work.slug, page, query);
-  const lead = work.role === "owner" || work.role === "manager";
-  const done = plan.status === "roasted";
-  const guessed = done ? [] : plan.coffees.filter((c) => !c.lossKnown).map((c) => c.name);
-  // Closed a day early, or roasted on the evening before: the bags carry the day of the tap.
-  const mayRoast = !done && (plan.on <= work.today || plan.status === "closed");
-  const bags = plan.pack.reduce((n, p) => n + p.quantity, 0);
   const later = waitForAnother(plan);
-  const some = plan.coffees.filter((c) => c.roasted).map((c) => w.shortCoffee(c.name));
-  const hear = plan.orders - later.size;
-  const somethingRoasted =
+  const isSomeRoasted =
     plan.toSetAside.length + plan.toShip.length > 0 ||
     plan.pack.some((p) => p.roasted && later.has(p.number));
-  const waits = plan.orders + plan.businesses.length > 0;
   return (
     <Stack gap={[22, 36]}>
       <DayChooser work={work} plan={plan} />
+      <WhatHappened work={work} plan={plan} hear={plan.orders - later.size} />
+      {isSomeRoasted ? <PackList shop={work.slug} plan={plan} /> : null}
+      <Split
+        width={340}
+        gap={[28, 56]}
+        side={
+          <Stack gap={16}>
+            {mayRoast(plan, work) ? <ItIsRoasted work={work} plan={plan} ask={ask} /> : null}
+            {isLead(work) && plan.status === "open" && !plan.isClosing && plan.on > work.today ? (
+              <ADayEarly work={work} plan={plan} />
+            ) : null}
+            <WhereItComesFrom work={work} plan={plan} />
+          </Stack>
+        }
+      >
+        <WhatToRoast work={work} plan={plan} />
+      </Split>
+      {plan.pack.length > 0 && !isSomeRoasted ? <ThenPack work={work} plan={plan} /> : null}
+      {plan.businesses.length > 0 ? <ForBusinesses work={work} plan={plan} /> : null}
+    </Stack>
+  );
+}
+
+/** `hear`: so many customers get an email about it. */
+function WhatHappened({ work, plan, hear }: Props & { readonly hear: number }) {
+  const some = plan.coffees.filter((c) => c.roasted).map((c) => w.shortCoffee(c.name));
+  return (
+    <>
       {plan.movedFrom ? (
         <Note live={false} title={`Moved here from ${w.day(plan.movedFrom, work.today)}`}>
           <span>Everybody in it knows the new day.</span>
@@ -103,30 +130,21 @@ export function RoastPlanPage({
           <span>In a minute the plan is complete, with the regular orders in it.</span>
         </Note>
       ) : null}
-      {done && plan.roastedAt ? (
+      {plan.status === "roasted" && plan.roastedAt ? (
         <Note title={`Roasted at ${w.time(plan.roastedAt, work.timeZone)}`}>
           {plan.undoUntil ? (
             <>
-              <span>
-                {hear === 0
-                  ? "You can undo it until "
-                  : `${w.count(hear, "customer")} ${hear === 1 ? "hears" : "hear"} it at `}
-                {w.time(plan.undoUntil, work.timeZone)}.{hear === 0 ? "" : " Until then you can undo it."}
-              </span>
+              <span>{whoHears(hear, w.time(plan.undoUntil, work.timeZone))}</span>
               <div className="note__act">
                 <UndoRoasted shop={work.slug} id={plan.id} />
               </div>
             </>
           ) : (
-            <span>
-              {hear === 0
-                ? "No order from here waited for it."
-                : `${hear === 1 ? "Your customer has" : `${w.count(hear, "customer")} have`} been told.`}
-            </span>
+            <span>{whoHeard(hear)}</span>
           )}
         </Note>
       ) : null}
-      {!done && plan.undoUntil ? (
+      {plan.status !== "roasted" && plan.undoUntil ? (
         <Note title={`${w.list(some)} ${some.length === 1 ? "is" : "are"} roasted`}>
           <span>
             Whoever has all of their coffee hears it at {w.time(plan.undoUntil, work.timeZone)}. Until then
@@ -140,167 +158,178 @@ export function RoastPlanPage({
       {plan.stopped.map((s) => (
         <Note key={s.id} kind="bad" live={false} title={`${s.coffee} is stopped`}>
           <span>
-            {w.stayHere(s.bags)}. <Inline to={to(`problems/stopped/${s.id}`)}>What is left to do</Inline>
+            {w.stayHere(s.bags)}.{" "}
+            <Inline to={paths.shop(work.slug, `problems/stopped/${s.id}`)}>What is left to do</Inline>
           </span>
         </Note>
       ))}
-      {somethingRoasted ? <PackList shop={work.slug} plan={plan} /> : null}
-      <Split
-        width={340}
-        gap={[28, 56]}
-        side={
-          <Stack gap={16}>
-            {mayRoast ? (
-              <Panel as="section">
-                <Stack gap={12}>
-                  <SmallTitle as="h2">When everything is out of the roaster</SmallTitle>
-                  <P size={15}>
-                    {plan.orders === 0
-                      ? plan.businesses.length > 0
-                        ? "Only cafés and offices wait for it. Press the button, then pack their bags below."
-                        : "No order from here waits for it. Press the button, and the bags for your shelf count as roasted today."
-                      : plan.orders === 1
-                        ? "We email the customer here ten minutes later and move their order to “ready to pack”."
-                        : `We email the ${plan.orders} customers here ten minutes later and move their orders to “ready to pack”.`}
-                  </P>
-                  <AllRoasted shop={work.slug} plan={plan} today={work.today} open={ask ?? false} />
-                  {plan.coffees.length > 1 && plan.orders > 0 ? (
-                    <ButtonLink look="second" full to={to(`roasts/${plan.on}/some`)}>
-                      Only some coffees
-                    </ButtonLink>
-                  ) : null}
-                  {lead && waits ? <TextLink to={to(`roasts/${plan.on}/move`)}>Not today</TextLink> : null}
-                </Stack>
-              </Panel>
-            ) : null}
-            {lead && plan.status === "open" && !plan.isClosing && plan.on > work.today ? (
-              <Panel as="section">
-                <Stack gap={12}>
-                  <SmallTitle as="h2">A day early?</SmallTitle>
-                  <P size={15}>
-                    {soFar(plan)} Before a holiday or a repair you can close the orders now and roast it
-                    today.
-                  </P>
-                  <RoastItToday shop={work.slug} plan={plan} />
-                </Stack>
-              </Panel>
-            ) : null}
-            <Stack gap={6}>
-              <SmallTitle as="h2">Where the amounts come from</SmallTitle>
-              <Muted as="p">
-                Orders here, your own website, what cafés and offices take, and what usually leaves the shelf
-                until the next roast.
-              </Muted>
-              {work.role === "staff" ? null : (
-                <span>
-                  <TextLink to={to("ahead/roasting")}>How much to roast</TextLink>
-                </span>
-              )}
-              {/* Whoever unloads the truck. The owner has a page with the price for it. */}
-              {work.role === "staff" ? (
-                <span>
-                  <TextLink to={to("green")}>Green coffee arrived</TextLink>
-                </span>
-              ) : null}
-              {lead && !done && !mayRoast && waits ? (
-                <span>
-                  <TextLink to={to(`roasts/${plan.on}/move`)}>Move this roast</TextLink>
-                </span>
-              ) : null}
-            </Stack>
-          </Stack>
-        }
-      >
-        <Stack gap={[12, 16]}>
-          <OnPhone>
-            <Row between align="baseline">
-              <Title>Roast</Title>
-              <Figure size={26}>{w.pounds(plan.grams)}</Figure>
-            </Row>
-          </OnPhone>
-          {plan.coffees.length === 0 ? (
-            <Text as="p" tone="muted">
-              Nobody has ordered for this roast yet. You can add your own bags now, and orders from here join
-              them.
-            </Text>
-          ) : (
-            <>
-              <Tips>
-                <ul className="roast-cards">
-                  {plan.coffees.map((c) => (
-                    <RoastCard key={c.id} coffee={c} plan={plan} work={work} />
-                  ))}
-                </ul>
-              </Tips>
-              <Legend items={PLACES.map((p) => ({ name: p.name, color: p.color }))} />
-              {guessed.length > 0 ? (
-                <Muted as="p">
-                  Coffee gets lighter in the roaster. For {w.list(guessed)} we took what is usual for{" "}
-                  {guessed.length === 1 ? "its" : "their"} roast.{" "}
-                  <TextLink to={to("roasts/weigh")}>Weigh your batches</TextLink>, and soon we use your own
-                  number.
-                </Muted>
-              ) : null}
-            </>
-          )}
-          {plan.regular.length > 0 ? (
-            <Muted as="p">
-              Regular orders add{" "}
-              {w.count(
-                plan.regular.reduce((n, r) => n + r.bags, 0),
-                "bag",
-              )}{" "}
-              when orders close {w.dayAndTime(plan.orderBy, work.timeZone, work.today)}:{" "}
-              {w.list(plan.regular.map((r) => `${r.bags} ${r.name}`))}. They are not in these amounts yet.
-            </Muted>
-          ) : null}
-          {plan.gifts.length > 0 ? (
-            <Muted as="p">
-              {plan.gifts.reduce((n, g) => n + g.bags, 0) === 1 ? "A gift waits" : "Gifts wait"} for an
-              address: {w.list(plan.gifts.map((g) => `${g.bags} ${g.name}`))}. Their place is kept, and they
-              are not in these amounts yet. Without an answer they move to your next roast.
-            </Muted>
-          ) : null}
-          <Row gap={10} wrap>
-            {done ? null : <ChangeAmounts shop={work.slug} plan={plan} today={work.today} />}
-            <ButtonLink look="second" small to={to("roasts/log")}>
-              Roast log
-            </ButtonLink>
-          </Row>
-          {plan.machine || !lead ? null : (
-            <Muted as="p">
-              Tell us how much your roaster takes, and we work out the batches.{" "}
-              <TextLink to={to("machine")}>Your roaster</TextLink>
-            </Muted>
-          )}
-        </Stack>
-      </Split>
-      {bags > 0 && !somethingRoasted ? (
-        <Stack gap={14} as="section">
-          <Row between gap={16} wrap>
-            <Stack gap={2}>
-              <Title>Then pack for Eight Blocks</Title>
-              <Muted>
-                {w.count(bags, "bag")}, {w.count(plan.orders, "order")}
-              </Muted>
-            </Stack>
-            <Row gap={8}>
-              <ButtonLink look="second" small to={to("stickers", { roast: plan.on })}>
-                Stickers
-              </ButtonLink>
-              <ButtonLink look="second" small to={to(`roasts/${plan.on}/pack`)}>
-                <Icon name="print" size={18} />
-                Print
-              </ButtonLink>
-            </Row>
-          </Row>
-          <PackTable plan={plan} />
-        </Stack>
+    </>
+  );
+}
+const whoHears = (n: number, time: string): string =>
+  n === 0
+    ? `You can undo it until ${time}.`
+    : `${w.count(n, "customer")} ${n === 1 ? "hears" : "hear"} it at ${time}. Until then you can undo it.`;
+function whoHeard(n: number): string {
+  if (n === 0) return "No order from here waited for it.";
+  return `${n === 1 ? "Your customer has" : `${w.count(n, "customer")} have`} been told.`;
+}
+
+function whatTheTapDoes({ orders, businesses }: RoastPlan): string {
+  if (orders > 1)
+    return `We email the ${orders} customers here ten minutes later and move their orders to “ready to pack”.`;
+  if (orders === 1)
+    return "We email the customer here ten minutes later and move their order to “ready to pack”.";
+  return businesses.length > 0
+    ? "Only cafés and offices wait for it. Press the button, then pack their bags below."
+    : "No order from here waits for it. Press the button, and the bags for your shelf count as roasted today.";
+}
+function ItIsRoasted({ work, plan, ask }: Props & { readonly ask: boolean }) {
+  return (
+    <Panel as="section">
+      <Stack gap={12}>
+        <SmallTitle as="h2">When everything is out of the roaster</SmallTitle>
+        <P size={15}>{whatTheTapDoes(plan)}</P>
+        <AllRoasted shop={work.slug} plan={plan} today={work.today} open={ask} />
+        {plan.coffees.length > 1 && plan.orders > 0 ? (
+          <ButtonLink look="second" full to={paths.shop(work.slug, `roasts/${plan.on}/some`)}>
+            Only some coffees
+          </ButtonLink>
+        ) : null}
+        {isLead(work) && somebodyWaits(plan) ? (
+          <TextLink to={paths.shop(work.slug, `roasts/${plan.on}/move`)}>Not today</TextLink>
+        ) : null}
+      </Stack>
+    </Panel>
+  );
+}
+
+const ADayEarly = ({ work, plan }: Props) => (
+  <Panel as="section">
+    <Stack gap={12}>
+      <SmallTitle as="h2">A day early?</SmallTitle>
+      <P size={15}>
+        {soFar(plan)} Before a holiday or a repair you can close the orders now and roast it today.
+      </P>
+      <RoastItToday shop={work.slug} plan={plan} />
+    </Stack>
+  </Panel>
+);
+
+function WhereItComesFrom({ work, plan }: Props) {
+  const mayMove = isLead(work) && plan.status !== "roasted" && !mayRoast(plan, work) && somebodyWaits(plan);
+  return (
+    <Stack gap={6}>
+      <SmallTitle as="h2">Where the amounts come from</SmallTitle>
+      <Muted as="p">
+        Orders here, your own website, what cafés and offices take, and what usually leaves the shelf until
+        the next roast.
+      </Muted>
+      <span>
+        {/* Whoever unloads the truck. The owner has a page with the price for it. */}
+        {work.role === "staff" ? (
+          <TextLink to={paths.shop(work.slug, "green")}>Green coffee arrived</TextLink>
+        ) : (
+          <TextLink to={paths.shop(work.slug, "ahead/roasting")}>How much to roast</TextLink>
+        )}
+      </span>
+      {mayMove ? (
+        <span>
+          <TextLink to={paths.shop(work.slug, `roasts/${plan.on}/move`)}>Move this roast</TextLink>
+        </span>
       ) : null}
-      {plan.businesses.length > 0 ? <ForBusinesses work={work} plan={plan} /> : null}
     </Stack>
   );
 }
+
+function WhatToRoast({ work, plan }: Props) {
+  const to = (page: string) => paths.shop(work.slug, page);
+  const isDone = plan.status === "roasted";
+  const guessed = isDone ? [] : plan.coffees.filter((c) => !c.lossKnown).map((c) => c.name);
+  return (
+    <Stack gap={[12, 16]}>
+      <OnPhone>
+        <Row between align="baseline">
+          <Title>Roast</Title>
+          <Figure size={26}>{w.pounds(plan.grams)}</Figure>
+        </Row>
+      </OnPhone>
+      {plan.coffees.length === 0 ? (
+        <Text as="p" tone="muted">
+          Nobody has ordered for this roast yet. You can add your own bags now, and orders from here join
+          them.
+        </Text>
+      ) : (
+        <>
+          <Tips>
+            <ul className="roast-cards">
+              {plan.coffees.map((c) => (
+                <RoastCard key={c.id} coffee={c} plan={plan} work={work} />
+              ))}
+            </ul>
+          </Tips>
+          <Legend items={PLACES.map((p) => ({ name: p.name, color: p.color }))} />
+        </>
+      )}
+      {guessed.length > 0 ? (
+        <Muted as="p">
+          Coffee gets lighter in the roaster. For {w.list(guessed)} we took what is usual for{" "}
+          {guessed.length === 1 ? "its" : "their"} roast.{" "}
+          <TextLink to={to("roasts/weigh")}>Weigh your batches</TextLink>, and soon we use your own number.
+        </Muted>
+      ) : null}
+      {plan.regular.length > 0 ? (
+        <Muted as="p">
+          Regular orders add {w.count(bagsOf(plan.regular), "bag")} when orders close{" "}
+          {w.dayAndTime(plan.orderBy, work.timeZone, work.today)}:{" "}
+          {w.list(plan.regular.map((r) => `${r.bags} ${r.name}`))}. They are not in these amounts yet.
+        </Muted>
+      ) : null}
+      {plan.gifts.length > 0 ? (
+        <Muted as="p">
+          {bagsOf(plan.gifts) === 1 ? "A gift waits" : "Gifts wait"} for an address:{" "}
+          {w.list(plan.gifts.map((g) => `${g.bags} ${g.name}`))}. Their place is kept, and they are not in
+          these amounts yet. Without an answer they move to your next roast.
+        </Muted>
+      ) : null}
+      <Row gap={10} wrap>
+        {isDone ? null : <ChangeAmounts shop={work.slug} plan={plan} today={work.today} />}
+        <ButtonLink look="second" small to={to("roasts/log")}>
+          Roast log
+        </ButtonLink>
+      </Row>
+      {plan.machine || !isLead(work) ? null : (
+        <Muted as="p">
+          Tell us how much your roaster takes, and we work out the batches.{" "}
+          <TextLink to={to("machine")}>Your roaster</TextLink>
+        </Muted>
+      )}
+    </Stack>
+  );
+}
+
+const ThenPack = ({ work, plan }: Props) => (
+  <Stack gap={14} as="section">
+    <Row between gap={16} wrap>
+      <Stack gap={2}>
+        <Title>Then pack for Eight Blocks</Title>
+        <Muted>
+          {w.count(w.bagsIn(plan.pack), "bag")}, {w.count(plan.orders, "order")}
+        </Muted>
+      </Stack>
+      <Row gap={8}>
+        <ButtonLink look="second" small to={paths.shop(work.slug, "stickers", { roast: plan.on })}>
+          Stickers
+        </ButtonLink>
+        <ButtonLink look="second" small to={paths.shop(work.slug, `roasts/${plan.on}/pack`)}>
+          <Icon name="print" size={18} />
+          Print
+        </ButtonLink>
+      </Row>
+    </Row>
+    <PackTable plan={plan} />
+  </Stack>
+);
 
 /** 5 lb bags for cafés and offices (Web 13.6), one line for each of them. */
 function ForBusinesses({ work, plan }: { readonly work: Work; readonly plan: RoastPlan }) {

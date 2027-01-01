@@ -19,6 +19,7 @@ import {
   getSharedWeek,
   getShopMenu,
   getWeek,
+  getWeekSoFar,
   getYearFolder,
   listReaders,
   listShopCoffees,
@@ -164,6 +165,16 @@ describe.skipIf(!adminUrl)("a year of numbers, read", () => {
     expect(now?.isOver).toBe(false);
     expect(now?.usualSoFar).toBeGreaterThan(240_000);
     expect(now?.usualSoFar).toBeLessThan(whole);
+  });
+
+  it("counts the week so far, until the same minute of the week before", async () => {
+    const week = await ana.call(getWeekSoFar, { params });
+    expect(week).toMatchObject({ since: "2027-04-12", isStarted: true });
+    expect(week.days.map((d) => d.cents === null)).toEqual([false, false, false, false, true, true, true]);
+    const known = week.places.flatMap((p) => (p.cents === null ? [] : [p.cents]));
+    expect(week.cents).toBe(known.reduce((a, b) => a + b, 0));
+    expect(week.lastWeek?.monday).toBe("2027-04-05");
+    expect((await (await stage.team("jamie")).ask(getWeekSoFar, { params })).status).toBe(403);
   });
 
   it("says the same about a bag on the shelf, on its page, and in the menu", async () => {

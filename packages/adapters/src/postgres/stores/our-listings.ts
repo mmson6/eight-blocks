@@ -367,8 +367,8 @@ export function ourListingStore(trx: Scoped): OurListings {
         await trx
           .updateTable("listing")
           .set({
-            ...(write.name === undefined ? {} : { name: write.name }),
-            ...(write.phone === undefined ? {} : { phone: write.phone }),
+            name: write.name,
+            phone: write.phone,
             ...(write.address
               ? {
                   street: write.address.street,

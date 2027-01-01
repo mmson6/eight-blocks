@@ -30,7 +30,6 @@ import { bagNow, saveBag } from "../bag/use-bag";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { cardOf, friendOf } from "./order-words";
 
 /** The same coffees go into the bag, and the bag opens. */
 export function BuyAgain({
@@ -117,14 +116,18 @@ export function CancelOrder({ order: o, open: first }: { readonly order: Order; 
                   ...(o.money.points > 0
                     ? [{ label: "Back to your points", value: w.points(o.money.points) }]
                     : []),
-                  { label: `Back to ${cardOf(o.payment.card)}`, value: w.usd(amount), kind: "sum" as const },
+                  {
+                    label: `Back to ${w.cardOf(o.payment.card)}`,
+                    value: w.usd(amount),
+                    kind: "sum" as const,
+                  },
                 ]}
               />
             </Panel>
           ) : (
             <Muted as="p">
               This one is free, because it comes for another order. The money for that one,{" "}
-              {w.usd(paidFor(o))}, goes back to {cardOf(o.payment.card)}.
+              {w.usd(paidFor(o))}, goes back to {w.cardOf(o.payment.card)}.
             </Muted>
           )}
           {o.regular ? (
@@ -264,7 +267,7 @@ export function AskFriend({ order: o, look }: { readonly order: Order; readonly 
   const [sentTo, setSentTo] = useState("");
   const { busy, wrong, setWrong, run } = useCall();
   if (!o.gift || !asked) return null;
-  const them = friendOf(o.gift);
+  const them = w.friendOf(o.gift);
   const send = (event: FormEvent) => {
     event.preventDefault();
     const to = email.trim();
