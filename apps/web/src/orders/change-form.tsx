@@ -198,7 +198,7 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
             <Button type="submit" busy={busy} full="phone">
               {o.get === "pickup" && get === "shipping" ? "Continue" : "Save"}
             </Button>
-            {o.allowed.includes("cancel") ? (
+            {!o.allowed.includes("cancel") ? (
               <ButtonLink to={paths.order(o.number, "", { cancel: "1" })} look="second" full="phone">
                 Cancel the order instead
               </ButtonLink>

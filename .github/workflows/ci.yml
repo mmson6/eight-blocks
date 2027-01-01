@@ -52,7 +52,6 @@ jobs:
 
   # Everything below the browser, on a real database.
   tests:
-    needs: code
     runs-on: ubuntu-24.04
     # 25 minutes on a quiet machine with two cores.
     timeout-minutes: 75
@@ -99,7 +98,6 @@ jobs:
 
   # Every situation of docs/FLOWS.md in a real browser, on each screen at the same time.
   browser:
-    needs: code
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:

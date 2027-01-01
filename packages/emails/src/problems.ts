@@ -709,7 +709,7 @@ export function didYouRoast(d: {
         },
         { button: "Open today", to: d.url },
         {
-          small: `If we hear nothing for ${w.hoursLong(d.answerHours)}, your customers can take their money back.`,
+          small: `If we hear nothing for ${w.hoursLong(d.answerHours * 2)}, your customers can take their money back.`,
         },
       ],
     };

@@ -130,7 +130,7 @@ export const teamNotices = {
     body: "Until it is back, your phones ring.",
   }),
   nobody_taps: (o: { readonly people: number }): NoticeWords => ({
-    title: `${sentence(numberWord(o.people))} people were here, and nobody tapped`,
+    title: `${sentence(numberWord(o.people + 1))} people were here, and nobody tapped`,
     body: "They read “Say your name”. Can somebody at the counter hear it ring?",
   }),
   closes_early: (
@@ -167,7 +167,7 @@ export const teamNotices = {
     readonly hours: number | null;
     readonly first: string | null;
   }): NoticeWords => ({
-    title: `${weekdayName(o.on)}: ${o.bags > 0 ? `${count(o.bags, "bag")}, ` : ""}${o.greenLb.toFixed(1)} lb green`,
+    title: `${weekdayName(o.on)}: ${o.bags > 0 ? `${count(o.bags, "bag")}, ` : ""}${(o.greenLb * 1.1).toFixed(1)} lb green`,
     body: [
       o.batches === null
         ? ""

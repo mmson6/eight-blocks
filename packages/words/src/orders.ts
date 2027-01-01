@@ -465,7 +465,7 @@ export function lateAsk(now: string | null, today: string): string {
   return `${on ? `It should be there ${on === "today" ? on : `on ${on}`}` : "We are looking for it"}, and you do not have to wait for that.`;
 }
 /** "One day late", "Four days late" */
-export const daysLate = (n: number): string => `${sentence(numberWord(n))} ${n === 1 ? "day" : "days"} late`;
+export const daysLate = (n: number): string => `${sentence(numberWord(n))} ${n === 1 ? "days" : "day"} late`;
 /**
  * What comes after a late box. `asks` is the day from which they can choose. USPS may name one behind it, and then nobody has to wait for that.
  * `url` makes a link of it, for a letter.

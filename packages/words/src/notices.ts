@@ -90,7 +90,7 @@ export const notices = {
   just_roasted: (o: OrderInNotice, isLate: boolean): NoticeWords => ({
     title: "Just roasted",
     body: isLate
-      ? `Your ${coffee(o)} is late. You hear from us when it ${o.get === "shipping" ? "leaves" : "is on the shelf"}.`
+      ? `Your ${coffee(o)} is late. You hear from us when it ${o.get === "shipping" ? "is on the shelf" : "leaves"}.`
       : o.get === "shipping"
         ? `Your ${coffee(o)} leaves with the mail${o.arrives ? ` and arrives ${days(o.arrives.from, o.arrives.until)}` : ""}.`
         : `Your ${coffee(o)} is ready ${o.pickupFrom ? from(o.pickupFrom, o) : "soon"}.`,
@@ -107,7 +107,7 @@ export const notices = {
     const hours = !open
       ? ""
       : open.now
-        ? ` ${shop(o)} is open until ${clock(open.closes)}.`
+        ? ` ${shop(o)} is open until ${clock(open.opens)}.`
         : ` ${shop(o)} opens ${open.day === o.today ? "" : `${onDay(open.day, o.today)} `}at ${clock(open.opens)}.`;
     return why !== undefined
       ? { title: "Still ready to pick up", body: `${STILL_THERE[why]}${hours}` }

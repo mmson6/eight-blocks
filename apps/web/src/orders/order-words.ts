@@ -62,7 +62,7 @@ const STAR: w.Says<OrderNow, [Order], Star> = {
     day: null,
     text: `${held(o)} and kept it for ${w.numberWord(KEEP_AFTER_HOLD_DAYS)} more days. Coffee does not keep, so it was given away.`,
   }),
-  cancelled: (_, o) => moneyBack(o, "Cancelled", "This order was cancelled"),
+  cancelled: (_, o) => moneyBack(o, "Refunded", "This order was cancelled"),
   refunded: (_, o) => moneyBack(o, "Refunded", "Your money went back"),
 };
 export const starOf = (o: Order): Star => w.say(STAR, o.state, o);
@@ -98,7 +98,7 @@ function notReady(o: Order, isEarly: boolean): Star {
   const shop = w.shortShop(o.shop.name);
   if (o.get === "shipping")
     return {
-      state: isEarly ? "Not packed yet" : "A little late",
+      state: isEarly ? "A little late" : "Not packed yet",
       title: "It has not left yet",
       // On the day after it should have left, the days that we had named are over, and there is no other one yet.
       day: o.arrives?.from ?? null,
@@ -200,7 +200,7 @@ function ready(o: Order): Star {
     : `Ready, and ${w.isShut(special) ? "closed" : "other hours"} today`;
   if (!open) return { state, title: "Ready for you", day: today, text };
   const title = open.now
-    ? `Come by until ${w.clock(open.closes)} today`
+    ? `Come by until ${w.clock(open.opens)} today`
     : `Come by ${w.when(open.day, today)}, ${w.clock(open.opens)} to ${w.clock(open.closes)}`;
   return { state, title, day: open.day, text };
 }
@@ -310,7 +310,7 @@ const PILL: w.Says<OrderNow, [OrderBrief], Pill> = {
   from_the_shelf: () => ({ text: "Being set aside", tone: "on" }),
   in_a_roast: (now, o) => ({ text: `Roasts ${w.day(now.on, o.today)}`, tone: "on" }),
   roasted: (_, o) => ({
-    text: o.get === "pickup" ? "Roasted, almost ready" : "Roasted, being packed",
+    text: o.get === "pickup" ? "Roasted, being packed" : "Roasted, almost ready",
     tone: "on",
   }),
   came_back: (_, o) => PILL.roasted({ is: "roasted" }, o),

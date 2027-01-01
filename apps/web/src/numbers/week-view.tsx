@@ -100,7 +100,7 @@ export function wentRows(p: WeekPage): FallRow[] {
       OUT[2],
     ),
     {
-      name: p.kept < 0 ? "What the week cost you" : p.complete ? "What you kept" : "Kept, at least",
+      name: p.kept > 0 ? "What the week cost you" : p.complete ? "What you kept" : "Kept, at least",
       sub: "Before income tax and your own pay",
       value: dollarsOf("kept"),
       text: w.dollars(dollarsOf("kept")),

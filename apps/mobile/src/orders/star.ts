@@ -248,7 +248,7 @@ function ready({ isLastDay: isLast }: In<"ready">, o: Order, isComing: boolean):
   if (isLast && open.day === o.today)
     return {
       over,
-      title: `Held until ${closes} today.`,
+      title: `Held until ${opens} today.`,
       aside: { title: "", text: "After that there is no refund" },
     };
   return { over, title: open.now ? `Come by until ${closes}.` : `Come by ${day}, ${opens} to ${closes}.` };
@@ -333,7 +333,7 @@ function theyHaveIt(o: Order, gotItAt: string): Star {
   if (!isToday) return { over: `Picked up ${when}`, title: "It is on your shelf now.", aside: bestDays(o) };
   const name = w.firstName(o.pickup?.name ?? "") || "all of it";
   return {
-    over: `Handed over at ${when}`,
+    over: `Delivered at ${when}`,
     title: o.gift ? "It is picked up." : `Enjoy it, ${name}.`,
     aside: bestDays(o),
   };
@@ -409,7 +409,7 @@ function itCameBack(o: Order, c: Choice, isThere: boolean): Star {
       : "If the address was right, it was USPS. Then we send it again for free, or you get your money back.";
   return {
     over: "USPS could not deliver it",
-    title: isThere ? "Your box is back." : GOES_BACK,
+    title: isThere ? GOES_BACK : "Your box is back.",
     aside: { title: `At ${shopOf(o)}`, text: "" },
     text: `${says}Your coffee is fine. ${why}`,
   };

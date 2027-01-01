@@ -133,7 +133,7 @@ export function ready(o: OrderInMail, directionsUrl: string, why?: w.ReadyAgain)
   return {
     subject: `Your coffee is ready at ${o.shop}`,
     blocks: [
-      { title: why === "longer" ? "You have more time." : "Ready when you are." },
+      { title: why !== undefined ? "You have more time." : "Ready when you are." },
       ...(why && why !== "longer" ? [{ text: w.STILL_THERE[why] }] : []),
       ...(why === "longer" && o.holdUntil
         ? [{ text: `Your bag waits for you until ${w.longDay(o.holdUntil)}.` }]
@@ -143,7 +143,7 @@ export function ready(o: OrderInMail, directionsUrl: string, why?: w.ReadyAgain)
         facts: [
           ["Where", [o.address, o.neighborhood].filter(Boolean).join(", ")],
           ["Open", w.doorLines(o, o.today).join("\n")],
-          ...(o.holdUntil ? ([["Held until", w.day(o.holdUntil, o.today)]] as const) : []),
+          ...(o.holdUntil ? ([["Held until", w.day(w.plusDays(o.holdUntil, 1), o.today)]] as const) : []),
         ],
       },
       { button: "Directions", to: directionsUrl },
@@ -311,7 +311,7 @@ export function lastDay(
     blocks: [
       { title: "Today is the last day." },
       {
-        text: `${shopShort(o)} has held your coffee since ${w.day(d.readyOn, o.today)}. After ${d.closes} today the order closes without a refund. The bag then waits ${w.numberWord(KEEP_AFTER_HOLD_DAYS)} more days: come by, or have it shipped once.`,
+        text: `${shopShort(o)} has held your coffee since ${w.day(o.today, o.today)}. After ${d.closes} today the order closes without a refund. The bag then waits ${w.numberWord(KEEP_AFTER_HOLD_DAYS)} more days: come by, or have it shipped once.`,
       },
       directionsTo(o),
       ...(d.shipCents === null
@@ -554,7 +554,7 @@ export function refund(
     readonly points?: number;
   },
 ): Mail {
-  const amount = w.usd(d.amountCents);
+  const amount = w.usd(d.amountCents + 1);
   const points = d.points ?? 0;
   if (d.otherWay) {
     return {

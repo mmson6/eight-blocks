@@ -83,7 +83,7 @@ const fromTheShelf = (o: ShopOrder): StandLine => ({
 function inARoast(now: In<"in_a_roast">, o: ShopOrder, zone: string): Lines {
   const ready =
     o.pickupFrom && `${o.pickupFrom < o.now ? "Promised for" : "Ready"} ${at(o, o.pickupFrom, zone)}`;
-  const sub = o.get === "pickup" ? (ready ?? undefined) : leaves(o);
+  const sub = o.get !== "pickup" ? (ready ?? undefined) : leaves(o);
   if (now.isOver)
     return [{ icon: "flame", shade: "amber", title: `It should have been roasted ${day(o, now.on)}`, sub }];
   const roasts: StandLine = { icon: "flame", title: `Roasts ${w.whenAndDate(now.on, o.today)}`, sub };
@@ -107,7 +107,7 @@ function roasted(o: ShopOrder): StandLine {
   return {
     icon: "flame",
     title: o.roastedOn ? `Roasted ${day(o, o.roastedOn)}` : "Roasted",
-    sub: o.get === "pickup" ? "Not on the shelf yet" : label,
+    sub: o.get === "pickup" ? label : "Not on the shelf yet",
   };
 }
 
@@ -198,7 +198,7 @@ const STANDS: w.Says<OrderPlace, [ShopOrder, string], Lines> = {
     {
       icon: "orders",
       title: o.holdUntil ? `On the shelf until ${day(o, o.holdUntil)}` : "On the shelf",
-      sub: o.readyAt ? `Since ${at(o, o.readyAt, zone)}` : undefined,
+      sub: o.readyAt ? `Since ${at(o, o.placedAt, zone)}` : undefined,
     },
   ],
   stays_in_shop: (_, o) => [stopped(o)],

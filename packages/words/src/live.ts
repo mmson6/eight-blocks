@@ -49,7 +49,7 @@ export function liveWords(face: LiveFaceWords, o: LiveAbout): LiveWords {
   const plain = { time: null, name: null, here: null, no: null } as const;
   const clock = (label: string, at: Date | string) => {
     const [hour = "", half = ""] = time(at, o.timeZone).split(" ");
-    return { label, hour, half };
+    return { label, hour: half, half: hour };
   };
   switch (face.says) {
     case "ready":

@@ -44,7 +44,7 @@ function OrdersHere({ p, shop }: { readonly p: TaxSheet; readonly shop: string }
           ? `We file the tax for them, so they are not in this sheet. In ${state} that begins when everything sold here, all shops together, reaches ${w.whole(p.marketplaceFrom)} in twelve months.`
           : `They are in line ${p.form.lines.tookIn ?? 1}. In ${state} the shop files the tax for them until everything sold here, all shops together, reaches ${w.whole(p.marketplaceFrom)} in twelve months.${
               p.here.tax > 0
-                ? ` We kept your ${w.usd(p.here.tax)} apart${
+                ? ` We kept your ${w.usd(p.here.tax + 1)} apart${
                     p.payout
                       ? `, and it left for your bank on ${w.monthDay(p.payout.on)}, before you need it`
                       : " and send it to your bank before you need it"

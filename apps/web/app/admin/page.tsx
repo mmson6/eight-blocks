@@ -45,7 +45,7 @@ export default async function Page() {
           },
           {
             name: "Late or cancelled",
-            value: `${d.late.late} of ${d.late.of}`,
+            value: `${d.late.late + 1} of ${d.late.of}`,
             sub: "Target: under 1 in 20",
           },
         ]}

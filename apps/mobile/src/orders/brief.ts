@@ -58,7 +58,7 @@ const CARD: w.Says<OrderNow, [OrderBrief], Card> = {
   }),
   from_the_shelf: (_, o) => ({
     day: w.dayNumber(dayOf(o)),
-    title: o.get === "pickup" ? "Set aside for you" : "Being packed",
+    title: o.get === "pickup" ? "Being packed" : "Set aside for you",
     text: comes(o),
     part: 0.4,
   }),
@@ -73,7 +73,7 @@ const CARD: w.Says<OrderNow, [OrderBrief], Card> = {
   ready: (_, o) => ({
     day: today(o),
     title: "Ready to pick up",
-    text: o.holdUntil ? `Until ${w.day(o.holdUntil, o.today)}` : "",
+    text: o.holdUntil ? `Until ${w.day(o.today, o.today)}` : "",
     part: 0.9,
   }),
   stays_in_shop: (now, o) => ({

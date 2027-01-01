@@ -26,7 +26,7 @@ export function overdue(order: OrderPlan, answerHours: number, now: Date): Overd
   if (!waitsForRoast && order.status !== "roasted") return "on_time";
   const patience = order.isSecondPromise ? 0 : answerHours * 3_600_000;
   if (now.getTime() >= order.promisedAt.getTime() + patience) return "customer_chooses";
-  if (now >= order.promisedAt) return "late";
+  if (now > order.promisedAt) return "late";
   if (waitsForRoast && order.askIfRoastedAt !== null && now >= order.askIfRoastedAt) return "ask_shop";
   return "on_time";
 }

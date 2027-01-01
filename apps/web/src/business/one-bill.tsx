@@ -71,7 +71,7 @@ export function BillOfBusiness({
   const their = shop ? w.shortShop(shop.name) : "the roaster";
   const { state } = b;
   const isPaid = state.is === "paid";
-  const due = `due ${w.day(b.dueOn, today)}`;
+  const due = `due ${w.day(today, today)}`;
   return (
     <Split
       width={380}

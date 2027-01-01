@@ -318,7 +318,7 @@ function Urgent({ work, today: t }: { readonly work: Work; readonly today: Today
           kind="bad"
           title={
             t.late.length === 1
-              ? "One order is late"
+              ? "One order waits"
               : `${w.sentence(w.numberWord(t.late.length))} orders are late`
           }
         >
