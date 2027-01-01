@@ -423,7 +423,7 @@ export function accountStore(trx: Scoped): Accounts {
         await trx.deleteFrom(table).where("user_id", "=", userId).execute();
       }
       await sql`select forget_in_shops(${userId})`.execute(trx);
-      for (const table of ["roastery_follow", "email_follow", "customer_roastery_link"] as const) {
+      for (const table of ["roastery_follow", "customer_roastery_link"] as const) {
         await trx.deleteFrom(table).where("customer_id", "=", customerOf(userId)).execute();
       }
       for (const table of ["waitlist", "access_request"] as const) {

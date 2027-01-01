@@ -607,12 +607,6 @@ export interface EmailChangeTable {
   undone_at: Date | null;
 }
 
-export interface EmailFollowTable {
-  roastery_id: string;
-  customer_id: string;
-  created_at: Generated<Date>;
-}
-
 export interface EmailOffTable {
   email_hash: string;
   topic:
@@ -3001,7 +2995,6 @@ export interface DB {
   device: DeviceTable;
   device_day: DeviceDayTable;
   email_change: EmailChangeTable;
-  email_follow: EmailFollowTable;
   email_off: EmailOffTable;
   excused_day: ExcusedDayTable;
   expense: ExpenseTable;

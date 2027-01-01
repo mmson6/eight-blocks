@@ -691,7 +691,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | Test orders | 1 day | Deleted |
 | Codes for signing in and claiming, and the key in a receipt’s link | Until they run out | Deleted the same night |
 | “Tell me when” (`waitlist`) | Until the one email went out or somebody pressed “Stop”, 24 months at most | Deleted |
-| Following with only an email (`email_follow`) | Until “Stop”, until they make an account, or until the shop leaves | Deleted |
+| Following with only an email (`roastery_follow`) | Until “Stop”, or until the shop leaves. With an account it is an ordinary follow | Deleted |
 | News and messages of a shop (`announcement`, `regular_message`, 1.1) | 24 months. The limits of 30 and 90 days count them | Deleted |
 | The address and the email of a friend who got a gift (1.2) | 90 days after the box arrived, or after the gift was over (`gift_addresses`) | Taken out of the order, except the state and the ZIP. The name and the note stay as long as the order has a name |
 | A café or an office that never got a bag (1.2) | 24 months after it was opened or typed in (`quiet_businesses`) | Deleted, with its certificate |

@@ -51,14 +51,6 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
 
     followers: (marketId, shopId) =>
       rowsOf(sql`
-        with f as (
-          select x.customer_id, x.roastery_id, x.created_at, x.roast_days, x.new_coffee from roastery_follow x
-          union all
-          -- Without an account it was "Hear before each roast" and nothing else (Web 1.12).
-          select e.customer_id, e.roastery_id, e.created_at, true, false from email_follow e
-          where not exists (select 1 from roastery_follow x
-                            where x.customer_id = e.customer_id and x.roastery_id = e.roastery_id)
-        )
         select lower(k.email::text) as email, f.roastery_id as "shopId", f.created_at as since,
           f.roast_days as "roastDays", f.new_coffee as "newCoffee",
           array(select distinct v.product_id from ${BOUGHT} b
@@ -72,7 +64,7 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
                 select t.roast_id from subscription_turn t join subscription s on s.id = t.subscription_id
                 where s.user_id = k.user_id and s.roastery_id = f.roastery_id and t.roast_id is not null
                   and t.status in ('planned', 'set_aside', 'card_failed')) as "inRoasts"
-        from f join customer k on k.id = f.customer_id join roastery r on r.id = f.roastery_id
+        from roastery_follow f join customer k on k.id = f.customer_id join roastery r on r.id = f.roastery_id
         where r.market_id = ${marketId} and r.takes_orders ${shopId ? sql`and r.id = ${shopId}` : sql``}
           -- "Your coffee is late. You choose", and on the next morning "Blue Door roasts tomorrow": first the one, then the other.
           and not exists (select 1 from ${BOUGHT} o

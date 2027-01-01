@@ -109,8 +109,6 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **email_change**: **id**= uuid, user_id →auth_user, old_email citext, new_email citext, token_hash text, changed_at= timestamptz, undo_until timestamptz, undone_at? timestamptz
 
-**email_follow**: **roastery_id** →roastery, **customer_id** →customer, created_at= timestamptz
-
 **email_off**: email_hash text, topic roast_days/new_coffee/openings/one_question/tell_me_when/offers/listing_report/from_roaster/points/everything, roastery_id? →roastery, off_at= timestamptz
 
 **excused_day**: **market_id** →market, **day** date, why storm/outage, added_by text, added_at timestamptz

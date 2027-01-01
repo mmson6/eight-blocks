@@ -77,8 +77,14 @@ export function askStore(trx: Scoped): Asks {
     followByEmail: (shop, email, at) =>
       asSystem(trx, async () => {
         await trx
-          .insertInto("email_follow")
-          .values({ roastery_id: await shopBy(shop), customer_id: customerAt(email), created_at: at })
+          .insertInto("roastery_follow")
+          .values({
+            roastery_id: await shopBy(shop),
+            customer_id: customerAt(email),
+            // "Hear before each roast", and nothing else (Web 1.12).
+            new_coffee: false,
+            created_at: at,
+          })
           .onConflict((c) => c.doNothing())
           .execute();
       }),
