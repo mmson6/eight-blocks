@@ -36,6 +36,20 @@ export async function askAnew(tx: Tx, turn: Turn, now: Date): Promise<void> {
   });
 }
 
+/** They changed an address that a regular order goes to. What we have said for the next one was for the old one, so we say it anew. */
+export async function askAgainFor(
+  tx: Tx,
+  o: { readonly userId: string; readonly addressId: string },
+  now: Date,
+): Promise<void> {
+  for (const id of await tx.regulars.ofPerson(o.userId)) {
+    const r = await tx.regulars.get(id);
+    const turn = r?.addressId === o.addressId && r.get === "shipping" ? await tx.regulars.openTurn(id) : null;
+    if (turn && turn.status !== "planned" && turn.chargeAt && turn.chargeAt > now)
+      await askAnew(tx, turn, now);
+  }
+}
+
 /** It does not happen this time. The next one is planned at once. */
 export async function skipTurn(
   tx: Tx,

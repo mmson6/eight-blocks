@@ -4324,7 +4324,13 @@ create table subscription (
   -- What they said yes to. A higher price counts from the turn after the one in which we said it.
   unit_cents         integer not null check (unit_cents > 0),
   shipping_cents     integer not null default 0 check (shipping_cents >= 0),
-  paused_because     text check (paused_because in ('customer', 'card', 'coffee_gone', 'way_gone')),
+  -- A higher one that we have said, and the day of the rhythm after which it counts.
+  next_unit_cents    integer check (next_unit_cents > 0),
+  next_shipping_cents integer check (next_shipping_cents >= 0),
+  next_after         date,
+  constraint subscription_next_price check (num_nulls(next_unit_cents, next_shipping_cents, next_after) in (0, 3)),
+  -- way, grind, address: what they had chosen is not possible anymore
+  paused_because     text check (paused_because in ('customer', 'card', 'coffee_gone', 'way', 'grind', 'address')),
   stopped_because    text check (stopped_because in ('customer', 'us', 'shop_left', 'coffee_gone')),
   constraint subscription_person foreign key (user_id) references auth_user (id),
   check (fulfillment <> 'shipping' or address_id is not null),
@@ -4345,7 +4351,7 @@ alter table subscription enable row level security;
 -- the number of the card at the payment company.
 grant select (id, user_id, roastery_id, product_variant_id, quantity, grind, every_weeks, fulfillment, address_id, status,
   paused_until, agreed_terms, agreed_at, stopped_at, name, card_brand, card_last4, anchor_on, unit_cents, shipping_cents,
-  paused_because, stopped_because) on subscription to eb_app;
+  paused_because, stopped_because, next_unit_cents, next_shipping_cents, next_after) on subscription to eb_app;
 grant select, insert, update, delete on subscription to eb_system;
 create policy system_all on subscription for all to eb_system using (true) with check (true);
 create policy own_read on subscription for select to eb_app using (user_id = (select app_user_id()));

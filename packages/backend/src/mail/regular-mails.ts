@@ -5,6 +5,7 @@ import {
   cents,
   daysOfRhythm,
   isAfterLastDay,
+  isNotSo,
   likelyDay,
   localTime,
   type PlainDate,
@@ -183,11 +184,12 @@ const waits: WriteMail = async (context, about) => {
   const found = await read(context, about.regularId);
   if (!found || regularIsOn(found.now.state) || found.now.state.is === "stopped") return [];
   const day = found.mail.today;
+  const because = about.because ?? null;
   return send(
     found,
     `regular_waits:${day}`,
     mails.regularWaits(found.mail, {
-      because: about.because === "coffee_gone" || about.because === "way_gone" ? about.because : "card",
+      because: because === "coffee_gone" || isNotSo(because) ? because : "card",
     }),
   );
 };

@@ -251,7 +251,7 @@ export function makeTheirRegulars({
         if (twin) throw new Refused("invalid_request", { why: "goes_on_already", regularId: twin });
         const open = await openUntilNow(tx, r, now);
         if (open) await askAnew(tx, open, now);
-        const goesOn = r.paused?.because === "coffee_gone" || r.paused?.because === "way_gone";
+        const goesOn = r.paused !== null && r.paused.because !== "customer" && r.paused.because !== "card";
         const offer: RegularOffer = {
           everyWeeks: w.everyWeeks,
           get: w.get,
@@ -262,6 +262,7 @@ export function makeTheirRegulars({
         await tx.regulars.change(id, {
           ...w,
           agreed: { unit: cost.unit, shipping: cost.shipping },
+          next: null,
           terms: { ...offer, text: saysRegular(offer), at: now },
           // Another rhythm begins with the turn that comes next.
           ...(w.everyWeeks !== r.everyWeeks && open ? { anchor: open.plannedOn } : {}),

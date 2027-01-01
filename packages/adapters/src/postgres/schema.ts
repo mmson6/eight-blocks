@@ -2511,7 +2511,10 @@ export interface SubscriptionTable {
   anchor_on: PlainDate;
   unit_cents: number;
   shipping_cents: Generated<number>;
-  paused_because: "customer" | "card" | "coffee_gone" | "way_gone" | null;
+  next_unit_cents: number | null;
+  next_shipping_cents: number | null;
+  next_after: PlainDate | null;
+  paused_because: "customer" | "card" | "coffee_gone" | "way" | "grind" | "address" | null;
   stopped_because: "customer" | "us" | "shop_left" | "coffee_gone" | null;
 }
 

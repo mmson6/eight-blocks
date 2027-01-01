@@ -15,7 +15,7 @@ const LINE: w.Says<RegularNow, [RegularOrderLine, shop: string, today: string], 
   coffee_is_over: (now, _, shop) =>
     now.waits ? "Paused. The roaster does not have it anymore." : now.yours ? null : w.coffeeIsOver(shop),
   way_is_over: (now, r, shop) => {
-    const { title } = w.wayIsOver(shop, r.get);
+    const { title } = w.wayIsOver(now.what, shop, r.get);
     return now.waits ? `Paused. ${title}.` : now.yours ? null : `${title}. Nothing is charged.`;
   },
   sold_out: (now, _, shop) => (now.yours ? null : `Sold out right now. ${w.soldOutSays(shop)}`),

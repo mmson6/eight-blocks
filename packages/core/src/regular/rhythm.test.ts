@@ -125,7 +125,7 @@ describe("canComeOn", () => {
     const two = { day: d("2027-05-01"), closes: friday.closes };
     expect(canComeOn(two, away("2027-04-30"), CHICAGO)).toBe(false);
     expect(canComeOn(two, away("2027-04-30"), CHICAGO, true)).toBe(true);
-    for (const why of ["gone", "way_gone"] as const) {
+    for (const why of ["gone", "way"] as const) {
       expect(canComeOn(friday, { why, backOn: null }, CHICAGO)).toBe(false);
       expect(canComeOn(friday, { why, backOn: null }, CHICAGO, true)).toBe(true);
     }

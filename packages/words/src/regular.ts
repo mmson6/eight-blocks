@@ -1,4 +1,4 @@
-import { type RegularNow, regularIsOn } from "@eightblocks/core/live";
+import { type NotSo, type RegularNow, regularIsOn } from "@eightblocks/core/live";
 import { day, dayAt, inZone, list, sentence, time, usd, weekdayName } from "./base";
 
 // The same coffee again and again (Web 12.6 and 12.7, 5.49 to 5.51).
@@ -75,25 +75,38 @@ export const DAY_OF_REGULAR = {
   if_they_are_back: () => "If they are back by then",
   if_they_have_it: () => "If they have it by then",
   with_another_coffee: () => "Only with another coffee",
-  in_another_way: (_: unknown, o: { readonly get: Get }) =>
-    `Only if ${o.get === "shipping" ? "you pick it up" : "it is mailed"}`,
+  in_another_way: ({ what }: { readonly what: NotSo }, o: { readonly get: Get }) =>
+    ({
+      way: `Only if ${o.get === "shipping" ? "you pick it up" : "it is mailed"}`,
+      grind: "Only with another grind",
+      address: "Only to another address",
+    })[what],
 } as const;
 /** Sold out, or over, and still one comes: "Yours for Fri, Apr 30 still comes. " */
 export const stillComes = (yours: string | null, today: string): string =>
   yours ? `Yours for ${day(yours, today)} still comes. ` : "";
-/** The shop does not ship anymore, or nobody can pick up there: what is so, what they can do, and what stands on the button. */
-export const wayIsOver = (
+/** What they had chosen is not possible anymore: what is so, what they can do, and what stands on the button. */
+export function wayIsOver(
+  what: NotSo,
   shop: string,
   get: Get,
   yours = "",
-): { readonly title: string; readonly text: string; readonly button: string } => {
+): { readonly title: string; readonly text: string; readonly does: string; readonly button: string } {
   const isMailed = get === "shipping";
+  const [title, does, button] = {
+    way: isMailed
+      ? [`${shop} does not mail coffee anymore`, "Pick it up there", "Pick it up instead"]
+      : [`Nobody can pick up at ${shop} anymore`, "Have it mailed", "Have it mailed instead"],
+    grind: [`${shop} does not grind it like that anymore`, "Pick another grind", "Pick another grind"],
+    address: [`${shop} does not mail to where you live now`, "Pick another address", "Pick another address"],
+  }[what] as [string, string, string];
   return {
-    title: isMailed ? `${shop} does not mail coffee anymore` : `Nobody can pick up at ${shop} anymore`,
-    text: `${yours}Nothing ${yours ? "more " : ""}is charged. ${isMailed ? "Pick it up there instead" : "Have it mailed instead"}, and it goes on.`,
-    button: isMailed ? "Pick it up instead" : "Have it mailed instead",
+    title,
+    text: `${yours}Nothing ${yours ? "more " : ""}is charged. ${does}${what === "way" ? " instead" : ""}, and it goes on.`,
+    does,
+    button,
   };
-};
+}
 /** For the shop, before it gives up a way in which people get their coffee again and again. "": nobody does. */
 export const regularsStop = (get: Get, n: number): string => {
   if (n === 0) return "";
@@ -103,12 +116,13 @@ export const regularsStop = (get: Get, n: number): string => {
     : `${who} ${n === 1 ? "picks" : "pick"} up coffee regularly. We ask them before the next one: it comes by mail, or it waits.`;
 };
 /** What it has waited for is there again. Whoever has not looked for a while decides. */
-export const isBack = (again: "coffee" | "way", shop: string, get: Get): readonly [string, string] => [
-  again === "coffee"
-    ? `${shop} has this coffee again`
-    : get === "shipping"
-      ? `${shop} mails coffee again`
-      : `You can pick up at ${shop} again`,
+export const isBack = (again: "coffee" | NotSo, shop: string, get: Get): readonly [string, string] => [
+  {
+    coffee: `${shop} has this coffee again`,
+    way: get === "shipping" ? `${shop} mails coffee again` : `You can pick up at ${shop} again`,
+    grind: `${shop} grinds it like that again`,
+    address: `${shop} mails to your address`,
+  }[again],
   "Nothing is charged until you turn it on.",
 ];
 /** The coffee does not come back, and nothing more is charged for it, also before the regular order waits by itself. `yours`: `stillComes`. */

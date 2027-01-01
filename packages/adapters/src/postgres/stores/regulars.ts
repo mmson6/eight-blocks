@@ -32,6 +32,10 @@ const regularOf = (s: Selectable<SubscriptionTable>, email: string): RegularOrde
   card: { id: s.payment_method_ref, brand: s.card_brand, last4: s.card_last4 },
   anchor: s.anchor_on,
   agreed: { unit: cents(s.unit_cents), shipping: cents(s.shipping_cents) },
+  next:
+    s.next_unit_cents === null || s.next_shipping_cents === null || s.next_after === null
+      ? null
+      : { unit: cents(s.next_unit_cents), shipping: cents(s.next_shipping_cents), after: s.next_after },
   status: s.status,
   paused: s.paused_because && { because: s.paused_because, until: s.paused_until },
   startedAt: s.agreed_at,
@@ -145,6 +149,13 @@ export function regularStore(trx: Scoped): Regulars {
             ...(c.agreed === undefined
               ? {}
               : { unit_cents: c.agreed.unit, shipping_cents: c.agreed.shipping }),
+            ...(c.next === undefined
+              ? {}
+              : {
+                  next_unit_cents: c.next?.unit ?? null,
+                  next_shipping_cents: c.next?.shipping ?? null,
+                  next_after: c.next?.after ?? null,
+                }),
             ...(c.terms === undefined
               ? {}
               : {

@@ -11,6 +11,8 @@ import { ShopName } from "./shop";
 const Get = z.enum(["pickup", "shipping"]);
 const Grind = z.string().min(1).max(30);
 const Quantity = z.number().int().min(1).max(20);
+/** What they had chosen, and the shop does not do anymore. */
+const NotSo = z.enum(["way", "grind", "address"]);
 const mine = z.object({ id: z.uuid() });
 
 const CoffeeInIt = z.object({
@@ -67,7 +69,7 @@ export const TurnNow = z.discriminatedUnion("is", [
   z.object({ is: z.literal("away") }),
   z.object({ is: z.literal("if_they_are_back") }),
   z.object({ is: z.literal("with_another_coffee") }),
-  z.object({ is: z.literal("in_another_way") }),
+  z.object({ is: z.literal("in_another_way"), what: NotSo }),
   z.object({ is: z.literal("if_they_have_it"), until }),
   z.object({ is: z.literal("planned"), until }),
   z.object({ is: z.literal("set_aside"), ...asked }),
@@ -80,9 +82,9 @@ export const RegularNow = z.discriminatedUnion("is", [
   z.object({ is: z.literal("stopped"), shop: z.enum(["stays", "leaves", "has_left"]) }),
   z.object({ is: z.literal("paused"), until: Day.nullable() }),
   z.object({ is: z.literal("waits_for_card") }),
-  z.object({ is: z.literal("can_go_on"), again: z.enum(["coffee", "way"]) }),
+  z.object({ is: z.literal("can_go_on"), again: z.enum(["coffee", ...NotSo.options]) }),
   z.object({ is: z.literal("coffee_is_over"), ...over }),
-  z.object({ is: z.literal("way_is_over"), ...over }),
+  z.object({ is: z.literal("way_is_over"), what: NotSo, ...over }),
   z.object({ is: z.literal("sold_out"), yours: Day.nullable() }),
   z.object({ is: z.literal("shop_is_away"), until: Day.nullable() }),
   z.object({ is: z.literal("shop_leaves"), lastDay: Day }),

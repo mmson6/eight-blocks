@@ -121,10 +121,14 @@ export const giveUpOn = (day: PlainDate, timeZone: string): Date =>
   atLocal(addDays(day, -2), EIGHT, timeZone);
 
 /**
- * Why a coffee cannot be had now. `gone`: it does not come back by itself. `way_gone`: the shop does not ship anymore, or nobody can pick up there, and
- * that is how this person gets it.
+ * What this person had chosen, and the shop does not do anymore. way: it does not ship, or nobody can pick up there. grind: it does not grind it so.
+ * address: nobody mails coffee to where they live now.
  */
-export type NotNow = "gone" | "way_gone" | "sold_out" | "shop_away" | null;
+export type NotSo = "way" | "grind" | "address";
+/** Why a coffee cannot be had now. `gone`: it does not come back by itself. `NotSo`: it can be had, and only in another way, so they choose first. */
+export type NotNow = "gone" | NotSo | "sold_out" | "shop_away" | null;
+export const isNotSo = (why: string | null): why is NotSo =>
+  why === "way" || why === "grind" || why === "address";
 
 /** At this hour of the shop its break is over. */
 export const BACK_AT_MINUTES = EIGHT;
@@ -141,7 +145,7 @@ export const canComeOn = (
   timeZone: string,
   isSetAside = false,
 ): boolean => {
-  if (o.why !== "shop_away") return isSetAside || (o.why !== "gone" && o.why !== "way_gone");
+  if (o.why !== "shop_away") return isSetAside || (o.why !== "gone" && !isNotSo(o.why));
   if (o.backOn === null) return false;
   if (isSetAside || turn.closes === null) return turn.day > o.backOn;
   return atLocal(o.backOn, BACK_AT_MINUTES, timeZone) < turn.closes;

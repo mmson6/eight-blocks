@@ -1,5 +1,6 @@
 import {
   askForCopy,
+  changeMany,
   changeRegular,
   deleteAccount,
   deleteAddress,
@@ -28,8 +29,10 @@ import {
   payRegularWith,
   removeCard,
   resumeRegular,
+  saveAddress,
   savePlace,
   skipTurn,
+  soldOutOnce,
   startCheckout,
   stopRegular,
 } from "@eightblocks/contracts";
@@ -106,6 +109,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     const { regular } = await b.call(listRegularOrders, {});
     return { answer, started, id: regular[0]?.id ?? "", v };
   };
+  type Begun = Awaited<ReturnType<typeof begin>>;
   const page = (b: Browser, id: string) => b.call(getRegularOrder, { params: { id } });
   const at = (to: string) => stage.given.clock({ to });
   const orders = async (email: string) =>
@@ -447,6 +451,102 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     await price(1900);
     await at("2027-05-26T13:01:00Z");
     expect(await amount()).toBeLessThan(4813);
+  });
+
+  describe("something changes before the next one", () => {
+    let dana: Browser;
+    let email: string;
+    const there = { params: { shop: "cedar-and-sons" } };
+    const costs = (cents: number) => async (o: Begun) =>
+      void (await stage.world.db
+        .updateTable("product_variant")
+        .set({ price_cents: cents })
+        .where("id", "=", o.v.id)
+        .execute());
+    const neverFree = async () => {
+      const theo = await stage.team("theo");
+      const { hours } = await theo.call(getPlace, there);
+      await theo.call(savePlace, { ...there, body: { hours, note: null, freeFromCents: null } });
+    };
+    const lives = (street: string, city: string, region: string, postalCode: string) => async () => {
+      const [a] = (await dana.call(listAddresses, {})).addresses;
+      const to = { recipient: "Dana Kim", street, unit: null, city, region, postalCode };
+      await dana.call(saveAddress, { body: { ...to, id: a?.id ?? null, isDefault: true, overruled: true } });
+    };
+    const another = async (o: Begun) => {
+      await dana.call(keepCard, { body: { cardToken: `card_${OTHER}` } });
+      await dana.call(payRegularWith, { params: { id: o.id }, body: { cardId: `pm_${OTHER}` } });
+    };
+    const skipsAndUndoes = async (o: Begun) => {
+      for (const step of [skipTurn, keepTurn])
+        await dana.call(step, { params: { id: o.id, day: "2027-04-30" } });
+    };
+    const noDrip = async (o: Begun) => {
+      const theo = await stage.team("theo");
+      const change = { what: "grinds" as const, grinds: ["whole_bean" as const] };
+      await theo.call(changeMany, { ...there, body: { ids: [o.v.product], change, look: false } });
+    };
+    const soldOut = async (o: Begun) => {
+      const theo = await stage.team("theo");
+      await theo.call(soldOutOnce, { params: { ...there.params, id: o.v.product } });
+    };
+    const nothing = async () => {};
+
+    it.each<
+      [
+        string,
+        bags: number,
+        before: (o: Begun) => Promise<void>,
+        said: (o: Begun) => Promise<void>,
+        next: number | string,
+      ]
+    >([
+      ["the shop ends its free shipping: this one is still free", 3, neverFree, nothing, 6395],
+      ["a higher price makes boxes free: the old price still counts, and the free box at once", 2, costs(2600), nothing, 4263],
+      [
+        "a higher price, and then another card: this one costs what the letter said",
+        2,
+        costs(2300),
+        another,
+        4813,
+      ],
+      ["a higher price, and then “Skip” and “Undo”: the same", 2, costs(2300), skipsAndUndoes, 4813],
+      ["the shop does not grind it so anymore: it waits", 2, noDrip, nothing, "regular_waits"],
+      [
+        "they live where nobody mails coffee: it waits",
+        2,
+        lives("350 5th Ave", "New York", "NY", "10118"),
+        nothing,
+        "regular_waits",
+      ],
+      ["sold out for that roast, and the money is set aside already", 2, nothing, soldOut, "regular_skipped"],
+    ])("%s", async (_, quantity, before, said, next) => {
+      ({ email, browser: dana } = await stage.customer());
+      const begun = await begin(dana, { quantity });
+      await before(begun);
+      await at(TELL);
+      await said(begun);
+      await stage.given.clock({ minutes: 2 });
+      await at(CLOSE);
+      const [, second] = await orders(email);
+      if (typeof next === "number") expect(second?.total).toBe(next);
+      else {
+        expect(second).toBeUndefined();
+        expect(await stage.mailsTo(email)).toContain(next);
+      }
+    });
+
+    it("another address after the amount was named: the box goes there, too", async () => {
+      ({ browser: dana } = await stage.customer());
+      const { id } = await begin(dana);
+      await at(TELL);
+      await lives("1550 N Damen Ave", "Chicago", "IL", "60622")();
+      await stage.given.clock({ minutes: 2 });
+      await at(CLOSE);
+      const { onItsWay } = await page(dana, id);
+      const order = await dana.call(getOrder, { params: { number: onItsWay ?? "" } });
+      expect(order.shipTo?.street).toBe("1550 N Damen Ave");
+    });
   });
 
   it("pauses, goes on by itself, and stops with one more tap", async () => {

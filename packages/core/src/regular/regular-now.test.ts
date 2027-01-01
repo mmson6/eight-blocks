@@ -47,7 +47,7 @@ function stands(more: Partial<Order>) {
     next: comesNext(turns)?.on ?? null,
   };
 }
-const waits = (because: "customer" | "card" | "coffee_gone" | "way_gone") =>
+const waits = (because: "customer" | "card" | "coffee_gone" | "way" | "grind") =>
   ({ status: "paused", paused: { because, until: null } }) as const;
 
 describe("what is true about a regular order right now", () => {
@@ -71,7 +71,7 @@ describe("what is true about a regular order right now", () => {
     ...(
       [
         ["gone", "coffee_is_over", "with_another_coffee", null],
-        ["way_gone", "way_is_over", "in_another_way", null],
+        ["way", "way_is_over", "in_another_way", null],
         ["sold_out", "sold_out", "if_they_have_it", "2027-04-30"],
       ] as const
     ).flatMap(([why, is, then, next]): [string, Partial<Order>, object, string[], string | null][] => [
@@ -136,7 +136,7 @@ describe("what is true about a regular order right now", () => {
       null,
     ],
     ["it is there again", waits("coffee_gone"), { is: "can_go_on", again: "coffee" }, [], null],
-    ["so is the way", waits("way_gone"), { is: "can_go_on", again: "way" }, [], null],
+    ["so is the grind", waits("grind"), { is: "can_go_on", again: "grind" }, [], null],
     ["they stopped it", { status: "stopped" }, { is: "stopped", shop: "stays" }, [], null],
     [
       "the shop has left since then",

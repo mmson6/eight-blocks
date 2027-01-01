@@ -46,12 +46,10 @@ export function roastsOn(shop: string, days: readonly string[]): string {
     : `${w.shortShop(shop)} roasts it ${w.weekdays(weekdays)}`;
 }
 
-interface Stands {
-  readonly title: string;
-  readonly text: string;
-  /** What helps. */
-  readonly does: "resume" | "card" | "coffee" | "way" | null;
-}
+type Stands = { readonly title: string; readonly text: string } & (
+  | { /** What helps. */ readonly does: "resume" | "card" | "coffee" | null }
+  | { readonly does: "way"; readonly button: string }
+);
 const shopOf = (o: RegularOrderPage): string => w.shortShop(o.coffee.shop.name);
 const yours = (now: { readonly yours: string | null }, o: RegularOrderPage) =>
   w.stillComes(now.yours, o.today);
@@ -80,8 +78,8 @@ export const STANDS: w.Says<RegularNow, [RegularOrderPage], Stands | null> = {
     return { title: `${title}.`, text, does: "resume" };
   },
   way_is_over: (now, o) => {
-    const { title, text } = w.wayIsOver(shopOf(o), o.get, yours(now, o));
-    return { title: `${title}.`, text, does: "way" };
+    const { title, text, button } = w.wayIsOver(now.what, shopOf(o), o.get, yours(now, o));
+    return { title: `${title}.`, text, does: "way", button };
   },
   coffee_is_over: (now, o) => ({
     title: "This coffee is over.",

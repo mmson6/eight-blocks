@@ -255,7 +255,7 @@ All of them are emails first. A notice on the phone comes with the app, and only
 | 5.50 | Before a regular charge | 8:00 am the day before each charge, with the exact amount. A higher price from the next turn on stands in it, or that this is the last one because the shop leaves | No | “A regular order is about to charge” |
 | 5.51 | The card did not work | The bank said no the day before. The bag is kept until the order-by time | No | – |
 | – | It did not come this time (`regular_skipped`) | No card worked, sold out, no roast, a full roast, a break, or we were too late. Not when they skipped it themselves | No | – |
-| – | It waits for you (`regular_waits`) | Three turns without a card, or the coffee is over, or the shop does not ship anymore or has closed its counter, and that is how they get it | No | – |
+| – | It waits for you (`regular_waits`) | Three turns without a card, or the coffee is over, or the shop does not ship anymore or has closed its counter, and that is how they get it. Or it does not grind it like that anymore, or nobody mails to where they live now | No | – |
 | – | It goes on (`regular_goes_on`) | A pause ends: four days before its first roast | No | – |
 | – | It has stopped (`regular_stopped`) | They stopped it, the shop left, or we stopped the account | No | – |
 | 5.68 | From the roaster, to a regular | A roaster writes to a regular who did not come back. At most once in 90 days, and never after a “no” | Yes, in the email | – |
