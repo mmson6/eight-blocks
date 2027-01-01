@@ -229,7 +229,7 @@ export type BusinessBags = z.infer<typeof BusinessBags>;
 /** How a roast stands. Each situation is explained in `packages/core/src/orders/roast-now.ts`. */
 export const RoastNow = z.discriminatedUnion("is", [
   z.object({ is: z.literal("open"), isToday: z.boolean() }),
-  z.object({ is: z.literal("closing"), isToday: z.boolean() }),
+  z.object({ is: z.literal("closing"), takesLong: z.boolean() }),
   z.object({ is: z.literal("closed"), isOver: z.boolean() }),
   z.object({ is: z.literal("roasted"), at: Moment }),
 ]) satisfies z.ZodType<RoastInCore<string>>;

@@ -197,7 +197,7 @@ function BesideTheRoaster({ isOnlyThat }: { readonly isOnlyThat: boolean }) {
     { params: { shop, on: work.today } },
     { keep: true, fresh: 15, when: isRoastDay },
   );
-  const plan = data && isRoastDay ? planAfter(data, taps, work.today) : null;
+  const plan = data && isRoastDay ? planAfter(data, taps, work.timeZone) : null;
   const isNow = plan && phaseOf(plan) === "now" && (isOnlyThat || isBegun(plan));
   const next = isNow ? nextWeight(plan, unit) : null;
   return next ? <NextShown next={next} /> : <ClockShown />;

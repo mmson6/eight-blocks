@@ -121,7 +121,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 4 | How far ahead can we announce a change of our fees, the agreement, our terms or the points? | 90 days at most. So long we know who had our letter, and whoever had it has to hear it if the change does not come |
 | 5 | A set, and one of its coffees is sold out, over for the season or off the page | Its shop reads what its customers read: it is sold out, and until which coffee is back. Before: “On sale” |
 | 6 | “Sold out for one roast”, and orders for that roast are closed | The coffee is on sale again from then on. Before, it said “Sold out” until the roast was done, and “There is some” did nothing |
-| 7 | Can somebody press “All roasted” while people still order for that roast? The website said yes on its day, the app no | No. Every regular order in it would lose its turn. An owner or a manager closes the orders first, with one press, now also on the day itself |
+| 7 | Can somebody press “All roasted” while people still order for that roast? The website said yes on its day, the app no | No. Every regular order in it would lose its turn. An owner or a manager closes the orders first, with one press, now also on the day itself. A minute later the regular orders are in it, and then it can be pressed. If our payment company is silent, nobody waits longer than ten minutes on the day itself |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 

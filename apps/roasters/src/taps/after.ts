@@ -10,6 +10,7 @@ import type {
 } from "@eightblocks/contracts";
 import { coffeeNow, isOnPage, roastNow } from "@eightblocks/core/live";
 import { NO_COLOR } from "@eightblocks/phone/look/colors";
+import * as w from "@eightblocks/words";
 import { byServer, serverNow } from "../shop/server-clock";
 import type { KeptTap, Tap } from "./queue";
 import { UNDO_MS } from "./undo-time";
@@ -199,10 +200,11 @@ const withGray = (plan: RoastPlan): RoastPlan =>
  * The plan of a day with everything that was tapped here: batches, bags, and "Everything is roasted". It stands as it does by now, because without a
  * signal nobody tells this device that orders for it are closed.
  */
-export function planAfter(came: RoastPlan, taps: readonly KeptTap[], today: string): RoastPlan {
+export function planAfter(came: RoastPlan, taps: readonly KeptTap[], timeZone: string): RoastPlan {
   const plan = withGray(came);
+  const { state } = plan;
   let { undoUntil } = plan;
-  let roastedAt = plan.state.is === "roasted" ? plan.state.at : null;
+  let roastedAt = state.is === "roasted" ? state.at : null;
   let whole: { readonly at: string; readonly products: readonly string[] | null } | null = null;
   let isTakenBack = false;
   for (const t of some(taps, "roasted", "undo_roasted")) {
@@ -220,19 +222,20 @@ export function planAfter(came: RoastPlan, taps: readonly KeptTap[], today: stri
     roasted: (c.roasted && !isTakenBack) || isRoasted(c.id),
   }));
   if (whole && coffees.every((c) => c.roasted || c.bags === 0)) roastedAt = whole.at;
-  const now = new Date(serverNow()).toISOString();
+  const now = new Date(serverNow());
+  const here = roastNow({
+    on: plan.on,
+    today: w.dayAt(now, timeZone),
+    orderBy: new Date(plan.orderBy),
+    now,
+    isClosed: state.is === "closed" || state.is === "roasted",
+    roastedAt,
+  });
   return {
     ...plan,
     coffees,
-    state: roastNow({
-      on: plan.on,
-      today,
-      orderBy: plan.orderBy,
-      now,
-      // Only our server knows that the regular orders are still missing.
-      isClosed: plan.state.is === "closed" || (plan.state.is !== "closing" && plan.orderBy <= now),
-      roastedAt,
-    }),
+    // Only our server knows whether the regular orders are in it, and whether they take long.
+    state: here.is === "closing" ? { ...here, takesLong: state.is === "closing" && state.takesLong } : here,
     undoUntil,
     bagsToPack: [...bagsAfter(plan.bagsToPack, taps)],
   };

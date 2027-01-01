@@ -5,29 +5,35 @@
 export type RoastNow<Moment = Date> =
   /** People order for it, also on its own day if orders close late. */
   | { readonly is: "open"; readonly isToday: boolean }
-  /** Nobody can order for it anymore, and in a minute the regular orders are in it, too. */
-  | { readonly is: "closing"; readonly isToday: boolean }
+  /** Nobody can order for it anymore, and in a minute the regular orders are in it, too. `takesLong`: its day is here, and they still are not. */
+  | { readonly is: "closing"; readonly takesLong: boolean }
   /** Its list is complete. `isOver`: its day is over, and nobody has said that it was roasted. */
   | { readonly is: "closed"; readonly isOver: boolean }
   | { readonly is: "roasted"; readonly at: Moment };
 
+/** The regular orders come within a minute. If the payment company is silent they can take two hours, and nobody roasts that late. **(proposed)** */
+const REGULAR_ORDERS_MINUTES = 10;
+
 export function roastNow<Moment>(r: {
   readonly on: string;
   readonly today: string;
-  readonly orderBy: Moment;
-  readonly now: Moment;
+  readonly orderBy: Date;
+  readonly now: Date;
   /** The regular orders are in it. */
   readonly isClosed: boolean;
   readonly roastedAt: Moment | null;
 }): RoastNow<Moment> {
   if (r.roastedAt !== null) return { is: "roasted", at: r.roastedAt };
   if (r.isClosed) return { is: "closed", isOver: r.on < r.today };
-  return { is: r.orderBy > r.now ? "open" : "closing", isToday: r.on <= r.today };
+  const isToday = r.on <= r.today;
+  if (r.orderBy > r.now) return { is: "open", isToday };
+  const waited = r.now.getTime() - r.orderBy.getTime();
+  return { is: "closing", takesLong: isToday && waited >= REGULAR_ORDERS_MINUTES * 60_000 };
 }
 
 /**
- * Whether somebody can say that it is roasted. Before its orders are closed every regular order in it would lose its turn (`regularTurns`), so they
- * are closed first. On its day nobody waits for us: if the payment company is silent, the regular orders can take two hours.
+ * Whether somebody can say that it is roasted. Every regular order that is not in it yet would lose its turn (`regularTurns`), so its orders are
+ * closed first, and the regular ones come in. On its day nobody waits for us for long.
  */
 export const canBeRoasted = (now: RoastNow<unknown>): boolean =>
-  now.is === "closed" || (now.is === "closing" && now.isToday);
+  now.is === "closed" || (now.is === "closing" && now.takesLong);

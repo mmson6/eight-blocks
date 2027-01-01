@@ -23,4 +23,8 @@ At most 30. They are repaired once a month, or when somebody works on the same f
 - An accountant who presses the button for the calendar on “Plan ahead” gets an error: the door lets them in, and the database does not let them write (`calendar_feed`, `makeCalendar`)
 - The check in `scripts/check-boundaries.mjs` sees only `work.role ===`. A screen that takes `role` out of `work` first gets past it
 - Who leads a shop stands in five files of `packages/backend/src/mail` once more (`TEAM`, `LEADS`, `EVERYBODY`), and who reads the review in `numbers-desk.ts` (`readReaders`). `LEADS`, `COUNTER` and `canAs` in `packages/core/src/team/role.ts` say both
-- Our server still takes “All roasted” while people order for that roast, for example a tap that waited in the app. Its regular orders then lose this turn (`makeRoasted` in `packages/core/src/use-cases/orders/shop.ts`). The website and the app no longer offer it (`canBeRoasted`)
+- “Change several” promises “On sale” for a set whose coffee is gone. After the change it is still “Sold out until … is back” (`apps/api/src/routes/shelf.ts`)
+- A tablet that stays open without a signal keeps “Orders are open” until the next answer or tap (`apps/roasters/src/roast/day.ts` works it out anew only then)
+- While people still order on the day of a roast, Today lists “Say that everything is roasted”, and the sheet behind it says “The next roast is today” (`apps/roasters/src/today/matters.ts`)
+- On its own day the app asks “Roast the coffee of Friday, April 30 today?” (`apps/roasters/src/roast/ahead.tsx`)
+- `next.on` and `after` stand beside the state of a coffee, which has `next` already. With `after` in it, too, `STEPS`, `WAYS` and `coffeeAfter` would read only the state

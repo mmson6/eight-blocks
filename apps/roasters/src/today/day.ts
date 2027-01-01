@@ -34,7 +34,7 @@ export function useDay(isStageSmall = false) {
           closing: closingAfter(today.closing, taps),
         },
         here,
-        plan: isRoastDay && plan ? planAfter(plan, taps, work.today) : null,
+        plan: isRoastDay && plan ? planAfter(plan, taps, work.timeZone) : null,
         toSetAside,
         toKeep,
         pickups,

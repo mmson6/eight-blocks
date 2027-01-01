@@ -61,7 +61,7 @@ async function factsOf(shop: Me["shops"][number], seconds: number): Promise<Fact
     work,
     day: work.today,
     today: today && { ...today, pickups: linesAfter(today.pickups, taps).filter((l) => !isHanded(l)) },
-    plan: plan && planAfter(plan, taps, work.today),
+    plan: plan && planAfter(plan, taps, work.timeZone),
     week,
     days,
   };

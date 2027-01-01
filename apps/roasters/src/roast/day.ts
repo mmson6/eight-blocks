@@ -23,8 +23,8 @@ export function useRoast(on: string) {
   const { taps } = useWork();
   const of = useAsk(getRoast, { params: { shop, on } }, { keep: true, fresh: 15 });
   const plan = useMemo(
-    () => (of.data ? planAfter(of.data, taps, work.today) : undefined),
-    [of.data, taps, work.today],
+    () => (of.data ? planAfter(of.data, taps, work.timeZone) : undefined),
+    [of.data, taps, work.timeZone],
   );
   return { of, plan };
 }

@@ -5,10 +5,10 @@ import { canBeRoasted, roastNow } from "./roast-now";
 const roast = (now: string, today: string, o: Partial<Parameters<typeof roastNow<string>>[0]> = {}) =>
   roastNow<string>({
     on: "2027-04-20",
-    orderBy: "2027-04-19T23:00:00.000Z",
+    orderBy: new Date("2027-04-19T23:00:00.000Z"),
     isClosed: false,
     roastedAt: null,
-    now,
+    now: new Date(now),
     today,
     ...o,
   });
@@ -18,8 +18,16 @@ it.each<[says: string, now: ReturnType<typeof roast>, is: object, canBeRoasted: 
   ["people order for it", roast("2027-04-19T22:59:00.000Z", "2027-04-19"), { is: "open" }, false],
   [
     "orders close late, on the day itself: whoever wants to begin closes them first",
-    roast("2027-04-20T12:00:00.000Z", "2027-04-20", { orderBy: "2027-04-20T13:00:00.000Z" }),
+    roast("2027-04-20T12:00:00.000Z", "2027-04-20", {
+      orderBy: new Date("2027-04-20T13:00:00.000Z"),
+    }),
     { is: "open", isToday: true },
+    false,
+  ],
+  [
+    "its orders were closed by hand on the day itself: the regular ones are not in it yet",
+    roast("2027-04-20T13:00:30.000Z", "2027-04-20", { orderBy: new Date("2027-04-20T13:00:00.000Z") }),
+    { is: "closing", takesLong: false },
     false,
   ],
   [
@@ -31,7 +39,7 @@ it.each<[says: string, now: ReturnType<typeof roast>, is: object, canBeRoasted: 
   [
     "it takes long, and its day has begun",
     roast("2027-04-20T14:00:00.000Z", "2027-04-20"),
-    { is: "closing", isToday: true },
+    { is: "closing", takesLong: true },
     true,
   ],
   [

@@ -300,11 +300,13 @@ describe.skipIf(!adminUrl)("promises of a shop", () => {
     const plan = await ana.call(getRoast, { params: { shop, on: "2027-04-20" } });
     expect(plan.state).toEqual({ is: "open", isToday: false });
     await ana.call(roastEarly, { params: { shop, id: plan.id } });
+    const roasted = { params: { shop, id: plan.id }, body: { products: null } };
+    expect((await ana.ask(markRoasted, roasted)).code).toBe("changed_meanwhile");
     await stage.given.clock({ minutes: 1 });
     expect(await ana.call(getRoast, { params: { shop, on: "2027-04-20" } })).toMatchObject({
       state: { is: "closed" },
     });
-    await ana.call(markRoasted, { params: { shop, id: plan.id }, body: { products: null } });
+    await ana.call(markRoasted, roasted);
     expect((await d.browser.call(getOrder, { params: d.params })).state.is).toBe("roasted");
     const jamie = await stage.team("jamie");
     expect((await jamie.ask(roastEarly, { params: { shop, id: plan.id } })).code).toBe("not_yours");

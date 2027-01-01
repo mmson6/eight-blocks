@@ -16,7 +16,7 @@ const tap = (what: Tap, minutes = 0): KeptTap => ({
   isDone: false,
 });
 const CLOSED = { is: "closed", isOver: false };
-const planAfter = (p: RoastPlan, taps: readonly KeptTap[]) => after(p, taps, "2027-04-20");
+const planAfter = (p: RoastPlan, taps: readonly KeptTap[]) => after(p, taps, "America/Chicago");
 const roasted = (products: string[] | null) =>
   ({ what: "roasted", roast: "r", products, on: "2027-04-20" }) as Tap;
 const undo = { what: "undo_roasted", roast: "r" } as Tap;
@@ -77,9 +77,11 @@ describe("a roast with what was tapped here, before our server knows it", () => 
     });
     expect(seen(planAfter(both, [tap(roasted(null)), tap(undo, 1)]))).toMatchObject({ roasted: [] });
   });
-  it("without a signal this device knows itself that nobody can order for it anymore", () => {
+  it("without a signal nobody can order for it anymore, and only our server knows when the regular orders are in it", () => {
     const open = { ...both, state: { is: "open" as const, isToday: false } };
-    expect(seen(planAfter(open, []))).toEqual(seen(both));
+    expect(seen(planAfter(open, []))).toMatchObject({ state: { is: "closing", takesLong: false } });
+    const late = { ...both, state: { is: "closing" as const, takesLong: true } };
+    expect(seen(planAfter(late, []))).toMatchObject({ state: late.state });
   });
   it("a tap for another roast changes nothing here", () => {
     const other = { what: "roasted", roast: "x", products: null, on: "2027-04-22" } as Tap;
