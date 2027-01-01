@@ -31,9 +31,9 @@ const withDot = ({ state, title, text }: ReturnType<typeof w.stays>): Star => ({
 });
 
 const STAR: w.Says<OrderNow, [Order, boolean], Star> = {
-  // The mail had it before the shop could keep it: that one is told with what comes in its place.
+  // That one is told with what comes in its place.
   do_not_drink: ({ place }, o, isComing) =>
-    place.is === "never_had_it" ? w.say(STAR, place, o, isComing) : notToDrink(place, o),
+    place.is === "left_all_the_same" ? w.say(STAR, place, o, isComing) : notToDrink(place, o),
   asks: ({ meanwhile }, o, isComing) => {
     const c = o.choice;
     switch (c?.kind) {
@@ -67,6 +67,7 @@ const STAR: w.Says<OrderNow, [Order, boolean], Star> = {
   given_up: (now) => withDot(w.givenUp(now)),
   with_them: (now, o) => (now.at ? theyHaveIt(o, now.at) : withDot(w.TASTED)),
   never_had_it: (now, o) => withDot(w.neverHadIt(now, o)),
+  left_all_the_same: (now, o) => withDot(w.leftAllTheSame(now, o)),
   still_there: (now, o) => ({
     over: notPickedUp(o),
     title: "It was not picked up.",

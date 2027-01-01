@@ -9,6 +9,7 @@ export const whenOver = <Text>(text: Text) =>
     given_up: text,
     with_them: text,
     never_had_it: text,
+    left_all_the_same: text,
     still_there: text,
     given_away: text,
     cancelled: text,

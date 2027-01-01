@@ -17,24 +17,25 @@ export const useOrder = (number: string, every = 30) =>
  */
 export function useOrderAtCounter(number: string, close: () => void) {
   const page = useOrder(number, 8);
-  const isTheirs = page.data && bagOf(page.data.state) === "with_them";
+  // They have it, or nobody has to come for it anymore.
+  const isDone = page.data && ["with_them", "gone"].includes(bagOf(page.data.state));
   const isInFront = useIsFocused();
-  const before = useRef(isTheirs);
+  const before = useRef(isDone);
   const isOver = useRef(false);
   const closeNow = useRef(close);
   useEffect(() => {
     closeNow.current = close;
   });
   useEffect(() => {
-    if (before.current === false && isTheirs) {
+    if (before.current === false && isDone) {
       isOver.current = true;
       if (isInFront) feel.done();
     }
-    before.current = isTheirs;
+    before.current = isDone;
     if (!isOver.current || !isInFront) return;
     isOver.current = false;
     closeNow.current();
-  }, [isTheirs, isInFront]);
+  }, [isDone, isInFront]);
   return page;
 }
 

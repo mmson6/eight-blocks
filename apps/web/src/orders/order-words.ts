@@ -28,9 +28,9 @@ const plain = ({ state, title, text }: Omit<Star, "day">): Star => ({ state, tit
 
 /** Where the order is right now: the top of its page. */
 const STAR: w.Says<OrderNow, [Order], Star> = {
-  // The mail had it before the shop could keep it: that one is told with what comes in its place.
+  // That one is told with what comes in its place.
   do_not_drink: ({ place }, o) =>
-    place.is === "never_had_it" ? w.say(STAR, place, o) : notToDrink(place, o),
+    place.is === "left_all_the_same" ? w.say(STAR, place, o) : notToDrink(place, o),
   // What we ask stands below.
   asks: (now, o) => w.say(STAR, now.meanwhile, o),
   not_ready: (now, o) => notReady(o, now.isEarly),
@@ -48,6 +48,7 @@ const STAR: w.Says<OrderNow, [Order], Star> = {
   given_up: (now) => plain(w.givenUp(now)),
   with_them: (now, o) => (now.at ? theyHaveIt(o, now.at) : plain(w.TASTED)),
   never_had_it: (now, o) => plain(w.neverHadIt(now, o)),
+  left_all_the_same: (now, o) => plain(w.leftAllTheSame(now, o)),
   still_there: (now, o) => ({
     state: notPickedUp(o),
     title: `It is still yours until ${w.monthDay(now.until)}`,
@@ -292,7 +293,7 @@ export interface Pill {
 const CHOOSE: Pill = { text: "Please choose", tone: "look" };
 const friendOf = (o: OrderBrief): string | null => (o.giftFor ? w.friendOf({ to: o.giftFor }) : null);
 const notPickedUpYet: Pill = { text: "Not picked up", tone: "look" };
-const instead = (now: In<"given_up" | "never_had_it">): Pill => ({
+const instead = (now: In<"given_up" | "never_had_it" | "left_all_the_same">): Pill => ({
   text: now.instead === "money" ? "Refunded" : w.comesInstead(now.bags),
 });
 
@@ -312,7 +313,7 @@ const PILL: w.Says<OrderNow, [OrderBrief], Pill> = {
   ready: () => ({ text: "Ready for pickup", tone: "on" }),
   stays_in_shop: (now) => (now.isTold ? CHOOSE : { text: "It stays in the shop", tone: "look" }),
   on_its_way: (now, o) => {
-    const named = o.expectedOn && now.due ? w.day(now.due, o.today) : null;
+    const named = now.isNamed && now.due ? w.day(now.due, o.today) : null;
     const days = named ?? (o.arrives && w.days(o.arrives.from, o.arrives.until));
     return { text: days ? `On its way, ${days}` : "On its way", tone: "on" };
   },
@@ -330,6 +331,7 @@ const PILL: w.Says<OrderNow, [OrderBrief], Pill> = {
     };
   },
   never_had_it: instead,
+  left_all_the_same: instead,
   still_there: () => notPickedUpYet,
   given_away: () => notPickedUpYet,
   cancelled: () => ({ text: "Cancelled" }),

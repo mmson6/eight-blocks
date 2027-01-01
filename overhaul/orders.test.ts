@@ -138,7 +138,7 @@ const brief = (n: number): Both<OrderBrief> => {
     isUnsafe: o.doNotDrink,
     choice: null,
   });
-  return { before: o, after: { ...o, expectedOn: o.box?.expectedOn ?? null, state } };
+  return { before: o, after: { ...o, state } };
 };
 
 /** Each answer that is not the same, with the number that brings it out. `but`: where it is meant to differ, and why. */
@@ -295,7 +295,7 @@ same(
     }
   },
   (o) => barWordsBefore.liveWords({ ...lineOf(o), box: o.box, state: stateBefore(o) }),
-  (o) => barWords.liveWords({ ...lineOf(o), expectedOn: o.box?.expectedOn ?? null, state: o.state }),
+  (o) => barWords.liveWords({ ...lineOf(o), state: o.state }),
   [
     ["A box on its way that nobody should drink, and the bar did not say it", isDanger],
     ["A bag from the shelf was “ordered” here, and “roasted” on the first page", (o) => o.roastOn === null],

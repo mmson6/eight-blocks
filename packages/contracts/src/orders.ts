@@ -352,8 +352,6 @@ export const OrderBrief = z.object({
   /** It is ready, and waits so long. */
   holdUntil: Day.nullable(),
   arrives: DayRange.nullable(),
-  /** The day that USPS names for its box. */
-  expectedOn: Day.nullable(),
   /** "Colombia Pink Bourbon, 2 bags" */
   coffees: z.array(z.object({ name: z.string(), quantity: z.number() })),
   photo: Photo.nullable(),

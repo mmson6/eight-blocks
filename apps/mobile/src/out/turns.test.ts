@@ -71,6 +71,7 @@ describe("somebody has to say how it goes on", () => {
         is: "asks",
         about: "cannot_make",
         mayWait: withoutAnswer === "new_day",
+        isPart: false,
         meanwhile: { is: "in_a_roast", on: "2027-04-20", isOver: false, isOpen: true },
       },
       choice: { kind: "cannot_make", withoutAnswer, answerBy: "2027-04-16T23:00:00.000Z" } as Order["choice"],
@@ -98,7 +99,13 @@ describe("somebody has to say how it goes on", () => {
   it("a bag of a stopped roast is never called ready", () => {
     const stops = [{ id: "1", choice: null, chooseBy: "2027-04-17" }] as unknown as Order["stops"];
     const stays = (isTold: boolean) => ({ is: "stays_in_shop", isTold }) as const;
-    const told = { is: "asks", about: "stop", mayWait: false, meanwhile: stays(true) } as const;
+    const told = {
+      is: "asks",
+      about: "stop",
+      mayWait: false,
+      isPart: false,
+      meanwhile: stays(true),
+    } as const;
     const stopped = order({ state: told, holdUntil: "2027-04-28", stops });
     expect(line(pickupTurns([stopped], [], now, true), now)).toBe(
       " Please choose. About your order from Blue Door",
@@ -137,7 +144,7 @@ describe("my next pickup", () => {
   it("a box on its way, and later than planned", () => {
     const box = order({
       get: "shipping",
-      state: { is: "on_its_way", due: "2027-04-23" },
+      state: { is: "on_its_way", due: "2027-04-23", isNamed: false },
       pickupFrom: null,
       arrives: { from: "2027-04-23", until: "2027-04-24" },
     });

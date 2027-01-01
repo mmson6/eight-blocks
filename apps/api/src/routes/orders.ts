@@ -203,11 +203,9 @@ export function orderView(app: App, page: OrderOnPage): Order {
 }
 
 /** Which wallets can take it (App 5.10). */
-function walletOf(app: App, { order, items }: OrderOnPage): Order["wallet"] {
+function walletOf(app: App, { order, state }: OrderOnPage): Order["wallet"] {
   const { apple, google } = app.walletRoom.ready;
-  // With one of two coffees they still come for the other one.
-  const isStopped = items.every((i) => i.stopped);
-  const { face } = walletShows(order, order.shop, isStopped, app.clock.now());
+  const { face } = walletShows({ ...order, state, get: order.fulfillment }, order.shop, app.clock.now());
   return isOwnTest(order) || face.is === "over" || !(apple || google) ? null : { apple, google };
 }
 
@@ -215,7 +213,7 @@ type Listed = Awaited<ReturnType<App["pages"]["orders"]["list"]>>["now"][number]
 const againView = (wishes: OrderOnPage["again"]): Order["again"] =>
   wishes.map((a) => ({ ...a, grind: a.grind as "whole_bean", saw: a.saw && { ...a.saw } }));
 
-const briefView = (app: App, { order, state, today, coffee, again, expectedOn }: Listed): OrderBrief => ({
+const briefView = (app: App, { order, state, today, coffee, again }: Listed): OrderBrief => ({
   number: order.number,
   state: sent(state),
   get: order.fulfillment,
@@ -231,7 +229,6 @@ const briefView = (app: App, { order, state, today, coffee, again, expectedOn }:
   pickupFrom: isoOrNull(order.fulfillment === "pickup" ? order.pickupFrom : null),
   holdUntil: order.holdUntil,
   arrives: boxArrives(order, app.clock.now()),
-  expectedOn,
   coffees: order.items.map((i) => ({ name: i.name, quantity: i.quantity })),
   photo: photoOf(app, coffee),
   look: lookOf(app, coffee),

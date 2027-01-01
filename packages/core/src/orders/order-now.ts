@@ -13,6 +13,19 @@ interface Instead {
   readonly bags: number;
 }
 
+/** What the mail does with its box. */
+export type InTheMail =
+  /** `isNamed`: USPS has said a day. Otherwise it is the first of our own days that is not over. */
+  | { readonly is: "on_its_way"; readonly due: string | null; readonly isNamed: boolean }
+  | ({ readonly is: "late_in_the_mail" } & LateBox)
+  /** USPS could not deliver it, and brings it back. `wants`: what they have chosen for the day on which it is there. */
+  | { readonly is: "goes_back"; readonly wants: "ship" | "pick_up" | null };
+/** Picked up, or delivered. `at` null: nobody has pressed "Hand over", and they have told us how it tasted. */
+interface WithThem<Moment> {
+  readonly is: "with_them";
+  readonly at: Moment | null;
+}
+
 /** Where its bag is, and how it goes on from there. */
 export type OrderPlace<Moment = Date> =
   /** A gift, and nobody has said yet where it goes (docs/FLOWS.md, situation 38). Nothing is roasted before that. */
@@ -27,25 +40,23 @@ export type OrderPlace<Moment = Date> =
   | { readonly is: "ready"; readonly isLastDay: boolean }
   /** Every bag of it is from a stopped roast (docs/PROBLEMS.md, part 4). `isTold`: they know why, and can choose. */
   | { readonly is: "stays_in_shop"; readonly isTold: boolean }
-  | { readonly is: "on_its_way"; readonly due: string | null }
-  | ({ readonly is: "late_in_the_mail" } & LateBox)
-  /** USPS could not deliver it, and brings it back. `wants`: what they have chosen for the day on which it is there. */
-  | { readonly is: "goes_back"; readonly wants: "ship" | "pick_up" | null }
-  /** The mail still has it, and something else comes in its place. `daysLate` 0: it was not late. `goesBack`: so it does not turn up anymore. */
-  | ({ readonly is: "given_up"; readonly daysLate: number; readonly goesBack: boolean } & Instead)
-  /** Picked up, or delivered. `at` null: nobody has pressed "Hand over", and they have told us how it tasted. */
-  | { readonly is: "with_them"; readonly at: Moment | null }
-  /** It is over. Somebody else has it, no box was at the door, the mail had it before the shop could keep it, or it never left the shop. */
+  | InTheMail
+  /** The mail still has it, and something else comes in its place. */
+  | ({ readonly is: "given_up"; readonly box: InTheMail } & Instead)
+  | WithThem<Moment>
+  /** It is over. Somebody else has it, no box was at the door, or it never left the shop. */
   | ({
       readonly is: "never_had_it";
-      readonly because: "somebody_else" | "not_there" | "in_the_mail" | "never_left";
+      readonly because: "somebody_else" | "not_there" | "never_left";
     } & Instead)
+  /** It was to stay in the shop, and the mail took it before anybody could keep it. Something else comes in its place. */
+  | ({ readonly is: "left_all_the_same"; readonly bag: WithThem<Moment> | InTheMail } & Instead)
   /** Nobody came for it. The shop keeps it until this day, and after that it is given away. */
   | { readonly is: "still_there"; readonly until: string }
   | { readonly is: "given_away"; readonly until: string }
   | { readonly is: "cancelled" }
-  /** All their money went back. `hadIt`: the bag is with them all the same. */
-  | { readonly is: "refunded"; readonly hadIt: boolean };
+  /** All their money went back. `bag`: they have it all the same, or the mail does. */
+  | { readonly is: "refunded"; readonly bag: WithThem<Moment> | InTheMail | null };
 
 /** The same, and whether the shop keeps its word. */
 export type OnTheWay<Moment = Date> =
@@ -68,11 +79,15 @@ export type OrderNow<Moment = Date> =
   | OnTheWay<Moment>
   /** A bag of it is with them or comes to them, and nobody should drink it. */
   | { readonly is: "do_not_drink"; readonly place: OrderPlace<Moment> }
-  /** We have asked them how it goes on. `mayWait`: whoever says nothing takes what was planned. `meanwhile`: what is true without the question. */
+  /**
+   * We have asked them how it goes on. `mayWait`: whoever says nothing takes what was planned. `isPart`: only about some of its bags, and the others
+   * go on. `meanwhile`: what is true without the question.
+   */
   | {
       readonly is: "asks";
       readonly about: ChoiceKind | "stop";
       readonly mayWait: boolean;
+      readonly isPart: boolean;
       readonly meanwhile: OnTheWay<Moment>;
     };
 
@@ -109,14 +124,18 @@ export interface OrderFacts<Moment = Date> {
   readonly isStopOpen: boolean;
   /** The roast of a bag in it was stopped for safety, and it did not stay in the shop. */
   readonly isUnsafe: boolean;
-  readonly choice: { readonly kind: ChoiceKind; readonly withoutAnswer: string } | null;
+  readonly choice: {
+    readonly kind: ChoiceKind;
+    readonly withoutAnswer: string;
+    readonly isPart: boolean;
+  } | null;
 }
 export type BoxState = "label" | "in_transit" | "late" | "delivered" | "returning" | "returned";
 
 export function orderNow<Moment>(o: OrderFacts<Moment>): OrderNow<Moment> {
   const place = placeNow(o);
   // What could hurt somebody goes before everything else.
-  if (o.isUnsafe && reachesThem(o, place)) return { is: "do_not_drink", place };
+  if (o.isUnsafe && reachesThem(place)) return { is: "do_not_drink", place };
   const meanwhile = keepsItsWord(o, place);
   // Nobody has to choose about a bag for which they have something else already.
   if (BAG[place.is] === "gone" || place.is === "given_up") return meanwhile;
@@ -125,24 +144,26 @@ export function orderNow<Moment>(o: OrderFacts<Moment>): OrderNow<Moment> {
       is: "asks",
       about: o.choice.kind,
       mayWait: ["new_day", "wait"].includes(o.choice.withoutAnswer),
+      isPart: o.choice.isPart,
       meanwhile,
     };
-  return o.isStopOpen ? { is: "asks", about: "stop", mayWait: false, meanwhile } : meanwhile;
+  return o.isStopOpen
+    ? { is: "asks", about: "stop", mayWait: false, isPart: !o.isAllStopped, meanwhile }
+    : meanwhile;
 }
 
 /** They have a bag of it, or the mail brings one. */
-function reachesThem(o: OrderFacts<unknown>, place: OrderPlace<unknown>): boolean {
+function reachesThem(place: OrderPlace<unknown>): boolean {
   switch (place.is) {
     case "with_them":
     case "on_its_way":
     case "late_in_the_mail":
       return true;
     case "given_up":
-      return !place.goesBack;
-    case "never_had_it":
-      return place.because === "in_the_mail";
+      return place.box.is !== "goes_back";
+    case "left_all_the_same":
     case "refunded":
-      return place.hadIt || ["in_transit", "late", "delivered"].includes(o.box?.status ?? "");
+      return place.bag !== null && place.bag.is !== "goes_back";
     default:
       return false;
   }
@@ -171,31 +192,39 @@ function placeNow<Moment>(o: OrderFacts<Moment>): OrderPlace<Moment> {
       return o.box?.status === "returned" ? { is: "came_back", wants: o.wantsBack } : { is: "roasted" };
     case "ready":
       return { is: "ready", isLastDay: o.holdUntil !== null && o.holdUntil <= o.today };
-    case "shipped":
-      return inTheMail(o);
-    case "fulfilled":
+    case "shipped": {
+      const box = inTheMail(o);
+      return o.instead ? { is: "given_up", box, instead: o.instead, bags: o.newBags } : box;
+    }
+    case "fulfilled": {
       if (!o.instead) return { is: "with_them", at: o.gotItAt };
-      return { is: "never_had_it", because: whyNever(o), instead: o.instead, bags: o.newBags };
+      const then = { instead: o.instead, bags: o.newBags };
+      if (o.gotItAt !== null)
+        return { is: "never_had_it", because: o.get === "pickup" ? "somebody_else" : "not_there", ...then };
+      if (o.shippedAt === null) return { is: "never_had_it", because: "never_left", ...then };
+      return { is: "left_all_the_same", bag: allTheSame(o) ?? inTheMail(o), ...then };
+    }
     case "expired":
       return { is: o.keptUntil >= o.today ? "still_there" : "given_away", until: o.keptUntil };
     case "cancelled":
       return { is: "cancelled" };
     case "refunded":
-      return { is: "refunded", hadIt: o.gotItAt !== null };
+      return { is: "refunded", bag: allTheSame(o) };
   }
 }
-function whyNever(o: OrderFacts<unknown>): "somebody_else" | "not_there" | "in_the_mail" | "never_left" {
-  if (o.gotItAt !== null) return o.get === "pickup" ? "somebody_else" : "not_there";
-  return o.shippedAt === null ? "never_left" : "in_the_mail";
+/** Where a bag is that nobody waits for anymore. */
+function allTheSame<Moment>(o: OrderFacts<Moment>): WithThem<Moment> | InTheMail | null {
+  if (o.gotItAt !== null || o.box?.status === "delivered") return { is: "with_them", at: o.gotItAt };
+  return o.box && o.box.status !== "label" ? inTheMail(o) : null;
 }
-function inTheMail(o: OrderFacts<unknown>): OrderPlace<never> {
-  const goesBack = o.box?.status === "returning" || o.box?.status === "returned";
+function inTheMail(o: OrderFacts<unknown>): InTheMail {
+  if (o.box?.status === "returning" || o.box?.status === "returned")
+    return { is: "goes_back", wants: o.wantsBack };
   const box = { ...o, expectedOn: o.box?.expectedOn ?? null };
-  const late = goesBack || !o.box ? null : lateBox(box, o.lateDays);
-  if (o.instead)
-    return { is: "given_up", daysLate: late?.days ?? 0, goesBack, instead: o.instead, bags: o.newBags };
-  if (goesBack) return { is: "goes_back", wants: o.wantsBack };
-  return late ? { is: "late_in_the_mail", ...late } : { is: "on_its_way", due: comesOn(box) };
+  const late = o.box && lateBox(box, o.lateDays);
+  return late
+    ? { is: "late_in_the_mail", ...late }
+    : { is: "on_its_way", due: comesOn(box), isNamed: box.expectedOn !== null };
 }
 
 /** Where its bag is, whatever else is up with it. */
@@ -204,7 +233,14 @@ export function placeOf<Moment>(now: OrderNow<Moment>): OrderPlace<Moment> {
   return "place" in now ? now.place : now;
 }
 
-/** `to_come`: nobody has roasted it yet, or set it aside. `gone`: nobody gets it anymore. */
+/** What the mail does with its box, also when nobody waits for it anymore. null: the mail does not have it. */
+export function mailOf(now: OrderNow<unknown>): InTheMail | null {
+  const place = placeOf(now);
+  const it = place.is === "given_up" ? place.box : "bag" in place ? place.bag : place;
+  return it?.is === "on_its_way" || it?.is === "late_in_the_mail" || it?.is === "goes_back" ? it : null;
+}
+
+/** `to_come`: nobody has roasted it yet, or set it aside. `gone`: nobody waits for it anymore. */
 export type BagIs = "to_come" | "in_the_shop" | "with_the_mail" | "with_them" | "gone";
 const BAG: Readonly<Record<OrderPlace["is"], BagIs>> = {
   waits_for_address: "to_come",
@@ -221,6 +257,7 @@ const BAG: Readonly<Record<OrderPlace["is"], BagIs>> = {
   given_up: "with_the_mail",
   with_them: "with_them",
   never_had_it: "gone",
+  left_all_the_same: "gone",
   given_away: "gone",
   cancelled: "gone",
   refunded: "gone",
@@ -231,6 +268,10 @@ export const bagOf = (now: OrderNow<unknown>): BagIs => BAG[placeOf(now).is];
 export const meanwhileOf = <Moment>(now: OrderNow<Moment>): Exclude<OrderNow<Moment>, { is: "asks" }> =>
   now.is === "asks" ? now.meanwhile : now;
 
+/** Nothing of it goes on before they have said what they want. */
+export const waitsForThem = (now: OrderNow<unknown>): boolean =>
+  now.is === "asks" && !now.mayWait && !now.isPart;
+
 /** Somebody can come for it, today or later. */
 export function canBeFetched(now: OrderNow<unknown>): boolean {
   const bag = bagOf(now);
@@ -240,6 +281,6 @@ export function canBeFetched(now: OrderNow<unknown>): boolean {
 /** They may have it in their hands, also if nobody has pressed a button. So something can be wrong with the coffee itself. */
 export function mayHaveIt(now: OrderNow<unknown>): boolean {
   const place = placeOf(now);
-  if (place.is === "refunded") return place.hadIt;
+  if (place.is === "refunded") return place.bag?.is === "with_them";
   return place.is === "given_away" || (place.is !== "given_up" && !["to_come", "gone"].includes(bagOf(now)));
 }

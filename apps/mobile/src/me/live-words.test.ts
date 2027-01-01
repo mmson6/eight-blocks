@@ -17,12 +17,11 @@ const guji: Live = {
   pickupFrom: "2027-04-21T15:00:00.000Z",
   holdUntil: null,
   arrives: null,
-  expectedOn: null,
   today: "2027-04-15",
 };
 const READY: Live["state"] = { is: "ready", isLastDay: false };
 const LATE: Live["state"] = { is: "not_ready", isEarly: false, chooseFrom: null, place: { is: "roasted" } };
-const ON_ITS_WAY: Live["state"] = { is: "on_its_way", due: null };
+const ON_ITS_WAY: Live["state"] = { is: "on_its_way", due: null, isNamed: false };
 const titles = (o: Partial<Live>): readonly string[] =>
   [guji.state, { is: "roasted" } as const, READY, LATE].map(
     (state) => liveWords({ ...guji, ...o, state }).title,

@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { AddressInput } from "./buying";
-import { BoxInList, Cents, CoffeeLook, Day, DayRange, Done, Grind, Moment, Photo } from "./common";
+import { Cents, CoffeeLook, Day, DayRange, Done, Grind, Moment, Photo } from "./common";
 import { endpoint } from "./endpoint";
+import { GiftNow } from "./order-now";
 import { Address } from "./orders";
 
 // What somebody has tried (Web 12.8), bringing a friend (12.10), and coffee for somebody else (12.9, 12.12).
@@ -126,7 +127,6 @@ export type GiftDays = z.infer<typeof giftDays.answer>;
 // ---- 12.12 ---------------------------------------------------------------------------------------
 
 const byToken = z.object({ token: z.string().min(10).max(300) });
-const GiftState = z.enum(["asks", "answered", "held", "on_the_way", "back", "there", "over"]);
 
 export const lookAtGift = endpoint({
   id: "lookAtGift",
@@ -137,19 +137,11 @@ export const lookAtGift = endpoint({
   what: "The page of whoever gets a gift: who sends it, the coffee, and where it goes. No price.",
   params: byToken,
   answer: z.object({
-    /**
-     * `asks`: nobody has said where it goes. `held`: it cannot leave the shop, and the giver says what happens now. `back`: the same, because the mail
-     * brings it back. `over`: it does not come anymore.
-     */
-    state: GiftState,
-    /** The bag is with them or on its way, and nobody should drink it: the stopped roast (`getStop`). */
-    doNotDrink: z.string().nullable(),
-    /** Something was wrong with the first bag, and this is another one for it. */
-    isNewBag: z.boolean(),
-    /** What was wrong with the first one, and where that one is. null: this is the first one. */
-    first: z
-      .object({ why: z.enum(["late", "never_came", "roast", "not_right"]), state: GiftState })
-      .nullable(),
+    state: GiftNow,
+    /** Nobody should drink it: the page about its roast (`getStop`), as soon as there is one. */
+    stop: z.string().nullable(),
+    /** Something was wrong with the first bag, and this is another one for it. What it was, and where that one is. */
+    first: z.object({ why: z.enum(["late", "never_came", "roast", "not_right"]), state: GiftNow }).nullable(),
     /** A first name. */
     from: z.string(),
     to: z.string(),
@@ -169,9 +161,6 @@ export const lookAtGift = endpoint({
     today: Day,
     roastOn: Day.nullable(),
     arrives: DayRange.nullable(),
-    box: BoxInList.nullable(),
-    /** The mail could not bring it, and the giver picks it up at the shop. */
-    byHand: z.boolean(),
     /** Until then an answer still makes this roast. */
     answerBy: Moment,
     /** What they said, and until orders close they can say it anew. */

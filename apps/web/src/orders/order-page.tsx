@@ -301,6 +301,7 @@ const BUTTONS: Readonly<Record<Exclude<OrderNow["is"], "asks" | "do_not_drink" |
   given_up: WithTheMail,
   with_them: WithThem,
   never_had_it: NeverHadIt,
+  left_all_the_same: NeverHadIt,
   still_there: StillThere,
   given_away: GivenAway,
   cancelled: None,

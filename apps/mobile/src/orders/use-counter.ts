@@ -46,10 +46,12 @@ export function useAtCounter(
       every: (last) => (isAtTheCounter || (last && last.state !== "quiet") ? AT_THE_COUNTER : OTHERWISE),
     },
   );
-  // Each call that fails draws the page anew, so an old answer goes away by itself.
-  const failed = q.errorUpdateCount > 0 && (q.isError || q.fetchStatus === "paused");
+  const failed = q.errorUpdateCount > 0;
+  // Also while it asks once more: "One moment" and "Say your name" would take turns every few seconds.
   if (q.data === undefined) return failed ? null : undefined;
-  const isOld = q.dataUpdatedAt < unheard || (failed && Date.now() - q.dataUpdatedAt > COUNTS);
+  // Each call that fails draws the page anew, so an old answer goes away by itself.
+  const isOut = failed && (q.isError || q.fetchStatus === "paused");
+  const isOld = q.dataUpdatedAt < unheard || (isOut && Date.now() - q.dataUpdatedAt > COUNTS);
   return isOld ? null : q.data;
 }
 

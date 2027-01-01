@@ -1,5 +1,5 @@
 import type { OrderBrief, OrderNow } from "@eightblocks/contracts";
-import { comesOn } from "@eightblocks/core/live";
+import { mailOf } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import { dayInWords } from "./words";
 
@@ -31,8 +31,9 @@ const today = (o: OrderBrief): string => w.dayNumber(o.today);
 const CHOOSE = { title: "Please choose", text: "Something changed", part: 0.3 };
 
 const CARD: w.Says<OrderNow, [OrderBrief], Card> = {
-  do_not_drink: (_, o) => {
-    const due = comesOn(o);
+  do_not_drink: (now, o) => {
+    const box = mailOf(now);
+    const due = box?.is === "on_its_way" ? box.due : box?.is === "late_in_the_mail" ? box.now : null;
     return {
       day: w.dayNumber(due && due > o.today ? due : o.today),
       title: w.sentence(w.notToDrink(friendOf(o))),
@@ -84,7 +85,7 @@ const CARD: w.Says<OrderNow, [OrderBrief], Card> = {
   on_its_way: (now, o) => ({
     day: w.dayNumber(now.due ?? o.today),
     title: "On its way",
-    text: o.expectedOn && now.due ? `Arrives ${w.day(now.due, o.today)}` : arrives(o),
+    text: now.isNamed && now.due ? `Arrives ${w.day(now.due, o.today)}` : arrives(o),
     part: 0.8,
   }),
   late_in_the_mail: (now, o) => ({
@@ -102,6 +103,7 @@ const CARD: w.Says<OrderNow, [OrderBrief], Card> = {
   given_up: isOver,
   with_them: isOver,
   never_had_it: isOver,
+  left_all_the_same: isOver,
   still_there: (_, o) => ({ day: today(o), title: "Not picked up", text: "It is still yours", part: 1 }),
   given_away: isOver,
   cancelled: isOver,
@@ -140,6 +142,7 @@ const WENT: w.Says<OrderNow, [OrderBrief], string> = {
   asks: () => "please choose",
   given_up: instead,
   never_had_it: instead,
+  left_all_the_same: instead,
   with_them: whatItWas,
   still_there: () => "not picked up",
   given_away: () => "not picked up",

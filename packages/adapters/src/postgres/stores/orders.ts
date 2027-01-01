@@ -21,6 +21,7 @@ import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
 import { CAME_BACK, NAMED_NEW_TIME, NEVER_CAME, NEW_BAG_IS_OFF, SOMETHING_IS_OPEN } from "../open-matters";
+import { oneNow } from "../order-now";
 import { asSystem } from "../roles";
 import { bookStore } from "./books";
 import { giftFrom } from "./gifts";
@@ -258,6 +259,8 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
       if (!order) throw new NotFound("order");
       return order;
     },
+
+    stateOf: (order) => oneNow(trx, order, now()),
 
     async ofCheckout(checkoutId) {
       const rows = await trx

@@ -1,8 +1,8 @@
 import { atLocal, localTime } from "../shared/local-time";
 import { addDays, type PlainDate } from "../shared/plain-date";
-import { isAtTheCounter } from "./here";
 import { type Door, type DoorWindow, windowsOn } from "./hold";
-import { KEEP_AFTER_HOLD_DAYS, type OrderState } from "./transitions";
+import { type OrderNow, type OrderPlace, placeOf, waitsForThem } from "./order-now";
+import type { Fulfillment } from "./transitions";
 
 // A pickup as a card in the wallet of a phone (App 5.10): what it says, and until when. A phone may be without a signal for days, and Apple lets
 // a card change only now and then. So nothing on it is true only "today" or "now": every hour stands beside its date.
@@ -26,7 +26,9 @@ export interface WalletShows {
 }
 
 type Shop = Door & { readonly timeZone: string };
-export interface WalletOrder extends OrderState {
+export interface WalletOrder {
+  readonly state: OrderNow;
+  readonly get: Fulfillment;
   readonly pickupFrom: Date | null;
   readonly holdUntil: PlainDate | null;
 }
@@ -51,34 +53,49 @@ const over = (how: WalletEnd): WalletShows => ({
   turns: null,
 });
 
-/** `isStopped`: every bag of it. With one of two coffees they still come for the other one. */
-export function walletShows(order: WalletOrder, shop: Shop, isStopped: boolean, now: Date): WalletShows {
-  if (order.status === "cancelled" || order.status === "refunded") return over("cancelled");
-  if (order.status === "fulfilled")
-    return over(
-      !(order.neverLeft || order.neverCame) ? "picked_up" : order.newBagIsOff ? "cancelled" : "replaced",
-    );
-  if (order.fulfillment !== "pickup") return over("by_mail");
-  if (isStopped) return over("stopped");
+/** Why nobody has to come anymore. null: somebody does. */
+function endOf(place: OrderPlace, get: Fulfillment): WalletEnd | null {
+  switch (place.is) {
+    case "with_them":
+      return "picked_up";
+    case "never_had_it":
+    case "left_all_the_same":
+    case "given_up":
+      return place.instead === "money" ? "cancelled" : "replaced";
+    case "cancelled":
+    case "refunded":
+      return "cancelled";
+    case "given_away":
+      return "given_up";
+    default:
+      if (get !== "pickup") return "by_mail";
+      return place.is === "stays_in_shop" ? "stopped" : null;
+  }
+}
+
+export function walletShows(order: WalletOrder, shop: Shop, now: Date): WalletShows {
+  const { state, pickupFrom } = order;
+  const place = placeOf(state);
+  const how = endOf(place, order.get);
+  if (how) return over(how);
   const closes = (open: WalletShows["open"]): Date | null => {
     const last = open?.windows.at(-1);
     return open && last ? atLocal(open.day, last.closes, shop.timeZone) : null;
   };
-  if (isAtTheCounter(order, now)) {
+  const isAsked = waitsForThem(state);
+  // A bag from the shelf waits there from the first minute.
+  const isThere =
+    place.is === "ready" || place.is === "still_there" || (place.is === "from_the_shelf" && !isAsked);
+  if (isThere) {
     // On its first day the whole day stands there, and not only the hours that are left.
     const { day } = localTime(now, shop.timeZone);
     const next = openFrom(shop, now);
     const open = next?.day === day ? { day, windows: windowsOn(shop, day) } : next;
-    const keptUntil =
-      order.status === "expired"
-        ? addDays(localTime(order.statusSince, shop.timeZone).day, KEEP_AFTER_HOLD_DAYS)
-        : order.holdUntil;
+    const keptUntil = place.is === "still_there" ? (place.until as PlainDate) : order.holdUntil;
     return { face: { is: "ready" }, open, keptUntil, turns: closes(open) };
   }
-  if (order.status === "expired") return over("given_up");
-  const { pickupFrom } = order;
-  // The hour has passed, and the shop has not said that it is ready. Or nobody can make it, and they have not chosen yet. We promise nothing more.
-  if (pickupFrom === null || pickupFrom <= now || order.isMissing)
+  // The hour has passed, and the shop has not said that it is ready. Or they have to say first how it goes on. We promise nothing more.
+  if (pickupFrom === null || pickupFrom <= now || isAsked)
     return { face: { is: "coming", from: null }, open: null, keptUntil: null, turns: null };
   const open = openFrom(shop, pickupFrom);
   return { face: { is: "coming", from: pickupFrom }, open, keptUntil: null, turns: pickupFrom };

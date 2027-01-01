@@ -26,7 +26,7 @@ import type { Scoped } from "../actor";
 import { loadShelf } from "../home-shelf";
 import { looksOf, PLAIN } from "../looks";
 import { loadMenu } from "../menu";
-import { boxesOf, CUSTOMER_CHOOSES, heldBackIn, missingNow } from "../open-matters";
+import { CUSTOMER_CHOOSES, heldBackIn, missingNow } from "../open-matters";
 import { ordersNow } from "../order-now";
 import type { DB } from "../schema";
 import { loadOrders } from "../stores/orders";
@@ -377,7 +377,6 @@ export function homePages(base: ShopBase) {
       pickupFrom: order.fulfillment === "pickup" && order.pickupFrom ? iso(order.pickupFrom) : null,
       holdUntil: order.holdUntil,
       arrives: boxArrives(order, now()),
-      expectedOn: (await boxesOf(trx, [id])).get(id)?.expectedOn ?? null,
       today: localTime(now(), zone).day,
     };
   }

@@ -64,10 +64,16 @@ export function madeUp<S extends z.ZodType>(kind: S, seed: number, words: Words 
       case "optional":
       case "default":
         return next() < 0.4 ? undefined : make(def.innerType as z.ZodType, field);
-      case "object":
-        return Object.fromEntries(
+      case "object": {
+        const made = Object.fromEntries(
           Object.entries(def.shape ?? {}).map(([name, of]) => [name, make(of, name)]),
         );
+        const { from, until } = made;
+        // No days end before they begin.
+        return typeof from === "string" && typeof until === "string" && from > until
+          ? { ...made, from: until, until: from }
+          : made;
+      }
       case "array":
         return Array.from({ length: one([0, 1, 1, 2, 3]) }, () => make(def.element as z.ZodType, field));
       case "record": {

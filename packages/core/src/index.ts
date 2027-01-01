@@ -37,6 +37,7 @@ export * from "./orders/bag";
 export * from "./orders/choices";
 export * from "./orders/find-name";
 export * from "./orders/gift";
+export { type GiftNow, giftNow } from "./orders/gift-now";
 export * from "./orders/here";
 export * from "./orders/hold";
 export * from "./orders/in-wallet";
@@ -49,9 +50,11 @@ export {
   type BoxState,
   bagOf,
   canBeFetched,
+  mailOf,
   type OrderNow,
   type OrderPlace,
   placeOf,
+  waitsForThem,
 } from "./orders/order-now";
 export { type OrderPlan, type Overdue, overdue } from "./orders/overdue";
 export * from "./orders/packing";

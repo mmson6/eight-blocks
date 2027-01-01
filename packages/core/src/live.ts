@@ -6,12 +6,14 @@ export { batchesFor, isUnusual, type LossRange, lossOf } from "./business/roast-
 export { type WhatIfBase, type WhatIfChange, type WhatIfResult, whatIf } from "./business/what-if";
 export { OUR_PATHS } from "./directory/link-name";
 export { firstNewsAt } from "./orders/first-news";
+export type { GiftNow } from "./orders/gift-now";
 export { comesOn, type OnItsWay } from "./orders/mail-days";
 export { type MailHolidayName, usualMailHolidays } from "./orders/mail-holidays";
 export {
   type BagIs,
   bagOf,
   canBeFetched,
+  mailOf,
   mayHaveIt,
   meanwhileOf,
   type OrderNow,

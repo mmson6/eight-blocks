@@ -49,13 +49,13 @@ export function stays(
 }
 
 /** What they have in its place, as a title. */
-const inItsPlace = (now: In<"given_up" | "never_had_it">): string =>
+const inItsPlace = (now: In<"given_up" | "never_had_it" | "left_all_the_same">): string =>
   now.instead === "money" ? MONEY_WENT_BACK : comesInstead(now.bags);
 
 export const givenUp = (now: In<"given_up">): Said => ({
-  state: now.daysLate > 0 ? daysLate(now.daysLate) : "It did not come",
+  state: now.box.is === "late_in_the_mail" ? daysLate(now.box.days) : "It did not come",
   title: inItsPlace(now),
-  text: now.goesBack ? "" : "If this one still turns up, it is yours.",
+  text: now.box.is === "goes_back" ? "" : "If this one still turns up, it is yours.",
 });
 
 /** They have told us how it tasted, so they have it, and nobody at the shop has pressed "Hand over". */
@@ -63,11 +63,7 @@ export const TASTED: Said = { state: "Picked up", title: MONEY_WENT_BACK, text: 
 
 export function neverHadIt(
   now: In<"never_had_it">,
-  o: {
-    readonly items: readonly { readonly stopped: boolean }[];
-    readonly stops: readonly Stop[];
-    readonly gift: { readonly to: string } | null;
-  },
+  o: { readonly items: readonly { readonly stopped: boolean }[] },
 ): Said {
   const title = inItsPlace(now);
   switch (now.because) {
@@ -79,18 +75,22 @@ export function neverHadIt(
       const state = o.items.some((i) => i.stopped) ? "Stopped" : "Replaced";
       return { state, title, text: "This one never left the shop." };
     }
-    case "in_the_mail": {
-      const friend = friendOf(o.gift);
-      const keep = friend ? `${sentence(friend)} can keep it` : "Keep it, or give it away";
-      const danger = friend ? sentence(notToDrink(friend)) : "Please do not drink what is in it";
-      const another = now.bags === 1 ? "Another bag comes as well." : "The new bags come as well.";
-      return {
-        state: "The first box comes all the same",
-        title: o.stops.some(isDanger) ? danger : keep,
-        text: now.instead === "money" ? `${MONEY_WENT_BACK}.` : another,
-      };
-    }
   }
+}
+
+export function leftAllTheSame(
+  now: In<"left_all_the_same">,
+  o: { readonly stops: readonly Stop[]; readonly gift: { readonly to: string } | null },
+): Said {
+  const friend = friendOf(o.gift);
+  const keep = friend ? `${sentence(friend)} can keep it` : "Keep it, or give it away";
+  const danger = friend ? sentence(notToDrink(friend)) : "Please do not drink what is in it";
+  const another = now.bags === 1 ? "Another bag comes as well." : "The new bags come as well.";
+  return {
+    state: "The first box comes all the same",
+    title: o.stops.some(isDanger) ? danger : keep,
+    text: now.instead === "money" ? `${MONEY_WENT_BACK}.` : another,
+  };
 }
 
 // ---- What happened, and what comes next ----
@@ -117,7 +117,7 @@ export interface OrderOnItsWay {
   readonly arrives: { readonly from: string; readonly until: string } | null;
   readonly box: { readonly expectedOn: string | null } | null;
   readonly newBags: readonly { readonly number: string; readonly state: "comes" | "there" | "off" }[];
-  readonly choice: { readonly isPart: boolean; readonly answerBy: string } | null;
+  readonly choice: { readonly answerBy: string } | null;
   readonly gift: { readonly to: string; readonly asked: { readonly answerBy: string } | null } | null;
 }
 /** One step, before it is known which of them is the next one. */
@@ -139,7 +139,7 @@ export function orderSteps(o: OrderOnItsWay, tells: string): readonly OrderStep[
 function afterOrdering(o: OrderOnItsWay, tells: string): readonly Plain[] {
   const { state, choice } = o;
   // Nobody can make it, and no other day is agreed yet.
-  if (state.is === "asks" && state.about === "cannot_make" && choice && !choice.isPart)
+  if (state.is === "asks" && state.about === "cannot_make" && !state.isPart && choice)
     return [["You choose", `By ${moment(o, choice.answerBy)}`, false]];
   const place = placeOf(state);
   const isOver = place.is === "cancelled" || place.is === "refunded" || place.is === "waits_for_address";
@@ -173,7 +173,10 @@ const back = (name: string, o: OrderOnItsWay): readonly Plain[] => [
   [name, o.choice ? "You choose" : shortShop(o.shop.name), false],
 ];
 /** They never had it, and something else came in its place. */
-const replaced = (now: In<"given_up" | "never_had_it">, o: OrderOnItsWay): readonly Plain[] => [
+const replaced = (
+  now: In<"given_up" | "never_had_it" | "left_all_the_same">,
+  o: OrderOnItsWay,
+): readonly Plain[] => [
   ...(o.readyAt ? [["Ready", moment(o, o.readyAt), true] as const] : []),
   ...shipped(o),
   now.instead === "money"
@@ -210,6 +213,7 @@ const THEN: Says<OrderPlace<Date | string>, [OrderOnItsWay, string], readonly Pl
       ? atTheCounter(o, tells)
       : [...shipped(o), ["Delivered", o.gotItAt ? moment(o, o.gotItAt) : "", true]],
   never_had_it: replaced,
+  left_all_the_same: replaced,
   still_there: nobodyCame,
   given_away: nobodyCame,
   cancelled: () => [],

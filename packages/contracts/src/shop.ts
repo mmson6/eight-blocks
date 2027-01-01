@@ -120,8 +120,6 @@ export const home = endpoint({
         pickupFrom: Moment.nullable(),
         holdUntil: Day.nullable(),
         arrives: DayRange.nullable(),
-        /** The day that USPS names. */
-        expectedOn: Day.nullable(),
         today: Day,
       })
       .nullable(),

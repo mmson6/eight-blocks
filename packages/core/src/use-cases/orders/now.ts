@@ -34,6 +34,10 @@ export function nowOf(order: OrderRecord, also: OpenMatters, now: Date): OrderNo
   const { shopAnswerHours, parcelLateDays } = order.shop.market;
   return orderNow({
     ...also,
+    choice: also.choice && {
+      ...also.choice,
+      isPart: also.choice.kind === "cannot_make" && !order.isMissing,
+    },
     status: order.status,
     get: order.fulfillment,
     today: localTime(now, zone).day,

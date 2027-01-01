@@ -58,7 +58,7 @@ import { type Scoped, withActor, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
-import { boxesOf, labelledAt, NEW_BAG_STATE, STOP_COUNTS } from "../open-matters";
+import { labelledAt, NEW_BAG_STATE, STOP_COUNTS } from "../open-matters";
 import { oneNow, ordersNow } from "../order-now";
 import { asSystem } from "../roles";
 import { loadOrders, setAsideOf } from "../stores/orders";
@@ -238,7 +238,6 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
         const ids = [...(before ? [] : open), ...page].map((r) => r.id);
         return asSystem(trx, async () => {
           const orders = await loadOrders(trx, now, ids);
-          const boxes = await boxesOf(trx, ids);
           const states = await ordersNow(trx, orders, now);
           const menu = await loadMenu(trx, now, {
             variantIds: orders.flatMap((o) => o.items.map((i) => i.variantId)),
@@ -255,7 +254,6 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
                 today: localTime(now, order.shop.timeZone).day,
                 coffee: menu.find((c) => c.id === first?.productId) ?? null,
                 again: onceMore(order, menu),
-                expectedOn: boxes.get(id)?.expectedOn ?? null,
               },
             ];
           };

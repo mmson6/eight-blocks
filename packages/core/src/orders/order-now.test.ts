@@ -61,8 +61,8 @@ describe("what is true about an order right now", () => {
     ],
     [
       "one that the mail had before the shop could keep it",
-      order({ ...unsafe, status: "fulfilled", get: "shipping", shippedAt: AT, instead: "new_bag" }),
-      { is: "do_not_drink", place: { because: "in_the_mail" } },
+      box("in_transit", { isUnsafe: true, status: "fulfilled", shippedAt: AT, instead: "new_bag" }),
+      { is: "do_not_drink", place: { is: "left_all_the_same", bag: { is: "on_its_way" } } },
     ],
     ["one that goes back to the shop", box("returning", { isUnsafe: true }), { is: "goes_back" }],
     [
@@ -105,7 +105,7 @@ describe("what is true about an order right now", () => {
     [
       "a late box, and another bag comes",
       box("in_transit", { today: "2027-04-28", instead: "new_bag", isStopOpen: true }),
-      { is: "given_up", daysLate: 5 },
+      { is: "given_up", box: { is: "late_in_the_mail", days: 5 } },
     ],
     [
       "USPS had named an earlier day than we, and missed it",
@@ -122,12 +122,12 @@ describe("what is true about an order right now", () => {
     // Saying nothing is a yes to a new day, and to nothing else.
     [
       "its roast has moved",
-      order({ status: "placed", choice: { kind: "moved", withoutAnswer: "new_day" } }),
+      order({ status: "placed", choice: { kind: "moved", withoutAnswer: "new_day", isPart: false } }),
       { is: "asks", mayWait: true },
     ],
     [
       "nobody can make it",
-      order({ status: "placed", choice: { kind: "cannot_make", withoutAnswer: "refund" } }),
+      order({ status: "placed", choice: { kind: "cannot_make", withoutAnswer: "refund", isPart: false } }),
       { is: "asks", mayWait: false },
     ],
     [

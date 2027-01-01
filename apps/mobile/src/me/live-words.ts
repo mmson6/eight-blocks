@@ -69,7 +69,7 @@ const LIVE: w.Says<OrderNow, [Live], LiveWords> = {
   }),
   on_its_way: (now, o) => ({
     title: `${coffeeOf(o)} ${o.more > 0 ? "are on their way" : "is on its way"}`,
-    sub: o.expectedOn ? `Arrives ${w.day(now.due ?? o.today, o.today)}` : arrives(o),
+    sub: now.isNamed ? `Arrives ${w.day(now.due ?? o.today, o.today)}` : arrives(o),
     part: 0.8,
   }),
   late_in_the_mail: (now, o) => ({

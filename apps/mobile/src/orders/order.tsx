@@ -350,11 +350,12 @@ function Below({ order: o }: { readonly order: Order }) {
   const best = nobodyGetsIt ? undefined : w.firstWithBest(o.items);
   const isWaiting = bag === "to_come";
   const nobodyCame = is === "still_there" || is === "given_away";
+  const isReplaced = is === "never_had_it" || is === "left_all_the_same";
   const timeline = <Timeline steps={stepsOf(o)} />;
   const bestDays = best?.best && best.roastedOn ? <Best item={best} today={o.today} /> : null;
   return (
     <>
-      {is === "ready" || is === "never_had_it" || bag === "with_the_mail" || bag === "with_them" ? (
+      {is === "ready" || isReplaced || bag === "with_the_mail" || bag === "with_them" ? (
         <>
           <WhatToDo order={o} />
           {timeline}
