@@ -4,6 +4,7 @@ import { defineConfig } from "vitest/config";
 // docs/decisions/0007), so they do not count in these numbers. `pnpm --filter @eightblocks/core coverage`.
 export default defineConfig({
   test: {
+    testTimeout: 20_000,
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts"],

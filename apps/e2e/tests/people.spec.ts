@@ -147,6 +147,11 @@ test("the scorecard: twenty orders first, a missed goal, and a storm nobody answ
     "One alone never counts against you",
   );
   await see("13.3");
+  // Nobody has to look: the night after, the team gets a letter.
+  await given.clock({ to: at8("2027-04-16") });
+  const mail = await given.mail(ANA, "scorecard");
+  expect(mail.subject).toBe("One goal of your scorecard is missed");
+  await openLink(page, mail, "See your scorecard");
   await row(page, "Ready or shipped by the promised date").getByRole("link").first().click();
   await expect(title(page)).toHaveText(/^EB-|Rae/);
 
