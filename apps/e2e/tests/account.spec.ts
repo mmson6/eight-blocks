@@ -160,6 +160,10 @@ test("which emails, which roasters", { tag: "@s33" }, async ({ page, given, stan
   await expect(openings).toBeChecked();
   await expect(page.getByRole("switch", { name: "Roast days" })).not.toBeChecked();
   await see("4.5");
+  await given.ask("openedAt", { shop: "north-branch", at: "2027-04-15T14:00:00Z" });
+  await given.clock({ to: "2027-04-16T13:05:00Z" });
+  const opening = await given.mail(DANA, "roaster_near_you");
+  expect(opening.subject).toBe("New near you: North Branch Roasting");
 });
 
 test("takes a copy of everything along", async ({ page, given, stand }) => {

@@ -1,3 +1,4 @@
+import { openLink } from "../src/letters";
 import { workAsUs } from "../src/ours";
 import { GUJI, open, PINK, press, title, workAs } from "../src/shop";
 import { expect, type Given, test } from "../src/test";
@@ -182,6 +183,33 @@ test("a roast that nobody should drink: calls, the email, the warning, and its e
   await sheet.getByRole("button", { name: "Close it" }).click();
   await expect(title(page)).toHaveText("Closed");
   await expect(page.getByText("A screw of the grinder")).toBeVisible();
+});
+
+test("everybody was told not to drink it, and nothing was wrong: they hear that, too", {
+  tag: "@s97",
+}, async ({ page, given, stand }) => {
+  const mei = await given.order({ email: "mei@example.com", name: "Mei Chen", lines: [{ coffee: GUJI }] });
+  const lee = await given.order({ ...rae, lines: [{ coffee: GUJI }] });
+  for (const { number } of [mei, lee]) await given.until(number, "handed_over");
+  await given.ask("report", {
+    number: mei.number,
+    kind: "foreign_object",
+    note: "A small piece of metal",
+    phone: "+13125550142",
+  });
+  await workAsUs(page, given, stand.url);
+  await page.getByRole("link", { name: /nobody should drink it/ }).click();
+  await press(page, "I called Blue Door");
+  await press(page, "Tell 1 person now");
+  await given.mail(rae.email, "do_not_drink");
+  await press(page, "Nothing was wrong, put it back on sale");
+  await page.getByRole("dialog").getByLabel("How do we know?").fill("It came from the bag itself");
+  await page.getByRole("dialog").getByRole("button", { name: "Put it back on sale" }).click();
+  await expect(title(page)).toHaveText("It was a mistake");
+  const good = await given.mail(rae.email, "false_alarm");
+  expect(good.subject).toBe("Good news about your Ethiopia Guji Hambela");
+  await openLink(page, good, "See your order");
+  await expect(page.getByText("Your Ethiopia Guji Hambela is fine after all")).toBeVisible();
 });
 
 test("one of us stops a roast after a report, and takes back a stop that was a mistake", async ({

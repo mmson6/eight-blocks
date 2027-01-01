@@ -249,6 +249,30 @@ test("pause it, turn it on again, and stop it with one more tap", { tag: "@s37" 
   await expect(page.getByRole("heading", { name: "Every two weeks" })).toHaveCount(0);
 });
 
+test("a pause is over, and then the coffee is sold out: a letter about each", { tag: "@s37" }, async ({
+  page,
+  given,
+  stand,
+}) => {
+  await page.goto(await regular(page, given, stand.url));
+  await press(page, "Pause it");
+  await page.getByRole("dialog").getByRole("button", { name: "Pause it" }).click();
+  await expect(title(page)).toHaveText("Every two weeks, paused");
+  await given.clock({ to: "2027-05-24T13:11:00Z" });
+  const again = await given.mail(DANA, "regular_goes_on");
+  expect(again.subject).toBe("Your Colombia Pink Bourbon starts again");
+  await openLink(page, again, "Pause it longer, or stop");
+  await expect(title(page)).toHaveText("Every two weeks");
+  await expect(row(page, "Fri, May 28")).toBeVisible();
+  const pink = { table: "product", where: { slug: PINK.coffee } };
+  await given.ask("change", { ...pink, set: { sale_state: "sold_out" } });
+  await given.clock({ to: "2027-05-26T13:01:00Z" });
+  const without = await given.mail(DANA, "regular_skipped");
+  expect(without.subject).toBe("No Colombia Pink Bourbon this time");
+  await openLink(page, without, "See my regular order");
+  await expect(row(page, "Fri, Jun 11")).toBeVisible();
+});
+
 test("it stands on the first page and on the order, and cancelling one keeps the others", async ({
   page,
   given,

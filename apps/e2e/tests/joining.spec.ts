@@ -1,4 +1,5 @@
 import path from "node:path";
+import { openLink } from "../src/letters";
 import { open, press, title } from "../src/shop";
 import { type BrowserContext, expect, type Given, type Page, test } from "../src/test";
 
@@ -194,6 +195,23 @@ test("the owner says that it is wrong: only the license counts", { tag: "@s46" }
   await given.ask("claim", { listing: "blue-door" });
   await page.reload();
   await expect(title(page)).toHaveText("We asked the owner");
+});
+
+test("two want the same page, and the second one has only written from the shop's account", {
+  tag: "@s46",
+}, async ({ page, given, stand }) => {
+  await given.ask("claims", { listing: SLUG, ...BEN, how: "instagram" });
+  await given.clock({ minutes: 5 });
+  await given.ask("claims", { listing: SLUG, email: "eve@example.com", name: "Eve Stone", how: "license" });
+  // We look at the newest one first, and then she is the owner who has to be asked.
+  await given.ask("claim", { listing: SLUG });
+  await given.ask("claim", { listing: SLUG });
+  await given.clock({ days: 3, minutes: 11 });
+  const mail = await given.mail(BEN.email, "claim_needs_license");
+  expect(mail.subject).toBe(`About ${NAME}`);
+  await given.signedIn(page.context(), stand.url, BEN);
+  await openLink(page, mail, "Send the license");
+  await expect(page.getByLabel("License number")).toBeVisible();
 });
 
 test("not listed, roasting at home, and something on a page is wrong", { tag: ["@s54", "@s55"] }, async ({

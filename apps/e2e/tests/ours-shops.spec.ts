@@ -153,6 +153,21 @@ test("we end the work with a shop, with 30 days, and can still take it back", as
   );
 });
 
+test("somebody has a page that is not theirs, and we take it back", async ({ page, given, stand }) => {
+  const eve = { email: "eve@example.com", name: "Eve Stone" };
+  await given.ask("claims", { listing: HALSTED, ...eve, how: "license" });
+  await given.ask("claim", { listing: HALSTED });
+  await workAsUs(page, given, stand.url, `/roasteries/${HALSTED}`);
+  await press(page, "Take the page back");
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("What they read").fill("The license you sent belongs to somebody else.");
+  await sheet.getByRole("button", { name: "Take it back" }).click();
+  await expect(page).toHaveURL(new RegExp(`/admin/listings/${HALSTED}$`));
+  const mail = await given.mail(eve.email, "page_taken_back");
+  expect(mail.subject).toBe("The page of Halsted Street Coffee is not yours anymore");
+  expect(mail.text).toContain("The license you sent belongs to somebody else.");
+});
+
 test("an owner lets us look at the numbers until tonight", async ({ page, given, stand, see }) => {
   await workAsUs(page, given, stand.url, "/roasteries/blue-door/numbers");
   await expect(page.getByText("Nobody of us can see them right now.")).toBeVisible();

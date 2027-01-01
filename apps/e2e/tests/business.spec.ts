@@ -265,6 +265,19 @@ test("coffee for an event: suggested, asked for, and a yes with other bags", { t
   await expect(page.getByRole("button", { name: "Ask Blue Door" })).toBeDisabled();
   await page.getByLabel("When do you need it").fill("2027-07-10");
   await expect(page.getByText("That is a while away")).toBeVisible();
+
+  // Another one, and they do not need it after all.
+  await page.getByLabel("When do you need it").fill("2027-05-08");
+  await press(page, "Ask Blue Door");
+  await expect(page.getByText("It waits for their yes")).toBeVisible();
+  await press(page, "Call it off");
+  await page.getByRole("dialog").getByRole("button", { name: "Call it off" }).click();
+  await expect(page.getByText("It was called off")).toBeVisible();
+  const not = await given.mail(ANA, "wholesale_not_any_more");
+  expect(not.subject).toBe("Fullerton Studio does not need it anymore");
+  await workAs(page, given, stand.url, "ana");
+  await openLink(page, not, "See your week");
+  await expect(title(page)).toBeVisible();
 });
 
 test("roasters nearby, and one free sample from each", { tag: "@s101" }, async ({

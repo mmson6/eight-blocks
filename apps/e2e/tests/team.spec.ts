@@ -1,4 +1,5 @@
-import { DOOR, GUJI, open, press, title, workAs } from "../src/shop";
+import { openLink } from "../src/letters";
+import { DOOR, GUJI, open, press, TEAM, title, workAs } from "../src/shop";
 import { DANA, expect, type Page, type SentMail, test } from "../src/test";
 
 // Who works at a shop, the page behind an invite, handing it over, leaving, and the question of January
@@ -114,6 +115,12 @@ test("everybody has their own alerts, and nobody but an owner the team", async (
   await page.reload();
   await expect(daily).toBeChecked();
   await expect(each).not.toBeChecked();
+  await given.order({ email: DANA, name: "Dana Kim", lines: [{ coffee: GUJI }] });
+  await given.clock({ to: "2027-04-15T23:20:00Z" });
+  const evening = await given.mail(TEAM.mia.email, "orders_of_the_day");
+  expect(evening.subject).toBe("One new order today");
+  await openLink(page, evening, "Change it");
+  await expect(daily).toBeChecked();
 
   // These emails say what the shop gets for an order, so staff is not asked.
   await workAs(page, given, stand.url, "jamie", "/team");
