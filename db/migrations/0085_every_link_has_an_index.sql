@@ -134,7 +134,6 @@ create index wholesale_bill_roastery_idx on wholesale_bill (roastery_id) where r
 create index wholesale_credit_bill_idx on wholesale_credit (bill_id) where bill_id is not null;
 create index wholesale_credit_roastery_idx on wholesale_credit (roastery_id);
 create index wholesale_regular_account_idx on wholesale_regular (account_id);
-create index wholesale_regular_roastery_idx on wholesale_regular (roastery_id);
 create index wholesale_regular_line_coffee_idx on wholesale_regular_line (coffee_id);
 create index wholesale_own_price_coffee_idx on wholesale_own_price (coffee_id);
 create index wholesale_own_price_roastery_idx on wholesale_own_price (roastery_id);
@@ -160,6 +159,8 @@ drop index listing_neighborhood_idx;
 create index listing_neighborhood_idx on listing (neighborhood_id) where neighborhood_id is not null;
 drop index live_order_open_idx;
 create index live_order_order_idx on live_order (order_id);
+drop index wholesale_regular_shop_idx;
+create index wholesale_regular_roastery_idx on wholesale_regular (roastery_id);
 drop index regular_cost_running_idx;
 create index regular_cost_roastery_idx on regular_cost (roastery_id);
 drop index shop_device_shop_idx;
