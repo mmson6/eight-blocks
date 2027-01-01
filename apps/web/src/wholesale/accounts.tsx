@@ -1,4 +1,5 @@
-import type { BusinessAccounts, Work } from "@eightblocks/contracts";
+import type { AccountNow, BusinessAccounts, Work } from "@eightblocks/contracts";
+import { accountIsOver } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Halves,
@@ -54,10 +55,12 @@ export function Begin({
   );
 }
 
-const STATUS: Readonly<Record<string, string>> = {
-  asked: "Wants to join",
-  declined: "You said no",
-  closed: "Closed",
+type OneAccount = BusinessAccounts["accounts"][number];
+const USUALLY: w.Says<AccountNow, [OneAccount], string> = {
+  asked: () => "Wants to join",
+  open: (_, a) => (a.usual.length > 0 ? w.usually(a.usual) : "Now and then"),
+  declined: () => "You said no",
+  closed: () => "Closed",
 };
 
 export function Accounts({
@@ -71,23 +74,24 @@ export function Accounts({
   readonly site: string;
 }) {
   const { slug } = work;
-  const shown = p.accounts.filter((a) => a.status === "asked" || a.status === "open");
-  const ended = p.accounts.filter((a) => a.status !== "asked" && a.status !== "open");
-  const newPapers = shown.filter((a) => a.newCertificate && a.status === "open");
+  const shown = p.accounts.filter((a) => !accountIsOver(a.state));
+  const ended = p.accounts.filter((a) => accountIsOver(a.state));
+  const newPapers = shown.filter((a) => a.newCertificate && a.state.is === "open");
   // What a new business wants stands with its account. Events and samples have a page of their own.
-  const asks = p.asks.filter((o) => !(o.company.status === "asked" && o.kind === "order"));
+  const asks = p.asks.filter((o) => o.state.is === "asked" && !o.state.withAccount);
   const saw = p.offer?.rates;
   const isOther =
     saw !== undefined &&
     (saw.firstBps !== p.ratesNow.firstBps ||
       saw.laterBps !== p.ratesNow.laterBps ||
       saw.firstMonths !== p.ratesNow.firstMonths);
-  const row = (a: BusinessAccounts["accounts"][number]) => {
+  const row = (a: OneAccount) => {
     const kind = w.companyKind(a.kind, a.drinkers);
-    const isNew = a.status === "asked";
-    const usual = STATUS[a.status] ?? (a.usual.length > 0 ? w.usually(a.usual) : "Now and then");
-    const pays = a.status === "open" ? w.howTheyPay(a.pays, a.payDays) : "";
-    const owes = a.owesCents > 0 ? w.usd(a.owesCents) : a.status === "open" ? "Nothing" : "";
+    const { state } = a;
+    const isNew = state.is === "asked";
+    const usual = w.say(USUALLY, state, a);
+    const pays = state.is === "open" ? w.howTheyPay(state.pays, state.payDays) : "";
+    const owes = a.owesCents > 0 ? w.usd(a.owesCents) : state.is === "open" ? "Nothing" : "";
     const button = (
       <ButtonLink
         key="open"

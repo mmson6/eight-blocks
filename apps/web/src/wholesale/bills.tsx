@@ -16,7 +16,8 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
       </Muted>
     );
   }
-  const taxed = bills.find((b) => b.taxCents > 0 && b.status !== "paid") ?? bills.find((b) => b.taxCents > 0);
+  const taxed =
+    bills.find((b) => b.taxCents > 0 && b.state.is !== "paid") ?? bills.find((b) => b.taxCents > 0);
   return (
     <Stack gap={20}>
       <Table
@@ -30,9 +31,9 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
           { name: <span className="sr-only">What you can do</span>, right: true },
         ]}
         rows={bills.map((b) => {
-          const tone = billTone(b);
+          const tone = billTone(b.state);
           const who = b.month ? `${b.company}, ${w.billName(b)}` : b.company;
-          const state = b.status === "on_its_way" && !b.payHere ? "They sent it" : w.billState(b);
+          const state = w.billForShop(b);
           const to = paths.shop(slug, `wholesale/invoices/${b.number}`);
           const button =
             b.mayRemind && work.can.manager ? (
@@ -58,7 +59,7 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
             ],
             phone: {
               title: <Inline to={to}>{who}</Inline>,
-              sub: `${b.number}. ${state}${b.status === "paid" ? "" : `, due ${w.monthDay(b.dueOn, work.today)}`}`,
+              sub: `${b.number}. ${state}${b.state.is === "paid" ? "" : `, due ${w.monthDay(b.dueOn, work.today)}`}`,
               value: w.usd(b.totalCents),
               action: button,
             },
@@ -75,7 +76,7 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
           ? ". Invoices of accounts that found you here come from us, and your part arrives with the payout after they have paid."
           : "."}
       </Muted>
-      {bills.some((b) => b.late > 0) ? (
+      {bills.some((b) => b.state.is === "late") ? (
         <Muted size={14} as="p">
           We remind them by ourselves 3 and 10 days after the due day. You can send one more every three days.
         </Muted>

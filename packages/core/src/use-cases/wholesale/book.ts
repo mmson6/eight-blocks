@@ -109,6 +109,8 @@ export interface WholesaleLine {
   readonly roasted?: { readonly on: PlainDate; readonly at: Date } | null;
   /** It came off the invoice, because this roast was stopped. */
   readonly stopId?: string | null;
+  /** The roast of these bags is stopped now. */
+  readonly isStopped?: boolean;
 }
 /** Its roast was stopped before it left, so it is not in the order anymore. */
 export interface TakenOut {

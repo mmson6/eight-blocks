@@ -368,7 +368,6 @@ export {
 export {
   type BillAnswer,
   makeWholesaleBills,
-  UNDO_OUT_MINUTES,
   type WholesaleBills,
 } from "./use-cases/wholesale/bills";
 export * from "./use-cases/wholesale/book";
@@ -395,4 +394,5 @@ export * from "./use-cases/work/watch";
 export * from "./wholesale/bags";
 export * from "./wholesale/bill";
 export * from "./wholesale/on-its-way";
+export * from "./wholesale/order-now";
 export * from "./wholesale/terms";

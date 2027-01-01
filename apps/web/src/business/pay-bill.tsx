@@ -6,6 +6,7 @@ import {
   payBusinessBill,
   saidBillSent,
 } from "@eightblocks/contracts";
+import { isOwed } from "@eightblocks/core/live";
 import { Button, Muted, Note, SmallTitle, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -41,7 +42,7 @@ export function PayBill({
   const untilItIsKnown = async () => {
     for (let n = 0; n < LOOKS; n++) {
       const now = await askApi(getBusinessBill, { params });
-      if (now.status === "paid" || now.status === "on_its_way") break;
+      if (!isOwed(now.state)) break;
       await new Promise((r) => setTimeout(r, LOOK_EVERY_MS));
     }
     router.refresh();

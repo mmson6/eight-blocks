@@ -133,6 +133,9 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | A letter to the shop | “Dana has it mailed now. The postage comes out of your next payout.” | Somebody stood at a closed door, and wants it mailed. Before: “It costs you nothing” |
 | Our own pages | “Stopped”, “Came back”, “was to roast Tue, Apr 20” | One word about an order, for us |
 | A letter to a shop about a higher fee that does not come | “But you have given notice, and that still counts: new orders end after May 17. You can take it back until that day.” Or: “The notice that we gave you still counts”. Or: “Another one comes instead, and it has a letter of its own.” | A notice is running, or another change is on its way. Before: “You do not have to do anything” |
+| The pages of a café and of its roaster | “They did not answer in time”, “You did not answer in time” | Nobody has said yes or no to an order for a week. Before: “They said no”, and the letter said something else |
+| The page of an order, for the roaster | “Was due Fri, Apr 23. Did it go out?” | The day is over, and nobody has pressed “It went out”. The list said so already, and the page said “You bring it Fri, Apr 23” |
+| The page of an invoice, for both | “Nothing to pay”, “Everything on it was taken off, so nothing is owed.” | The roaster took everything off. Before: “$0.00 arrived. Thank you.” for the café, and “Due May 1” for the roaster |
 | Our own pages about fees and terms | “The first day can be Jul 15 at the latest. So long we know who had our letter.” | Somebody of us types a day that is too far away |
 
 ## 5. The company around it

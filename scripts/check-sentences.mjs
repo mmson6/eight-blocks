@@ -492,7 +492,7 @@ const RULES = [
     },
   ],
   [
-    `${USE}/wholesale/bills.ts`,
+    `${CORE}/wholesale/order-now.ts`,
     "UNDO_OUT_MINUTES",
     "10",
     {

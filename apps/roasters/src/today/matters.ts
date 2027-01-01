@@ -322,11 +322,11 @@ export function dayOf(o: {
     sub: mailSays(t, zone),
     to: paths.ship,
   });
-  for (const b of t.forBusinesses.filter((x) => !x.isOut))
+  for (const b of t.forBusinesses)
     rows.push({
       key: b.number,
       icon: "store",
-      ...(b.stopped.length > 0 ? { shade: "red" as const } : {}),
+      ...(b.state.is === "stays_in_shop" ? { shade: "red" as const } : {}),
       ...forBusiness(b),
       to: paths.business(b.number),
     });
@@ -446,7 +446,7 @@ function mailSays(t: Pick<Today, "mailAt" | "closing" | "toShip">, zone: string)
 export function forBusiness(b: BusinessBags): { readonly title: string; readonly sub: string } {
   const pounds = b.lines.reduce((n, l) => n + l.bags, 0) * 5;
   const what = w.list([...new Set(b.lines.map((l) => w.shortCoffee(l.name)))]);
-  if (b.stopped.length > 0)
+  if (b.state.is === "stays_in_shop")
     return {
       title: `Keep the ${pounds} lb for ${b.company} here`,
       sub: `${w.list(b.stopped.map(w.shortCoffee))} ${b.stopped.length === 1 ? "was" : "were"} stopped`,
@@ -510,13 +510,13 @@ function hoursOf(o: {
       },
     );
   }
-  for (const b of t.forBusinesses.filter((x) => !x.isOut))
+  for (const b of t.forBusinesses)
     hours.push({
       key: b.number,
       at: "Today",
       title: forBusiness(b).title,
       // Why it stays here. What is in it is on its page.
-      ...(b.stopped.length > 0 ? { sub: forBusiness(b).sub } : {}),
+      ...(b.state.is === "stays_in_shop" ? { sub: forBusiness(b).sub } : {}),
       to: paths.business(b.number),
     });
   if (t.toShip.length > 0)

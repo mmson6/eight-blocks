@@ -1,11 +1,14 @@
 import type { App } from "@eightblocks/backend";
 import * as c from "@eightblocks/contracts";
 import {
+  accountNow,
   type BillWhole,
+  businessOrderNow,
   type Company,
   type CompanyTyped,
   cents,
   daysBetween,
+  isOwed,
   localTime,
   type MenuShop,
   type OnTheList,
@@ -22,7 +25,7 @@ import {
 } from "@eightblocks/core";
 import type { z } from "zod";
 import type { Open } from "../open";
-import { iso, isoOrNull } from "../views";
+import { iso, isoOrNull, sent } from "../views";
 import { signedIn } from "./account";
 import { fileIn } from "./shelf";
 import { atWork } from "./work";
@@ -52,10 +55,10 @@ const lineView = (l: WholesaleLine) => ({
   grams: l.grams,
   priceCents: l.price,
 });
-const orderView = (o: WholesaleOrder, timeZone: string) => ({
+const orderView = (o: WholesaleOrder, timeZone: string, forWhom: "shop" | "company", now: Date) => ({
   number: o.number,
   kind: o.kind,
-  status: o.status,
+  state: sent(businessOrderNow(o, now, timeZone, forWhom)),
   lines: o.lines.map(lineView),
   coffeeCents: o.coffee,
   taxCents: o.tax,
@@ -68,8 +71,6 @@ const orderView = (o: WholesaleOrder, timeZone: string) => ({
   event: o.event,
   words: o.words,
   tracking: o.tracking,
-  outAt: isoOrNull(o.outAt),
-  ended: o.ended && { by: o.ended.by, because: o.ended.because },
   createdAt: iso(o.createdAt),
 });
 const listView = (row: OnTheList) => ({
@@ -87,19 +88,15 @@ const companyView = (x: Company) => ({
 });
 const creditView = (k: WholesaleCredit) => ({ coffeeCents: k.coffee, taxCents: k.tax, because: k.because });
 
-const billView = ({ bill, parts, total, late }: Pick<BillWhole, "bill" | "parts" | "total" | "late">) => ({
+const billView = ({ bill, parts, total, state }: BillWhole) => ({
   number: bill.number,
   month: bill.month,
-  // One that nothing is left on is in no list.
-  status: bill.status === "void" ? ("paid" as const) : bill.status,
+  state: sent(state),
   issuedOn: bill.issuedOn,
   dueOn: bill.dueOn,
-  late,
   coffeeCents: parts.reduce((n, p) => n + p.coffee, 0),
   taxCents: parts.reduce((n, p) => n + p.tax, 0),
   totalCents: total,
-  paidAt: isoOrNull(bill.paidAt),
-  paidWith: bill.paidWith,
 });
 const itemsOf = (b: BillWhole) => {
   const nameOf = (id: string) => b.shops.find((s) => s.id === id)?.name ?? "";
@@ -116,6 +113,8 @@ const itemsOf = (b: BillWhole) => {
   };
 };
 const isOurs = (b: WholesaleBill): boolean => b.shopId === null;
+/** The business can pay it here now. */
+const mayPay = (b: BillWhole): boolean => isOurs(b.bill) && isOwed(b.state) && b.total > 0;
 
 /** Orders close so many days before the roast, at this time. */
 const closesOf = (s: Supplier) => {
@@ -215,14 +214,8 @@ export function wholesaleRoutes(open: Open, app: App) {
       invitations: p.invitations.map((i) => ({ id: i.id, email: i.email })),
       accounts: p.accounts.map((a) => ({
         shop: shopName(a.shop),
-        status: a.account.status,
-        pays: a.account.pays,
-        payDays: a.account.payDays,
-        certificate: {
-          until: a.certificate.until,
-          counts: a.certificate.counts,
-          state: a.certificate.state,
-        },
+        state: accountNow(a.account),
+        certificate: a.certificate.state,
       })),
       unpaid: p.unpaid,
     };
@@ -281,7 +274,7 @@ export function wholesaleRoutes(open: Open, app: App) {
           way: s.way,
           deliversMiles: s.offer.deliversMiles,
           miles: s.miles,
-          status: s.account?.status ?? null,
+          state: s.account && accountNow(s.account),
           samples: s.offer.samples && s.account?.status !== "open" && !s.hadSample,
           coffees: s.list.map((x) => ({ rowId: x.rowId, name: x.name, priceCents: x.price })),
         };
@@ -306,7 +299,10 @@ export function wholesaleRoutes(open: Open, app: App) {
               })),
       ),
       last: p.last,
-      running: p.running.map((r) => ({ ...orderView(r.order, r.shop.timeZone), shop: shopName(r.shop) })),
+      running: p.running.map((r) => ({
+        ...orderView(r.order, r.shop.timeZone, "company", clock.now()),
+        shop: shopName(r.shop),
+      })),
       unpaid: p.unpaid,
     };
   });
@@ -331,7 +327,7 @@ export function wholesaleRoutes(open: Open, app: App) {
   open(c.getBusinessOrder, async (call) => {
     const p = await pages.order(signedIn(call).userId, call.params.company, call.params.number);
     return {
-      ...orderView(p.order, p.shop.timeZone),
+      ...orderView(p.order, p.shop.timeZone, "company", clock.now()),
       shop: shopName(p.shop),
       today: localTime(clock.now(), p.shop.timeZone).day,
       bill: p.bill,
@@ -395,22 +391,23 @@ export function wholesaleRoutes(open: Open, app: App) {
     const p = await pages.regulars(signedIn(call).userId, call.params.company);
     return {
       today: p.today,
-      regular: p.regulars.map(({ regular: r, shop, next, mayChangeNext, soldOut, over, sellsUntil }) => ({
+      regular: p.regulars.map(({ regular: r, shop, state, stillComes, soldOut, over, sellsUntil }) => ({
         id: r.id,
         shop: shopName(shop),
         everyWeeks: r.everyWeeks,
         weekday: weekday(r.anchor),
         lines: linesOf(r, p.names).map((l) => ({
           ...l,
-          state: over.includes(l.rowId)
-            ? ("over" as const)
-            : soldOut.includes(l.rowId)
-              ? ("sold_out" as const)
-              : ("here" as const),
+          state: {
+            is: over.includes(l.rowId)
+              ? ("over" as const)
+              : soldOut.includes(l.rowId)
+                ? ("sold_out" as const)
+                : ("here" as const),
+          },
         })),
-        paused: r.status === "paused" ? { until: r.pausedUntil } : null,
-        next: next && orderView(next, shop.timeZone),
-        mayChangeNext,
+        state: sent(state),
+        stillComes,
         sellsUntil,
       })),
       roasters: p.suppliers.map((s) => ({ shop: shopName(s.shop), coffees: s.list.map(listView) })),
@@ -449,6 +446,7 @@ export function wholesaleRoutes(open: Open, app: App) {
         ...billView(b),
         shops: b.shops.map((s) => s.name),
         payHere: isOurs(b.bill),
+        mayPay: mayPay(b),
       })),
       bank: { rateBps: p.bank.rateBps, mostCents: p.bank.most },
     };
@@ -456,7 +454,6 @@ export function wholesaleRoutes(open: Open, app: App) {
   open(c.getBusinessBill, async (call) => {
     const p = await pages.invoice(signedIn(call).userId, call.params.company, call.params.number);
     const { browserKey, scriptUrl } = app.payments;
-    const canPay = isOurs(p.bill) && (p.bill.status === "open" || p.bill.status === "due") && p.total > 0;
     return {
       ...billView(p),
       ...itemsOf(p),
@@ -464,7 +461,7 @@ export function wholesaleRoutes(open: Open, app: App) {
       shops: p.shops.map((s) => ({ ...shopName(s), address: shopAddress(s), phone: s.phone })),
       payHere: isOurs(p.bill),
       howToPay: p.howToPay,
-      payment: canPay ? { browserKey, scriptUrl } : null,
+      payment: mayPay(p) ? { browserKey, scriptUrl } : null,
       bank: { rateBps: p.bank.rateBps, mostCents: p.bank.most },
       timeZone: p.shops[0]?.timeZone ?? "UTC",
     };
@@ -491,18 +488,14 @@ export function wholesaleRoutes(open: Open, app: App) {
 
   type Seen = { readonly order: WholesaleOrder; readonly company: Company };
   const forShop =
-    (timeZone: string, statusOf: (id: string) => c.BusinessAccounts["accounts"][number]["status"] | null) =>
+    (timeZone: string) =>
     ({ order, company }: Seen) => ({
-      ...orderView(order, timeZone),
-      company: { ...companyView(company), accountId: order.accountId, status: statusOf(order.accountId) },
+      ...orderView(order, timeZone, "shop", clock.now()),
+      company: { ...companyView(company), accountId: order.accountId },
     });
 
   open(c.listBusinessAccounts, async (call) => {
     const p = await pages.accounts(atWork(call).at.shopId);
-    const view = forShop(
-      p.shop.timeZone,
-      (id) => p.accounts.find((a) => a.account.id === id)?.account.status ?? null,
-    );
     return {
       today: p.today,
       offer: p.offer && {
@@ -518,15 +511,13 @@ export function wholesaleRoutes(open: Open, app: App) {
       accounts: p.accounts.map((a) => ({
         ...companyView(a.company),
         id: a.account.id,
-        status: a.account.status,
+        state: accountNow(a.account),
         broughtBy: a.account.broughtBy,
-        pays: a.account.pays,
-        payDays: a.account.payDays,
         usual: a.usual,
         owesCents: a.owes,
         newCertificate: a.certificate.isNew,
       })),
-      asks: p.asks.map(view),
+      asks: p.asks.map(forShop(p.shop.timeZone)),
     };
   });
   open(c.saveWholesaleOffer, async (call) => {
@@ -555,11 +546,9 @@ export function wholesaleRoutes(open: Open, app: App) {
     return {
       id: a.id,
       today: p.today,
-      status: a.status,
+      state: accountNow(a),
       broughtBy: a.broughtBy,
       rate: { nowBps: now, later: firstUntil && later !== now ? { from: firstUntil, bps: later } : null },
-      pays: a.pays,
-      payDays: a.payDays,
       company: {
         ...companyView(x),
         address: x.address,
@@ -575,8 +564,6 @@ export function wholesaleRoutes(open: Open, app: App) {
       askedAt: iso(a.askedAt),
       certificate: {
         from: p.certificate.from,
-        until: p.certificate.until,
-        counts: p.certificate.counts,
         state: p.certificate.state,
         isNew: p.certificate.isNew,
         url: p.certificate.key ? await app.files.link(p.certificate.key) : null,
@@ -589,7 +576,7 @@ export function wholesaleRoutes(open: Open, app: App) {
         lines: linesOf(r, p.names),
       })),
       list: p.list.map(listView),
-      orders: p.orders.map((o) => orderView(o, p.shop.timeZone)),
+      orders: p.orders.map((o) => orderView(o, p.shop.timeZone, "shop", clock.now())),
       bills: p.bills.map((b) => ({ ...billView(b), payHere: isOurs(b.bill) })),
       timeZone: p.shop.timeZone,
     };
@@ -673,7 +660,7 @@ export function wholesaleRoutes(open: Open, app: App) {
   open(c.getWholesaleWeek, async (call) => {
     const { from } = call.query;
     const p = await pages.week(atWork(call).at.shopId, from ? plainDate(from) : null);
-    const view = forShop(p.shop.timeZone, () => null);
+    const view = forShop(p.shop.timeZone);
     return {
       today: p.today,
       monday: p.monday,
@@ -686,7 +673,7 @@ export function wholesaleRoutes(open: Open, app: App) {
     const p = await pages.orderOf(atWork(call).at.shopId, call.params.number);
     const { order: o, company } = p;
     return {
-      ...forShop(p.shop.timeZone, () => p.account.status)(p),
+      ...forShop(p.shop.timeZone)(p),
       today: p.today,
       shipTo: o.shipTo,
       deliverNote: company.deliverNote,
@@ -697,8 +684,7 @@ export function wholesaleRoutes(open: Open, app: App) {
       credits: p.credits.map(creditView),
       stopped: p.stopped.map(stoppedView),
       takenOut: p.order.takenOut.map(takenOutView),
-      mayGoOut: p.mayGoOut,
-      undoUntil: isoOrNull(p.undoUntil),
+      opensAccount: p.account.status !== "open" && o.kind === "event",
       list: p.list.map(listView),
     };
   });
@@ -744,7 +730,7 @@ export function wholesaleRoutes(open: Open, app: App) {
   open(c.getWholesaleBill, async (call) => {
     const p = await pages.billOf(atWork(call).at.shopId, call.params.number);
     const [part] = p.parts;
-    const isPaidHere = isOurs(p.bill) && p.bill.status === "paid" && part;
+    const isPaidHere = isOurs(p.bill) && p.state.is === "paid" && part;
     return {
       ...shopBill(p),
       ...itemsOf(p),

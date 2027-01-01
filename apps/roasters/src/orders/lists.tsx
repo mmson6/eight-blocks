@@ -84,7 +84,7 @@ export function Lists() {
   const lists = useLists();
   const { all, here } = useShelf();
   const boxes = day.data?.toShip.length ?? 0;
-  const cafes = (day.data?.forBusinesses ?? []).filter((b) => !b.isOut).length;
+  const cafes = day.data?.forBusinesses.length ?? 0;
   const onShelf = new Set([
     ...all.map((l) => l.number),
     ...here.flatMap((h) => h.orders.map((o) => o.number)),
@@ -121,7 +121,7 @@ function Shelf() {
   const { day, here, unsent, sold, keep, over, shelf, roasted, off, all } = useShelf();
   const isOn = useChosen();
   /** They say their name at the counter like everybody else. */
-  const cafes = (day.data?.forBusinesses ?? []).filter((b) => b.getsThere === "pickup" && !b.isOut);
+  const cafes = (day.data?.forBusinesses ?? []).filter((b) => b.getsThere === "pickup");
   const isAny = (h: Waiting) => h.orders.some((o) => isOn(o.number));
   const shared = sharedNames(byPerson(all));
   const cards = (lines: readonly LineHere[], asksName = false) =>
@@ -252,7 +252,7 @@ function Ship() {
   const { day } = useWork();
   const { boxes } = useBoxes();
   const isOn = useChosen();
-  const cafes = (day.data?.forBusinesses ?? []).filter((b) => !b.isOut);
+  const cafes = day.data?.forBusinesses ?? [];
   const byNumber = new Map(
     [...(day.data?.toShip ?? []), ...(day.data?.cameBack ?? [])].map((l) => [l.number, l]),
   );

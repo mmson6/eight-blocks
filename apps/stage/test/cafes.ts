@@ -43,6 +43,7 @@ import {
   wholesaleNotOut,
   wholesaleWentOut,
 } from "@eightblocks/contracts";
+import { businessOrderIsToGo, isOwed } from "@eightblocks/core";
 import type { AtWork, Crowd } from "./crowd";
 import type { Browser, StageForTest } from "./harness";
 
@@ -178,7 +179,8 @@ export async function gatherCafes(
     const same = page.body.roasters.find((r) => r.shop.id === mine.shop.id)?.coffees ?? [];
     const other = dice.one(same.filter((c) => c.roasts.length > 0));
     const on = other?.roasts.at(-1)?.on;
-    if (mine.paused) await ask(browser, setBusinessRegular, { params: at, body: { to: "go_on" } });
+    if (["paused", "coffee_is_over"].includes(mine.state.is))
+      await ask(browser, setBusinessRegular, { params: at, body: { to: "go_on" } });
     else if (other && on && dice.chance(0.4))
       await ask(browser, changeBusinessRegular, {
         params: at,
@@ -202,13 +204,13 @@ export async function gatherCafes(
     }
     if (!isFine(list)) return;
     const first = boss;
-    for (const bill of list.body.bills.filter((x) => x.status === "open" || x.status === "due")) {
+    for (const bill of list.body.bills.filter((x) => isOwed(x.state))) {
       if (!dice.chance(0.25)) continue;
       const at = { ...params, number: bill.number };
       const page = await ask(first, getBusinessBill, { params: at });
       if (!isFine(page) || page.body.totalCents === 0) continue;
       if (!page.body.payHere) {
-        if (page.body.status === "due") await ask(first, saidBillSent, { params: at });
+        if (["due", "late"].includes(page.body.state.is)) await ask(first, saidBillSent, { params: at });
         continue;
       }
       const { totalCents } = page.body;
@@ -290,22 +292,24 @@ export async function gatherCafes(
     const page = await ask(browser, getWholesaleOrder, { params });
     if (!isFine(page)) return;
     const o = page.body;
-    if (o.undoUntil && dice.chance(0.4)) await ask(browser, wholesaleNotOut, { params });
-    else if (o.status === "out" && isOwner && dice.chance(0.3)) {
+    const { state } = o;
+    if (state.is === "went_out" && state.undoUntil && dice.chance(0.4))
+      await ask(browser, wholesaleNotOut, { params });
+    else if (state.is === "went_out" && isOwner && dice.chance(0.3)) {
       const left = o.coffeeCents - o.credits.reduce((n, c) => n + c.coffeeCents, 0);
       if (left > 0)
         await ask(browser, takeOffWholesale, {
           params,
           body: { coffeeCents: dice.chance(0.2) ? left : 1 + dice.upTo(left), words: "A bag was torn." },
         });
-    } else if (o.status === "placed" && isOwner && dice.chance(0.05))
+    } else if (businessOrderIsToGo(state) && isOwner && dice.chance(0.05))
       await ask(browser, callOffWholesaleOrder, { params, body: { words: "Our grinder is broken." } });
   }
 
   async function owner({ shop, browser }: AtWork): Promise<void> {
     const accounts = await ask(browser, listBusinessAccounts, { params: { shop } });
     if (isFine(accounts))
-      for (const a of accounts.body.accounts.filter((x) => x.status === "asked"))
+      for (const a of accounts.body.accounts.filter((x) => x.state.is === "asked"))
         await ask(browser, answerBusinessAccount, {
           params: { shop, id: a.id },
           body: { say: "yes", pays: "here", payDays: null },
@@ -315,11 +319,11 @@ export async function gatherCafes(
     const mine = dice.one(bills.body.bills.filter((x) => !x.payHere));
     if (!mine) return;
     const what =
-      mine.status === "on_its_way"
+      mine.state.is === "on_its_way"
         ? dice.of("arrived" as const, "arrived" as const, "not_arrived" as const)
         : mine.mayRemind
           ? ("remind" as const)
-          : mine.status === "due"
+          : ["due", "late"].includes(mine.state.is)
             ? ("arrived" as const)
             : null;
     if (what) await ask(browser, setWholesaleBill, { params: { shop, number: mine.number }, body: { what } });

@@ -18,6 +18,7 @@ import { Standing } from "./customers";
 import { endpoint } from "./endpoint";
 import { OrderNow } from "./order-now";
 import { LeftOut, ProblemKind, ReportStatus, StopReason, TalkLine } from "./orders";
+import { BusinessOrderNow } from "./wholesale";
 
 // The day of a roastery (Web group 7 and 14). Everything here is seen by the team only. Amounts are left out for staff:
 // `money` is null for them.
@@ -217,10 +218,8 @@ export const BusinessBags = z.object({
   lines: z.array(z.object({ name: z.string(), bags: z.number() })),
   grind: z.string(),
   getsThere: z.enum(["delivery", "shipping", "pickup"]),
-  goesOutOn: Day.nullable(),
-  /** It left the shop. */
-  isOut: z.boolean(),
-  /** Coffees in it whose roast was stopped. As long as it is here, all of it stays. */
+  state: BusinessOrderNow,
+  /** Coffees in it whose roast was stopped. */
   stopped: z.array(z.string()),
 });
 export type BusinessBags = z.infer<typeof BusinessBags>;

@@ -59,6 +59,42 @@ export const remindNow = (late: number, sent: number): boolean => {
 export const STOP_LATE_DAYS = 14;
 export const stopsOrders = (late: number): boolean => late >= STOP_LATE_DAYS;
 
+/** What is true about an invoice, for whoever owes it, for a roaster and for us. */
+export type InvoiceNow<Moment = Date> =
+  /** Its month is not over. */
+  | { readonly is: "grows" }
+  | { readonly is: "due" }
+  /** `stopsOrders`: it is ours, and nothing new can be ordered until it is paid. */
+  | { readonly is: "late"; readonly days: number; readonly stopsOrders: boolean }
+  /** A bank transfer runs, or the business says that it has paid the roaster. */
+  | { readonly is: "on_its_way" }
+  | { readonly is: "paid"; readonly at: Moment; readonly with: "card" | "bank" | "outside" }
+  /** Everything on it was taken off. */
+  | { readonly is: "nothing_left" };
+
+type Paid = Extract<InvoiceNow, { is: "paid" }>;
+const STANDS = { open: "grows", due: "due", on_its_way: "on_its_way", void: "nothing_left" } as const;
+export function invoiceNow(
+  b: {
+    readonly status: BillStatus;
+    readonly dueOn: PlainDate;
+    readonly paidAt: Date | null;
+    readonly paidWith: Paid["with"] | null;
+    /** null: ours. */
+    readonly shopId: string | null;
+  },
+  today: PlainDate,
+): InvoiceNow {
+  const { status } = b;
+  // The database keeps both with one that is paid (`paid_is_whole`).
+  if (status === "paid") return { is: "paid", at: b.paidAt as Date, with: b.paidWith as Paid["with"] };
+  const days = daysLate(b, today);
+  if (days > 0) return { is: "late", days, stopsOrders: b.shopId === null && stopsOrders(days) };
+  return { is: STANDS[status] };
+}
+/** Somebody still has to pay it, and has not begun to. */
+export const isOwed = (now: InvoiceNow<unknown>): boolean => ["grows", "due", "late"].includes(now.is);
+
 export interface PaymentRates {
   readonly card: { readonly rateBps: number; readonly fixed: Cents };
   readonly bank: { readonly rateBps: number; readonly most: Cents };

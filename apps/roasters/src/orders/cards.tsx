@@ -175,7 +175,7 @@ export function CafeCard({
         b.lines
           .map((l) => `${l.bags > 1 ? `${l.bags} × ` : ""}${w.shortCoffee(l.name)}, 5\u00a0lb`)
           .join(", "),
-        !b.isOut && b.stopped.length > 0
+        b.state.is === "stays_in_shop"
           ? w.keepHere(b.stopped)
           : b.getsThere === "delivery"
             ? "You deliver it"

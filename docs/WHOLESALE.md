@@ -60,7 +60,7 @@ Two very different kinds of business use it, and we treat them differently on pu
 **The first order at a roaster asks.** A roaster wants to know for whom it roasts 50 lb. It sees who they are, what they want, and says yes or no, once (13.16). After that an order is an order.
 
 - Nobody answers until orders for the roast close: the order moves to the next roast, and the roaster gets one more email.
-- Nobody answers for 7 days: it ends, and the business hears that. Nothing is owed (`ANSWER_DAYS`).
+- Nobody answers for 7 days: it ends, and the business hears that. Nothing is owed (`ANSWER_DAYS`). Both pages say “did not answer in time” then, and not that somebody said no **(proposed)**.
 - No: with a reason, if the roaster wants. The business can ask another roaster.
 
 **A free sample** (13.10): one 12 oz bag, once from each roaster, if the roaster offers that. A yes to a sample is not a yes to an account.
@@ -74,6 +74,8 @@ Two very different kinds of business use it, and we treat them differently on pu
 - Changing and calling off are free until orders for the roast close. After that only the roaster can call it off, with a reason.
 - The most of one coffee is 200 bags. More is a call.
 - "Same as last time" puts the last order into the sheet.
+
+**Where an order stands** is decided by `businessOrderNow`, for both sides, every list and every letter. The same for a regular order (`businessRegularNow`) and an invoice (`invoiceNow`).
 
 **Something happens to the roast.** It moves: the order goes along, and the business gets an email. It is called off, or a coffee is sold out for good: the order goes into the next roast that has all of its coffees. There is none: the order ends, and nothing is owed.
 
@@ -90,7 +92,7 @@ Two very different kinds of business use it, and we treat them differently on pu
 - Every 1, 2 or 4 weeks, on a day on which all of its coffees are roasted.
 - The next turn is an order from the start, so it can be seen, changed and skipped. "Skip next" calls it off, and the one after it stands there.
 - **The day before orders close, at 8:00 am**, the business gets an email with what comes and what it costs. From then on the price stands. Without a word the coffee comes.
-- Paused until a day, or for good until somebody says "Go on". Stopped: nothing comes anymore, and what is placed stays.
+- Paused until a day, or for good until somebody says "Go on". Stopped: nothing comes anymore, and what is placed stays. One that is paused until a day says so, also if its coffee is over since then: another coffee does not end that pause.
 - **One of two coffees is sold out:** the other one comes, and the email of the day before says which one is missing. It stays in the regular order, also when somebody changes the rest, and comes again by itself.
 - **The coffee is over for good**, for the season or off the price list, and nothing else is in the order **(proposed)**: it waits, and one email says so (`isAllOver`). It goes on as soon as somebody picks another coffee. Before, the same email would have come with every turn.
 - Only at roasters that have said yes.
@@ -142,14 +144,14 @@ An own account may also pay "here". Then the roaster pays the card or bank fee a
 
 **The bank takes a payment back** (a dispute or a returned transfer): what the roasters got of it is taken back from their next payout, and the invoice is due again.
 
-**An invoice that will never be paid**: the roaster takes the rest off, and it is closed as void.
+**An invoice that will never be paid**: the roaster takes the rest off, and it is closed as void. Its page says “Everything on it was taken off, so nothing is owed” **(proposed)**.
 
 ## 10. Sales tax and the certificate
 
 - An office **drinks** the coffee. It pays sales tax, like anybody at the counter: 1.5% in Chicago, 2.5% in Evanston, by address (`NUMBERS.md`, section 6).
 - A café **sells it on**. It pays none, but only while the roaster holds its resale certificate. Without that paper the state may ask the roaster for the tax. So until the roaster has looked at the certificate and typed its day, sales tax is on the invoice.
 - A certificate counts for three years (`CERTIFICATE_MONTHS`). A new file waits for a look by each roaster; until then the old one still counts.
-- 30 days before its end the café and the roaster hear about it, once (`CERTIFICATE_WARNING_DAYS`, **proposed**). Without a new one sales tax is on the invoice from the last day on, and both pages say so (`certificateState`).
+- 30 days before its end the café and the roaster hear about it, once (`CERTIFICATE_WARNING_DAYS`, **proposed**). Without a new one sales tax is on the invoice from the last day on, and both pages say so (`certificateNow`).
 - The name of the form belongs to the state and stands in `sales_tax_rule.resale_form`.
 - Who files the tax is decided as for every other order: we for invoices that we collect, if the city works that way, the roaster for its own (`orderTax`).
 

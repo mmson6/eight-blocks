@@ -105,14 +105,14 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
     expect(letter?.text).not.toContain("serving");
 
     const page = {
-      status: "placed",
+      state: { is: "goes_out", roast: "over" },
       lines: [{ name: BRAZIL, bags: 1 }],
       coffeeCents: 5800,
       stopped: [],
       takenOut: [{ coffee: HOUSE, bags: 2, roastedOn: THURSDAY, kind: "safety" }],
     };
     expect(await theirs(number)).toMatchObject(page);
-    expect(await atShop(number)).toMatchObject({ ...page, mayGoOut: true });
+    expect(await atShop(number)).toMatchObject(page);
     await at(FRIDAY);
     expect((await out(number)).status).toBe(200);
     await stage.given.clock({ minutes: 11 });
@@ -132,17 +132,18 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
       },
     });
     const regular = async () => (await sam.call(listBusinessRegulars, { params: studio })).regular[0];
-    const number = (await regular())?.next?.number ?? "";
+    const state = (await regular())?.state;
+    const number = state?.is === "next_is_planned" ? state.number : "";
     await at("2027-04-20T14:00:00Z");
     await at(ROASTED);
     await roasted();
     await stop("house-espresso", { kind: "quality", message: "It came out too dark. Sorry!" });
     await stage.settle();
-    expect(await theirs(number)).toMatchObject({ status: "cancelled", ended: { because: "batch_stopped" } });
+    expect(await theirs(number)).toMatchObject({ state: { is: "called_off", because: "batch_stopped" } });
     const [letter] = await letters("business_stopped");
     expect(letter?.text).toContain("You owe nothing for it.");
     expect(letter?.text).toContain("Your regular order goes on with the next roast.");
-    expect((await regular())?.next).toMatchObject({ roastOn: "2027-04-29", status: "placed" });
+    expect((await regular())?.state).toMatchObject({ is: "next_is_planned", roastOn: "2027-04-29" });
     // On Saturday nobody is asked "Did it go out?".
     await at("2027-04-24T16:00:00Z");
     expect(await stage.mailsTo("ana@bluedoorroasters.example")).not.toContain("wholesale_forgotten");
@@ -160,7 +161,7 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
     await at(ROASTED);
     await roasted();
     await stage.given.until({ number: hers.number, status: "handed_over" });
-    expect((await plan()).businesses[0]).toMatchObject({ number, stopped: [], isOut: false });
+    expect((await plan()).businesses[0]).toMatchObject({ number, stopped: [], state: { is: "goes_out" } });
     await dana.browser.call(reportProblem, {
       params: { number: hers.number },
       body: {
@@ -171,20 +172,20 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
       },
     });
     const [bags] = (await plan()).businesses;
-    expect(bags).toMatchObject({ number, stopped: [HOUSE] });
+    expect(bags).toMatchObject({ number, stopped: [HOUSE], state: { is: "stays_in_shop" } });
     // The day on which they would bring it.
     await at("2027-04-23T18:00:00Z");
     expect((await ana.call(getToday, { params: shop })).forBusinesses).toMatchObject([
       { number, stopped: [HOUSE] },
     ]);
     expect(await atShop(number)).toMatchObject({
-      mayGoOut: false,
+      state: { is: "stays_in_shop" },
       stopped: [{ coffee: HOUSE, kind: "safety", message: null }],
     });
     const no = await out(number);
     expect([no.code, no.details.why]).toEqual(["too_late", "batch_stopped"]);
     // The café reads nothing before somebody has written to it.
-    expect((await theirs(number)).stopped).toEqual([]);
+    expect(await theirs(number)).toMatchObject({ state: { is: "goes_out" }, stopped: [] });
     expect(await letters("business_stopped")).toEqual([]);
     // Nobody asks whether it went out.
     await at("2027-04-25T16:00:00Z");
@@ -201,7 +202,7 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
     // $62.00 a bag and its sales tax.
     const page = await theirs(number);
     expect(page).toMatchObject({
-      status: "out",
+      state: { is: "went_out" },
       coffeeCents: 18_200,
       credits: [{ coffeeCents: 12_400, because: "Its roast was stopped: House Espresso" }],
       stopped: [{ coffee: HOUSE, roastedOn: THURSDAY, kind: "quality", message: expect.any(String) }],
@@ -333,9 +334,8 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
         "Your regular order waits now. Pick another coffee for it, and it goes on.",
       );
       expect(await regular()).toMatchObject({
-        paused: { until: null },
-        next: null,
-        lines: [{ name: HOUSE, state: "over" }],
+        state: { is: "coffee_is_over" },
+        lines: [{ name: HOUSE, state: { is: "over" } }],
       });
       // Two weeks later nobody has written again.
       const before = (await stage.mailsTo(SAM)).length;
@@ -349,9 +349,8 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
         body: { lines: await lines({ [BRAZIL]: 1 }), everyWeeks: 1, firstOn: "2027-05-06" },
       });
       expect(await regular()).toMatchObject({
-        paused: null,
-        next: { roastOn: "2027-05-06" },
-        lines: [{ name: BRAZIL, state: "here" }],
+        state: { is: "next_is_planned", roastOn: "2027-05-06" },
+        lines: [{ name: BRAZIL, state: { is: "here" } }],
       });
     });
 
@@ -366,7 +365,7 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
         expect.objectContaining({ name: expect.any(String) }),
         expect.objectContaining({ name: expect.any(String) }),
       ]);
-      expect(Object.fromEntries(r.lines.map((l) => [l.name, l.state]))).toEqual({
+      expect(Object.fromEntries(r.lines.map((l) => [l.name, l.state.is]))).toEqual({
         [HOUSE]: "here",
         [BRAZIL]: "sold_out",
       });
@@ -380,7 +379,7 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
         },
       });
       await soldOut("brazil-cerrado", "on_sale");
-      expect((await regular()).lines.map((l) => [l.name, l.bags, l.state]).sort()).toEqual([
+      expect((await regular()).lines.map((l) => [l.name, l.bags, l.state.is]).sort()).toEqual([
         [BRAZIL, 1, "here"],
         [HOUSE, 2, "here"],
       ]);

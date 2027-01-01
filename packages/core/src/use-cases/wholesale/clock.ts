@@ -13,7 +13,6 @@ import { isAllOver } from "./over";
 import { planRegular, waitForAnother } from "./plan-regular";
 import { daysOf, roastsWithAll, suppliersOf } from "./sheet";
 import { ANSWER_DAYS, endOrder, placeAsked, tellCompany, tellShopAsked } from "./steps";
-import { stoppedIn } from "./stopped";
 
 // What happens to orders of businesses without anybody pressing a button (docs/JOBS_AND_MESSAGES.md): the next turn of regular
 // ones, roasts that are moved or called off, and questions that nobody answers.
@@ -68,12 +67,10 @@ export function makeWholesaleClock({ unit, clock }: WholesaleClockDeps) {
 
 /** The bags of a day were promised, and nobody has said that they left. Without that word nothing stands on an invoice. */
 async function askWhetherOut(tx: Tx, shopId: string, orderIds: readonly string[], now: Date): Promise<void> {
-  const still = await tx.wholesale.orders({ shopId, statuses: ["placed"] });
-  const asked: WholesaleOrder[] = [];
   // What was stopped stays here, so nobody asks whether it went out.
-  for (const o of still)
-    if (orderIds.includes(o.id) && o.askedOutAt === null && (await stoppedIn(tx, o)).length === 0)
-      asked.push(o);
+  const asked = (await tx.wholesale.orders({ shopId, statuses: ["placed"] })).filter(
+    (o) => orderIds.includes(o.id) && o.askedOutAt === null && !o.lines.some((l) => l.isStopped),
+  );
   if (asked.length === 0) return;
   for (const order of asked) await tx.wholesale.saveOrder(order.id, { askedOutAt: now });
   await tx.outbox.add({

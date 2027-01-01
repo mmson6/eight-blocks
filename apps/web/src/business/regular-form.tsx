@@ -58,14 +58,14 @@ export function RegularForm({
     Object.fromEntries((r?.lines ?? []).map((l) => [l.rowId, l.bags])),
   );
   const [weeks, setWeeks] = useState<Weeks>(r ? (String(r.everyWeeks) as Weeks) : "2");
-  const [first, setFirst] = useState(r?.next?.roastOn ?? "");
+  const [first, setFirst] = useState(r?.state.is === "next_is_planned" ? r.state.roastOn : "");
   const [each, setEach] = useState<PricedSheet | null>(null);
   const [stops, setStops] = useState(false);
   const back = paths.business(company, "regular");
   const coffees = roasters.find((x) => x.shop.id === shopId)?.coffees ?? [];
   const chosen = coffees.filter((c) => (bags[c.rowId] ?? 0) > 0);
   // It is in the order, and sold out this week. It stays in it, and comes again by itself.
-  const away = (r?.lines ?? []).filter((l) => l.state === "sold_out");
+  const away = (r?.lines ?? []).filter((l) => l.state.is === "sold_out");
   const lines = [...chosen, ...away.filter((l) => (bags[l.rowId] ?? 0) > 0)].map((c) => ({
     rowId: c.rowId,
     bags: bags[c.rowId] ?? 0,
@@ -244,8 +244,8 @@ export function RegularForm({
         <Sheet title="Stop this regular order?" onClose={() => setStops(false)} width={460}>
           <Stack gap={16}>
             <Text as="p">
-              {r.next && !r.mayChangeNext && r.next.roastOn
-                ? `The bags of ${w.day(r.next.roastOn, today)} still come, because orders for that roast have closed. After them nothing comes anymore.`
+              {r.stillComes
+                ? `The bags of ${w.day(r.stillComes, today)} still come, because orders for that roast have closed. After them nothing comes anymore.`
                 : "Nothing comes anymore. You can start a new one any day."}
             </Text>
             <Wrong>{wrong}</Wrong>
