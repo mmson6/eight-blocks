@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { findings, kindOf, limitsIn, missingReview, oldTests, raised, tooMuch } from "./sound.mjs";
+import { findings, kindOf, missingReview, oldTests, raised, tooMuch } from "./sound.mjs";
 
 test("knows product code, tests, and what nobody writes by hand", () => {
   const kinds = {
@@ -28,24 +28,40 @@ test("one change: how much it may add", () => {
     assert.equal(tooMuch(added, allowed).length, problems, JSON.stringify(added));
 });
 
-test("names the old tests that a change takes away or writes anew, and no new ones", () => {
-  const diff = `-test("a bag waits seven days", () => {
--  it.each(DAYS)("is late after %s", () => {
-+test("a bag waits nine days", () => {
--  const test = 1;`;
-  assert.deepEqual(oldTests(diff), ["a bag waits seven days", "is late after %s"]);
+test("names each old test that a change takes away, writes anew or only bends a little, and no new one", () => {
+  const before = `const PRICES = [
+  [440, 0],
+];
+test("a refund", () => {
+  expect(refund).toBe(440);
+});
+  it.each(DAYS)(
+    "is late after %s", () => {
+  });
+test("nobody has touched this one", () => {});`;
+  const diff = `--- a/a.test.ts
++++ b/a.test.ts
+@@ -2 +1,0 @@ const PRICES = [
+-  [440, 0],
+@@ -5 +4 @@ test("a refund", () => {
+-  expect(refund).toBe(440);
++  expect(refund).toBe(880);
+@@ -9 +8,0 @@ test("a refund", () => {
+-  });
+@@ -10,0 +10 @@ test("nobody has touched this one", () => {});
++test("a new one", () => {});`;
+  assert.deepEqual(
+    oldTests(diff, () => before),
+    ["a.test.ts: above its first test", "a.test.ts: a refund", "a.test.ts: is late after %s"],
+  );
 });
 
 test("nobody raises a limit or takes one out on the way", () => {
-  const biome = (screens, rest) =>
-    `"maxAllowedComplexity": ${rest} "maxLines": 500 "maxAllowedComplexity": ${screens}`;
-  const quality = JSON.stringify({ oneChange: { productLines: 400 } });
-  const before = limitsIn(quality, biome(15, 25));
-  assert.equal(before.length, 4);
-  assert.deepEqual(raised(before, limitsIn(quality, biome(12, 25))), []);
-  assert.equal(raised(before, limitsIn(quality, biome(16, 25))).length, 1);
-  assert.ok(raised(before, limitsIn(quality, "")).length > 0);
-  assert.deepEqual(raised(limitsIn("", ""), before), []); // the day on which the limits come
+  const before = { productLines: 400, testLines: 60 };
+  assert.deepEqual(raised(before, { testLines: 60, productLines: 300 }), []);
+  assert.equal(raised(before, { testLines: 60, productLines: 401 }).length, 1);
+  assert.equal(raised(before, { productLines: 400 }).length, 1);
+  assert.deepEqual(raised({}, before), []); // the day on which the limits come
 });
 
 test("one reviewer for each change, and two where it is about money or who may what", () => {

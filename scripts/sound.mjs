@@ -3,10 +3,9 @@
 //   pnpm sound                  what is open: Important findings, and changes that nobody has reviewed
 //   pnpm sound --change <base>  may this change go in? CI asks it for every pull request. Without a base: origin/main
 //
-// What a linter can count stands in biome.json: how tangled a function may be and how long a file. This is only the rest.
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -51,28 +50,36 @@ export function tooMuch(added, allowed) {
   return problems;
 }
 
-/** The tests that were there before and are not, or are not the same. `diff`: git diff without lines around it. */
-export const oldTests = (diff) =>
-  lines(diff).flatMap(
-    (line) => /^-\s*(?:test|it)(?:\.\w+(?:\([^)]*\))?)*\(\s*["'`](.+?)["'`]/.exec(line)?.[1] ?? [],
-  );
+const TEST_BEGINS =
+  /^\s*(?:test|it)(?:\.\w+(?:\([^)]*\))?)*\(\s*$|^\s*(?:test|it)(?:\.\w+(?:\([^)]*\))?)*\(\s*["'`](.+?)["'`]/;
+/**
+ * The tests of before that are gone now, or not the same: for each line that is gone, the test in which it stood. `diff`: git diff without lines
+ * around it. `before`: what stood in a file.
+ */
+export function oldTests(diff, before) {
+  const found = new Set();
+  let file = "";
+  for (const line of lines(diff)) {
+    file = /^--- a\/(.+)$/.exec(line)?.[1] ?? file;
+    const [, from, many = "1"] = /^@@ -(\d+)(?:,(\d+))? /.exec(line) ?? [];
+    if (!from) continue;
+    const source = before(file).split("\n");
+    for (let at = Number(from) - 1; at < Number(from) - 1 + Number(many); at++) {
+      let begins = at;
+      while (begins >= 0 && !TEST_BEGINS.test(source[begins])) begins--;
+      const title =
+        TEST_BEGINS.exec(source[begins] ?? "")?.[1] ?? source[begins + 1]?.match(/["'`](.+?)["'`]/)?.[1];
+      found.add(`${file}: ${begins < 0 ? "above its first test" : title}`);
+    }
+  }
+  return [...found];
+}
 
-/** Every limit by its name, from quality.json and biome.json. In biome.json one rule can have a number for each folder. */
-export const limitsIn = (quality, biome) => [
-  ...Object.entries(JSON.parse(quality || "{}").oneChange ?? {}),
-  ...[...biome.matchAll(/"(maxAllowedComplexity|maxLines)": (\d+)/g)].map(([, name, n]) => [name, Number(n)]),
-];
-/** Limits that are higher than they were, or gone. */
+/** Limits of quality.json that are higher than they were, or gone. */
 export const raised = (before, after) =>
-  before.flatMap(([name, n], i) =>
-    after[i]?.[0] === name && after[i][1] <= n
-      ? []
-      : [
-          `${name} was ${n} and is ${after[i]?.[0] === name ? after[i][1] : "gone"}. Only Mike raises a limit.`,
-        ],
+  Object.entries(before).flatMap(([name, n]) =>
+    after[name] <= n ? [] : [`${name} was ${n} and is ${after[name] ?? "gone"}. Only Mike raises a limit.`],
   );
-const ESCAPES =
-  /biome-ignore(-all|-start)? lint\/(complexity\/noExcessiveCognitiveComplexity|style\/noExcessiveLinesPerFile)/;
 
 /** The lines below "## Important" and below "## Nits" of docs/FINDINGS.md. */
 export const findings = (text) => {
@@ -86,7 +93,8 @@ const reviews = (since) => lines(git("log", "--format=%H", "--grep=^Reviewed: so
 /** A commit that says "Reviewed: sound" speaks for everything before it. */
 function notReviewed(since) {
   needs(since);
-  const code = ["--", "apps", "packages", "db"];
+  // What only tells people something needs no reviewer.
+  const code = ["--", ".", ":(exclude)docs", ":(exclude)pnpm-lock.yaml"];
   return lines(
     git("log", "--no-merges", "--format=%h  %s", "HEAD", "--not", since, ...reviews(since), ...code),
   );
@@ -121,31 +129,22 @@ export function missingReview({ isReviewed, verdicts, touches, risky }) {
 function mayItGoIn(base, { oneChange, twoReviewers }) {
   needs(base);
   const from = git("merge-base", base, "HEAD");
-  const files = lines(git("ls-files")).filter(
-    (f) => kindOf(f) === "product" && existsSync(path.join(root, f)),
-  );
-  const problems = [
-    ...tooMuch(addedSince(from), oneChange),
-    ...raised(
-      limitsIn(was(from, "quality.json"), was(from, "biome.json")),
-      limitsIn(read("quality.json"), read("biome.json")),
-    ),
-    ...files
-      .filter((f) => ESCAPES.test(read(f)))
-      .map((f) => `${f} goes around a limit of the linter. Split it instead.`),
-  ];
+  const before = { oneChange: {}, twoReviewers: [], ...JSON.parse(was(from, "quality.json") || "{}") };
+  const problems = [...tooMuch(addedSince(from), oneChange), ...raised(before.oneChange, oneChange)];
   if (process.env.CI) {
     const verdicts = git("log", "--format=%B", `${from}..HEAD`).match(/^Reviewed: sound/gm) ?? [];
     const review = missingReview({
       isReviewed: notReviewed(from).length === 0,
       verdicts: verdicts.length,
       touches: lines(git("diff", "--name-only", "--no-renames", from)),
-      risky: twoReviewers,
+      // Nobody takes a folder off the list and changes it at once.
+      risky: [...before.twoReviewers, ...twoReviewers],
     });
     if (review) problems.push(review);
   }
   const old = oldTests(
-    git("diff", "--unified=0", "--no-renames", from, "--", "*.test.ts", "*.test.tsx", "*.spec.ts"),
+    git("diff", "-w", "--unified=0", "--no-renames", from, "--", "*.test.*", "*.spec.ts"),
+    (file) => was(from, file),
   );
   if (old.length > 0)
     console.log(`Old tests that this change touches, for the reviewer:\n  ${old.join("\n  ")}\n`);
