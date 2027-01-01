@@ -155,7 +155,7 @@ export function AheadPane({ plan }: { readonly plan: RoastPlan }) {
 export function AheadRows({ plan }: { readonly plan: RoastPlan }) {
   const { shop, can, work } = useShop();
   const { busy, wrong, run } = usePersonPress();
-  const isToday = plan.on === work.today;
+  const isToday = plan.state.is === "open" && plan.state.isToday;
   const early = () =>
     run(
       async () => {
