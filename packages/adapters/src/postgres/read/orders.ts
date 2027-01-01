@@ -17,6 +17,7 @@ import {
   holdLonger,
   isAwaited,
   isComingBack,
+  isFineForThem,
   leavesNext,
   leftLate,
   localTime,
@@ -330,7 +331,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
           const row = await trx
             .selectFrom("batch_stop_order as b")
             .innerJoin("batch_stop as s", "s.id", "b.batch_stop_id")
-            .select(["b.choice", "s.product_id", "s.roasted_on", "s.stopped_at"])
+            .select(["b.choice", "s.id", "s.product_id", "s.roasted_on", "s.stopped_at", "s.reopened_at"])
             .where("b.batch_stop_id", "=", id)
             .where("b.order_id", "=", order.id)
             .where("s.told_at", "is not", null)
@@ -343,14 +344,17 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
             .where("order_id", "=", order.id)
             .where("read_at", "is", null)
             .execute();
-          const stopped = stoppedItems(order, { productId: row.product_id, roastedOn: row.roasted_on });
+          const stopped = stoppedItems(order, stopOf(row));
           const bad = openLines(stopped);
           const back = await moneyForCoffee(tx, order, priceOfBags(bad));
           const plan = bad.length > 0 ? await newBagsFor(tx, order, bad, now) : null;
           const card = await cardOf(trx, order.checkoutId);
           const isSettled = row.choice === "settled" || (row.choice === null && bad.length === 0);
           return {
-            stop: await stopOnPage(trx, id, now),
+            stop: {
+              ...(await stopOnPage(trx, id, now)),
+              fineAgain: await isFineForThem(tx, order, stopOf(row)),
+            },
             refundCents:
               row.choice === "refund" ? await givenAfterStop(trx, order.id, row.stopped_at) : back.amount,
             card,
@@ -598,8 +602,9 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       { get: order.fulfillment, gotItAt: row.fulfilled_at, labelAt },
       { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at, leftAllTheSame: s.left_all_the_same },
     );
-  const ofStop = (s: (typeof stops)[number]) =>
-    stoppedItems(order, { productId: s.product_id, roastedOn: s.roasted_on });
+  const fine = new Set<string>();
+  for (const s of stops) if (await isFineForThem(tx, order, stopOf(s))) fine.add(s.id);
+  const ofStop = (s: (typeof stops)[number]) => stoppedItems(order, stopOf(s));
   // Before the last roast is done. After that nothing of it changes anymore.
   const setAside = order.status === "placed" ? await setAsideOf(trx, id) : [];
   const answered = await trx
@@ -716,7 +721,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       choice: s.choice,
       bags: ofStop(s).reduce((n, i) => n + i.quantity, 0),
       chooseBy: s.choose_by,
-      fineAgain: s.reopened_at !== null,
+      fineAgain: fine.has(s.id),
       stayed: stayed(s),
     })),
     talkId: talk?.id ?? null,
@@ -850,6 +855,13 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
     order,
   };
 }
+
+const stopOf = (s: {
+  readonly id: string;
+  readonly product_id: string;
+  readonly roasted_on: PlainDate;
+  readonly reopened_at: Date | null;
+}) => ({ id: s.id, productId: s.product_id, roastedOn: s.roasted_on, reopenedAt: s.reopened_at });
 
 async function stopOnPage(trx: Scoped, id: string, now: Date) {
   const s = await trx.selectFrom("batch_stop").selectAll().where("id", "=", id).executeTakeFirstOrThrow();

@@ -3113,6 +3113,7 @@ create table order_item (
 create index order_item_order_idx on order_item (order_id);
 create index order_item_variant_idx on order_item (product_variant_id);
 create index order_item_roast_idx on order_item (roast_id) where roast_id is not null;
+create index order_item_roasted_idx on order_item (roasted_on) where roasted_on is not null;
 create index order_item_instead_of_idx on order_item (instead_of_id) where instead_of_id is not null;
 alter table order_item enable row level security;
 grant select on order_item to eb_app;

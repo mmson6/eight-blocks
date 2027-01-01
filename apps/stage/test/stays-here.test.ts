@@ -24,6 +24,7 @@ import {
   reportProblem,
   sayHere,
   tellAboutStop,
+  undoHandOver,
 } from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -83,12 +84,12 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
   const chooses = (number: string, id: string, option: "refund" | "new_bag") =>
     owen.browser.call(chooseAfterStop, { params: { number, id }, body: { option } });
 
-  it("stopped before somebody said that it was roasted: whoever has it hears it in that moment, and chooses", async () => {
+  it("stopped before somebody said that it was roasted: whoever waits for it hears it at once, and chooses", async () => {
     const number = await order();
     await stage.given.clock({ to: `${TUE}T13:20:00Z` });
     const stopId = await smoke();
     const people = async () => (await ana.call(getShopStop, { params: { shop, id: stopId } })).people;
-    expect(await people()).toBe(0);
+    expect(await people()).toBe(1);
     await roasted();
     await stage.settle();
     expect(await people()).toBe(1);
@@ -113,11 +114,11 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
 
   describe("nobody should drink it, and whoever has it at home is warned", () => {
     const one = (coffee: { coffee: string; size?: string }) => order({ lines: [coffee] });
-    const stop = () =>
+    const stop = (roastedOn = TUE) =>
       stage.given.stopBatch({
         shop,
         coffee: "ethiopia-guji-hambela",
-        roastedOn: TUE,
+        roastedOn,
         kind: "safety",
         message: "Metal fell in. Please do not drink it.",
       });
@@ -139,13 +140,27 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
         },
       ],
       [
-        "their money went back before the stop, and nobody had pressed “Hand over”",
+        "it left before anybody pressed “All roasted”, and then the shop says that it was another day than planned",
         1,
+        async () => {
+          const number = await one({ coffee: GUJI });
+          await stage.given.clock({ to: `${WED}T15:30:00Z` });
+          await give(number);
+          const { id } = await plan();
+          await ana.call(markRoasted, { params: { shop, id }, body: { products: null, on: WED } });
+          await stop(WED);
+          return number;
+        },
+      ],
+      [
+        "their money went back before the stop, and nobody had pressed “Hand over”: also once more on the next day",
+        2,
         async () => {
           const number = await one({ coffee: GUJI });
           await stage.given.until({ number, status: "ready" });
           await tells(owen.browser, number, "burnt_or_stale", { wants: "refund" });
           await stop();
+          await stage.given.clock({ days: 1 });
           return number;
         },
       ],
@@ -213,8 +228,18 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
       const letters = await stage.mailsTo(owen.email);
       expect(letters.filter((m) => m === "do_not_drink")).toHaveLength(times);
       expect(letters).not.toContain("false_alarm");
-      expect((await his(number)).items.map((i) => i.stayed)).toEqual([false]);
+      const { items, stops } = await his(number);
+      expect([items.map((i) => i.stayed), stops.some((s) => s.fineAgain)]).toEqual([[false], false]);
     });
+  });
+
+  it("a wrong tap, “Hand over” and “Undo”, before its roast: the bag is still in the plan", async () => {
+    const number = await order({ lines: [{ coffee: GUJI }] });
+    await stage.given.clock({ to: "2027-04-19T23:05:00Z" });
+    const before = await plan();
+    await ana.call(handOver, { params: { shop, number }, body: { proof: "name" } });
+    await ana.call(undoHandOver, { params: { shop, number } });
+    expect((await plan()).coffees).toEqual(before.coffees);
   });
 
   it("nobody packs it, and the other one goes on the shelf and over the counter", async () => {

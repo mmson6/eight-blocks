@@ -12,7 +12,7 @@ import {
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
 import { knownCustomer } from "../customer";
-import { heldBackIn, ROAST_DAY, STOP_COUNTS } from "../open-matters";
+import { heldBackIn, IS_OF_STOP, isOf, linesFrom, STOP_COUNTS } from "../open-matters";
 import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
@@ -316,18 +316,15 @@ const stopRecord = (s: Selectable<DB["batch_stop"]>): StopRecord => ({
   reopenedAt: s.reopened_at,
 });
 
-/** A line `i` of size `v` is this coffee, or a set that had it in it when it was sold. */
-const isOf = (product: unknown) => sql`(v.product_id = ${product}
-  or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', ${product}::text)))`;
-
 export function stopStore(trx: Scoped, now: () => Date): Stops {
   /** A bag that nobody shall drink leaves the lock screens at once, and comes back when the coffee is fine after all. */
   const tellThoseWith = (stopId: string) =>
     tellLockScreens(
       trx,
-      sql`select i.order_id from batch_stop s join order_item i on i.roasted_on = s.roasted_on
+      sql`select i.order_id from batch_stop s
+            join lateral ${linesFrom(sql.ref("s.roastery_id"), sql.ref("s.roasted_on"))} i on i.quantity > 0
             join product_variant v on v.id = i.product_variant_id
-          where s.id = ${stopId} and i.quantity > 0 and ${isOf(sql.ref("s.product_id"))}`,
+          where s.id = ${stopId} and ${isOf(sql.ref("s.product_id"))}`,
       now(),
     );
   return {
@@ -409,22 +406,28 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
           select o.id as "orderId", sum(case when i.quantity > 0 then i.quantity else i.left_out_bags end) as bags,
             sum(greatest(0, i.quantity - i.money_back_bags - coalesce(
               (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0))) as open
-          from order_item i join product_variant v on v.id = i.product_variant_id join orders o on o.id = i.order_id
-          where i.roasted_on = ${roastedOn} and (i.quantity > 0 or (${stayed})) and not o.is_test and ${isOf(productId)}
+          from product p cross join lateral ${linesFrom(sql.ref("p.roastery_id"), sql`${roastedOn}::date`)} i
+            join product_variant v on v.id = i.product_variant_id join orders o on o.id = i.order_id
+          where p.id = ${productId} and (i.quantity > 0 or (${stayed})) and not o.is_test and ${isOf(productId)}
             and (o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped', 'fulfilled', 'expired')
                  -- Nobody has to have pressed anything: who tells us that a bag tastes burnt has it in the kitchen.
-                 or (${alsoRefunded} and o.status = 'refunded'))
+                 or (${alsoRefunded} and o.status = 'refunded' and i.roasted_on is not null))
           group by o.id order by o.id`.execute(trx);
         return rows;
       }),
 
-    gaveAway: (orderId) =>
+    gaveAway: (orderId, isGone) =>
       asSystem(trx, async () => {
+        if (!isGone) {
+          const back = trx.updateTable("batch_stop_order").set({ left_all_the_same: false });
+          await back.where("order_id", "=", orderId).execute();
+          return;
+        }
         await sql`
           insert into batch_stop_order (batch_stop_id, order_id, bags, left_all_the_same)
           select s.id, i.order_id, sum(i.quantity), true
           from order_item i join product_variant v on v.id = i.product_variant_id
-            join batch_stop s on s.roasted_on = i.roasted_on and s.reopened_at is null and ${isOf(sql.ref("s.product_id"))}
+            join batch_stop s on s.reopened_at is null and ${IS_OF_STOP}
           where i.order_id = ${orderId} and i.quantity > 0 group by s.id, i.order_id
           on conflict (batch_stop_id, order_id) do update set left_all_the_same = true`.execute(trx);
       }),
@@ -445,12 +448,11 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
             sum(greatest(0, i.quantity - i.money_back_bags - coalesce(
               (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0))) as open
           from batch_stop s
-          join order_item i on i.roasted_on = s.roasted_on and i.quantity > 0
+          join lateral ${linesFrom(sql.ref("s.roastery_id"), sql.ref("s.roasted_on"))} i on i.quantity > 0
           join product_variant v on v.id = i.product_variant_id
           join orders o on o.id = i.order_id
           where s.reopened_at is null and not o.is_test
-            and (v.product_id = s.product_id
-                 or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', s.product_id::text)))
+            and ${isOf(sql.ref("s.product_id"))}
             and o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped', 'fulfilled', 'expired')
             and not exists (select 1 from batch_stop_order b where b.batch_stop_id = s.id and b.order_id = o.id)
           group by s.id, o.id
@@ -476,6 +478,33 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
           select order_id as "orderId" from batch_stop_order
           where batch_stop_id = ${stopId} and (choice is null or choice = 'settled')`.execute(trx);
         return rows;
+      }),
+
+    notOpened: (since) =>
+      asSystem(trx, async () => {
+        const { rows } = await sql<{
+          stopId: string;
+          orderId: string;
+          kind: StopRecord["kind"];
+          toldAt: Date;
+          timeZone: string;
+        }>`
+          select s.id as "stopId", b.order_id as "orderId", s.kind, s.told_at as "toldAt", r.timezone as "timeZone"
+          from batch_stop s join batch_stop_order b on b.batch_stop_id = s.id join roastery r on r.id = s.roastery_id
+          where s.told_at > ${since} and s.reopened_at is null and b.read_at is null
+            -- Money or a new bag does not make it safe to drink. Only whoever has chosen has read it.
+            and (b.choice is null or (s.kind = 'safety' and (b.choice = 'settled' or b.chosen_by = 'time')))
+          order by s.id, b.order_id`.execute(trx);
+        return rows;
+      }),
+
+    runningOn: (orderId) =>
+      asSystem(trx, async () => {
+        const { rows } = await sql<Selectable<DB["batch_stop"]>>`
+          select s.* from batch_stop s where s.reopened_at is null and exists (
+            select 1 from order_item i join product_variant v on v.id = i.product_variant_id
+            where i.order_id = ${orderId} and i.quantity > 0 and ${IS_OF_STOP})`.execute(trx);
+        return rows.map(stopRecord);
       }),
 
     whoWasTold: (stopId) =>
@@ -531,15 +560,7 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
           .selectFrom("batch_stop_order as b")
           .innerJoin("batch_stop as s", "s.id", "b.batch_stop_id")
           .innerJoin("roastery as r", "r.id", "s.roastery_id")
-          .select([
-            "b.batch_stop_id",
-            "b.order_id",
-            "b.read_at",
-            "s.kind",
-            "s.told_at",
-            "s.choose_by",
-            "r.timezone",
-          ])
+          .select(["b.batch_stop_id", "b.order_id", "s.kind", "s.told_at", "s.choose_by", "r.timezone"])
           .where("b.choice", "is", null)
           .where("s.told_at", "is not", null)
           .execute();
@@ -553,7 +574,6 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
                   toldAt: r.told_at,
                   chooseBy: plainDate(r.choose_by),
                   timeZone: r.timezone,
-                  read: r.read_at !== null,
                 },
               ]
             : [],
@@ -578,8 +598,7 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
           left join batch_stop_order b on b.batch_stop_id = s.id and b.order_id = ${orderId}
           where (s.reopened_at is null or (b.order_id is not null and ${STOP_COUNTS}))
             and exists (select 1 from order_item i join product_variant v on v.id = i.product_variant_id
-                        where i.order_id = ${orderId} and i.quantity > 0 and ${ROAST_DAY} = s.roasted_on
-                          and ${isOf(sql.ref("s.product_id"))})
+                        where i.order_id = ${orderId} and i.quantity > 0 and ${IS_OF_STOP})
           order by s.reopened_at is not null, s.kind desc, s.stopped_at limit 1`.execute(trx);
         const [s] = rows;
         return s ? { stopId: s.id, kind: s.kind, stoppedAt: s.stopped_at, isFineAgain: s.is_fine } : null;

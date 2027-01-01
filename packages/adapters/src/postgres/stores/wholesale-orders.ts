@@ -232,7 +232,11 @@ export function businessOrderRows(trx: Scoped) {
           order by id for no key update`.execute(trx);
         const waits = sql`l.roasted_on is null and o.id = l.order_id and o.roast_id = ${roastId} and o.status in ('placed', 'out')`;
         const { rows } = await sql<{ product: string | null }>`
-          update wholesale_order_line l set roasted_on = ${on}, said_roasted_at = ${at} from wholesale_order o
+          update wholesale_order_line l set said_roasted_at = ${at},
+            -- Stopped on its planned day: then it stays that day, as with the bags of everybody else (makeRoasted).
+            roasted_on = case when exists (select 1 from batch_stop s where s.product_id = l.product_id
+              and s.roasted_on = o.roast_on and s.reopened_at is null) then o.roast_on else ${on}::date end
+          from wholesale_order o
           where ${waits} and (${of === null} or coalesce(l.product_id, l.coffee_id) = any (${[...(of ?? [])]}::uuid[]))
           returning l.product_id as product`.execute(trx);
         const left = await sql<{ n: number }>`

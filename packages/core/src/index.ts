@@ -264,7 +264,7 @@ export {
   nameForShop,
   readGiftWord,
 } from "./use-cases/orders/gifts";
-export { boughtAs, isAllHeld, stayedThere, stoppedItems } from "./use-cases/orders/held";
+export { boughtAs, isAllHeld, isFineForThem, stayedThere, stoppedItems } from "./use-cases/orders/held";
 export { coffeesIn } from "./use-cases/orders/in-a-set";
 export { makeGiveBackOldLabels } from "./use-cases/orders/label-back";
 export * from "./use-cases/orders/lock-screen";

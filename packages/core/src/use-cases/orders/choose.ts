@@ -144,9 +144,10 @@ async function withRoastDays(tx: Tx, order: OrderRecord, now: Date): Promise<Ord
   if (bags.length === 0) return order;
   const today = localTime(now, order.shop.timeZone).day;
   for (const item of bags) {
+    // It keeps its place in the roast, so an undo, or another day that the shop says later, still finds it.
     const planned = item.roastOn && item.roastOn <= today ? item.roastOn : null;
     const roastedOn = planned ?? (await tx.roasts.lastOf(item.productId, coffeesIn(item))) ?? today;
-    await tx.orders.changeItem(item.id, { ...(planned ? {} : { roastId: null }), roastedOn });
+    await tx.orders.changeItem(item.id, { roastedOn });
   }
   return tx.orders.get({ id: order.id });
 }

@@ -1158,12 +1158,26 @@ export interface Stops {
       readonly toldAt: Date;
       readonly chooseBy: PlainDate;
       readonly timeZone: string;
-      readonly read: boolean;
     }[]
   >;
   reopen(id: string, at: Date): Promise<void>;
-  /** A tablet without a signal handed this order over after a stop that it did not know of. So the bag is with them, and did not stay in the shop. */
-  gaveAway(orderId: string): Promise<void>;
+  /**
+   * A tablet without a signal handed this order over after a stop that it did not know of. So the bag is with them, and did not stay in the shop.
+   * `isGone` false: it was a wrong tap, and the bag is there.
+   */
+  gaveAway(orderId: string, isGone: boolean): Promise<void>;
+  /** All that run for a bag of this order. */
+  runningOn(orderId: string): Promise<readonly StopRecord[]>;
+  /** Who was told after this moment, has not opened it, and still has to know. */
+  notOpened(since: Date): Promise<
+    readonly {
+      readonly stopId: string;
+      readonly orderId: string;
+      readonly kind: StopRecord["kind"];
+      readonly toldAt: Date;
+      readonly timeZone: string;
+    }[]
+  >;
   /** The lines of this order whose bags must not leave the shop. `before`: only by stops from before this moment. */
   heldBack(orderId: string, before?: Date): Promise<readonly string[]>;
   /** The stop that keeps a bag of this order in the shop. null: none does. */

@@ -1,5 +1,6 @@
 import type { PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
+import type { StopRecord } from "../problems/stops";
 import type { OrderItem, OrderRecord, Tx } from "../tx";
 import { coffeesIn } from "./in-a-set";
 
@@ -39,12 +40,30 @@ export function stayedThere(
   return at !== null && stop.stoppedAt < at && (stop.reopenedAt === null || stop.reopenedAt > at);
 }
 
-/** The bags of this order that are from the stopped roast. */
+/** The bags of this order that are from the stopped roast, or planned in it (`IS_OF_STOP` in the database). */
 export const stoppedItems = (
   order: Pick<OrderRecord, "items">,
   stop: { readonly productId: string; readonly roastedOn: PlainDate },
 ): OrderItem[] =>
-  order.items.filter((i) => coffeesIn(i).includes(stop.productId) && i.roastedOn === stop.roastedOn);
+  order.items.filter(
+    (i) => coffeesIn(i).includes(stop.productId) && (i.roastedOn ?? i.roastOn) === stop.roastedOn,
+  );
+
+/**
+ * May this customer read that it is fine again? Not while another coffee in the same bag is still stopped: it is in a set, and what we say about one of
+ * them somebody would take for all.
+ */
+export async function isFineForThem(
+  tx: Tx,
+  order: Pick<OrderRecord, "id" | "items">,
+  stop: Pick<StopRecord, "id" | "productId" | "roastedOn" | "reopenedAt">,
+): Promise<boolean> {
+  if (stop.reopenedAt === null) return false;
+  const running = (await tx.stops.runningOn(order.id)).filter((s) => s.kind === "safety" && s.id !== stop.id);
+  return !stoppedItems(order, stop).some((i) =>
+    running.some((s) => stoppedItems({ items: [i] }, s).length > 0),
+  );
+}
 
 /**
  * What stands on their receipt: the stopped coffee, or the set that it is in. Nobody looks for a coffee that they never chose, and a warning that
