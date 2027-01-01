@@ -420,7 +420,8 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
       done: [{ number: 1, state: "weighed", greenGrams: 2132, because: "scale", by: "Jamie" }],
     });
     expect(now.bagsToPack.find((x) => x.item === item)?.packed?.by).toBe("Jamie");
-    expect(now.state.is).toBe("roasted");
+    // Only one of its two coffees is, so it goes on.
+    expect(now.state).toEqual({ is: "closed", isOver: false });
     expect((await ana.call(getShopCoffee, { params: { ...params, id: product } })).state).toMatchObject({
       is: "out_once",
       on: next,

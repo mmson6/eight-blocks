@@ -5,7 +5,7 @@
 export type CoffeeNow =
   | { readonly is: "draft" }
   | { readonly is: "archived" }
-  /** `next`: the next roast that somebody can order it for. null: none is planned, so customers only find what is ready. */
+  /** `next`: its next roast for which orders are open, also if that one is full. null: there is none, so customers only find what is ready. */
   | { readonly is: "on_sale"; readonly next: string | null }
   /** Only for the roast on this day. For the one on `back` it is there again by itself. null: that one is not planned yet. */
   | {
