@@ -2,7 +2,7 @@ import { test as base, expect, type Locator, type Page } from "@playwright/test"
 import type { RoasterScreenId } from "../lists/roaster-screens";
 import type { ScreenId } from "../lists/screens";
 import { ONLY_ON_A_PHONE } from "./at-random";
-import { note } from "./lists";
+import { endOfTest, touch } from "./lists";
 import { picture } from "./picture";
 import { hasWords, isReadable } from "./readable";
 import { writeTheRest } from "./said";
@@ -251,7 +251,7 @@ export class Phone<Id extends string = ScreenId> {
    * reader on a phone cannot be reached there at all, while the Tab key of a browser still finds it.
    */
   async see(...ids: readonly Id[]): Promise<void> {
-    for (const id of ids) note(this.list, id);
+    touch(this.list, ...ids);
     await this.isSound(ids);
   }
   /** Somebody turns the tablet so that it stands, looks at it, and lays it down again. */
@@ -309,11 +309,6 @@ const testOf = <Id extends string>(
       async ({}, use, info) => {
         const stand = await openStand(info.parallelIndex, what);
         await use(stand);
-        const { calls } = (await fetch(`${stand.api}/test/used`).then((r) => r.json())) as {
-          calls: { readonly all: string[]; readonly used: string[] };
-        };
-        note("all calls", ...calls.all);
-        note("calls", ...calls.used);
         await stand.close();
       },
       { scope: "worker", timeout: 90_000 },
@@ -366,7 +361,7 @@ const testOf = <Id extends string>(
         expect(problems, "nothing went wrong behind the pages").toEqual([]);
         if (info.annotations.some((a) => a.type === STOPS.type)) expect(inTheApp).not.toEqual([]);
         else expect(inTheApp, "nothing went wrong in the app").toEqual([]);
-        if (info.status === "passed") note("situations", ...info.tags.map((t) => t.slice(2)));
+        await endOfTest(stand.api);
       },
       { auto: true },
     ],

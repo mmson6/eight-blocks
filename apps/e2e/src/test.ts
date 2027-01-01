@@ -9,7 +9,7 @@ import {
   type Request,
 } from "@playwright/test";
 import type { PageId } from "../lists/pages";
-import { note } from "./lists";
+import { endOfTest, touch } from "./lists";
 import { writePage, writeTheRest } from "./said";
 import { openStand, type Stand } from "./stand";
 
@@ -211,24 +211,15 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
     async ({}, use, info) => {
       const stand = await openStand(info.parallelIndex);
       await use(stand);
-      const { calls, mails } = (await fetch(`${stand.api}/test/used`).then((r) => r.json())) as Record<
-        "calls" | "mails",
-        { readonly all: string[]; readonly used: string[] }
-      >;
-      note("all calls", ...calls.all);
-      note("calls", ...calls.used);
-      note("all mails", ...mails.all);
-      note("mails", ...mails.used);
       await stand.close();
     },
     { scope: "worker", timeout: 90_000 },
   ],
   baseURL: async ({ stand }, use) => use(stand.url),
   fresh: [
-    async ({ stand, context }, use, info) => {
+    async ({ stand, context }, use) => {
       const reset = await fetch(`${stand.api}/test/reset`, { method: "POST" });
       if (!reset.ok) throw new Error(`There is no fresh world: ${await reset.text()}`);
-      note("screens", info.project.use.isMobile ? "phone" : "computer");
       // What a visitor would never tell us: a script that stopped, and something that our own headers did not let in.
       const inTheBrowser: string[] = [];
       // No machine here has a printer, and Firefox waits for one.
@@ -253,7 +244,7 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
       const problems = (await fetch(`${stand.api}/test/problems`).then((r) => r.json())) as string[];
       expect(problems, "nothing went wrong behind the pages").toEqual([]);
       expect(inTheBrowser, "nothing went wrong in the browser").toEqual([]);
-      if (info.status === "passed") note("situations", ...info.tags.map((t) => t.slice(2)));
+      await endOfTest(stand.api);
     },
     { auto: true },
   ],
@@ -272,7 +263,7 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
   small: async ({ isMobile }, use) => use(Boolean(isMobile)),
   see: async ({ page, playwright, stand }, use, info) => {
     await use(async (...ids) => {
-      for (const id of ids) note("pages", id);
+      touch("pages", ...ids);
       await page.waitForLoadState("load");
       // With E2E_SHOTS=folder every page of the designs leaves a picture, to put next to the design.
       if (process.env.E2E_SHOTS) {

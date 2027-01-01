@@ -1,5 +1,6 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
+import { test } from "@playwright/test";
 import { PAGES } from "../lists/pages";
 import { results } from "./folder";
 
@@ -16,15 +17,49 @@ type What =
   | "calls"
   | "all calls"
   | "mails"
-  | "all mails";
+  | "all mails"
+  | "by test"
+  | "only here";
 
 export const folder = path.join(results, "seen");
 const file = (what: What) => path.join(folder, `${what}.txt`);
 
-export function note(what: What, ...lines: readonly string[]): void {
+function note(what: What, ...lines: readonly string[]): void {
   if (lines.length === 0) return;
   mkdirSync(folder, { recursive: true });
   appendFileSync(file(what), lines.map((l) => `${l}\n`).join(""));
+}
+const nameOf = (): string => test.info().titlePath.join(", ");
+/** This test has been there: a page, a situation, a call, an email. */
+export function touch(what: What, ...things: readonly string[]): void {
+  note(what, ...things);
+  note("by test", ...things.map((t) => `${nameOf()}\t${what} ${t}`));
+}
+/** At the end of each test: what it has used behind the pages, and whether it says why it is there. */
+export async function endOfTest(api: string): Promise<void> {
+  const { calls, mails } = (await fetch(`${api}/test/used`).then((r) => r.json())) as Record<
+    "calls" | "mails",
+    { readonly all: readonly string[]; readonly used: readonly string[] }
+  >;
+  if (!existsSync(file("all calls"))) {
+    note("all calls", ...calls.all);
+    note("all mails", ...mails.all);
+  }
+  touch("calls", ...calls.used);
+  touch("mails", ...mails.used);
+  const { status, tags, annotations, project } = test.info();
+  note("screens", project.use.isMobile ? "phone" : "computer");
+  if (status === "passed") touch("situations", ...tags.map((t) => t.slice(2)));
+  if (annotations.some((a) => a.type === "only here" && a.description)) note("only here", nameOf());
+}
+/** Tests that have touched nothing that no other one touches, and do not say what only they show (`.claude/rules/tests.md`). */
+export function repeats(): readonly string[] {
+  const all = [...seen("by test")].map((line) => line.split("\t") as [string, string]);
+  const times = new Map<string, number>();
+  for (const [, thing] of all) times.set(thing, (times.get(thing) ?? 0) + 1);
+  const own = new Set(all.filter(([, thing]) => times.get(thing) === 1).map(([name]) => name));
+  const says = seen("only here");
+  return [...new Set(all.map(([name]) => name))].filter((name) => !own.has(name) && !says.has(name)).sort();
 }
 export const seen = (what: What): Set<string> =>
   new Set(existsSync(file(what)) ? readFileSync(file(what), "utf8").split("\n").filter(Boolean) : []);
@@ -112,6 +147,7 @@ export default function checkLists(): void {
     `Calls: ${allCalls.length - calls.length} of ${allCalls.length} used.`,
     `Emails: ${allMails.length - mails.length} of ${allMails.length} sent.`,
   ];
+  const again = repeats();
   rmSync(folder, { recursive: true, force: true });
   const strict = process.env.E2E_LISTS === "1";
   if (strict) {
@@ -120,9 +156,10 @@ export default function checkLists(): void {
       ...missing.map((p) => `Never seen: ${p.id} ${p.name}`),
       ...calls.map((r) => `Never called: ${r}`),
       ...mails.map((m) => `Never sent: ${m}`),
+      ...again.map((t) => `Only repeats others: ${t}`),
     );
   }
   console.log(`\n${lines.join("\n")}`);
-  const gapsOfAll = [untested, strange, missing, unknown, calls, mails];
+  const gapsOfAll = [untested, strange, missing, unknown, calls, mails, again];
   if (strict && gapsOfAll.some((x) => x.length > 0)) throw new Error("The lists have gaps, see above");
 }
