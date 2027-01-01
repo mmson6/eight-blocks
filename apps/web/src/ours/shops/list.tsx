@@ -1,15 +1,21 @@
-import type { OurShopList, ShopsShown } from "@eightblocks/contracts";
+import type { OurShopList, ShopInList, ShopsShown } from "@eightblocks/contracts";
 import { ButtonLink, Muted, Row, State, Table } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { paths } from "../../paths";
 import { shopPath } from "./path";
 
-const TONES: Readonly<Record<string, "bad" | "look" | "good">> = {
-  waiting: "look",
-  open: "good",
-  held: "bad",
-  leaving: "look",
+const STANDS: w.Says<ShopInList, [], readonly [words: string, tone?: "bad" | "look" | "good"]> = {
+  prepared: () => ["We type it in"],
+  waits_for_us: () => ["Waiting", "look"],
+  open: () => ["Open", "good"],
+  held: ({ because }) => [w.HELD_WHY[because], "bad"],
+  paused: () => ["Paused"],
+  leaving: ({ lastOrderOn }) => [`Leaves ${w.monthDay(lastOrderOn)}`, "look"],
+  setting_up: () => ["Getting ready"],
+  page_only: () => ["Only a page"],
+  left: () => ["Left"],
 };
+export const standsInList = (shop: ShopInList) => w.say(STANDS, shop);
 
 export const ShopTabs = ({ on, counts }: { readonly on: ShopsShown } & Pick<OurShopList, "counts">) => {
   const tab = (show: ShopsShown, words: string) => (
@@ -53,21 +59,16 @@ export function ShopTable({ page }: { readonly page: OurShopList }) {
         { name: <span className="sr-only">Open</span> },
       ]}
       rows={page.shops.map((s) => {
-        const tone = TONES[s.state];
-        const words =
-          s.state === "leaving" && s.leavesOn
-            ? `Leaves ${w.monthDay(s.leavesOn)}`
-            : s.state === "held" && s.heldBecause
-              ? (w.HELD_WHY[s.heldBecause] ?? "Stopped")
-              : (w.SHOP_STATES[s.state] ?? s.state);
-        const button = s.state === "waiting" ? "Check" : s.state === "prepared" ? "Go on" : "Open";
-        const to = s.state === "prepared" ? `${shopPath(s.slug)}/prepare` : shopPath(s.slug);
+        const { is } = s.state;
+        const [words, tone] = standsInList(s.state);
+        const button = is === "waits_for_us" ? "Check" : is === "prepared" ? "Go on" : "Open";
+        const to = is === "prepared" ? `${shopPath(s.slug)}/prepare` : shopPath(s.slug);
         const open = (
           <ButtonLink key="o" look="second" small to={to} label={`${button} ${s.name}`}>
             {button}
           </ButtonLink>
         );
-        const sells = s.state !== "prepared" && s.state !== "setting_up" && s.state !== "page_only";
+        const sells = is !== "prepared" && is !== "setting_up" && is !== "page_only";
         return {
           key: s.slug,
           cells: [

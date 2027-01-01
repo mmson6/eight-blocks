@@ -1,3 +1,4 @@
+import { isInBusiness } from "@eightblocks/core/live";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../src/frames/shop";
@@ -33,7 +34,7 @@ export default async function Page({
       <CoffeeForm
         shop={slug}
         market={work.market.slug}
-        isOpen={work.status === "active" || work.status === "paused"}
+        isOpen={isInBusiness(work.state)}
         today={work.today}
         timeZone={work.timeZone}
         coffee={coffee}

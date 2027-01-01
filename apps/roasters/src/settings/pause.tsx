@@ -1,4 +1,4 @@
-import { getRoast, pauseShop, resumeShop } from "@eightblocks/contracts";
+import { getRoast, pauseShop, resumeShop, type ShopNow } from "@eightblocks/contracts";
 import { LONGEST_PAUSE_DAYS } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
@@ -20,23 +20,26 @@ import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
+import { type Held as HeldNow, wordsOf } from "../today/other-days";
 
 type Until = "tomorrow" | "day" | "open";
 
 /** No new orders for a while (8.2). What is paid goes on. */
 export function PausePage() {
   const { work } = useShop();
+  const { state } = work;
   const [isChanging, setChanging] = useState(false);
-  if (work.heldBecause) return <Held />;
-  if (work.takesOrders) return <Pause was={null} />;
+  if (state.is === "open") return <Pause was={null} />;
+  if (state.is === "page_only" || state.is === "setting_up") return <NotOpenYet />;
+  if (state.is !== "paused") return <Held held={state} />;
   return isChanging ? (
     <Pause
-      was={{ until: work.pausedUntil, note: work.pauseNote }}
+      was={state}
       // On a tablet this page stays, and shows the break again.
       onDone={() => setChanging(false)}
     />
   ) : (
-    <Paused onChange={() => setChanging(true)} />
+    <Paused pause={state} onChange={() => setChanging(true)} />
   );
 }
 
@@ -162,29 +165,33 @@ function Pause({
   );
 }
 
-function Paused({ onChange }: { readonly onChange: () => void }) {
-  const { shop, work } = useShop();
+const NotOpenYet = () => (
+  <Pane
+    title="No orders yet"
+    home={paths.shop}
+    leave="close"
+    footer={
+      <Button large to={paths.web("/open")}>
+        Go on with opening
+      </Button>
+    }
+  >
+    <T k="body" tone="soft">
+      Your page takes orders as soon as everything on the list is done. One evening is enough for most of it.
+    </T>
+  </Pane>
+);
+
+function Paused({
+  pause: { until, note },
+  onChange,
+}: {
+  readonly pause: Extract<ShopNow, { is: "paused" }>;
+  readonly onChange: () => void;
+}) {
+  const { shop } = useShop();
   const leave = useLeave(paths.today);
   const { busy, wrong, run } = usePress();
-  const isSoon = work.status === "onboarding" || work.status === "page_only";
-  if (isSoon)
-    return (
-      <Pane
-        title="No orders yet"
-        home={paths.shop}
-        leave="close"
-        footer={
-          <Button large to={paths.web("/open")}>
-            Go on with opening
-          </Button>
-        }
-      >
-        <T k="body" tone="soft">
-          Your page takes orders as soon as everything on the list is done. One evening is enough for most of
-          it.
-        </T>
-      </Pane>
-    );
   const resume = () =>
     run(async () => {
       await ask(resumeShop, { params: { shop } });
@@ -195,7 +202,7 @@ function Paused({ onChange }: { readonly onChange: () => void }) {
     });
   return (
     <Pane
-      title={work.pausedUntil ? `Paused until ${w.dateName(work.pausedUntil)}` : "New orders are paused"}
+      title={until ? `Paused until ${w.dateName(until)}` : "New orders are paused"}
       home={paths.shop}
       leave="close"
       gap={14}
@@ -212,17 +219,17 @@ function Paused({ onChange }: { readonly onChange: () => void }) {
       }
     >
       <T k="body" tone="soft">
-        {work.pausedUntil
+        {until
           ? "What is paid goes on. New orders open again by themselves in the morning of that day."
           : "What is paid goes on. New orders wait until you turn them on."}
       </T>
-      {work.pauseNote ? (
+      {note ? (
         <Card>
           <T k="small" tone="soft">
             Your customers see
           </T>
           <T k="body" w={600}>
-            {work.pauseNote}
+            {note}
           </T>
         </Card>
       ) : null}
@@ -230,54 +237,26 @@ function Paused({ onChange }: { readonly onChange: () => void }) {
   );
 }
 
-const WHY = {
-  license_ran_out: {
-    text: "Your food license ran out. Send us the new one, and orders open again as soon as we have looked at it.",
-    button: "Send the new one",
-    to: "/open/business",
-  },
-  agreement_missing: {
-    text: "There is a new agreement, and you have not signed it yet.",
-    button: "Read and sign it",
-    to: "/open/agreement",
-  },
-  details_unconfirmed: {
-    text: "Once a year we ask whether your name, address, bank and license are still right. One tap, and orders open again.",
-    button: "Look at them",
-    to: "/check",
-  },
-  bank_missing: {
-    text: "Your money waits, and there is no bank account to send it to. Connect one, and orders open again.",
-    button: "Connect a bank",
-    to: "/open/bank",
-  },
-} as const;
-/** We stopped them, or a paper is missing: a button here could not turn them on. */
-function Held() {
+/** We stopped them, a paper is missing, or the shop leaves: a button here could not turn them on. */
+function Held({ held }: { readonly held: HeldNow }) {
   const { work } = useShop();
-  const why = work.heldBecause && work.heldBecause !== "us" ? WHY[work.heldBecause] : null;
+  const { title, sub, button, page } = wordsOf(held, work);
   return (
     <Pane
       title="No new orders for now"
       home={paths.shop}
       leave="close"
       footer={
-        why ? (
-          <Button large to={paths.web(why.to)}>
-            {why.button}
-          </Button>
-        ) : (
-          <Button large to={paths.shopAt("help")}>
-            Write to us
-          </Button>
-        )
+        <Button large to={page ? paths.web(page) : paths.shopAt("help")}>
+          {button ?? "Write to us"}
+        </Button>
       }
     >
+      <T k="body" w={600}>
+        {title}
+      </T>
       <T k="body" tone="soft">
-        {why?.text ??
-          (work.heldNote
-            ? `${w.withDot(`We stopped them: “${work.heldNote}”`)} What is paid goes on.`
-            : "We stopped them. Our email says why, and what has to happen first. What is paid goes on.")}
+        {sub}
       </T>
     </Pane>
   );

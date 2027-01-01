@@ -78,13 +78,13 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     expect(page.counts).toEqual({ all: 4, waiting: 1, open: 3, paused: 0, setting_up: 0, left: 0 });
     expect(page.shops[0]).toMatchObject({
       slug: HALSTED,
-      state: "waiting",
+      state: { is: "waits_for_us" },
       plan: { name: "Early partner" },
       onTimeBps: null,
       bank: "none",
     });
     expect(page.shops.find((s) => s.slug === "blue-door")).toMatchObject({
-      state: "open",
+      state: { is: "open" },
       plan: { code: "partner", name: "Early partner" },
       orders: 1,
       onTimeBps: 10_000,
@@ -101,8 +101,8 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     const jamie = await stage.us("jamie");
     const page = await one(jamie, HALSTED);
     expect(page).toMatchObject({
-      state: "waiting",
-      status: "onboarding",
+      inList: { is: "waits_for_us" },
+      state: { is: "setting_up" },
       opening: { on: "2027-04-19", by: "Ben Cole", answer: null },
       missing: ["license"],
       business: { legalName: "Ben Cole LLC", taxAccount: "4417-2201", region: "IL" },
@@ -121,7 +121,7 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     });
     expect(page.hints.length).toBeGreaterThan(3);
     const [paper] = page.papers;
-    expect(paper).toMatchObject({ kind: "retail_food", status: "pending", until: "2028-01-15" });
+    expect(paper).toMatchObject({ kind: "retail_food", state: { is: "waits", until: "2028-01-15" } });
 
     const params = { slug: HALSTED };
     const early = await jamie.ask(answerShopOpening, { params, body: { yes: true } });
@@ -165,7 +165,7 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     await mike.call(answerShopOpening, { params, body: { yes: true } });
     await stage.given.clock({ to: "2027-04-19T15:00:00Z" });
     expect(await one(await stage.us(), HALSTED)).toMatchObject({
-      state: "open",
+      state: { is: "open" },
       plan: { code: "friend_trial", until: "2027-05-31", next: { on: "2027-06-01", name: "Early partner" } },
     });
     await stage.given.clock({ to: "2027-06-02T15:00:00Z" });
@@ -241,18 +241,20 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     const ana = await stage.team("ana");
     const work = await ana.call(getWork, { params: { shop: "blue-door" } });
     expect(work).toMatchObject({
-      takesOrders: false,
-      heldBecause: "us",
-      heldNote: "Your phone number does not answer. Call us, please.",
+      state: {
+        is: "held",
+        because: "us",
+        note: "Your phone number does not answer. Call us, please.",
+      },
     });
     expect((await mail(ANA, "orders_held"))?.text).toContain("Your phone number does not answer.");
     expect(await one(mike, "blue-door")).toMatchObject({
-      state: "held",
+      inList: { is: "held" },
       held: { because: "us", by: "Jamie Cole" },
     });
     // The night does not open it.
     await stage.given.clock({ days: 1 });
-    expect((await one(await stage.us(), "blue-door")).takesOrders).toBe(false);
+    expect((await one(await stage.us(), "blue-door")).state.is).toBe("held");
 
     // The license ran out in the meantime, so our yes alone is not enough.
     await stage.given.license({ shop: "blue-door", until: "2027-04-15" });
@@ -261,7 +263,7 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     expect(stillHeld).toBe("license_ran_out");
     await stage.given.license({ shop: "blue-door", until: "2028-04-15" });
     await stage.given.clock({ days: 1 });
-    expect((await ana.call(getWork, { params: { shop: "blue-door" } })).takesOrders).toBe(true);
+    expect((await ana.call(getWork, { params: { shop: "blue-door" } })).state.is).toBe("open");
 
     const third = await stage.us();
     await third.call(holdShop, { params, body: { note: "One more thing." } });
@@ -287,8 +289,8 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     expect(await ana.call(getLeaving, door)).toMatchObject({ givenOn: "2027-04-15", fromUs: body.because });
     expect((await ana.ask(takeNoticeBack, door)).status).toBe(403);
     // Until the last day nothing changes.
-    expect((await ana.call(getWork, door)).takesOrders).toBe(true);
-    expect((await one(mike, "blue-door")).state).toBe("leaving");
+    expect((await ana.call(getWork, door)).state.is).toBe("open");
+    expect((await one(mike, "blue-door")).inList.is).toBe("leaving");
 
     await mike.call(doForShop, { params, body: { what: "notice_back", because: "They hired somebody" } });
     expect((await ana.call(getLeaving, door)).givenOn).toBeNull();
@@ -297,7 +299,7 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     await stage.given.clock({ minutes: 5 });
     // Somebody could be hurt: this minute, and the page of the shop goes when everything is paid.
     await mike.call(endWithShop, { params, body: { because: "The license was not real.", atOnce: true } });
-    expect((await ana.call(getWork, door)).takesOrders).toBe(false);
+    expect((await ana.call(getWork, door)).state.is).toBe("held");
     expect((await stage.given.mails({ to: ANA }))[0]?.subject).toBe(
       "We stop working with Blue Door Roasters today",
     );
@@ -310,14 +312,14 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
 
     // They come back later, sign again, and nobody has to claim the page.
     const later = await stage.us();
-    expect((await one(later, "blue-door")).state).toBe("left");
+    expect((await one(later, "blue-door")).inList.is).toBe("left");
     await later.call(doForShop, {
       params,
       body: { what: "come_back", because: "A new owner with a license" },
     });
     const back = await one(later, "blue-door");
-    expect(back).toMatchObject({ status: "page_only", agreement: null, plan: null, notice: null });
-    expect((await ana.call(getWork, door)).status).toBe("page_only");
+    expect(back).toMatchObject({ state: { is: "page_only" }, agreement: null, plan: null, notice: null });
+    expect((await ana.call(getWork, door)).state.is).toBe("page_only");
     // It is the version that she had signed the first time.
     const a = await ana.call(getAgreement, door);
     expect(a.signed).toBeNull();

@@ -1,4 +1,4 @@
-import type { OurListingPage } from "@eightblocks/contracts";
+import type { ListingNow, OurListingPage } from "@eightblocks/contracts";
 import {
   ButtonLink,
   Facts,
@@ -23,18 +23,18 @@ import { Visited } from "./visited";
 
 /** Web 10.10 */
 export function ListingPage({ page: p }: { readonly page: OurListingPage }) {
-  const canEdit = p.shop === null && p.status !== "removed";
+  const canEdit = p.state.is === "draft" || p.state.is === "ours";
   return (
     <Split width={340} gap={[32, 40]} side={<Side page={p} />}>
       <Stack gap={[24, 28]}>
-        {p.down ? (
+        {p.state.is === "down" && p.state.at ? (
           <Note
             kind="look"
-            title={`Taken down ${w.latelyInText(p.down.at, p.timeZone, p.today)}`}
+            title={`Taken down ${w.latelyInText(p.state.at, p.timeZone, p.today)}`}
             live={false}
           >
-            {w.withDot(w.sentence(p.down.because.trim()))}{" "}
-            {p.down.by === "owner" ? "" : `By ${p.down.by.split("@")[0]}. `}Nobody sees it, and it is not
+            {w.withDot(w.sentence(p.state.because.trim()))}{" "}
+            {p.state.by === "owner" ? "" : `By ${p.state.by.split("@")[0]}. `}Nobody sees it, and it is not
             brought in again.
           </Note>
         ) : null}
@@ -46,7 +46,7 @@ export function ListingPage({ page: p }: { readonly page: OurListingPage }) {
             slug={p.slug}
             start={inFields(p.facts)}
             areas={p.areas}
-            isDraft={p.status === "draft"}
+            isDraft={p.state.is === "draft"}
             next={p.next}
           />
         ) : (
@@ -59,13 +59,15 @@ export function ListingPage({ page: p }: { readonly page: OurListingPage }) {
 }
 
 /** "Checked Apr 2, by us" */
-export const listingSub = (p: OurListingPage): string => {
-  if (p.status === "removed") return "Taken down";
-  if (p.status === "draft") return "Not public yet. Compare it with their website, and it is.";
-  if (p.shop?.takesOrders) return "Takes orders";
-  if (p.shop) return "They have their page, and do not take orders";
-  return p.checked ? `Checked ${w.checkedWhen(p.checked, w.monthDay)}` : "Nobody has looked at it yet";
+const SUB: w.Says<ListingNow, [OurListingPage], string> = {
+  down: () => "Taken down",
+  draft: () => "Not public yet. Compare it with their website, and it is.",
+  theirs: ({ takesOrders }) =>
+    takesOrders ? "Takes orders" : "They have their page, and do not take orders",
+  ours: (_, { checked }) =>
+    checked ? `Checked ${w.checkedWhen(checked, w.monthDay)}` : "Nobody has looked at it yet",
 };
+export const listingSub = (p: OurListingPage): string => w.say(SUB, p.state, p);
 
 const FactsOnly = ({ page: { facts: f, shop } }: { readonly page: OurListingPage }) => (
   <Stack gap={14}>
@@ -121,12 +123,12 @@ const Side = ({ page: p }: { readonly page: OurListingPage }) => (
           Open their website
         </a>
       ) : null}
-      {p.status === "draft" || p.status === "removed" ? null : (
+      {p.state.is === "draft" || p.state.is === "down" ? null : (
         <ButtonLink look="second" full to={paths.roaster(p.market, p.slug)}>
           See the page
         </ButtonLink>
       )}
-      {p.shop === null && p.status === "public_info" ? (
+      {p.state.is === "ours" ? (
         <ButtonLink look="second" full to={paths.admin(`activity/${p.slug}`)}>
           Draft an email to them
         </ButtonLink>

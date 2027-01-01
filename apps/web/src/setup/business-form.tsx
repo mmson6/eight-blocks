@@ -4,6 +4,7 @@ import {
   type AnswerOf,
   type getSetup,
   type InputOf,
+  type PaperNow,
   pathOf,
   saveBusiness,
   savePageOfShop,
@@ -65,7 +66,7 @@ export function BusinessForm({
     address: b.address ?? "",
     taxAccount: b.taxAccount ?? "",
   });
-  const [open, setOpen] = useState(!newest || newest.status === "rejected");
+  const [open, setOpen] = useState(!newest || newest.state.is === "refused");
   const [kind, setKind] = useState<Kind>("retail_food");
   const [number, setNumber] = useState("");
   const [until, setUntil] = useState("");
@@ -219,6 +220,22 @@ const CALLED: Readonly<Record<Setup["papers"][number]["kind"], string>> = {
   renewal_receipt: "Receipt for a renewal",
 };
 
+const PAPER: w.Says<
+  PaperNow,
+  [sentOn: string, today: string],
+  readonly ["alert" | "check" | "clock", string]
+> = {
+  waits: (_, sentOn, today) => [
+    "clock",
+    `Sent ${w.when(sentOn, today)}. We look at it within one working day`,
+  ],
+  counts: ({ until }) => [
+    "check",
+    until ? `Valid until ${w.monthDayYear(until)}` : "Checked. The paper names no end",
+  ],
+  ran_out: ({ until }) => ["alert", `Ended ${w.monthDayYear(until)}`],
+  refused: ({ note }) => ["alert", `We could not use this one. ${note ?? ""}`],
+};
 function Newest({
   paper: p,
   today,
@@ -230,19 +247,12 @@ function Newest({
   readonly open: boolean;
   readonly onOpen: () => void;
 }) {
-  const state =
-    p.status === "approved"
-      ? p.until
-        ? `Valid until ${w.monthDayYear(p.until)}`
-        : "Checked. The paper names no end"
-      : p.status === "pending"
-        ? `Sent ${w.when(p.sentOn, today)}. We look at it within one working day`
-        : `We could not use this one. ${p.note ?? ""}`;
+  const [icon, state] = w.say(PAPER, p.state, p.sentOn, today);
   return (
     <Lined>
       <Row between gap={16}>
         <Row gap={12} align="top">
-          <Icon name={p.status === "rejected" ? "alert" : p.status === "approved" ? "check" : "clock"} />
+          <Icon name={icon} />
           <Stack>
             <Text strong size={15}>
               {CALLED[p.kind]}, {p.number}

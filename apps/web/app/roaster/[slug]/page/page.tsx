@@ -1,4 +1,5 @@
 import { getPageOfShop } from "@eightblocks/contracts";
+import { isInBusiness } from "@eightblocks/core/live";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";
@@ -20,14 +21,14 @@ export default async function Page({ params }: ShopParams) {
       work={work}
       on="Your page"
       title="Your page"
-      {...(work.status === "page_only" ? { back: "" } : {})}
+      {...(work.state.is === "page_only" ? { back: "" } : {})}
     >
       <PageForm
         shop={slug}
         site={await site()}
         page={page}
-        sells={work.status === "active" || work.status === "paused"}
-        free={work.status === "page_only"}
+        sells={isInBusiness(work.state)}
+        free={work.state.is === "page_only"}
       />
     </ShopPage>
   );

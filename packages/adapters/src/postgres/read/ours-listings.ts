@@ -4,7 +4,7 @@ import {
   type Cents,
   cents,
   type Hours,
-  type ListingStatus,
+  listingNow,
   localTime,
   NotFound,
   type PlainDate,
@@ -389,11 +389,12 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
           timeZone: zone,
           slug: l.slug,
           market: l.market,
-          status: l.status as ListingStatus,
-          shop:
-            hasOwner && l.shop && l.shop_status
-              ? { slug: l.shop, status: l.shop_status, takesOrders: l.takes_orders === true }
-              : null,
+          state: listingNow({
+            status: l.status,
+            shop: hasOwner ? { takesOrders: l.takes_orders === true } : null,
+            removed: { at: l.removed_at, by: l.removed_by ?? "", because: l.removed_because ?? "" },
+          }),
+          shop: hasOwner && l.shop ? { slug: l.shop } : null,
           facts: {
             name: l.name,
             street: l.street,
@@ -421,10 +422,6 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
             ourNote: l.our_note,
           },
           checked: l.verified_on && l.verified_by ? { on: l.verified_on, by: l.verified_by } : null,
-          down:
-            l.status === "removed" && l.removed_at
-              ? { at: l.removed_at, by: l.removed_by ?? "", because: l.removed_because ?? "" }
-              : null,
           at: l.lat !== null && l.lng !== null ? { lat: l.lat, lng: l.lng } : null,
           typed: typed
             ? {
@@ -555,7 +552,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
               slug: l.slug,
               name: l.name,
               address: [l.street, l.city].filter(Boolean).join(", "),
-              status: l.status as ListingStatus,
+              isDown: l.status === "removed",
             })),
         };
       }),

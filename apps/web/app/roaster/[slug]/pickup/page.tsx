@@ -14,7 +14,7 @@ export default async function Page({ params }: ShopParams) {
   const work = await workFor(slug, "pickup");
   only(work.can.manager);
   const place = await askForPage(getPlace, { params: { shop: slug } }, paths.shop(slug, "pickup"));
-  const free = work.status === "page_only";
+  const free = work.state.is === "page_only";
   return (
     <ShopPage
       work={work}

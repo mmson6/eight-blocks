@@ -17,8 +17,9 @@ export default async function Page({ params }: ShopParams) {
   const work = await workFor(slug, "pause");
   only(work.can.manager);
   // We have stopped them, or they leave: nothing on this page could change that.
-  const isAway = work.status === "paused" && !work.heldBecause && !work.leaving?.isOver;
-  if (!work.takesOrders && !isAway) redirect(paths.shop(slug));
+  const { state } = work;
+  if (state.is !== "open" && state.is !== "paused") redirect(paths.shop(slug));
+  const isAway = state.is === "paused";
   const today = await askForPage(getToday, { params: { shop: slug } }, paths.shop(slug, "pause"));
   const next = today.roast?.status === "roasted" ? today.next : (today.roast ?? today.next);
   return (
@@ -40,11 +41,7 @@ export default async function Page({ params }: ShopParams) {
           </Panel>
         }
       >
-        <PauseForm
-          shop={slug}
-          today={work.today}
-          was={isAway ? { until: work.pausedUntil, note: work.pauseNote } : null}
-        />
+        <PauseForm shop={slug} today={work.today} was={isAway ? state : null} />
       </Split>
     </ShopPage>
   );

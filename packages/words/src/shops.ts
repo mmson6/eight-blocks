@@ -2,17 +2,6 @@ import { clock, day, list, monthDay, monthDayYear, percent, sentence, weekdayLon
 
 // The shops as we see them (Web 10.7, 10.8).
 
-export const SHOP_STATES: Readonly<Record<string, string>> = {
-  prepared: "We type it in",
-  waiting: "Waiting",
-  open: "Open",
-  held: "Stopped",
-  paused: "Paused",
-  leaving: "Leaving",
-  setting_up: "Getting ready",
-  page_only: "Only a page",
-  left: "Left",
-};
 /**
  * "20% on a customer’s first order that we bring, 10% on repeat orders, and nothing on your own customers". In basis points. `then`: when the first
  * one ends, and what comes after it.
@@ -27,13 +16,13 @@ export function feesSay(
   return `${first}, ${percent(r.repeat)} on repeat orders, and ${r.own === 0 ? "nothing" : percent(r.own)} on your own customers`;
 }
 /** Why a shop takes no new orders, in two or three words. */
-export const HELD_WHY: Readonly<Record<string, string>> = {
+export const HELD_WHY = {
   license_ran_out: "License ran out",
   agreement_missing: "New agreement not signed",
   details_unconfirmed: "No answer to our yearly question",
   bank_missing: "No bank yet",
   us: "Stopped by us",
-};
+} as const;
 export const PAPER_KINDS: Readonly<Record<string, string>> = {
   retail_food: "Retail food license",
   wholesale_food: "Wholesale license",

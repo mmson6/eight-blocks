@@ -278,7 +278,7 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     };
     for (let n = 0; n < 2; n++) await newOwner.call(signAgreement, { params, body });
     expect((await newOwner.call(getAgreement, { params })).signed).toMatchObject({ name: "Lee Park" });
-    expect(await newOwner.call(getWork, { params })).toMatchObject({ takesOrders: true, heldBecause: null });
+    expect(await newOwner.call(getWork, { params })).toMatchObject({ state: { is: "open" } });
     const { secret } = await newOwner.call(openBankForm, { params });
     expect(secret).not.toContain("acct_blue-door");
     await stage.given.shopBank({ shop, last4: "9911" });

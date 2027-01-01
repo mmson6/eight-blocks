@@ -6,6 +6,7 @@ import {
   lastPayoutDay,
   type PlainDate,
   type PricingData,
+  paperNow,
   plainDate,
   planOn,
   rateIn,
@@ -21,7 +22,7 @@ import { isPerson } from "../team-role";
 
 type DayOf = (moment: Date) => PlainDate;
 
-export async function papersOf(trx: Scoped, shop: string, day: DayOf) {
+export async function papersOf(trx: Scoped, shop: string, day: DayOf, today: PlainDate) {
   const papers = await trx
     .selectFrom("roastery_license")
     .selectAll()
@@ -33,9 +34,13 @@ export async function papersOf(trx: Scoped, shop: string, day: DayOf) {
     id: p.id,
     kind: p.kind,
     number: p.number,
-    status: p.status,
-    until: p.valid_until && plainDate(p.valid_until),
-    note: p.decided_note,
+    state: paperNow({
+      status: p.status,
+      until: p.valid_until && plainDate(p.valid_until),
+      note: p.decided_note,
+      checkedOn: p.decided_at && day(p.decided_at),
+      today,
+    }),
     sentOn: day(p.created_at),
     fileKey: p.file_key,
   }));

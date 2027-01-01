@@ -395,11 +395,10 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
       const back = { params: { version: a.version }, body: { because: "A mistake in part 4" } };
       expect((await mike.ask(takeAgreementBack, back)).details.why).toBe("signed");
       await stage.given.clock({ to: "2027-05-20T15:00:00Z" });
-      expect((await ana.call(getWork, at)).takesOrders).toBe(true);
+      expect((await ana.call(getWork, at)).state.is).toBe("open");
       const theo = await stage.team("theo");
       expect(await theo.call(getWork, { params: { shop: "cedar-and-sons" } })).toMatchObject({
-        takesOrders: false,
-        heldBecause: "agreement_missing",
+        state: { is: "held", because: "agreement_missing" },
       });
     });
 

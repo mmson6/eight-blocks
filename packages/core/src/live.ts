@@ -5,6 +5,14 @@ export { perDay, priceChange, type RegularCost, shopCostsFor } from "./business/
 export { batchesFor, isUnusual, type LossRange, lossOf } from "./business/roast-loss";
 export { type WhatIfBase, type WhatIfChange, type WhatIfResult, whatIf } from "./business/what-if";
 export { OUR_PATHS } from "./directory/link-name";
+export {
+  hasEnded,
+  isInBusiness,
+  isNotOpenYet,
+  type ListingNow,
+  type PaperNow,
+  type ShopNow,
+} from "./directory/shop-now";
 export { firstNewsAt } from "./orders/first-news";
 export type { GiftNow } from "./orders/gift-now";
 export { comesOn, type OnItsWay } from "./orders/mail-days";

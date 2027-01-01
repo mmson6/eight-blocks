@@ -81,14 +81,14 @@ export function RoastDays({
               pickupFrom={w.dayAndTime(d.seen.pickupFrom, timeZone, today)}
             />
           ) : null}
-          {(work.status === "active" || work.status === "paused") && !work.leaving?.isOver ? (
+          {["open", "paused", "held"].includes(work.state.is) ? (
             <Lined>
               <Stack gap={8}>
                 <Toggle
                   label="Taking orders"
                   sub="Turn off to pause. Orders already in stay."
-                  on={work.takesOrders}
-                  disabled={busy || work.heldBecause !== null}
+                  on={work.state.is === "open"}
+                  disabled={busy || work.state.is === "held"}
                   onChange={(yes) =>
                     yes
                       ? run(async () => {

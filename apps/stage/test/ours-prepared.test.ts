@@ -102,7 +102,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     expect(await jamie.call(getWork, at)).toMatchObject({
       role: "manager",
       weType: true,
-      status: "onboarding",
+      state: { is: "setting_up" },
     });
     await jamie.call(savePageOfShop, {
       ...at,
@@ -134,7 +134,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     expect((await mike.call(getOurListing, ours)).typed).toMatchObject({ slug: KEDZIE, openedOn: null });
     expect((await mike.call(listOurShops, { query: { show: "setting_up" } })).shops[0]).toMatchObject({
       slug: KEDZIE,
-      state: "prepared",
+      state: { is: "prepared" },
     });
     // Another shop, a customer, and one of us without a passkey of today stay outside.
     const ana = await stage.team("ana");
@@ -251,7 +251,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     // We look once, and it opens on its day.
     const page = await mike.call(getOurShop, ours);
     expect(page).toMatchObject({
-      state: "waiting",
+      state: { is: "setting_up" },
       opening: { on: "2027-04-19", by: "Kim", answer: null },
       agreement: { name: "Kim Park", title: "Owner" },
       missing: ["license"],
@@ -263,7 +263,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     await mike.call(answerShopOpening, { ...ours, body: { yes: true } });
     await stage.given.clock({ to: "2027-04-19T13:05:00Z" });
     await stage.settle();
-    expect((await kim.call(getWork, at)).takesOrders).toBe(true);
+    expect((await kim.call(getWork, at)).state.is).toBe("open");
     expect((await publicPage()).fromRoasts.length).toBeGreaterThan(0);
   });
 
@@ -272,7 +272,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     const kim = await enter(await buttonFor(KIM));
     await kim.call(keepOnlyPage, at);
     await stage.settle();
-    expect(await kim.call(getWork, at)).toMatchObject({ status: "page_only", takesOrders: false });
+    expect(await kim.call(getWork, at)).toMatchObject({ state: { is: "page_only" } });
     const page = await publicPage();
     expect(page.photos).toHaveLength(2);
     expect([page.ready, page.fromRoasts]).toEqual([[], []]);

@@ -3,23 +3,21 @@ import { Day, Done, Moment } from "./common";
 import { endpoint } from "./endpoint";
 import { listShopDevices } from "./floor";
 import { NotReady } from "./joining";
-import { HeldBecause } from "./work";
+import { HeldBecause, PaperNow, ShopNow } from "./shop-now";
 
 // Our own pages, the shops (Web 10.7, 10.8): how each of them does, and what we decide about one.
 
-/** Where a shop stands. waiting: one of us has to look at something. */
-export const ShopState = z.enum([
-  "prepared",
-  "waiting",
-  "open",
-  "held",
-  "paused",
-  "leaving",
-  "setting_up",
-  "page_only",
-  "left",
+/** A shop as it stands in our list. What one of us has to look at goes before how the shop itself stands. */
+export const ShopInList = z.discriminatedUnion("is", [
+  /** We type it in, or its owner has not opened it yet. */
+  z.object({ is: z.literal("prepared") }),
+  /** It wants to open, or has sent a license. */
+  z.object({ is: z.literal("waits_for_us") }),
+  z.object({ is: z.literal("held"), because: HeldBecause }),
+  z.object({ is: z.literal("leaving"), lastOrderOn: Day }),
+  z.object({ is: z.enum(["open", "paused", "setting_up", "page_only", "left"]) }),
 ]);
-export type ShopState = z.infer<typeof ShopState>;
+export type ShopInList = z.infer<typeof ShopInList>;
 export const ShopsShown = z.enum(["all", "waiting", "open", "paused", "setting_up", "left"]);
 export type ShopsShown = z.infer<typeof ShopsShown>;
 const slug = z.object({ slug: z.string().max(100) });
@@ -46,9 +44,7 @@ export const listOurShops = endpoint({
       z.object({
         slug: z.string(),
         name: z.string(),
-        state: ShopState,
-        heldBecause: HeldBecause.nullable(),
-        leavesOn: Day.nullable(),
+        state: ShopInList,
         /** What it pays, or what it signed for the day on which it opens. null: it has signed nothing. */
         plan: z.object({ code: z.string(), name: z.string() }).nullable(),
         orders: z.number(),
@@ -66,9 +62,7 @@ const Paper = z.object({
   id: z.string(),
   kind: z.enum(["retail_food", "wholesale_food", "renewal_receipt", "organic"]),
   number: z.string(),
-  status: z.enum(["pending", "approved", "rejected"]),
-  until: Day.nullable(),
-  note: z.string().nullable(),
+  state: PaperNow,
   sentOn: Day,
   url: z.string(),
   isPdf: z.boolean(),
@@ -99,9 +93,8 @@ export const getOurShop = endpoint({
     slug: z.string(),
     name: z.string(),
     market: z.object({ slug: z.string(), name: z.string() }),
-    state: ShopState,
-    status: z.enum(["page_only", "onboarding", "active", "paused", "offboarded"]),
-    takesOrders: z.boolean(),
+    state: ShopNow,
+    inList: ShopInList,
     /** It has never sold anything, so its page can be nobody's again. */
     canBeFreed: z.boolean(),
     isListed: z.boolean(),
@@ -113,8 +106,6 @@ export const getOurShop = endpoint({
         at: Moment.nullable(),
       })
       .nullable(),
-    paused: z.object({ at: Moment, note: z.string().nullable(), until: Day.nullable() }).nullable(),
-    leftOn: Day.nullable(),
     opening: z
       .object({
         on: Day,
