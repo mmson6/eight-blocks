@@ -122,6 +122,17 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 5 | A set, and one of its coffees is sold out, over for the season or off the page | Its shop reads what its customers read: it is sold out, and until which coffee is back. Before: “On sale” |
 | 6 | “Sold out for one roast”, and orders for that roast are closed | The coffee is on sale again from then on. Before, it said “Sold out” until the roast was done, and “There is some” did nothing |
 | 7 | Can somebody press “All roasted” while people still order for that roast? The website said yes on its day, the app no | No. Every regular order in it would lose its turn. An owner or a manager closes the orders first, with one press, now also on the day itself. A minute later the regular orders are in it, and then it can be pressed. If our payment company is silent, nobody waits longer than ten minutes on the day itself |
+| 8 | Somebody writes to us once more after the shop has found their bag | The page says by when we answer, and asks “Was everything all right?” only after that. The website had asked it at once, and said nothing about an answer |
+| 9 | They say “Not yet”, and then the shop finds the bag. Or they said “Yes”, and we write once more | The page asks again. Before, it said “A person reads it now”, and nobody did |
+| 10 | One of us settles a conversation with the last answer | Nobody is asked how it was. “Yes” in the letter a week later counts all the same. Before, it said “One of us is on it already” |
+| 11 | One of us has only answered a report, or a customer at a closed door took two more days or a box | The page says “Sorted”, and the shop reads “Solved”. Before, the customer read “$41.66 is on its way back”, and the shop “Refunded”, and no money went anywhere |
+| 12 | A customer cancels the new bag and takes the money | The page of the report says that the money comes. It went on promising the bag |
+| 13 | Somebody could get hurt, the money went back at once, and the shop pays | The shop can disagree from that minute on, as our letter to it says. The page had offered it only after our call |
+| 14 | A report came to nothing | The shop is not asked anymore to agree to “your mistake” |
+| 15 | A bag turns up while we read a report a second time | “It turned up” closes it. The button was there, and the server refused it |
+| 16 | The day on the statement is over, and we have not sent the refund yet | The page says that we are sending it. It had said that the money went back |
+| 17 | The card was closed, so the money for a report came back to us | The page of the report says so, and how the customer gets it. It had said that the money is on its way |
+| 18 | One of us has answered a bank a moment ago | It leaves the list of the day, the number at “Problems” and the red note on the payment. Before, half of our pages still asked for it |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 
@@ -138,6 +149,9 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | The coffees of a shop | “Sold out until Guji Hambela is back” | A set with a coffee that is gone. Before: “On sale” |
 | The same | “On sale, no roast planned” | Nobody can order it, because no roast of it is ahead. Before: “On sale” |
 | The roast plan on the website | “Before orders close? You can close the orders now and roast it today.” | The day of a roast, and people still order for it. Before: “All roasted” |
+| The page of an order, over a report about taste | “Did our tip help?” | They try a tip first. Before: “We are looking at your report”, and nobody did |
+| The problems of a shop | “The customer chooses how it goes on. A box or the money comes out of your next payout. If they come again, it costs you nothing.” | The door was closed, and the customer has not chosen. Before: “Refunded” |
+| A conversation with us | “This takes longer than we said. We answer as soon as we can. We email you, so you can close this page.” For a shop: “We have it. It takes longer than we said, and we answer as soon as we can.” | The hour that we had named is over. Before: “A person answers by” that hour |
 | Our own pages about fees and terms | “The first day can be Jul 15 at the latest. So long we know who had our letter.” | Somebody of us types a day that is too far away |
 
 ## 5. The company around it

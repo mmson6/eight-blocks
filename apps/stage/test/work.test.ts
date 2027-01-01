@@ -532,12 +532,12 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     const list = await theo.call(listShopProblems, { params: at });
     expect(list).toMatchObject({
       orders: 1,
-      problems: [{ kind: "missing_bag", solvedWith: "new_bag", status: "solved", onUs: false }],
+      problems: [{ kind: "missing_bag", state: { is: "solved", given: "new_bag" }, onUs: false }],
     });
     const one = await theo.call(getShopProblem, { params: { ...at, id: report.reportId } });
     expect(one).toMatchObject({
       pays: "roastery",
-      solvedWith: "new_bag",
+      state: { is: "solved", given: "new_bag" },
       newBag: { mayTakeFromShelf: true },
       commissionBackCents: 420,
       disagreeBy: "2027-05-01",
@@ -559,7 +559,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
       params: { ...at, id: report.reportId },
       body: { note: "We packed two bags." },
     });
-    expect((await theo.call(listShopProblems, { params: at })).problems[0]?.status).toBe("disagreed");
+    expect((await theo.call(listShopProblems, { params: at })).problems[0]?.state.is).toBe("disagreed");
     await theo.call(agreeWithProblem, { params: { ...at, id: report.reportId } });
 
     // Somebody whose name sounds the same picks up on that day, and somebody else with another one.
@@ -576,7 +576,8 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     });
     expect((await theo.call(getWork, { params: at })).waiting).toBe(1);
     const question = await theo.call(getShopProblem, { params: { ...at, id: asked.reportId } });
-    expect(question.question).toMatchObject({ answer: null, handedOver: { by: "Theo", proof: "name" } });
+    expect(question.state.is).toBe("asks_shop");
+    expect(question.question).toMatchObject({ handedOver: { by: "Theo", proof: "name" } });
     expect(question.question?.sameName).toEqual([
       { name: "Dayna W.", at: expect.any(String), isSame: false },
     ]);
@@ -647,7 +648,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
       state: { is: "never_had_it", instead: "new_bag", because: "never_left" },
       asks: null,
       newBags: [`${number}-B`],
-      problems: [{ kind: "damaged_box", status: "approved" }],
+      problems: [{ kind: "damaged_box", state: { is: "solved" } }],
     });
     // The shop keeps the money for the first bags, and we buy the new ones at its full price.
     expect(await stage.books(number)).toEqual({

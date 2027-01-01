@@ -9,6 +9,7 @@ import {
 } from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
 import type { Scoped } from "../actor";
+import { REPORT_IS_OPEN } from "../open-matters";
 import { asSystem } from "../roles";
 import { forgetCheckouts } from "./forget";
 
@@ -196,7 +197,7 @@ export function tidyStore(trx: Scoped): Tidying {
     withFiles(sql`
       with old as (
         select id, photo_keys || roastery_photo_keys || second_photo_keys as files from problem_report
-        where coalesce(decided_at, created_at) < ${before} and status in ('approved', 'declined', 'closed')
+        where coalesce(decided_at, created_at) < ${before} and status not in ${REPORT_IS_OPEN}
           and (reason in ('bad_smell_or_mold', 'foreign_object', 'felt_ill')) = ${isSafety}
           and cardinality(photo_keys || roastery_photo_keys || second_photo_keys) > 0 limit 500)
       update problem_report p set photo_keys = '{}', roastery_photo_keys = '{}', second_photo_keys = '{}'

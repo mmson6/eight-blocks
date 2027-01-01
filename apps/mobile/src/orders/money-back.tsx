@@ -21,9 +21,7 @@ export function MoneyBack({
   readonly order: Order;
   readonly page: ReturnType<typeof useOrder>;
 }) {
-  const back = o.refunds.filter((r) => r.status !== "failed");
-  const total = back.reduce((n, r) => n + r.amountCents, 0);
-  const last = back.at(-1);
+  const { cents: total, last } = w.backOnCard(o.refunds);
   const closed = w.closedCard(o);
   const untold = w.untoldDanger(o);
   // The money may be back, and the bag still stands in their kitchen.
@@ -61,11 +59,10 @@ export function MoneyBack({
         {what}
       </Page>
     );
-  // The bank has it at once. On the statement it stands days later, and we never see that day.
-  const isThere = last.statementBy < o.today;
-  const isSent = last.status !== "waiting";
+  const isThere = last.state.is === "there";
+  const isSent = last.state.is !== "waiting";
   const at = (m: string) => w.dayAndTime(m, zoneOf(o), o.today);
-  const by = w.day(last.statementBy, o.today);
+  const by = w.day(last.state.by, o.today);
   const isMine = last.reason === "cancelled" || last.reason === "customer_cancelled";
   return (
     <Page
@@ -112,7 +109,7 @@ export function MoneyBack({
         <Row
           icon="help"
           sign="gray"
-          title={isThere ? "It is not there" : `It is after ${w.monthDay(last.statementBy)}`}
+          title={isThere ? "It is not there" : `It is after ${w.monthDay(last.state.by)}`}
           sub="We look for it with your bank"
           to={paths.problemOf(o.number, "payment")}
         />

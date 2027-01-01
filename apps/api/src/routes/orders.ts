@@ -68,11 +68,9 @@ export const cardName = (card: { readonly brand: string; readonly last4: string 
 
 const refundView = (r: OrderOnPage["refunds"][number]): Refund => ({
   amountCents: r.amountCents,
-  status: r.status,
+  state: sent(r.state),
   reason: r.reason,
   at: iso(r.at),
-  statementBy: r.statementBy,
-  otherWay: r.otherWay && { at: iso(r.otherWay.at), how: r.otherWay.how },
 });
 
 const shopOnOrder = (shop: MenuShop, now: Date) => ({
@@ -185,7 +183,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
       holdUntil: choice.holdUntil,
     },
     refunds: page.refunds.map(refundView),
-    problems: page.problems.map((p) => ({ ...p, at: iso(p.at) })),
+    problems: page.problems.map((p) => ({ ...p, state: sent(p.state), at: iso(p.at) })),
     newBags: [...page.newBags],
     replaces: page.replaces,
     regular: page.regular,
@@ -262,8 +260,7 @@ const talkView = (t: TalkOnPage) => ({
   ...t,
   lines: t.lines.map((l) => ({ ...l, at: iso(l.at) })),
   startedAt: iso(t.startedAt),
-  solvedAt: isoOrNull(t.solvedAt),
-  answerBy: isoOrNull(t.answerBy),
+  state: sent(t.state),
 });
 
 export function orderRoutes(open: Open, app: App) {
@@ -365,9 +362,7 @@ export function orderRoutes(open: Open, app: App) {
     return {
       ...r,
       at: iso(r.at),
-      decidedAt: isoOrNull(r.decidedAt),
-      answerBy: isoOrNull(r.answerBy),
-      shopAnswersBy: isoOrNull(r.shopAnswersBy),
+      state: sent(r.state),
       newBag: r.newBag && sent(r.newBag),
       refund: r.refund && refundView(r.refund),
     };

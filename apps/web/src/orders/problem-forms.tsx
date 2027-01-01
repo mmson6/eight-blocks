@@ -11,7 +11,7 @@ import {
   reportProblem,
   sendPhoto,
 } from "@eightblocks/contracts";
-import { bagOf, placeOf } from "@eightblocks/core/live";
+import { bagOf, goesToCard, placeOf } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -696,8 +696,7 @@ export function PaymentProblem({ order: o, looked }: { readonly order: Order; re
   const held = looked.tries.filter((t) => !t.paid);
   const missing = looked.discounts.find((d) => d.state === "missing");
   const back = looked.refunds.at(-1);
-  // The bank has a refund at once and shows it days later.
-  const openRefund = back && back.status !== "failed" && back.statementBy >= today ? back : null;
+  const openRefund = back && ["waiting", "on_its_way"].includes(back.state.is) ? back : null;
   const at = (m: string) => w.dayAndTime(m, zone, today);
   const rows: Fact[] = [
     ...looked.tries.map(
@@ -711,14 +710,7 @@ export function PaymentProblem({ order: o, looked }: { readonly order: Order; re
     ...(looked.refunds.length === 0
       ? [["Refunds", "None"] as Fact]
       : looked.refunds.map(
-          (r): Fact => [
-            `Refund of ${w.day(w.dayAt(r.at, zone), today)}`,
-            r.status === "failed"
-              ? w.refundCameBack(r, zone)
-              : r.status === "waiting"
-                ? `${w.usd(r.amountCents)}, we are sending it`
-                : `${w.usd(r.amountCents)}, your bank has it. On your statement by ${w.day(r.statementBy, today)}`,
-          ],
+          (r): Fact => [`Refund of ${w.day(w.dayAt(r.at, zone), today)}`, w.whereRefundIs(r, zone, today)],
         )),
     ...looked.discounts
       .filter((d) => d.cents > 0 || d.state !== "not_first")
@@ -757,7 +749,7 @@ export function PaymentProblem({ order: o, looked }: { readonly order: Order; re
           {held.length === 1 ? "a try" : "the first tries"} failed. Nobody took it.
         </P>
       ) : null}
-      {back && back.status !== "failed" ? (
+      {back && goesToCard(back.state) ? (
         <P>Is the card closed? The money still goes to that bank, and they pass it on to you.</P>
       ) : null}
       <Stack gap={12}>

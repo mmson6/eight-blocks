@@ -1,4 +1,5 @@
 import { type AnswerOf, getPayouts, getStatement } from "@eightblocks/contracts";
+import { isPayoutMoving } from "@eightblocks/core/live";
 import { useAsk, useAskPages } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -21,11 +22,10 @@ import { type Statement, sumsOf } from "./statement";
 type Payouts = AnswerOf<typeof getPayouts>;
 type Line = Payouts["payouts"][number];
 
-const isMoving = (x: Line): boolean => x.status === "sent" || x.status === "planned";
 const subOf = (x: Line): string =>
-  x.status === "failed"
+  x.state.is === "failed"
     ? "Your bank sent it back"
-    : `${w.sentence(w.payoutFor(x))}${isMoving(x) ? ", on its way" : ""}`;
+    : `${w.sentence(w.payoutFor(x))}${isPayoutMoving(x.state) ? ", on its way" : ""}`;
 
 /** What we sent to the bank, and what comes next (6.10). On a tablet the newest one stands open beside it. */
 export function PayoutsPage() {
@@ -63,7 +63,7 @@ export function PayoutsPage() {
                       key={x.id}
                       title={w.dateName(x.arrivesOn)}
                       sub={subOf(x)}
-                      subTone={x.status === "failed" ? "danger" : "soft"}
+                      subTone={x.state.is === "failed" ? "danger" : "soft"}
                       end={w.usd(x.cents)}
                       {...(isWide
                         ? { onPress: () => setChosen(x.id), shown: x.id === shown }
@@ -102,7 +102,8 @@ export function PayoutsPage() {
 
 function Failed({ page: p }: { readonly page: Payouts }) {
   const [newest] = p.payouts;
-  if (newest?.status !== "failed") return null;
+  if (newest?.state.is !== "failed") return null;
+  const { bankSays } = newest.state;
   return (
     <Hint
       icon="warning"
@@ -113,7 +114,7 @@ function Failed({ page: p }: { readonly page: Payouts }) {
         </Button>
       }
     >
-      {`Your bank sent ${w.usd(newest.cents)} back.${newest.failed ? w.withDot(` It says: “${newest.failed}”`) : ""} The money is safe and waits for you.`}
+      {`Your bank sent ${w.usd(newest.cents)} back.${bankSays ? w.withDot(` It says: “${bankSays}”`) : ""} The money is safe and waits for you.`}
     </Hint>
   );
 }
@@ -125,7 +126,7 @@ function Now({ page: p, hasOwnPage }: { readonly page: Payouts; readonly hasOwnP
   const isPhone = useShape() === "phone";
   const scale = useScale();
   const [newest] = p.payouts;
-  const moving = newest && isMoving(newest) ? newest : null;
+  const moving = newest && isPayoutMoving(newest.state) ? newest : null;
   const next = nextWords(p.next, work.today);
   const card = moving
     ? {
@@ -242,7 +243,7 @@ function Shown({ statement: s }: { readonly statement: Statement }) {
   return (
     <>
       {isPhone ? <Num size={56}>{w.usd(s.payout.cents)}</Num> : null}
-      {s.payout.status === "failed" ? <Badge shade="red">Your bank sent it back</Badge> : null}
+      {s.payout.state.is === "failed" ? <Badge shade="red">Your bank sent it back</Badge> : null}
       <Sums lines={sumsOf(s)} />
       {s.orders.length > 0 ? (
         <Rows>

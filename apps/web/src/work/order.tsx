@@ -107,15 +107,15 @@ export function ShopOrderPage({
     >
       <Stack gap={[20, 28]}>
         {o.problems
-          .filter((p) => !["closed", "declined"].includes(p.status))
+          .filter((p) => p.state.is !== "nothing")
           .map((p) => (
             <Note
               key={p.id}
-              kind={p.status === "waits_for_shop" ? "look" : "calm"}
+              kind={p.state.is === "asks_shop" ? "look" : "calm"}
               title={w.PROBLEMS_AT_SHOP[p.kind] ?? w.problem(p.kind)}
             >
               <span>
-                {w.problemAtShop(p.status)}. <Inline to={to(`problems/${p.id}`)}>Look at it</Inline>
+                {w.problemAtShop(p.state)}. <Inline to={to(`problems/${p.id}`)}>Look at it</Inline>
               </span>
             </Note>
           ))}

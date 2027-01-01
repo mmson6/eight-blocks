@@ -204,6 +204,45 @@ A report with a missing photo, or without an answer to our question, is closed a
 
 A report over $25, or a third one in 90 days, waits for a person before money moves **(proposed)**. All 23 kinds, with what happens first, are in `PROBLEMS.md` and in `packages/core/src/problems/handling.ts`.
 
+### How a report stands
+
+`packages/core/src/problems/report-now.ts` says it, in three ways: for whoever told us (`reportNow`), for the shop (`reportAtShop`), and for us (`reportForUs`). Nobody tells a customer that the shop does not agree, and a shop hears nothing of a tip or of a missing photo.
+
+| It is | When | The customer | The shop |
+| --- | --- | --- | --- |
+| `tries_tip` | Taste: they try a tip first | “Did our tip help?” on the order **(proposed)** | Nothing |
+| `needs_photo` | We cannot decide without one | “We still need a photo” | Nothing |
+| `asks_shop` | Only the shop can know it | Until when it has to answer | The question |
+| `with_us` | One of us reads it, or reads it again | By when we answer | “We look at it” |
+| `we_call` | Somebody could get hurt | “We call you today” | “We look at it”. If the money went back already, it can disagree from then on **(proposed)** |
+| `they_choose` | The door was closed or nothing was ready, and they have not chosen | The page of the order asks them | “The customer chooses”. Until then it has nothing to agree to **(proposed)** |
+| `solved` | They have a new bag, the money, or (`nothing`) an answer, a box or more days | What comes. Without money: “Sorted” | What it costs |
+| `said_no` | We refund nothing | They can ask once more | Nothing to pay |
+| `closed` | It turned up, nothing was wrong, or nobody went on with it | “This one is closed” | Nothing to pay, and nothing to agree to **(proposed)** |
+| `disagreed`, `settled` | The shop did not agree, and then one of us has read both sides. While we still call the customer, or read it a second time, that comes first: who pays is settled after it | As before | “A person reads both sides”, from the minute in which it disagreed, and then who was right |
+
+“It turned up” closes every report that is not decided, also while we read it a second time **(proposed)**.
+
+### Where the money is
+
+- **A refund** (`refundNow`): we are sending it, the bank has it until the day on the statement, that day is over, it came back because the card is closed, or one of us has paid it another way. As long as we have not sent it, no page says that it went back **(proposed)**. Only the first three go to the card (`goesToCard`), and only they are added up as “on its way back”.
+- **A payout** has one word, and “came back” carries what the bank said.
+- **A payment at the bank** (`disputeNow`): it waits for us, we have answered, the bank decides, won, lost, or accepted. Once one of us has answered, no list asks for it anymore **(proposed)**. If our answer does not get to Stripe, the alarm “A message is stuck” rings.
+
+### When somebody writes to us
+
+`talkNow` says how a conversation stands, for the page of an order, for “Write to us” without one, and for our own list (10.21).
+
+| It is | When | What the page says |
+| --- | --- | --- |
+| `open` | They wrote last, and wait for us. Also if it had been solved, or if they have said “Not yet” **(proposed)** | By when a person answers. Once that hour is over: that it takes longer **(proposed)** |
+| `answered` | We have answered, or the shop has | The app: “That helped” and “Not yet” |
+| `solved` | What it was about is solved (the shop found the bag), and nobody has said yet how it was. Also if they had said “Not yet” before the shop found it, or “Yes” before we wrote once more **(proposed)** | “Was everything all right in the end?” |
+| `all_right` | They said yes | “Thank you. Good to know.” |
+| `closed` | One of us pressed “Send, and it is settled”. Then nobody is asked how it was **(proposed)** | Nothing. In the apps our last answer stays for a week **(proposed)** |
+
+What somebody writes after `all_right` or `closed` starts a new conversation, except right under the old one in the app (8.38): there it goes on. “Yes” from the letter a week later counts in every one that is not `open` **(proposed)**: while somebody waits for us, a “Yes” would take the question off our list.
+
 ## 5. Settings, not code
 
 Columns of `market` (migrations 0005, 0007, 0008), so changing one is not a release: `pickup_hold_days` 7, `shop_closed_extra_days` 2, `report_days` 14, `ready_sale_days` 7, `parcel_late_days` 3, `auto_approve_cents` 2500, `nearby_miles` 40, `support_answer_hours` 4, `shop_answer_hours` 24, `person_from_reports` 3, `batch_from_reports` 2, `claim_owner_days` 3, `claim_protected_days` 7, `bank_days` 14, `partner_places` 10, `partner_months` 6, `notice_from_hour` 7 and `notice_until_hour` 21, and for businesses `wholesale_first_bps` 1000, `wholesale_later_bps` 500 and `wholesale_first_months` 12. One of us changes them on 10.16, city by city. Cities in one time zone share the hours of their notices. Fees, discounts and points have their own tables with a start date. A few numbers are in code on purpose. A screen, a job and a message all depend on the 10 undo minutes, and on the 7 days in which a bag nobody came for still waits. The law gives the 30 days for a silent delay and the 10 days for the yearly question. We promise the 30 days before a higher fee in the agreement.

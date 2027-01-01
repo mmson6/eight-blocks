@@ -27,7 +27,8 @@ export function LookAgainScreen() {
   const [note, setNote] = useState("");
   const { busy, wrong, run, say, clear } = usePress();
   const r = page.data;
-  if (r && !r.mayAskAgain && !busy) return <Redirect href={paths.report(number, id)} />;
+  const said = r?.state.is === "said_no" ? r.state : null;
+  if (r && !said?.mayAskAgain && !busy) return <Redirect href={paths.report(number, id)} />;
   const send = () => {
     if (note.trim().length < 3) {
       feel.no();
@@ -70,7 +71,7 @@ export function LookAgainScreen() {
         {(report) => (
           <Rows>
             <Row
-              title={`Our first answer${report.decidedAt && o ? `, ${w.day(w.dayAt(report.decidedAt, zoneOf(o)), o.today)}` : ""}`}
+              title={`Our first answer${said?.at && o ? `, ${w.day(w.dayAt(said.at, zoneOf(o)), o.today)}` : ""}`}
               sub={
                 report.answer ??
                 (report.answers.before

@@ -1,4 +1,5 @@
 import { listOrders, listTalks, type Talk } from "@eightblocks/contracts";
+import { isTalkNews } from "@eightblocks/core/live";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Thumb } from "@eightblocks/phone/kit/coffee";
 import { StillComing } from "@eightblocks/phone/kit/loaded";
@@ -16,7 +17,9 @@ export function HelpScreen() {
   const { status, promises } = usePromises();
   const when = Boolean(me);
   const orders = useAsk(listOrders, { query: {} }, { keep: true, when }).data?.now ?? [];
-  const talks = (useAsk(listTalks, {}, { keep: true, when, fresh: 15 }).data?.talks ?? []).filter(isNew);
+  const talks = (useAsk(listTalks, {}, { keep: true, when, fresh: 15 }).data?.talks ?? []).filter((t) =>
+    isTalkNews(t.state),
+  );
   return (
     <Page title="Help" home={paths.you}>
       {talks.length > 0 ? (
@@ -25,8 +28,8 @@ export function HelpScreen() {
             <Row
               key={t.id}
               icon="talk"
-              sign={t.status === "answered" ? "green" : "gray"}
-              title={t.status === "answered" ? "We answered" : "We are on it"}
+              sign={t.state.is === "open" ? "gray" : "green"}
+              title={t.state.is === "open" ? "We are on it" : "We answered"}
               sub={t.orderNumber ? `About ${t.orderNumber}` : w.shorten(firstLine(t), 60)}
               to={t.orderNumber ? paths.talk(t.orderNumber) : paths.thread(t.id)}
             />
@@ -79,7 +82,3 @@ export function HelpScreen() {
 }
 
 const firstLine = (t: Talk): string => t.lines.find((l) => l.author === "customer")?.body ?? t.about;
-/** Not over yet, or over since a few days. */
-const isNew = (t: Talk): boolean =>
-  t.status !== "closed" &&
-  (!t.solvedAt || Date.parse(`${t.today}T00:00:00Z`) - Date.parse(t.solvedAt) < 7 * 86_400_000);

@@ -5,6 +5,7 @@ import {
   fromShelf,
   getShopProblem,
 } from "@eightblocks/contracts";
+import { givenFrom } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -47,8 +48,8 @@ export function OneProblem({ id }: { readonly id: string }) {
         </Loaded>
       </Pane>
     );
-  return p.question && p.question.answer === null ? (
-    <Asks problem={p} question={p.question} />
+  return p.question && p.state.is === "asks_shop" ? (
+    <Asks problem={p} question={p.question} until={p.state.answerBy} />
   ) : (
     <Solved problem={p} />
   );
@@ -60,7 +61,15 @@ const kindOfBag = (i: Problem["items"][number], p: Problem): string =>
     .join(", ");
 
 /** Only whoever stands at the shelf knows it, and only until an hour that is named (7.2). */
-function Asks({ problem: p, question: q }: { readonly problem: Problem; readonly question: Question }) {
+function Asks({
+  problem: p,
+  question: q,
+  until,
+}: {
+  readonly problem: Problem;
+  readonly question: Question;
+  readonly until: string;
+}) {
   const { shop, work } = useShop();
   const isPhone = useShape() === "phone";
   const scale = useScale();
@@ -103,7 +112,7 @@ function Asks({ problem: p, question: q }: { readonly problem: Problem; readonly
       head={
         <Box gap={12}>
           <Badge icon="clock" shade="amber">
-            {`Answer by ${w.deadline(q.answerBy, work.timeZone, work.today)}`}
+            {`Answer by ${w.deadline(until, work.timeZone, work.today)}`}
           </Badge>
           <T
             k={isPhone ? "h1" : "hero"}
@@ -207,8 +216,7 @@ function Solved({ problem: p }: { readonly problem: Problem }) {
   const leave = useLeave(paths.problems);
   const { busy, wrong, run } = usePress();
   const isPhone = useShape() === "phone";
-  const isDecided = p.status === "approved" || p.status === "closed";
-  const mayAnswer = isDecided && p.pays === "roastery" && !p.agreedAt && !p.disagreedAt;
+  const { state } = p;
   const agree = () =>
     run(async () => {
       await ask(agreeWithProblem, { params: { shop, id: p.id } });
@@ -237,7 +245,7 @@ function Solved({ problem: p }: { readonly problem: Problem }) {
       gap={14}
       wide={!isPhone && pictures}
       footer={
-        mayAnswer ? (
+        p.mayAnswer ? (
           <>
             <Wrong>{wrong}</Wrong>
             <Button large busy={busy} onPress={() => void agree()}>
@@ -256,22 +264,22 @@ function Solved({ problem: p }: { readonly problem: Problem }) {
         ) : undefined
       }
     >
-      {p.settled ? (
-        <Hint icon={p.settled.right ? "check" : "info"} shade={p.settled.right ? "green" : "gray"}>
-          {`${p.settled.right ? "You were right." : "We looked again."} ${
-            p.settled.text ??
-            (p.settled.right
+      {state.is === "settled" ? (
+        <Hint icon={state.shopWasRight ? "check" : "info"} shade={state.shopWasRight ? "green" : "gray"}>
+          {`${state.shopWasRight ? "You were right." : "We looked again."} ${
+            p.settledText ??
+            (state.shopWasRight
               ? "The money goes back with your next payout."
               : "Our first decision stays. The reasons stand in the email.")
           }`}
         </Hint>
-      ) : p.disagreedAt ? (
+      ) : state.is === "disagreed" ? (
         <Hint icon="undo">
           {`${p.disagreedNote ? w.withDot(`You disagreed: “${p.disagreedNote}”`) : "You disagreed."} A person reads both sides again within two working days, and writes to you.`}
         </Hint>
-      ) : p.question?.answer === "no_answer" ? (
+      ) : p.silentUntil ? (
         <Hint icon="clock" shade="amber">
-          {`Nobody answered until ${w.dayAndTime(p.question.answerBy, work.timeZone, work.today)}, so we believed ${w.firstName(p.name)}.`}
+          {`Nobody answered until ${w.dayAndTime(p.silentUntil, work.timeZone, work.today)}, so we believed ${w.firstName(p.name)}.`}
         </Hint>
       ) : null}
       {p.note ? <T k="body">{`“${p.note}”`}</T> : null}
@@ -302,7 +310,8 @@ function Solved({ problem: p }: { readonly problem: Problem }) {
 function Facts({ problem: p }: { readonly problem: Problem }) {
   const { work } = useShop();
   const first = w.firstName(p.name);
-  const isDecided = p.status === "approved" || p.status === "closed" || p.status === "declined";
+  const { state } = p;
+  const given = givenFrom(state);
   const cost = costLine(p, work.today);
   return (
     <Rows inset={62}>
@@ -314,7 +323,7 @@ function Facts({ problem: p }: { readonly problem: Problem }) {
           picture={<Thumb look={i.look} size={34} />}
         />
       ))}
-      {p.solvedWith === "new_bag" && p.newBag ? (
+      {given === "new_bag" && p.newBag ? (
         <Row
           title={`${first} gets a new bag`}
           sub={
@@ -325,19 +334,21 @@ function Facts({ problem: p }: { readonly problem: Problem }) {
           picture={<Tile icon="check" />}
           to={paths.order(p.newBag.number)}
         />
-      ) : p.solvedWith === "refund" ? (
+      ) : given === "refund" ? (
         <Row
           title={p.refundCents ? `${first} got ${w.usd(p.refundCents)} back` : `${first} got the money back`}
           picture={<Tile icon="check" />}
         />
-      ) : !isDecided ? (
+      ) : state.is === "with_us" || state.is === "we_call" ? (
         <Row
           title="One of us looks at it"
           sub="We write to you when there is something to do"
           picture={<Tile icon="clock" />}
         />
+      ) : state.is === "they_choose" ? (
+        <Row title={w.problemAtShop(state)} sub={w.THEY_CHOOSE} picture={<Tile icon="clock" />} />
       ) : null}
-      {isDecided && cost ? <Row title={cost.title} sub={cost.sub} picture={<Tile icon="dollar" />} /> : null}
+      {cost ? <Row title={cost.title} sub={cost.sub} picture={<Tile icon="dollar" />} /> : null}
       {p.agreedAt ? (
         <Row
           title="You agreed"

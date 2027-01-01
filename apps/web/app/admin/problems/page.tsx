@@ -28,9 +28,7 @@ export default async function Page({ searchParams }: { readonly searchParams: Wo
     here,
   );
   const banks = page.disputes > 0 || show === "disputes" ? await askOurs(listDisputes, {}, here) : null;
-  const disputes = (banks?.disputes ?? []).filter(
-    (d) => show === "disputes" || (d.status === "open" && d.answered === null),
-  );
+  const disputes = (banks?.disputes ?? []).filter((d) => show === "disputes" || d.state.is === "open");
   return (
     <OursPage
       on="Problems"

@@ -24,7 +24,7 @@ import {
 } from "@eightblocks/contracts";
 import { plainDate } from "@eightblocks/core";
 import type { Open } from "../open";
-import { iso, isoOrNull, photoOf } from "../views";
+import { iso, isoOrNull, photoOf, sent } from "../views";
 import { oneOfUs } from "./ours-day";
 
 /** Problems, banks, stopped roasts and lost boxes, for us (Web 10.5, 10.6, 10.24, 10.25, 10.27). */
@@ -53,7 +53,7 @@ export function oursProblemRoutes(open: Open, app: App) {
         nth: x.nth,
         wants: x.wants,
         cents: x.cents,
-        stand: x.stand,
+        state: sent(x.state),
         pays: x.pays,
       })),
       more: p.more,
@@ -65,6 +65,7 @@ export function oursProblemRoutes(open: Open, app: App) {
     const { onMenu, could, customer, decided, ...p } = await pages.one(params.id);
     return {
       ...p,
+      state: sent(p.state),
       now: iso(p.now),
       coffee: p.coffee && { ...p.coffee, photo: photoOf(app, onMenu) },
       first: { ...p.first, photos: await pictures(p.first.photos), at: iso(p.first.at) },
@@ -119,10 +120,9 @@ export function oursProblemRoutes(open: Open, app: App) {
         id: d.id,
         number: d.number,
         reason: d.reason,
-        status: d.status,
+        state: sent(d.state),
         cents: d.cents,
         at: iso(d.at),
-        respondBy: isoOrNull(d.respondBy),
         paidAt: iso(facts.paidAt),
         card: facts.card,
         customer: facts.customer,
@@ -148,7 +148,6 @@ export function oursProblemRoutes(open: Open, app: App) {
         strength: d.strength,
         costs: d.costs,
         answered: d.answered && { ...d.answered, at: iso(d.answered.at) },
-        costOn: d.costOn,
       })),
     };
   });

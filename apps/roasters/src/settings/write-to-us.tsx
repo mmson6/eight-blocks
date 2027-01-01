@@ -1,4 +1,5 @@
 import { listShopTalks, writeToUs } from "@eightblocks/contracts";
+import { isTalkNews, isTalkOver } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -24,7 +25,9 @@ export function WriteToUsSheet() {
   const { data } = useAsk(listShopTalks, { params: { shop } }, { keep: true, fresh: 5, every: 15 });
   const [text, setText, sent] = useTyped("us", "");
   const { busy, wrong, run } = usePress();
-  const talk = data?.talks.find((t) => t.status !== "closed");
+  const talk = data?.talks.find((t) => !isTalkOver(t.state));
+  // Our last word can be that nothing is left to say. It has to stand here all the same.
+  const shown = talk ?? data?.talks.find((t) => isTalkNews(t.state));
   const send = () =>
     run(async () => {
       await ask(writeToUs, { body: { body: text.trim(), shop, ...(talk ? { talkId: talk.id } : {}) } });
@@ -46,9 +49,9 @@ export function WriteToUsSheet() {
         </>
       }
     >
-      {talk ? (
+      {shown ? (
         <Box gap={12}>
-          {talk.lines.slice(-LAST).map((l) => (
+          {shown.lines.slice(-LAST).map((l) => (
             <Bubble
               key={l.at}
               isOurs={l.author === "customer"}
@@ -71,8 +74,10 @@ export function WriteToUsSheet() {
         />
       </Fields>
       <T k="small" tone="soft">
-        {talk?.status === "open" && talk.answerBy
-          ? `We have it, and answer by ${w.dayAndTime(talk.answerBy, work.timeZone, work.today)}.`
+        {talk?.state.is === "open"
+          ? talk.state.isLate
+            ? "We have it. It takes longer than we said, and we answer as soon as we can."
+            : `We have it, and answer by ${w.dayAndTime(talk.state.answerBy, work.timeZone, work.today)}.`
           : `A person answers within ${hours}, Monday to Friday. The answer comes here${isShops ? ", for everybody in the shop" : ", and by email"}.`}
       </T>
     </Sheet>

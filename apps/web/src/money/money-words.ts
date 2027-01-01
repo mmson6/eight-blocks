@@ -31,13 +31,17 @@ export function taxTime(from: string, until: string, today: string): string {
   return `${w.monthName(from)} to ${w.monthName(until, today)}`;
 }
 
+// Banks take their time, and we only say that it is there when they have said so.
+const moving = (_: unknown, on: string, today: string): string =>
+  on < today ? `Due ${w.day(on, today)}` : `Arrives ${w.when(on, today)}`;
+const STANDS: w.Says<PayoutLine["state"], [on: string, today: string], string> = {
+  planned: moving,
+  sent: moving,
+  paid: () => "At your bank",
+  failed: () => "Came back",
+};
 /** Where a payout is now. */
-export function stands(p: PayoutLine, today: string): string {
-  if (p.status === "failed") return "Came back";
-  if (p.status === "paid") return "At your bank";
-  // Banks take their time, and we only say that it is there when they have said so.
-  return p.arrivesOn < today ? `Due ${w.day(p.arrivesOn, today)}` : `Arrives ${w.when(p.arrivesOn, today)}`;
-}
+export const stands = (p: PayoutLine, today: string): string => w.say(STANDS, p.state, p.arrivesOn, today);
 
 type Months = PayoutYear["months"];
 type Sums = Omit<Months[number], "month">;

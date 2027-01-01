@@ -52,7 +52,7 @@ export function OrderTalk({ order: o, first }: { readonly order: Order; readonly
     try {
       const next = await askApi(getTalk, { params: { number: o.number } });
       setTalk((now) =>
-        now && now.lines.length === next.lines.length && now.status === next.status ? now : next,
+        now && now.lines.length === next.lines.length && now.state.is === next.state.is ? now : next,
       );
     } catch (error) {
       // No conversation yet, or no signal. The next look finds out.
@@ -81,7 +81,6 @@ export function OrderTalk({ order: o, first }: { readonly order: Order; readonly
     run(async () => {
       await askApi(wasItAllRight, { params: { number: o.number }, body: { yes } });
       await load();
-      setTalk((t) => t && { ...t, wasAllRight: yes });
     });
 
   const shop = w.shortShop(o.shop.name);
@@ -90,10 +89,7 @@ export function OrderTalk({ order: o, first }: { readonly order: Order; readonly
     : talk.about === "not_found"
       ? "They could not find your bag"
       : "Talking with us";
-  const minutes = talk?.solvedAt
-    ? Math.max(1, Math.round((Date.parse(talk.solvedAt) - Date.parse(talk.startedAt)) / 60_000))
-    : null;
-  const today = o.today;
+  const under = talk && w.underTalk(talk);
   return (
     <Stack gap={[24, 32]}>
       <Top small={`${o.number}, ${coffeesOf(o.items)}`} title={title}>
@@ -102,39 +98,32 @@ export function OrderTalk({ order: o, first }: { readonly order: Order; readonly
           : `A person answers within ${w.workingHours(o.promises.answerHours)}, Monday to Friday, 9:00 am to 5:00 pm. ${shop} does not read this unless we ask them.`}
       </Top>
       {talk && talk.lines.length > 0 ? <Bubbles talk={talk} /> : null}
-      {talk?.solvedAt ? (
-        talk.wasAllRight === null ? (
-          <Note
-            kind="calm"
-            title={
-              minutes !== null && minutes < 60
-                ? `Solved in ${w.numberWord(minutes)} ${minutes === 1 ? "minute" : "minutes"}`
-                : "Solved"
-            }
-            live={false}
-          >
-            <span>Was everything all right in the end?</span>
-            <div className="row" style={{ gap: 8, paddingTop: 8 }}>
-              <Button look="second" small busy={busy} onClick={() => right(true)}>
-                Yes
-              </Button>
-              <Button look="second" small busy={busy} onClick={() => right(false)}>
-                Not really
-              </Button>
-            </div>
-          </Note>
-        ) : (
-          <Text as="p" role="status">
-            {talk.wasAllRight
-              ? "Thank you. Good to know."
-              : "Thank you for telling us. A person reads it now."}
-          </Text>
-        )
-      ) : talk?.answerBy && talk.status === "open" ? (
-        <Muted as="p">
-          A person answers by {w.dayAndTime(talk.answerBy, talk.timeZone, today)}. We email you, so you can
-          close this page.
-        </Muted>
+      {talk?.state.is === "solved" ? (
+        <Note
+          kind="calm"
+          title={
+            talk.state.inMinutes < 60
+              ? `Solved in ${w.numberWord(talk.state.inMinutes)} ${talk.state.inMinutes === 1 ? "minute" : "minutes"}`
+              : "Solved"
+          }
+          live={false}
+        >
+          <span>{under}</span>
+          <div className="row" style={{ gap: 8, paddingTop: 8 }}>
+            <Button look="second" small busy={busy} onClick={() => right(true)}>
+              Yes
+            </Button>
+            <Button look="second" small busy={busy} onClick={() => right(false)}>
+              Not really
+            </Button>
+          </div>
+        </Note>
+      ) : talk?.state.is === "all_right" ? (
+        <Text as="p" role="status">
+          {under}
+        </Text>
+      ) : under ? (
+        <Muted as="p">{under}</Muted>
       ) : null}
       <form onSubmit={send} className="write">
         <Field

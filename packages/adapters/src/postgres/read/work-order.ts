@@ -17,7 +17,7 @@ import {
   type ProblemKind,
   payoutDay,
   postageShown,
-  type ReportStatus,
+  reportAtShop,
   type Secrets,
   type Tx,
   UNDO_MINUTES,
@@ -26,6 +26,7 @@ import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { loadMenu } from "../menu";
 import { NEW_BAG_STATE } from "../open-matters";
+import { reportFacts } from "../report-now";
 import { STANDS } from "../roast-plan";
 import { asSystem } from "../roles";
 import { COUNTER_NAME, counterNameOf } from "../stores/orders";
@@ -253,18 +254,18 @@ async function choiceOf(trx: Scoped, orderId: string) {
 async function problemsOf(trx: Scoped, orderId: string) {
   const problems = await trx
     .selectFrom("problem_report")
-    .select(["id", "reason", "status"])
+    .select(["id", "reason"])
     .where("order_id", "=", orderId)
     .where("reason", "in", SHOP_SEES)
     .where("status", "not in", [...NOT_TOLD_YET])
     .where("closed_because", "is distinct from", NEVER_TOLD)
     .orderBy("created_at")
     .execute();
-  return problems.map((p) => ({
-    id: p.id,
-    kind: p.reason as ProblemKind,
-    status: p.status as ReportStatus,
-  }));
+  const factsOf = await reportFacts(
+    trx,
+    problems.map((p) => p.id),
+  );
+  return problems.map((p) => ({ id: p.id, kind: p.reason, state: reportAtShop(factsOf(p.id)) }));
 }
 
 /** Others with this first name whose bags stand there, too. */

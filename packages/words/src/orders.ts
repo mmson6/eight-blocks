@@ -1,4 +1,4 @@
-import { neverLeft, type OrderNow } from "@eightblocks/core/live";
+import { neverLeft, type OrderNow, type ReportNow, type TalkNow } from "@eightblocks/core/live";
 import {
   day,
   dayAndTime,
@@ -14,6 +14,7 @@ import {
   shortShop,
   time,
 } from "./base";
+import { type Says, say } from "./says";
 
 // Words about an order that a page and an email both say. docs/WORDS.md holds the rules behind them.
 
@@ -76,16 +77,6 @@ export const PROBLEMS_AT_SHOP: Readonly<Record<string, string>> = {
   foreign_object: "Something in the bag",
   felt_ill: "Somebody felt ill",
 };
-/** Where a problem stands, on the page of its order. */
-export const problemAtShop = (status: string): string =>
-  status === "waits_for_shop"
-    ? "This waits for your answer"
-    : status === "approved"
-      ? "The customer has an answer already"
-      : status === "closed" || status === "declined"
-        ? "Nothing to pay"
-        : "We look at it, and you have nothing to do now";
-
 /** What a tip says (Web 3.30, App 5.40). `best` is its first good day, already written out. */
 export const tip = (
   key: string,
@@ -140,6 +131,39 @@ export function talkLine(body: string, shop: string): string {
     }[body] ?? ""
   );
 }
+
+type TalkInWords = { readonly timeZone: string; readonly today: string };
+const LOOKS_AT_IT = () => "We are looking at your report";
+const OPEN_REPORT: Says<ReportNow<string>, [], string | null> = {
+  tries_tip: () => "Did our tip help?",
+  needs_photo: () => "We still need a photo",
+  asks_shop: LOOKS_AT_IT,
+  with_us: LOOKS_AT_IT,
+  we_call: LOOKS_AT_IT,
+  they_choose: () => null,
+  solved: () => null,
+  said_no: () => null,
+  closed: () => null,
+};
+/**
+ * What the page of an order says about a report, over the link to it. null: it has its answer. Also after the money went back: “A person calls you today”
+ * stays true.
+ */
+export const openReport = (now: ReportNow<string>): string | null => say(OPEN_REPORT, now);
+
+const UNDER_TALK: Says<TalkNow<string>, [TalkInWords], string> = {
+  open: ({ answerBy, isLate }, t) =>
+    isLate
+      ? "This takes longer than we said. We answer as soon as we can. We email you, so you can close this page."
+      : `A person answers by ${dayAndTime(answerBy, t.timeZone, t.today)}. We email you, so you can close this page.`,
+  answered: () => "",
+  solved: () => "Was everything all right in the end?",
+  all_right: () => "Thank you. Good to know.",
+  closed: () => "",
+};
+/** What stands under a conversation, for whoever wrote to us. "": nothing. */
+export const underTalk = (t: TalkInWords & { readonly state: TalkNow<string> }): string =>
+  say(UNDER_TALK, t.state, t);
 
 /** Why a bag on the shelf belongs to nobody anymore (roasters 3.16). */
 export const WHY_NOBODYS = {

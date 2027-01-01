@@ -1,5 +1,5 @@
 import { getPayment, type Payment, type PaymentOrder } from "@eightblocks/contracts";
-import { placeOf } from "@eightblocks/core/live";
+import { isReportOpen, placeOf } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Facts,
@@ -46,7 +46,7 @@ export default async function Page({ params }: Params) {
     >
       <Split width={320} gap={[32, 40]} side={<About payment={p} />}>
         <Stack gap={[28, 36]}>
-          {p.dispute && p.dispute.status === "open" ? (
+          {p.dispute?.state.is === "open" ? (
             <Note kind="bad" title="The customer went to the bank" live={false}>
               <Inline to={paths.admin("problems", { show: "disputes" })}>
                 Answer it, or accept the loss
@@ -75,8 +75,6 @@ export default async function Page({ params }: Params) {
     </OursPage>
   );
 }
-
-const OVER: readonly string[] = ["tip_given", "approved", "declined", "closed"];
 
 /** "EB-1042-A" → "A" */
 const letter = (number: string): string => number.split("-")[2] ?? number;
@@ -128,7 +126,7 @@ function Sums({ payment: p }: { readonly payment: Payment }) {
 
 function Order({ order: o, today }: { readonly order: PaymentOrder; readonly today: string }) {
   const next = w.whatIsNext(o, today);
-  const open = o.reports.filter((r) => !OVER.includes(r.status));
+  const open = o.reports.filter((r) => isReportOpen(r.state));
   return (
     <Stack gap={12} as="section">
       <Row between wrap gap={12}>
@@ -258,7 +256,7 @@ const About = ({ payment: { customer: c, talks, number, today } }: { readonly pa
     </Panel>
     {talks.map((t) => (
       <ButtonLink key={t.id} look="second" full to={paths.admin(`messages/talk/${t.id}`)}>
-        {t.status === "open" ? "They wrote to us" : "What we wrote"}
+        {t.state.is === "open" ? "They wrote to us" : "What we wrote"}
       </ButtonLink>
     ))}
     <ButtonLink look="second" full to={paths.admin(`customers/${c.id}`, { write: number })}>

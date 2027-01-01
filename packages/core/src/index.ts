@@ -4,6 +4,7 @@ export * from "./books/close-day";
 export * from "./books/entries";
 export * from "./books/movement";
 export * from "./books/payout-day";
+export type { PayoutNow } from "./books/payout-now";
 export * from "./business";
 export * from "./catalog/coffee-now";
 export { type CoffeeColor, colorOf } from "./catalog/color";
@@ -68,6 +69,7 @@ export {
 export { type OrderPlan, type Overdue, overdue } from "./orders/overdue";
 export * from "./orders/packing";
 export { readyWhenOpen } from "./orders/ready-when-open";
+export { type RefundNow, refundNow } from "./orders/refund-now";
 export * from "./orders/roast-days";
 export { canBeRoasted, type RoastNow, roastNow } from "./orders/roast-now";
 export * from "./orders/transitions";
@@ -151,9 +153,12 @@ export {
 } from "./pricing/types";
 export * from "./problems/answer-by";
 export * from "./problems/carrier-claim";
+export { type DisputeNow, disputeNow } from "./problems/dispute-now";
 export * from "./problems/handling";
 export * from "./problems/new-bag";
 export * from "./problems/proof";
+export * from "./problems/report-now";
+export { type TalkFacts, type TalkNow, talkNow } from "./problems/talk-now";
 export * from "./problems/tips";
 export * from "./quality/how-it-goes";
 export * from "./quality/scorecard";

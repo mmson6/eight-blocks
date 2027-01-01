@@ -1,4 +1,6 @@
 import type { UnitOfWork } from "../ports/unit-of-work";
+import { mayAskIfRight, reportNow } from "../problems/report-now";
+import type { TalkNow } from "../problems/talk-now";
 import type { Clock } from "../shared/clock";
 import { NotFound, Refused } from "../shared/refused";
 import type { Who } from "../shared/who";
@@ -16,7 +18,7 @@ export interface TalkRecord {
   readonly person: Person;
   /** "from_the_shop": the shop has written first. */
   readonly about: string;
-  readonly status: "open" | "answered" | "closed";
+  readonly state: TalkNow;
   readonly solvedAt: Date | null;
 }
 
@@ -47,7 +49,7 @@ export interface Talks {
   set(
     id: string,
     change: {
-      readonly status?: TalkRecord["status"];
+      readonly status?: "open" | "answered" | "closed";
       readonly solvedAt?: Date | null;
       readonly wasAllRight?: boolean;
     },
@@ -176,7 +178,8 @@ export const makeWasItAllRight =
       const now = clock.now();
       const talkId = "talkId" in about ? about.talkId : await talkOfReport(tx, about, now);
       const talk = await tx.talks.get(talkId);
-      if (talk.solvedAt === null && talk.status !== "answered") throw new Refused("too_late");
+      // One of us is on it.
+      if (talk.state.is === "open") throw new Refused("too_late");
       await tx.talks.set(talkId, {
         wasAllRight: yes,
         status: yes ? "closed" : "open",
@@ -196,9 +199,7 @@ async function talkOfReport(
 ): Promise<string> {
   const order = await tx.orders.get({ number });
   const report = await tx.problems.get(reportId);
-  if (report.orderId !== order.id || (report.status !== "approved" && report.status !== "closed")) {
-    throw new NotFound("report");
-  }
+  if (report.orderId !== order.id || !mayAskIfRight(reportNow(report))) throw new NotFound("report");
   const known = await tx.talks.ofReport(reportId);
   if (known) return known.id;
   const { id } = await tx.talks.start({
@@ -209,7 +210,7 @@ async function talkOfReport(
     reportId,
     at: now,
   });
-  await tx.talks.set(id, { solvedAt: now });
+  await tx.talks.set(id, { status: "answered", solvedAt: now });
   return id;
 }
 

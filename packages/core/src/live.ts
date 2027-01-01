@@ -1,6 +1,7 @@
 // The sums that answer while somebody types or moves a slider. The website may use this file and nothing else of core,
 // so everything in here takes plain numbers and needs no server. The same functions run behind every page.
 
+export { isPayoutMoving, type PayoutNow } from "./books/payout-now";
 export { perDay, priceChange, type RegularCost, shopCostsFor } from "./business/kept";
 export { batchesFor, isUnusual, type LossRange, lossOf } from "./business/roast-loss";
 export { type WhatIfBase, type WhatIfChange, type WhatIfResult, whatIf } from "./business/what-if";
@@ -45,8 +46,22 @@ export {
   placeOf,
   waitsForThem,
 } from "./orders/order-now";
+export { goesToCard, type RefundNow } from "./orders/refund-now";
 export { canBeRoasted, type RoastNow, roastNow } from "./orders/roast-now";
 export { UNDO_READY_MINUTES } from "./orders/transitions";
+export type { DisputeNow } from "./problems/dispute-now";
+export {
+  type Given,
+  givenFrom,
+  isCostKnown,
+  isReportOpen,
+  mayAskIfRight,
+  needsUs,
+  type ReportAtShop,
+  type ReportForUs,
+  type ReportNow,
+} from "./problems/report-now";
+export { isTalkNews, isTalkOver, type TalkNow } from "./problems/talk-now";
 export {
   AGAIN_WITHIN_DAYS,
   LARGEST_OVER_DAYS,

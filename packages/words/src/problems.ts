@@ -1,5 +1,7 @@
+import type { Given, ReportAtShop } from "@eightblocks/core/live";
 import { goesOn, numberWord, sentence } from "./base";
 import { PROBLEMS_AT_SHOP, problem } from "./orders";
+import { type Says, say } from "./says";
 
 // Problems as a shop reads them (Web 14, roasters 7): on the website, in the app, and in notices.
 
@@ -30,30 +32,52 @@ export const OWN_PROBLEMS = [
 ] as const;
 export const ownProblemKind = (kind: string): string => (kind === "late" ? "Late" : problemKind(kind));
 
+const WE_LOOK = () => "We look at it, and you have nothing to do now";
+const HAS_ANSWER = () => "The customer has an answer already";
+const AT_SHOP: Says<ReportAtShop<string>, [], string> = {
+  asks_shop: () => "This waits for your answer",
+  with_us: WE_LOOK,
+  we_call: WE_LOOK,
+  they_choose: () => "The customer chooses how it goes on",
+  solved: HAS_ANSWER,
+  disagreed: HAS_ANSWER,
+  settled: HAS_ANSWER,
+  nothing: () => "Nothing to pay",
+};
+/** Where a problem stands, on the page of its order. */
+export const problemAtShop = (now: ReportAtShop<string>): string => say(AT_SHOP, now);
+
+/** The door was closed, or nothing was ready. */
+export const THEY_CHOOSE =
+  "A box or the money comes out of your next payout. If they come again, it costs you nothing.";
+
 export interface ShownProblem {
-  readonly status: "waits_for_shop" | "waits_for_us" | "solved" | "disagreed" | "nothing";
+  readonly state: ReportAtShop<string>;
+  /** What the shop did about one of its own. */
   readonly solvedWith: string | null;
   readonly onUs: boolean;
 }
-export function problemDecided(p: ShownProblem): string {
-  switch (p.status) {
-    case "waits_for_shop":
-      return "Waits for your answer";
-    case "waits_for_us":
-      return "We look at it";
-    case "disagreed":
-      return "You disagreed, we look again";
-    case "nothing":
-      return "Nothing to pay";
-    default: {
-      const how =
-        { new_bag: "New bag sent", refund: "Refunded", money_back: "Money back", sorry: "Said sorry" }[
-          p.solvedWith ?? ""
-        ] ?? "Solved";
-      return p.onUs ? `${how}, we paid` : how;
-    }
-  }
-}
+const GIVEN = { new_bag: "New bag sent", refund: "Refunded", nothing: "Solved" } as const;
+const OWN_GIVEN: Readonly<Record<string, string>> = {
+  new_bag: GIVEN.new_bag,
+  money_back: PROBLEM_SOLVED.money_back,
+  sorry: PROBLEM_SOLVED.sorry,
+};
+const solved = ({ given }: { readonly given: Given }, p: ShownProblem): string => {
+  const how = OWN_GIVEN[p.solvedWith ?? ""] ?? GIVEN[given];
+  return p.onUs && given !== "nothing" ? `${how}, we paid` : how;
+};
+const DECIDED: Says<ReportAtShop<string>, [ShownProblem], string> = {
+  asks_shop: () => "Waits for your answer",
+  with_us: () => "We look at it",
+  we_call: () => "We look at it",
+  they_choose: () => "The customer chooses",
+  solved,
+  disagreed: () => "You disagreed, we look again",
+  settled: solved,
+  nothing: () => "Nothing to pay",
+};
+export const problemDecided = (p: ShownProblem): string => say(DECIDED, p.state, p);
 
 export const WHOSE_MISTAKE = {
   roastery: "Your mistake",
