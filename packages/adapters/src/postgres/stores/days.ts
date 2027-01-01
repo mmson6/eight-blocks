@@ -303,7 +303,7 @@ export function dayStore(trx: Scoped, who: Who, now: () => Date): Days {
 }
 
 /** "Today" at the shop. */
-export async function todayAt(trx: Scoped, now: Date, shopId: string) {
+async function todayAt(trx: Scoped, now: Date, shopId: string) {
   const shop = (await loadShops(trx, now, [shopId])).get(shopId);
   if (!shop) throw new NotFound("roastery");
   return { shop, today: localTime(now, shop.timeZone).day };

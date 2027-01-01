@@ -11,5 +11,3 @@ export function useMe(): Me | null | undefined {
 /** Which cities there are, and what is switched off. */
 export const useStatus = () => useAsk(shopStatus, {}, { keep: true, fresh: 300 });
 
-/** What it can do here differs: which ways to sign in, whether orders are stopped. */
-export type Status = ShopStatus;

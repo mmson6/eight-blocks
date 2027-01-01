@@ -50,7 +50,7 @@ export const lastRightAt = (): number | null => beat.now().at || (keptValue<numb
 const KEEP_EVERY = 60_000;
 let keptAt = 0;
 
-export type Tablet = NonNullable<Parameters<typeof tabletSays>[0]>;
+type Tablet = NonNullable<Parameters<typeof tabletSays>[0]>;
 let says: Record<string, unknown> | null = null;
 /** How a tablet of the shop is: its battery, and whether one would hear it. It goes along with each question. */
 export function tabletSays(

@@ -800,5 +800,5 @@ async function writeEvent(
 }
 
 /** Today at this shop. */
-export const todayAt = (now: Date, timeZone: string): PlainDate => localTime(now, timeZone).day;
+const todayAt = (now: Date, timeZone: string): PlainDate => localTime(now, timeZone).day;
 export type { OrderStatus };

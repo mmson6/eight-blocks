@@ -59,7 +59,6 @@
     "expo-splash-screen": "catalog:phone",
     "expo-sqlite": "catalog:phone",
     "expo-status-bar": "catalog:phone",
-    "expo-store-review": "~58.0.3",
     "expo-system-ui": "catalog:phone",
     "expo-task-manager": "catalog:phone",
     "expo-updates": "catalog:phone",
