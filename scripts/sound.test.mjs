@@ -39,7 +39,11 @@ test("a refund", () => {
     "is late after %s", () => {
   });
 test("nobody has touched this one", () => {});`;
-  const diff = `--- a/a.test.ts
+  const diff = `--- /dev/null
++++ b/new.test.ts
+@@ -0,0 +1 @@
++test("in a new file", () => {});
+--- a/a.test.ts
 +++ b/a.test.ts
 @@ -2 +1,0 @@ const PRICES = [
 -  [440, 0],
@@ -51,7 +55,7 @@ test("nobody has touched this one", () => {});`;
 @@ -10,0 +10 @@ test("nobody has touched this one", () => {});
 +test("a new one", () => {});`;
   assert.deepEqual(
-    oldTests(diff, () => before),
+    oldTests(diff, (file) => assert.equal(file, "a.test.ts") ?? before),
     ["a.test.ts: above its first test", "a.test.ts: a refund", "a.test.ts: is late after %s"],
   );
 });

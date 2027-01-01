@@ -62,7 +62,8 @@ export function oldTests(diff, before) {
   for (const line of lines(diff)) {
     file = /^--- a\/(.+)$/.exec(line)?.[1] ?? file;
     const [, from, many = "1"] = /^@@ -(\d+)(?:,(\d+))? /.exec(line) ?? [];
-    if (!from) continue;
+    // Nothing of before is gone here. In a new file there is no before.
+    if (!from || many === "0") continue;
     const source = before(file).split("\n");
     for (let at = Number(from) - 1; at < Number(from) - 1 + Number(many); at++) {
       let begins = at;
