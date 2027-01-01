@@ -8,6 +8,7 @@ import {
   invitePerson,
   invitePersonAgain,
 } from "@eightblocks/contracts";
+import { INVITE_DAYS, TELL_SHOP_ON_DAY } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -47,6 +48,7 @@ export function TeamPage({
   owner,
   leads,
   phone,
+  shopHours,
   numbers,
 }: {
   readonly shop: string;
@@ -57,13 +59,16 @@ export function TeamPage({
   readonly leads: boolean;
   /** What comes to the phone of this person. */
   readonly phone: AnswerOf<typeof getPhoneAlerts>;
+  readonly shopHours: number;
   /** They see the numbers of the shop, and can hear about them. */
   readonly numbers: boolean;
 }) {
   const mine = (
     <Stack gap={28}>
       <Alerts shop={shop} alerts={team.alerts} numbers={numbers} />
-      {phone.alerts.length > 0 ? <PhoneAlerts shop={shop} today={today} alerts={phone} /> : null}
+      {phone.alerts.length > 0 ? (
+        <PhoneAlerts shop={shop} today={today} shopHours={shopHours} alerts={phone} />
+      ) : null}
     </Stack>
   );
   if (!owner) {
@@ -296,7 +301,9 @@ function AddSomeone({ shop }: { readonly shop: string }) {
           <Wrong>{wrong}</Wrong>
           <div role="status">
             {sentTo ? (
-              <Text size={15}>The invite is on its way to {sentTo}. It works for a week.</Text>
+              <Text size={15}>
+                The invite is on its way to {sentTo}. It works for {w.span(INVITE_DAYS)}.
+              </Text>
             ) : null}
           </div>
           <div>
@@ -316,7 +323,7 @@ const ALERTS: readonly AlertChoice[] = [
   { topic: "browser_sound", name: "Sound in the browser", sub: "When Today is open" },
   {
     topic: "pickup_waiting",
-    name: "Pickup waiting 3 days",
+    name: `Pickup waiting ${TELL_SHOP_ON_DAY} days`,
     sub: "Email in the morning, so you can write to them",
   },
   { topic: "problem", name: "A problem was reported", sub: "Email at once. The page shows it anyway" },

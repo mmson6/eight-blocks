@@ -1,6 +1,7 @@
 "use client";
 
 import { type OurProblem, stopForReport } from "@eightblocks/contracts";
+import { WARNING_DAYS } from "@eightblocks/core/live";
 import { Button, Choices, P, Row, Sheet, TextArea } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -66,7 +67,7 @@ function StopSheet({
             {
               value: "safety",
               title: "Nobody should drink it",
-              detail: "Everybody can read the warning, for 30 days",
+              detail: `Everybody can read the warning, for ${WARNING_DAYS} days`,
             },
             {
               value: "quality",

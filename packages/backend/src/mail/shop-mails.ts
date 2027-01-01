@@ -8,6 +8,7 @@ import {
   shopPeople,
   whoHears,
 } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   ALL_GOALS,
   addDays,
@@ -36,7 +37,7 @@ import { inMail, offersOf, oneOrder, waitsForRoast } from "./order-mails";
 const TEAM = ["owner", "manager"] as const;
 
 const shopUrl = ({ config }: MailContext, slug: string, page = ""): string =>
-  `${config.webUrl}/roaster/${slug}${page}`;
+  `${config.webUrl}${paths.shop(slug)}${page}`;
 
 const EVERYBODY = ["owner", "manager", "staff"] as const;
 /** The roast leaves the shelf in the same minute (`safety` in packages/core). */
@@ -323,6 +324,7 @@ const didYouRoast: WriteMail = async (context, about) => {
       pickupFrom: one.pickupFrom ? w.deadline(one.pickupFrom, one.timeZone, one.today) : null,
       pickupIsOver: one.pickupFrom !== null && one.pickupFrom <= now,
       leavesOn: one.leavesOn,
+      answerHours: one.promises.shopHours,
       url: shopUrl(context, one.shopSlug, asked ? plan : ""),
     }),
   }));

@@ -19,10 +19,13 @@ type Alerts = AnswerOf<typeof getPhoneAlerts>;
 export function PhoneAlerts({
   shop,
   today,
+  shopHours,
   alerts: first,
 }: {
   readonly shop: string;
   readonly today: string;
+  /** So long a question to the shop waits for an answer. */
+  readonly shopHours: number;
   readonly alerts: Alerts;
 }) {
   const [on, setOn] = useState<ReadonlyMap<TeamTopic, boolean>>(
@@ -65,7 +68,12 @@ export function PhoneAlerts({
         </Stack>
         <Wrong>{wrong}</Wrong>
         <Rule />
-        <Vacation today={today} until={first.vacationUntil} alone={!first.someoneElseCanAnswer} />
+        <Vacation
+          today={today}
+          shopHours={shopHours}
+          until={first.vacationUntil}
+          alone={!first.someoneElseCanAnswer}
+        />
       </Stack>
     </Lined>
   );
@@ -73,10 +81,12 @@ export function PhoneAlerts({
 
 function Vacation({
   today,
+  shopHours,
   until: first,
   alone,
 }: {
   readonly today: string;
+  readonly shopHours: number;
   readonly until: string | null;
   /** Nobody else could answer our questions then. */
   readonly alone: boolean;
@@ -125,8 +135,8 @@ function Vacation({
       </Row>
       {alone ? (
         <Muted size={14}>
-          Nobody else on your team can answer our questions. After 24 hours without an answer we believe the
-          customer, so tell somebody, or invite them.
+          Nobody else on your team can answer our questions. After {shopHours} hours without an answer we
+          believe the customer, so tell somebody, or invite them.
         </Muted>
       ) : null}
       <Wrong>{wrong}</Wrong>

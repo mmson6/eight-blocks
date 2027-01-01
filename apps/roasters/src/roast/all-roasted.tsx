@@ -1,5 +1,5 @@
 import { markRoasted, type RoastPlan } from "@eightblocks/contracts";
-import { canBeRoasted } from "@eightblocks/core/live";
+import { canBeRoasted, UNDO_MINUTES } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -215,7 +215,7 @@ function Asks({ plan }: { readonly plan: RoastPlan }) {
           </Rows>
         ) : null}
         <T k="small" tone="soft">
-          {`${hear === 0 ? "Nobody hears of it yet." : `${w.sentence(personCount(hear))} ${hear === 1 ? "hears" : "hear"} in ten minutes that theirs is roasted.`}${both[0] ? ` ${w.firstName(both[0].called)} waits for all bags.` : ""}`}
+          {`${hear === 0 ? "Nobody hears of it yet." : `${w.sentence(personCount(hear))} ${hear === 1 ? "hears" : "hear"} in ${w.minutesLong(UNDO_MINUTES)} that theirs is roasted.`}${both[0] ? ` ${w.firstName(both[0].called)} waits for all bags.` : ""}`}
         </T>
       </Sheet>
     );
@@ -256,7 +256,7 @@ function Asks({ plan }: { readonly plan: RoastPlan }) {
           ? peopleFor(plan, done).length > 0
             ? "Nobody hears of it before the rest of their order is roasted."
             : "Nobody waits for a bag of it."
-          : `${w.sentence(personCount(hear))} ${hear === 1 ? "hears" : "hear"} about it in ten minutes. Until then you can take it back.`}
+          : `${w.sentence(personCount(hear))} ${hear === 1 ? "hears" : "hear"} about it in ${w.minutesLong(UNDO_MINUTES)}. Until then you can take it back.`}
       </T>
       <Wrong>{wrong}</Wrong>
       <Box gap={8}>

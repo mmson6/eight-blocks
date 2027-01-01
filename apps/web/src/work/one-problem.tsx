@@ -1,5 +1,5 @@
 import type { Work } from "@eightblocks/contracts";
-import { givenFrom, isCostKnown } from "@eightblocks/core/live";
+import { givenFrom, isCostKnown, SECOND_LOOK_DAYS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Facts,
@@ -194,7 +194,7 @@ export function ProblemPage({ work, problem: p }: { readonly work: Work; readonl
           <Note title="You disagreed">
             <span>
               {p.disagreedNote ? `${w.withDot(`“${p.disagreedNote}”`)} ` : ""}A person reads both sides again
-              within 2 working days, and writes to you.
+              within {SECOND_LOOK_DAYS} working days, and writes to you.
             </span>
           </Note>
         ) : null}

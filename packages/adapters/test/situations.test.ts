@@ -702,14 +702,12 @@ describe.skipIf(!adminUrl)("situations", () => {
     const follow = (shop: string | undefined) =>
       rows(
         system,
-        sql`insert into email_follow (roastery_id, customer_id) values (${shop}, customer_of('lee@example.com'))`,
+        sql`insert into roastery_follow (roastery_id, customer_id) values (${shop}, customer_of('lee@example.com'))`,
       );
     await follow(id.x);
-    await expect(follow(id.x)).rejects.toThrow(/email_follow_pkey/);
+    await expect(follow(id.x)).rejects.toThrow(/roastery_follow_pkey/);
     await follow(id.y);
-    await expect(rows(user(OLA), sql`select customer_id from email_follow`)).rejects.toThrow(
-      /permission denied/,
-    );
+    expect(await rows(user(OLA), sql`select customer_id from roastery_follow`)).toEqual([]);
   });
 
   it("followers hear from a shop twice in 30 days at most, and only the server writes it down", async () => {

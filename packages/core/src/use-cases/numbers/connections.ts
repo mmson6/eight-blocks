@@ -9,7 +9,6 @@ import {
   payeeKey,
   payeeName,
   regularOf,
-  SHOWN_DAYS,
   sortOut,
   speaksFrom,
 } from "../../business/connected";
@@ -18,6 +17,7 @@ import type { BankFeed } from "../../ports/bank-feed";
 import { HelperSilent, orWithout } from "../../ports/helper-silent";
 import { type KeyProblem, type SalesSystems, SignedOut, type StoreKeys } from "../../ports/sales-system";
 import type { Secrets } from "../../ports/secrets";
+import { SHOWN_DAYS } from "../../shared/limits";
 import { atLocal, localTime } from "../../shared/local-time";
 import { addDays } from "../../shared/plain-date";
 import { ChangedMeanwhile, NotFound, Refused } from "../../shared/refused";

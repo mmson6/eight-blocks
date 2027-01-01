@@ -11,6 +11,7 @@ import {
   receiptAgain,
   startCheckout,
 } from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   type CameFrom,
   type CheckoutWish,
@@ -146,7 +147,7 @@ export function buyingRoutes(open: Open, app: App) {
       checkoutId: params.id,
       cardToken: body.cardToken,
       total: body.totalCents,
-      returnUrl: `${app.config.webUrl}/checkout/${params.id}/done`,
+      returnUrl: `${app.config.webUrl}${paths.paid(params.id)}`,
     });
     if (answer.status === "changed") return { ...answer, bag: bagView(app, answer.bag) };
     if (answer.status === "declined") {

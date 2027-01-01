@@ -1,13 +1,8 @@
-import {
-  mayWriteAgainAt,
-  morningAfter,
-  NEWS_IN_30_DAYS,
-  type NewsAbout,
-  newsProblem,
-} from "../../directory/shop-news";
+import { mayWriteAgainAt, morningAfter, type NewsAbout, newsProblem } from "../../directory/shop-news";
 import type { Secrets } from "../../ports/secrets";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { NEWS_IN_30_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import type { PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";

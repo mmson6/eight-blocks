@@ -129,7 +129,7 @@ export function PreparedShop({
     if (!first.isSignedIn) {
       const signIn = () =>
         window.location.assign(
-          withQuery("/signin", { next: `/prepared/${encodeURIComponent(first.link)}`, email: first.to }),
+          withQuery("/signin", { next: paths.prepared(encodeURIComponent(first.link)), email: first.to }),
         );
       if (first.hasAccount) {
         signIn();

@@ -1,3 +1,5 @@
+import { BANK_DAYS, BANK_FIRST_DAY } from "@eightblocks/core/live";
+
 // How we write dates, times, amounts and the words that come from a list (docs/DESIGN.md, "How we write dates,
 // times and amounts"). Pages and emails use this and nothing else, so everything is written the same way.
 
@@ -671,6 +673,14 @@ export const daysLong = (n: number): string => (n === 1 ? "a day" : `${numberWor
 /** "a week", "two weeks", and "10 days" when it is no whole number of weeks. */
 export const span = (days: number): string =>
   days % 7 !== 0 || days === 0 ? count(days, "day") : days === 7 ? "a week" : `${numberWord(days / 7)} weeks`;
+/** "a day", "two days", and "36 hours" when it is no whole number of days. */
+export const hoursLong = (n: number): string => (n % 24 === 0 ? daysLong(n / 24) : count(n, "hour"));
+/** "a minute", "ten minutes" */
+export const minutesLong = (n: number): string => (n === 1 ? "a minute" : `${numberWord(n)} minutes`);
+/** "once", "twice", "three times" */
+export const times = (n: number): string => ["never", "once", "twice"][n] ?? `${numberWord(n)} times`;
+/** "5 to 10 days": so long a bank needs. */
+export const BANK_TAKES = `${BANK_FIRST_DAY} to ${BANK_DAYS} days`;
 /** "two", "three", and "11" from there on. */
 export const numberWord = (n: number): string => NUMBERS[n] ?? String(n);
 

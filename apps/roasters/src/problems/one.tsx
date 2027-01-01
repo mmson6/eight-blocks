@@ -5,7 +5,7 @@ import {
   fromShelf,
   getShopProblem,
 } from "@eightblocks/contracts";
-import { givenFrom } from "@eightblocks/core/live";
+import { givenFrom, SECOND_LOOK_DAYS } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -275,7 +275,7 @@ function Solved({ problem: p }: { readonly problem: Problem }) {
         </Hint>
       ) : state.is === "disagreed" ? (
         <Hint icon="undo">
-          {`${p.disagreedNote ? w.withDot(`You disagreed: “${p.disagreedNote}”`) : "You disagreed."} A person reads both sides again within two working days, and writes to you.`}
+          {`${p.disagreedNote ? w.withDot(`You disagreed: “${p.disagreedNote}”`) : "You disagreed."} A person reads both sides again within ${w.numberWord(SECOND_LOOK_DAYS)} working days, and writes to you.`}
         </Hint>
       ) : p.silentUntil ? (
         <Hint icon="clock" shade="amber">

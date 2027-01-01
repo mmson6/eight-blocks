@@ -1,5 +1,6 @@
 import { neverLeft, type OrderNow, type ReportNow, type TalkNow } from "@eightblocks/core/live";
 import {
+  BANK_TAKES,
   day,
   dayAndTime,
   dayAt,
@@ -372,7 +373,7 @@ export const hasChosen = (
       `You asked for ${newBags(d.bags)}`,
       d.bags === 1 ? "It is on its way" : "They are on their way",
     ] as const,
-    refund: [d.money, "In 5 to 10 days"] as const,
+    refund: [d.money, `In ${BANK_TAKES}`] as const,
     had_money: ["You have had it back already", "So there is nothing to choose"] as const,
     had_new_bag: [
       d.bags === 1 ? "You got a new bag for it already" : "You got new bags for them already",

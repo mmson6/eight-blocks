@@ -19,6 +19,7 @@ import {
   saveRoastDay,
   stopRoastDay,
 } from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import { cents, greenLbFor, type PlannedRoast, plainDate } from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso } from "../views";
@@ -186,7 +187,7 @@ export function placeRoutes(open: Open, app: App) {
     const p = await shopTools.page(atWork(call).at);
     return {
       name: p.page.name,
-      path: p.page.isPublic ? `/${p.shop.market.slug}/roasters/${p.shop.slug}` : null,
+      path: p.page.isPublic ? paths.roaster(p.shop.market.slug, p.shop.slug) : null,
       story: p.story,
       phone: p.page.phone,
       website: p.website,

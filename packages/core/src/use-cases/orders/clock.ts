@@ -6,6 +6,7 @@ import { askIfRoastedAt } from "../../orders/roast-days";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { LATEST_CHARGE_MINUTES } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
+import { ANSWER_HOURS, TELL_SHOP_ON_DAY, TWICE_AFTER_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { daysBetween, type PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
@@ -119,8 +120,6 @@ export function latenessOf(order: OrderRecord, now: Date): Overdue {
     : state;
 }
 
-const TWICE_AFTER_DAYS = 4;
-
 /** Did the shop press its buttons? First we ask the shop, then the customer decides. */
 export const makeAskWhoForgot =
   ({ unit, clock }: ClockDeps) =>
@@ -193,9 +192,6 @@ export async function askCustomer(
     at: now,
   });
 }
-
-/** Two days are enough to read an email, and short enough that nobody waits for nothing. */
-const ANSWER_HOURS = 48;
 
 /**
  * Nobody came in time. The shop is paid, and the bag waits one more week. While something is open about it, nobody is late. If that was
@@ -270,8 +266,6 @@ export const makeCloseChoices =
     );
   };
 
-/** On this morning the shop hears of a bag that nobody has picked up, if somebody there wants to (Web 9.4). */
-const TELL_SHOP_ON_DAY = 3;
 /** And the customer once more on this one. */
 export const REMIND_ON_DAY = 5;
 

@@ -44,7 +44,7 @@ export default async function TooFarPage({
           }}
           button="Tell me when you open here"
           email={me?.email ?? null}
-          to={`/${market}/told`}
+          to={paths.told(market)}
         />
         <div className="row row--wrap" style={{ gap: 12 }}>
           <PlaceButton market={city} place={place} className="btn btn--second btn--full-phone">

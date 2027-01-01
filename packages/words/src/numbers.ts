@@ -1,3 +1,4 @@
+import { NOT_NOW_DAYS } from "@eightblocks/core/live";
 import {
   count,
   dollars,
@@ -10,6 +11,7 @@ import {
   numberWord,
   percent,
   sentence,
+  span,
   usd,
   weekdayName,
 } from "./base";
@@ -220,7 +222,7 @@ export interface StepWords {
   /** One line in the Monday email: what, and until when. */
   readonly short: readonly [string, string];
 }
-const NOT_NOW = "You will not read about it for four weeks.";
+const NOT_NOW = `You will not read about it for ${span(NOT_NOW_DAYS)}.`;
 
 export const SEASON_STEPS: Readonly<Record<string, { readonly title: string; readonly text: string }>> = {
   order_bags: {

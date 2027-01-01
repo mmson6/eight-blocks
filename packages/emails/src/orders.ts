@@ -1,3 +1,9 @@
+import {
+  ASK_AFTER_DAYS,
+  FIND_LINK_HOURS,
+  KEEP_AFTER_HOLD_DAYS,
+  TWICE_AFTER_DAYS,
+} from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { CoffeeInMail, Mail, MoneyInMail } from "./render";
 
@@ -305,7 +311,7 @@ export function lastDay(
     blocks: [
       { title: "Today is the last day." },
       {
-        text: `${shopShort(o)} has held your coffee since ${w.day(d.readyOn, o.today)}. After ${d.closes} today the order closes without a refund. The bag then waits one more week: come by, or have it shipped once.`,
+        text: `${shopShort(o)} has held your coffee since ${w.day(d.readyOn, o.today)}. After ${d.closes} today the order closes without a refund. The bag then waits ${w.numberWord(KEEP_AFTER_HOLD_DAYS)} more days: come by, or have it shipped once.`,
       },
       directionsTo(o),
       ...(d.shipCents === null
@@ -584,7 +590,7 @@ export function refund(
     subject: `We refunded ${amount}`,
     blocks: [
       { title: `${amount} is on its way back.` },
-      { text: `${d.why} The money goes to ${d.card ?? "your card"} in 5 to 10 days.` },
+      { text: `${d.why} The money goes to ${d.card ?? "your card"} in ${w.BANK_TAKES}.` },
       {
         facts: [
           ["Order", o.number],
@@ -616,7 +622,7 @@ export function orderCancelled(
     blocks: [
       { title: d.amountCents > 0 ? "Cancelled, and refunded." : "Cancelled." },
       {
-        text: `${d.amountCents > 0 ? `${w.usd(d.amountCents)} goes back to ${d.card ?? "your card"} in 5 to 10 days.` : "Nothing was paid for it."}${points}${rest}`,
+        text: `${d.amountCents > 0 ? `${w.usd(d.amountCents)} goes back to ${d.card ?? "your card"} in ${w.BANK_TAKES}.` : "Nothing was paid for it."}${points}${rest}`,
       },
       { button: "See my orders", to: d.ordersUrl, quiet: true },
     ],
@@ -745,7 +751,7 @@ export function notReady(
       {
         small: d.second
           ? `Without an answer your money goes back by itself ${w.atMoment(d.answerBy, o.timeZone, o.today)}.`
-          : "If we hear nothing, we ask you once more in four days.",
+          : `If we hear nothing, we ask you once more in ${w.daysLong(TWICE_AFTER_DAYS)}.`,
       },
     ],
   };
@@ -980,8 +986,8 @@ export function findOrder(d: {
       { title: one ? "Here is your order." : "Here are your orders." },
       {
         text: one
-          ? `You asked for a link to order ${one.number}. It works for 24 hours.`
-          : "You asked for links to your orders. They work for 24 hours.",
+          ? `You asked for a link to order ${one.number}. It works for ${FIND_LINK_HOURS} hours.`
+          : `You asked for links to your orders. They work for ${FIND_LINK_HOURS} hours.`,
       },
       ...d.payments.map((p, i) => ({
         button: one ? "Open my order" : `${p.number}, ${w.list(p.shops.map(w.shortShop))}`,
@@ -1016,7 +1022,7 @@ export function buyItAgain(
       },
       ...(d.again ? [{ button: `Reorder · ${w.price(d.again.cents)}`, to: d.again.url }] : []),
     ],
-    why: "We ask once for each coffee, a week after you first have it.",
+    why: `We ask once for each coffee, ${w.span(ASK_AFTER_DAYS)} after you first have it.`,
     foot: `From your order ${o.number} at ${o.shop}.`,
   };
 }

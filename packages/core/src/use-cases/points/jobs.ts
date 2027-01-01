@@ -1,8 +1,8 @@
 import { pointsCounted } from "../../books/entries";
-import { UNDO_MINUTES } from "../../orders/transitions";
-import { POINTS_WARN_DAYS, pointsEndOn, worthOf } from "../../points/points";
+import { pointsEndOn, worthOf } from "../../points/points";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { POINTS_WARN_DAYS, UNDO_MINUTES } from "../../shared/limits";
 import { cents } from "../../shared/money";
 import { SYSTEM } from "../../shared/who";
 import { allOf, oneByOne } from "../one-by-one";

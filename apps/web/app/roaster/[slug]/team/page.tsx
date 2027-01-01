@@ -26,6 +26,7 @@ export default async function Page({ params }: ShopParams) {
         owner={owner}
         leads={work.can.manager}
         phone={phone}
+        shopHours={work.promises.shopHours}
         numbers={work.can.numbers}
       />
     </ShopPage>

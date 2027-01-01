@@ -1,5 +1,5 @@
 import type { CoffeeAtWork, PlanCoffee, RoastPlan, Work } from "@eightblocks/contracts";
-import { canBeRoasted } from "@eightblocks/core/live";
+import { canBeRoasted, UNDO_MINUTES } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Figure,
@@ -174,9 +174,9 @@ function whoHeard(n: number): string {
 
 function whatTheTapDoes({ orders, businesses }: RoastPlan): string {
   if (orders > 1)
-    return `We email the ${orders} customers here ten minutes later and move their orders to “ready to pack”.`;
+    return `We email the ${orders} customers here ${w.minutesLong(UNDO_MINUTES)} later and move their orders to “ready to pack”.`;
   if (orders === 1)
-    return "We email the customer here ten minutes later and move their order to “ready to pack”.";
+    return `We email the customer here ${w.minutesLong(UNDO_MINUTES)} later and move their order to “ready to pack”.`;
   return businesses.length > 0
     ? "Only cafés and offices wait for it. Press the button, then pack their bags below."
     : "No order from here waits for it. Press the button, and the bags for your shelf count as roasted today.";

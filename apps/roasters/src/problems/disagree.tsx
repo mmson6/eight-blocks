@@ -1,5 +1,5 @@
 import { disagreeWithProblem, getShopProblem } from "@eightblocks/contracts";
-import { givenFrom } from "@eightblocks/core/live";
+import { DISAGREE_DAYS, givenFrom, SECOND_LOOK_DAYS } from "@eightblocks/core/live";
 import { ask, sendFile } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -52,7 +52,7 @@ export function DisagreeSheet() {
             ? "You have said so already. One of us reads both sides again."
             : p.pays !== "roastery"
               ? "This one costs you nothing."
-              : "More than two weeks have passed, so this one is closed. Write to us if something is still wrong."}
+              : `More than ${w.span(DISAGREE_DAYS)} have passed, so this one is closed. Write to us if something is still wrong.`}
         </T>
       </Sheet>
     );
@@ -134,7 +134,7 @@ export function DisagreeSheet() {
         </Box>
       ) : null}
       <Hint>
-        {`A person reads both sides again within two working days. ${first} keeps the ${givenFrom(state) === "new_bag" ? "new bag" : "money"} either way. If you are right, the money is in your next payout.`}
+        {`A person reads both sides again within ${w.numberWord(SECOND_LOOK_DAYS)} working days. ${first} keeps the ${givenFrom(state) === "new_bag" ? "new bag" : "money"} either way. If you are right, the money is in your next payout.`}
       </Hint>
     </Sheet>
   );

@@ -264,7 +264,11 @@ export function tidyStore(trx: Scoped): Tidying {
       );
     },
     guests_without_a_trace: (before) =>
-      run(sql`delete from customer k where k.created_at < ${before} and ${IS_LONELY}`),
+      run(
+        sql`delete from roastery_follow f using customer k, roastery r
+            where k.id = f.customer_id and k.user_id is null and r.id = f.roastery_id and r.status = 'offboarded'`,
+        sql`delete from customer k where k.created_at < ${before} and ${IS_LONELY}`,
+      ),
     stopped_regulars: (before) =>
       run(sql`delete from subscription where status = 'stopped' and stopped_at < ${before}`),
     codes: (before) =>
@@ -395,9 +399,10 @@ export function tidyStore(trx: Scoped): Tidying {
     followsByEmail: () =>
       asSystem(trx, async () => {
         const rows = await trx
-          .selectFrom("email_follow as f")
+          .selectFrom("roastery_follow as f")
           .innerJoin("customer as k", "k.id", "f.customer_id")
           .select(["k.email", "f.roastery_id"])
+          .where("k.user_id", "is", null)
           .execute();
         return rows.map((r) => ({ email: r.email, shopId: r.roastery_id }));
       }),
@@ -406,7 +411,7 @@ export function tidyStore(trx: Scoped): Tidying {
       asSystem(trx, async () => {
         for (const f of some) {
           const gone = await trx
-            .deleteFrom("email_follow")
+            .deleteFrom("roastery_follow")
             .where("customer_id", "=", knownCustomer({ userId: null, email: f.email }))
             .where("roastery_id", "=", f.shopId)
             .returning("customer_id")
@@ -416,19 +421,6 @@ export function tidyStore(trx: Scoped): Tidying {
             gone.map((g) => g.customer_id),
           );
         }
-      }),
-
-    moveFollows: () =>
-      asSystem(trx, async () => {
-        const { rows } = await run(
-          sql`insert into roastery_follow (customer_id, roastery_id, new_coffee, created_at)
-              select e.customer_id, e.roastery_id, false, e.created_at from email_follow e
-              join customer k on k.id = e.customer_id and k.user_id is not null
-              on conflict do nothing`,
-          sql`delete from email_follow e where exists (select 1 from customer k where k.id = e.customer_id and k.user_id is not null)
-                 or exists (select 1 from roastery r where r.id = e.roastery_id and r.status = 'offboarded')`,
-        );
-        return rows;
       }),
   };
 }

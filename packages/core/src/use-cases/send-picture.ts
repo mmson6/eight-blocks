@@ -2,6 +2,7 @@ import { type FileStore, type Pictures, PRIVATE } from "../ports/files";
 import type { Secrets } from "../ports/secrets";
 import type { UnitOfWork } from "../ports/unit-of-work";
 import type { Clock } from "../shared/clock";
+import { LARGEST_FILE_MB } from "../shared/limits";
 import { Refused } from "../shared/refused";
 import { SYSTEM, type Who } from "../shared/who";
 import type { Tx, UploadKind } from "./tx";
@@ -15,7 +16,7 @@ export interface PictureDeps {
 }
 
 /** docs/JOBS_AND_MESSAGES.md, part 6: 10 MB each. */
-export const LARGEST_FILE = 10 * 1024 * 1024;
+export const LARGEST_FILE = LARGEST_FILE_MB * 1024 * 1024;
 
 /** A paper as it came, if it is a PDF, or a clean picture of it. Null: neither. */
 export async function openPaper(

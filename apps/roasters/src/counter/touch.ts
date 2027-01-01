@@ -22,7 +22,6 @@ export function onTouch(tell: () => void): () => void {
   return () => listeners.delete(tell);
 }
 export const useAsleep = (): boolean => asleep.useNow().is;
-export const isAsleep = (): boolean => asleep.now().is;
 /** The first touch only wakes it up, so a wet cloth hands nothing over. */
 export function wake(): void {
   touched();

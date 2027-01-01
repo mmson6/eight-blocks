@@ -1,4 +1,5 @@
 import { shopPeople, whoHears } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   type AlertTopic,
   cashPage,
@@ -30,7 +31,7 @@ const look = <T>(
 ) => context.numbers({ who: { kind: "numbers" }, shopId: about.shopId ?? "" }, page);
 
 const pageOf = ({ config }: MailContext, at: Pick<OpenNumbers, "shop">, to: string): string =>
-  `${config.webUrl}/roaster/${at.shop.slug}${to}`;
+  `${config.webUrl}${paths.shop(at.shop.slug)}${to}`;
 
 /** The same words to everybody of the team who has not switched them off. */
 async function toReaders(
@@ -411,7 +412,7 @@ const lookAtThis: WriteMail = async (context, about) => {
         by: from.name.split(" ")[0] ?? from.name,
         shop: shop.name,
         what: words,
-        url: `${context.config.webUrl}/roaster/${shop.slug}${path}`,
+        url: `${context.config.webUrl}${paths.shop(shop.slug)}${path}`,
       }),
     },
   ];
@@ -437,7 +438,7 @@ const youLetUsLook: WriteMail = async (context, about) => {
     mail: mails.youLetUsLook({
       by: p.userId === by.userId ? "You" : (by.name.split(" ")[0] ?? by.name),
       until,
-      stopUrl: `${context.config.webUrl}/roaster/${shop.slug}/review/sources`,
+      stopUrl: `${context.config.webUrl}${paths.shop(shop.slug, "review/sources")}`,
     }),
   }));
 };
@@ -459,7 +460,7 @@ const noPaperInIt: WriteMail = async (context, about) => {
       timeZone: shop.timezone,
       mail: mails.noPaperInIt({
         shop: shop.name,
-        url: `${context.config.webUrl}/roaster/${shop.slug}/costs/receipt`,
+        url: `${context.config.webUrl}${paths.shop(shop.slug, "costs/receipt")}`,
       }),
     },
   ];

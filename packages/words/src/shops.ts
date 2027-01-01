@@ -1,3 +1,4 @@
+import { NOTICE_DAYS } from "@eightblocks/core/live";
 import { clock, day, list, monthDay, monthDayYear, percent, sentence, weekdayLong } from "./base";
 
 // The shops as we see them (Web 10.7, 10.8).
@@ -110,7 +111,9 @@ export function planSays(
     : `${o.signedBy ? o.signedBy.split(" ")[0] : "The owner"} signed this: ${p.name}${
         p.from && p.until ? `, ${when(p.from)} to ${when(p.until)}` : ""
       }.`;
-  const then = p.next ? ` From ${when(p.next.on)}: ${p.next.name}. The owner hears it 30 days before.` : "";
+  const then = p.next
+    ? ` From ${when(p.next.on)}: ${p.next.name}. The owner hears it ${NOTICE_DAYS} days before.`
+    : "";
   return `${first}${then}`;
 }
 

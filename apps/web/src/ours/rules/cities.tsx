@@ -9,7 +9,7 @@ import {
   openCity,
   setCityRule,
 } from "@eightblocks/contracts";
-import { TIME_ZONES } from "@eightblocks/core/live";
+import { KEEP_AFTER_HOLD_DAYS, NOTICE_DAYS, TIME_ZONES, UNDO_MINUTES } from "@eightblocks/core/live";
 import {
   Button,
   Field,
@@ -390,8 +390,9 @@ export function CityRulesPart({
         </Stack>
       </div>
       <Muted size={15}>
-        Three numbers are not here, because pages, messages and the law depend on them: 10 minutes to undo,
-        the 7 days a bag still waits after its hold, and 30 days before a higher fee.
+        Three numbers are not here, because pages, messages and the law depend on them: {UNDO_MINUTES} minutes
+        to undo, the {KEEP_AFTER_HOLD_DAYS} days a bag still waits after its hold, and {NOTICE_DAYS} days
+        before a higher fee.
       </Muted>
       {open ? <RuleSheet key={open.name} city={c} line={open} onClose={() => setOpen(null)} /> : null}
     </Stack>
@@ -441,7 +442,7 @@ function RuleSheet({
       },
       ({ details }) =>
         details.why === "terms"
-          ? "Customers would get less than our terms promise. First write to everybody with an account, on the page about fees. 30 days later this number can change."
+          ? `Customers would get less than our terms promise. First write to everybody with an account, on the page about fees. ${NOTICE_DAYS} days later this number can change.`
           : details.least !== undefined && asked
             ? `From ${shown(asked, Number(details.least))} to ${shown(asked, Number(details.most))}, please.`
             : null,
@@ -472,7 +473,7 @@ function RuleSheet({
           {l.inTerms ? (
             <Text size={15}>
               It stands in our terms, and every page says the new number at once. If customers would get less
-              than before, everybody with an account hears it 30 days earlier.
+              than before, everybody with an account hears it {NOTICE_DAYS} days earlier.
             </Text>
           ) : null}
           <Wrong>{wrong}</Wrong>

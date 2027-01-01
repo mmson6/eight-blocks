@@ -19,6 +19,7 @@ import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { DARK_AFTER_MS } from "../counter/touch";
 import { Choice, Hint, Tile } from "../kit/parts";
 import { useScale, useShape } from "../kit/shape";
 import { registerPhone } from "../out/this-phone";
@@ -212,7 +213,7 @@ function WhatItDoes({ tablet: t }: { readonly tablet: OfShop }) {
       <Rows inset={62}>
         <Row
           title="The screen stays on"
-          sub="After two minutes it turns dark and quiet"
+          sub={`After ${w.minutesLong(DARK_AFTER_MS / 60_000)} it turns dark and quiet`}
           picture={<Tile icon="sun" />}
           control={
             <Switch

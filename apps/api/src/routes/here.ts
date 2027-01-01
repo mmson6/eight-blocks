@@ -13,6 +13,7 @@ import {
   sayHere,
   undoGotIt,
 } from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import type { HereNow } from "@eightblocks/core";
 import * as w from "@eightblocks/words";
 import type { Open } from "../open";
@@ -48,7 +49,7 @@ export function hereRoutes(open: Open, app: App) {
 
   open(makeFriendLink, async (call) => {
     const { token } = await app.friendPickup.make(call.who, call.params.number, call.body.email ?? null);
-    return { url: `${app.config.webUrl}/pickup/${token}` };
+    return { url: `${app.config.webUrl}${paths.pickup(token)}` };
   });
   open(endFriendLink, async (call) => {
     await app.friendPickup.end(call.who, call.params.number);

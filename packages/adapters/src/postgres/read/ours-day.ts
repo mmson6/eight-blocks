@@ -503,7 +503,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           .execute();
         const q = o.q?.trim() ?? "";
         const digits = q.replace(/\D/g, "");
-        // Everybody who could be meant first, in one pass. What is shown of them decides then.
+        // Everybody who could be meant, in one pass: also by the name that stood on a bag.
         const found = q
           ? sql`p.id in (
                 select o.checkout_id from orders o where o.number ilike ${like(q)} or o.pickup_name ilike ${like(q)}
@@ -511,10 +511,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
                 union select c.id from checkout c left join customer k on k.id = c.customer_id
                 left join auth_user u on u.id = c.user_id
                 where k.email::text ilike ${like(q)} or u.name ilike ${like(q)} or 'EB-' || c.number ilike ${like(q)}
-                  or (${digits.length === 4} and c.card_last4 = ${digits}))
-              and (p.number ilike ${like(q)} or p.name ilike ${like(q)} or p.email like ${like(q.toLowerCase())}
-                 or exists (select 1 from unnest(p.numbers) n where n ilike ${like(q)})
-                 or (${digits.length === 4} and p.card_last4 = ${digits}))`
+                  or (${digits.length === 4} and c.card_last4 = ${digits}))`
           : sql`true`;
         const asked = sql`${found} and (${o.shop ?? null}::text is null or ${o.shop ?? null} = any (p.slugs))
               and (${o.state ?? null}::text is null or p.state = ${o.state ?? null})`;

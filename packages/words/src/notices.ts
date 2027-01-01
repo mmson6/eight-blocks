@@ -1,3 +1,4 @@
+import { OPENS_IN_MINUTES } from "@eightblocks/core/live";
 import {
   type ClosedDays,
   clock,
@@ -148,7 +149,7 @@ export const notices = {
     body: `${d.isThere ? `Your ${coffee(o)} waits` : `You pick up your ${coffee(o)}`} at the new address.${d.withFriend ? ` ${FRIEND_TOO}` : ""}`,
   }),
   opens_soon: (o: OrderInNotice, at: string): NoticeWords => ({
-    title: `${shop(o)} opens in 5 minutes`,
+    title: `${shop(o)} opens in ${OPENS_IN_MINUTES} minutes`,
     body: `Somebody is on the way to the door. They wrote at ${time(at, o.timeZone)}.`,
   }),
   not_here_yet: (o: OrderInNotice): NoticeWords => ({

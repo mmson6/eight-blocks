@@ -18,6 +18,7 @@ import type { LabelReader, LabelWords } from "../../ports/label-reader";
 import type { Secrets } from "../../ports/secrets";
 import type { Sheets } from "../../ports/sheets";
 import type { TheirStore } from "../../ports/their-store";
+import { LARGEST_SHEET_MB } from "../../shared/limits";
 import { type Cents, cents } from "../../shared/money";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
@@ -107,7 +108,7 @@ export interface ImportDeps extends ShopToolDeps {
 }
 
 /** Web 8.23: "up to 20 MB". */
-export const LARGEST_SHEET = 20 * 1024 * 1024;
+export const LARGEST_SHEET = LARGEST_SHEET_MB * 1024 * 1024;
 
 const keyFor = (secrets: Secrets, ending: string): string =>
   `${PRIVATE}imports/${secrets

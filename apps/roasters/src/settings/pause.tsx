@@ -1,5 +1,5 @@
 import { getRoast, pauseShop, resumeShop, type ShopNow } from "@eightblocks/contracts";
-import { LONGEST_PAUSE_DAYS } from "@eightblocks/core/live";
+import { LONGEST_PAUSE_DAYS, REMIND_PAUSED_AFTER_DAYS } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -131,7 +131,7 @@ function Pause({
       <Rows inset={58}>
         {line("tomorrow", "Only today", "Orders are on again tomorrow at 8:00 am")}
         {line("day", "Until a day", until === "day" ? w.longDay(day) : "A fair, a repair, a full week")}
-        {line("open", "Until I turn it on", "We remind you after three days")}
+        {line("open", "Until I turn it on", `We remind you after ${w.daysLong(REMIND_PAUSED_AFTER_DAYS)}`)}
       </Rows>
       {until === "day" ? (
         <Card>

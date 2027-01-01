@@ -1,4 +1,5 @@
 import { loadMenu, loadShops, makeTx } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   canBeBought,
   forLists,
@@ -23,9 +24,9 @@ import { inApp, inMail, linkTo, oneOrder } from "./order-mails";
 
 const wordsOf = (text: string | undefined): string[] => (text ?? "").split(" ").filter(Boolean);
 
-const pageOf = (shop: MenuShop): string => `/${shop.market.slug}/roasters/${shop.slug}`;
+const pageOf = (shop: MenuShop): string => paths.roaster(shop.market.slug, shop.slug);
 export const shopUrl = ({ config }: MailContext, shop: MenuShop): string => `${config.webUrl}${pageOf(shop)}`;
-const pageOfCoffee = (c: MenuCoffee): string => `/${c.shop.market.slug}/coffee/${c.shop.slug}/${c.slug}`;
+const pageOfCoffee = (c: MenuCoffee): string => paths.coffee(c.shop.market.slug, c.shop.slug, c.slug);
 const coffeeUrl = ({ config }: MailContext, c: MenuCoffee, query = ""): string =>
   `${config.webUrl}${pageOfCoffee(c)}${query}`;
 
@@ -143,7 +144,7 @@ const coffeeNews: WriteMail = async (context, about) => {
                   ? pageOfCoffee(first.coffee)
                   : shops.size === 1
                     ? pageOf(first.coffee.shop)
-                    : `/${first.coffee.shop.market.slug}/coffee`,
+                    : paths.coffees(first.coffee.shop.market.slug),
               productId: first.coffee.id,
               topic: "new_coffee" as const,
               ...(isOnlyNew ? { insteadOfEmail: true as const } : {}),

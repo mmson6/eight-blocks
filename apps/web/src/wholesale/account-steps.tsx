@@ -8,6 +8,7 @@ import {
   closeBusinessAccount,
   typeWholesaleOrder,
 } from "@eightblocks/contracts";
+import { CERTIFICATE_YEARS, STOP_LATE_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   Field,
@@ -123,7 +124,8 @@ const CERTIFICATE: w.Says<CertificateNow, [], string> = {
   waits: () => "They sell it on. Until you hold their resale certificate, sales tax is added.",
   counts: holds,
   ends_soon: (now) => `${holds(now)} We have asked them for a new one.`,
-  ran_out: () => "Their certificate is older than three years. Until you have a new one, sales tax is added.",
+  ran_out: () =>
+    `Their certificate is older than ${w.numberWord(CERTIFICATE_YEARS)} years. Until you have a new one, sales tax is added.`,
 };
 
 /** How they pay, the certificate that the shop holds, and a note only for the shop. */
@@ -212,7 +214,7 @@ export function ChangeAccount({
                   setFrom(e.target.value);
                   changed();
                 }}
-                help="It counts for three years. Paper in your folder is as good as a file."
+                help={`It counts for ${w.numberWord(CERTIFICATE_YEARS)} years. Paper in your folder is as good as a file.`}
               />
             </>
           )}
@@ -284,7 +286,7 @@ export function TypeOrder({
         error.code === "sold_out" || error.code === "roast_closed"
           ? "One of these coffees has no roast that is open. Load the page again."
           : error.code === "unpaid_bill"
-            ? "Their invoice with us is more than two weeks late. New orders wait until it is paid."
+            ? `Their invoice with us is more than ${w.span(STOP_LATE_DAYS)} late. New orders wait until it is paid.`
             : null,
     );
   };

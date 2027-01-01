@@ -1,3 +1,4 @@
+import { CLAIM_CODE_MINUTES, INVITE_DAYS, NOTICE_DAYS, RECEIPT_DAYS } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { Block, Mail } from "./render";
 
@@ -15,7 +16,7 @@ export const claimCode = (d: { readonly shop: string; readonly code: string }): 
     { title: `Claim ${d.shop}` },
     { code: threes(d.code) },
     {
-      text: "Type this code on the page you have open. It works for 15 minutes. If you did not ask for it, ignore this email and nothing changes.",
+      text: `Type this code on the page you have open. It works for ${CLAIM_CODE_MINUTES} minutes. If you did not ask for it, ignore this email and nothing changes.`,
     },
   ],
 });
@@ -167,7 +168,9 @@ export function teamInvite(d: {
           text: `${d.by} gave you access to the numbers, costs, receipts, and tax sheets of ${d.shop}. You see everything you need for the return, and no customer data.`,
         },
         { button: "Open the books", to: d.url },
-        { small: "You sign in with this email address. No password, no cost. The button works for 7 days." },
+        {
+          small: `You sign in with this email address. No password, no cost. The button works for ${INVITE_DAYS} days.`,
+        },
       ],
     };
   }
@@ -177,7 +180,7 @@ export function teamInvite(d: {
       { title: `Join ${d.shop}` },
       { text: `${d.by} wants you on the team. You will see ${SEES[d.role]}.${NOT[d.role]}` },
       { button: "Accept", to: d.url },
-      { small: "The invite works for 7 days." },
+      { small: `The invite works for ${INVITE_DAYS} days.` },
     ],
   };
 }
@@ -239,7 +242,7 @@ export const newOwnerInvite = (d: {
       text: `${d.by} said yes. When you accept, the page, the coffees, and the orders that are still open are yours. If a customer gets money back for an older order, it comes off your payout. Then you sign the agreement and connect your own bank. New orders wait until you have signed.`,
     },
     { button: "Accept", to: d.url },
-    { small: "The button works for 7 days. You sign in with this email address." },
+    { small: `The button works for ${INVITE_DAYS} days. You sign in with this email address.` },
   ],
 });
 
@@ -357,7 +360,7 @@ export const shopIsOpen = (d: {
     ...(d.partnerUntil
       ? [
           {
-            text: `You are an early partner until ${d.partnerUntil}: a first order we bring costs ${d.firstPercent}, not ${d.laterPercent}. We write 30 days before that ends.`,
+            text: `You are an early partner until ${d.partnerUntil}: a first order we bring costs ${d.firstPercent}, not ${d.laterPercent}. We write ${NOTICE_DAYS} days before that ends.`,
           },
         ]
       : []),
@@ -389,7 +392,7 @@ export const licenseEnds = (d: {
   blocks: [
     { title: `Your license runs out on ${d.on}.` },
     {
-      text: `Send us the new one before then. If it has not come yet, the receipt for the renewal is enough for 30 more days. Without either we pause new orders on ${d.nextDay}. Orders you already have are not affected.`,
+      text: `Send us the new one before then. If it has not come yet, the receipt for the renewal is enough for ${RECEIPT_DAYS} more days. Without either we pause new orders on ${d.nextDay}. Orders you already have are not affected.`,
     },
     { button: "Send the new license", to: d.url },
   ],

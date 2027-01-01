@@ -1,6 +1,7 @@
 "use client";
 
 import { ApiError } from "@eightblocks/contracts";
+import { LARGEST_FILE_MB } from "@eightblocks/core/live";
 import { Icon, Muted, Row, Text } from "@eightblocks/ui";
 import { useState } from "react";
 import { wentWrong } from "./api";
@@ -49,7 +50,7 @@ export function Paper({
     } catch (error) {
       setWrong(
         error instanceof ApiError && error.code === "invalid_request"
-          ? "We cannot read this file. Please send a photo, JPG or PNG, or a PDF, up to 10 MB."
+          ? `We cannot read this file. Please send a photo, JPG or PNG, or a PDF, up to ${LARGEST_FILE_MB} MB.`
           : wentWrong(error),
       );
     }

@@ -1,5 +1,5 @@
 import type { OurProblem } from "@eightblocks/contracts";
-import { givenFrom, needsUs } from "@eightblocks/core/live";
+import { givenFrom, needsUs, REPORTS_COUNT_DAYS } from "@eightblocks/core/live";
 import {
   Facts,
   Inline,
@@ -243,7 +243,7 @@ const Person = ({ problem: p }: { readonly problem: OurProblem }) => {
             rows={[
               ["Orders", String(c.orders)],
               ["Spent", w.usd(c.spentCents)],
-              ["Reports, 90 days", String(c.last90)],
+              [`Reports, ${REPORTS_COUNT_DAYS} days`, String(c.last90)],
               [
                 "About them",
                 <Inline key="c" to={paths.admin(`customers/${c.id}`)}>

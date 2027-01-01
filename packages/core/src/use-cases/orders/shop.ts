@@ -2,9 +2,10 @@ import { CHOICES, whenSilent } from "../../orders/choices";
 import { firstNewsAt } from "../../orders/first-news";
 import { holdUntil } from "../../orders/hold";
 import { canBeRoasted, roastNow } from "../../orders/roast-now";
-import { UNDO_MINUTES, UNDO_READY_MINUTES } from "../../orders/transitions";
+import { UNDO_READY_MINUTES } from "../../orders/transitions";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { OLDEST_TAP_HOURS, UNDO_MINUTES } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
@@ -43,8 +44,6 @@ export interface Member {
 const whoIs = (m: Member): Who => ({ kind: "user", userId: m.userId });
 const byMember = (m: Member): By => ({ kind: "roastery_member", userId: m.userId });
 
-/** How long a tap may have waited on a device without a signal. */
-const OLDEST_TAP_HOURS = 72;
 /** When it was done. A tap that has waited says how long ago that was, because the clock of a tablet can be wrong. */
 export interface TapTime {
   /** In seconds. */

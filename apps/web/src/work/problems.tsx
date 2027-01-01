@@ -1,4 +1,5 @@
 import type { AnswerOf, getQuality, listShopProblems, Work } from "@eightblocks/contracts";
+import { ASK_AFTER_DAYS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   ChartBox,
@@ -311,8 +312,8 @@ export function PatternPage({ work, quality: q }: { readonly work: Work; readonl
         <Stack gap={4}>
           <Title>What people taste</Title>
           <Muted as="p" size={16}>
-            We ask a week after somebody’s first bag of a coffee: would you buy it again? Totals only, never
-            names.
+            We ask {w.span(ASK_AFTER_DAYS)} after somebody’s first bag of a coffee: would you buy it again?
+            Totals only, never names.
           </Muted>
         </Stack>
         {q.tastes.length === 0 ? (

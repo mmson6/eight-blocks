@@ -6,6 +6,7 @@ import {
   savePreparedShop,
   sendPreparedShop,
 } from "@eightblocks/contracts";
+import { PREPARED_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -166,7 +167,7 @@ export function PrepareShop({ shop: t }: { readonly shop: PreparedForUs }) {
             <span>
               {t.state === "open"
                 ? `${w.waitsSince(t.sentOn ?? "", t.until ?? "")}. You can still change everything.`
-                : "Two weeks are over. Send it once more, or it is deleted tonight."}
+                : `${w.sentence(w.span(PREPARED_DAYS))} are over. Send it once more, or it is deleted tonight.`}
             </span>
           </Note>
         ) : null}

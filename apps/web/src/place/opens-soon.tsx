@@ -1,6 +1,7 @@
 import { listCities } from "@eightblocks/contracts";
 import { P } from "@eightblocks/ui";
 import { SitePage } from "../frames/site";
+import { paths } from "../paths";
 import { ask } from "../server/api";
 import { visitor } from "../server/visitor";
 import { TellMe } from "../shop/tell-me";
@@ -35,7 +36,7 @@ export async function OpensSoon() {
               wish={{ about: "area_opens", words: city.middle, market: city.slug }}
               button={`Tell me when ${city.name} opens`}
               email={me?.email ?? null}
-              to={`/${city.slug}/told`}
+              to={paths.told(city.slug)}
             />
           ) : null}
         </div>

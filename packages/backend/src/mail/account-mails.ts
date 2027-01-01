@@ -1,4 +1,5 @@
 import { makeTx } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import { copyToken, emailBackToken, localTime, OUR_TIME_ZONE, plainDate, SYSTEM } from "@eightblocks/core";
 import {
   accountDeleted,
@@ -46,7 +47,7 @@ const welcomeMail: WriteMail = async (context, about) => {
       timeZone: person.market.timezone,
       mail: welcome({
         photo: `${context.config.webUrl}/pictures/trio.jpg`,
-        coffeeUrl: `${context.config.webUrl}/${person.market.slug}/coffee`,
+        coffeeUrl: `${context.config.webUrl}${paths.coffees(person.market.slug)}`,
         firstOrderCents: rule?.amount ?? null,
       }),
     },
@@ -69,8 +70,8 @@ const newSignInMail: WriteMail = async (context, about) => {
         timeZone: timezone,
         today: localTime(context.now, timezone).day,
         device: about.device ?? "A browser",
-        accountUrl: `${webUrl}/account`,
-        endAllUrl: `${webUrl}/sign-everyone-out/${context.secrets.sign(`end:${person.id}:${about.at}`)}`,
+        accountUrl: `${webUrl}${paths.account}`,
+        endAllUrl: `${webUrl}${paths.signEveryoneOut(context.secrets.sign(`end:${person.id}:${about.at}`))}`,
       }),
     },
   ];
@@ -93,8 +94,8 @@ const passkeyAddedMail: WriteMail = async (context, about) => {
         timeZone: timezone,
         today: localTime(context.now, timezone).day,
         name: about.name || "A passkey",
-        accountUrl: `${webUrl}/account`,
-        endAllUrl: `${webUrl}/sign-everyone-out/${context.secrets.sign(`end:${person.id}:${about.at}`)}`,
+        accountUrl: `${webUrl}${paths.account}`,
+        endAllUrl: `${webUrl}${paths.signEveryoneOut(context.secrets.sign(`end:${person.id}:${about.at}`))}`,
       }),
     },
   ];
@@ -125,7 +126,7 @@ const emailChangedMail: WriteMail = async (context, about) => {
       key: `email_changed:${c.id}`,
       atOnce: true,
       timeZone: await ourTimeZone(context),
-      mail: emailChanged({ to: c.new_email, backUrl: `${context.config.webUrl}/email-back/${token}` }),
+      mail: emailChanged({ to: c.new_email, backUrl: `${context.config.webUrl}${paths.emailBack(token)}` }),
     },
   ];
 };
@@ -143,7 +144,7 @@ const copyOfDataMail: WriteMail = async (context, about) => {
       atOnce: true,
       timeZone: timezone,
       mail: copyOfData({
-        url: `${context.config.webUrl}/account/copy/${copyToken(context.secrets, person.id, context.now)}`,
+        url: `${context.config.webUrl}${paths.copy(copyToken(context.secrets, person.id, context.now))}`,
         until: w.day(plainDate(until), today),
       }),
     },
@@ -182,8 +183,8 @@ const termsChangeMail: WriteMail = async (context, { userId, startsOn }) => {
       mail: termsChange({
         startsOn: row.starts_on,
         changes: row.changes,
-        termsUrl: `${context.config.webUrl}/terms`,
-        accountUrl: `${context.config.webUrl}/account/delete`,
+        termsUrl: `${context.config.webUrl}${paths.terms}`,
+        accountUrl: `${context.config.webUrl}${paths.leaving}`,
       }),
     },
   ];

@@ -1,7 +1,7 @@
 import { lastPayoutDay } from "../../books/payout-day";
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { NOTICE_DAYS } from "../../pricing/fee-change";
 import type { Clock } from "../../shared/clock";
+import { NOTICE_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";

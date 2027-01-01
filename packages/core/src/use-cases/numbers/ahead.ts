@@ -15,11 +15,12 @@ import {
 } from "../../business/outlook";
 import { batchesFor, isUnusual, LOSS_OF_LEVEL_BPS, lossOf } from "../../business/roast-loss";
 import { aheadTitle, cashTitle, expectTitle, greenTitle, seasonTitle } from "../../business/titles";
+import { PLAN_WEEKS } from "../../shared/limits";
 import { type Cents, cents } from "../../shared/money";
 import { addDays, daysBetween, mondayOf, monthOf, type PlainDate, weekday } from "../../shared/plain-date";
 import { NotFound } from "../../shared/refused";
 import type { OpenNumbers } from "./open";
-import { isShopCost, nextDue, PLAN_WEEKS, regularNow } from "./open";
+import { isShopCost, nextDue, regularNow } from "./open";
 
 // "Plan ahead" (Web 16.1 to 16.13): what comes in the next ten weeks, and what can still be decided.
 

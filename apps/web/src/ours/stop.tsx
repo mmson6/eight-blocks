@@ -1,6 +1,7 @@
 "use client";
 
 import { closeOurStop, noteCall, type OurStop, reopenOurStop, tellAboutStop } from "@eightblocks/contracts";
+import { WARNING_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   Facts,
@@ -221,7 +222,7 @@ function Close({ stop: s }: { readonly stop: OurStop }) {
       {doing === "close" ? (
         <OneLine
           title="What was the cause?"
-          text="The warning stays on the page of the roastery for its 30 days."
+          text={`The warning stays on the page of the roastery for its ${WARNING_DAYS} days.`}
           label="The cause"
           button="Close it"
           send={(cause) => askApi(closeOurStop, { params: { id: s.id }, body: { cause } })}

@@ -1,14 +1,7 @@
-import {
-  type Days,
-  localTime,
-  NotFound,
-  type PlannedRoast,
-  type RhythmRecord,
-  type Who,
-} from "@eightblocks/core";
+import { type Days, NotFound, type PlannedRoast, type RhythmRecord, type Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
-import { loadShops, minutesOf } from "../menu";
+import { minutesOf } from "../menu";
 import { openRoastsAhead } from "../roasts-ahead";
 import { asSystem } from "../roles";
 import { tellScreensOfShop } from "./lock-screens";
@@ -300,11 +293,4 @@ export function dayStore(trx: Scoped, who: Who, now: () => Date): Days {
         return rows.map((r) => r.id);
       }),
   };
-}
-
-/** "Today" at the shop. */
-export async function todayAt(trx: Scoped, now: Date, shopId: string) {
-  const shop = (await loadShops(trx, now, [shopId])).get(shopId);
-  if (!shop) throw new NotFound("roastery");
-  return { shop, today: localTime(now, shop.timeZone).day };
 }

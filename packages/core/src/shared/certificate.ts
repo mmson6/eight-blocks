@@ -1,14 +1,13 @@
+import { CERTIFICATE_YEARS } from "./limits";
 import { addDays, addMonths, type PlainDate } from "./plain-date";
 
 // The paper with which a café says: I sell this coffee on, so my customers pay the sales tax (docs/WHOLESALE.md, part 10).
 
-/** It is renewed every three years. */
-export const CERTIFICATE_MONTHS = 36;
 /** So long before its end the café and the roaster hear about it. */
 export const CERTIFICATE_WARNING_DAYS = 30;
 
 /** The first day on which it does not count anymore. */
-export const certificateUntil = (from: PlainDate): PlainDate => addMonths(from, CERTIFICATE_MONTHS);
+export const certificateUntil = (from: PlainDate): PlainDate => addMonths(from, CERTIFICATE_YEARS * 12);
 
 /** How it stands at one roaster. `waits`: there is none yet, or the roaster has not looked at it. */
 export type CertificateNow =

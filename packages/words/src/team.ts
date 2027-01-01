@@ -1,6 +1,7 @@
+import { TABLET_ALONE_MINUTES } from "@eightblocks/core/live";
 // Who works in a shop, what reaches them, and what its tablets do (Web 9.4, roasters 8.5 to 8.10). The server decides, these only explain.
 
-import { dayAndTime, newWord, sentence } from "./base";
+import { dayAndTime, minutesLong, newWord, sentence } from "./base";
 
 const ROLE_NAMES = {
   owner: "Owner",
@@ -28,7 +29,7 @@ export const TEAM_TOPICS = {
 export const topicSub = (topic: keyof typeof TEAM_TOPICS, hasTablet: boolean): string =>
   topic === "here"
     ? hasTablet
-      ? "If nobody taps the tablet for a minute"
+      ? `If nobody taps the tablet for ${minutesLong(TABLET_ALONE_MINUTES)}`
       : "At once, while you are open"
     : TEAM_TOPICS[topic].sub;
 

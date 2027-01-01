@@ -1,6 +1,6 @@
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { KNOWN_DAYS } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
+import { KNOWN_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";

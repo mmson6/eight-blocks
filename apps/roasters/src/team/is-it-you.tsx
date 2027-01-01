@@ -1,4 +1,5 @@
 import { answerItsMe } from "@eightblocks/contracts";
+import { ITS_ME_MINUTES } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -8,6 +9,7 @@ import { say } from "@eightblocks/phone/kit/say";
 import { T } from "@eightblocks/phone/kit/text";
 import { useLook } from "@eightblocks/phone/look/look";
 import { byOs } from "@eightblocks/phone/look/os";
+import * as w from "@eightblocks/words";
 import { type ReactNode, useState } from "react";
 import { View } from "react-native";
 import { Tile } from "../kit/parts";
@@ -47,11 +49,17 @@ function Question({
       async () => {
         await ask(answerItsMe, { params: { id }, body: { isMe } });
         onAnswer();
-        say(isMe ? `“${device}” shows it now, for ten minutes` : `“${device}” stays as it is`);
+        say(
+          isMe
+            ? `“${device}” shows it now, for ${w.minutesLong(ITS_ME_MINUTES)}`
+            : `“${device}” stays as it is`,
+        );
         void askPulse(shop);
       },
       (error) =>
-        error.code === "code_ended" ? "That was more than ten minutes ago. Ask again there." : null,
+        error.code === "code_ended"
+          ? `That was more than ${w.minutesLong(ITS_ME_MINUTES)} ago. Ask again there.`
+          : null,
     );
   return (
     <View
@@ -78,7 +86,7 @@ function Question({
         <Box gap={5}>
           <T k="h2">Is it you, at the counter?</T>
           <T k="body" tone="soft">
-            {`“${device}” will show what you can see, for ten minutes.`}
+            {`“${device}” will show what you can see, for ${w.minutesLong(ITS_ME_MINUTES)}.`}
           </T>
         </Box>
         <Wrong>{wrong}</Wrong>

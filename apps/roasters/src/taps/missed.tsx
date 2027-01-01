@@ -1,4 +1,5 @@
 import { getShopOrder } from "@eightblocks/contracts";
+import { OLDEST_TAP_HOURS } from "@eightblocks/core/live";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -122,7 +123,7 @@ function Look({ at: m }: { readonly at: Missed }) {
       <T k="h1">{title}</T>
       <T k="body" tone="soft">
         {isLate
-          ? "It was tapped more than three days ago, and it has arrived only now. So we ask once."
+          ? `It was tapped more than ${w.daysLong(OLDEST_TAP_HOURS / 24)} ago, and it has arrived only now. So we ask once.`
           : m.is === "words"
             ? "It waited on this device, and by then it did not fit anymore:"
             : "You are online again. Everything is sent, and one thing needs a look:"}

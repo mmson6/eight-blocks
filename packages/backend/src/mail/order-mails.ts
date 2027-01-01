@@ -1,5 +1,7 @@
 import { type OrderForMail, ordersForMail, whoHears } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
+  FIND_LINK_HOURS,
   isBehind,
   isUnderWay,
   leftLate,
@@ -35,7 +37,7 @@ export async function orderLink(
       })
       .execute(),
   );
-  return `${config.webUrl}/receipt/${token}`;
+  return `${config.webUrl}${paths.receipt(token)}`;
 }
 
 /** What is on its way to them. Nobody reads "Guji is ready" about a bag that we stopped. */
@@ -70,7 +72,7 @@ export function inMail(
     holdUntil: o.holdUntil,
     name: o.name,
     code: o.code,
-    url: `${config.webUrl}/orders/${o.number}`,
+    url: `${config.webUrl}${paths.order(o.number)}`,
     promises: o.promises,
     best: theirs(o)[0]?.best ?? null,
     town: o.shipTo ? `${o.shipTo.city}, ${o.shipTo.region}` : null,
@@ -90,7 +92,7 @@ export const cardName = (o: Pick<OrderForMail, "card">): string | null =>
  * A page about an order. Somebody without an account gets a key with it, because the mailbox is all we know of them.
  */
 export async function linkTo(context: MailContext, o: OrderForMail, path = ""): Promise<string> {
-  const page = `/orders/${o.number}${path}`;
+  const page = `${paths.order(o.number)}${path}`;
   if (o.userId) return `${context.config.webUrl}${page}`;
   return `${await orderLink(context, o.checkoutId)}?to=${encodeURIComponent(page)}`;
 }
@@ -215,7 +217,7 @@ const receiptMail: WriteMail = async (context, about) => {
   const isGuest = first.userId === null;
   const url = isGuest
     ? await orderLink(context, checkoutId)
-    : `${context.config.webUrl}/orders${orders.length === 1 ? `/${first.number}` : ""}`;
+    : `${context.config.webUrl}${orders.length === 1 ? paths.order(first.number) : paths.orders}`;
   return [
     {
       to: first.email,
@@ -363,7 +365,7 @@ const orderCancelled = toCustomer(
       amountCents: back.cents,
       card: cardName(raw),
       others: others.map((x) => x.shop),
-      ordersUrl: raw.userId ? `${context.config.webUrl}/orders` : o.url,
+      ordersUrl: raw.userId ? `${context.config.webUrl}${paths.orders}` : o.url,
       points: back.points,
     });
   },
@@ -613,13 +615,11 @@ const friendPicksUp: WriteMail = async (context, about) => {
       timeZone: order.timeZone,
       mail: mails.friendPicksUp(
         inMail(order, context),
-        about.token ? `${context.config.webUrl}/pickup/${about.token}` : null,
+        about.token ? `${context.config.webUrl}${paths.pickup(about.token)}` : null,
       ),
     },
   ];
 };
-
-const FIND_LINK_HOURS = 24;
 
 const findOrder: WriteMail = async (context, about) => {
   const to = about.to ?? "";
@@ -680,7 +680,7 @@ const notPaid: WriteMail = async ({ trx, config }, about) => {
       key: `not_paid:${about.checkoutId}`,
       atOnce: true,
       timeZone: OUR_TIME_ZONE,
-      mail: mails.notPaid({ cents: c.total_cents, bagUrl: `${config.webUrl}/bag` }),
+      mail: mails.notPaid({ cents: c.total_cents, bagUrl: `${config.webUrl}${paths.bag}` }),
     },
   ];
 };
@@ -701,8 +701,8 @@ const shopNewOrderMail: WriteMail = async (context, about) => {
       order,
       shopNewOrder(inMail(order, context), {
         receivesCents: order.isTest ? null : order.money.shopGets,
-        todayUrl: `${webUrl}/roaster/${order.shopSlug}`,
-        settingsUrl: `${webUrl}/roaster/${order.shopSlug}/team`,
+        todayUrl: `${webUrl}${paths.shop(order.shopSlug)}`,
+        settingsUrl: `${webUrl}${paths.shop(order.shopSlug, "team")}`,
         ...(why ? { why } : {}),
       }),
       "subject",

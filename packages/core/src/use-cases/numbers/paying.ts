@@ -3,6 +3,7 @@ import type { FileStore } from "../../ports/files";
 import { HelperSilent } from "../../ports/helper-silent";
 import type { ReceiptReader } from "../../ports/receipt-reader";
 import { certificateUntil } from "../../shared/certificate";
+import { KEEP_RECEIPTS_YEARS } from "../../shared/limits";
 import { type Cents, cents } from "../../shared/money";
 import { periodAfter } from "../../shared/period";
 import { addDays, addMonths, type PlainDate, plainDate } from "../../shared/plain-date";
@@ -43,8 +44,6 @@ export interface RegularTyped {
   readonly nextOn: PlainDate;
   readonly endedOn: PlainDate | null;
 }
-/** The tax office can ask for a receipt for a long time. */
-const KEEP_RECEIPTS_YEARS = 7;
 export const keepUntil = (paidOn: PlainDate): PlainDate => addMonths(paidOn, 12 * KEEP_RECEIPTS_YEARS);
 export const NOTHING_READ: ReceiptWords = {
   paidTo: null,

@@ -134,6 +134,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 17 | The card was closed, so the money for a report came back to us | The page of the report says so, and how the customer gets it. It had said that the money is on its way |
 | 18 | One of us has answered a bank a moment ago | It leaves the list of the day, the number at “Problems” and the red note on the payment. Before, half of our pages still asked for it |
 | 19 | A regular order has a card that did not work, and its coffee is over, too. Or somebody has paused it, and the coffee is over since then | In the first case the page asks for another coffee and not for another card, which would bring nothing. In the second it says “Paused”, and we write when it goes on |
+| 20 | The shop sees on “Customers from us” how many “followed you for roast days” | Guests who gave only an email count, too. Until now only people with an account did |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 
@@ -157,6 +158,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | The page of an order, for the roaster | “Was due Fri, Apr 23. Did it go out?” | The day is over, and nobody has pressed “It went out”. The list said so already, and the page said “You bring it Fri, Apr 23” |
 | The page of an invoice, for both | “Nothing to pay”, “Everything on it was taken off, so nothing is owed.” | The roaster took everything off. Before: “$0.00 arrived. Thank you.” for the café, and “Due May 1” for the roaster |
 | Our own pages about fees and terms | “The first day can be Jul 15 at the latest. So long we know who had our letter.” | Somebody of us types a day that is too far away |
+| Three sentences with a number of a rule | “kept it for seven more days” (before: “for one more week”), “the last 60 days” (“the last sixty days”), “We tell you 30 days before any would go” (“a month before”) | The number comes from the rule now, so it is written as the rule has it. “Nobody opened it in its week” is “in time” |
 
 ## 5. The company around it
 

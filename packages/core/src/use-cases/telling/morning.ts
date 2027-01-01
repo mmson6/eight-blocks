@@ -4,6 +4,7 @@ import { type News, oneADay } from "../../directory/one-a-day";
 import type { OpenRoast } from "../../orders/bag";
 import type { Secrets } from "../../ports/secrets";
 import { grouped } from "../../shared/grouped";
+import { ASK_AFTER_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { shelfNow } from "../../shelf/bag";
@@ -24,8 +25,6 @@ import { onceADay, type TellingDeps } from "./once-a-day";
 const HOURS = { from: 8, until: 12 };
 /** News without a date may wait so long for a morning of its own. After that they are old. */
 const FRESH_DAYS = 7;
-/** A week with the coffee, then the question. For three more mornings it lets other news go first. */
-export const ASK_AFTER_DAYS = 7;
 const ASK_UNTIL_DAYS = 10;
 
 export interface Follower {

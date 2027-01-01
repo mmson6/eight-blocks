@@ -263,14 +263,14 @@ function CannotBuy({
                   wish={{ about: "roastery_back", roasteryId: c.shop.id }}
                   button="Tell me when they are back"
                   email={email}
-                  to={`/${market}/told`}
+                  to={paths.told(market)}
                 />
               ) : (
                 <TellMe
                   wish={{ about: "product_back", productId: c.id }}
                   button="Tell me when it is back"
                   email={email}
-                  to={`/${market}/told`}
+                  to={paths.told(market)}
                 />
               )}
               {c.notes.length > 0 ? <Muted>{w.sentence(c.notes.join(", "))}</Muted> : null}

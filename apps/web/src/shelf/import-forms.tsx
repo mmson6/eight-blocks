@@ -13,6 +13,7 @@ import {
   pathOf,
   setImportColumns,
 } from "@eightblocks/contracts";
+import { LARGEST_SHEET_MB } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -168,7 +169,7 @@ export function FileForm({ shop }: { readonly shop: string }) {
           <Icon name="up" size={18} />
           {busy ? "Reading the file…" : "Choose the file"}
         </span>
-        <Muted>CSV or Excel, up to 20 MB</Muted>
+        <Muted>CSV or Excel, up to {LARGEST_SHEET_MB} MB</Muted>
         <input
           type="file"
           accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -185,7 +186,10 @@ export function FileForm({ shop }: { readonly shop: string }) {
 }
 
 /** docs/WORDS.md, part 6. `tooLarge`: what they can do about it. */
-export function fileWords(error: ApiError, tooLarge = "This file is over 20 MB."): string | null {
+export function fileWords(
+  error: ApiError,
+  tooLarge = `This file is over ${LARGEST_SHEET_MB} MB.`,
+): string | null {
   switch (error.details.why) {
     case "a_pdf":
       return "This is a PDF. We need the numbers as CSV or Excel. Your shop system can export them.";

@@ -1,5 +1,5 @@
 import { getWholesaleOrder, wholesaleNotOut } from "@eightblocks/contracts";
-import { businessOrderMayGo } from "@eightblocks/core/live";
+import { businessOrderMayGo, UNDO_OUT_MINUTES } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -66,7 +66,7 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
     if (!(await run({ what: "went_out", numbers: [number], tracking }))) return;
     wasSent();
     await renew(getWholesaleOrder);
-    say(`${name} hears it in ten minutes.`);
+    say(`${name} hears it in ${w.minutesLong(UNDO_OUT_MINUTES)}.`);
   };
   const notOut = () =>
     back.run(async () => {
@@ -225,7 +225,7 @@ export function BusinessPage({ number = "" }: { readonly number?: string }) {
       ) : null}
       {isOut || staysHere ? null : (
         <Hint icon="receipt">
-          {`“${OUT[getsThere]}” puts it on this month’s invoice and tells the company. You can take it back for ten minutes.`}
+          {`“${OUT[getsThere]}” puts it on this month’s invoice and tells the company. You can take it back for ${w.minutesLong(UNDO_OUT_MINUTES)}.`}
         </Hint>
       )}
     </Pane>

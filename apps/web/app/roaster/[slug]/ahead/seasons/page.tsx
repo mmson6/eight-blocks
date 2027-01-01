@@ -1,4 +1,5 @@
 import { getSeasons, getTeam } from "@eightblocks/contracts";
+import { SEASON_NOTICE_DAYS } from "@eightblocks/core/live";
 import { ChartBox, Columns, Halves, P, Stack, Table, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -116,7 +117,7 @@ export default async function Page({ params }: ShopParams) {
                   choices={[
                     {
                       topic: "season_dates",
-                      name: "Tell me two weeks before each date",
+                      name: `Tell me ${w.span(SEASON_NOTICE_DAYS)} before each date`,
                       sub: "In the Monday review, not as an extra email",
                     },
                   ]}

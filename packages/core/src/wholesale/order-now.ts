@@ -1,3 +1,4 @@
+import { UNDO_OUT_MINUTES } from "../shared/limits";
 import { localTime } from "../shared/local-time";
 import type { PlainDate } from "../shared/plain-date";
 
@@ -49,9 +50,6 @@ interface Facts {
     readonly because: string | null;
   } | null;
 }
-
-/** So long somebody can take back that it went out. */
-export const UNDO_OUT_MINUTES = 10;
 
 /** Its day has come, or somebody has said that all of it is roasted: the evening before, for example. So it may leave. */
 export const mayLeave = (o: Pick<Facts, "roastOn" | "lines">, today: PlainDate): boolean =>

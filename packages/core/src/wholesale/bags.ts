@@ -1,8 +1,8 @@
+import { EVENT_NOTICE_DAYS } from "../shared/limits";
 import { addDays, type PlainDate } from "../shared/plain-date";
 
 // How much coffee a business needs. All of it comes in bags of one size.
 
-export const BAG_LB = 5;
 export const BAG_GRAMS = 2268;
 /** Cups of 8 oz that one bag makes, with about 19 g in each. */
 export const CUPS_OF_A_BAG = 120;
@@ -30,8 +30,6 @@ export const CUPS_OF_A_GUEST = 2;
 export const bagsForEvent = (people: number): number =>
   Math.max(1, Math.ceil((people * CUPS_OF_A_GUEST) / CUPS_OF_A_BAG));
 
-/** A roaster hears about an event a week before the roast. */
-export const EVENT_NOTICE_DAYS = 7;
 export const askEventBy = (roastOn: PlainDate): PlainDate => addDays(roastOn, -EVENT_NOTICE_DAYS);
 
 /** What of a price list goes to an event: something everybody likes, and one bag without caffeine if there is one. */

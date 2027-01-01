@@ -1,4 +1,5 @@
 import { type BankPlan, getCash } from "@eightblocks/contracts";
+import { PLAN_WEEKS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   ChartBox,
@@ -134,7 +135,7 @@ export default async function Page({
         on="Plan ahead"
         tab="ahead/cash"
         title="Will the money be enough?"
-        sub="The next ten weeks, with rent, wages, green, taxes, and your own pay"
+        sub={`The next ${w.numberWord(PLAN_WEEKS)} weeks, with rent, wages, green, taxes, and your own pay`}
       >
         <Stack gap={24}>
           <P style={{ maxWidth: 640 }}>

@@ -1,6 +1,7 @@
 import type { Secrets } from "../../ports/secrets";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { INVITE_DAYS } from "../../shared/limits";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { COUNTER, LEADS, type TeamRole } from "../../team/role";
@@ -158,8 +159,6 @@ interface TeamDeps {
 }
 type WithSecrets = TeamDeps & { readonly secrets: Secrets };
 
-/** An invite works for a week (Web 5.21). */
-export const INVITE_DAYS = 7;
 const MOST_INVITES_A_DAY = 20;
 const daysLater = (at: Date, days: number): Date => new Date(at.getTime() + days * 86_400_000);
 

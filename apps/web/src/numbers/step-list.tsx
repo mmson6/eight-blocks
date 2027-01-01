@@ -1,6 +1,7 @@
 "use client";
 
 import { answerStep, type NumbersStep } from "@eightblocks/contracts";
+import { NOT_NOW_DAYS } from "@eightblocks/core/live";
 import { ButtonLink } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -46,7 +47,7 @@ export function StepList({
       title={steps.length === 0 ? "Nothing more for this week" : `${number} for this week`}
       note={
         mayAnswer
-          ? "“Not now” keeps a thing away for four weeks. A thing with a date only goes when it is done."
+          ? `“Not now” keeps a thing away for ${w.span(NOT_NOW_DAYS)}. A thing with a date only goes when it is done.`
           : null
       }
     >

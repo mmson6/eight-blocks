@@ -1,6 +1,7 @@
 "use client";
 
 import { askForEvent, type EventLook, suggestForEvent } from "@eightblocks/contracts";
+import { EVENT_NOTICE_DAYS, KNOWN_DAYS, STOP_LATE_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   Facts,
@@ -85,9 +86,9 @@ export function EventForm({
       },
       (error) =>
         error.code === "too_late"
-          ? "It is too late for this day. The roaster needs a week before the roast. Pick another roaster, or a later day."
+          ? `It is too late for this day. The roaster needs ${w.span(EVENT_NOTICE_DAYS)} before the roast. Pick another roaster, or a later day.`
           : error.code === "unpaid_bill"
-            ? "An invoice is more than two weeks late. Pay it first."
+            ? `An invoice is more than ${w.span(STOP_LATE_DAYS)} late. Pay it first.`
             : null,
     );
   };
@@ -165,15 +166,15 @@ export function EventForm({
           {knows && plan?.isLate ? (
             <Note kind="look" title={`Too late for ${name}`}>
               <span>
-                They would have to know by {w.day(plan.askBy, look.today)}, a week before the roast. Try
-                another roaster.
+                They would have to know by {w.day(plan.askBy, look.today)}, {w.span(EVENT_NOTICE_DAYS)} before
+                the roast. Try another roaster.
               </span>
             </Note>
           ) : knows && !plan ? (
             <Note kind="look" title={look.askFrom ? "That is a while away" : "No roast fits"}>
               <span>
                 {look.askFrom
-                  ? `Roast days are known four weeks ahead. Ask ${name} from ${w.day(look.askFrom, look.today)} on.`
+                  ? `Roast days are known ${w.span(KNOWN_DAYS)} ahead. Ask ${name} from ${w.day(look.askFrom, look.today)} on.`
                   : `${name} has no roast that is ready before that day. Try another roaster, or a later day.`}
               </span>
             </Note>

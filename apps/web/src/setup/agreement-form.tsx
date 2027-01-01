@@ -1,6 +1,7 @@
 "use client";
 
 import { type AnswerOf, type getAgreement, signAgreement } from "@eightblocks/contracts";
+import { NOTICE_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -38,7 +39,7 @@ function terms(a: Agreement): readonly (readonly [name: string, text: string])[]
       : [
           [
             "Early partner",
-            `You are one of the first ${w.numberWord(o.partnerPlaces)} shops. In your first ${o.months} months a first order we bring costs ${w.percent(o.firstBps)}, not ${w.percent(later)}. We write 30 days before that ends`,
+            `You are one of the first ${w.numberWord(o.partnerPlaces)} shops. In your first ${o.months} months a first order we bring costs ${w.percent(o.firstBps)}, not ${w.percent(later)}. We write ${NOTICE_DAYS} days before that ends`,
           ] as const,
         ]),
     ["Your customers", "People who come through your QR code or link are yours for good"],
@@ -68,11 +69,11 @@ function terms(a: Agreement): readonly (readonly [name: string, text: string])[]
     ],
     [
       "If we change something",
-      "We write 30 days before. A higher fee never starts sooner. Give notice before it does, and the old one stays until your last order",
+      `We write ${NOTICE_DAYS} days before. A higher fee never starts sooner. Give notice before it does, and the old one stays until your last order`,
     ],
     [
       "Leaving",
-      `30 days’ notice from either side, no fee. The last payout comes ${w.span(Math.ceil(a.reportDays / 7) * 7)} later than usual, because a customer can still report a problem. We can stop at once only if somebody could be hurt, or a name or a license was not true`,
+      `${NOTICE_DAYS} days’ notice from either side, no fee. The last payout comes ${w.span(Math.ceil(a.reportDays / 7) * 7)} later than usual, because a customer can still report a problem. We can stop at once only if somebody could be hurt, or a name or a license was not true`,
     ],
   ];
 }

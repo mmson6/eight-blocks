@@ -1,3 +1,4 @@
+import { TELL_GREEN_DAYS, TELL_TAX_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import {
   addDays,
@@ -26,8 +27,6 @@ const REVIEW_AT = 7 * 60;
 const DAY_AT = 8 * 60;
 /** After Monday morning we look again only when something came in. */
 const CHANGED_WITHIN_MS = 25 * 60_000;
-export const TELL_GREEN_DAYS = 7;
-export const TELL_TAX_DAYS = 10;
 /** "The bank gets low": a day in the next six weeks. */
 export const TELL_CASH_DAYS = 42;
 const KEEP_FILES_DAYS = 30;

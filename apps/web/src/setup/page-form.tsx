@@ -1,6 +1,7 @@
 "use client";
 
 import { type PageOfShop, pathOf, savePageOfShop, sendShopPicture } from "@eightblocks/contracts";
+import { LARGEST_FILE_MB } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -110,7 +111,7 @@ export function PageForm({
       },
       (error) =>
         error.code === "invalid_request"
-          ? "We cannot read this file. Please send a photo, JPG or PNG, up to 10 MB."
+          ? `We cannot read this file. Please send a photo, JPG or PNG, up to ${LARGEST_FILE_MB} MB.`
           : null,
     ).finally(() => setSending(false));
   };

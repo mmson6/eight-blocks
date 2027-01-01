@@ -6,6 +6,7 @@ import {
   shopPeople,
   whoHears,
 } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   addDays,
   atLocal,
@@ -37,7 +38,7 @@ const shopOf = ({ trx }: MailContext, id: string | undefined) =>
     .where("id", "=", id ?? "")
     .executeTakeFirst();
 const pageOf = ({ config }: MailContext, slug: string, to = ""): string =>
-  `${config.webUrl}/roaster/${slug}${to}`;
+  `${config.webUrl}${paths.shop(slug)}${to}`;
 
 const ordersOfTheDay: WriteMail = async (context, about) => {
   const { trx, now } = context;
@@ -220,7 +221,7 @@ const feeChanges: WriteMail = async (context, about) => {
           }
         : null,
       today: day(context.now),
-      calculatorUrl: `${config.webUrl}/for-roasteries/calculator`,
+      calculatorUrl: `${config.webUrl}${paths.calculator}`,
       noticeUrl: family ? null : pageOf(context, shop.slug, "/leave"),
       leaves: notice !== null,
     }),
@@ -364,11 +365,11 @@ const howManyLooked: WriteMail = async (context, about) => {
         shop: page.name,
         month,
         ...seen,
-        pageUrl: `${config.webUrl}/${page.market}/roasters/${page.slug}`,
+        pageUrl: `${config.webUrl}${paths.roaster(page.market, page.slug)}`,
         next: page.shop
           ? { label: "Take orders here", url: pageOf(context, page.slug, "/open") }
-          : { label: "Claim it", url: `${config.webUrl}/claim/${page.slug}` },
-        removeUrl: `${config.webUrl}/${page.market}/roasters/${page.slug}/wrong?remove=yes`,
+          : { label: "Claim it", url: `${config.webUrl}${paths.claim(page.slug)}` },
+        removeUrl: `${config.webUrl}${paths.wrong(page.market, page.slug, "yes")}`,
       }),
     },
   ];

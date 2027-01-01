@@ -56,6 +56,7 @@ export function AlertsPage() {
 }
 
 function Off({ onFine }: { readonly onFine: () => void }) {
+  const { work } = useShop();
   const what = useShape() === "phone" ? "phone" : byOs("iPad", "tablet");
   return (
     <Pane
@@ -75,8 +76,8 @@ function Off({ onFine }: { readonly onFine: () => void }) {
         <Tile icon="bellOff" shade="amber" size={72} />
         <T k="h1">{`Your ${what} does not let us ring.`}</T>
         <T k="body" tone="soft">
-          Then questions with a deadline come by email, and you may see them late. We need an answer within 24
-          hours.
+          Then questions with a deadline come by email, and you may see them late. We need an answer within{" "}
+          {work.promises.shopHours} hours.
         </T>
       </Box>
     </Pane>
@@ -200,8 +201,8 @@ function Quiet({ until, isLast }: { readonly until: string | null; readonly isLa
       </Rows>
       {isOpen && isLast ? (
         <Hint icon="people" shade="amber">
-          Nobody else on your team can answer our questions. After 24 hours without an answer we believe the
-          customer, so tell somebody, or invite them.
+          Nobody else on your team can answer our questions. After {work.promises.shopHours} hours without an
+          answer we believe the customer, so tell somebody, or invite them.
         </Hint>
       ) : null}
       <Wrong>{wrong ?? offToday.wrong}</Wrong>

@@ -1,4 +1,5 @@
 import { pathOf, sendPhoto } from "@eightblocks/contracts";
+import { LARGEST_FILE_MB } from "@eightblocks/core/live";
 import { ApiError, newKey, sendFile, wentWrong } from "@eightblocks/phone/api/ask";
 import { makeShared } from "@eightblocks/phone/api/shared";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -58,7 +59,7 @@ export async function addPhoto(number: string, uri: string): Promise<void> {
       all: all.filter((p) => p.key !== key),
       wrong:
         !(error instanceof ApiError) || error.code === "invalid_request"
-          ? "We cannot read this file. Please send a photo, JPG or PNG, up to 10 MB."
+          ? `We cannot read this file. Please send a photo, JPG or PNG, up to ${LARGEST_FILE_MB} MB.`
           : wentWrong(error),
     }));
   }

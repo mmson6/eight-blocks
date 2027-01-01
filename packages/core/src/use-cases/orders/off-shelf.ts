@@ -1,6 +1,6 @@
-import { KEEP_AFTER_HOLD_DAYS } from "../../orders/transitions";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { KEEP_AFTER_HOLD_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";

@@ -9,6 +9,7 @@ import {
   type StaffCan,
   writeToPerson,
 } from "@eightblocks/contracts";
+import { COPY_DAYS } from "@eightblocks/core/live";
 import { Button, Field, Muted, Panel, Row, Sheet, SmallTitle, Stack, TextArea } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -45,7 +46,7 @@ const stepsFor = (name: string): Readonly<Record<Exclude<Doing, "write">, Step>>
   },
   send_data: {
     title: "Send a copy of their data",
-    text: "They get an email with a link. It works for 7 days, and only for them.",
+    text: `They get an email with a link. It works for ${COPY_DAYS} days, and only for them.`,
     button: "Send it",
   },
   delete: {

@@ -1,4 +1,5 @@
 import { getReport, lookAgain } from "@eightblocks/contracts";
+import { SECOND_LOOK_DAYS } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -64,8 +65,8 @@ export function LookAgainScreen() {
       }
     >
       <T k="body" tone="soft">
-        A person reads all of it again, with what you add, and answers within 2 working days. That answer is
-        final.
+        A person reads all of it again, with what you add, and answers within {SECOND_LOOK_DAYS} working days.
+        That answer is final.
       </T>
       <Loaded of={page}>
         {(report) => (

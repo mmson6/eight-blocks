@@ -1,4 +1,5 @@
 import { getReport } from "@eightblocks/contracts";
+import { SECOND_LOOK_DAYS } from "@eightblocks/core/live";
 import { Muted, Panel, Stack, Text } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -34,8 +35,8 @@ export default async function Page({ params }: { readonly params: Promise<{ numb
     <SitePage on="Orders" back={paths.order(number)} max={620}>
       <Stack gap={[28, 40]}>
         <Top small={`${report.itemName ?? order.shop.name}, ${order.number}`} title="Ask us to look again">
-          A person reads all of it again, with what you add, and answers within 2 working days. That answer is
-          final.
+          A person reads all of it again, with what you add, and answers within {SECOND_LOOK_DAYS} working
+          days. That answer is final.
         </Top>
         <Panel>
           <Stack gap={4}>

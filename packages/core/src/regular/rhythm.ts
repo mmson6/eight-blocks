@@ -1,3 +1,4 @@
+import { KNOWN_DAYS } from "../shared/limits";
 import { atLocal, localTime } from "../shared/local-time";
 import type { Cents } from "../shared/money";
 import { addDays, daysBetween, type PlainDate, weekday } from "../shared/plain-date";
@@ -8,8 +9,6 @@ import { addDays, daysBetween, type PlainDate, weekday } from "../shared/plain-d
 export const EVERY_WEEKS = [1, 2, 4] as const;
 export type EveryWeeks = (typeof EVERY_WEEKS)[number];
 
-/** We know the roasts of four weeks. */
-export const KNOWN_DAYS = 28;
 /** The last day whose roasts are there for sure. The plan of a shop grows by one day every night, and the night of today can still be to come. */
 export const knownUntil = (today: PlainDate): PlainDate => addDays(today, KNOWN_DAYS - 1);
 

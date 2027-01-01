@@ -189,11 +189,6 @@ export function guestStore(trx: Scoped): Guests {
           where o.checkout_id = any (${ids}) and c.status = 'paid'
           on conflict do nothing`.execute(trx);
       }
-      await sql`
-        insert into roastery_follow (customer_id, roastery_id, created_at)
-        select f.customer_id, f.roastery_id, f.created_at from email_follow f where f.customer_id = ${customerOf(userId)}
-        on conflict do nothing`.execute(trx);
-      await trx.deleteFrom("email_follow").where("customer_id", "=", customerOf(userId)).execute();
       await trx
         .updateTable("account_deletion")
         .set({ done_at: at, user_id: null, email: null })

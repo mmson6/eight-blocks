@@ -1,7 +1,9 @@
 "use client";
 
 import { setWholesaleBill } from "@eightblocks/contracts";
+import { REMIND_AGAIN_DAYS } from "@eightblocks/core/live";
 import { Button, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
@@ -39,7 +41,9 @@ export function BillButton({
         router.refresh();
       },
       (error) =>
-        error.code === "too_often" ? "They had one less than three days ago." : "It has changed meanwhile.",
+        error.code === "too_often"
+          ? `They had one less than ${w.daysLong(REMIND_AGAIN_DAYS)} ago.`
+          : "It has changed meanwhile.",
     );
   return (
     <Stack gap={6}>

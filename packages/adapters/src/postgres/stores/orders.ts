@@ -12,7 +12,6 @@ import {
   type OrderRecord,
   type OrderStatus,
   type Orders,
-  type PlainDate,
   type PromisedRules,
   priceDifference,
   withPromised,
@@ -799,6 +798,4 @@ async function writeEvent(
     .execute();
 }
 
-/** Today at this shop. */
-export const todayAt = (now: Date, timeZone: string): PlainDate => localTime(now, timeZone).day;
 export type { OrderStatus };

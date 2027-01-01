@@ -1,4 +1,5 @@
 import { makeTx, shopPeople } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   accountNow,
   addDays,
@@ -64,7 +65,7 @@ async function companyFor(
   company: Company,
   page: string,
 ): Promise<mails.CompanyInMail> {
-  const base = `${context.config.webUrl}/business`;
+  const base = `${context.config.webUrl}${paths.business()}`;
   if ((await tx.wholesale.people(company.id)).length > 0)
     return { name: company.name, joined: true, url: `${base}/${company.slug}${page}` };
   const [invite] = await tx.wholesale.invitations(company.id);
@@ -97,8 +98,8 @@ const orderIn = (
   today: localTime(now, shop.timeZone).day,
   url:
     side === "shop"
-      ? `${config.webUrl}/roaster/${shop.slug}/wholesale/orders/${o.number}`
-      : `${config.webUrl}/business/${company.slug}/orders/${o.number}`,
+      ? `${config.webUrl}${paths.shop(shop.slug, `wholesale/orders/${o.number}`)}`
+      : `${config.webUrl}${paths.business(company.slug, `orders/${o.number}`)}`,
 });
 
 const whyOff = ({ state }: BehindOrder): string | null => (state.is === "called_off" ? state.because : null);
@@ -149,7 +150,7 @@ const businessInvite: WriteMail = async (context, about) => {
         company: company.name,
         shop: shop?.name ?? null,
         person: by?.name ? w.firstName(by.name) : null,
-        url: `${context.config.webUrl}/business/join/${context.secrets.sign(companyInviteWord(invite.id))}`,
+        url: `${context.config.webUrl}${paths.businessJoin(context.secrets.sign(companyInviteWord(invite.id)))}`,
       }),
     },
   ];
@@ -390,7 +391,7 @@ async function toShop(
   return people.map((p) => ({ to: p.email, key, timeZone: shop.timeZone, mail }));
 }
 const pageOf = ({ config }: MailContext, shop: MenuShop, page: string): string =>
-  `${config.webUrl}/roaster/${shop.slug}/wholesale${page}`;
+  `${config.webUrl}${paths.shop(shop.slug, "wholesale")}${page}`;
 
 const wholesaleAsked: WriteMail = async (context, about) => {
   const tx = txOf(context);
@@ -533,7 +534,7 @@ const wholesaleForgotten: WriteMail = async (context, about) => {
     `wholesale_forgotten:${shopId}:${about.at}`,
     mails.wholesaleForgotten({
       orders: known.map((b) => orderIn(context, b, "shop")),
-      url: `${context.config.webUrl}/roaster/${first.shop.slug}`,
+      url: `${context.config.webUrl}${paths.shop(first.shop.slug)}`,
     }),
   );
 };

@@ -1,11 +1,12 @@
 import type { FileStore } from "../../ports/files";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { commissionFor, planOn, rateIn, versionOn } from "../../pricing/commission";
-import { firstDayOf, isDearer, NOTICE_DAYS } from "../../pricing/fee-change";
+import { firstDayOf, isDearer } from "../../pricing/fee-change";
 import { firstOrderDiscount } from "../../pricing/first-order";
 import { type Kept, keptOf } from "../../pricing/keep";
 import type { Acquisition, FeePlan, OrderSeq } from "../../pricing/types";
 import type { Clock } from "../../shared/clock";
+import { NOTICE_DAYS } from "../../shared/limits";
 import { atLocal, localTime } from "../../shared/local-time";
 import { applyRate, type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";

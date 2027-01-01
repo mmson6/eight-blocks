@@ -1,4 +1,5 @@
 import { lookAtLeaving } from "@eightblocks/contracts";
+import { FORGET_AFTER_DAYS } from "@eightblocks/core/live";
 import { ButtonLink, Inline, P, Stack, ToolTitle } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -44,7 +45,7 @@ export default async function Page() {
         <ToolTitle>Delete your account?</ToolTitle>
         <P>
           {onTheWay + notFinished > 0
-            ? `${whatWaits(onTheWay, notFinished)} We keep your name, email, and address for ${onTheWay + notFinished === 1 ? "it until 14 days after" : "them until 14 days after the last one"}. Everything else goes today.`
+            ? `${whatWaits(onTheWay, notFinished)} We keep your name, email, and address for ${onTheWay + notFinished === 1 ? `it until ${FORGET_AFTER_DAYS} days after` : `them until ${FORGET_AFTER_DAYS} days after the last one`}. Everything else goes today.`
             : "Your name, email, addresses, cards, notes, and the roasters you follow go today. Only the amounts of your orders stay in our books, without your name, because tax law wants them."}
         </P>
         {endsFor.length > 0 ? (

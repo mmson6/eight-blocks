@@ -1,6 +1,7 @@
 import type { Secrets } from "../../ports/secrets";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { ITS_ME_ASKS, ITS_ME_MINUTES } from "../../shared/limits";
 import type { PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
@@ -14,9 +15,6 @@ import type { Tx } from "../tx";
 export const DEVICE = {
   codeMinutes: 10,
   codeLetters: 6,
-  /** "It is me": so long, and so often in ten minutes. */
-  itsMeMinutes: 10,
-  itsMeAsks: 3,
   codeTries: 5,
   /** So many codes by email for one "It is me". */
   codeMails: 3,
@@ -210,7 +208,7 @@ export function makeShopDevices({ unit, clock, secrets }: Deps) {
   const actFor = (tx: Tx, d: ShopDevice, userId: string, now: Date) =>
     tx.shopDevices.change(d.id, {
       actsFor: userId,
-      actsUntil: new Date(now.getTime() + DEVICE.itsMeMinutes * MINUTE),
+      actsUntil: new Date(now.getTime() + ITS_ME_MINUTES * MINUTE),
     });
 
   return {
@@ -354,10 +352,9 @@ export function makeShopDevices({ unit, clock, secrets }: Deps) {
         const d = await mine(tx, at);
         const role = await tx.team.roleOf(at.shopId, person);
         if (role === null) throw new NotFound("member");
-        const since = new Date(now.getTime() - DEVICE.itsMeMinutes * MINUTE);
-        if ((await tx.shopDevices.askedSince(d.id, since)) >= DEVICE.itsMeAsks)
-          throw new Refused("too_often");
-        const until = new Date(now.getTime() + DEVICE.itsMeMinutes * MINUTE);
+        const since = new Date(now.getTime() - ITS_ME_MINUTES * MINUTE);
+        if ((await tx.shopDevices.askedSince(d.id, since)) >= ITS_ME_ASKS) throw new Refused("too_often");
+        const until = new Date(now.getTime() + ITS_ME_MINUTES * MINUTE);
         const { id } = await tx.shopDevices.ask({ deviceId: d.id, userId: person, at: now, until });
         await tx.outbox.add({ kind: "email", email: "is_it_you", about: { askId: id } });
         return { id, until };

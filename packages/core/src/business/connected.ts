@@ -1,3 +1,4 @@
+import { SHOWN_DAYS } from "../shared/limits";
 import { type Cents, cents } from "../shared/money";
 import { addDays, daysBetween, mondayOf, type PlainDate } from "../shared/plain-date";
 import type { CostKind } from "./costs";
@@ -15,8 +16,6 @@ import {
 // where it is read. Here is what they have in common: from when on one counts, what has to wait for a word of the owner, and what
 // a payment of the bank was for.
 
-/** So far back a shop system lets a new app look, and more is not needed: older weeks come in as a file. */
-export const SHOWN_DAYS = 60;
 /** Every hour. A little less, so that the job of the next hour never finds it too early. */
 export const PULL_EVERY_MINUTES = 55;
 /** What changed shortly before the last answer can have been missed. */

@@ -1,4 +1,5 @@
 import { type AnswerOf, getCash, getWeekSoFar, setBalance } from "@eightblocks/contracts";
+import { PLAN_WEEKS } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -48,13 +49,15 @@ export function AheadPage() {
             </>
           ) : !can.manager ? (
             <T k="body" tone="soft">
-              Nobody has said yet what is in the bank. With that one number the next ten weeks stand here.
+              Nobody has said yet what is in the bank. With that one number the next{" "}
+              {w.numberWord(PLAN_WEEKS)} weeks stand here.
             </T>
           ) : (
             <Box gap={12} style={{ maxWidth: 560 }}>
               <T k="h2">What is in the bank this morning?</T>
               <T tone="soft">
-                With that one number we look ten weeks ahead: rent, wages, green coffee, and what comes in.
+                With that one number we look {w.numberWord(PLAN_WEEKS)} weeks ahead: rent, wages, green
+                coffee, and what comes in.
               </T>
               <Balance now={null} />
             </Box>

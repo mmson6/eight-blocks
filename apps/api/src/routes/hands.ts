@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { App } from "@eightblocks/backend";
 import * as c from "@eightblocks/contracts";
 import { done, type WaitingTap } from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import { batchPage, cents, isDevice, type Member, NotFound, plainDate, Refused } from "@eightblocks/core";
 import type { Entered } from "../door";
 import type { Open } from "../open";
@@ -118,7 +119,7 @@ export function handRoutes(open: Open, app: App) {
     const name = await work.code(at);
     const leads = at.can.manager;
     return {
-      url: name && `${app.config.webUrl}/${name}?qr`,
+      url: name && `${app.config.webUrl}${paths.shopCode(name)}?qr`,
       scans: leads && name ? (await app.pages.shopTools.links(at)).scans : null,
     };
   });

@@ -1,4 +1,5 @@
 import { type DevicePlace, setThisDevice, type WhenHere } from "@eightblocks/contracts";
+import { ITS_ME_MINUTES } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -151,7 +152,7 @@ export function ThisTablet({ onOpen }: { readonly onOpen?: () => void }) {
           <Row
             picture={<Tile icon="person" />}
             title="It is me"
-            sub="For numbers and prices, ten minutes"
+            sub={`For numbers and prices, ${w.minutesLong(ITS_ME_MINUTES)}`}
             onPress={open(paths.itsMe)}
           />
         )}

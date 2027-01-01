@@ -1,9 +1,11 @@
+import { ITS_ME_MINUTES, KEEP_AFTER_HOLD_DAYS, TELL_SHOP_ON_DAY } from "@eightblocks/core/live";
 import {
   count,
   dateName,
   dayAt,
   daysLong,
   firstName,
+  minutesLong,
   nearDay,
   numberWord,
   onDay,
@@ -144,7 +146,7 @@ export const teamNotices = {
   }),
   is_it_you: (o: { readonly place: DevicePlace | null; readonly device: string }): NoticeWords => ({
     title: `Is it you, ${o.place ? PLACE_WORDS[o.place] : "in the shop"}?`,
-    body: `The ${o.device} will show numbers for ten minutes.`,
+    body: `The ${o.device} will show numbers for ${minutesLong(ITS_ME_MINUTES)}.`,
   }),
   go_on_here: (o: { readonly place: DevicePlace | null }): NoticeWords => ({
     title: "Go on here",
@@ -212,10 +214,10 @@ export const teamNotices = {
   }),
   nobody_came: (o: { readonly name: string }): NoticeWords => ({
     title: `Nobody came for ${firstName(o.name)}’s bag`,
-    body: "You keep it for seven more days.",
+    body: `You keep it for ${numberWord(KEEP_AFTER_HOLD_DAYS)} more days.`,
   }),
   bags_wait: (o: { readonly bags: number }): NoticeWords => ({
-    title: `${sentence(numberWord(o.bags))} ${o.bags === 1 ? "bag has" : "bags have"} waited for three days`,
+    title: `${sentence(numberWord(o.bags))} ${o.bags === 1 ? "bag has" : "bags have"} waited for ${daysLong(TELL_SHOP_ON_DAY)}`,
     // Some of them we have written to already, and to some we will.
     body: "We remind everybody before their last day.",
   }),
@@ -289,7 +291,7 @@ export const teamNotices = {
       case "orders_on_again":
         return say("Orders are on again", "The pause is over.");
       case "invite_over":
-        return say(`The invite for ${o.name ?? "somebody"} has ended`, "Nobody opened it in its week.");
+        return say(`The invite for ${o.name ?? "somebody"} has ended`, "Nobody opened it in time.");
       default:
         return say(`${o.who} changed something`);
     }

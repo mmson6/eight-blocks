@@ -23,7 +23,6 @@ export const knownCustomer = (who: {
 export const IS_LONELY = sql<boolean>`(k.user_id is null
   and not exists (select 1 from checkout c where c.customer_id = k.id)
   and not exists (select 1 from roastery_follow f where f.customer_id = k.id)
-  and not exists (select 1 from email_follow f where f.customer_id = k.id)
   and not exists (select 1 from customer_roastery_link l where l.customer_id = k.id))`;
 /** At once, for somebody who wants to be forgotten. */
 export async function dropLonely(trx: Scoped, ids: readonly string[]): Promise<void> {

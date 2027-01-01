@@ -1,4 +1,5 @@
 import type { OurProblemLine, OurProblems } from "@eightblocks/contracts";
+import { REPORTS_COUNT_DAYS } from "@eightblocks/core/live";
 import { ButtonLink, Inline, Muted, Note, Row, Stack, State, Table } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { paths } from "../paths";
@@ -115,7 +116,7 @@ export function ProblemTable({ page }: { readonly page: OurProblems }) {
 
 export const TheRule = ({ page: { rules } }: { readonly page: OurProblems }) => (
   <Muted size={14}>
-    Up to {w.price(rules.autoUpToCents)} the rule decides by itself. From {rules.personFromReports} reports in
-    90 days on, a person looks.
+    Up to {w.price(rules.autoUpToCents)} the rule decides by itself. From {rules.personFromReports} reports in{" "}
+    {REPORTS_COUNT_DAYS} days on, a person looks.
   </Muted>
 );

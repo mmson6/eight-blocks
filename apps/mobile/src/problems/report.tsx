@@ -6,7 +6,7 @@ import {
   reportProblem,
   turnedUp,
 } from "@eightblocks/contracts";
-import { bagOf, goesToCard } from "@eightblocks/core/live";
+import { bagOf, goesToCard, REPORT_WAITS_DAYS } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -196,7 +196,7 @@ function MoneyComes({ order: o, report: r, isMoney }: About & { readonly isMoney
     >
       {closed ? <Says text={w.whereRefundIs(closed, zoneOf(o), o.today)} /> : null}
       {isMoney && !closed ? (
-        <Says text={`${w.sentence(w.toCard(o.payment.card))}, in 5 to 10 days.${keep}`} />
+        <Says text={`${w.sentence(w.toCard(o.payment.card))}, in ${w.BANK_TAKES}.${keep}`} />
       ) : null}
       {r.answer ? <Answer text={r.answer} /> : null}
       <Instead order={o} report={r} />
@@ -438,7 +438,7 @@ function OnePhoto({ order: o, report: r }: About) {
       }
     >
       <Says
-        text={`With it we can sort this out in the same minute. Without one we close it after a week, and you can tell us again until ${
+        text={`With it we can sort this out in the same minute. Without one we close it after ${w.span(REPORT_WAITS_DAYS)}, and you can tell us again until ${
           r.kind === "old_date" ? "then" : `the ${w.count(o.promises.reportDays, "day")} are over`
         }.`}
       />

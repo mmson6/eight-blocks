@@ -1,3 +1,4 @@
+import { SAY_IT_DAYS_BEFORE } from "../shared/limits";
 import { addDays, daysBetween, type PlainDate } from "../shared/plain-date";
 
 // The coffee at home (App 2.1, 6.1, 6.3, 6.14). Nobody types in what they drink, so we work it out: what is
@@ -10,8 +11,6 @@ const CUPS_IN_12_OZ = 18;
 const USUAL_DAYS_PER_BAG = 14;
 /** What the roastery did not say: a bag is past its best four weeks after its roast. */
 const BEST_UNTIL_DAY = 28;
-/** "About 3 days left". */
-export const SAY_IT_DAYS_BEFORE = 3;
 /** A roast is still in time when it arrives at most this long after the last cup. */
 export const DAYS_WITHOUT_COFFEE = 2;
 

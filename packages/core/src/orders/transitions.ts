@@ -1,3 +1,4 @@
+import { KEEP_AFTER_HOLD_DAYS, UNDO_MINUTES } from "../shared/limits";
 // What may happen to an order, who may do it, and when. This table is the rule; docs/FLOWS.md
 // explains it. Screens ask "allowedActions" and never decide for themselves.
 
@@ -111,16 +112,10 @@ interface Rule {
   readonly withinDays?: number;
 }
 
-export const UNDO_MINUTES = 10;
 /** "On the shelf": so long nobody has heard of it. */
 export const UNDO_READY_MINUTES = 2;
 /** After the pickup a shop can still say what happened to the bag, as long as a customer can. */
 export const AFTER_PICKUP_DAYS = 14;
-/**
- * After the hold the shop keeps the bag this much longer. The customer can still come for it, or have
- * it mailed once. Then the shop may do with it what it wants.
- */
-export const KEEP_AFTER_HOLD_DAYS = 7;
 
 /** Paid and not over. */
 const LIVE = ["placed", "scheduled", "roasted", "ready"] as const;

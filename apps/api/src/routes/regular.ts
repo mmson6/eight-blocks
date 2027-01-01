@@ -15,6 +15,7 @@ import {
   skipTurn,
   stopRegular,
 } from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   cents,
   localTime,
@@ -192,7 +193,7 @@ export function regularRoutes(open: Open, app: App) {
     const answer = await me.addCard(userId, {
       key: `card:${userId}:${call.body.cardToken}`,
       cardToken: call.body.cardToken,
-      returnUrl: `${app.config.webUrl}/account/addresses`,
+      returnUrl: `${app.config.webUrl}${paths.addresses}`,
     });
     return answer.status === "kept"
       ? { status: "kept" as const, cardId: answer.card, browserSecret: answer.browserSecret }

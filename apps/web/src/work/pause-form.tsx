@@ -1,7 +1,7 @@
 "use client";
 
 import { pauseShop } from "@eightblocks/contracts";
-import { LONGEST_PAUSE_DAYS } from "@eightblocks/core/live";
+import { LONGEST_PAUSE_DAYS, REMIND_PAUSED_AFTER_DAYS } from "@eightblocks/core/live";
 import { Button, ButtonLink, Choices, Field, Row, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -59,7 +59,11 @@ export function PauseForm({
             detail: "We turn orders back on at 8:00 am",
           },
           { value: "day", title: "Until a day you choose", detail: "Holiday, repair, a full week" },
-          { value: "open", title: "Until I turn it back on", detail: "We remind you after 3 days" },
+          {
+            value: "open",
+            title: "Until I turn it back on",
+            detail: `We remind you after ${REMIND_PAUSED_AFTER_DAYS} days`,
+          },
         ]}
       />
       {until === "day" ? (

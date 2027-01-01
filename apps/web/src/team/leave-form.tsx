@@ -1,6 +1,7 @@
 "use client";
 
 import { type AnswerOf, type getLeaving, giveNotice, takeNoticeBack } from "@eightblocks/contracts";
+import { NOTICE_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -123,7 +124,7 @@ export function LeaveForm({
           </Note>
         ) : (
           <Text as="p" size={17}>
-            You can stop any time, with 30 days’ notice and no fee.
+            You can stop any time, with {NOTICE_DAYS} days’ notice and no fee.
           </Text>
         )}
         <Timeline

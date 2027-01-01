@@ -500,7 +500,7 @@ begin
   delete from customer_roastery_link l using customer_roastery_link x
     where l.customer_id in (p_from, p_to) and x.customer_id in (p_from, p_to) and x.roastery_id = l.roastery_id
       and (x.first_touch_at, x.customer_id) < (l.first_touch_at, l.customer_id);
-  foreach t in array array['roastery_follow', 'email_follow', 'customer_roastery_link'] loop
+  foreach t in array array['roastery_follow', 'customer_roastery_link'] loop
     execute format('delete from %I f where f.customer_id = $1
       and exists (select 1 from %I x where x.customer_id = $2 and x.roastery_id = f.roastery_id)', t, t) using p_from, p_to;
     execute format('update %I set customer_id = $2 where customer_id = $1', t) using p_from, p_to;
@@ -1911,6 +1911,8 @@ create policy system_all on customer_roastery_link for all to eb_system using (t
 create policy own_read on customer_roastery_link for select to eb_app
   using (customer_id = (select k.id from customer k where k.user_id = app_user_id()));
 
+-- Somebody at the counter can follow with only an email, and then hears before each roast and nothing else (Web 1.12). With the account that they
+-- make later they follow by themselves, because both have the same row in `customer`.
 create table roastery_follow (
   customer_id uuid not null references customer (id),
   roastery_id uuid not null references roastery (id) on delete cascade,
@@ -1927,19 +1929,6 @@ create policy system_all on roastery_follow for all to eb_system using (true) wi
 create policy own_all on roastery_follow for all to eb_app
   using (customer_id = (select k.id from customer k where k.user_id = app_user_id()))
   with check (customer_id = (select k.id from customer k where k.user_id = app_user_id()));
-
--- Somebody at the counter types only an email and hears before each roast (Web 1.12). No account needed. Once the same email is confirmed
--- it becomes a roastery_follow, and this row goes.
-create table email_follow (
-  roastery_id uuid not null references roastery (id) on delete cascade,
-  customer_id uuid not null references customer (id),
-  created_at  timestamptz not null default now(),
-  primary key (roastery_id, customer_id)
-);
-create index email_follow_customer_idx on email_follow (customer_id);
-alter table email_follow enable row level security;
-grant select, insert, update, delete on email_follow to eb_system;
-create policy system_all on email_follow for all to eb_system using (true) with check (true);
 
 -- ---------------------------------------------------------------------------
 -- Coffees

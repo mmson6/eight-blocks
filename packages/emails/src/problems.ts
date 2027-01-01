@@ -1,4 +1,5 @@
 import type { ReportAtShop, ReportNow } from "@eightblocks/core/live";
+import { DISAGREE_DAYS, SECOND_LOOK_DAYS } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import { whyYou } from "./gifts";
 import type { OrderInMail } from "./orders";
@@ -31,7 +32,7 @@ export function reportGot(
             : state.is === "asks_shop"
               ? `${told} We asked ${o.shop}, and they have until ${w.dayAndTime(state.answerBy.toISOString(), o.timeZone, o.today)} to answer. If they do not, you get ${w.newBags(d.bags)} or your money back.`
               : state.is === "with_us" && state.isSecond
-                ? `You asked us to look again at ${o.number}: ${w.problemInText(d.kind)}. A person reads all of it once more and answers within 2 working days.`
+                ? `You asked us to look again at ${o.number}: ${w.problemInText(d.kind)}. A person reads all of it once more and answers within ${SECOND_LOOK_DAYS} working days.`
                 : `${told} A person answers within ${w.workingHours(o.promises.answerHours)}, Monday to Friday, 9:00 am to 5:00 pm.`,
       },
       { button: "See the report", to: d.url, quiet: true },
@@ -530,7 +531,7 @@ export function shopProblem(
           ]
         : []),
       { button: isDecided ? "See it, or disagree" : "See it", to: d.url },
-      ...(isDecided ? [{ small: "You have 14 days to disagree." }] : []),
+      ...(isDecided ? [{ small: `You have ${DISAGREE_DAYS} days to disagree.` }] : []),
     ],
   };
 }
@@ -687,6 +688,8 @@ export function didYouRoast(d: {
   readonly pickupIsOver: boolean;
   /** The day on which the boxes should have left. */
   readonly leavesOn: string | null;
+  /** So long after the promised hour a customer can take the money (`market.shop_answer_hours`). */
+  readonly answerHours: number;
   readonly url: string;
 }): Mail {
   const again = !d.pickups
@@ -705,7 +708,9 @@ export function didYouRoast(d: {
             : `${w.count(d.orders, "box", "boxes")} should have left ${d.leavesOn && w.daysBetween(d.leavesOn, d.today) !== 1 ? `on ${w.day(d.leavesOn, d.today)}` : "yesterday"}, and USPS has not seen ${d.orders === 1 ? "it" : "them"} yet.`,
         },
         { button: "Open today", to: d.url },
-        { small: "If we hear nothing for a day, your customers can take their money back." },
+        {
+          small: `If we hear nothing for ${w.hoursLong(d.answerHours)}, your customers can take their money back.`,
+        },
       ],
     };
   }
@@ -724,8 +729,8 @@ export function didYouRoast(d: {
       { button: isToday ? "Not today" : "On another day", to: `${d.url}?do=move`, quiet: true },
       {
         small: d.pickupIsOver
-          ? "Pickup should have started already. If we hear nothing for a day, your customers can take their money back."
-          : `We ask once more ${again}. A day after that, your customers can take their money back.`,
+          ? `Pickup should have started already. If we hear nothing for ${w.hoursLong(d.answerHours)}, your customers can take their money back.`
+          : `We ask once more ${again}. ${w.sentence(w.hoursLong(d.answerHours))} after that, your customers can take their money back.`,
       },
     ],
   };

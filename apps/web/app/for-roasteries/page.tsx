@@ -1,4 +1,5 @@
 import { type Fees, lookAtFees } from "@eightblocks/contracts";
+import { NOTICE_DAYS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   ChartBox,
@@ -82,7 +83,7 @@ export default async function Page() {
                 "Your place",
                 "What is ready stands first, then the next roast, then the closest roaster. Nobody can pay for a better place",
               ],
-              ["Leaving", "30 days’ notice, no fee, and you take your customers’ list with you"],
+              ["Leaving", `${NOTICE_DAYS} days’ notice, no fee, and you take your customers’ list with you`],
             ]}
           />
         </Section>

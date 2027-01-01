@@ -1,4 +1,5 @@
 import { type AnswerOf, getQuality } from "@eightblocks/contracts";
+import { ASK_AFTER_DAYS } from "@eightblocks/core/live";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -159,7 +160,7 @@ function Tastes({ quality: q }: { readonly quality: Quality }) {
           title="What people taste"
           sub={
             answers === 0
-              ? "We ask a week after somebody’s first bag of a coffee. Nobody has answered yet."
+              ? `We ask ${w.span(ASK_AFTER_DAYS)} after somebody’s first bag of a coffee. Nobody has answered yet.`
               : `${w.sentence(w.count(answers, "answer"))} so far. Numbers stand here when a coffee has five.`
           }
           picture={<Tile icon="talk" />}

@@ -1,3 +1,4 @@
+import { REPORTS_COUNT_DAYS } from "@eightblocks/core/live";
 import { clock, count, daysLong, numberWord, ordinal, percent, price, sentence } from "./base";
 import { moreDays, workingHours } from "./help";
 
@@ -95,7 +96,7 @@ export const CITY_RULES_FOR_CUSTOMERS: readonly CityRuleLine[] = [
   {
     rules: ["personFromReports"],
     name: "A person looks first",
-    says: (r) => `From the ${ordinal(r.personFromReports)} report in 90 days`,
+    says: (r) => `From the ${ordinal(r.personFromReports)} report in ${REPORTS_COUNT_DAYS} days`,
     asks: ["From which report of one person"],
   },
   {

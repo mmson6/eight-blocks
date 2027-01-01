@@ -1,4 +1,5 @@
 import type { Order, OrderBrief, OrderNow, OrderPlace } from "@eightblocks/contracts";
+import { ASK_AFTER_DAYS, KEEP_AFTER_HOLD_DAYS } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 
 // What the page of an order says, and its line in the list (Web 3.1 to 3.4, 3.7, 3.40 to 3.43): one text for each situation.
@@ -59,7 +60,7 @@ const STAR: w.Says<OrderNow, [Order], Star> = {
     state: notPickedUp(o),
     title: "The bag is gone",
     day: null,
-    text: `${held(o)} and kept it for one more week. Coffee does not keep, so it was given away.`,
+    text: `${held(o)} and kept it for ${w.numberWord(KEEP_AFTER_HOLD_DAYS)} more days. Coffee does not keep, so it was given away.`,
   }),
   cancelled: (_, o) => moneyBack(o, "Cancelled", "This order was cancelled"),
   refunded: (_, o) => moneyBack(o, "Refunded", "Your money went back"),
@@ -265,7 +266,10 @@ function theyHaveIt(o: Order, gotItAt: string): Star {
       text: `${news} ${o.gift ? "" : bestLine(o)}`.trim(),
     };
   }
-  const weAsk = w.daysBetween(day, o.today) < 7 ? "In a week we ask you one question." : "";
+  const weAsk =
+    w.daysBetween(day, o.today) < ASK_AFTER_DAYS
+      ? `In ${w.span(ASK_AFTER_DAYS)} we ask you one question.`
+      : "";
   return {
     state: "Picked up",
     title: `You picked it up ${isToday ? `at ${at(o, gotItAt)}` : `on ${w.day(day, o.today)}`}`,

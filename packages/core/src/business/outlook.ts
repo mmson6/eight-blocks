@@ -1,7 +1,8 @@
+import { MIN_WEEKS } from "../shared/limits";
 import { type Cents, cents } from "../shared/money";
 import { addDays, daysBetween, mondayOf, type PlainDate, plainDate, weekday } from "../shared/plain-date";
 import type { Book, PeriodNumbers } from "./book";
-import { type Forecast, forecast, MIN_WEEKS } from "./forecast";
+import { type Forecast, forecast } from "./forecast";
 import { type GreenPlan, greenPlan } from "./green";
 
 // What comes next, week by week: how many bags, how much green, when to order it (Web 16.1 to 16.5). Plain enough

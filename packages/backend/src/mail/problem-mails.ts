@@ -1,4 +1,5 @@
 import { labelledAt, loadMenu, makeTx, type OrderForMail, reportFacts } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   boughtAs,
   isBehind,
@@ -310,7 +311,7 @@ async function suggestFor(
   return found
     ? {
         name: found.name,
-        url: `${config.webUrl}/${found.shop.market.slug}/coffee/${found.shop.slug}/${found.slug}`,
+        url: `${config.webUrl}${paths.coffee(found.shop.market.slug, found.shop.slug, found.slug)}`,
       }
     : null;
 }
@@ -467,7 +468,7 @@ const doNotDrinkForGiver = toCustomer(
 const doNotDrink = both(
   doNotDrinkForGiver,
   toFriend("do_not_drink", (o, s, { config }) =>
-    s.isOver ? null : mails.doNotDrinkGift(o, { ...s, url: `${config.webUrl}/stopped/${s.stopId}` }),
+    s.isOver ? null : mails.doNotDrinkGift(o, { ...s, url: `${config.webUrl}${paths.stopped(s.stopId)}` }),
   ),
 );
 
@@ -511,7 +512,7 @@ const leftAllTheSame = both(
   leftForGiver,
   toFriend("left_all_the_same", (o, s, { config }) =>
     s.kind === "safety" && !s.isFineAgain
-      ? mails.doNotDrinkGift(o, { ...s, url: `${config.webUrl}/stopped/${s.stopId}` })
+      ? mails.doNotDrinkGift(o, { ...s, url: `${config.webUrl}${paths.stopped(s.stopId)}` })
       : null,
   ),
 );
@@ -585,7 +586,7 @@ const talkMail =
     if (!t || !line || !to) return [];
     const order = t.order_id ? await oneOrder(context, t.order_id) : null;
     // Somebody without an account and without an order has no page to go on. Their answer to this email reaches us.
-    const page = t.user_email ? `${config.webUrl}/help/talk` : null;
+    const page = t.user_email ? `${config.webUrl}${paths.talk}` : null;
     const url = order ? await linkTo(context, order, "/talk") : page;
     const base = {
       to,

@@ -8,6 +8,7 @@ import {
   takeNewsBack,
   testNews,
 } from "@eightblocks/contracts";
+import { NEWS_IN_30_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   Line,
@@ -36,7 +37,7 @@ const says = (error: ApiError): string | null => {
   if (why === "leads_elsewhere")
     return "Leave out web addresses, emails and phone numbers. The button leads to your page here.";
   if (why === "no_coffee") return "This coffee cannot be bought right now. Pick another one.";
-  if (why === "two_a_month") return "You have written twice in 30 days already.";
+  if (why === "two_a_month") return `You have written ${w.times(NEWS_IN_30_DAYS)} in 30 days already.`;
   if (why === "went_out") return "It went out a moment ago, so it cannot be taken back.";
   if (error.code === "shop_paused") return "Turn your orders on first, so somebody can buy it.";
   return null;
@@ -146,7 +147,7 @@ export function NewsToFollowers({
               }}
             />
             {page.mayWriteAt ? (
-              <Note kind="look" title="You wrote twice in 30 days" live={false}>
+              <Note kind="look" title={`You wrote ${w.times(NEWS_IN_30_DAYS)} in 30 days`} live={false}>
                 <span>
                   The next one can go out after {w.dayAndTime(page.mayWriteAt, page.timeZone, page.today)}.
                 </span>
@@ -178,8 +179,8 @@ export function NewsToFollowers({
               </Button>
             </Row>
             <Muted as="p" size={14}>
-              It goes out {when} at 8:00 am. Two a month at most, so people keep reading them. Whoever hears
-              about a roast that morning gets it the day after.
+              It goes out {when} at 8:00 am. {w.sentence(w.numberWord(NEWS_IN_30_DAYS))} a month at most, so
+              people keep reading them. Whoever hears about a roast that morning gets it the day after.
             </Muted>
           </Stack>
         </form>

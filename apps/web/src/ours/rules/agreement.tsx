@@ -7,6 +7,7 @@ import {
   sendAgreementText,
   takeAgreementBack,
 } from "@eightblocks/contracts";
+import { NOTICE_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   Facts,
@@ -74,7 +75,7 @@ export function AgreementPanel({
         )}
         <Muted size={15}>
           {a
-            ? "A new version needs its text, what is different in plain words, and a first day at least 30 days from now. Every shop reads it and signs again."
+            ? `A new version needs its text, what is different in plain words, and a first day at least ${NOTICE_DAYS} days from now. Every shop reads it and signs again.`
             : "The first version counts from the day you name. Put the text in that the lawyer has read."}
         </Muted>
         {mayAll ? (

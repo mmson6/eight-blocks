@@ -17,7 +17,7 @@ export const KEEP_DAYS = {
   /** Licenses, agreements and yearly answers of a shop that left. */
   papers_of_shops: 3 * YEAR,
   checkouts_nobody_paid: 30 * DAY,
-  /** The address of a guest of whom nothing else is here anymore: no payment, and no shop that they follow. */
+  /** The address of a guest of whom nothing else is here anymore: no payment, and no shop that they follow and that is still here. */
   guests_without_a_trace: 1 * DAY,
   /** With the words somebody said yes to. */
   stopped_regulars: 3 * YEAR,
@@ -81,8 +81,6 @@ export interface Tidying {
   /** Who follows a shop with only an email. */
   followsByEmail(): Promise<{ readonly email: string; readonly shopId: string }[]>;
   dropFollows(some: readonly { readonly email: string; readonly shopId: string }[]): Promise<void>;
-  /** Whoever has an account now follows with it. Shops that left are followed by nobody. */
-  moveFollows(): Promise<number>;
 }
 
 /** So many files in one message to the worker. */
@@ -108,7 +106,6 @@ export const makeTidyUp =
       });
     const tidyFollows = () =>
       unit.run(SYSTEM, async (tx) => {
-        await tx.tidying.moveFollows();
         const follows = await tx.tidying.followsByEmail();
         const hashOf = (email: string) => secrets.fingerprint(email.toLowerCase());
         const stops = await tx.telling.stops([...new Set(follows.map((f) => hashOf(f.email)))]);

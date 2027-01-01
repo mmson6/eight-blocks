@@ -1,4 +1,5 @@
 import type { BatchAtWork, RoastPlan } from "@eightblocks/contracts";
+import { UNDO_MINUTES } from "@eightblocks/core/live";
 import { Box, share } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Wrong } from "@eightblocks/phone/kit/field";
@@ -144,7 +145,7 @@ function AllDone({ plan }: { readonly plan: RoastPlan }) {
       </T>
       <T k="h3" w={400} tone="soft" style={{ maxWidth: 480 }}>
         {isPlanned
-          ? "Say that it is roasted, and everybody hears it ten minutes later. Then come the stickers and the bags."
+          ? `Say that it is roasted, and everybody hears it ${w.minutesLong(UNDO_MINUTES)} later. Then come the stickers and the bags.`
           : "You can still roast for your own bags. Choose a coffee at the left."}
       </T>
       <View style={{ flexGrow: 2 }} />

@@ -1,6 +1,7 @@
 "use client";
 
 import { wholesaleNotOut, wholesaleWentOut } from "@eightblocks/contracts";
+import { UNDO_OUT_MINUTES } from "@eightblocks/core/live";
 import { Button, Field, Row, Sheet, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -123,7 +124,7 @@ export function TakeBack({ shop, number }: { readonly shop: string; readonly num
                     ? "They are paying the invoice with it right now, so it has to stay on it."
                     : error.details.why === "taken_off"
                       ? "Something came off its invoice already, so it has to stay on it."
-                      : "Ten minutes are over, and they have an email about it.",
+                      : `${w.sentence(w.minutesLong(UNDO_OUT_MINUTES))} are over, and they have an email about it.`,
             )
           }
         >

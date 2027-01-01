@@ -1,4 +1,5 @@
 import { passkey } from "@better-auth/passkey";
+import { CODE_MINUTES, CODE_TRIES } from "@eightblocks/core";
 import { type BetterAuthPlugin, betterAuth } from "better-auth";
 import { APIError, createAuthEndpoint, createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
 import { setSessionCookie } from "better-auth/cookies";
@@ -85,9 +86,6 @@ export interface SignInEvents {
 }
 
 const MINUTE = 60;
-/** A code from an email: so long, and so many tries (docs/JOBS_AND_MESSAGES.md, part 6). */
-const CODE_MINUTES = 10;
-const CODE_TRIES = 5;
 const DAY = 86_400;
 /** Whoever has done one of these held the key in their hand, and showed the device a finger, a face or its code. */
 const PROVEN = ["/passkey/verify-authentication", "/passkey/verify-registration"];

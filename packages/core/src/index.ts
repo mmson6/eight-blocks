@@ -14,14 +14,9 @@ export * from "./catalog/publish";
 export * from "./catalog/search";
 export * from "./catalog/taste";
 export * from "./directory/claims";
-export {
-  dayToTell,
-  type RoastToTell,
-  roastToTell,
-  TELL_BEFORE_EACH,
-} from "./directory/followers";
+export { dayToTell, type RoastToTell, roastToTell } from "./directory/followers";
 export { type Hours, readHours } from "./directory/hours-text";
-export { type FoodPaper, type FoodPaperKind, licenseOf, RECEIPT_DAYS } from "./directory/license";
+export { type FoodPaper, type FoodPaperKind, licenseOf } from "./directory/license";
 export * from "./directory/link-name";
 export {
   type FoundListing,
@@ -110,7 +105,7 @@ export {
   rateIn,
   versionOn,
 } from "./pricing/commission";
-export { firstDayOf, isDearer, NOTICE_DAYS } from "./pricing/fee-change";
+export { firstDayOf, isDearer } from "./pricing/fee-change";
 export { type DiscountRule, firstOrderDiscount } from "./pricing/first-order";
 export { type BroughtRates, FIRST_OF_BROUGHT_BPS, type Kept, keptOf, monthHere } from "./pricing/keep";
 export { lastDayOf, type Offer, type OfferRules, planToOffer } from "./pricing/offer";
@@ -168,6 +163,7 @@ export * from "./regular/rhythm";
 export * from "./shared/certificate";
 export type { Clock } from "./shared/clock";
 export { grouped } from "./shared/grouped";
+export * from "./shared/limits";
 export { atLocal, localTime } from "./shared/local-time";
 export { type MistakeSide, patternOf, saidBy, withoutValues } from "./shared/mistake";
 export {

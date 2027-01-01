@@ -1,5 +1,5 @@
 import { answerHere, type Waiting } from "@eightblocks/contracts";
-import { placeOf } from "@eightblocks/core/live";
+import { OPENS_IN_MINUTES, placeOf } from "@eightblocks/core/live";
 import { ask, wentWrong } from "@eightblocks/phone/api/ask";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -251,7 +251,9 @@ function One({ who: h }: { readonly who: Waiting }) {
           <Wrong>{wrong}</Wrong>
           <Box row wrap gap={14}>
             {isDoor ? (
-              <Large onPress={() => answer(h, "opens_soon")}>We open in 5 minutes</Large>
+              <Large
+                onPress={() => answer(h, "opens_soon")}
+              >{`We open in ${OPENS_IN_MINUTES} minutes`}</Large>
             ) : (
               <Large busy={busy} onPress={() => void give(h, true)}>
                 {h.kind === "not_found" ? "Look for it" : "Hand over"}
@@ -400,7 +402,11 @@ function Column({
             busy={busy}
             onPress={() => (isDoor ? answer(h, "opens_soon") : void give(h, false))}
           >
-            {isDoor ? "We open in 5 minutes" : h.kind === "not_found" ? "Look for it" : "Hand over"}
+            {isDoor
+              ? `We open in ${OPENS_IN_MINUTES} minutes`
+              : h.kind === "not_found"
+                ? "Look for it"
+                : "Hand over"}
           </Button>
         </ScrollView>
         {isUpright && !isFirst ? null : <ClockLine ground={field.field} />}
@@ -435,7 +441,11 @@ function Line({ who: h, more }: { readonly who: Waiting; readonly more: number }
       small={isPhone}
       onPress={() => answer(h, isDoor ? "opens_soon" : "one_minute")}
     >
-      {isDoor ? (isPhone ? "In 5 min" : "We open in 5 minutes") : "One minute"}
+      {isDoor
+        ? isPhone
+          ? `In ${OPENS_IN_MINUTES} min`
+          : `We open in ${OPENS_IN_MINUTES} minutes`
+        : "One minute"}
     </Button>
   );
   return (

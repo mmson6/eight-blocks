@@ -19,22 +19,23 @@ import { useShop } from "../shop/shop";
 import { StartFrame } from "./frame";
 import { useGoOn } from "./go-in";
 
-/** The five that somebody has an opinion about on the first day. All others stand under "Alerts". */
-const FIRST: readonly { readonly topic: TeamTopic; readonly icon: IconName; readonly sub: string }[] = [
+type Line = { readonly topic: TeamTopic; readonly icon: IconName; readonly sub: string };
+
+/** The five that somebody has an opinion about on the first day. All others stand under "Alerts". `hours`: so long a question waits. */
+const first = (hours: number): readonly Line[] => [
   { topic: "here", icon: "people", sub: "They pressed “I am here”" },
-  { topic: "question", icon: "clock", sub: "24 hours, one tap" },
+  { topic: "question", icon: "clock", sub: `${hours} hours, one tap` },
   { topic: "next_roast", icon: "flame", sub: "When orders close: how many bags and pounds" },
   { topic: "new_order", icon: "orders", sub: "Or once in the evening, with all of them" },
   { topic: "week", icon: "chart", sub: "What you kept, and three things to do" },
 ];
 
 /** What a phone of the shop says to whoever is on the shift. Nobody chooses there, because it is not theirs. */
-const OF_THE_SHIFT: readonly { readonly topic: TeamTopic; readonly icon: IconName; readonly sub: string }[] =
-  [
-    { topic: "here", icon: "people", sub: "They pressed “I am here”" },
-    { topic: "sold", icon: "bag", sub: "It has to be set aside" },
-    { topic: "question", icon: "clock", sub: "24 hours, one tap" },
-  ];
+const ofTheShift = (hours: number): readonly Line[] => [
+  { topic: "here", icon: "people", sub: "They pressed “I am here”" },
+  { topic: "sold", icon: "bag", sub: "It has to be set aside" },
+  { topic: "question", icon: "clock", sub: `${hours} hours, one tap` },
+];
 
 /** What for, before the phone asks whether we may (1.6). A phone asks only once. `of=shop`: it belongs to the shop (1.7). */
 export function TellMePage() {
@@ -43,6 +44,7 @@ export function TellMePage() {
 }
 
 function TellTheShift() {
+  const { work } = useShop();
   const goOn = useGoOn();
   const { busy, wrong, run } = usePress();
   const allow = () =>
@@ -69,7 +71,7 @@ function TellTheShift() {
       }
     >
       <Rows inset={62}>
-        {OF_THE_SHIFT.map(({ topic, icon, sub }) => (
+        {ofTheShift(work.promises.shopHours).map(({ topic, icon, sub }) => (
           <Row key={topic} title={w.TEAM_TOPICS[topic].name} sub={sub} picture={<Tile icon={icon} />} />
         ))}
       </Rows>
@@ -81,7 +83,7 @@ function TellTheShift() {
 }
 
 function TellOne() {
-  const { shop } = useShop();
+  const { shop, work } = useShop();
   const goOn = useGoOn();
   const { busy, wrong, run } = usePress();
   const of = useAsk(getPhoneAlerts, { params: { shop } }, { fresh: 60 });
@@ -113,7 +115,7 @@ function TellOne() {
       <Loaded of={of} needs="Your alerts">
         {(p) => (
           <Rows inset={62}>
-            {FIRST.flatMap(({ topic, icon, sub }) => {
+            {first(work.promises.shopHours).flatMap(({ topic, icon, sub }) => {
               const now = p.alerts.find((a) => a.topic === topic);
               if (!now) return [];
               return [

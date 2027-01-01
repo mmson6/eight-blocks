@@ -1,3 +1,4 @@
+import { CERTIFICATE_YEARS } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { Block, Mail, MoneyInMail } from "./render";
 
@@ -706,8 +707,8 @@ export function wholesaleCertificateEnds(d: {
       { title: `It counts until ${w.monthDay(d.until)}.` },
       ...texts(
         d.hasNewer
-          ? `A certificate counts for three years. ${d.company} has sent a new one. Look at it and type the day on it, and nothing changes.`
-          : `A certificate counts for three years. We have asked ${d.company} for a new one. If none comes, sales tax is added to what they buy from that day on.`,
+          ? `A certificate counts for ${w.numberWord(CERTIFICATE_YEARS)} years. ${d.company} has sent a new one. Look at it and type the day on it, and nothing changes.`
+          : `A certificate counts for ${w.numberWord(CERTIFICATE_YEARS)} years. We have asked ${d.company} for a new one. If none comes, sales tax is added to what they buy from that day on.`,
       ),
       { button: "Open their account", to: d.url },
       ...(d.hasNewer
@@ -730,7 +731,7 @@ export function businessCertificateEnds(
     blocks: [
       { title: "Time for a new certificate." },
       ...texts(
-        `A resale certificate counts for three years, and the one that ${w.list(shops)} ${shops.length === 1 ? "has" : "have"} from you runs out on ${w.monthDayYear(until)}. Send a new one before that day, and nothing changes. Without it, sales tax is added to what you order from then on.`,
+        `A resale certificate counts for ${w.numberWord(CERTIFICATE_YEARS)} years, and the one that ${w.list(shops)} ${shops.length === 1 ? "has" : "have"} from you runs out on ${w.monthDayYear(until)}. Send a new one before that day, and nothing changes. Without it, sales tax is added to what you order from then on.`,
       ),
       { button: company.joined ? "Send a new one" : "Open an account to send it", to: company.url },
       ...(company.joined ? [] : [{ small: "You can also give it to your roaster on paper." }]),

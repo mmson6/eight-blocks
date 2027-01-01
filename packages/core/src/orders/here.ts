@@ -1,4 +1,5 @@
-import { KEEP_AFTER_HOLD_DAYS, type OrderState } from "./transitions";
+import { KEEP_AFTER_HOLD_DAYS, OPENS_IN_MINUTES, TABLET_ALONE_MINUTES } from "../shared/limits";
+import type { OrderState } from "./transitions";
 
 // "I am here" (App C.2 to C.13): what a phone says after somebody has pressed it, and never more than is true.
 
@@ -11,7 +12,7 @@ export const HERE = {
   /** Twice in a moment is one press. */
   againAfter: 15 * SECOND,
   /** A tablet rings alone for so long. Then the phones of the team ring, too: whoever is in the back does not hear the counter. */
-  tabletAlone: MINUTE,
+  tabletAlone: TABLET_ALONE_MINUTES * MINUTE,
   /** Where no tablet stands, the phones ring once more after this. */
   phonesAgain: 30 * SECOND,
   /** Nobody has tapped, or somebody has and did not come. */
@@ -21,7 +22,7 @@ export const HERE = {
   /** So many in a row without an answer, and the owner hears of it. */
   silentInARow: 3,
   /** "We open in 5 minutes" */
-  opensIn: 5 * MINUTE,
+  opensIn: OPENS_IN_MINUTES * MINUTE,
 } as const;
 
 export type ArrivalKind = "counter" | "not_found" | "door";

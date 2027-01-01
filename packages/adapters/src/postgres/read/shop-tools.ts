@@ -243,18 +243,13 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
             .select((e) => e.fn.countAll<string>().as("n"))
             .where("roastery_id", "=", at.shopId)
             .executeTakeFirst();
-          const byEmail = await trx
-            .selectFrom("email_follow")
-            .select((e) => e.fn.countAll<string>().as("n"))
-            .where("roastery_id", "=", at.shopId)
-            .executeTakeFirst();
           const of = (...sources: string[]) =>
             links.filter((l) => sources.includes(l.source)).reduce((n, l) => n + Number(l.n), 0);
           return {
             scans: of("roastery_qr", "roastery_link"),
             ownCustomers: of("roastery_list"),
             orders: Number(orders?.n ?? 0),
-            followers: Number(followers?.n ?? 0) + Number(byEmail?.n ?? 0),
+            followers: Number(followers?.n ?? 0),
           };
         });
         return { linkName: page.linkName, suggestion, ...numbers };

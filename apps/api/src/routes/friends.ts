@@ -10,6 +10,7 @@ import {
   lookAtGift,
   openInvite,
 } from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import { INVITE_KEPT_DAYS, localTime, NotFound } from "@eightblocks/core";
 import * as w from "@eightblocks/words";
 import type { Open } from "../open";
@@ -24,7 +25,7 @@ export function friendRoutes(open: Open, app: App) {
     const i = await app.invites.mine(signedIn(call).userId);
     return {
       invite: i && {
-        url: `${app.config.webUrl}/hi/${i.word}`,
+        url: `${app.config.webUrl}${paths.hi(i.word)}`,
         points: i.each,
         worthCents: i.eachWorth,
         joined: i.joined,

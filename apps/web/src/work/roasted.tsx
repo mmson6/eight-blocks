@@ -8,6 +8,7 @@ import {
   tickPacked,
   undoRoasted,
 } from "@eightblocks/contracts";
+import { UNDO_MINUTES } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -79,7 +80,7 @@ export function AllRoasted({
           "bag",
         )}{" "}
         in {w.count(plan.orders, "order")}. {plan.orders === 1 ? "The customer gets" : "The customers get"} an
-        email ten minutes later. Until then you can undo it.
+        email {w.minutesLong(UNDO_MINUTES)} later. Until then you can undo it.
         {later > 0
           ? ` ${w.sentence(w.count(later, "order"))} ${later === 1 ? "is" : "are"} not complete yet, and ${later === 1 ? "hears" : "hear"} of it once the rest is there.`
           : ""}
@@ -152,7 +153,7 @@ export const UndoRoasted = ({ shop, id }: { readonly shop: string; readonly id: 
     look="second"
     small
     work={() => askApi(undoRoasted, { params: { shop, id } })}
-    words={{ too_late: "Ten minutes are over, and the emails are out." }}
+    words={{ too_late: `${w.sentence(w.minutesLong(UNDO_MINUTES))} are over, and the emails are out.` }}
   >
     Undo
   </Do>

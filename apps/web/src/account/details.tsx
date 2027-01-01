@@ -1,6 +1,7 @@
 "use client";
 
 import { ApiError, askForCopy, saveName, signOutElsewhere } from "@eightblocks/contracts";
+import { COPY_DAYS } from "@eightblocks/core/live";
 import { Button, Facts, Field, Grid, Muted, P, Row, SmallTitle, Stack, Text } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -280,7 +281,7 @@ export function CopyOfData({ email }: { readonly email: string }) {
       <div role="status">
         {asked ? (
           <Text strong size={15}>
-            On its way to {email}. The link works for 7 days.
+            On its way to {email}. The link works for {COPY_DAYS} days.
           </Text>
         ) : (
           <Button

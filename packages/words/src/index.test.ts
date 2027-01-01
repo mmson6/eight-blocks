@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { sentence } from "./base";
 import * as w from "./index";
 
 const chicago = "America/Chicago";
@@ -197,7 +198,7 @@ describe("amounts and lists", () => {
     // Two names from Vietnam.
     expect(["My Nguyen", "The Hoang"].map(w.shortName)).toEqual(["My N.", "The H."]);
     expect(w.firstName("")).toBe("");
-    expect(w.sentence("jasmine, peach")).toBe("Jasmine, peach");
+    expect(sentence("jasmine, peach")).toBe("Jasmine, peach");
   });
 
   it("the other orders of one payment, when one of them is cancelled", () => {

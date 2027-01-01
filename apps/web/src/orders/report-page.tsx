@@ -1,5 +1,5 @@
 import type { CoffeeCard, Order, Report } from "@eightblocks/contracts";
-import { bagOf, goesToCard } from "@eightblocks/core/live";
+import { bagOf, goesToCard, REPORT_WAITS_DAYS } from "@eightblocks/core/live";
 import { ButtonLink, Inline, Muted, Note, P, Section, Stack, Text, Timeline } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
@@ -73,8 +73,8 @@ const AddSomething = ({ order: o }: Props) => (
 const OnePhoto = (props: Props) => (
   <Page>
     <Top small={about(props)} title="One photo, please">
-      With it we can sort this out in the same minute. Without one we close it after a week, and you can tell
-      us again until{" "}
+      With it we can sort this out in the same minute. Without one we close it after{" "}
+      {w.span(REPORT_WAITS_DAYS)}, and you can tell us again until{" "}
       {props.report.kind === "old_date"
         ? "then"
         : `the ${w.count(props.order.promises.reportDays, "day")} are over`}
@@ -166,7 +166,7 @@ function MoneyGoesBack({ isMoney, ...props }: Props & { readonly isMoney: boolea
           </Top>
         ) : isMoney ? (
           <Top small={about(props)} title={`${w.usd(r.amountCents)} is on its way back`}>
-            {`${w.sentence(w.toCard(o.payment.card))}, in 5 to 10 days.${theBag(r)}`}
+            {`${w.sentence(w.toCard(o.payment.card))}, in ${w.BANK_TAKES}.${theBag(r)}`}
           </Top>
         ) : (
           <Top small={about(props)} title="Sorted" />
