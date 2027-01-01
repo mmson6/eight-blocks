@@ -17,7 +17,7 @@ import { endIfSettled } from "../problems/solve";
 import type { OrderRecord, Tx } from "../tx";
 import { withoutTheMissing, withoutTheStopped } from "./choose";
 import { askCustomer } from "./clock";
-import { mayLeaveTheShop, staysInTheShop } from "./held";
+import { staysInTheShop } from "./held";
 import { aboutLabel, giveLabelBack } from "./label-back";
 import { may } from "./may";
 import { openLines } from "./money-back";
@@ -93,16 +93,17 @@ export const makePrintLabels =
         // An owner who tries it out does not wait for the day of the roast.
         if (!order.isTest && order.changeUntil && order.changeUntil > now)
           throw new Refused("too_late", { why: "still_open" });
-        await mayLeaveTheShop(tx, order);
+        // With two coffees the box goes without the stopped one, and without the one that nobody could make. Asked once: a roast can be stopped while
+        // somebody prints.
+        const held = await tx.stops.heldBack(order.id);
+        const goes = order.items.filter((i) => !held.includes(i.id));
+        if (goes.length === 0) throw new Refused("too_late", { why: "batch_stopped" });
         const open = await tx.boxes.openOf(order.id);
         if (open) {
           ids.push(open.id);
           continue;
         }
         const paid = await postageLeftFor(tx, order.id);
-        // With two coffees the box goes without the stopped one, and without the one that nobody could make.
-        const held = await tx.stops.heldBack(order.id);
-        const goes = order.items.filter((i) => !held.includes(i.id));
         const there = goes.filter((i) => !isAsked(i));
         const weight = grams ?? boxOf(there.length > 0 ? there : goes).grams;
         const { id } = await tx.boxes.add({
