@@ -120,10 +120,9 @@ export function oursProblemRoutes(open: Open, app: App) {
         id: d.id,
         number: d.number,
         reason: d.reason,
-        status: d.status,
+        state: sent(d.state),
         cents: d.cents,
         at: iso(d.at),
-        respondBy: isoOrNull(d.respondBy),
         paidAt: iso(facts.paidAt),
         card: facts.card,
         customer: facts.customer,
@@ -149,7 +148,6 @@ export function oursProblemRoutes(open: Open, app: App) {
         strength: d.strength,
         costs: d.costs,
         answered: d.answered && { ...d.answered, at: iso(d.answered.at) },
-        costOn: d.costOn,
       })),
     };
   });

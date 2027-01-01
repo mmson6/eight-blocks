@@ -6,7 +6,7 @@ import {
   reportProblem,
   turnedUp,
 } from "@eightblocks/contracts";
-import { bagOf } from "@eightblocks/core/live";
+import { bagOf, goesToCard } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -183,15 +183,21 @@ function MoneyComes({ order: o, report: r, isMoney }: About & { readonly isMoney
         : ["shop_closed", "not_ready"].includes(r.kind)
           ? ""
           : " There is nothing to send back.";
+  const closed = r.refund && !goesToCard(r.refund.state) ? r.refund : null;
   return (
     <ReportPage
       order={o}
       report={r}
       isEnd
-      title={isMoney ? `${w.usd(r.amountCents)} is on its way back.` : "Sorted."}
+      title={
+        closed ? "Your card is closed." : isMoney ? `${w.usd(r.amountCents)} is on its way back.` : "Sorted."
+      }
       footer={<DoneButton order={o} />}
     >
-      {isMoney ? <Says text={`${w.sentence(w.toCard(o.payment.card))}, in 5 to 10 days.${keep}`} /> : null}
+      {closed ? <Says text={w.whereRefundIs(closed, zoneOf(o), o.today)} /> : null}
+      {isMoney && !closed ? (
+        <Says text={`${w.sentence(w.toCard(o.payment.card))}, in 5 to 10 days.${keep}`} />
+      ) : null}
       {r.answer ? <Answer text={r.answer} /> : null}
       <Instead order={o} report={r} />
     </ReportPage>

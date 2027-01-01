@@ -283,7 +283,7 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     // A name at the counter, and the email with "Not you?" went out a minute ago.
     expect(weak).toMatchObject({
       number: number.replace(/-[A-Z]$/, ""),
-      status: "open",
+      state: { is: "open", answerBy: expect.any(String) },
       strength: "weak",
       cents: 1933,
       costs: { accept: 3433, win: 1500, lose: 4933 },
@@ -306,7 +306,7 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     expect(stage.outside.payments.proofs).toMatchObject([
       { disputeId: stripeId, proof: { text, customerEmail: "rae@example.com", shipped: null } },
     ]);
-    expect((await list())[0]).toMatchObject({ status: "sent", answered: { text } });
+    expect((await list())[0]).toMatchObject({ state: { is: "sent" }, answered: { text } });
     expect((await jamie.ask(answerDispute, { params, body: { text } })).code).toBe("changed_meanwhile");
     expect((await jamie.ask(acceptDispute, { params })).code).toBe("changed_meanwhile");
     const cost = (body: Parameters<typeof jamie.ask<typeof putDisputeOn>>[1]["body"]) =>
@@ -321,7 +321,7 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     ).toBe(200);
     // The sale is undone: the shop gives back what it got for it.
     expect(before - (await owed("blue-door"))).toBe(1674);
-    expect((await list())[0]).toMatchObject({ status: "lost", costOn: "roastery" });
+    expect((await list())[0]).toMatchObject({ state: { is: "lost", carriedBy: "roastery" } });
     expect((await cost({ on: "platform" })).code).toBe("changed_meanwhile");
     expect((await log()).map(([what]) => what)).toEqual(["dispute_answered", "dispute_cost"]);
   });
@@ -335,7 +335,7 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     await stage.settle();
     expect(stage.outside.payments.proofs).toEqual([]);
     expect((await mike.call(listDisputes, {})).disputes[0]).toMatchObject({
-      status: "lost",
+      state: { is: "lost" },
       answered: { by: "mike@eightblocks.example", text: null },
     });
     // Nobody is reminded of what is settled.

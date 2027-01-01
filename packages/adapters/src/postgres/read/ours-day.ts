@@ -4,6 +4,7 @@ import {
   atLocal,
   BROWSERS_BEFORE_WE_HEAR,
   type Clock,
+  disputeNow,
   localTime,
   NotFound,
   type OrderNow,
@@ -25,7 +26,7 @@ import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
-import { REPORT_IS_OPEN } from "../open-matters";
+import { DISPUTE_IS_OPEN, REPORT_IS_OPEN } from "../open-matters";
 import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import { isAbout } from "../stopped";
@@ -238,7 +239,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         sql`select d.id as ref, 'EB-' || c.number as number, d.reason as what, d.amount_cents as cents,
               d.created_at as since, d.respond_by as until
             from bank_dispute d join checkout c on c.id = d.checkout_id
-            where d.status = 'open' order by d.respond_by nulls last`,
+            where ${DISPUTE_IS_OPEN} order by d.respond_by nulls last`,
       )),
       // Money of a customer that lies with us.
       ...(await some(
@@ -326,7 +327,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         sql`select x.id as ref, r.name, o.number, x.reason as what, x.amount_cents as cents,
               x.roastery_disagreed_at as since, r.timezone as "timeZone"
             from problem_report x join orders o on o.id = x.order_id join roastery r on r.id = o.roastery_id
-            where x.roastery_disagreed_at is not null and x.shop_settled_at is null order by x.roastery_disagreed_at`,
+            where x.status = 'approved' and x.roastery_disagreed_at is not null and x.shop_settled_at is null order by x.roastery_disagreed_at`,
       )),
       ...(await some(
         "boxes",
@@ -382,8 +383,8 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             select
               (select count(*) from problem_report where status in ${WITH_US})::int
                 + (select count(*) from problem_report
-                   where roastery_disagreed_at is not null and shop_settled_at is null)::int
-                + (select count(*) from bank_dispute where status = 'open')::int as problems,
+                   where status = 'approved' and roastery_disagreed_at is not null and shop_settled_at is null)::int
+                + (select count(*) from bank_dispute d where ${DISPUTE_IS_OPEN})::int as problems,
               (select count(*) from support_thread where status = 'open')::int
                 + (select count(*) from listing_report where handled_at is null and kind <> 'remove_my_page')::int
                 + (select count(*) from concern_report where handled_at is null)::int as messages,
@@ -721,7 +722,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         );
         const dispute = await trx
           .selectFrom("bank_dispute")
-          .select(["id", "status"])
+          .select(["id", "status", "answered_at", "respond_by", "cost_on"])
           .where("checkout_id", "=", c.id)
           .orderBy("created_at", "desc")
           .limit(1)
@@ -744,7 +745,17 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           },
           history,
           talks: talks.map(({ id }) => ({ id, state: stateOf(id) })),
-          dispute: dispute ?? null,
+          dispute: dispute
+            ? {
+                id: dispute.id,
+                state: disputeNow({
+                  status: dispute.status,
+                  answeredAt: dispute.answered_at,
+                  respondBy: dispute.respond_by,
+                  costOn: dispute.cost_on,
+                }),
+              }
+            : null,
           cameBack: refunds.flatMap((r) =>
             r.came_back_at && !r.other_way_at
               ? [

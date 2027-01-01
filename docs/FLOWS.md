@@ -223,6 +223,12 @@ A report over $25, or a third one in 90 days, waits for a person before money mo
 
 “It turned up” closes every report that is not decided, also while we read it a second time **(proposed)**.
 
+### Where the money is
+
+- **A refund** (`refundNow`): we are sending it, the bank has it until the day on the statement, that day is over, it came back because the card is closed, or one of us has paid it another way. As long as we have not sent it, no page says that it went back **(proposed)**. Only the first three go to the card (`goesToCard`), and only they are added up as “on its way back”.
+- **A payout** has one word, and “came back” carries what the bank said.
+- **A payment at the bank** (`disputeNow`): it waits for us, we have answered, the bank decides, won, lost, or accepted. Once one of us has answered, no list asks for it anymore **(proposed)**. If our answer does not get to Stripe, the alarm “A message is stuck” rings.
+
 ### When somebody writes to us
 
 `talkNow` says how a conversation stands, for the page of an order, for “Write to us” without one, and for our own list (10.21).

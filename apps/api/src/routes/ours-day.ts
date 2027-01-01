@@ -102,6 +102,7 @@ export function oursDayRoutes(open: Open, app: App) {
       totalCents: p.total,
       history: p.history.map((h) => ({ ...h, at: iso(h.at) })),
       cameBack: p.cameBack.map((r) => ({ ...r, at: iso(r.at) })),
+      dispute: p.dispute && { ...p.dispute, state: sent(p.dispute.state) },
       talks: p.talks.map((t) => ({ ...t, state: sent(t.state) })),
       orders: p.orders.map(({ order: o, ...x }) => ({
         number: o.number,

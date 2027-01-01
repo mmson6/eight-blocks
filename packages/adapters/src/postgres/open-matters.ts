@@ -6,6 +6,9 @@ const NONE = "00000000-0000-0000-0000-000000000000";
 /** Somebody has to answer this report: what `isReportOpen` in packages/core says, for a question about many. */
 export const REPORT_IS_OPEN = sql`('open', 'second_look', 'calling', 'waits_for_shop', 'waits_for_photo')`;
 
+/** The dispute `d` waits for us: `open` in `disputeNow` of packages/core. */
+export const DISPUTE_IS_OPEN = sql<boolean>`(d.status = 'open' and d.answered_at is null)`;
+
 /**
  * A roast was stopped, and for the order `b` nothing is settled yet. A stop that was taken back counts as long as somebody who was told
  * has not chosen: what the email promised stays (docs/PROBLEMS.md, part 4). `s` is the stop.

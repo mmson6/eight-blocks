@@ -5,6 +5,7 @@ import {
   coffeesIn,
   type DisputeFacts,
   disputeCosts,
+  disputeNow,
   type ExcusedBecause,
   HANDLING,
   localTime,
@@ -31,6 +32,7 @@ import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
+import { DISPUTE_IS_OPEN } from "../open-matters";
 import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import { makeTx } from "../unit";
@@ -130,15 +132,18 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
       id: d.id,
       number: facts.number,
       reason: d.reason,
-      status: d.status,
+      state: disputeNow({
+        status: d.status,
+        answeredAt: d.answered_at,
+        respondBy: d.respond_by,
+        costOn: d.cost_on,
+      }),
       cents: d.amount_cents,
       at: d.created_at,
-      respondBy: d.respond_by,
       facts,
       strength: strengthOf(facts, at),
       costs: disputeCosts(d.amount_cents),
       answered: d.answered_at && d.answered_by ? { by: d.answered_by, at: d.answered_at, text } : null,
-      costOn: d.cost_on,
     };
   };
 
@@ -161,7 +166,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           trx,
           sql<{ open: number; disputes: number; boxes: number }>`
             select (select count(*)::int from ${LINES} p where p.turn is not null) as open,
-              (select count(*)::int from bank_dispute where status = 'open' and answered_at is null) as disputes,
+              (select count(*)::int from bank_dispute d where ${DISPUTE_IS_OPEN}) as disputes,
               (select count(*)::int from carrier_claim where sent_at is null
                  and can_send_from <= ${today} and send_until >= ${today}) as boxes`,
         );
@@ -383,9 +388,8 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
         const zone = await zoneOf(trx);
         const ids = await rowsOf(
           trx,
-          sql<{ id: string }>`select id from bank_dispute
-            order by (status = 'open' and answered_at is null) desc,
-              case when status = 'open' and answered_at is null then respond_by end nulls last, created_at desc limit 60`,
+          sql<{ id: string }>`select d.id from bank_dispute d
+            order by ${DISPUTE_IS_OPEN} desc, case when ${DISPUTE_IS_OPEN} then d.respond_by end nulls last, d.created_at desc limit 60`,
         );
         const disputes = [];
         for (const { id } of ids) disputes.push(await dispute(trx, id, at));

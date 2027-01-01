@@ -127,6 +127,9 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 10 | Somebody could get hurt, the money went back at once, and the shop pays | The shop can disagree from that minute on, as our letter to it says. The page had offered it only after our call |
 | 11 | A report came to nothing | The shop is not asked anymore to agree to “your mistake” |
 | 12 | A bag turns up while we read a report a second time | “It turned up” closes it. The button was there, and the server refused it |
+| 13 | The day on the statement is over, and we have not sent the refund yet | The page says that we are sending it. It had said that the money went back |
+| 14 | The card was closed, so the money for a report came back to us | The page of the report says so, and how the customer gets it. It had said that the money is on its way |
+| 15 | One of us has answered a bank a moment ago | It leaves the list of the day, the number at “Problems” and the red note on the payment. Before, half of our pages still asked for it |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 

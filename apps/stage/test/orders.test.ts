@@ -86,7 +86,7 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(await page(browser, number)).toMatchObject({
       state: { is: "cancelled" },
       allowed: [],
-      refunds: [{ amountCents: 1933, status: "arrived", reason: "cancelled", statementBy: "2027-04-25" }],
+      refunds: [{ amountCents: 1933, state: { is: "on_its_way", by: "2027-04-25" }, reason: "cancelled" }],
     });
     expect(await stage.books(number)).toEqual({});
     expect(await stage.mailsTo(email)).toContain("order_cancelled");

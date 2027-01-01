@@ -784,7 +784,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     if (isFine(banks))
       for (const d of banks.body.disputes) {
         const params = { id: d.id };
-        if (d.status === "open" && dice.chance(0.5))
+        if (d.state.is === "open" && dice.chance(0.5))
           await (dice.chance(0.5)
             ? ask(mike, acceptDispute, { params })
             : ask(mike, answerDispute, {
@@ -792,7 +792,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
                 body: { text: "The coffee was handed over at the counter." },
               }));
         const order = d.orders[0];
-        if (["lost", "accepted"].includes(d.status) && d.costOn === null && order)
+        if ("carriedBy" in d.state && d.state.carriedBy === null && order)
           await ask(mike, putDisputeOn, {
             params,
             body: dice.chance(0.5)

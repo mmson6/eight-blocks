@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Cents, Day, Done, HowToGet, Moment, Photo } from "./common";
 import { Standing, Stands } from "./customers";
 import { endpoint } from "./endpoint";
+import { DisputeNow } from "./money-now";
 import { ProblemKind, StopReason } from "./orders";
 import { ReportForUs } from "./problem-now";
 
@@ -231,11 +232,9 @@ export const OurDispute = z.object({
   number: z.string(),
   /** Of the bank: "product_not_received". */
   reason: z.string(),
-  status: z.enum(["open", "sent", "won", "lost", "accepted"]),
+  state: DisputeNow,
   cents: Cents,
   at: Moment,
-  /** null: this bank takes no answer. */
-  respondBy: Moment.nullable(),
   paidAt: Moment,
   card: z.string().nullable(),
   customer: z.object({ name: z.string().nullable(), email: z.string().nullable() }),
@@ -243,8 +242,6 @@ export const OurDispute = z.object({
   strength: z.enum(["strong", "fair", "weak"]),
   costs: z.object({ accept: Cents, win: Cents, lose: Cents, worthItFrom: z.number() }),
   answered: z.object({ by: z.string(), at: Moment, text: z.string().nullable() }).nullable(),
-  /** After a lost one: who carries it. */
-  costOn: z.enum(["roastery", "platform"]).nullable(),
 });
 export type OurDispute = z.infer<typeof OurDispute>;
 

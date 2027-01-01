@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Cents, Day, Done, EveryWeeks, Grind, HowToGet, Moment } from "./common";
 import { endpoint } from "./endpoint";
+import { DisputeNow } from "./money-now";
 import { OrderNow } from "./order-now";
 import { LeftOut, ProblemKind, TalkLine } from "./orders";
 import { ReportForUs, TalkNow } from "./problem-now";
@@ -263,9 +264,7 @@ export const getPayment = endpoint({
       }),
     ),
     talks: z.array(z.object({ id: z.string(), state: TalkNow })),
-    dispute: z
-      .object({ id: z.string(), status: z.enum(["open", "sent", "won", "lost", "accepted"]) })
-      .nullable(),
+    dispute: z.object({ id: z.string(), state: DisputeNow }).nullable(),
     /** Refunds whose card is closed. The customer still has a right to them, and nobody has paid them yet. */
     cameBack: z.array(z.object({ id: z.string(), order: z.string(), cents: Cents, at: Moment })),
   }),

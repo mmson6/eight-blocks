@@ -590,8 +590,7 @@ function Payment({ order: o }: { readonly order: Order }) {
       </Panel>
     );
   }
-  const toTheCard = o.refunds.filter((r) => r.status !== "failed");
-  const back = toTheCard.reduce((n, r) => n + r.amountCents, 0);
+  const { cents: back, all: toTheCard } = w.backOnCard(o.refunds);
   return (
     <Panel>
       <Stack gap={12}>
@@ -614,7 +613,7 @@ function Payment({ order: o }: { readonly order: Order }) {
         />
         {back > 0 ? (
           <Text as="p" size={15}>
-            {w.usd(back)} {toTheCard.every((r) => r.statementBy < o.today) ? "went back" : "goes back"}{" "}
+            {w.usd(back)} {toTheCard.every((r) => r.state.is === "there") ? "went back" : "goes back"}{" "}
             {w.toCard(payment.card)}
           </Text>
         ) : null}
@@ -685,9 +684,7 @@ function Moved({ order: o, answer }: { readonly order: Order; readonly answer?: 
 /** "Where is my refund?" (Web 3.22) */
 function MoneyBack({ order: o }: { readonly order: Order }) {
   const zone = o.shop.timeZone;
-  const back = o.refunds.filter((r) => r.status !== "failed");
-  const total = back.reduce((n, r) => n + r.amountCents, 0);
-  const last = back.at(-1);
+  const { cents: total, last } = w.backOnCard(o.refunds);
   const closed = w.closedCard(o);
   if (!last) {
     return (
@@ -707,11 +704,10 @@ function MoneyBack({ order: o }: { readonly order: Order }) {
       </Stack>
     );
   }
-  // The bank has it at once. On the statement it stands days later, and we never see that day.
-  const arrived = last.statementBy < o.today;
-  const sent = last.status !== "waiting";
+  const arrived = last.state.is === "there";
+  const sent = last.state.is !== "waiting";
   const at = (m: string) => w.dayAndTime(m, zone, o.today);
-  const by = w.day(last.statementBy, o.today);
+  const by = w.day(last.state.by, o.today);
   const mine = last.reason === "cancelled" || last.reason === "customer_cancelled";
   return (
     <Stack gap={[28, 44]}>
@@ -759,7 +755,7 @@ function MoneyBack({ order: o }: { readonly order: Order }) {
           </ButtonLink>
         )}
         <ButtonLink to={paths.order(o.number, "problem/payment")} look="second" full="phone">
-          {arrived ? "It is not there" : `It is after ${w.longDay(last.statementBy).split(", ")[1]}`}
+          {arrived ? "It is not there" : `It is after ${w.longDay(last.state.by).split(", ")[1]}`}
         </ButtonLink>
       </div>
     </Stack>

@@ -46,7 +46,7 @@ export default async function Page({ params }: Params) {
     >
       <Split width={320} gap={[32, 40]} side={<About payment={p} />}>
         <Stack gap={[28, 36]}>
-          {p.dispute && p.dispute.status === "open" ? (
+          {p.dispute?.state.is === "open" ? (
             <Note kind="bad" title="The customer went to the bank" live={false}>
               <Inline to={paths.admin("problems", { show: "disputes" })}>
                 Answer it, or accept the loss

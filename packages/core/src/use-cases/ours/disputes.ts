@@ -2,6 +2,7 @@ import { disputeOnShop } from "../../books/entries";
 import type { DisputeProof, PaymentGateway } from "../../ports/payment-gateway";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { feesBackFor, refundFor } from "../../pricing/refund";
+import { disputeNow } from "../../problems/dispute-now";
 import { type ProofStrength, proofOf } from "../../problems/proof";
 import type { Clock } from "../../shared/clock";
 import { type Cents, cents } from "../../shared/money";
@@ -97,7 +98,8 @@ export function makeOurDisputes({ unit, clock }: OurDisputeDeps) {
   /** Open, not answered yet, and still in time. */
   const open = async (tx: Tx, id: string, now: Date) => {
     const d = await tx.disputes.get(id);
-    if (d.status !== "open" || d.answeredAt) throw new Refused("changed_meanwhile", { status: d.status });
+    const { is } = disputeNow(d);
+    if (is !== "open") throw new Refused("changed_meanwhile", { is });
     return { ...d, isLate: d.respondBy !== null && d.respondBy <= now };
   };
   return {
@@ -167,9 +169,10 @@ export function makeOurDisputes({ unit, clock }: OurDisputeDeps) {
       unit.run(SYSTEM, async (tx) => {
         const now = clock.now();
         const d = await tx.disputes.get(id);
-        if (d.status !== "lost" && d.status !== "accepted")
+        const state = disputeNow(d);
+        if (state.is !== "lost" && state.is !== "accepted")
           throw new Refused("too_late", { why: "not_lost" });
-        if (d.costOn) throw new Refused("changed_meanwhile");
+        if (state.carriedBy) throw new Refused("changed_meanwhile");
         let taken = 0;
         if (o.on === "roastery") {
           const order = await tx.orders.get({ number: o.order });

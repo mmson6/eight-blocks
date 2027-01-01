@@ -1,5 +1,5 @@
 import type { CoffeeCard, Order, Report } from "@eightblocks/contracts";
-import { bagOf } from "@eightblocks/core/live";
+import { bagOf, goesToCard } from "@eightblocks/core/live";
 import { ButtonLink, Inline, Muted, Note, P, Section, Stack, Text, Timeline } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
@@ -160,7 +160,11 @@ function MoneyGoesBack({ isMoney, ...props }: Props & { readonly isMoney: boolea
   return (
     <Stack gap={[40, 64]}>
       <Page>
-        {isMoney ? (
+        {r.refund && !goesToCard(r.refund.state) ? (
+          <Top small={about(props)} title="Your card is closed">
+            {w.whereRefundIs(r.refund, o.shop.timeZone, o.today)}
+          </Top>
+        ) : isMoney ? (
           <Top small={about(props)} title={`${w.usd(r.amountCents)} is on its way back`}>
             {`${w.sentence(w.toCard(o.payment.card))}, in 5 to 10 days.${theBag(r)}`}
           </Top>

@@ -27,9 +27,8 @@ const lineOf = (p: PayoutOnPage): PayoutLine => ({
   businessesCents: p.businesses,
   otherCents: p.other,
   cents: p.amount,
-  status: p.status,
+  state: p.state,
   arrivesOn: p.arrivesOn,
-  failed: p.failed,
 });
 
 export function moneyRoutes(open: Open, app: App) {
@@ -48,7 +47,6 @@ export function moneyRoutes(open: Open, app: App) {
         until: p.tax.until,
         cents: p.tax.amount,
         sentOn: p.tax.arrivesOn,
-        status: p.tax.status,
       },
       shopFilesTax: p.shopFilesTax,
       years: p.years,

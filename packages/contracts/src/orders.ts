@@ -16,6 +16,7 @@ import {
   ShopBrief,
 } from "./common";
 import { endpoint } from "./endpoint";
+import { RefundNow } from "./money-now";
 import { OrderNow } from "./order-now";
 import { ReportNow, TalkNow } from "./problem-now";
 
@@ -121,14 +122,9 @@ export const Money = z.object({
 
 export const Refund = z.object({
   amountCents: Cents,
-  /** waiting: we are sending it. failed: the card is closed, and we pay another way. */
-  status: z.enum(["waiting", "sent", "arrived", "failed"]),
+  state: RefundNow,
   reason: z.string(),
   at: Moment,
-  /** On the statement by this day. */
-  statementBy: Day,
-  /** It came back, and one of us has paid it like this: "Check 1042, mailed today". */
-  otherWay: z.object({ at: Moment, how: z.string() }).nullable(),
 });
 export type Refund = z.infer<typeof Refund>;
 

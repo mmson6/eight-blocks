@@ -68,11 +68,9 @@ export const cardName = (card: { readonly brand: string; readonly last4: string 
 
 const refundView = (r: OrderOnPage["refunds"][number]): Refund => ({
   amountCents: r.amountCents,
-  status: r.status,
+  state: sent(r.state),
   reason: r.reason,
   at: iso(r.at),
-  statementBy: r.statementBy,
-  otherWay: r.otherWay && { at: iso(r.otherWay.at), how: r.otherWay.how },
 });
 
 const shopOnOrder = (shop: MenuShop, now: Date) => ({

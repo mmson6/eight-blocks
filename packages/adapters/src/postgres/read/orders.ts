@@ -41,7 +41,9 @@ import {
   plainDate,
   postageShown,
   priceOfBags,
+  type RefundNow,
   type ReportNow,
+  refundNow,
   reportNow,
   type Secrets,
   stayedThere,
@@ -81,12 +83,9 @@ export interface Days {
 
 export interface RefundOnPage {
   readonly amountCents: number;
-  readonly status: "waiting" | "sent" | "arrived" | "failed";
-  /** One of us has paid what came back. */
-  readonly otherWay: { readonly at: Date; readonly how: string } | null;
+  readonly state: RefundNow;
   readonly reason: string;
   readonly at: Date;
-  readonly statementBy: PlainDate;
 }
 
 export interface OrderOnPage {
@@ -293,6 +292,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
           const refunds = await refundsOf(
             trx,
             orders.map((o) => o.id),
+            localTime(now, order.shop.timeZone).day,
           );
           const discounts = [];
           for (const o of orders) {
@@ -460,6 +460,7 @@ const cardOf = async (trx: Scoped, checkoutId: string) => {
 const refundsOf = async (
   trx: Scoped,
   orderIds: readonly string[],
+  today: PlainDate,
   o: { readonly isNewBag?: boolean; readonly reportId?: string } = {},
 ): Promise<RefundOnPage[]> => {
   if (orderIds.length === 0) return [];
@@ -471,11 +472,16 @@ const refundsOf = async (
   const rows = await query.orderBy("created_at").execute();
   return rows.map((r) => ({
     amountCents: r.amount_cents,
-    status: r.status,
+    state: refundNow(
+      {
+        status: r.status,
+        statementBy: r.statement_by,
+        otherWay: r.other_way_at && r.other_way_how ? { at: r.other_way_at, how: r.other_way_how } : null,
+      },
+      today,
+    ),
     reason: r.reason,
     at: r.created_at,
-    statementBy: r.statement_by,
-    otherWay: r.other_way_at && r.other_way_how ? { at: r.other_way_at, how: r.other_way_how } : null,
   }));
 };
 
@@ -686,7 +692,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
         }
       : null,
     choice: open && (await choiceOnPage(tx, order, open, today, now)),
-    refunds: await refundsOf(trx, [id], { isNewBag: order.newBag !== null }),
+    refunds: await refundsOf(trx, [id], today, { isNewBag: order.newBag !== null }),
     problems: reports.map((r) => ({
       id: r.id,
       kind: r.reason as ProblemKind,
@@ -798,6 +804,7 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
     .selectAll("r")
     .where("r.id", "=", id)
     .executeTakeFirstOrThrow();
+  const today = localTime(now, order.shop.timeZone).day;
   const state = reportNow((await reportFacts(trx, [id]))(id));
   const last = await trx
     .selectFrom("orders")
@@ -810,13 +817,12 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
   const isComing = state.is === "solved" && state.given === "new_bag";
   const [bag] = last && isComing ? await loadOrders(trx, now, [last.id]) : [];
   const paidId = order.newBag?.forOrderId ?? order.id;
-  const refund = (await refundsOf(trx, [paidId], { reportId: id })).at(-1) ?? null;
+  const refund = (await refundsOf(trx, [paidId], today, { reportId: id })).at(-1) ?? null;
   const item = [...order.items, ...order.gone].find((i) => i.id === r.order_item_id) ?? null;
   const answers = r.answers as unknown as Record<string, string>;
   const off = answers.off as keyof typeof TASTE_INSTEAD | undefined;
   const suggest: FlavorFamily | null =
     r.reason === "not_my_taste" && off && off in TASTE_INSTEAD ? (TASTE_INSTEAD[off][0] ?? null) : null;
-  const zone = order.shop.timeZone;
   return {
     id: r.id,
     kind: r.reason as ProblemKind,
@@ -841,7 +847,7 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
       : null,
     refund,
     suggest,
-    today: localTime(now, zone).day,
+    today,
     order,
   };
 }

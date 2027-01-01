@@ -1,4 +1,5 @@
 import { type AnswerOf, getPayouts, type PayoutLine } from "@eightblocks/contracts";
+import { isPayoutMoving } from "@eightblocks/core/live";
 import {
   Amount,
   ButtonLink,
@@ -59,10 +60,10 @@ export default async function Page({
       <Stack gap={28}>
         {older ? null : (
           <>
-            {newest?.status === "failed" ? (
+            {newest?.state.is === "failed" ? (
               <Note kind="bad" title={`Your bank sent ${w.usd(newest.cents)} back`}>
                 <span>
-                  {newest.failed ? `It says: “${newest.failed}” ` : ""}
+                  {newest.state.bankSays ? `It says: “${newest.state.bankSays}” ` : ""}
                   The money is safe and waits for you.
                 </span>
                 {owner ? (
@@ -88,7 +89,7 @@ export default async function Page({
               </Note>
             )}
             <Grid cols={[1, 2]} gap={16} className="money-cards">
-              {newest && (newest.status === "sent" || newest.status === "planned") ? (
+              {newest && isPayoutMoving(newest.state) ? (
                 <Panel>
                   <Stack gap={4}>
                     <Text size={14} strong tone="accent">

@@ -102,7 +102,7 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
         until: "2027-04-25",
         orders: 2,
         cents: sent?.amount,
-        status: "sent",
+        state: { is: "sent" },
         arrivesOn: "2027-04-30",
       },
     ]);
@@ -136,7 +136,7 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     // It arrives on Friday. The email goes out on Wednesday after seven, once, to those who see the money.
     await stage.given.clock({ to: SEVEN });
     await stage.given.payoutArrives({ id });
-    expect((await ana.call(getPayouts, { params, query: {} })).payouts[0]?.status).toBe("paid");
+    expect((await ana.call(getPayouts, { params, query: {} })).payouts[0]?.state.is).toBe("paid");
     expect((await stage.mailsTo(ANA)).filter((t) => t === "payout_sent")).toHaveLength(1);
     expect(await stage.mailsTo("jamie@bluedoorroasters.example")).not.toContain("payout_sent");
 
@@ -251,7 +251,9 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     await stage.given.clock({ to: WEDNESDAY });
     const ana = await as("ana");
     const list = await ana.call(getPayouts, { params, query: {} });
-    expect(list.payouts).toMatchObject([{ status: "failed", failed: "The bank account has been closed." }]);
+    expect(list.payouts).toMatchObject([
+      { state: { is: "failed", bankSays: "The bank account has been closed." } },
+    ]);
     await stage.given.clock({ to: SEVEN });
     expect(await stage.mailsTo(ANA)).toContain("payout_failed");
     const id = list.payouts[0]?.id ?? "";
@@ -279,10 +281,10 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     // The same bank says no again. Then they change it, and nobody has to press anything.
     await ana.call(sendPayoutAgain, { params: { ...params, id } });
     await stage.settle();
-    expect((await ana.call(getPayouts, { params, query: {} })).payouts[0]?.status).toBe("failed");
+    expect((await ana.call(getPayouts, { params, query: {} })).payouts[0]?.state.is).toBe("failed");
     await stage.given.shopBank({ shop, last4: "7741" });
     const after = await ana.call(getPayouts, { params, query: {} });
-    expect(after).toMatchObject({ bankLast4: "7741", payouts: [{ status: "sent", failed: null }] });
+    expect(after).toMatchObject({ bankLast4: "7741", payouts: [{ state: { is: "sent" } }] });
     expect(new Set(stage.outside.payouts.sent.map((s) => s.amount)).size).toBe(1);
     expect((await ana.ask(sendPayoutAgain, { params: { ...params, id } })).code).toBe("too_late");
     // Paid once in the books, however often it was tried.
