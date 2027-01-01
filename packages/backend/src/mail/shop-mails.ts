@@ -168,7 +168,7 @@ const shopProblem: WriteMail = async (context, about) => {
       refundCents: Number(back?.cents ?? 0) || null,
       shopPays: r.cost_on === "roastery",
       state,
-      mayAnswer: mayShopAnswer(state, facts),
+      mayAnswer: mayShopAnswer(facts),
       ships: order.shipCents !== null,
       isMailed: last?.chosen === "ship" && offersOf(last.options).reportId === r.id,
       silent: about.silent === "yes",

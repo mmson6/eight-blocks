@@ -328,7 +328,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             label: newBag ? await costOnShop(trx, [newBag.id], ["label", "label_cancelled"]) : 0,
             commissionBack: newBag && isOnShop ? -(await costOnShop(trx, [newBag.id], ["new_bag"])) : 0,
             paidOn: decidedOn && payoutDay(decidedOn),
-            mayAnswer: mayShopAnswer(state, facts),
+            mayAnswer: mayShopAnswer(facts),
             disagreeBy: disagreeUntil(facts),
             agreedAt: facts.agreedAt,
             disagreedNote: r.roastery_disagrees_note,

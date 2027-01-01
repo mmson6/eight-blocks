@@ -141,7 +141,7 @@ describe("how a report stands", () => {
     ["the customer still chooses", report({ isChoosing: true }), false, "2027-05-05"],
     ["nothing came of it", open({ status: "closed" }), false, "2027-05-05"],
   ])("what the shop can say: %s", (_, facts, mayAnswer, until) => {
-    expect(mayShopAnswer(reportAtShop(facts), facts)).toBe(mayAnswer);
+    expect(mayShopAnswer(facts)).toBe(mayAnswer);
     expect(disagreeUntil(facts)).toBe(until);
   });
 });

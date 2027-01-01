@@ -158,17 +158,11 @@ export const isCostKnown = (r: ReportAtShop<unknown>): boolean =>
 
 /** So long after the decision a shop can say that it was different. */
 export const DISAGREE_DAYS = 14;
-type ForShop = Pick<
-  ReportFacts,
-  "pays" | "createdAt" | "decidedAt" | "agreedAt" | "disagreedAt" | "timeZone"
->;
 /** The last day on which the shop can say that it was different. null: it costs the shop nothing, or it has said so already. */
-export const disagreeUntil = (r: Omit<ForShop, "agreedAt">): PlainDate | null =>
-  r.pays === "roastery" && r.disagreedAt === null
+export const disagreeUntil = (r: ReportFacts): PlainDate | null =>
+  r.pays === "roastery" && !r.disagreedAt
     ? addDays(localTime(r.decidedAt ?? r.createdAt, r.timeZone).day, DISAGREE_DAYS)
     : null;
 /** The shop pays for it, and has not said yet whether that is right. */
-export const mayShopAnswer = (
-  now: ReportAtShop<unknown>,
-  r: Pick<ForShop, "pays" | "agreedAt" | "disagreedAt">,
-): boolean => r.pays === "roastery" && !r.agreedAt && !r.disagreedAt && isCostKnown(now);
+export const mayShopAnswer = (r: ReportFacts): boolean =>
+  r.pays === "roastery" && !r.agreedAt && !r.disagreedAt && isCostKnown(reportAtShop(r));
