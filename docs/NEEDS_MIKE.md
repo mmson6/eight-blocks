@@ -179,8 +179,8 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | A regular order that waits: the pages and the letter | “Cedar & Sons does not grind it like that anymore”, “Cedar & Sons does not mail to where you live now”. Buttons: “Pick another grind”, “Pick another address”. Below a day: “Only with another grind”, “Only to another address”. When it is possible again: “Cedar & Sons grinds it like that again”, “Cedar & Sons mails to your address” | See row 29 |
 | The pages “Place” and “Page” of a shop | “We check it in the first week, so nobody can send your customers somewhere else. And in a new town, because its sales tax can be another one.” and “We look up the sales tax of its town first.” | See row 33 |
 | Our page of a change | “Nobody has looked up the sales tax of this town yet. Add the town first.” | See row 33 |
-| The page of a stopped roast | “Your bag does not come from this roast anymore. Your order says how it goes on” | See row 32 |
-| The letter that it was a false alarm, and the page of the shop | “Your bag comes from another roast now, and that stays so.” and “Dana gets it from another roast” | See row 32 |
+| The page of a stopped roast, and the letter that it was a false alarm | “Your bag does not come from this roast anymore. Your order says how it goes on” | See row 32 |
+| The page of the shop, about a bag of a stopped roast | “Dana does not get it from this roast anymore” | See row 32 |
 | Our phones | “A payout does not leave”, “A refund does not leave” | Stripe has said no for 15 hours |
 | Three sentences with a number of a rule | “kept it for seven more days” (before: “for one more week”), “the last 60 days” (“the last sixty days”), “We tell you 30 days before any would go” (“a month before”) | The number comes from the rule now, so it is written as the rule has it. “Nobody opened it in its week” is “in time” |
 

@@ -3854,7 +3854,7 @@ create table batch_stop_order (
   order_id      uuid not null references orders (id),
   bags          integer not null check (bags > 0),
   read_at       timestamptz,
-  -- 'settled': they had their money or a new bag before. 'other_roast': their bag comes from another roast now, and never was in their hands.
+  -- 'settled': they had their money or a new bag before. 'other_roast': their bag was moved to another roast, or nobody can make it now.
   choice        text check (choice in ('new_bag', 'refund', 'settled', 'other_roast')),
   chosen_by     text check (chosen_by in ('customer', 'time')),
   chosen_at     timestamptz,

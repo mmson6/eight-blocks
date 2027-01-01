@@ -156,7 +156,7 @@ export function wantsForIt(
     new_bag: `${first} gets ${newBags(Math.max(1, bags))} for it`,
     refund: `${first} took the money for it`,
     settled: `${first} got something for it before`,
-    other_roast: `${first} gets it from another roast`,
+    other_roast: `${first} does not get it from this roast anymore`,
     open: `${first} knows it, and chooses: ${bags > 1 ? "new bags" : "a new bag"} or the money`,
   }[o.stop?.choice ?? "open"];
 }

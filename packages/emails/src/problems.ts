@@ -347,7 +347,7 @@ export function falseAlarm(
     // It went out when they chose it, or this morning.
     refund: "What we promised stays: the money for it is yours.",
     settled: `You had your money or ${w.newBags(d.bags)} for it before, and that stays so.`,
-    other_roast: `Your ${d.bags === 1 ? "bag comes" : "bags come"} from another roast now, and that stays so.`,
+    other_roast: `${w.hasChosen("other_roast", { bags: d.bags, money: "" }).join(". ")}.`,
     none: `What we promised stays: ${w.usd(d.refundCents)} goes back on ${w.day(d.moneyOn, o.today)}. Until then you can [choose ${w.newBags(d.bags)}](${d.url}) instead.`,
   };
   const [asked, bag] = d.isInShop
