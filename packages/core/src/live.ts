@@ -7,6 +7,7 @@ export { type WhatIfBase, type WhatIfChange, type WhatIfResult, whatIf } from ".
 export { OUR_PATHS } from "./directory/link-name";
 export {
   hasEnded,
+  isInBusiness,
   isNotOpenYet,
   type ListingNow,
   type PaperNow,

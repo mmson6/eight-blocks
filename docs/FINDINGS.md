@@ -23,3 +23,6 @@ At most 30. They are repaired once a month, or when somebody works on the same f
 - An accountant who presses the button for the calendar on “Plan ahead” gets an error: the door lets them in, and the database does not let them write (`calendar_feed`, `makeCalendar`)
 - The check in `scripts/check-boundaries.mjs` sees only `work.role ===`. A screen that takes `role` out of `work` first gets past it
 - Who leads a shop stands in five files of `packages/backend/src/mail` once more (`TEAM`, `LEADS`, `EVERYBODY`), and who reads the review in `numbers-desk.ts` (`readReaders`). `LEADS`, `COUNTER` and `canAs` in `packages/core/src/team/role.ts` say both
+- The app for roasteries, the page about the break after the last day of a shop: a manager gets the button “What comes next”, and its page opens only for the owner (`settings/pause.tsx`; Today asks `mayEnd` first)
+- The page on which an owner says goodbye works out by the date whether the last day is over (`today > leaving.lastOrderOn` in `apps/web/src/team/leave-form.tsx`), and the server knows it (`hasEnded`)
+- Our page of a shop: `held` says once more what `state` says, and only who and when is new in it (`getOurShop`)

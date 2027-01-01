@@ -1,5 +1,5 @@
 import { getPageOfShop } from "@eightblocks/contracts";
-import { isNotOpenYet } from "@eightblocks/core/live";
+import { isInBusiness } from "@eightblocks/core/live";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";
@@ -27,7 +27,7 @@ export default async function Page({ params }: ShopParams) {
         shop={slug}
         site={await site()}
         page={page}
-        sells={!isNotOpenYet(work.state) && work.state.is !== "closed"}
+        sells={isInBusiness(work.state)}
         free={work.state.is === "page_only"}
       />
     </ShopPage>

@@ -58,6 +58,8 @@ export function shopNow<Moment>(s: ShopFacts<Moment>): ShopNow<Moment> {
 /** It has never sold anything here. */
 export const isNotOpenYet = (now: ShopNow<unknown>): boolean =>
   now.is === "page_only" || now.is === "setting_up";
+/** It has opened here and has not left, also while it takes no orders. */
+export const isInBusiness = (now: ShopNow<unknown>): boolean => !isNotOpenYet(now) && now.is !== "closed";
 /** New orders have ended for good. */
 export const hasEnded = (now: ShopNow<unknown>): boolean => now.is === "ending" || now.is === "closed";
 

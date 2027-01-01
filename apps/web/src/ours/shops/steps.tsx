@@ -1,7 +1,7 @@
 "use client";
 
 import { doForShop, endWithShop, holdShop, type OurShopPage, releaseShop } from "@eightblocks/contracts";
-import { isNotOpenYet } from "@eightblocks/core/live";
+import { isInBusiness } from "@eightblocks/core/live";
 import { Button, Check, Panel, SmallTitle, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -43,7 +43,7 @@ export function IfItGoesWrong({ page: p, mayAll }: { readonly page: OurShopPage;
   const router = useRouter();
   const [doing, setDoing] = useState<Doing | null>(null);
   const [atOnce, setAtOnce] = useState(false);
-  const isOpen = !isNotOpenYet(p.state) && p.state.is !== "closed";
+  const isOpen = isInBusiness(p.state);
   const params = { slug: p.slug };
   const close = () => setDoing(null);
   const button = (what: Doing, words: string, look: "second" | "danger" = "second") => (
