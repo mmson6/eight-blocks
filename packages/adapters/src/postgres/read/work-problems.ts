@@ -698,7 +698,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
 async function newBagFor(trx: Scoped, now: Date, report: string) {
   const newBag = await trx
     .selectFrom("orders")
-    .select(["id", "number", "roast_date", "status"])
+    .select(["id", "number", "roast_date"])
     .where("replaces_report_id", "=", report)
     .where("status", "!=", "cancelled")
     .orderBy("created_at", "desc")
@@ -710,7 +710,6 @@ async function newBagFor(trx: Scoped, now: Date, report: string) {
     id: newBag.id,
     number: newBag.number,
     roastOn: newBag.roast_date,
-    status: newBag.status,
     mayTakeFromShelf: order ? allowedActions(order, "roastery", now).includes("from_shelf") : false,
   };
 }

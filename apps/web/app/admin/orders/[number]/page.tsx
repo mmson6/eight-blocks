@@ -1,4 +1,5 @@
 import { getPayment, type Payment, type PaymentOrder } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Facts,
@@ -135,7 +136,7 @@ function Order({ order: o, today }: { readonly order: PaymentOrder; readonly tod
           {letter(o.number)}, {w.shortShop(o.shop.name)}
         </Title>
         <State {...(open.length > 0 ? { tone: "bad" as const } : {})}>
-          {open.length > 0 ? "Problem" : (w.ORDER_STATES[o.status] ?? o.status)}
+          {open.length > 0 ? "Problem" : w.howItStands(o)}
         </State>
       </Row>
       <Facts
@@ -158,7 +159,7 @@ function Order({ order: o, today }: { readonly order: PaymentOrder; readonly tod
                 ? `${o.name}, ${o.shipTo}`
                 : `${o.name}, nobody has said yet where`,
           ],
-          o.gift !== null && ["A gift", giftSays(o.gift)],
+          o.gift !== null && ["A gift", giftSays(o.gift, placeOf(o.state).is === "waits_for_address")],
           next && [next.name, next.when || "Any time now"],
           o.tracking !== null && [
             "Tracking",
@@ -186,10 +187,10 @@ function Order({ order: o, today }: { readonly order: PaymentOrder; readonly tod
 }
 
 /** Whose hands typed the address, and whom we asked for it. */
-const giftSays = (g: NonNullable<PaymentOrder["gift"]>): string =>
+const giftSays = (g: NonNullable<PaymentOrder["gift"]>, isAsked: boolean): string =>
   g.email === null
     ? `For ${g.to}. The customer typed the address, so ${w.firstName(g.to)} has not heard from us`
-    : g.waits
+    : isAsked
       ? `For ${g.to}. We asked ${g.email} where it goes`
       : g.answeredBy === "giver"
         ? `For ${g.to}. We asked ${g.email}, and the customer typed the address after all`

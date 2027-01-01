@@ -15,7 +15,7 @@ import {
 import { Standing } from "./customers";
 import { endpoint } from "./endpoint";
 import { OrderNow } from "./order-now";
-import { LeftOut, OrderStatus, ProblemKind, ReportStatus, StopReason, TalkLine } from "./orders";
+import { LeftOut, ProblemKind, ReportStatus, StopReason, TalkLine } from "./orders";
 
 // The day of a roastery (Web group 7 and 14). Everything here is seen by the team only. Amounts are left out for staff:
 // `money` is null for them.
@@ -1406,7 +1406,6 @@ export const getShopProblem = endpoint({
       .object({
         number: z.string(),
         roastOn: Day.nullable(),
-        status: OrderStatus,
         /** "I have one on the shelf" */
         mayTakeFromShelf: z.boolean(),
       })

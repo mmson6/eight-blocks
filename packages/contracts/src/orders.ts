@@ -21,20 +21,6 @@ import { OrderNow } from "./order-now";
 // An order after it is paid (Web group 3). A page shows what stands here and never works out by itself what is possible:
 // `allowed` holds the steps this person may take right now.
 
-export const OrderStatus = z.enum([
-  "draft",
-  "placed",
-  "scheduled",
-  "roasted",
-  "ready",
-  "shipped",
-  "fulfilled",
-  "expired",
-  "cancelled",
-  "refunded",
-]);
-export type OrderStatus = z.infer<typeof OrderStatus>;
-
 export const CustomerStep = z.enum([
   "change",
   "cancel",

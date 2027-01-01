@@ -41,6 +41,12 @@ function fits(giver, taker, where, tell) {
   if (takes.length === 0 || takes.some((t) => kindOf(t) === "anything")) return;
   for (const g of gives) {
     if (kindOf(g) === "anything") continue;
+    // An app has one text for each situation (`say`), and none for a new one.
+    const tag = tagOf(g);
+    if (tag && takes.length > 1 && !takes.some((t) => tagOf(t) === tag)) {
+      tell(where, `may be ${tag}`);
+      continue;
+    }
     const t =
       likest(g, takes) ?? (kindOf(g) === "integer" ? takes.find((x) => kindOf(x) === "number") : undefined);
     if (!t) {

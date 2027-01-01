@@ -7,6 +7,7 @@ import {
   type Clock,
   localTime,
   NotFound,
+  type OrderNow,
   type OrderRecord,
   OUR_TIME_ZONE,
   type PlainDate,
@@ -140,6 +141,7 @@ interface PaymentRow {
 
 interface PaymentOrder {
   readonly order: OrderRecord;
+  readonly state: OrderNow;
   readonly paid: number;
   readonly refunded: number;
   /** What could still go back to the card. */
@@ -581,6 +583,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           const ship = o.shipTo;
           orders.push({
             order: o,
+            state: await tx.orders.stateOf(o),
             paid,
             refunded,
             left:
@@ -947,7 +950,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             number: o.number,
             coffee: o.items.map((i) => i.name).join(", "),
             shop: o.shop.name,
-            status: o.status,
+            state: await tx.orders.stateOf(o),
             get: o.fulfillment,
             roastOn: o.roastOn,
             pickupFrom: o.pickupFrom,
