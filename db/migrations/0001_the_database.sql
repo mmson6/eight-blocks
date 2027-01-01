@@ -3686,11 +3686,12 @@ create table refund (
   amount_cents        integer not null check (amount_cents > 0),
   reason              text not null check (reason in (
     'cancelled', 'cannot_make', 'moved', 'problem', 'taste', 'not_arrived', 'goodwill',
-    'batch_stopped', 'charged_twice', 'discount', 'became_pickup', 'gift_unanswered')),
+    'batch_stopped', 'charged_twice', 'discount', 'became_pickup', 'gift_unanswered', 'dispute')),
   stripe_refund_id    text unique,
   -- waiting: decided, and Stripe has not confirmed it yet. It counts as money that went back, so a second refund cannot use it, and the
-  -- customer reads "We are sending it" (FLOWS.md, part 6).
-  status              text not null default 'waiting' check (status in ('waiting', 'sent', 'arrived', 'failed')),
+  -- customer reads "We are sending it" (FLOWS.md, part 6). by_their_bank: they went there, and we lost. We have sent nothing, and the order, the shop's
+  -- numbers and the state's form know it all the same.
+  status              text not null default 'waiting' check (status in ('waiting', 'sent', 'arrived', 'failed', 'by_their_bank')),
   -- the day we tell the customer
   statement_by        date not null,
   created_by          text not null,
@@ -3902,6 +3903,8 @@ create table bank_dispute (
   id                uuid primary key default gen_random_uuid(),
   checkout_id       uuid not null references checkout (id),
   order_id          uuid references orders (id),
+  -- Null: the first payment, with all its orders. Else the postage that was paid later, and the coffee has nothing to do with it.
+  postage_payment_id uuid,
   stripe_dispute_id text not null unique,
   amount_cents      integer not null check (amount_cents > 0),
   reason            text not null,
@@ -4196,6 +4199,8 @@ create policy customer_read on postage_payment for select to eb_app
   and (o.user_id = (select app_user_id()) or o.checkout_id = (select app_checkout_id()))));
 create trigger not_for_a_test_order before insert on postage_payment for each row execute function not_for_a_test_order();
 alter table refund add constraint refund_postage_payment_id_fkey foreign key (postage_payment_id) references postage_payment (id);
+alter table bank_dispute add constraint bank_dispute_postage_payment_id_fkey foreign key (postage_payment_id) references postage_payment (id);
+create index bank_dispute_postage_idx on bank_dispute (postage_payment_id) where postage_payment_id is not null;
 
 -- The mail weighs and measures boxes, and takes the difference to what the label said from our balance at the label service
 -- (https://support.easypost.com/hc/en-us/articles/360054382851-USPS-Automated-Package-Verification-APV). We carry it. A shop whose boxes

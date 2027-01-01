@@ -19,7 +19,7 @@ import { lookLater } from "./address-later";
 import { mayLeaveTheShop } from "./held";
 import { noBoxGoes } from "./label-back";
 import { may } from "./may";
-import { endWithMoneyBack, givePostageBack } from "./money-back";
+import { endWithMoneyBack, givePostageBack, isWithTheBank } from "./money-back";
 import { becomeParcel, isComingBack, type PostageBecause, planReturn } from "./moving";
 
 // What a customer does with an order that is paid: cancel, change, have it shipped after all.
@@ -165,7 +165,7 @@ async function postageBack(tx: Tx, order: OrderRecord, now: Date): Promise<void>
     { coffee: order.coffee, paidByUs: order.ours, tax: order.tax, shipping: order.shipping },
     before,
   );
-  if (parts.amount === 0) return;
+  if (parts.amount === 0 || (await isWithTheBank(tx, order))) return;
   const { id } = await tx.refunds.add({
     orderId: order.id,
     parts,

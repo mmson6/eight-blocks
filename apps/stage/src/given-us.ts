@@ -271,15 +271,16 @@ export class GivenUs extends GivenShop {
     return {};
   }
 
-  /** Whoever paid for this order went to their bank. */
-  async dispute({ number }: { number: string }) {
+  /** Whoever paid for this order went to their bank. `what`: only about the postage that was paid later. */
+  async dispute({ number, what = "order" }: { number: string; what?: "order" | "postage" }) {
     const c = await this.deps.world.db
-      .selectFrom("checkout as c")
-      .innerJoin("orders as o", "o.checkout_id", "c.id")
-      .select("c.stripe_payment_intent_id")
+      .selectFrom("orders as o")
+      .innerJoin("checkout as c", "c.id", "o.checkout_id")
+      .leftJoin("postage_payment as p", "p.order_id", "o.id")
+      .select(["c.stripe_payment_intent_id as order", "p.stripe_payment_intent_id as postage"])
       .where("o.number", "=", number)
       .executeTakeFirstOrThrow();
-    const id = this.deps.outside.payments.disputed(c.stripe_payment_intent_id ?? "", { answerDays: 7 });
+    const id = this.deps.outside.payments.disputed(c[what] ?? "", { answerDays: 7 });
     await this.deps.settle();
     return { id };
   }

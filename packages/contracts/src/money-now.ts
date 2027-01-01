@@ -14,6 +14,7 @@ export const RefundNow = z.discriminatedUnion("is", [
   z.object({ is: z.literal("on_its_way"), by: Day }),
   z.object({ is: z.literal("there"), by: Day }),
   z.object({ is: z.literal("came_back") }),
+  z.object({ is: z.literal("by_their_bank") }),
   z.object({ is: z.literal("paid_otherwise"), at: Moment, how: z.string() }),
 ]) satisfies z.ZodType<RefundInCore<string>>;
 

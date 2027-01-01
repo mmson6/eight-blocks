@@ -8,6 +8,7 @@ import { may } from "../orders/may";
 import {
   endWithMoneyBack,
   giveMoneyBack,
+  isSaleUndone,
   notWithTheBank,
   openBags,
   openLines,
@@ -88,7 +89,8 @@ async function look(tx: Tx, order: OrderRecord, o: HandRefund): Promise<HandRefu
     coffee,
     { postageToo, before },
   );
-  const fees = m.undoesSale
+  const isAll = coffee === here;
+  const fees = isSaleUndone(order, { undoesSale: m.undoesSale, isAll })
     ? feesBackFor(
         { coffee: order.coffee, commission: order.commission, cardFee: order.cardFee },
         coffee,
@@ -110,7 +112,7 @@ async function look(tx: Tx, order: OrderRecord, o: HandRefund): Promise<HandRefu
     cardFee: fees?.cardFee ?? none,
     ours: fees ? none : parts.coffee,
     discountBack: parts.ours,
-    isAll: coffee === here,
+    isAll,
     bags,
   };
 }

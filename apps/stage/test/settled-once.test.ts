@@ -5,6 +5,7 @@ import {
   getMyStop,
   getOrder,
   getOurProblem,
+  getShopOrder,
   handOver,
   listDisputes,
   lookAtBatch,
@@ -264,6 +265,22 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
     await stage.given.clock({ minutes: 200 });
     for (const w of what) await stage.given.box({ number, what: w });
   };
+  /** They went to their bank, and we lost. One of us says who carries it. */
+  const bankGives = async (
+    number: string,
+    body: { on: "platform" } | { on: "roastery"; order: string; because: string },
+    what?: "postage",
+  ) => {
+    await stage.given.dispute({ number, ...(what ? { what } : {}) });
+    await stage.given.bankDecides({ number, how: "lost" });
+    const jamie = await stage.us("jamie");
+    const [d] = (await jamie.call(listDisputes, {})).disputes;
+    await jamie.call(putDisputeOn, { params: { id: d?.id ?? "" }, body });
+    await stage.settle();
+  };
+  /** Their fee for it stays with us. */
+  const STRIPE_TOOK = { dispute_costs: 1500, stripe_clearing: -1500 };
+
   it.each<[string, (b: Browser, number: string) => Promise<unknown>, Record<string, number>]>([
     [
       "they paid postage for a new bag, and then do not want it: nobody has anything of it",
@@ -297,15 +314,53 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
     [
       "their bank gave them the money before the roast: the order is over, and the shop is not paid for it",
       async (b, number) => {
+        await bankGives(number, { on: "platform" });
+        expect(await page(b, number)).toMatchObject({
+          state: { is: "refunded" },
+          refunds: [{ amountCents: 1933, state: { is: "by_their_bank" } }],
+        });
+        const ana = await stage.team("ana");
+        const { money } = await ana.call(getShopOrder, { params: { shop: "blue-door", number } });
+        expect(money).toMatchObject({ receiveCents: 0 });
+      },
+      STRIPE_TOOK,
+    ],
+    [
+      "their bank gave them the money for a box that the shop never mailed: its label comes back to it",
+      async (b, number) => {
+        await stage.given.until({ number, status: "ready" });
+        await pays(b, number);
+        await mails(number, []);
+        await bankGives(number, { on: "roastery", order: number, because: "It never left" });
+        await stage.given.clock({ days: 22 });
+      },
+      STRIPE_TOOK,
+    ],
+    [
+      "their bank gave them only the postage that they paid later: the coffee goes on, and can still go back",
+      async (b, number) => {
+        await stage.given.until({ number, status: "ready" });
+        await pays(b, number);
+        await bankGives(number, { on: "platform" }, "postage");
+        expect(await page(b, number)).toMatchObject({ state: { is: "roasted" } });
+        await mails(number, ["scanned", "delivered"]);
+        expect((await report(b, number, "missing_bag", { wants: "refund" })).next).toBe("solved");
+      },
+      // The postage is gone, and its label was on us.
+      { ...STRIPE_TOOK, our_bank: -550, postage_difference: 550 },
+    ],
+    [
+      "nobody can make it, they say nothing, and meanwhile they go to their bank: if we win, silence means the money",
+      async (b, number) => {
+        await stage.given.cannotMake({ number });
         await stage.given.dispute({ number });
-        await stage.given.bankDecides({ number, how: "lost" });
-        const jamie = await stage.us("jamie");
-        const [d] = (await jamie.call(listDisputes, {})).disputes;
-        await jamie.call(putDisputeOn, { params: { id: d?.id ?? "" }, body: { on: "platform" } });
+        await stage.given.clock({ days: 3 });
+        expect(await page(b, number)).toMatchObject({ choice: { kind: "cannot_make" } });
+        await stage.given.bankDecides({ number, how: "won" });
+        await stage.given.clock({ days: 1 });
         expect(await page(b, number)).toMatchObject({ state: { is: "refunded" } });
       },
-      // What Stripe takes for it.
-      { dispute_costs: 1500, stripe_clearing: -1500 },
+      STRIPE_TOOK,
     ],
   ])("the books in the end: %s", async (_, happens, books) => {
     const { email, browser } = await stage.customer();

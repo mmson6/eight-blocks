@@ -872,6 +872,8 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
 
   /** Every bank says what it thinks, we say who carries it, and nobody goes to one anymore. */
   async function lastWordOfTheBanks(): Promise<void> {
+    // An answer of ours can still wait, because the line was broken.
+    await stage.given.clock({ minutes: 60 });
     const open = await db
       .selectFrom("bank_dispute")
       .selectAll()

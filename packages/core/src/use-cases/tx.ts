@@ -586,6 +586,8 @@ export interface Orders {
   hideName(orderId: string): Promise<void>;
   /** The shop needs longer, and has said until when (roasters 2.12). */
   promise(orderId: string, at: Date): Promise<void>;
+  /** Who pays the next label, because the postage of the customer is gone. */
+  labelIsOn(orderId: string, who: "roastery" | "platform"): Promise<void>;
   /** Its last day is a day on which the door stays closed. */
   keepUntil(orderId: string, day: PlainDate): Promise<void>;
   /** The shop has given somebody another bag from the ready ones. */
@@ -724,13 +726,15 @@ export interface NewRefund {
   readonly look: 0 | 1 | 2;
   /** Whose bags it is for, when they came in place of others. */
   readonly newBagId?: string | null;
+  /** Their bank gave it to them, so we send nothing. */
+  readonly byTheirBank?: boolean | undefined;
 }
 export interface RefundRecord {
   readonly id: string;
   readonly orderId: string;
   readonly checkoutId: string;
   readonly amount: Cents;
-  readonly status: "waiting" | "sent" | "arrived" | "failed";
+  readonly status: "waiting" | "sent" | "arrived" | "failed" | "by_their_bank";
   /** The payment it comes from: the first one, or that of the postage. */
   readonly paymentId: string | null;
 }

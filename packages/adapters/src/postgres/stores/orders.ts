@@ -633,6 +633,11 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
         await tellLockScreens(trx, theseOrders([orderId]), now());
         await wakeWidgets(trx, theseOrders([orderId]), now());
       }),
+    labelIsOn: (orderId, who) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("orders").set({ label_on: who }).where("id", "=", orderId).execute();
+      }),
+
     keepUntil: (orderId, day) =>
       asSystem(trx, async () => {
         await trx.updateTable("orders").set({ hold_until: day }).where("id", "=", orderId).execute();

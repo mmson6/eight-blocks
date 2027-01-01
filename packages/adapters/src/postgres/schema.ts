@@ -210,6 +210,7 @@ export interface BankDisputeTable {
   id: Generated<string>;
   checkout_id: string;
   order_id: string | null;
+  postage_payment_id: string | null;
   stripe_dispute_id: string;
   amount_cents: number;
   reason: string;
@@ -1851,9 +1852,10 @@ export interface RefundTable {
     | "charged_twice"
     | "discount"
     | "became_pickup"
-    | "gift_unanswered";
+    | "gift_unanswered"
+    | "dispute";
   stripe_refund_id: string | null;
-  status: Generated<"waiting" | "sent" | "arrived" | "failed">;
+  status: Generated<"waiting" | "sent" | "arrived" | "failed" | "by_their_bank">;
   statement_by: PlainDate;
   created_by: string;
   created_at: Generated<Date>;

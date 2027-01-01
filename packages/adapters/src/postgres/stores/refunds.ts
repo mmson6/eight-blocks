@@ -109,6 +109,7 @@ export function refundStore(trx: Scoped): Refunds {
             created_at: r.at,
             look: r.look,
             new_bag_id: r.newBagId ?? null,
+            status: r.byTheirBank ? "by_their_bank" : "waiting",
           })
           .returning("id")
           .executeTakeFirstOrThrow(),

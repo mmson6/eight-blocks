@@ -14,6 +14,8 @@ export interface DisputeRecord {
   readonly id: string;
   readonly stripeId: string;
   readonly checkoutId: string;
+  /** Only the postage that was paid later. The coffee has nothing to do with it. */
+  readonly postageId: string | null;
   readonly status: "open" | "sent" | "won" | "lost" | "accepted";
   readonly amount: number;
   readonly moved: number;
@@ -26,9 +28,12 @@ export interface DisputeRecord {
 
 export interface Disputes {
   /** The payment of a checkout, or of postage that was paid later, and the orders in it. */
-  paymentOf(
-    paymentId: string,
-  ): Promise<{ readonly checkoutId: string; readonly orderIds: readonly string[] } | null>;
+  paymentOf(paymentId: string): Promise<{
+    readonly checkoutId: string;
+    readonly orderIds: readonly string[];
+    /** It was for postage that was paid later, and for nothing else. */
+    readonly postageId: string | null;
+  } | null>;
   /** Locks it. */
   byStripeId(stripeId: string): Promise<DisputeRecord | null>;
   get(id: string): Promise<DisputeRecord>;
@@ -36,6 +41,7 @@ export interface Disputes {
     readonly state: DisputeState;
     readonly checkoutId: string;
     readonly orderId: string | null;
+    readonly postageId: string | null;
     readonly at: Date;
   }): Promise<DisputeRecord>;
   /** What the bank says now. */
@@ -63,13 +69,14 @@ export const makeDisputeNews =
         await billDisputed(tx, disputeId, state, at);
         return;
       }
-      const { checkoutId, orderIds } = payment;
+      const { checkoutId, orderIds, postageId } = payment;
       const dispute =
         before ??
         (await tx.disputes.add({
           state,
           checkoutId,
           orderId: orderIds.length === 1 ? (orderIds[0] ?? null) : null,
+          postageId,
           at,
         }));
       const moved = state.moved - dispute.moved;

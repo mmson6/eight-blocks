@@ -36,13 +36,13 @@ export async function giveLabelBack(tx: Tx, order: OrderRecord, by: By, now: Dat
 async function backToWhoCarried(tx: Tx, order: OrderRecord, boxId: string, now: Date): Promise<void> {
   const all = await tx.books.entries({
     orderId: order.id,
-    kinds: ["order_paid", "postage_paid", "refund", "label", "label_cancelled"],
+    kinds: ["order_paid", "postage_paid", "refund", "dispute", "label", "label_cancelled"],
   });
   const waits = -all
     .flatMap((e) => e.lines)
     .reduce((n, l) => (l.account === "postage_payable" ? n + l.amount : n), 0);
   const theirs = (await tx.boxes.postageLeft([order.id])).get(order.id) ?? 0;
-  const last = all.findLast((e) => e.kind === "refund");
+  const last = all.findLast((e) => e.kind === "refund" || e.kind === "dispute");
   if (waits <= theirs || !last) return;
   const by = last.lines.some((l) => l.account === "roastery_payable") ? "roastery" : "platform";
   await tx.books.write(postageWasCarried(cents(waits - theirs), by), aboutLabel(order, boxId, now));

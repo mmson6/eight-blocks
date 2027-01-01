@@ -253,10 +253,12 @@ export const makeCloseChoices =
           await tx.choices.change(open.id, { options: open.options, offers: open.offers, answerBy });
           return 0;
         }
+        // It has given up its counter since we asked, so nothing can wait there.
+        const isShut = open.kind === "returned" && !order.shop.pickup;
+        const silence = isShut ? "refund" : open.withoutAnswer;
+        // Their bank decides about the money first, and the question waits for it.
+        if ((silence === "refund" || silence === "new_bag") && (await isWithTheBank(tx, order))) return 0;
         try {
-          // It has given up its counter since we asked, so nothing can wait there.
-          const isShut = open.kind === "returned" && !order.shop.pickup;
-          const silence = isShut ? "refund" : open.withoutAnswer;
           await applyChoice(tx, order, open, silence, { by: system, now, address: null });
         } catch (error) {
           // Picked up meanwhile, or the like: the question has no meaning anymore.

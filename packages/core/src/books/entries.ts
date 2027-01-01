@@ -214,21 +214,13 @@ export const taxPayoutSent = (amount: Cents): Entry =>
 export const disputeMoved = (moved: Cents): Entry =>
   entry("dispute", { stripe_clearing: moved, dispute_costs: -moved });
 
-/**
- * We lost, and the shop was at fault: the sale is undone as if we had paid the money back. What the bank took is
- * booked already, so here it only finds out whose cost it is.
- */
-export function disputeOnShop(
-  money: Omit<RefundMoney, "undone"> & { readonly undone: NonNullable<RefundMoney["undone"]> },
-): Entry {
-  const { lines } = refundPaid(money);
-  return {
-    kind: "dispute",
-    lines: lines.map((l) =>
-      l.account === "stripe_clearing" ? { ...l, account: "dispute_costs" as const } : l,
-    ),
-  };
-}
+/** Their bank gave it to them, and not we. What the bank took is booked already, so here it only finds out whose cost it is. */
+export const byTheirBank = ({ lines }: Entry): Entry => ({
+  kind: "dispute",
+  lines: lines.map((l) =>
+    l.account === "stripe_clearing" ? { ...l, account: "dispute_costs" as const } : l,
+  ),
+});
 
 /** What a refund took from a shop, and what we had given up for it. */
 const TAKEN_FROM_THE_SHOP: readonly Account[] = [

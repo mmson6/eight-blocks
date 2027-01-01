@@ -39,7 +39,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **bank_balance**: **roastery_id** →roastery, **on_date** date, amount_cents int4, typed_by text
 
-**bank_dispute**: **id**= uuid, checkout_id →checkout, order_id? →orders, stripe_dispute_id text, amount_cents int4, reason text, respond_by? timestamptz, status= open/sent/won/lost/accepted, evidence= jsonb, created_at= timestamptz, moved_cents= int4, answered_at? timestamptz, answered_by? text, closed_at? timestamptz, cost_on? roastery/platform
+**bank_dispute**: **id**= uuid, checkout_id →checkout, order_id? →orders, postage_payment_id? →postage_payment, stripe_dispute_id text, amount_cents int4, reason text, respond_by? timestamptz, status= open/sent/won/lost/accepted, evidence= jsonb, created_at= timestamptz, moved_cents= int4, answered_at? timestamptz, answered_by? text, closed_at? timestamptz, cost_on? roastery/platform
 
 **bank_line**: **id**= uuid, roastery_id →roastery, connection_id →connection, external_id text, left_on date, amount_cents int4, description text, status= waits/known/a_cost/not_a_cost, expense_id? →expense, created_at timestamptz
 
@@ -267,7 +267,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **receipt**: **id**= uuid, roastery_id →roastery, file_key text, came_by photo/email/upload, from_whom? text, was_read= jsonb, status= waiting/used/not_a_cost, keep_until date, created_at= timestamptz
 
-**refund**: **id**= uuid, order_id →orders, problem_report_id? →problem_report, amount_cents int4, reason cancelled/cannot_make/moved/problem/taste/not_arrived/goodwill/batch_stopped/charged_twice/discount/became_pickup/gift_unanswered, stripe_refund_id? text, status= waiting/sent/arrived/failed, statement_by date, created_by text, created_at= timestamptz, undoes_sale bool, coffee_cents int4, ours_cents= int4, tax_cents= int4, shipping_cents= int4, postage_payment_id? →postage_payment, fee_back_cents= int4, card_fee_back_cents= int4, look= int2, came_back_at? timestamptz, other_way_at? timestamptz, other_way_by? text, other_way_how? text, new_bag_id? →orders
+**refund**: **id**= uuid, order_id →orders, problem_report_id? →problem_report, amount_cents int4, reason cancelled/cannot_make/moved/problem/taste/not_arrived/goodwill/batch_stopped/charged_twice/discount/became_pickup/gift_unanswered/dispute, stripe_refund_id? text, status= waiting/sent/arrived/failed/by_their_bank, statement_by date, created_by text, created_at= timestamptz, undoes_sale bool, coffee_cents int4, ours_cents= int4, tax_cents= int4, shipping_cents= int4, postage_payment_id? →postage_payment, fee_back_cents= int4, card_fee_back_cents= int4, look= int2, came_back_at? timestamptz, other_way_at? timestamptz, other_way_by? text, other_way_how? text, new_bag_id? →orders
 
 **regular_cost**: **id**= uuid, roastery_id →roastery, name text, category green/bags_labels/rent/wages/power_gas/repairs/software/phone_internet/cleaning/accountant/insurance/license/postage/equipment/marketing/other/loan_interest/loan_payback/owner_pay/sales_tax/income_tax, amount_cents int4, every week/month/quarter/year, next_on date, starts_on? date, ended_on? date, created_at= timestamptz
 

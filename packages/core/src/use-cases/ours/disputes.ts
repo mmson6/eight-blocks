@@ -1,15 +1,13 @@
-import { disputeOnShop } from "../../books/entries";
 import type { DisputeProof, PaymentGateway } from "../../ports/payment-gateway";
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { feesBackFor, refundFor } from "../../pricing/refund";
 import { disputeNow } from "../../problems/dispute-now";
 import { type ProofStrength, proofOf } from "../../problems/proof";
 import type { Clock } from "../../shared/clock";
-import { type Cents, cents } from "../../shared/money";
+import type { Cents } from "../../shared/money";
 import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
-import { endAtTheBank, isNotMade, spentOf } from "../orders/money-back";
-import type { OrderRecord, Tx } from "../tx";
+import { endAtTheBank, givePostageBack, whatIsLeft } from "../orders/money-back";
+import type { Tx } from "../tx";
 import type { Us } from "./log";
 
 // A customer went to the bank, and one of us answers or accepts it (Web 10.5). The bank takes one answer, so a person reads
@@ -86,8 +84,8 @@ export interface OurDisputes {
     readonly what: { readonly proof: DisputeProof } | "accept";
   } | null>;
   costOn(id: string, on: "roastery" | "platform"): Promise<void>;
-  /** The payment of this checkout lies with a bank, or went there for good. */
-  isWithBank(checkoutId: string): Promise<boolean>;
+  /** The payment of this checkout lies with a bank, or went there for good. `postageId`: not that one, but the postage that was paid later. */
+  isWithBank(checkoutId: string, postageId?: string): Promise<boolean>;
 }
 
 export interface OurDisputeDeps {
@@ -177,14 +175,24 @@ export function makeOurDisputes({ unit, clock }: OurDisputeDeps) {
         const orders = (await tx.orders.ofCheckout(d.checkoutId)).filter((x) => !x.isTest);
         const atFault = o.on === "roastery" ? orders.find((x) => x.number === o.order && !x.newBag) : null;
         if (atFault === undefined) throw new Refused("invalid_request", { field: "order" });
-        const taken = atFault ? await takeFromShop(tx, atFault, id, now) : 0;
-        if (atFault && taken === null) throw new Refused("too_late", { why: "nothing_left" });
-        // The bank gave back the whole payment, so whatever was in it is settled.
+        if (atFault && !d.postageId && (await whatIsLeft(tx, atFault)).inAll <= 0)
+          throw new Refused("too_late", { why: "nothing_left" });
+        const ids: string[] = [];
         for (const order of orders) {
-          const notMade = isNotMade(order);
-          if (notMade && order !== atFault && !order.newBag) await takeFromShop(tx, order, id, now);
-          await endAtTheBank(tx, order, order === atFault || notMade, now);
+          const undoesSale = atFault !== null && (order.newBag?.forOrderId ?? order.id) === atFault.id;
+          const how = { undoesSale, by: us.email, now };
+          // The postage that was paid later is a payment of its own: the coffee goes on. Otherwise the bank gave back the whole payment.
+          if (d.postageId) {
+            const postage = { ...how, reason: "dispute", only: d.postageId, byTheirBank: true } as const;
+            const { refundIds } = await givePostageBack(tx, order, postage);
+            ids.push(...refundIds);
+            if (refundIds.length > 0) await tx.orders.labelIsOn(order.id, o.on);
+          } else ids.push(...(await endAtTheBank(tx, order, how)));
         }
+        let taken = 0;
+        for (const ref of ids)
+          for (const { lines } of await tx.books.entries({ ref, kinds: ["dispute"] }))
+            taken += lines.reduce((n, l) => (l.account === "roastery_payable" ? n + l.amount : n), 0);
         await tx.ourDisputes.costOn(id, o.on);
         await tx.ourLog.write({
           by: us.email,
@@ -196,41 +204,6 @@ export function makeOurDisputes({ unit, clock }: OurDisputeDeps) {
         });
       }),
   };
-}
-
-/** The sale of this order is undone, as after a refund. Says what the shop gives back, or null if nothing of it is left. */
-async function takeFromShop(
-  tx: Tx,
-  order: OrderRecord,
-  disputeId: string,
-  now: Date,
-): Promise<number | null> {
-  const before = await tx.refunds.given(order.id);
-  const coffee = cents(order.coffee - before.coffee);
-  if (coffee <= 0) return null;
-  const parts = refundFor(
-    { coffee: order.coffee, paidByUs: order.ours, tax: order.tax, shipping: order.shipping },
-    coffee,
-    { postageToo: true, before },
-  );
-  const entry = disputeOnShop({
-    ...parts,
-    taxFiledBy: order.taxFiledBy,
-    undone: feesBackFor(
-      { coffee: order.coffee, commission: order.commission, cardFee: order.cardFee },
-      coffee,
-      before,
-    ),
-    postageSpent: await spentOf(tx, order.id, parts.shipping),
-  });
-  await tx.books.write(entry, {
-    roasteryId: order.shop.id,
-    checkoutId: order.checkoutId,
-    orderId: order.id,
-    memo: disputeId,
-    at: now,
-  });
-  return entry.lines.find((l) => l.account === "roastery_payable")?.amount ?? 0;
 }
 
 /** The worker tells Stripe what one of us decided. Twice is once: Stripe takes one answer. */

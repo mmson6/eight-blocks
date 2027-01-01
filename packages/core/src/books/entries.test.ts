@@ -4,9 +4,9 @@ import { type Cents, cents } from "../shared/money";
 import { holds } from "../testing";
 import {
   ACCOUNTS_OF_A_SHOP,
+  byTheirBank,
   carrierPaid,
   disputeMoved,
-  disputeOnShop,
   type Entry,
   entry,
   invoicePaid,
@@ -257,7 +257,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
         payoutSent(one),
         taxPayoutSent(one),
         disputeMoved(one),
-        disputeOnShop(money),
+        byTheirBank(refundPaid(money)),
         onUsInstead([]),
         newBagOnUs(one, c(0)),
         priceDifference(one),
@@ -303,7 +303,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
 
   it("a dispute that we lost and the shop caused costs the shop what a refund would have cost it", () => {
     // The bank took the payment and 15 dollars more. The fee of the bank stays with us.
-    const books = after(disputeMoved(c(-4513 - 1500)), disputeOnShop({ ...box, undone }));
+    const books = after(disputeMoved(c(-4513 - 1500)), byTheirBank(refundPaid({ ...box, undone })));
     expect(books).toEqual({
       ...after(refundPaid({ ...box, undone })),
       stripe_clearing: -6013,
