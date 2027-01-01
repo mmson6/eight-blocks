@@ -75,18 +75,28 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
   const rowsOf = async <T>(trx: Scoped, query: RawBuilder<T>): Promise<T[]> =>
     (await query.execute(trx)).rows;
 
-  /** Orders, kept promises and problems of thirty days. */
-  const howItGoes = (at: Date) => {
+  /** Orders, kept promises and problems of thirty days, counted once for all shops (`r`) or for one. */
+  const howItGoes = (at: Date, slug?: string) => {
     const since = new Date(at.getTime() - 30 * DAY);
-    return sql`
-      (select count(*)::int from orders o where o.roastery_id = r.id and not o.is_test
-         and o.status not in ('draft', 'cancelled') and o.placed_at > ${since}) as orders,
-      (select count(*)::int from ${PROMISES} p where p.roastery_id = r.id
-         and p.due > ${since} and p.due <= ${at}) as due,
-      (select count(*)::int from ${PROMISES} p where p.roastery_id = r.id
-         and p.due > ${since} and p.due <= ${at} and p.kept_at <= p.due) as kept,
-      (select count(*)::int from problem_report x join orders o on o.id = x.order_id
-         where o.roastery_id = r.id and not o.is_test and x.created_at > ${since}) as problems`;
+    const here = (shop: string) =>
+      slug ? sql`${sql.ref(shop)} = (select id from roastery where slug = ${slug})` : sql`true`;
+    return {
+      columns: sql`coalesce(bought.n, 0) as orders, coalesce(promised.due, 0) as due, coalesce(promised.kept, 0) as kept,
+              coalesce(wrong.n, 0) as problems`,
+      joins: sql`
+            left join (
+              select o.roastery_id, count(*)::int as n from orders o
+              where ${here("o.roastery_id")} and not o.is_test and o.status not in ('draft', 'cancelled') and o.placed_at > ${since}
+              group by 1) bought on bought.roastery_id = r.id
+            left join (
+              select p.roastery_id, count(*)::int as due, count(*) filter (where p.kept_at <= p.due)::int as kept from ${PROMISES} p
+              where ${here("p.roastery_id")} and p.due > ${since} and p.due <= ${at}
+              group by 1) promised on promised.roastery_id = r.id
+            left join (
+              select o.roastery_id, count(*)::int as n from problem_report x join orders o on o.id = x.order_id
+              where ${here("o.roastery_id")} and not o.is_test and x.created_at > ${since}
+              group by 1) wrong on wrong.roastery_id = r.id`,
+    };
   };
 
   return {
@@ -100,6 +110,7 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
 
     list: (show: ShopsShown) =>
       read(async (trx, at) => {
+        const goes = howItGoes(at);
         const rows = await rowsOf(
           trx,
           sql<{
@@ -125,8 +136,9 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
                 when r.status <> 'offboarded' then g.name end as plan_name,
               case when r.payouts_enabled then 'connected' when r.stripe_account_id is not null then 'begun'
                 else 'none' end as bank,
-              ${howItGoes(at)}
+              ${goes.columns}
             from roastery r
+            ${goes.joins}
             left join roastery_notice n on n.roastery_id = r.id and n.withdrawn_at is null
             left join lateral (
               select p.code, p.name from roastery_fee_assignment a join fee_plan p on p.id = a.fee_plan_id
@@ -168,6 +180,7 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
 
     one: (slug: string) =>
       read(async (trx, at) => {
+        const goes = howItGoes(at, slug);
         const [r] = await rowsOf(
           trx,
           sql<{
@@ -213,8 +226,9 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
               (select count(*)::int from listing_photo f where f.listing_id = l.id) as photos,
               (select count(*)::int from orders o where o.roastery_id = r.id and not o.is_test
                  and o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped')) as open_orders,
-              ${howItGoes(at)}
+              ${goes.columns}
             from roastery r join market m on m.id = r.market_id join listing l on l.roastery_id = r.id
+            ${goes.joins}
             left join roastery_notice n on n.roastery_id = r.id and n.withdrawn_at is null
             where r.slug = ${slug}`,
         );

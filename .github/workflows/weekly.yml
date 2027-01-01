@@ -88,6 +88,31 @@ jobs:
           BUSY_PEOPLE: 14
           BUSY_TELL: "1"
 
+  # Two years of orders. A page that takes longer than a second fails, and a job that takes longer than ten.
+  size:
+    needs: today
+    if: needs.today.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eightblocks
+          POSTGRES_PASSWORD: eightblocks
+          POSTGRES_DB: eightblocks
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U eightblocks"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/ready
+      - run: pnpm size
+
   # All situations once more, on an Android phone, in Firefox, and in Safari's engine on a computer.
   other-browsers:
     needs: today

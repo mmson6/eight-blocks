@@ -507,26 +507,11 @@ Design choices:
 - The API is stateless, so more instances can be added. Slow or external work (email, labels, imports, payouts) goes through the outbox and the worker, never inside a request. One small exception, and why, stands in `JOBS_AND_MESSAGES.md`: the message to a quiet regular (15.8).
 - Every list endpoint is paginated by key (`created_at`, `id`), never by offset.
 - Each query names its own filter. RLS is the second lock, not the first.
-- Every link between two tables has an index that knows every row (`schema.test.ts`), because PostgreSQL follows each of them when a row goes. So has every question that the product asks often: found on 2026-12-31 with every table full and all questions of the server tests (`0085`).
-- `orders.user_id` is a copy of `checkout.user_id`, kept true by two triggers. It lets "my orders" and the orders policy use an index directly.
+- Every link between two tables has an index that knows every row (`schema.test.ts`), because PostgreSQL follows each of them when a row goes. So has every question that the product asks often: found on 2026-12-31 with every table full and all questions of the server tests.
+- `customer` has one row for each person, with an account or without one. `orders.customer_id` and `orders.user_id` are copies from `checkout`, kept true by two triggers. They let "my orders", "has bought here before" and the orders policy use an index directly.
 - In policies, actor lookups are written `(select f())` and membership as `= any (array)`, so they run once per query and can use indexes.
 
-Measured again on 2026-12-24, after the last change of that day. One machine, warm cache, no concurrent load: 3 markets, 2,000 roasteries, 120,000 sizes, 400,000 checkouts, 600,000 orders, and two years of an owner's numbers for every roastery (730,000 costs, 1.2 million orders from their own stores, 624,000 typed totals). Row-level security on, median of five, planning included:
-
-| Query | Time |
-| --- | --- |
-| Customer: my last 20 orders, with no filter of its own | 1.8 ms |
-| Customer: my last 20 orders, filtered | 1.0 ms |
-| Roastery staff: last 50 orders, with no filter of its own | 2.2 ms |
-| Roastery staff: open orders of the shop | 1.1 ms |
-| Visitor: one roastery's published coffees and sizes | 4.5 ms |
-| Owner: the amounts of one week's orders | 5.3 ms |
-| Owner: a quarter for the sales tax sheet | 5.6 ms |
-| Owner: costs of a year by kind | 2.5 ms |
-| Owner: a year of orders from their own store, by week | 3.0 ms |
-| Nightly job: one shop, one week | 2.4 ms |
-
-The same queries take up to twice as long from one run to the next on this machine, so read them as “a few milliseconds”, not as exact values. The data and the queries are in `db/measure/`. Listings on the map and by name were measured on 2026-11-12 (0.3 and 2.1 ms, execution only) and have not changed.
+**`pnpm size` keeps it so, each night on GitHub.** It fills a database with 100,000 orders in 30 shops, asks every call that reads and needs no address of its own (150 of them), and runs every timed job once. A page that takes longer than a second fails, and so does a job that takes longer than ten. On January 1, 2027, on two small cores that had other work, too: the file with the customers of a shop took 0.9 seconds, everything else less than 0.4, and the payouts of a week 3.2. `ORDERS=1000000 SHOPS=100 pnpm size` asks the same of a larger one.
 
 Whole calls, measured on 2026-12-26 on this machine with two years of an owner's numbers, from the request to the answer:
 

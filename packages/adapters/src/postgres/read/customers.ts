@@ -32,6 +32,10 @@ export interface CustomerLine {
 const PER_PAGE = 50;
 const NOBODY = { all: 0, regulars: 0, away: 0, yours: 0, ours: 0 };
 
+/** An order that somebody paid for and kept. */
+const BOUGHT = (shopId: string) => sql`o.roastery_id = ${shopId} and o.customer_id is not null
+        and o.status not in ('draft', 'cancelled', 'refunded') and not o.is_test and o.replaces_order_id is null`;
+
 export function makeCustomerPages({ database, clock }: Pick<WorkPageDeps, "database" | "clock">) {
   const read = <T>(at: At, work: (trx: Scoped, zone: string, today: PlainDate) => Promise<T>): Promise<T> =>
     withLook(database, at.who, async (trx) => {
@@ -48,9 +52,7 @@ export function makeCustomerPages({ database, clock }: Pick<WorkPageDeps, "datab
     bought as (
       select o.id, o.number, o.placed_at, o.customer_id,
         coalesce(nullif(o.pickup_name, ''), o.ship_to ->> 'recipient') as name
-      from orders o
-      where o.roastery_id = ${shopId} and o.customer_id is not null and o.status not in ('draft', 'cancelled', 'refunded')
-        and not o.is_test and o.replaces_order_id is null
+      from orders o where ${BOUGHT(shopId)}
     ),
     counted as (
       select customer_id, count(*)::int as orders, max(placed_at) as last_at,
@@ -133,9 +135,11 @@ export function makeCustomerPages({ database, clock }: Pick<WorkPageDeps, "datab
 
     /** For the menu (Web 9.5). */
     inShort: (at: At) =>
-      read(at, async (trx, zone) => {
+      read(at, async (trx) => {
         const { rows } = await sql<{ n: number }>`
-          with ${peopleOf(at.shopId, zone)} select count(*)::int as n from people`.execute(trx);
+          select count(distinct o.customer_id)::int as n from orders o where ${BOUGHT(at.shopId)}`.execute(
+          trx,
+        );
         const { rows: stood } = await sql<{ standing: Standing }>`
           select standing from shop_standing where roastery_id = ${at.shopId}`.execute(trx);
         return { customers: rows[0]?.n ?? 0, standing: stood[0]?.standing ?? ("too_new" as const) };

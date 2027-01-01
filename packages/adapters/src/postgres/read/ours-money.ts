@@ -1,5 +1,6 @@
 import {
   addDays,
+  atLocal,
   type Difference,
   localTime,
   missingInBooks,
@@ -48,6 +49,14 @@ const entriesOf = (which: RawBuilder<unknown>, order: RawBuilder<unknown>) => sq
   from journal_entry e left join orders o on o.id = e.order_id
   where ${which} ${order}`;
 
+/** The entries of a month like "2027-04", in our time. */
+const inMonth = (entry: "e" | "j", month: string) => {
+  const from = plainDate(`${month}-01`);
+  const until = plainDate(`${addDays(from, 32).slice(0, 7)}-01`);
+  const at = sql.ref(`${entry}.occurred_at`);
+  return sql`${at} >= ${atLocal(from, 0, OUR_TIME_ZONE)} and ${at} < ${atLocal(until, 0, OUR_TIME_ZONE)}`;
+};
+
 export function makeOursMoneyPages({ database, clock, secrets }: OursPageDeps) {
   const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
     withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
@@ -55,8 +64,13 @@ export function makeOursMoneyPages({ database, clock, secrets }: OursPageDeps) {
   /** Every month with an entry, the newest first. */
   const monthsOf = async (trx: Scoped): Promise<string[]> => {
     const { rows } = await sql<{ month: string }>`
-      select distinct to_char(occurred_at at time zone ${OUR_TIME_ZONE}, 'YYYY-MM') as month
-      from journal_entry order by 1 desc`.execute(trx);
+      select to_char(m, 'YYYY-MM') as month
+      from (select min(occurred_at) at time zone ${OUR_TIME_ZONE} as first, max(occurred_at) at time zone ${OUR_TIME_ZONE} as last
+            from journal_entry) x
+      cross join generate_series(date_trunc('month', x.first), x.last, interval '1 month') m
+      where exists (select 1 from journal_entry where occurred_at >= m at time zone ${OUR_TIME_ZONE}
+                      and occurred_at < (m + interval '1 month') at time zone ${OUR_TIME_ZONE})
+      order by 1 desc`.execute(trx);
     return rows.map((r) => r.month);
   };
 
@@ -93,7 +107,7 @@ export function makeOursMoneyPages({ database, clock, secrets }: OursPageDeps) {
           select coalesce(-sum(p.amount_cents), 0) as cents
           from posting p join account a on a.id = p.account_id join journal_entry j on j.id = p.journal_entry_id
           where a.kind in ('revenue', 'expense')
-            and to_char(j.occurred_at at time zone ${OUR_TIME_ZONE}, 'YYYY-MM') = ${month}
+            and ${inMonth("j", month)}
             and not (a.code = 'processing_fees'
                      and (j.occurred_at at time zone 'UTC')::date > ${lastDay?.day ?? "0001-01-01"}::date)`.execute(
           trx,
@@ -163,10 +177,7 @@ export function makeOursMoneyPages({ database, clock, secrets }: OursPageDeps) {
     /** Every line of one month, the oldest first, for the accountant. */
     ledger: (month: string) =>
       read(async (trx) => {
-        const { rows } = await entriesOf(
-          sql`to_char(e.occurred_at at time zone ${OUR_TIME_ZONE}, 'YYYY-MM') = ${month}`,
-          sql`order by e.occurred_at, e.id`,
-        ).execute(trx);
+        const { rows } = await entriesOf(inMonth("e", month), sql`order by e.occurred_at, e.id`).execute(trx);
         return { month, timeZone: OUR_TIME_ZONE, entries: rows as EntryRead[] };
       }),
   };

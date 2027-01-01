@@ -87,7 +87,8 @@ export interface Telling {
   menu(marketId: string): Promise<MenuCoffee[]>;
   /** On how many days of its week each shop roasts. */
   roastDays(marketId: string): Promise<ReadonlyMap<string, number>>;
-  followers(marketId: string): Promise<Follower[]>;
+  /** `shopId`: only those of this shop. */
+  followers(marketId: string, shopId?: string): Promise<Follower[]>;
   /** Coffees that went on sale since then, and when. */
   newCoffees(marketId: string, since: Date): Promise<ReadonlyMap<string, Date>>;
   waiters(marketId: string): Promise<Waiter[]>;
