@@ -1,13 +1,11 @@
 import { customerBeside } from "../src/beside";
-import { AT, expect, type PhoneAtWork, shopTablet, test } from "../src/roasters";
+import { AT, expect, shopTablet, test } from "../src/roasters";
 
 // Both apps in one world: whatever the shop taps, the customer reads, and the other way round (docs/FLOWS.md, situations 65 and 113). Each
 // page asks our server by itself, as it does on two real devices.
 
 /** Both ask every few seconds. */
 const SOON = { timeout: 20_000 };
-/** Time goes by in the shop, and its app looks again. */
-const wait = (shop: PhoneAtWork, seconds: number) => shop.page.clock.runFor(seconds * 1000);
 
 test(
   "one bag from the order to the counter, on the phone of the customer and in the shop",
@@ -36,7 +34,7 @@ test(
       await expect(dana.title("You are in the next roast.")).toBeVisible(SOON);
       const answer = await dana.page.request.get(`${dana.url}/v1/shop/orders`);
       const number = JSON.stringify(await answer.json()).match(/EB-\d+/)?.[0] ?? "";
-      await wait(shop, 60);
+      await shop.wait(60);
       await expect(shop.button(/^Dana K\./)).toBeVisible(SOON);
 
       // The roast. Her page says it at once. The message waits for ten minutes, because until then the shop can take it back.
@@ -60,10 +58,10 @@ test(
 
       // She stands at the counter.
       await shop.open("/orders");
-      await wait(shop, 11);
+      await shop.wait(11);
       await dana.press("I am here");
       await expect(dana.title("We told Blue Door.")).toBeVisible();
-      await wait(shop, 11);
+      await shop.wait(11);
       await shop.press("One minute");
       await expect(dana.title("They saw it.")).toBeVisible(SOON);
       await shop.open(`/order/${number}`);

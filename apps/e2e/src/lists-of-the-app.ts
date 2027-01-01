@@ -7,8 +7,6 @@ import { folder, ONLY_APP, seen, situations } from "./lists";
  * (apps/mobile/src/out), and the walk on simulated phones takes a picture of it (apps/mobile/scripts/walk.mjs).
  */
 const OUTSIDE = new Set(["15", "134"]);
-/** The app for roasteries has tests of its own. */
-const ROASTERIES = new Set(["133", "135"]);
 
 /**
  * After all tests of the app: every screen of the design was there, every call that only the app uses was made, and every situation that
@@ -22,9 +20,7 @@ export default function checkScreens(): void {
   const ours = [...seen("all calls")].filter((c) => ONLY_APP.test(c));
   const unused = ours.filter((c) => !used.has(c));
   const tried = seen("situations");
-  const untested = situations("app").filter(
-    (s) => !tried.has(s.number) && !OUTSIDE.has(s.number) && !ROASTERIES.has(s.number),
-  );
+  const untested = situations("app").filter((s) => !tried.has(s.number) && !OUTSIDE.has(s.number));
   const lines = [
     `Screens of the app: ${here.length - missing.length} of ${here.length} seen.`,
     `Calls that only the app uses: ${ours.length - unused.length} of ${ours.length}.`,

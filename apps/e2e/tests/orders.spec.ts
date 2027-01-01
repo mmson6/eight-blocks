@@ -117,8 +117,7 @@ test("ready, the code, a friend, and picked up", { tag: ["@s20", "@s21"] }, asyn
   await expect(page.getByText("At the counter, say your name: Dana Kim.")).toBeVisible();
   await see("3.2");
   // The same as a card for the wallet of the phone (App 5.10), for people who never install our app.
-  const name =
-    { computer: "Google", android: "Google", iphone: "Apple" }[test.info().project.name] ?? "Google";
+  const name = ["iphone", "webkit"].includes(test.info().project.name) ? "Apple" : "Google";
   const wallet = page.getByRole(name === "Apple" ? "link" : "button", { name: `Add to ${name} Wallet` });
   await expect(wallet).toBeVisible();
   // Both are there for every browser. A page shows the button that fits the phone.

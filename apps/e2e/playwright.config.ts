@@ -32,7 +32,7 @@ export default defineConfig({
       name: "iphone",
       use: { ...devices["iPhone 15"], ...(onlyChromium ? { browserName: "chromium" as const } : {}) },
     },
-    // The same layouts in other engines: once a month and before a release (.github/workflows/weekly.yml).
+    // The same layouts in other engines: at night and before a release (.github/workflows/weekly.yml).
     ...(process.env.E2E_ALL === "1"
       ? [
           { name: "android", use: { ...devices["Pixel 7"] } },

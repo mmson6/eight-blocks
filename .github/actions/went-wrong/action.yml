@@ -1,0 +1,21 @@
+name: What went wrong
+description: After a browser test has failed. What its page said stands in the log, and the pictures and recordings are kept for a week.
+inputs:
+  name:
+    description: What the file with the pictures is called.
+    required: true
+runs:
+  using: composite
+  steps:
+    - run: |
+        find test-results -name error-context.md | while read -r page; do
+          echo "::group::$(basename "$(dirname "$page")")"
+          sed -n '/^```yaml/,/^```$/p' "$page"
+          echo "::endgroup::"
+        done
+      shell: bash
+    - uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.name }}
+        path: test-results
+        retention-days: 7

@@ -209,7 +209,8 @@ export const PAGES = [
   { id: "10.15", name: "Money: payouts and the ledger" },
   { id: "10.16", name: "Cities" },
   { id: "10.17", name: "Staff access and change log" },
-  { id: "10.18", name: "Admin sign-in" },
+  // Our key is played only in Chromium, and the phone here has Safari's engine.
+  { id: "10.18", name: "Admin sign-in", only: "computer" },
   { id: "10.19", name: "Admin menu, on a phone", only: "phone" },
   { id: "10.20", name: "One customer" },
   { id: "10.21", name: "Questions from customers" },

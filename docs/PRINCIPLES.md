@@ -139,7 +139,7 @@ It led to more than forty mistakes that all other tests had missed. Four of the 
 | A switch for a message, the message behind it, and who may hear it | `packages/backend/src/words-and-rules.test.ts` |
 | Every message, timed job and alarm, and its line in `JOBS_AND_MESSAGES.md` | The same file |
 
-A run of the crowd is repeated with its number, though not to the letter, because the database decides who comes first: `BUSY_SEED=31 BUSY_ROUNDS=60 BUSY_PEOPLE=20 BUSY_TELL=1 pnpm vitest run test/busy.test.ts` in `apps/stage`. Every change plays the same month, and on the first day of a month three others are played (`weekly.yml`).
+A run of the crowd is repeated with its number, though not to the letter, because the database decides who comes first: `BUSY_SEED=31 BUSY_ROUNDS=60 BUSY_PEOPLE=20 BUSY_TELL=1 pnpm vitest run test/busy.test.ts` in `apps/stage`. Every change plays the same month, and at night three others are played (`weekly.yml`).
 
 ## 4. In a real browser: Playwright
 
@@ -234,7 +234,7 @@ At its end a full run compares five lists and fails if one has a gap (`apps/e2e/
 ## 8. How a change travels
 
 1. One change does one thing and lives for a day or two. `main` could go live at any time.
-2. CI runs lint and types, then the fast tests, then the database, then the browsers. The first red one stops it. One full run takes about 125 minutes of machine time, and GitHub's free plan has [$12 of it](https://docs.github.com/en/billing/concepts/product-billing/github-actions) a month, about 2,000 minutes. So changes are pushed together, a few times a week, and tried here before.
+2. CI runs lint and types, then the fast tests, then the database, then the browsers. The first red one stops it. One full run takes about 125 minutes of machine time. It costs nothing as long as the repository is public. For a private one GitHub's free plan has [$12](https://docs.github.com/en/billing/concepts/product-billing/github-actions) a month, about 2,000 minutes.
 3. A page that is not finished hides behind a switch, a row in the database. The switch has a last day.
 4. The database changes [in two steps](https://www.prisma.io/dataguide/types/relational/expand-and-contract-pattern): first add the new, move the data and use it, later remove the old. Old and new code work at the same time, so nothing has to stand still. A migration that has run is never edited.
 5. A decision that is hard to undo gets [one page](https://www.martinfowler.com/bliki/ArchitectureDecisionRecord.html) in `docs/decisions`: what, why, what else we looked at. It is never rewritten, only replaced by a newer one.

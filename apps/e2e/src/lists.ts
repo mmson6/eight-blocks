@@ -20,16 +20,18 @@ export function note(what: What, ...lines: readonly string[]): void {
 export const seen = (what: What): Set<string> =>
   new Set(existsSync(file(what)) ? readFileSync(file(what), "utf8").split("\n").filter(Boolean) : []);
 
-/** Those of part 9 that have pages on the website, or only in our apps. A test says with a tag which ones it goes through: `@s13`. */
-export function situations(
-  where: "website" | "app" | "anywhere",
-): { readonly number: string; readonly title: string }[] {
+type Where = "website" | "app" | "shop app";
+/** What has pages on the website is tested there, and only the rest in an app. */
+const whereIs = (part: string): Where =>
+  part.includes("**Website:**") ? "website" : part.includes("**App:**") ? "app" : "shop app";
+/** Those of part 9. A test says with a tag which ones it goes through: `@s13`. */
+export function situations(where: Where | "anywhere"): { readonly number: string; readonly title: string }[] {
   const flows = readFileSync(path.resolve(import.meta.dirname, "../../../docs/FLOWS.md"), "utf8");
   return flows
     .slice(flows.indexOf("\n## 9."))
     .split(/^#### /m)
     .slice(1)
-    .filter((part) => where === "anywhere" || part.includes("**Website:**") === (where === "website"))
+    .filter((part) => where === "anywhere" || whereIs(part) === where)
     .map((part) => /^(\d+)\. (.+)$/m.exec(part))
     .flatMap((m) => (m?.[1] && m[2] ? [{ number: m[1], title: m[2] }] : []));
 }
@@ -71,7 +73,8 @@ export default function checkLists(): void {
   const untested = known.filter((s) => !seen("situations").has(s.number));
   const everywhere = situations("anywhere");
   const strange = [...seen("situations")].filter((n) => !everywhere.some((s) => s.number === n));
-  const allCalls = [...seen("all calls")].filter((x) => !NOT_HERE(x));
+  // A page asks for the same on each screen, so the calls are counted once.
+  const allCalls = screens.has("computer") ? [...seen("all calls")].filter((x) => !NOT_HERE(x)) : [];
   const used = seen("calls");
   const calls = allCalls.filter((x) => !used.has(x));
   const lines = [

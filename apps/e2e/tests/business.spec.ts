@@ -1,4 +1,5 @@
 import { linksOf, openLink } from "../src/letters";
+import { workAsUs } from "../src/ours";
 import { countPrints, open, press, title, workAs } from "../src/shop";
 import { fillAddress, fillCard } from "../src/shopping";
 import { expect, type Given, type Page, test } from "../src/test";
@@ -133,7 +134,12 @@ test("one order at two roasters, changed, and called off", { tag: "@s102" }, asy
   await expect(page.getByRole("button", { name: "Change the bags" })).toHaveCount(0);
 });
 
-test("the same as last time, and an invoice that is too late", async ({ page, given, stand }) => {
+test("the same as last time, and an invoice that is too late", { tag: "@s108" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.ask("wholesale");
   await asSam(page, given, stand.url, "/order");
   await press(page, "Same as last time");
@@ -147,6 +153,10 @@ test("the same as last time, and an invoice that is too late", async ({ page, gi
   expect((await given.mail(SAM, "business_bill")).subject).toContain("late");
   await open(page, "Pay it");
   await expect(page.getByText("14 days late")).toBeVisible();
+  // One of us calls them.
+  await workAsUs(page, given, stand.url, "/businesses");
+  await expect(shown(page, "Fullerton Studio")).toBeVisible();
+  await see("10.28");
 });
 
 test("regular orders: skipped, paused, changed, a new one, and stopped", { tag: "@s103" }, async ({

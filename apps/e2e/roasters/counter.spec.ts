@@ -39,7 +39,7 @@ test("in the morning the bags go on the shelf, and one name after the other leav
   await phone.clock({ to: AT.counter });
   await shopTablet(phone, browser, given, { place: "counter", path: "/orders" });
   if (phone.isTablet) await expect(phone.text("Who is it?")).toBeVisible();
-  if (phone.isUpright) await phone.see("12.11");
+  await phone.seeUpright("12.11");
   await phone.press(/^Priya N\./);
   await expect(phone.text("Did they say this name?")).toBeVisible();
   await expect(phone.text("Paid. Nothing to collect.")).toBeVisible();

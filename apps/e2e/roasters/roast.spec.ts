@@ -29,7 +29,13 @@ test("batch after batch: green in, roasted out, and one that lost too much", {
   await shopTablet(phone, browser, given, { place: "roaster", path: "/roast" });
   await expect(phone.text("batches done")).toBeVisible();
   await phone.see("4.1");
-  if (phone.isUpright) await phone.see("12.12");
+  await phone.seeUpright("12.12");
+  // Rwanda comes first today, and after all it does not.
+  await phone.press(/^Move .*Rwanda/);
+  await phone.choose("Roast it next");
+  await phone.press(/^Move .*Rwanda/);
+  await expect(phone.page.getByRole("menuitem")).toHaveText(["One down"]);
+  await phone.choose("One down");
   await phone.press(/^Ethiopia Guji Hambela/);
   await expect(phone.text("Who gets it")).toBeVisible();
   await phone.see("4.2");
@@ -216,7 +222,7 @@ test("everything is roasted, and then the bags", { tag: ["@s65", "@s128"] }, asy
   await phone.tick(/^Elena R\./);
   await expect(phone.text("of 5 bags")).toBeVisible();
   await phone.see("4.8");
-  if (phone.isUpright) await phone.see("12.13");
+  await phone.seeUpright("12.13");
   // Mia stands beside, with another device. The tap is on its way for a moment.
   await expect
     .poll(async () => {

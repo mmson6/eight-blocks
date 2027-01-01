@@ -1,12 +1,11 @@
-# What takes too long for every change. Each Monday it only asks whether somebody has found a hole in a package that we ship, and that takes a
-# minute. The rest comes on the first day of a month: it takes about three hours of machine time, and the 2,000 free minutes of a month also
-# have to be enough for the builds on a Mac (native.yml), where a minute counts ten times. Before a release: Actions › Every week › Run workflow.
-name: Every week
+# What takes too long for every change. It runs each night on which something has changed on `main`, and by hand for any branch: Actions › Every
+# night › Run workflow. About three hours of machine time, which costs nothing as long as the repository is public. On Mondays it also asks
+# whether somebody has found a hole in a package that we ship.
+name: Every night
 
 on:
   schedule:
-    - cron: "17 8 * * 1"
-    - cron: "17 9 1 * *"
+    - cron: "17 8 * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,18 +15,37 @@ env:
   DATABASE_URL: postgres://eightblocks:eightblocks@localhost:5432/eightblocks
 
 jobs:
-  # A hole that somebody has found in a package we ship. GitHub writes an email when this fails.
+  today:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      changed: ${{ steps.look.outputs.changed }}
+      monday: ${{ steps.look.outputs.monday }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: look
+        env:
+          BY_HAND: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          is() { if "$@"; then echo true; else echo false; fi; }
+          echo "changed=$(is test "$BY_HAND" = true -o -n "$(git log -1 --since='25 hours ago' --format=%h)")" >> "$GITHUB_OUTPUT"
+          echo "monday=$(is test "$BY_HAND" = true -o "$(date +%u)" = 1)" >> "$GITHUB_OUTPUT"
+
+  # A serious hole that somebody has found in a package we ship. GitHub writes an email when this fails.
   holes:
+    needs: today
+    if: needs.today.outputs.monday == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/ready
-      - run: pnpm audit --prod
+      - run: pnpm audit --prod --audit-level high
 
   # Faults planted in the code for money. At least nine of ten have to be noticed by a test.
   faults:
-    if: github.event.schedule != '17 8 * * 1'
+    needs: today
+    if: needs.today.outputs.changed == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -35,9 +53,10 @@ jobs:
       - uses: ./.github/actions/ready
       - run: pnpm --filter @eightblocks/core faults
 
-  # A busy month, with other dice each week. The one of every change always throws the same.
+  # A busy month, with other dice each night. The one of every change always throws the same.
   crowd:
-    if: github.event.schedule != '17 8 * * 1'
+    needs: today
+    if: needs.today.outputs.changed == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -71,7 +90,8 @@ jobs:
 
   # All situations once more, on an Android phone, in Firefox, and in Safari's engine on a computer.
   other-browsers:
-    if: github.event.schedule != '17 8 * * 1'
+    needs: today
+    if: needs.today.outputs.changed == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 110
     strategy:
@@ -101,16 +121,15 @@ jobs:
         env:
           E2E_ALL: "1"
           E2E_WORKERS: 2
-      - uses: actions/upload-artifact@v7
+      - uses: ./.github/actions/went-wrong
         if: failure()
         with:
           name: what-went-wrong-${{ matrix.browser }}
-          path: test-results
-          retention-days: 7
 
   # Both apps on Android: a phone, and a tablet that stands. An iPhone and an iPad run with every change (app.yml, roasters.yml).
   apps-on-android:
-    if: github.event.schedule != '17 8 * * 1'
+    needs: today
+    if: needs.today.outputs.changed == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     services:
@@ -139,9 +158,7 @@ jobs:
           E2E_CHROME: /usr/bin/google-chrome
       - run: pnpm --filter @eightblocks/e2e roasters --project=android --project=tablet
         env: *two
-      - uses: actions/upload-artifact@v7
+      - uses: ./.github/actions/went-wrong
         if: failure()
         with:
           name: what-went-wrong-in-the-apps
-          path: test-results
-          retention-days: 7

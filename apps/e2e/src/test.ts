@@ -133,9 +133,9 @@ export class Given {
 const PARTS_OF_A_PAGE = new Set(["image", "font", "script", "stylesheet", "media"]);
 /**
  * An answer that says no is often right, and what it means for the page is what each test looks at. And 441 is React's number
- * for a page that broke on the server, which stands among the problems behind the pages.
+ * for a page that broke on the server, which stands among the problems behind the pages. Firefox only says "Error" for it.
  */
-const SAYS_NOTHING_NEW = /^Failed to load resource|React error #441;/;
+const SAYS_NOTHING_NEW = /^Failed to load resource|React error #441;|^Error$/;
 /**
  * A page asks ahead for what its links lead to. Whoever goes on stops that, and Safari calls it a breach of the rules between two
  * sites. There is one site here, so it cannot be one.
@@ -144,12 +144,8 @@ const ASKED_AHEAD = /[?&]_rsc=\S+ due to access control checks\.$/;
 
 const pause = (ms: number) => new Promise<void>((over) => setTimeout(over, ms));
 
-/**
- * A test types the next address in the same thousandth of a second in which the page has said "Saved". Nobody else can. The page is
- * still busy with the answer then, Safari cuts it off, and the page takes that for a broken line. So a test waits until nothing has been
- * on its way for a moment, before it leaves by the address.
- */
-function leavesInPeace(page: Page): void {
+/** Waits until nothing that the page has asked for has been on its way for a moment. Three seconds at most. */
+export function quietOf(page: Page): () => Promise<void> {
   const onItsWay = new Set<Request>();
   let last = 0;
   page.on("request", (r) => {
@@ -163,13 +159,21 @@ function leavesInPeace(page: Page): void {
   };
   page.on("requestfinished", isOver);
   page.on("requestfailed", isOver);
-  const quiet = async () => {
+  return async () => {
     if (page.url() === "about:blank") return;
     last = Date.now();
     for (const end = last + 3000; Date.now() < end; await pause(20)) {
       if (onItsWay.size === 0 && Date.now() - last >= 100) return;
     }
   };
+}
+/**
+ * A test types the next address in the same thousandth of a second in which the page has said "Saved". Nobody else can. The page is
+ * still busy with the answer then, Safari cuts it off, and the page takes that for a broken line. So a test waits before it leaves by the
+ * address.
+ */
+function leavesInPeace(page: Page): void {
+  const quiet = quietOf(page);
   const [goto, reload] = [page.goto.bind(page), page.reload.bind(page)];
   page.goto = async (...to) => {
     await quiet();
@@ -214,6 +218,10 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
       note("screens", info.project.use.isMobile ? "phone" : "computer");
       // What a visitor would never tell us: a script that stopped, and something that our own headers did not let in.
       const inTheBrowser: string[] = [];
+      // No machine here has a printer, and Firefox waits for one.
+      await context.addInitScript(() => {
+        window.print = () => undefined;
+      });
       context.on("page", leavesInPeace);
       context.on("weberror", (e) => {
         if (!ASKED_AHEAD.test(e.error().message))

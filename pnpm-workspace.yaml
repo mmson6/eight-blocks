@@ -93,3 +93,7 @@ overrides:
   "better-auth>react": "-"
   "better-auth>react-dom": "-"
   "better-auth>vitest": "-"
+  # Our icons are drawn in code. Only a picture with a style sheet would need this, and the version it asks for has a hole.
+  "react-native-svg>css-select": "-"
+  # Expo signs an update with it, on our side. The version it brings has a hole.
+  node-forge: "^1.7.0"

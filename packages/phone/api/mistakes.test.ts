@@ -8,6 +8,8 @@ vi.mock("../platform/kept-value", () => ({
   keptValue: (key: string) => here.kept.get(key),
   keep: (key: string, value: unknown) => (value === null ? here.kept.delete(key) : here.kept.set(key, value)),
 }));
+// Each start loads all of its modules anew, and the calls of our server are thousands of lines.
+vi.mock("@eightblocks/contracts", () => ({ tellMistake: {} }));
 vi.mock("./ask", () => ({
   ApiError: class ApiError extends Error {},
   ask: async (_: unknown, { body }: { body: { place: string; said: string } }) => {

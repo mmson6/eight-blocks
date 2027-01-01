@@ -32,6 +32,8 @@ const isPageOf = (address: string, page: string): boolean =>
   new RegExp(`^${page.replace(/\/$/, "").replace(/\[[^\]]+\]/g, "[^/?]+")}/?(\\?|$)`).test(address);
 
 const TABS = ["/", "/shop", "/orders", "/shelf", "/search"];
+/** Her bag is empty, and two bags at home are open. So these lead on to a tab, and nothing of their own stays. */
+const LEAD_ON = ["/checkout", "/brew-now"];
 const addresses = () => addressesOf(require("../../src/paths").paths, world);
 const NO_ANSWER = /This did not load|closed for a moment|needs a signal/;
 
@@ -46,7 +48,7 @@ test("every page opens", async () => {
   for (const address of addresses()) {
     const below = all();
     await open(address);
-    if (all() === below && !TABS.includes(address)) empty.push(address);
+    if (all() === below && ![...TABS, ...LEAD_ON].includes(address)) empty.push(address);
     if (NO_ANSWER.test(all())) complain("no answer");
     await close();
   }

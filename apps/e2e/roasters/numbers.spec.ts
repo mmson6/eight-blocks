@@ -35,7 +35,7 @@ test("the week so far, the Monday review, and one thing to do about it", { tag: 
   await workAs(phone, "ana", "/numbers");
   await expect(phone.text("Sold since Monday")).toBeVisible();
   await phone.see("6.1");
-  if (phone.isUpright) await phone.see("12.14");
+  await phone.seeUpright("12.14");
   await phone.open("/week");
   await expect(phone.title(/^You kept/)).toBeVisible();
   await phone.see("6.2");

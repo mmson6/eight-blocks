@@ -2,7 +2,6 @@
 // where Swift and Kotlin would answer. Jest, because Expo and React Native give their played parts only to Jest.
 const path = require("node:path");
 const { getConfig } = require("expo/config");
-const { addressOf } = require("./stage.cjs");
 
 const root = path.join(__dirname, "../..");
 // One app for all tests of a file, as on a phone. Otherwise it would be closed after each.
@@ -14,7 +13,7 @@ const phone = (os) => ({
   displayName: os,
   preset: `jest-expo/${os}`,
   rootDir: root,
-  globals: { OUR_CONFIG: { ...ours, extra: { ...ours.extra, site: addressOf(os) } } },
+  globals: { OUR_CONFIG: ours },
   testEnvironment: "<rootDir>/test/phone/surroundings.cjs",
   testMatch: ["<rootDir>/test/phone/*.test.tsx"],
   resolver: "react-native-reanimated/jest/resolver",

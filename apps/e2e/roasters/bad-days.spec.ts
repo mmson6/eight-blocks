@@ -42,10 +42,6 @@ async function signal(phone: PhoneAtWork, isThere: boolean): Promise<void> {
     window.dispatchEvent(new Event(on ? "online" : "offline"));
   }, isThere);
 }
-/** Nobody has touched it for so long, and it asks again and again. */
-const wait = async (phone: PhoneAtWork, seconds: number) => {
-  for (let i = 0; i < seconds; i += 5) await phone.page.clock.runFor(5000);
-};
 
 test("no signal: the list stays, a tap waits, and it goes out by itself", { tag: ["@s133"] }, async ({
   phone,
@@ -56,11 +52,11 @@ test("no signal: the list stays, a tap waits, and it goes out by itself", { tag:
   await workAs(phone, "ana", "/orders");
   await expect(phone.text("Sam O.")).toBeVisible();
   await signal(phone, false);
-  await wait(phone, 25);
+  await phone.wait(25);
   await expect(phone.text(/^No signal\. Last updated at/)).toBeVisible();
   await phone.press(/Dana K\./);
   await phone.press("Hand over");
-  await wait(phone, 10);
+  await phone.wait(10);
   await expect(phone.text("Dana has the coffee.")).toBeVisible();
   if (!phone.isTablet) await phone.press("Done");
   await expect(phone.text(/1 tap is saved here/)).toBeVisible();
@@ -69,7 +65,7 @@ test("no signal: the list stays, a tap waits, and it goes out by itself", { tag:
   await phone.press(/What can I do\?/);
   await expect(phone.text(/is the Wi-Fi on/)).toBeVisible();
   await signal(phone, true);
-  await wait(phone, 25);
+  await phone.wait(25);
   const order = () => byAnother(phone, browser, given, TEAM.mia, `GET /roaster/blue-door/orders/${dana}`);
   await expect.poll(async () => JSON.stringify(await order())).toContain("handed_over");
 });
@@ -89,7 +85,7 @@ test("a receipt is photographed without a signal, and the paper can go", { tag: 
   await expect(phone.text(/^There is no signal\. The picture stays here/)).toBeVisible({ timeout: 20_000 });
   await expect(phone.text(/^1 receipt waits on this device for a signal/)).toBeVisible();
   await signal(phone, true);
-  await wait(phone, 25);
+  await phone.wait(25);
   await expect(phone.text(/^1 receipt waits on this device/)).toHaveCount(0);
   await expect(phone.text("A photo waits for your yes").first()).toBeVisible();
 });
@@ -106,7 +102,7 @@ test("called away in the middle of a message: a line on the first page leads bac
   await phone.type("Your message", "Your bag is ready from two");
   // The system closes the app, and later she opens it again.
   await phone.page.waitForTimeout(600);
-  await wait(phone, 5);
+  await phone.wait(5);
   await phone.open("/");
   await phone.press(/^Go on where you were/);
   await expect(phone.page.getByLabel("Your message").last()).toHaveValue("Your bag is ready from two");
@@ -123,13 +119,13 @@ test("two of them handed over the same bag", { tag: ["@s133"] }, async ({ phone,
   await phone.press(/Sam O\./);
   await signal(phone, false);
   await phone.press("Hand over");
-  await wait(phone, 10);
+  await phone.wait(10);
   await byAnother(phone, browser, given, TEAM.mia, `POST /roaster/blue-door/orders/${sam}/hand-over`, {
     proof: "name",
   });
-  await wait(phone, 150);
+  await phone.wait(150);
   await signal(phone, true);
-  await wait(phone, 25);
+  await phone.wait(25);
   await phone.open("/orders");
   await expect(phone.title("Two of you handed over Sam’s bag.")).toBeVisible();
   await expect(phone.text(/^Mia at /)).toBeVisible();
@@ -145,17 +141,17 @@ test("we are down, and the names are still there", { tag: ["@s100"] }, async ({ 
   await phone.open("/");
   await expect(phone.page.getByRole("tab", { name: /^Today/ })).toBeVisible();
   await silence(phone);
-  await wait(phone, 20);
+  await phone.wait(20);
   // Whenever we bring a new version our server is gone for a few seconds. Nobody has to read of it.
   await expect(phone.title("It is us, not you.")).toHaveCount(0);
-  await wait(phone, 40);
+  await phone.wait(40);
   await expect(phone.title("It is us, not you.")).toBeVisible();
   await phone.see("10.5");
   await phone.press(/^Who can pick up today/);
   await expect(phone.text("Sam O.")).toBeVisible();
   await expect(phone.text(/^It is us, not you\. Last updated at/)).toBeVisible();
   await phone.page.unroute(OURS);
-  await wait(phone, 25);
+  await phone.wait(25);
   await expect(phone.text(/^It is us, not you\./)).toHaveCount(0);
 });
 
@@ -209,7 +205,7 @@ test("whoever does the taxes: we are there, their bell opens, and nobody asks th
   await makeAccountant(given);
   await workAs(phone, "mia");
   await expect(phone.text("Sold since Monday")).toBeVisible();
-  await wait(phone, 75);
+  await phone.wait(75);
   await expect(phone.text(/^It is us, not you\./)).toHaveCount(0);
   if (phone.isTablet) await phone.press(/^What happened/);
   else await phone.open("/notices");
@@ -228,7 +224,7 @@ test("whoever does the taxes: we are there, their bell opens, and nobody asks th
   await expect(phone.text("Sold since Monday")).toBeVisible();
   // We are down. What they have not seen before does not come, and nobody speaks of bags to them.
   await given.down(true);
-  await wait(phone, 60);
+  await phone.wait(60);
   await phone.press(/^Payouts/);
   await expect(phone.text("It is us, not you.")).toBeVisible();
   await expect(phone.page.getByText(/[Hh]and (bags )?over/)).toHaveCount(0);
@@ -247,7 +243,7 @@ test("nothing is on the tablet yet, and there is no signal: it says so, and goes
   await expect(phone.text("This needs a signal once.")).toBeVisible({ timeout: 15_000 });
   await phone.isSound();
   await signal(phone, true);
-  await wait(phone, 20);
+  await phone.wait(20);
   await expect(phone.text("This needs a signal once.")).toHaveCount(0);
   await expect(phone.text("Sam O.")).toBeVisible();
 });
@@ -279,7 +275,7 @@ test("somebody is off the team, and a tablet is signed out from far away", {
     const id = await shopTablet(phone, browser, given, { place: "counter", path: "/orders" });
     await expect(phone.text("Sam O.")).toBeVisible();
     await byAnother(phone, browser, given, TEAM.ana, `DELETE /roaster/blue-door/devices/${id}`);
-    await wait(phone, 25);
+    await phone.wait(25);
     await expect(phone.title(/^Somebody signed this .* out\.$/)).toBeVisible();
     await phone.see("10.3");
     await phone.press("Add it again");
@@ -297,7 +293,7 @@ test("somebody is off the team, and a tablet is signed out from far away", {
   );
   const jamie = people.find((p) => p.name.startsWith("Jamie"))?.id ?? "";
   await byAnother(phone, browser, given, TEAM.ana, `DELETE /roaster/blue-door/team/${jamie}`);
-  await wait(phone, 45);
+  await phone.wait(45);
   await expect(phone.title("You are no longer on the team of Blue Door.")).toBeVisible();
   await phone.see("10.3");
   await expect(phone.text("Sam O.")).toHaveCount(0);
@@ -328,7 +324,7 @@ test("what reaches a customer leaves ten seconds later, and until then it can be
   await phone.see("10.6");
   await phone.press("Undo");
   await expect(phone.text(/^We ask Owen in/)).toHaveCount(0);
-  await wait(phone, 15);
+  await phone.wait(15);
   expect(await isAsked(n.Owen)).toBe(false);
   await expect(phone.button(/^Owen L\..*We asked them/)).toHaveCount(0);
 
@@ -344,10 +340,10 @@ test("what reaches a customer leaves ten seconds later, and until then it can be
   await signal(phone, false);
   await phone.type("Your message", "Hi Sam, your bag is ready at noon.");
   await phone.press("Send it");
-  await wait(phone, 15);
+  await phone.wait(15);
   await expect(phone.text("Goes out as soon as there is a signal")).toBeVisible();
   await signal(phone, true);
-  await wait(phone, 25);
+  await phone.wait(25);
   await expect(phone.text("Goes out as soon as there is a signal")).toHaveCount(0);
   await expect(phone.text("Hi Sam, your bag is ready at noon.")).toBeVisible();
   await given.mail("sam@example.com", "line_from_shop");

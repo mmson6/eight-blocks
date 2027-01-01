@@ -6,7 +6,7 @@ import { note } from "./lists";
 import { picture } from "./picture";
 import { hasWords, isReadable } from "./readable";
 import { openStand, type Stand } from "./stand";
-import { DANA, Given, isSound, type SentMail } from "./test";
+import { DANA, Given, isSound, quietOf, type SentMail } from "./test";
 
 // Our app in a browser that looks like a phone. The pages, the calls and the server are the real ones. What belongs to the phone has a
 // stand-in: the camera, the notices, the card sheet, the question whether it is really them (packages/phone/platform/*.web.ts).
@@ -56,16 +56,27 @@ export class Phone<Id extends string = ScreenId> {
   private address = "/";
   private heardOf = 0;
   private ahead = 0;
+  private readonly quiet: () => Promise<void>;
   constructor(
     readonly page: Page,
     readonly given: Given,
     readonly url: string,
     readonly os: Os,
     private readonly list: "app screens" | "roaster screens" = "app screens",
-  ) {}
+  ) {
+    this.quiet = quietOf(page);
+  }
   /** The words that differ between the two. */
   by<T>(iphone: T, android: T): T {
     return this.os === "ios" ? iphone : android;
+  }
+
+  /** So much time goes by. What the app asks for in five seconds is answered before the next five begin, on a slow machine as well. */
+  async wait(seconds: number): Promise<void> {
+    for (let left = seconds; left > 0; left -= 5) {
+      await this.page.clock.runFor(Math.min(left, 5) * 1000);
+      await this.quiet();
+    }
   }
 
   /** What the app takes for a tablet, by the room that there is (apps/roasters/src/kit/shape.ts). */
@@ -239,6 +250,14 @@ export class Phone<Id extends string = ScreenId> {
   async see(...ids: readonly Id[]): Promise<void> {
     for (const id of ids) note(this.list, id);
     await this.isSound(ids);
+  }
+  /** Somebody turns the tablet so that it stands, looks at it, and lays it down again. */
+  async seeUpright(id: Id): Promise<void> {
+    const { width = 0, height = 0 } = this.page.viewportSize() ?? {};
+    if (!this.isTablet) return;
+    if (!this.isUpright) await this.page.setViewportSize({ width: height, height: width });
+    await this.see(id);
+    await this.page.setViewportSize({ width, height });
   }
   async isSound(ids: readonly Id[] = []): Promise<void> {
     await hasWords(this.page);

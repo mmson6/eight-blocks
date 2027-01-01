@@ -22,8 +22,6 @@ const SAM = { email: "sam@example.com", name: "Sam Ortiz" };
 
 const rings = (phone: PhoneAtWork) =>
   phone.page.evaluate(() => ((window as unknown as { rings?: string[] }).rings ?? []).length);
-/** Time goes by in the shop. The tablet asks every ten seconds. */
-const wait = (phone: PhoneAtWork, seconds: number) => phone.page.clock.runFor(seconds * 1000);
 
 async function morning(phone: PhoneAtWork, given: Given) {
   const n = await sixOrders(given);
@@ -49,14 +47,14 @@ test("somebody is at the counter: the whole screen, four sounds, and one tap", {
   await shopTablet(phone, browser, given, { place: "counter", path: "/orders" });
   await expect(phone.text("On the shelf, A to Z")).toBeVisible();
   await arrives(phone, browser, given, DANA, n.Dana);
-  await wait(phone, 11);
+  await phone.wait(11);
   const page = phone.page.getByRole("alertdialog", { name: "Dana K. is at the counter" });
   await expect(page).toBeVisible();
   expect(await rings(phone)).toBe(1);
   await phone.see("9.3");
-  await wait(phone, 16);
+  await phone.wait(16);
   expect(await rings(phone)).toBe(2);
-  await wait(phone, 60);
+  await phone.wait(60);
   expect(await rings(phone)).toBe(4);
   await phone.press("Hand over");
   await expect(page).toBeHidden();
@@ -64,12 +62,12 @@ test("somebody is at the counter: the whole screen, four sounds, and one tap", {
 
   // Nobody finds a bag: it rings once more, although somebody has tapped before.
   await arrives(phone, browser, given, OWEN, n.Owen);
-  await wait(phone, 11);
+  await phone.wait(11);
   await phone.press("One minute");
   await expect(phone.page.getByRole("alertdialog")).toBeHidden();
   await phone.open("/orders");
   await arrives(phone, browser, given, OWEN, n.Owen, "not_found");
-  await wait(phone, 11);
+  await phone.wait(11);
   await expect(phone.text("Still here, and nobody finds the bag")).toBeVisible();
   await phone.press("Look for it");
   await expect(phone.title(/^Owen is here, and nobody can find the bags/)).toBeVisible();
@@ -85,7 +83,7 @@ test("somebody has just bought a ready bag, and stands there already", { tag: ["
   const { number } = await given.order({ ...DANA, lines: [{ coffee: "blue-door/honduras-marcala" }] });
   await shopTablet(phone, browser, given, { place: "counter", path: "/orders" });
   await arrives(phone, browser, given, DANA, number);
-  await wait(phone, 11);
+  await phone.wait(11);
   // Nobody has put a name on it yet, so nobody finds it under D.
   await expect(phone.text("Paid. Look with the bags that anybody can buy.")).toBeVisible();
   await phone.isSound();
@@ -100,7 +98,7 @@ test("three at once", { tag: ["@s113"] }, async ({ phone, given, browser }) => {
   await arrives(phone, browser, given, DANA, n.Dana);
   await arrives(phone, browser, given, OWEN, n.Owen);
   await arrives(phone, browser, given, SAM, n.Sam);
-  await wait(phone, 11);
+  await phone.wait(11);
   await expect(phone.page.getByRole("alertdialog", { name: "3 people are at the counter" })).toBeVisible();
   await phone.see("12.5");
   await phone.press("Hand over");
@@ -132,12 +130,12 @@ test("one person with two bags: one tap for both, and both can be taken back", {
   };
   await shopTablet(phone, browser, given, { place: "counter", path: "/orders" });
   await arrives(phone, browser, given, OWEN, n.Owen);
-  await wait(phone, 11);
+  await phone.wait(11);
   await phone.press("Hand over");
   await expect(phone.text("Owen has the coffee.")).toBeVisible();
   expect(await both()).toEqual(["fulfilled", "fulfilled"]);
   // Nothing of it is on the shelf anymore, and still it is known who got what.
-  await wait(phone, 11);
+  await phone.wait(11);
   await expect(phone.text("Owen has the coffee.")).toBeVisible();
   await phone.press(/^Undo, \d/);
   await expect(phone.text("Owen’s bags are on the shelf again.")).toBeVisible();
@@ -148,7 +146,7 @@ test("one person with two bags: one tap for both, and both can be taken back", {
   await phone.open("/orders");
   await arrives(phone, browser, given, OWEN, n.Owen);
   await arrives(phone, browser, given, DANA, n.Dana);
-  await wait(phone, 11);
+  await phone.wait(11);
   const page = phone.page.getByRole("alertdialog", { name: "2 people are at the counter" });
   await expect(page).toBeVisible();
   await expect(page.getByText("3 bags: Guji Hambela, 2 × Rwanda Nyamasheke")).toBeVisible();
@@ -170,7 +168,7 @@ test("whoever weighs goes on, and one line says who waits", { tag: ["@s113"] }, 
   else await workAs(phone, "jamie", "/roast-log");
   await expect(phone.title("Roast log")).toBeVisible();
   await arrives(phone, browser, given, DANA, n.Dana);
-  await wait(phone, 21);
+  await phone.wait(21);
   await expect(phone.page.getByRole("alert")).toContainText("Dana K. is at the counter");
   await phone.see("12.16");
   await phone.press("One minute");
@@ -199,19 +197,19 @@ test("a tablet stands at its place, and goes back there ten minutes after the la
   await phone.press("It is weighed");
   await phone.open(`/weigh?on=2027-04-20&coffee=${guji}&batch=1`);
   for (const key of ["4", "Point", "1"]) await phone.press(key);
-  await wait(phone, 2);
+  await phone.wait(2);
   await phone.open("/coffees");
-  await wait(phone, 300);
+  await phone.wait(300);
   await phone.page.getByRole("dialog", { name: "The screen is dark" }).click();
   await expect(phone.page.getByRole("tab", { name: "Coffees" })).toHaveAttribute("aria-selected", "true");
-  await wait(phone, 640);
+  await phone.wait(640);
   await phone.page.getByRole("dialog", { name: "The screen is dark" }).click();
   await expect(phone.page.getByRole("tab", { name: "Roast" })).toHaveAttribute("aria-selected", "true");
   // Somebody looked under the bell and went away. Everything new would count as read for as long as that hangs there.
   await phone.press(/^What happened/);
   const list = phone.page.getByRole("dialog", { name: "What happened" });
   await expect(list).toBeVisible();
-  await wait(phone, 640);
+  await phone.wait(640);
   await phone.page.getByRole("dialog", { name: "The screen is dark" }).click();
   await expect(list).toBeHidden();
   // What was begun is not lost, and the first page leads back to it.
@@ -231,13 +229,13 @@ test("the counter shows by itself what is due: first the bags for the shelf, the
   await expect(phone.title(/^Put the bags for \d people on the shelf\.$/)).toBeVisible();
   await phone.press("All of them are here");
   await phone.press(/^Tell \d people it is ready$/);
-  await wait(phone, 30);
+  await phone.wait(30);
   await phone.page.getByRole("tab", { name: "Orders" }).click();
   await expect(phone.text("On the shelf, A to Z")).toBeVisible();
   // Nine minutes before three.
   await phone.clock({ to: "2027-04-21T19:51:00Z" });
   await phone.open("/orders");
-  await wait(phone, 100);
+  await phone.wait(100);
   await expect(phone.title(/^\d bags for \d people\.$/)).toBeVisible();
 });
 
@@ -274,7 +272,7 @@ test("nobody touches it, so it turns dark, and still says what is next", { tag: 
   await expect(phone.isTablet ? phone.text(/is in the roaster/) : phone.title("Roast")).toBeVisible();
   await phone.open("/roast");
   await expect(phone.text("batches done")).toBeVisible();
-  await wait(phone, 125);
+  await phone.wait(125);
   const dark = phone.page.getByRole("dialog", { name: "The screen is dark" });
   await expect(dark).toContainText("Rwanda Nyamasheke");
   await expect(dark).toContainText("weigh it next");
@@ -287,7 +285,7 @@ test("nobody touches it, so it turns dark, and still says what is next", { tag: 
   if (!phone.isTablet) return;
   await phone.clock({ to: AT.counter });
   await shopTablet(phone, browser, given, { place: "counter", path: "/orders" });
-  await wait(phone, 125);
+  await phone.wait(125);
   await expect(dark).toContainText(/^10:1\d/);
   await phone.see("12.6");
 });
