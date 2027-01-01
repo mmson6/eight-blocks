@@ -18,6 +18,8 @@ on:
       - "name.json"
       - "pnpm-lock.yaml"
       - ".github/workflows/app.yml"
+  # A branch on request, before there is a pull request for it.
+  workflow_dispatch:
   pull_request:
     paths: *made-of
 
