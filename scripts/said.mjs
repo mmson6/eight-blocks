@@ -213,7 +213,11 @@ function record(where, suites, more, to) {
 }
 
 function main(args) {
-  if (args[0] === "--compare") process.exit(tell(compare(args[1], args[2])) === 0 ? 0 : 1);
+  // No `process.exit`: it cuts off what a pipe has not taken yet, and a long list ended in the middle.
+  const judge = (before, after) => {
+    process.exitCode = tell(compare(before, after)) === 0 ? 0 : 1;
+  };
+  if (args[0] === "--compare") return judge(args[1], args[2]);
   const suites = args.filter((a) => a in SUITES);
   const more = args.filter((a) => !(a in SUITES));
   const root = git("rev-parse", "--show-toplevel");
@@ -232,7 +236,7 @@ function main(args) {
   const all = suites.length > 0 ? suites : Object.keys(SUITES);
   const before = record(old, all, more, path.join(home, "before.jsonl"));
   const after = record(root, all, more, path.join(home, "after.jsonl"));
-  process.exit(tell(compare(before, after)) === 0 ? 0 : 1);
+  judge(before, after);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) main(process.argv.slice(2));
