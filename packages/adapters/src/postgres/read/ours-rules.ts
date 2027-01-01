@@ -15,11 +15,9 @@ import {
   worthOf,
 } from "@eightblocks/core";
 import { sql } from "kysely";
-import { type Scoped, withLook } from "../actor";
 import { readPricingData } from "../fee-plan-reader";
-import { asSystem } from "../roles";
 import { makeTx } from "../unit";
-import type { OursPageDeps } from "./ours-day";
+import { type OursPageDeps, oursBase } from "./ours-base";
 
 // The rules that we set ourselves, as they stand today and as they will be (Web 10.13 to 10.17, 10.22).
 
@@ -30,8 +28,7 @@ const ratesOf = (p: FeePlan): Rates => ({
 });
 
 export function makeOursRulePages({ database, clock, secrets }: OursPageDeps) {
-  const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
-    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
+  const { read } = oursBase({ database, clock });
   const dayOf = (at: Date): PlainDate => localTime(at, OUR_TIME_ZONE).day;
 
   return {

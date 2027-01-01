@@ -1,3 +1,4 @@
+import { paths as onTheWeb } from "@eightblocks/contracts/paths";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { Page } from "@eightblocks/phone/kit/page";
@@ -20,7 +21,7 @@ export function ForRoastersScreen() {
       footer={
         <Button
           icon="out"
-          onPress={() => openOnTheWebsite(shop ? `/roaster/${shop.slug}` : "/for-roasteries")}
+          onPress={() => openOnTheWebsite(shop ? onTheWeb.shop(shop.slug) : onTheWeb.forRoasteries)}
         >
           {shop ? `Open ${shop.name}` : "Open the website"}
         </Button>

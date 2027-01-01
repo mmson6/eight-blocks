@@ -1,9 +1,7 @@
 import { type LogKind, localTime, OUR_TIME_ZONE, type OurSwitch } from "@eightblocks/core";
 import { sql } from "kysely";
-import { type Scoped, withLook } from "../actor";
-import { asSystem } from "../roles";
 import { makeTx } from "../unit";
-import type { OursPageDeps } from "./ours-day";
+import { type OursPageDeps, oursBase } from "./ours-base";
 
 // Our own people, what each of us changed, and the switches for a bad day (Web 10.17, 10.22).
 
@@ -43,8 +41,7 @@ export interface LogRead {
 }
 
 export function makeOursHousePages({ database, clock, secrets }: OursPageDeps) {
-  const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
-    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
+  const { read } = oursBase({ database, clock });
 
   const today = () => ({ today: localTime(clock.now(), OUR_TIME_ZONE).day, timeZone: OUR_TIME_ZONE });
 

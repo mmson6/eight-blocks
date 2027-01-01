@@ -133,7 +133,7 @@ export function handRoutes(open: Open, app: App) {
     const { token, until } = await app.webLinks.make({
       userId: member.userId,
       sessionId: call.me.sessionId,
-      path: ours ? to : `/roaster/${shop.slug}${to === "/" ? "" : to}`,
+      path: ours ? to : `${paths.shop(shop.slug)}${to === "/" ? "" : to}`,
       // On a tablet of the shop the page ends with "It is me".
       endsAt: isDevice(call.me.userId) ? await app.shopDevices.actsUntil(call.me.userId) : null,
     });

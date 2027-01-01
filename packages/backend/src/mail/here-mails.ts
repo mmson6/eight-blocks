@@ -1,10 +1,9 @@
 import { makeTx, type OrderForMail } from "@eightblocks/adapters";
-import { paths } from "@eightblocks/contracts/paths";
 import { canBeFetched, placeOf, plainDate, SYSTEM, windowsOn } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import type { MailContext, WriteMail } from "./mail-room";
-import { forCustomer, inApp, oneOrder, toCustomer } from "./order-mails";
+import { forCustomer, inApp, oneOrder, shopUrl, toCustomer } from "./order-mails";
 
 // What a customer hears about the counter: a new time, other hours on one day, and an answer to "I am here" (App C.2 to C.12).
 
@@ -171,7 +170,7 @@ const goOnHere: WriteMail = async (context, about) => {
         what: about.what === "file" ? "file" : "page",
         device: found.kind === "phone" ? "phone" : found.platform === "ios" ? "iPad" : "tablet",
         shop: found.name,
-        url: `${context.config.webUrl}${paths.shop(found.slug)}${about.to}`,
+        url: shopUrl(context, found.slug, about.to),
       }),
     },
   ];

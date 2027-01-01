@@ -1,6 +1,4 @@
 import {
-  type BankMemory,
-  type BankRow,
   type BroughtOrder,
   type Connection,
   type ConnectionBook,
@@ -9,13 +7,14 @@ import {
   type FileOrder,
   NotFound,
   type PlainDate,
-  sortPayments,
   type Who,
 } from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
+import { inParts } from "../long-lists";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
+import { bankLines } from "./bank-lines";
 import { mustWorkAt } from "./shops";
 import { cutOutTyped } from "./typed-days";
 
@@ -40,18 +39,6 @@ const connectionOf = (r: Selectable<DB["connection"]>): Connection => ({
   trouble: r.trouble && r.trouble_since ? { why: r.trouble, since: r.trouble_since } : null,
   by: r.connected_by,
 });
-const paymentOf = (r: Selectable<DB["bank_line"]>): BankRow => ({
-  id: r.id,
-  connectionId: r.connection_id,
-  on: r.left_on,
-  amount: cents(r.amount_cents),
-  description: r.description,
-  status: r.status,
-});
-
-function* inParts<T>(list: readonly T[], size: number): Generator<readonly T[]> {
-  for (let i = 0; i < list.length; i += size) yield list.slice(i, i + size);
-}
 
 /**
  * Connected shop systems, registers and banks. Like the other numbers of an owner, everything is read and written as the person who
@@ -60,17 +47,21 @@ function* inParts<T>(list: readonly T[], size: number): Generator<readonly T[]> 
 export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
   const running = () => trx.selectFrom("connection").selectAll().where("ended_at", "is", null);
   return {
+    ...bankLines(trx, who),
     ofShop: async (shopId) =>
       (await running().where("roastery_id", "=", shopId).orderBy("connected_at").execute()).map(connectionOf),
+
     get: async (id) => {
       const row = await running().where("id", "=", id).executeTakeFirst();
       return row ? connectionOf(row) : null;
     },
+
     known: async (id) => {
       const row = await trx.selectFrom("connection").selectAll().where("id", "=", id).executeTakeFirst();
       if (!row) throw new NotFound("connection");
       return connectionOf(row);
     },
+
     async open(c, at) {
       await mustWorkAt(trx, who, c.shopId, "manager");
       const set = {
@@ -119,6 +110,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
         .executeTakeFirstOrThrow();
       return row.id;
     },
+
     async due(before) {
       const rows = await trx
         .selectFrom("connection as c")
@@ -136,6 +128,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
         shopLeft: r.status === "offboarded",
       }));
     },
+
     async begin(id, at, before) {
       const done = await trx
         .updateTable("connection")
@@ -146,6 +139,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
         .executeTakeFirst();
       return done.numUpdatedRows === 1n;
     },
+
     async answered(id, until, more) {
       await trx
         .updateTable("connection")
@@ -157,6 +151,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
         .where("id", "=", id)
         .execute();
     },
+
     async balance(c, amount) {
       await trx.updateTable("connection").set({ balance_cents: amount }).where("id", "=", c.id).execute();
       const all = await running().where("roastery_id", "=", c.shopId).where("source", "=", "bank").execute();
@@ -164,6 +159,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
       const said = all.map((a) => (a.trouble !== null && a.id !== c.id ? null : a.balance_cents));
       return said.some((a) => a === null) ? null : cents(said.reduce<number>((n, a) => n + (a ?? 0), 0));
     },
+
     async inTrouble(id, why, at) {
       const done = await trx
         .updateTable("connection")
@@ -174,6 +170,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
         .executeTakeFirst();
       return done.numUpdatedRows === 1n;
     },
+
     async end(id, at) {
       await trx.updateTable("connection").set({ ended_at: at }).where("id", "=", id).execute();
       await trx
@@ -221,6 +218,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
           }
         : null;
     },
+
     async forgetPerson(shopId, email) {
       await mustWorkAt(trx, who, shopId, "manager");
       await trx
@@ -248,6 +246,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
           .execute();
       }
     },
+
     keepKeys: (id, sealed, at) =>
       asSystem(trx, async () => {
         await trx
@@ -256,6 +255,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
           .onConflict((c) => c.column("connection_id").doUpdateSet({ sealed, saved_at: at }))
           .execute();
       }),
+
     keys: (id) =>
       asSystem(trx, async () => {
         const row = await trx
@@ -265,6 +265,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
           .executeTakeFirst();
         return row?.sealed ?? null;
       }),
+
     dropKeys: (id) =>
       asSystem(trx, async () => {
         await trx.deleteFrom("connection_key").where("connection_id", "=", id).execute();
@@ -301,6 +302,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
         brought: row.brought,
       };
     },
+
     async speaks(c, place, s, o) {
       await trx
         .updateTable("business_file")
@@ -310,6 +312,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
       if (o.until === null) return;
       for (const what of o.about) await cutOutTyped(trx, c.shopId, place, what, s.from, o.until);
     },
+
     isKnown: async (shopId, source, place) =>
       (await trx
         .selectFrom("business_file")
@@ -320,6 +323,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
         .where("place", "=", place)
         .where("done_at", "is not", null)
         .executeTakeFirst()) !== undefined,
+
     async waiting(shopId) {
       const rows = await trx
         .selectFrom("business_file")
@@ -341,6 +345,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
           : [],
       );
     },
+
     waitingFiles: async (shopId) =>
       (
         await trx
@@ -353,6 +358,7 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
       ).flatMap((r) =>
         r.place === "counter" || r.place === "website" ? [{ fileId: r.id, place: r.place }] : [],
       ),
+
     async keepWaiting(c, place, orders, at) {
       if (orders.length === 0) {
         await trx
@@ -468,99 +474,6 @@ export function connectionStore(trx: Scoped, who: Who): ConnectionBook {
       }
       return fresh.filter((o) => !here.has(o.id)).length;
     },
-
-    async addPayments(c, all, at) {
-      const rows: BankRow[] = [];
-      const told = all.map((p) => ({ ...p, description: p.description.slice(0, 500) }));
-      const [first] = told.map((p) => p.on).sort();
-      if (!first) return [];
-      const here = await trx
-        .selectFrom("bank_line")
-        .selectAll()
-        .where("connection_id", "=", c.id)
-        .where("left_on", ">=", first)
-        .execute();
-      const { fresh, renamed } = sortPayments(
-        here.map((r) => ({ ...paymentOf(r), id: r.external_id, is: r.id })),
-        told,
-      );
-      for (const r of renamed)
-        await trx.updateTable("bank_line").set({ external_id: r.id }).where("id", "=", r.is).execute();
-      for (const some of inParts(fresh, 1000)) {
-        const added = await trx
-          .insertInto("bank_line")
-          .values(
-            some.map((p) => ({
-              roastery_id: c.shopId,
-              connection_id: c.id,
-              external_id: p.id,
-              left_on: p.on,
-              amount_cents: p.amount,
-              description: p.description,
-              created_at: at,
-            })),
-          )
-          .onConflict((o) => o.columns(["connection_id", "external_id"]).doNothing())
-          .returningAll()
-          .execute();
-        rows.push(...added.map(paymentOf));
-      }
-      return rows.sort((a, b) => (a.on < b.on ? -1 : a.on > b.on ? 1 : 0));
-    },
-    payments: async (shopId, status) =>
-      (
-        await trx
-          .selectFrom("bank_line")
-          .selectAll()
-          .where("roastery_id", "=", shopId)
-          .where("status", "=", status)
-          .orderBy("left_on", "desc")
-          .orderBy("id")
-          .limit(500)
-          .execute()
-      ).map(paymentOf),
-    async settle(id, status, expenseId) {
-      const done = await trx
-        .updateTable("bank_line")
-        .set({ status, expense_id: expenseId })
-        .where("id", "=", id)
-        .executeTakeFirst();
-      if (done.numUpdatedRows === 0n) throw new NotFound("payment");
-    },
-    payees: async (shopId) => {
-      const row = await trx
-        .selectFrom("import_memory")
-        .select("names")
-        .where("roastery_id", "=", shopId)
-        .where("kind", "=", "bank")
-        .executeTakeFirst();
-      return (row?.names ?? {}) as BankMemory;
-    },
-    async rememberPayee(shopId, key, as, at) {
-      await mustWorkAt(trx, who, shopId, "manager");
-      const names = JSON.stringify({ [key]: as });
-      await trx
-        .insertInto("import_memory")
-        .values({ roastery_id: shopId, kind: "bank", source: "bank", names, updated_at: at })
-        .onConflict((c) =>
-          c.columns(["roastery_id", "kind", "source"]).doUpdateSet({
-            names: sql`import_memory.names || excluded.names`,
-            updated_at: at,
-          }),
-        )
-        .execute();
-    },
-    taken: async (shopId) =>
-      new Set(
-        (
-          await trx
-            .selectFrom("bank_line")
-            .select("expense_id")
-            .where("roastery_id", "=", shopId)
-            .where("expense_id", "is not", null)
-            .execute()
-        ).flatMap((r) => (r.expense_id ? [r.expense_id] : [])),
-      ),
   };
 }
 

@@ -33,7 +33,7 @@ import { type Machine, type PlannedCoffee, planned, STANDS } from "../roast-plan
 import { asSystem } from "../roles";
 import { loadOrders } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
-import { isStoppedLine } from "../stores/wholesale";
+import { isStoppedLine } from "../stores/wholesale-orders";
 import { regularsBehind } from "./regular";
 
 // What the pages of a shop read on a normal day (Web group 7). Every function runs for one person of the team. The

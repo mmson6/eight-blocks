@@ -34,7 +34,11 @@
       "style": {
         "noNonNullAssertion": "error",
         "useImportType": "error",
-        "noDescendingSpecificity": "off"
+        "noDescendingSpecificity": "off",
+        "noExcessiveLinesPerFile": {
+          "level": "error",
+          "options": { "maxLines": 1000, "skipBlankLines": true }
+        }
       },
       "performance": {
         "noImgElement": "off"
@@ -44,7 +48,11 @@
       },
       "complexity": {
         "noImportantStyles": "off",
-        "useMathMinMax": "off"
+        "useMathMinMax": "off",
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": { "maxLines": 400, "skipBlankLines": true }
+        }
       }
     }
   },
@@ -56,6 +64,24 @@
     }
   },
   "overrides": [
+    {
+      "includes": [
+        "**/*.css",
+        "**/*.test.ts",
+        "**/*.spec.ts",
+        "**/testing/**",
+        "**/stage/**",
+        "**/e2e/**",
+        "packages/adapters/src/postgres/schema.ts",
+        "packages/contracts/src/answers.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": { "noExcessiveLinesPerFile": "off" },
+          "complexity": { "noExcessiveLinesPerFunction": "off" }
+        }
+      }
+    },
     {
       "includes": ["apps/mobile/**", "apps/roasters/**", "packages/phone/**"],
       "linter": {

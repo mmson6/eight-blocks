@@ -102,7 +102,7 @@ The same for each. Up to four run side by side. Orders show how it looks: `order
 - [x] The page of a shop is cut into the parts that an owner would name (picture, story, coffees, hours), and one function makes the address of every page. So a shop can later move its parts and have an address of its own.
 - [x] Each sentence takes its numbers from the rule (`packages/core/src/shared/limits.ts`). `scripts/check-sentences.mjs` is gone.
 - [x] What nobody uses goes: exports, options, and whatever only served versions of the apps that nobody has. Looked for on January 1 with `knip` and by asking for every column, table and function of the database in the code: one dependency, four exports and one table were left.
-- [ ] The functions and files that are still too long are cut by what they are about. Then both limits of the linter are switched on.
+- [x] The functions and files that are still too long are cut by what they are about. Then both limits of the linter are switched on: 400 lines for a function and 1,000 for a file, outside of tests.
 
 ## 7. Tests and documents
 

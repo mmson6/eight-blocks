@@ -1,11 +1,10 @@
 import { z } from "zod";
 import { Cents, Day, Done, Moment, OpenWindow } from "./common";
 import { endpoint } from "./endpoint";
+import { byId, shop } from "./fields";
 
 // Days, hours, the page and the links of a shop (Web 8.6 to 8.10, 8.18, 8.19, 8.25).
 
-const shop = z.object({ shop: z.string().max(80) });
-const byId = shop.extend({ id: z.uuid() });
 const text = (max: number) => z.string().trim().max(max);
 /** Minutes after midnight. */
 const Minutes = z.number().int().min(0).max(1439);

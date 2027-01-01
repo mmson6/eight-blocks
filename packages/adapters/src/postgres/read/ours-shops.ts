@@ -8,12 +8,10 @@ import {
   shopNow,
   whatIsMissing,
 } from "@eightblocks/core";
-import { type RawBuilder, sql } from "kysely";
-import { type Scoped, withLook } from "../actor";
-import { asSystem } from "../roles";
+import { sql } from "kysely";
 import { loadRhythms } from "../stores/days";
 import { makeTx } from "../unit";
-import { type OursPageDeps, PROMISES } from "./ours-day";
+import { type OursPageDeps, oursBase, PROMISES } from "./ours-base";
 import {
   coffeesOf,
   detailsOf,
@@ -70,10 +68,7 @@ const shownAs = (r: {
 };
 
 export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
-  const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
-    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
-  const rowsOf = async <T>(trx: Scoped, query: RawBuilder<T>): Promise<T[]> =>
-    (await query.execute(trx)).rows;
+  const { read, rowsOf } = oursBase({ database, clock });
 
   /** Orders, kept promises and problems of thirty days, counted once for all shops (`r`) or for one. */
   const howItGoes = (at: Date, slug?: string) => {

@@ -41,3 +41,8 @@ export const oneList: KyselyPlugin = (() => {
     transformResult: ({ result }) => Promise.resolve(result),
   };
 })();
+
+/** A long list in parts, because one statement takes so many values and not more. */
+export function* inParts<T>(list: readonly T[], size: number): Generator<readonly T[]> {
+  for (let i = 0; i < list.length; i += size) yield list.slice(i, i + size);
+}

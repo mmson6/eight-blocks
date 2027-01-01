@@ -236,6 +236,16 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `PUT /v1/roaster/:shop/roasts/:id/extra` | `setExtra` | Staff, managers, owners | Their own bags in the same roast: website, wholesale, shelf. |  |
 | `GET /v1/roaster/:shop/stickers` | `getStickers` | Staff, managers, owners | One sticker for each bag of a roast, or of one order. |  |
 | `GET /v1/roaster/:shop/cards` | `getGiftCards` | Staff, managers, owners | The cards that go into the boxes of gifts: of one order, or of all that have not left yet. No price. |  |
+| `POST /v1/roaster/:shop/roasts/:id/early` | `roastEarly` | Managers, owners | A day early: orders for it close now, and the regular orders of that day come along. |  |
+| `GET /v1/roaster/:shop/other-days/:day` | `lookAtOtherDay` | Staff, managers, owners | Who would be hit by other hours on this day, and what is set for it already. |  |
+| `PUT /v1/roaster/:shop/other-days/:day` | `setOtherDay` | Staff, managers, owners | Other hours on one day, closed, or only a sentence for whoever comes. Staff can do it for today. |  |
+| `DELETE /v1/roaster/:shop/other-days/:day` | `removeOtherDay` | Staff, managers, owners | As usual after all. |  |
+| `GET /v1/roaster/:shop/other-days` | `listOtherDays` | Staff, managers, owners | Single days with other hours, from today on. |  |
+| `POST /v1/roaster/:shop/pause` | `pauseShop` | Managers, owners | No new orders for a while. What is paid goes on. |  |
+| `POST /v1/roaster/:shop/resume` | `resumeShop` | Managers, owners | Orders are on again. |  |
+| `POST /v1/roaster/:shop/test-order` | `placeTestOrder` | Managers, owners | One order that never counts, to see both sides once. |  |
+| `POST /v1/roaster/:shop/orders/:number/roast-test` | `roastTestOrder` | Staff, managers, owners | The test order does not wait for its roast day. |  |
+| `DELETE /v1/roaster/:shop/test-order/:number` | `removeTestOrder` | Managers, owners | Takes the test order away. Tomorrow it goes by itself. |  |
 | `GET /v1/roaster/:shop/orders` | `listShopOrders` | Staff, managers, owners | Orders by what has to happen with them, or by a name or number. |  |
 | `POST /v1/roaster/:shop/shown-code` | `lookAtCode` | Staff, managers, owners | Whose bag it is, from the four numbers, or from the picture on a phone. Nothing found: nobody has this code. |  |
 | `GET /v1/roaster/:shop/orders/:number` | `getShopOrder` | Staff, managers, owners | One order as the shop sees it. |  |
@@ -246,11 +256,6 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/roaster/:shop/orders/:number/hide-name` | `hideName` | Staff, managers, owners | Somebody has typed an insult. The number of the order stands in its place, and we hear of it. |  |
 | `POST /v1/roaster/:shop/new-time` | `sayNewTime` | Staff, managers, owners | Their bags are ready later. They hear it right away, and until then nobody can take the money back. |  |
 | `POST /v1/roaster/:shop/ask-later` | `askLater` | Staff, managers, owners | “Did you roast today?” Later tonight. Whoever says it twice is asked at nine from then on. |  |
-| `POST /v1/roaster/:shop/roasts/:id/early` | `roastEarly` | Managers, owners | A day early: orders for it close now, and the regular orders of that day come along. |  |
-| `GET /v1/roaster/:shop/other-days/:day` | `lookAtOtherDay` | Staff, managers, owners | Who would be hit by other hours on this day, and what is set for it already. |  |
-| `PUT /v1/roaster/:shop/other-days/:day` | `setOtherDay` | Staff, managers, owners | Other hours on one day, closed, or only a sentence for whoever comes. Staff can do it for today. |  |
-| `DELETE /v1/roaster/:shop/other-days/:day` | `removeOtherDay` | Staff, managers, owners | As usual after all. |  |
-| `GET /v1/roaster/:shop/other-days` | `listOtherDays` | Staff, managers, owners | Single days with other hours, from today on. |  |
 | `POST /v1/roaster/:shop/orders/:number/undo` | `undoHandOver` | Staff, managers, owners | Wrong person, within ten minutes. |  |
 | `POST /v1/roaster/:shop/orders/:number/cannot-make` | `cannotMake` | Staff, managers, owners | We ask the customer what they want instead. |  |
 | `POST /v1/roaster/:shop/orders/:number/message` | `writeToCustomer` | Staff, managers, owners | We send it for them and pass on the reply. |  |
@@ -261,11 +266,6 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/roaster/:shop/labels` | `printLabels` | Staff, managers, owners | Buys one label for each box. Twice buys once. |  |
 | `POST /v1/roaster/:shop/orders/:number/label/cancel` | `cancelLabel` | Staff, managers, owners | Not shipping this one. The label gives its price back. |  |
 | `POST /v1/roaster/:shop/labels/collect` | `askToCollect` | Staff, managers, owners | The mail collects the boxes, free, with the next mail. |  |
-| `POST /v1/roaster/:shop/pause` | `pauseShop` | Managers, owners | No new orders for a while. What is paid goes on. |  |
-| `POST /v1/roaster/:shop/resume` | `resumeShop` | Managers, owners | Orders are on again. |  |
-| `POST /v1/roaster/:shop/test-order` | `placeTestOrder` | Managers, owners | One order that never counts, to see both sides once. |  |
-| `POST /v1/roaster/:shop/orders/:number/roast-test` | `roastTestOrder` | Staff, managers, owners | The test order does not wait for its roast day. |  |
-| `DELETE /v1/roaster/:shop/test-order/:number` | `removeTestOrder` | Managers, owners | Takes the test order away. Tomorrow it goes by itself. |  |
 | `GET /v1/roaster/:shop/problems` | `listShopProblems` | Staff, managers, owners | Everything that went wrong in six months, from here and from their own counter. |  |
 | `GET /v1/roaster/:shop/problems/:id` | `getShopProblem` | Staff, managers, owners | One report, as the shop sees it: what was said, what we did, and what it costs. |  |
 | `POST /v1/roaster/:shop/problems/:id/agree` | `agreeWithProblem` | Staff, managers, owners | That is right. |  |

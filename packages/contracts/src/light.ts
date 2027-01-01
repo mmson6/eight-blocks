@@ -27,6 +27,7 @@ export const BrewVerdict = words("sour", "right", "bitter");
 export const BrewWay = words("pour_over", "espresso", "french_press", "cold_brew");
 export const BrewedAs = words("pour_over", "espresso", "french_press", "cold_brew", "v60", "chemex", "aeropress", "drip");
 export const BroughtBy = words("yours", "first", "again");
+export const BusinessOrderKind = words("order", "regular", "event", "sample");
 export const CameFrom = words("qr", "link", "list", "eightblocks");
 export const CityRule = words("nearbyMiles", "readySaleDays", "holdDays", "closedExtraDays", "parcelLateDays", "reportDays", "autoApproveCents", "personFromReports", "answerHours", "noticeFrom", "noticeUntil", "partnerPlaces", "partnerMonths", "claimOwnerDays", "claimProtectedDays", "bankDays", "shopAnswerHours", "batchFromReports", "wholesaleFirstBps", "wholesaleLaterBps", "wholesaleFirstMonths");
 export const ClaimStep = words("wait_for_proof", "person_checks", "ask_owner", "wait_for_owner", "yours", "on_the_team", "refused");
