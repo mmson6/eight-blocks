@@ -48,7 +48,9 @@ export async function forNobody(api: string, look: () => Promise<void>): Promise
   touch("calls", ...own.calls.used);
   touch("mails", ...own.mails.used);
   await look();
-  note("calls", ...(await used(api)).calls.used);
+  const theirs = await used(api);
+  note("calls", ...theirs.calls.used);
+  note("mails", ...theirs.mails.used);
 }
 /** At the end of each test: what it has used behind the pages, and whether it says why it is there. */
 export async function endOfTest(api: string): Promise<void> {
@@ -57,10 +59,10 @@ export async function endOfTest(api: string): Promise<void> {
     note("all calls", ...calls.all);
     note("all mails", ...mails.all);
   }
-  note("by test", `${nameOf()}\t`);
+  const { status, tags, annotations, project } = test.info();
+  if (status !== "skipped") note("by test", `${nameOf()}\t`);
   touch("calls", ...calls.used);
   touch("mails", ...mails.used);
-  const { status, tags, annotations, project } = test.info();
   note("screens", project.use.isMobile ? "phone" : "computer");
   if (status === "passed") touch("situations", ...tags.map((t) => t.slice(2)));
   if (annotations.some((a) => a.type === "only here" && a.description)) note("only here", nameOf());
