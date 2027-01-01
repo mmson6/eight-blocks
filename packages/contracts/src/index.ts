@@ -22,6 +22,7 @@ export * from "./numbers-pages";
 export * from "./prepared";
 export * from "./regular";
 export * from "./shop";
+export * from "./shop-now";
 export * from "./taste";
 export * from "./wallet";
 export * from "./wholesale";

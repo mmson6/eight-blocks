@@ -69,10 +69,10 @@ describe.skipIf(!adminUrl)("paying once", () => {
     await dearer(-600);
     const second = await press(id, total, ANOTHER);
     expect(second.body).toMatchObject({ status: "working" });
-    expect((await look(id)).paying).toBe(true);
+    expect((await look(id)).state.is).toBe("paying");
     expect((await first).body).toMatchObject({ status: "paid" });
     const paid = await look(id);
-    expect(paid).toMatchObject({ status: "paid", paying: false, totalCents: total });
+    expect(paid).toMatchObject({ state: { is: "paid" }, totalCents: total });
     expect(charged()).toEqual([total]);
     expect(paid.orders.map((o) => o.totalCents)).toEqual([total]);
   });
@@ -88,14 +88,14 @@ describe.skipIf(!adminUrl)("paying once", () => {
   it("the window of their bank is still open, and they take another card: the old question leads nowhere", async () => {
     const { id, total } = await begin();
     expect((await press(id, total, BANK_ASKS)).body).toMatchObject({ status: "bank_asks" });
-    expect((await look(id)).paying).toBe(true);
+    expect((await look(id)).state.is).toBe("paying");
     await dearer(500);
     const changed = await press(id, total, GOOD);
     expect(changed.body).toMatchObject({ status: "changed", why: "total" });
     // Now somebody answers the first question. That payment is over.
     stage.outside.payments.finish("pi_1", "paid");
     await stage.settle();
-    expect(await look(id)).toMatchObject({ status: "open", paying: false });
+    expect(await look(id)).toMatchObject({ state: { is: "open" } });
     const now = (await look(id)).totalCents;
     expect((await press(id, now, GOOD)).body).toMatchObject({ status: "paid" });
     expect(charged()).toEqual([now]);
@@ -121,7 +121,7 @@ describe.skipIf(!adminUrl)("paying once", () => {
     stage.outside.payments.finish("pi_1", "declined");
     await stage.settle();
     // The page they come back to says at once that nothing was charged.
-    expect(await look(id)).toMatchObject({ status: "open", paying: false });
+    expect(await look(id)).toMatchObject({ state: { is: "open" } });
     expect((await press(id, total, GOOD)).body).toMatchObject({ status: "paid" });
     expect(charged()).toEqual([total]);
   });
@@ -144,7 +144,7 @@ describe.skipIf(!adminUrl)("paying once", () => {
       // The browser still has the key to the first one.
       stage.outside.payments.finish("pi_1", "paid");
       await stage.settle();
-      expect((await look(first.id)).status).not.toBe("paid");
+      expect((await look(first.id)).state.is).not.toBe("paid");
       expect(charged()).toEqual([second.total]);
     },
   );
@@ -155,10 +155,10 @@ describe.skipIf(!adminUrl)("paying once", () => {
     expect(await press(id, total, GOOD)).toMatchObject({ status: 503, code: "helper_silent" });
     stage.outside.payments.breaks = false;
     stage.problems.length = 0;
-    expect(await look(id)).toMatchObject({ status: "open", paying: true });
+    expect(await look(id)).toMatchObject({ state: { is: "paying" } });
     expect((await press(id, total, ANOTHER)).body).toMatchObject({ status: "working" });
     await stage.given.clock({ minutes: 3 });
-    expect(await look(id)).toMatchObject({ status: "paid", totalCents: total });
+    expect(await look(id)).toMatchObject({ state: { is: "paid" }, totalCents: total });
     expect(charged()).toEqual([total]);
   });
 
@@ -169,7 +169,7 @@ describe.skipIf(!adminUrl)("paying once", () => {
     stage.outside.payments.breaks = false;
     stage.problems.length = 0;
     await stage.given.clock({ minutes: 3 });
-    expect(await look(id)).toMatchObject({ status: "open", paying: false });
+    expect(await look(id)).toMatchObject({ state: { is: "open" } });
     expect((await press(id, total, GOOD)).body).toMatchObject({ status: "paid" });
     expect(charged()).toEqual([total]);
   });
@@ -208,7 +208,7 @@ describe.skipIf(!adminUrl)("paying once", () => {
     await stage.given.silent({ who: "payments", on: true });
     expect((await press(id, total, GOOD)).code).toBe("helper_silent");
     await stage.given.silent({ who: "payments", on: false });
-    expect(await look(id)).toMatchObject({ status: "open", paying: false });
+    expect(await look(id)).toMatchObject({ state: { is: "open" } });
     expect((await press(id, total, GOOD)).body).toMatchObject({ status: "paid" });
   });
 

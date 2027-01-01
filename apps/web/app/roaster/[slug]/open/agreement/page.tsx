@@ -1,6 +1,7 @@
 import { getAgreement } from "@eightblocks/contracts";
+import { isNotOpenYet } from "@eightblocks/core/live";
 import type { Metadata } from "next";
-import { gettingReady, SetupPage } from "../../../../../src/frames/setup";
+import { SetupPage } from "../../../../../src/frames/setup";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
 import { only, type ShopParams, workFor } from "../../../../../src/server/work";
@@ -18,7 +19,7 @@ export default async function Page({ params }: ShopParams) {
     { params: { shop: slug } },
     paths.shop(slug, "open/agreement"),
   );
-  const back = gettingReady(work) ? "open" : "";
+  const back = isNotOpenYet(work.state) ? "open" : "";
   return (
     <SetupPage
       work={work}

@@ -15,6 +15,7 @@ import {
 import * as w from "@eightblocks/words";
 import { paths } from "../../paths";
 import { ShopDevices } from "./devices";
+import { standsInList } from "./list";
 import { AnswerOpening } from "./opening";
 import { Papers } from "./papers";
 import { shopPath } from "./path";
@@ -36,7 +37,7 @@ export function ShopPage({
         <WhatNow page={p} />
         <Papers page={p} />
         <ShopFacts page={p} />
-        {p.status === "onboarding" && p.devices.length === 0 ? null : (
+        {p.state.is === "setting_up" && p.devices.length === 0 ? null : (
           <ShopDevices slug={p.slug} devices={p.devices} now={p.now} timeZone={p.timeZone} today={p.today} />
         )}
         {p.opening && p.opening.answer === null ? <AnswerOpening page={p} /> : null}
@@ -48,7 +49,7 @@ export function ShopPage({
 
 export const shopSub = (p: OurShopPage): string =>
   [
-    p.held ? w.HELD_WHY[p.held.because] : w.SHOP_STATES[p.state],
+    p.held ? w.HELD_WHY[p.held.because] : standsInList(p.inList)[0],
     p.month.orders > 0 ? `${w.count(p.month.orders, "order")} in 30 days` : null,
     p.month.onTimeBps === null ? null : `${w.onTime(p.month.onTimeBps)} on time`,
     p.month.problems > 0 ? w.count(p.month.problems, "problem") : null,
@@ -68,18 +69,18 @@ function WhatNow({ page: p }: { readonly page: OurShopPage }) {
           {day(p.opening.on)}.
         </Note>
       ) : null}
-      {p.opening?.answer === "yes" && p.status === "onboarding" ? (
+      {p.opening?.answer === "yes" && p.state.is === "setting_up" ? (
         <Note kind="calm" title={`Opens ${day(p.opening.on)}`} live={false}>
           We said yes. The clock opens it in the morning.
         </Note>
       ) : null}
-      {p.opening?.answer === "change" && p.status === "onboarding" ? (
+      {p.opening?.answer === "change" && p.state.is === "setting_up" ? (
         <Note kind="info" title="Something has to change first" live={false}>
           We told them: “{p.opening.whatToChange}”
         </Note>
       ) : null}
       {p.held ? (
-        <Note kind="bad" title={`No new orders: ${lower(w.HELD_WHY[p.held.because] ?? "")}`} live={false}>
+        <Note kind="bad" title={`No new orders: ${lower(w.HELD_WHY[p.held.because])}`} live={false}>
           <Stack gap={12}>
             <Text>
               {p.held.because === "us"
@@ -100,14 +101,14 @@ function WhatNow({ page: p }: { readonly page: OurShopPage }) {
           {p.notice.because ? ` “${p.notice.because}”` : ""}
         </Note>
       ) : null}
-      {p.paused && !p.held && p.status === "paused" ? (
-        <Note kind="info" title={`They paused their orders ${at(p.paused.at)}`} live={false}>
-          {p.paused.until ? `Until ${day(p.paused.until)}. ` : "Without a last day. "}
-          {p.paused.note ? `Customers read: “${p.paused.note}”` : ""}
+      {p.state.is === "paused" && p.state.since ? (
+        <Note kind="info" title={`They paused their orders ${at(p.state.since)}`} live={false}>
+          {p.state.until ? `Until ${day(p.state.until)}. ` : "Without a last day. "}
+          {p.state.note ? `Customers read: “${p.state.note}”` : ""}
         </Note>
       ) : null}
-      {p.leftOn ? (
-        <Note kind="info" title={`Left ${day(p.leftOn)}`} live={false}>
+      {p.state.is === "closed" && p.state.on ? (
+        <Note kind="info" title={`Left ${day(p.state.on)}`} live={false}>
           The page shows public facts again. Statements stay open for its owner.
         </Note>
       ) : null}

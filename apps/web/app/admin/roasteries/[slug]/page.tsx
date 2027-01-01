@@ -13,7 +13,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
   const { slug } = await params;
   const page = await askOurs(getOurShop, { params: { slug } }, paths.admin(`roasteries/${slug}`));
   // Nobody owns it yet: there is one page for it, the one on which we type it in.
-  if (page.state === "prepared") redirect(paths.admin(`roasteries/${slug}/prepare`));
+  if (page.inList.is === "prepared") redirect(paths.admin(`roasteries/${slug}/prepare`));
   const { can } = await ourMenu();
   return (
     <OursPage on="Roasteries" title={page.name} sub={shopSub(page)} back="roasteries">

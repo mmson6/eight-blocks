@@ -1,4 +1,5 @@
 import type { Work } from "@eightblocks/contracts";
+import { isNotOpenYet } from "@eightblocks/core/live";
 import { Muted, P, Stack, ToolTitle, Wrap } from "@eightblocks/ui";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -6,10 +7,6 @@ import { paths } from "../paths";
 import { LogoPicture } from "./logo";
 import { OursBand } from "./ours-band";
 import { ShopPage } from "./shop";
-
-/** While a shop gets ready there is one way through, and no menu beside it. */
-export const gettingReady = (work: Work): boolean =>
-  work.status === "page_only" || work.status === "onboarding";
 
 /**
  * A page of getting ready (Web 6.5 to 6.9, 6.21). A shop that is open comes back to three of them: for a new license, a
@@ -29,7 +26,8 @@ export function SetupPage({
   readonly back?: string;
   readonly children: ReactNode;
 }) {
-  if (!gettingReady(work)) {
+  // While a shop gets ready there is one way through, and no menu beside it.
+  if (!isNotOpenYet(work.state)) {
     return (
       <ShopPage work={work} {...(back === undefined ? {} : { back })} title={title} sub={sub}>
         <div className="setup-inside">{children}</div>

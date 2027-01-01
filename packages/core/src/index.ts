@@ -32,6 +32,7 @@ export * from "./directory/near";
 export * from "./directory/opening";
 export * from "./directory/setup-steps";
 export * from "./directory/shop-news";
+export * from "./directory/shop-now";
 export * from "./orders/arrival";
 export * from "./orders/bag";
 export * from "./orders/choices";

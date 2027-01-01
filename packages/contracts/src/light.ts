@@ -79,7 +79,6 @@ export const SaleState = words("on_sale", "sold_out", "season_over");
 export const SalesPlace = words("eightblocks", "website", "counter", "wholesale");
 export const SalesSource = words("shopify", "square", "squarespace", "wix", "woocommerce", "csv");
 export const ShopReason = words("repair", "illness", "green_late", "bad_batch", "other");
-export const ShopState = words("prepared", "waiting", "open", "held", "paused", "leaving", "setting_up", "page_only", "left");
 export const ShopStep = words("mark_ready", "hand_over", "undo_hand_over", "cannot_make", "from_shelf", "print_label", "cancel_label", "roast_test", "bag_wrong", "still_here", "box_damaged");
 export const ShopsShown = words("all", "waiting", "open", "paused", "setting_up", "left");
 export const StaffCan = words("everything", "answer_customers");

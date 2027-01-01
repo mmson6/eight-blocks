@@ -2234,7 +2234,12 @@ export const ReceiptPage = z.object({
   cameBy: z.enum(["photo", "email", "upload"]),
   from: z.string().nullable(),
   on: Day,
-  status: z.enum(["waiting", "used", "not_a_cost"]),
+  state: z.discriminatedUnion("is", [
+    z.object({ is: z.literal("waiting") }),
+    /** `of`: the payment it is attached to. */
+    z.object({ is: z.literal("used"), of: PaymentBrief.nullable() }),
+    z.object({ is: z.literal("not_a_cost") }),
+  ]),
   isReceipt: z.boolean(),
   wasRead: z.boolean(),
   paidTo: z.string().nullable(),
@@ -2255,7 +2260,5 @@ export const ReceiptPage = z.object({
   ),
   /** A payment that looks like it and has no receipt. */
   match: PaymentBrief.nullable(),
-  /** The payment it is attached to. */
-  of: PaymentBrief.nullable(),
 });
 export type ReceiptPage = z.infer<typeof ReceiptPage>;

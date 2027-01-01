@@ -81,7 +81,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect(await jamie.call(getWork, { params })).toMatchObject({
       name: "Blue Door Roasters",
       role: "staff",
-      takesOrders: true,
+      state: { is: "open" },
       today: "2027-04-15",
       others: false,
     });
@@ -327,10 +327,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     const mia = await team("mia");
     await mia.call(pauseShop, { params, body: { until: "tomorrow", note: "We are catching up." } });
     expect(await mia.call(getWork, { params })).toMatchObject({
-      status: "paused",
-      takesOrders: false,
-      pausedUntil: "2027-04-16",
-      pauseNote: "We are catching up.",
+      state: { is: "paused", until: "2027-04-16", note: "We are catching up." },
     });
     await stage.settle();
     expect(await stage.mailsTo("ana@bluedoorroasters.example")).toContain("orders_paused");
@@ -341,9 +338,9 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
       .call(joinWaitlist, { body: { about: "roastery_back", roasteryId, email: "waits@example.com" } });
 
     await stage.given.clock({ to: "2027-04-16T12:50:00Z" });
-    expect((await mia.call(getWork, { params })).takesOrders).toBe(false);
+    expect((await mia.call(getWork, { params })).state.is).toBe("paused");
     await stage.given.clock({ to: "2027-04-16T13:05:00Z" });
-    expect(await mia.call(getWork, { params })).toMatchObject({ status: "active", takesOrders: true });
+    expect(await mia.call(getWork, { params })).toMatchObject({ state: { is: "open" } });
     expect(await stage.mailsTo("waits@example.com")).toEqual(["roaster_is_back"]);
 
     // Without a last day we ask once, after three days.
@@ -354,7 +351,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
       (await stage.mailsTo("ana@bluedoorroasters.example")).filter((t) => t === "orders_paused"),
     ).toHaveLength(3);
     await mia.call(resumeShop, { params });
-    expect((await mia.call(getWork, { params })).takesOrders).toBe(true);
+    expect((await mia.call(getWork, { params })).state.is).toBe("open");
   });
 
   it("a break ends on another day, and nobody reads in between that the shop is back", async () => {
@@ -370,14 +367,19 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     await stage
       .browser()
       .call(joinWaitlist, { body: { about: "roastery_back", roasteryId, email: "waits@example.com" } });
-    const { pausedAt } = await mia.call(getWork, { params });
+    const since = async () => {
+      const { state } = await mia.call(getWork, { params });
+      return state.is === "paused" ? state.since : null;
+    };
+    const first = await since();
     await stage.given.clock({ days: 2 });
     await pause("2027-04-23", "It takes a little longer.");
     await stage.settle();
-    expect(await mia.call(getWork, { params })).toMatchObject({
-      pausedAt,
-      pausedUntil: "2027-04-23",
-      pauseNote: "It takes a little longer.",
+    expect((await mia.call(getWork, { params })).state).toEqual({
+      is: "paused",
+      since: first,
+      until: "2027-04-23",
+      note: "It takes a little longer.",
     });
     expect(await toOwner()).toEqual(["Your break ends on Fri, Apr 23 now", "New orders are paused"]);
     // Another line for the customers is no news for the owner.
@@ -385,7 +387,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     await stage.settle();
     expect(await toOwner()).toHaveLength(2);
     await stage.given.clock({ to: "2027-04-21T14:00:00Z" });
-    expect((await mia.call(getWork, { params })).takesOrders).toBe(false);
+    expect((await mia.call(getWork, { params })).state.is).toBe("paused");
     expect(await stage.mailsTo("waits@example.com")).toEqual([]);
 
     // Now it has no end at all. "Still paused?" counts from today, and not from the first day.

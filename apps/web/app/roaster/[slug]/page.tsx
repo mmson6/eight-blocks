@@ -1,4 +1,5 @@
 import { getPageOfShop, getPulse, getToday } from "@eightblocks/contracts";
+import { hasEnded, isNotOpenYet } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -18,8 +19,8 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug);
   if (!work.can.staff) redirect(paths.shop(slug, "review"));
-  if (work.status === "onboarding" && work.can.manager) redirect(paths.shop(slug, "open"));
-  if (work.status === "page_only" || work.status === "onboarding") {
+  if (work.state.is === "setting_up" && work.can.manager) redirect(paths.shop(slug, "open"));
+  if (isNotOpenYet(work.state)) {
     const page = await askForPage(getPageOfShop, { params: { shop: slug } }, paths.shop(slug));
     return (
       <ShopPage
@@ -47,7 +48,7 @@ export default async function Page({ params }: ShopParams) {
     askForPage(getPulse, { params: { shop: slug }, body: {} }, paths.shop(slug)),
   ]);
   // Whoever never had an order and leaves again needs no first steps.
-  const isFirstDay = today.fresh && !work.leaving?.isOver;
+  const isFirstDay = today.fresh && !hasEnded(work.state);
   const title = w.longDay(work.today).replace(/, (\w{3})\w* /, ", $1 ");
   return (
     <ShopPage

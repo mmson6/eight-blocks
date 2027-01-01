@@ -1,3 +1,4 @@
+import { isNotOpenYet } from "@eightblocks/core/live";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Icon } from "@eightblocks/phone/kit/icon";
 import { transparent } from "@eightblocks/phone/kit/page";
@@ -71,8 +72,8 @@ function Mark({ n, style }: { readonly n: number; readonly style?: object }) {
 export function ShopPill() {
   const { c, width } = useLook();
   const { work } = useShop();
-  const isOff = work.status === "paused" || work.heldBecause !== null;
-  const isSoon = work.status === "onboarding" || work.status === "page_only";
+  const isSoon = isNotOpenYet(work.state);
+  const isOff = !isSoon && work.state.is !== "open";
   const shape = useShape();
   // On a tablet it lies over the page, and what is below it can be as dark as its letters.
   const isOver = shape !== "phone";

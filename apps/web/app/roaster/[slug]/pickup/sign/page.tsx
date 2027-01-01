@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "A sign for the place of pickup" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "pickup/sign");
-  only(work.can.manager && work.status !== "page_only");
+  only(work.can.manager && work.state.is !== "page_only");
   const place = await askForPage(getPlace, { params: { shop: slug } }, paths.shop(slug, "pickup/sign"));
   return (
     <PaperPage back={paths.shop(slug, "pickup")}>

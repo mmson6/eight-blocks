@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Cents, Day, Done, Moment, OpenWindow } from "./common";
 import { endpoint } from "./endpoint";
+import { ListingNow } from "./shop-now";
 
 // Our own pages, the directory (Web 10.9 to 10.12): every listing with what it needs, one listing with everybody who wants
 // something about it, a list from a file, and which roastery to call next.
@@ -111,18 +112,11 @@ export const getOurListing = endpoint({
     timeZone: z.string(),
     slug: z.string(),
     market: z.string(),
-    status: z.enum(["draft", "public_info", "roastery_confirmed", "orderable", "removed"]),
-    /** It belongs to a roastery, which says itself what stands there. */
-    shop: z
-      .object({
-        slug: z.string(),
-        status: z.enum(["page_only", "onboarding", "active", "paused", "offboarded"]),
-        takesOrders: z.boolean(),
-      })
-      .nullable(),
+    state: ListingNow,
+    /** The roastery that it belongs to, and that says itself what stands there. */
+    shop: z.object({ slug: z.string() }).nullable(),
     facts: Facts,
     checked: Checked.nullable(),
-    down: z.object({ at: Moment, by: z.string(), because: z.string() }).nullable(),
     at: z.object({ lat: z.number(), lng: z.number() }).nullable(),
     /** The shop that we typed in for it. null: none, or its owner has said yes and it is theirs. */
     typed: z
@@ -369,7 +363,7 @@ export const getOurSuggestion = endpoint({
         slug: z.string(),
         name: z.string(),
         address: z.string(),
-        status: z.enum(["draft", "public_info", "roastery_confirmed", "orderable", "removed"]),
+        isDown: z.boolean(),
       }),
     ),
   }),

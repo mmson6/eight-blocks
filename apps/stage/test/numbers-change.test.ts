@@ -193,12 +193,11 @@ describe.skipIf(!adminUrl)("a year of numbers, changed", () => {
     expect(sent.status).toBe(200);
     const r = await ana.call(getReceipt, { params: { ...params, id: sent.id } });
     expect(r).toMatchObject({
-      status: "waiting",
+      state: { is: "waiting" },
       wasRead: true,
       paidTo: "Roaster Parts Co.",
       cents: 14_860,
       match: { paidTo: "Roaster Parts Co.", cents: 14_860 },
-      of: null,
     });
     expect(r.url).toMatch(/\/files\/private\//);
     const attach = () =>
@@ -206,9 +205,8 @@ describe.skipIf(!adminUrl)("a year of numbers, changed", () => {
     expect((await attach()).status).toBe(200);
     expect((await attach()).status).toBe(409);
     expect(await ana.call(getReceipt, { params: { ...params, id: sent.id } })).toMatchObject({
-      status: "used",
+      state: { is: "used", of: { paidTo: "Roaster Parts Co." } },
       match: null,
-      of: { paidTo: "Roaster Parts Co." },
     });
     // Staff cannot open it, and cannot send one.
     const jamie = await stage.team("jamie");

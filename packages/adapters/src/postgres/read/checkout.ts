@@ -9,8 +9,7 @@ import { type RegularBehind, regularBehind } from "./regular";
 export interface CheckoutForPage {
   readonly id: string;
   readonly number: string;
-  readonly status: "open" | "paid" | "failed" | "expired";
-  readonly paying: boolean;
+  readonly state: { readonly is: "open" | "paying" | "paid" | "failed" | "expired" };
   readonly userId: string | null;
   readonly email: string | null;
   readonly paidAt: Date | null;
@@ -123,8 +122,7 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
   return {
     id: c.id,
     number: `EB-${c.number}`,
-    status: c.status,
-    paying: c.paying_since !== null,
+    state: { is: c.status === "open" && c.paying_since ? "paying" : c.status },
     userId: c.user_id,
     email: c.email,
     paidAt: c.paid_at,

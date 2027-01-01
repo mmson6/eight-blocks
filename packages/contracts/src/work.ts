@@ -18,6 +18,7 @@ import { Standing } from "./customers";
 import { endpoint } from "./endpoint";
 import { OrderNow } from "./order-now";
 import { LeftOut, ProblemKind, ReportStatus, StopReason, TalkLine } from "./orders";
+import { ShopNow } from "./shop-now";
 
 // The day of a roastery (Web group 7 and 14). Everything here is seen by the team only. Amounts are left out for staff:
 // `money` is null for them.
@@ -42,14 +43,6 @@ const HowHandedOver = z.object({
   ago: Ago,
 });
 
-export const HeldBecause = z.enum([
-  "license_ran_out",
-  "agreement_missing",
-  "details_unconfirmed",
-  "bank_missing",
-  "us",
-]);
-
 /** Which shop this is, and what stands beside every page of it. */
 export const Work = z.object({
   id: z.string(),
@@ -60,20 +53,11 @@ export const Work = z.object({
   region: z.string(),
   promises: CityPromises,
   timeZone: z.string(),
-  status: z.enum(["page_only", "onboarding", "active", "paused", "offboarded"]),
+  state: ShopNow,
+  /** A notice is running: the last day for new orders (Web 9.6). null: there is none, or that day is over. */
+  leavesOn: Day.nullable(),
   /** false: one of us typed it in, and the owner has not said yes to it yet (Web 6.20). */
   isPublic: z.boolean(),
-  takesOrders: z.boolean(),
-  heldBecause: HeldBecause.nullable(),
-  /** What one of us wrote, when that is the reason. */
-  heldNote: z.string().nullable(),
-  /** Only when that is the reason. */
-  licenseEnded: Day.nullable(),
-  pausedUntil: Day.nullable(),
-  pausedAt: Moment.nullable(),
-  pauseNote: z.string().nullable(),
-  /** Somebody gave notice: the last day for new orders, and whether it is over (Web 9.6). */
-  leaving: z.object({ lastOrderOn: Day, isOver: z.boolean() }).nullable(),
   today: Day,
   now: Moment,
   role: Role,
@@ -111,8 +95,6 @@ export const myShops = endpoint({
         neighborhood: z.string().nullable(),
         role: Role,
         can: TeamCan,
-        takesOrders: z.boolean(),
-        status: Work.shape.status,
         /** What waits there today: orders to hand over or to pack. */
         waiting: z.number(),
       }),

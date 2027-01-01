@@ -1,9 +1,10 @@
 import { getPageOfShop, getSetup, listShopCoffees, type NotReady } from "@eightblocks/contracts";
+import { isNotOpenYet } from "@eightblocks/core/live";
 import { ButtonLink, Facts, Inline, Lined, Muted, Note, P, Photo, Stack, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { gettingReady, SetupPage } from "../../../../../src/frames/setup";
+import { SetupPage } from "../../../../../src/frames/setup";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
 import { only, type ShopParams, workFor } from "../../../../../src/server/work";
@@ -29,7 +30,7 @@ export default async function Page({ params }: ShopParams) {
   const here = paths.shop(slug, "open/check");
   const work = await workFor(slug, "open/check");
   only(work.can.manager);
-  if (!gettingReady(work)) redirect(paths.shop(slug));
+  if (!isNotOpenYet(work.state)) redirect(paths.shop(slug));
   const at = { params: { shop: slug } };
   const [s, page, shelf] = await Promise.all([
     askForPage(getSetup, at, here),
@@ -37,7 +38,7 @@ export default async function Page({ params }: ShopParams) {
     askForPage(listShopCoffees, at, here),
   ]);
   // A license that is with us is our turn. So are the tax rate of the town and our own look.
-  const waiting = s.papers.some((p) => p.status === "pending");
+  const waiting = s.papers.some((p) => p.state.is === "waits");
   const missing = s.missing.filter(
     (m): m is keyof typeof STILL => m !== "our_look" && m !== "tax_rate" && !(m === "license" && waiting),
   );

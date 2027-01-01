@@ -1,4 +1,4 @@
-import { getRoastDays, getShopMenu, listShopDevices, resumeShop, type Work } from "@eightblocks/contracts";
+import { getRoastDays, getShopMenu, listShopDevices, resumeShop, type ShopNow } from "@eightblocks/contracts";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -74,21 +74,16 @@ type Line = {
 );
 
 /** Takes orders, or why not. */
-export function stateOf(work: Work): {
-  readonly is: "on" | "off" | "soon" | "over";
-  readonly says: string;
-} {
-  if (work.status === "offboarded" || work.leaving?.isOver) return { is: "over", says: "Closed here" };
-  if (work.status === "page_only" || work.status === "onboarding")
-    return { is: "soon", says: "Takes no orders yet" };
-  if (work.takesOrders) return { is: "on", says: "Takes orders" };
-  if (work.heldBecause)
-    return { is: "off", says: `No new orders: ${w.goesOn(w.HELD_WHY[work.heldBecause] ?? "stopped by us")}` };
-  return {
-    is: "off",
-    says: work.pausedUntil ? `No new orders until ${w.monthDay(work.pausedUntil)}` : "No new orders",
-  };
-}
+const STANDS: w.Says<ShopNow, [], string> = {
+  page_only: () => "Takes no orders yet",
+  setting_up: () => "Takes no orders yet",
+  open: () => "Takes orders",
+  paused: ({ until }) => (until ? `No new orders until ${w.monthDay(until)}` : "No new orders"),
+  held: ({ because }) => `No new orders: ${w.goesOn(w.HELD_WHY[because])}`,
+  ending: () => "Closed here",
+  closed: () => "Closed here",
+};
+export const standsAt = (state: ShopNow): string => w.say(STANDS, state);
 
 /** What stands behind the name of the shop, for this person on this device. */
 function useLines(): readonly (readonly Line[])[] {
@@ -113,7 +108,7 @@ function useLines(): readonly (readonly Line[])[] {
         key: "pause",
         icon: "pause",
         title: "Orders",
-        end: stateOf(work).is === "on" ? "On" : "Off",
+        end: work.state.is === "open" ? "On" : "Off",
       }),
       ...only(can.manager, {
         key: "days-off",
@@ -266,8 +261,10 @@ function State() {
   const { shop, work } = useShop();
   const { c } = useLook();
   const { busy, wrong, run } = usePress();
-  const state = stateOf(work);
-  const isPaused = state.is === "off" && !work.heldBecause;
+  const { state } = work;
+  const isOpen = state.is === "open";
+  const isPaused = state.is === "paused";
+  const isOff = isPaused || state.is === "held";
   const resume = () =>
     run(async () => {
       await ask(resumeShop, { params: { shop } });
@@ -278,11 +275,11 @@ function State() {
     <>
       <Box px={16} py={10} bg={c.card} round={CARD_ROUND} gap={10}>
         <Box row gap={12} style={{ minHeight: 38 }}>
-          <Dot color={state.is === "on" ? c.green : state.is === "off" ? "#D98A1F" : c.ring} />
+          <Dot color={isOpen ? c.green : isOff ? "#D98A1F" : c.ring} />
           <T k="row" w={600} flex>
-            {state.says}
+            {standsAt(state)}
           </T>
-          {state.is === "on" ? (
+          {isOpen ? (
             <Button kind="soft" small narrow to={paths.shopAt("pause")}>
               Pause
             </Button>

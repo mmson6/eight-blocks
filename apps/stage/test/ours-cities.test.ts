@@ -168,7 +168,7 @@ describe.skipIf(!adminUrl)("our own pages, the cities", () => {
       const params = { slug: "milwaukee" };
       const cityNow = async () => (await mike.call(getCities, {})).cities.find((c) => c.slug === "milwaukee");
       expect(await cityNow()).toMatchObject({
-        status: "planned",
+        state: { is: "planned", isAnnounced: false },
         shipsTo: ["WI"],
         lineCents: null,
         lacks: ["tax_rules", "listings"],

@@ -263,8 +263,7 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
       shop: listing,
     });
     expect(await b.call(getWork, { params })).toMatchObject({
-      status: "page_only",
-      takesOrders: false,
+      state: { is: "page_only" },
       role: "owner",
     });
     expect((await b.call(getPlace, { params })).hours).toHaveLength(7);
@@ -435,7 +434,7 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     const now = await ready.call(getSetup, { params });
     // The paper is with us, so only our own two things are left.
     expect(now.missing).toEqual(["license", "our_look"]);
-    expect(now.papers).toMatchObject([{ kind: "retail_food", number: "2901177", status: "pending" }]);
+    expect(now.papers).toMatchObject([{ kind: "retail_food", number: "2901177", state: { is: "waits" } }]);
     expect(now.papers[0]?.url).toContain("signed");
     expect(now.coffees).toEqual({ onSale: 1, drafts: 0 });
     expect(now.agreement).toEqual({ signedOn: "2027-04-15", by: "Ben Cole" });
@@ -453,9 +452,9 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     expect((await ready.call(getSetup, { params })).missing).toEqual([]);
 
     await stage.given.clock({ to: "2027-04-19T12:55:00Z" });
-    expect((await ready.call(getWork, { params })).takesOrders).toBe(false);
+    expect((await ready.call(getWork, { params })).state.is).toBe("setting_up");
     await stage.given.clock({ to: "2027-04-19T13:06:00Z" });
-    expect(await ready.call(getWork, { params })).toMatchObject({ takesOrders: true, status: "active" });
+    expect(await ready.call(getWork, { params })).toMatchObject({ state: { is: "open" } });
     const page = await stage.browser().call(getRoaster, { params, query: {} });
     expect(page.kind).toBe("shop");
     expect(page.plan[0]).toMatchObject({ on: "2027-04-20" });
@@ -486,7 +485,7 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     // We looked again: it ends before the day that they chose.
     await stage.given.license({ shop: listing, until: "2027-04-17" });
     await stage.given.clock({ to: "2027-04-19T13:06:00Z" });
-    expect((await b.call(getWork, { params })).takesOrders).toBe(false);
+    expect((await b.call(getWork, { params })).state.is).toBe("setting_up");
     const [mail] = await stage.given.mails({ to: "ben@halsted-street.example" });
     expect(mail?.template).toBe("not_open_yet");
     expect(mail?.text).toContain("license");
@@ -529,7 +528,7 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     expect((await sign({ plan: "standard" })).code).toBe("changed_meanwhile");
     expect((await sign({ agrees: false })).status).toBe(400);
     expect((await sign({})).status).toBe(200);
-    expect((await b.call(getWork, { params })).status).toBe("onboarding");
+    expect((await b.call(getWork, { params })).state.is).toBe("setting_up");
     const mia = await as("mia@bluedoorroasters.example");
     expect(
       (
@@ -549,11 +548,10 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
       changes: ["We pay on Thursdays."],
     });
     await stage.given.clock({ to: "2027-05-31T15:00:00Z" });
-    expect((await ana.call(getWork, door)).takesOrders).toBe(true);
+    expect((await ana.call(getWork, door)).state.is).toBe("open");
     await stage.given.clock({ to: "2027-06-01T15:00:00Z" });
     expect(await ana.call(getWork, door)).toMatchObject({
-      takesOrders: false,
-      heldBecause: "agreement_missing",
+      state: { is: "held", because: "agreement_missing" },
     });
     expect(await stage.mailsTo(ANA)).toContain("orders_held");
     const a = await ana.call(getAgreement, door);
@@ -566,7 +564,7 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
       ...door,
       body: { version: a.version, plan: a.offer.plan, name: "Ana Reyes", title: "Owner", agrees: true },
     });
-    expect(await ana.call(getWork, door)).toMatchObject({ takesOrders: true, heldBecause: null });
+    expect(await ana.call(getWork, door)).toMatchObject({ state: { is: "open" } });
   }, 60_000);
 
   it("a license runs out: two letters, then no new orders, and a new one opens the shop at once", async () => {
@@ -579,11 +577,10 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     await stage.given.clock({ to: "2027-05-14T15:00:00Z" });
     expect(await count("license_ends")).toBe(2);
     await stage.given.clock({ to: "2027-05-20T15:00:00Z" });
-    expect((await ana.call(getWork, door)).takesOrders).toBe(true);
+    expect((await ana.call(getWork, door)).state.is).toBe("open");
     await stage.given.clock({ to: "2027-05-21T15:00:00Z" });
     expect(await ana.call(getWork, door)).toMatchObject({
-      heldBecause: "license_ran_out",
-      licenseEnded: "2027-05-20",
+      state: { is: "held", because: "license_ran_out", licenseEnded: "2027-05-20" },
     });
     expect(await count("orders_held")).toBe(1);
 
@@ -592,9 +589,9 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
       ...door,
       body: { kind: "retail_food", number: "2894410", upload: paper, until: "2029-05-20" },
     });
-    expect((await ana.call(getWork, door)).takesOrders).toBe(false);
+    expect((await ana.call(getWork, door)).state.is).toBe("held");
     await stage.given.paper({ shop: "blue-door", until: "2029-05-20" });
-    expect(await ana.call(getWork, door)).toMatchObject({ takesOrders: true, heldBecause: null });
+    expect(await ana.call(getWork, door)).toMatchObject({ state: { is: "open" } });
   }, 60_000);
 
   it("once a year: is this still right? No answer to two letters stops new orders", async () => {
@@ -612,11 +609,11 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     await stage.given.clock({ to: "2028-01-14T15:01:00Z" });
     expect((await stage.mailsTo(ANA)).filter((t) => t === "still_right")).toHaveLength(2);
     await stage.given.clock({ to: "2028-01-24T15:01:00Z" });
-    expect((await ana.call(getWork, door)).takesOrders).toBe(true);
+    expect((await ana.call(getWork, door)).state.is).toBe("open");
     await stage.given.clock({ to: "2028-01-25T15:01:00Z" });
-    expect((await ana.call(getWork, door)).heldBecause).toBe("details_unconfirmed");
+    expect((await ana.call(getWork, door)).state).toMatchObject({ because: "details_unconfirmed" });
     await ana.call(answerDetails, door);
-    expect((await ana.call(getWork, door)).takesOrders).toBe(true);
+    expect((await ana.call(getWork, door)).state.is).toBe("open");
     expect(await ana.call(getDetailsCheck, door)).toMatchObject({
       open: null,
       answered: { on: "2028-01-25", by: "Ana Reyes" },
@@ -651,14 +648,13 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     });
     const lastOrderOn = "2027-05-15";
     expect(await ana.call(getWork, door)).toMatchObject({
-      takesOrders: true,
-      leaving: { lastOrderOn, isOver: false },
+      state: { is: "open" },
+      leavesOn: lastOrderOn,
     });
     await stage.given.clock({ to: "2027-05-16T15:00:00Z" });
     expect(await ana.call(getWork, door)).toMatchObject({
-      status: "active",
-      takesOrders: false,
-      leaving: { lastOrderOn, isOver: true },
+      state: { is: "ending", lastOrderOn },
+      leavesOn: null,
     });
     expect((await ana.call(getLeaving, door)).isDone).toBe(false);
     await stage.given.until({ number: last.number, status: "handed_over" });
@@ -672,7 +668,7 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     // They asked for their files, and the page where they take them with them stays open to them.
     expect(goodbye?.html).toContain("/roaster/blue-door/review/sources");
     expect((await ana.call(getLeaving, door)).isDone).toBe(true);
-    expect((await ana.call(getWork, door)).status).toBe("offboarded");
+    expect((await ana.call(getWork, door)).state.is).toBe("closed");
     const page = await stage.browser().call(getRoaster, { params: { shop: "blue-door" }, query: {} });
     expect(page).toMatchObject({ kind: "listing", street: expect.any(String) });
     // What the shop made itself is gone: we show facts only.
@@ -697,7 +693,7 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     await stage.given.clock({ to: "2027-05-16T15:00:00Z" });
     expect((await ana.ask(resumeShop, door)).details).toEqual({ why: "left" });
     await stage.given.clock({ to: "2027-05-20T15:00:00Z" });
-    expect(await ana.call(getWork, door)).toMatchObject({ status: "paused", takesOrders: false });
+    expect(await ana.call(getWork, door)).toMatchObject({ state: { is: "ending" } });
     // Nobody hears that it is back, and nobody asks the owner whether they forgot the break.
     expect(await stage.mailsTo("waits@example.com")).toEqual([]);
     expect((await stage.mailsTo(ANA)).filter((t) => t === "orders_paused")).toHaveLength(1);

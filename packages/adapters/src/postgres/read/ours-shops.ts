@@ -5,6 +5,7 @@ import {
   NotFound,
   type NotReady,
   type PlainDate,
+  shopNow,
   whatIsMissing,
 } from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
@@ -31,30 +32,41 @@ import {
 // The shops, for us: all of them with how they do, and one of them with everything that we decide about it (Web 10.7, 10.8).
 // What an owner's numbers say is not here: those are only for whoever the owner lets in.
 
-/** Where a shop stands. `prepared`: we type it in, or its owner has not opened it yet. `waiting`: one of us has to look at something. */
-export type ShopState =
-  "prepared" | "waiting" | "open" | "held" | "paused" | "leaving" | "setting_up" | "page_only" | "left";
+/** A shop in our list. Counted and sorted by it, so the database decides: what one of us has to look at goes before how the shop itself stands. */
+type InList =
+  "prepared" | "waits_for_us" | "open" | "held" | "paused" | "leaving" | "setting_up" | "page_only" | "left";
 export type ShopsShown = "all" | "waiting" | "open" | "paused" | "setting_up" | "left";
 
 const DAY = 86_400_000;
-const STATE = sql`case
+const IN_LIST = sql`case
   when r.status = 'offboarded' then 'left'
   when exists (select 1 from prepared_shop t where t.roastery_id = r.id and t.opened_at is null) then 'prepared'
   when exists (select 1 from opening_check c where c.roastery_id = r.id and c.answer is null)
-    or exists (select 1 from roastery_license x where x.roastery_id = r.id and x.status = 'pending') then 'waiting'
+    or exists (select 1 from roastery_license x where x.roastery_id = r.id and x.status = 'pending') then 'waits_for_us'
   when r.held_because is not null and r.status in ('active', 'paused') then 'held'
   when r.status = 'onboarding' then 'setting_up'
   when r.status = 'page_only' then 'page_only'
   when n.roastery_id is not null then 'leaving'
   when r.status = 'paused' or not r.accepts_orders then 'paused'
   else 'open' end`;
-const IN_LIST: Readonly<Record<ShopsShown, readonly ShopState[]>> = {
-  all: ["waiting", "open", "held", "paused", "leaving", "prepared", "setting_up", "page_only"],
-  waiting: ["waiting"],
+const SHOWN: Readonly<Record<ShopsShown, readonly InList[]>> = {
+  all: ["waits_for_us", "open", "held", "paused", "leaving", "prepared", "setting_up", "page_only"],
+  waiting: ["waits_for_us"],
   open: ["open", "leaving"],
   paused: ["held", "paused"],
   setting_up: ["prepared", "setting_up", "page_only"],
   left: ["left"],
+};
+
+const shownAs = (r: {
+  readonly in_list: InList;
+  readonly held_because: HeldBecause | null;
+  readonly last_order_on: PlainDate | null;
+}) => {
+  const is = r.in_list;
+  if (is === "held") return { is, because: r.held_because ?? ("us" as const) };
+  if (is === "leaving") return { is, lastOrderOn: r.last_order_on as PlainDate };
+  return { is };
 };
 
 export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
@@ -93,7 +105,7 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
           sql<{
             slug: string;
             name: string;
-            state: ShopState;
+            in_list: InList;
             held_because: HeldBecause | null;
             last_order_on: PlainDate | null;
             plan: string | null;
@@ -105,7 +117,7 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
             problems: number;
             timezone: string;
           }>`
-            select r.slug, r.name, ${STATE} as state, r.held_because, n.last_order_on::text as last_order_on, r.timezone,
+            select r.slug, r.name, ${IN_LIST} as in_list, r.held_because, n.last_order_on::text as last_order_on, r.timezone,
               -- What it pays, or what it signed for the day on which it opens.
               case when r.status in ('active', 'paused') then coalesce(f.code, s.code)
                 when r.status <> 'offboarded' then g.code end as plan,
@@ -124,9 +136,9 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
               select p.code, p.name from signature_that_counts(r.id) x
               join fee_plan p on p.id = x.fee_plan_id) g on true
             cross join (select code, name from fee_plan where family = 'standard' and starts_at is null) s
-            order by array_position(array['waiting', 'held'], ${STATE}) nulls last, lower(r.name), r.slug`,
+            order by array_position(array['waits_for_us', 'held'], ${IN_LIST}) nulls last, lower(r.name), r.slug`,
         );
-        const count = (which: ShopsShown) => rows.filter((r) => IN_LIST[which].includes(r.state)).length;
+        const count = (which: ShopsShown) => rows.filter((r) => SHOWN[which].includes(r.in_list)).length;
         return {
           today: localTime(at, rows[0]?.timezone ?? "UTC").day,
           counts: {
@@ -138,13 +150,11 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
             left: count("left"),
           },
           shops: rows
-            .filter((r) => IN_LIST[show].includes(r.state))
+            .filter((r) => SHOWN[show].includes(r.in_list))
             .map((r) => ({
               slug: r.slug,
               name: r.name,
-              state: r.state,
-              heldBecause: r.state === "held" ? r.held_because : null,
-              leavesOn: r.state === "leaving" ? r.last_order_on : null,
+              state: shownAs(r),
               plan: r.plan && r.plan_name ? { code: r.plan, name: r.plan_name } : null,
               orders: r.orders,
               onTimeBps: r.due > 0 ? Math.round((r.kept / r.due) * 10_000) : null,
@@ -162,9 +172,11 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
           trx,
           sql<{
             id: string;
-            state: ShopState;
+            in_list: InList;
             status: "page_only" | "onboarding" | "active" | "paused" | "offboarded";
             takes_orders: boolean;
+            accepts_orders: boolean;
+            last_order_on: PlainDate | null;
             held_note: string | null;
             held_by: string | null;
             held_at: Date | null;
@@ -193,7 +205,7 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
             problems: number;
             open_orders: number;
           }>`
-            select r.id, ${STATE} as state, r.status, r.takes_orders, r.held_note, r.held_at, r.paused_at,
+            select r.id, ${IN_LIST} as in_list, r.status, r.takes_orders, r.accepts_orders, n.last_order_on::text as last_order_on, r.held_note, r.held_at, r.paused_at,
               coalesce((select o.name from our_staff o where o.email = r.held_by), r.held_by) as held_by,
               r.pause_reason, r.paused_until::text as paused_until, r.bank_last4, r.story, r.link_name, r.claimed_at,
               r.left_at, m.slug as market, m.name as market_name, m.id as market_id, m.report_days, m.shipping_regions,
@@ -230,16 +242,21 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
           slug,
           name: s.name,
           market: { slug: r.market, name: r.market_name },
-          state: r.state,
-          status: r.status,
-          takesOrders: r.takes_orders,
+          state: shopNow({
+            status: r.status,
+            takesOrders: r.takes_orders,
+            accepts: r.accepts_orders,
+            held: s.heldBecause && { because: s.heldBecause, note: r.held_note, licenseEnded: null },
+            pause: { since: r.paused_at, until: r.paused_until, note: r.pause_reason },
+            lastOrderOn: r.last_order_on,
+            leftOn: r.left_at && day(r.left_at),
+          }),
+          inList: shownAs({ ...r, held_because: s.heldBecause }),
           canBeFreed: r.status === "page_only" || r.status === "onboarding",
           isListed: r.listing_status !== "removed" && r.listing_status !== "draft",
           held: s.heldBecause
             ? { because: s.heldBecause, note: r.held_note, by: r.held_by, at: r.held_at }
             : null,
-          paused: r.paused_at ? { at: r.paused_at, note: r.pause_reason, until: r.paused_until } : null,
-          leftOn: r.left_at && s.status === "offboarded" ? day(r.left_at) : null,
           opening,
           /** Before it opens. Empty: only our yes is missing. */
           missing: isOpen
@@ -255,7 +272,7 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
             region: r.region,
           },
           tax: await taxOf(trx, tx, s, today),
-          papers: await papersOf(trx, shop, day),
+          papers: await papersOf(trx, shop, day, today),
           license: { ...licenseOf(s.papers) },
           hints: await hintsOf(trx, r.market_id),
           coffees: await coffeesOf(trx, shop),

@@ -73,7 +73,7 @@ export function menuOf(work: Work): readonly MenuGroup[] {
   const lead = can.manager;
   const business = lead ? numbers : can.review ? (["Review"] as const) : [];
   const you = group("You", [can.owner ? "Team" : "Alerts"]);
-  if (work.status === "page_only") {
+  if (work.state.is === "page_only") {
     const shop = group("Shop", ["Your page", lead && "Turn on orders"]);
     // Its first page is the one that says what the page does for them (Web 6.19).
     const lines = shop.lines.map((l) => (l.name === "Your page" ? { ...l, to: "" } : l));
@@ -81,7 +81,7 @@ export function menuOf(work: Work): readonly MenuGroup[] {
   }
   // One of us types it in (Web 10.23): only what stands in our list.
   if (work.weType) return [group("Shop", ["Coffees", "Your page", "Roast days", "Pickup and shipping"])];
-  if (work.status === "onboarding") {
+  if (work.state.is === "setting_up") {
     const tools = [
       "Turn on orders",
       "Coffees",

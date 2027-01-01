@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Your order", robots: { index: false 
 export default async function DonePage({ params }: { readonly params: Promise<{ id: string }> }) {
   const { id } = await params;
   const checkout = await askForPage(getCheckout, { params: { id } }, paths.paid(id));
-  if (checkout.status === "paid") {
+  if (checkout.state.is === "paid") {
     return (
       <SitePage>
         <Paid checkout={checkout} />
@@ -23,7 +23,7 @@ export default async function DonePage({ params }: { readonly params: Promise<{ 
     <BarePage>
       <CheckingPayment
         id={id}
-        stands={checkout.status === "open" && checkout.paying ? "nobody_knows" : "not_paid"}
+        stands={checkout.state.is === "paying" ? "nobody_knows" : "not_paid"}
         totalCents={checkout.totalCents}
       />
     </BarePage>

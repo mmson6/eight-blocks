@@ -1,6 +1,7 @@
 "use client";
 
 import { doForShop, endWithShop, holdShop, type OurShopPage, releaseShop } from "@eightblocks/contracts";
+import { isInBusiness } from "@eightblocks/core/live";
 import { Button, Check, Panel, SmallTitle, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -42,7 +43,7 @@ export function IfItGoesWrong({ page: p, mayAll }: { readonly page: OurShopPage;
   const router = useRouter();
   const [doing, setDoing] = useState<Doing | null>(null);
   const [atOnce, setAtOnce] = useState(false);
-  const isOpen = p.status === "active" || p.status === "paused";
+  const isOpen = isInBusiness(p.state);
   const params = { slug: p.slug };
   const close = () => setDoing(null);
   const button = (what: Doing, words: string, look: "second" | "danger" = "second") => (
@@ -57,7 +58,7 @@ export function IfItGoesWrong({ page: p, mayAll }: { readonly page: OurShopPage;
       ? button("notice_back", "Take our notice back")
       : null,
     mayAll && p.canBeFreed ? button("free_page", "Take the page back", "danger") : null,
-    mayAll && p.status === "offboarded" ? button("come_back", "Let them come back") : null,
+    mayAll && p.state.is === "closed" ? button("come_back", "Let them come back") : null,
   ].filter(Boolean);
   if (buttons.length === 0) return null;
   const done = async (work: Promise<unknown>) => {
