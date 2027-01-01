@@ -38,8 +38,6 @@ export interface ShopWithFees {
   readonly sells: boolean;
   /** Not open yet: the plan that it has signed. */
   readonly signed: string | null;
-  /** It leaves, so what we change does not reach it anymore. */
-  readonly leaves: boolean;
 }
 export interface AgreementVersion {
   readonly version: string;
@@ -161,8 +159,6 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
         if (!data) continue;
         const [before, after] = [planOn(data, new Date(start.getTime() - 1000)), planOn(data, start)];
         if (after.family !== family || before.id === after.id) continue;
-        // Whoever leaves keeps the rates of the day on which they said so.
-        if (email === "fee_changes" && s.leaves && isDearer(before, after)) continue;
         await tx.outbox.add({ kind: "email", email, about: { roasteryId: s.id, on, version: code } });
       } else {
         if (s.signed !== family) continue;

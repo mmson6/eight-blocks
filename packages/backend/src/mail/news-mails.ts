@@ -179,7 +179,7 @@ const aboutFees = (shopId: string, on: string, version: string): string =>
   `fee_changes:${shopId}:${on}:${version}`;
 /** Another plan from a day on: because one ends, or because one of us set it (Web 10.8). */
 const feeChanges: WriteMail = async (context, about) => {
-  const { trx, config } = context;
+  const { trx, config, clock, secrets } = context;
   const shop = await shopOf(context, about.roasteryId);
   const fees = shop && (await newFees(context, { id: shop.id, timeZone: shop.timezone }, about));
   if (!shop || !fees) return [];
@@ -190,6 +190,7 @@ const feeChanges: WriteMail = async (context, about) => {
   const row = pricing.assignments
     .filter((a) => a.startsAt <= firstEvening && (!a.endsAt || a.endsAt > firstEvening))
     .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())[0];
+  const notice = await makeTx(trx, SYSTEM, clock, secrets).notices.open(shop.id);
   const people = await shopPeople(trx, shop.id, ["owner"]);
   return people.map((p) => ({
     to: p.email,
@@ -221,6 +222,7 @@ const feeChanges: WriteMail = async (context, about) => {
       today: day(context.now),
       calculatorUrl: `${config.webUrl}/for-roasteries/calculator`,
       noticeUrl: family ? null : pageOf(context, shop.slug, "/leave"),
+      leaves: notice !== null,
     }),
   }));
 };
