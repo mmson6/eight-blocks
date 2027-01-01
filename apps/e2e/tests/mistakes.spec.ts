@@ -66,8 +66,9 @@ test("a script that stops in three browsers reaches us, and nothing about them",
     await theirs.goto(`${stand.url}/chicago/roasters/blue-door?from=friend`);
     await expect(theirs.getByRole("heading", { level: 1, name: "Blue Door Roasters" })).toBeVisible();
     const asked: string[] = [];
-    theirs.on("request", (r) => {
-      if (r.url().endsWith("/v1/shop/mistakes")) asked.push(r.postData() ?? "");
+    // Once we have it: whoever closes the window before that takes it along.
+    theirs.on("response", (r) => {
+      if (r.url().endsWith("/v1/shop/mistakes")) asked.push(r.request().postData() ?? "");
     });
     await expect(async () => {
       await theirs.evaluate(() => {
