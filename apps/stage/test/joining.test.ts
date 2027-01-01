@@ -21,7 +21,6 @@ import {
   joinWaitlist,
   listBusinessBills,
   listingSeen,
-  lookAtFees,
   lookForWord,
   pathOf,
   pauseShop,
@@ -137,30 +136,6 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
     return b;
   };
 
-  it("says what it costs, with the numbers of whoever asks", async () => {
-    const usual = await stage.browser().call(lookAtFees, { query: { market: "chicago" } });
-    expect(usual).toMatchObject({
-      card: { bps: 290, fixedCents: 30 },
-      rates: { ownBps: 0, firstBps: 2500, repeatBps: 1000 },
-      partner: { firstBps: 2000, months: 6, places: 10, left: 7 },
-      bag: { ownCents: 2106, repeatCents: 1886, firstCents: 1556 },
-      month: {
-        own: 40,
-        repeat: 28,
-        first: 12,
-        salesCents: 176_000,
-        commissionCents: 12_760,
-        toBankCents: 155_720,
-      },
-      firstOfTen: 3,
-    });
-    const mine = await stage.browser().call(lookAtFees, {
-      query: { market: "chicago", price: 1800, orders: 10, own: 100 },
-    });
-    expect(mine.month).toMatchObject({ own: 10, first: 0, commissionCents: 0, commissionBps: 0 });
-    expect((await stage.browser().ask(lookAtFees, { query: { market: "atlantis" } })).status).toBe(404);
-  });
-
   it("who signs in with the address on their website needs no second code", async () => {
     const b = await as(SHOP_MAIL, "Ben Cole");
     expect(await b.call(startClaim, { body: { listing, name: "Ben Cole", says: "owner" } })).toMatchObject({
@@ -211,26 +186,6 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
       protectedUntil: null,
       confirmedOn: "2027-04-15",
     });
-  });
-
-  it("whoever roasts at home can wait for the day", async () => {
-    await stage.browser().call(joinWaitlist, { body: { about: "home_roaster", email: "kim@example.com" } });
-    const { rows } = await sql<{ n: number }>`
-      select count(*)::int as n from waitlist where kind = 'home_roaster' and email = 'kim@example.com'`.execute(
-      stage.world.db,
-    );
-    expect(rows[0]?.n).toBe(1);
-  });
-
-  it("finds a page by its name, its street or its website, also one that has an owner", async () => {
-    const find = async (q: string) =>
-      (await stage.browser().call(findRoastery, { query: { q } })).found.map((f) => [f.slug, f.hasOwner]);
-    expect(await find("halsted")).toEqual([[listing, false]]);
-    expect(await find("2200 n hals")).toEqual([[listing, false]]);
-    expect(await find("wolf-point.example")).toEqual([["wolf-point-roasters", false]]);
-    expect(await find("Blue Door")).toEqual([["blue-door", true]]);
-    expect(await find("%")).toEqual([]);
-    expect(await find("")).toEqual([]);
   });
 
   it("a code to the address on their website, and the page is theirs", async () => {

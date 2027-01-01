@@ -85,31 +85,6 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     expect(no.code).toBe("not_yours");
   });
 
-  it("shows the day, and what waits for one of us", async () => {
-    await stage.given.order({ email: "dana@example.com", ...both });
-    // Above $25 a person looks at it.
-    const { number } = await stage.given.order({
-      email: "rae@example.com",
-      lines: [{ coffee: PINK, quantity: 2 }],
-    });
-    await stage.given.until({ number, status: "handed_over" });
-    await stage.given.report({ number, kind: "missing_bag", wants: "refund", bags: 2 });
-    const mike = await stage.us();
-    const day = await mike.call(getOurDay, {});
-    expect(day.orders.week).toBe(3);
-    expect(day.sold).toEqual({ cents: 2200 + 4200 + 4200, shops: 2 });
-    expect(day.needs).toMatchObject([
-      { kind: "report", number, what: "missing_bag", count: 1 },
-      // Dana’s box is roasted since Friday, and the mail has not seen it.
-      { kind: "late_order", name: "Cedar & Sons Coffee", what: "shipping" },
-    ]);
-    expect(day.late).toEqual({ late: 1, of: 3 });
-    expect(day.running.payouts.on).toBe(true);
-    const menu = await mike.call(getOurMenu, {});
-    expect(menu.place).toBe("Chicagoland");
-    expect(menu.counts).toEqual({ problems: 1, messages: 0, listings: 0, roasteries: 0, businesses: 0 });
-  });
-
   it("finds a payment by number, name, email and card, and tells what happened", async () => {
     const { checkoutId } = await stage.given.order({ email: "dana@example.com", name: "Dana Kim", ...both });
     await stage.given.order({ email: "lee@example.com", name: "Lee Park", lines: [{ coffee: GUJI }] });

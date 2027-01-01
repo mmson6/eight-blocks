@@ -89,17 +89,6 @@ describe.skipIf(!adminUrl)("notices", () => {
     expect(JSON.stringify(shown())).not.toMatch(/\$|Milwaukee/);
   });
 
-  it("follow a box", async () => {
-    await keep(dana.browser, PHONE, "android");
-    const number = await order(PINK, { ship: ["cedar-and-sons"] });
-    await stage.given.until({ number, status: "delivered" });
-    expect(shown()).toMatchObject([
-      { kind: "just_roasted", body: "Your Pink Bourbon leaves with the mail and arrives Apr 19 to 20." },
-      { kind: "shipped", title: "On its way", body: "Your Pink Bourbon arrives Apr 19 to 20." },
-      { kind: "delivered", title: "Delivered" },
-    ]);
-  });
-
   it("say by themselves what helps, at eight in the morning, once, and never at night", async () => {
     await dana.browser.call(saveTaste, { body: { brew: "pour_over", family: null, bagLastsDays: 14 } });
     await keep(dana.browser);

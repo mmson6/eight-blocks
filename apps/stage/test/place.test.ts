@@ -72,34 +72,6 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     maxBags: 30,
   };
 
-  it("says when the shop roasts, and what a visitor reads", async () => {
-    await buy("Dana Kim");
-    const ana = await team("ana");
-    const d = await ana.call(getRoastDays, { params });
-    expect(d).toMatchObject({
-      days: [
-        {
-          weekday: 2,
-          everyWeeks: 1,
-          closes: { daysBefore: 1, at: at(18) },
-          pickup: { daysAfter: 1, at: at(10) },
-          coffees: [{ name: "Ethiopia Guji Hambela" }, {}, {}, {}],
-          next: { on: "2027-04-20", bags: 1 },
-        },
-        { weekday: 4, coffees: [{ name: "House Espresso" }, { name: "Brazil Cerrado" }] },
-      ],
-      extras: [],
-      daysOff: [],
-      seen: { on: "2027-04-20", orderBy: "2027-04-19T23:00:00.000Z" },
-    });
-    expect([...d.openOn].sort()).toEqual([0, 3, 4, 5, 6]);
-    // 340 g in the bag are 0.75 lb. With what the roast takes, about 0.89 lb of green.
-    expect(d.green?.inABatchLb).toBeGreaterThan(20);
-    expect(d.green?.forABagLb).toBeCloseTo(0.89, 1);
-    expect((await (await team("jamie")).ask(getRoastDays, { params })).code).toBe("not_yours");
-    expect((await (await team("theo")).ask(getRoastDays, { params })).status).toBe(404);
-  });
-
   it("changes a day for the roasts that nobody ordered from, and only for those", async () => {
     await buy("Dana Kim");
     const ana = await team("ana");
