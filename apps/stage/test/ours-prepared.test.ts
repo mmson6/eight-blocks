@@ -134,7 +134,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     expect((await mike.call(getOurListing, ours)).typed).toMatchObject({ slug: KEDZIE, openedOn: null });
     expect((await mike.call(listOurShops, { query: { show: "setting_up" } })).shops[0]).toMatchObject({
       slug: KEDZIE,
-      state: "prepared",
+      state: { is: "prepared" },
     });
     // Another shop, a customer, and one of us without a passkey of today stay outside.
     const ana = await stage.team("ana");
@@ -251,7 +251,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     // We look once, and it opens on its day.
     const page = await mike.call(getOurShop, ours);
     expect(page).toMatchObject({
-      state: "waiting",
+      state: { is: "setting_up" },
       opening: { on: "2027-04-19", by: "Kim", answer: null },
       agreement: { name: "Kim Park", title: "Owner" },
       missing: ["license"],
