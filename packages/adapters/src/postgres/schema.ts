@@ -392,8 +392,8 @@ export interface CarrierPickupTable {
 
 export interface CheckoutTable {
   id: Generated<string>;
+  customer_id: string | null;
   user_id: string | null;
-  guest_email: string | null;
   status: Generated<"open" | "paid" | "failed" | "expired">;
   stripe_payment_intent_id: string | null;
   card_fingerprint: string | null;
@@ -539,6 +539,13 @@ export interface CounterItemTable {
   created_at: Generated<Date>;
 }
 
+export interface CustomerTable {
+  id: Generated<string>;
+  email: string;
+  user_id: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface CustomerProfileTable {
   user_id: string;
   display_name: string | null;
@@ -548,10 +555,8 @@ export interface CustomerProfileTable {
 }
 
 export interface CustomerRoasteryLinkTable {
-  id: Generated<string>;
   roastery_id: string;
-  user_id: string | null;
-  email: string | null;
+  customer_id: string;
   source: "roastery_qr" | "roastery_link" | "roastery_list" | "platform";
   first_touch_at: Generated<Date>;
   locked_at: Date | null;
@@ -604,7 +609,7 @@ export interface EmailChangeTable {
 
 export interface EmailFollowTable {
   roastery_id: string;
-  email: string;
+  customer_id: string;
   created_at: Generated<Date>;
 }
 
@@ -1339,6 +1344,7 @@ export interface OrdersTable {
   points_earned: Generated<number>;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
+  customer_id: string | null;
   user_id: string | null;
   part: Generated<number>;
   roast_id: string | null;
@@ -2171,7 +2177,7 @@ export interface RoasteryFeeAssignmentTable {
 }
 
 export interface RoasteryFollowTable {
-  user_id: string;
+  customer_id: string;
   roastery_id: string;
   roast_days: Generated<boolean>;
   new_coffee: Generated<boolean>;
@@ -2988,6 +2994,7 @@ export interface DB {
   connection: ConnectionTable;
   connection_key: ConnectionKeyTable;
   counter_item: CounterItemTable;
+  customer: CustomerTable;
   customer_profile: CustomerProfileTable;
   customer_roastery_link: CustomerRoasteryLinkTable;
   details_check: DetailsCheckTable;

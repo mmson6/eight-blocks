@@ -11,7 +11,8 @@ export function talkStore(trx: Scoped): Talks {
           ? await trx
               .selectFrom("orders as o")
               .innerJoin("checkout as c", "c.id", "o.checkout_id")
-              .select(["c.user_id as userId", "c.guest_email as email"])
+              .leftJoin("customer as k", "k.id", "c.customer_id")
+              .select(["c.user_id as userId", "k.email"])
               .where("o.id", "=", o.orderId)
               .executeTakeFirstOrThrow()
           : null;

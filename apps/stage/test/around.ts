@@ -211,8 +211,10 @@ export function makeAround(
     const paid = await db
       .selectFrom("checkout as c")
       .innerJoin("orders as o", "o.checkout_id", "c.id")
+      .innerJoin("customer as k", "k.id", "c.customer_id")
       .select(["c.id", "o.number"])
-      .where("c.guest_email", "=", p.email)
+      .where("k.email", "=", p.email)
+      .where("c.user_id", "is", null)
       .where("c.status", "=", "paid")
       .orderBy("c.paid_at", "desc")
       .limit(1)

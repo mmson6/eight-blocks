@@ -109,7 +109,7 @@ export const PROMISES = sql`(
 /** Payments as one line each, with what they need most. */
 const PAYMENTS = sql`(
   select c.id, 'EB-' || c.number as number, c.paid_at, c.total_cents, c.card_last4, c.user_id,
-         lower(coalesce(u.email, c.guest_email::text)) as email,
+         lower(k.email::text) as email,
          coalesce(nullif(u.name, ''), min(coalesce(o.pickup_name, o.ship_to ->> 'recipient')), '') as name,
          array_agg(distinct r.name) as shops, array_agg(distinct r.slug) as slugs, array_agg(o.number) as numbers,
          case
@@ -126,8 +126,9 @@ const PAYMENTS = sql`(
   join orders o on o.checkout_id = c.id and o.status <> 'draft' and not o.is_test
   join roastery r on r.id = o.roastery_id
   left join auth_user u on u.id = c.user_id
+  left join customer k on k.id = c.customer_id
   where c.status = 'paid'
-  group by c.id, u.id
+  group by c.id, u.id, k.id
 )`;
 interface PaymentRow {
   readonly id: string;
@@ -249,9 +250,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         sql`select x.id as ref, r.name, o.number, x.reason as what, x.amount_cents as cents,
               coalesce(x.second_look_at, x.created_at) as since, r.timezone as "timeZone",
               (select count(*)::int from problem_report y join orders yo on yo.id = y.order_id
-                 join checkout yc on yc.id = yo.checkout_id, checkout c
-               where c.id = o.checkout_id and y.reason = x.reason and y.created_at <= x.created_at
-                 and (yc.user_id = c.user_id or yc.guest_email = c.guest_email)) as count
+               where yo.customer_id = o.customer_id and y.reason = x.reason and y.created_at <= x.created_at) as count
             from problem_report x join orders o on o.id = x.order_id join roastery r on r.id = o.roastery_id
             where x.status in ('open', 'second_look') order by since`,
       )),
@@ -523,7 +522,8 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
               .selectFrom("checkout as c")
               .leftJoin("auth_user as u", "u.id", "c.user_id")
               .selectAll("c")
-              .select(["u.name as user_name", "u.email as user_email"])
+              .leftJoin("customer as k", "k.id", "c.customer_id")
+              .select(["u.name as user_name", "k.email"])
               .where("c.number", "=", Number(n))
               .where("c.status", "=", "paid")
               .executeTakeFirst()
@@ -636,7 +636,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             from message_sent m join orders o on o.id = m.order_id
             where o.checkout_id = ${c.id} and m.channel = 'email' order by m.created_at, m.id`,
         );
-        const email = (c.user_email ?? c.guest_email ?? "").toLowerCase();
+        const email = (c.email ?? "").toLowerCase();
         const numberOf = (orderId: string) =>
           orders.find((o) => o.order.id === orderId)?.order.number ?? null;
         const history = [
@@ -774,8 +774,8 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             union all
             select u.id, null, u.name, lower(u.email), 0, null from auth_user u
             where ${words} <> '' and (u.name ilike ${like(words)} or lower(u.email) like ${like(words.toLowerCase())})
-              and not exists (select 1 from checkout c where c.status = 'paid'
-                and (c.user_id = u.id or lower(c.guest_email::text) = lower(u.email)))
+              and not exists (select 1 from checkout c join customer k on k.id = c.customer_id
+                              where c.status = 'paid' and k.user_id = u.id)
             order by last desc nulls last, email limit 40`,
         );
         const people = rows.map((r) => ({
@@ -1059,12 +1059,12 @@ function lettersWhere(done: boolean | null): RawBuilder<LetterRow> {
         o.number, t.last_line_at as at,
         coalesce((select max(m.created_at) from support_message m where m.thread_id = t.id and m.author = 'customer'),
                  t.created_at) as asked_at,
-        t.status, t.user_id, coalesce(u.email, t.email::text, c.guest_email::text) as email, t.order_id, t.about,
+        t.status, t.user_id, coalesce(u.email, t.email::text, k.email::text) as email, t.order_id, t.about,
         null as listing, null as listing_name, r.slug as shop, r.name as shop_name, null as answer, t.solved_at as done_at
       from support_thread t
       left join auth_user u on u.id = t.user_id
       left join orders o on o.id = t.order_id
-      left join checkout c on c.id = o.checkout_id
+      left join customer k on k.id = o.customer_id
       left join roastery r on r.id = coalesce(t.roastery_id, o.roastery_id)
       union all
       select 'listing', x.id, l.name, x.body, null, x.created_at, x.created_at,

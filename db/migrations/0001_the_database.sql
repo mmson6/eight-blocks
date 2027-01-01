@@ -454,6 +454,79 @@ create policy system_update on auth_user for update to eb_system using (true) wi
 create policy system_delete on auth_user for delete to eb_system using (true);
 create policy system_adds_devices on auth_user for insert to eb_system with check (id like 'device-%' and email like 'device-%@devices.invalid');
 
+-- Who a customer is: one row for each address, with the account once there is one. Whoever pays, follows a shop or was brought by one points
+-- here, so nobody works out from an account or an address whether two of them are the same person. A guest whose last trace is gone has no
+-- row anymore.
+create table customer (
+  id         uuid primary key default gen_random_uuid(),
+  email      citext not null unique,
+  user_id    text unique references auth_user (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+alter table customer enable row level security;
+grant select on customer to eb_app;
+grant select, insert, update, delete on customer to eb_system;
+create policy system_all on customer for all to eb_system using (true) with check (true);
+create policy own_read on customer for select to eb_app using (user_id = (select app_user_id()));
+
+-- The row of an address. It is made if there is none yet.
+create function customer_of(address citext) returns uuid
+  language plpgsql
+  set search_path = public, pg_temp
+  as $$
+declare
+  one uuid;
+begin
+  select k.id into one from customer k where k.email = address;
+  if one is null then
+    -- Another window may have made it in the same moment.
+    insert into customer (email) values (address) on conflict (email) do update set email = excluded.email returning id into one;
+  end if;
+  return one;
+end $$;
+revoke all on function customer_of(citext) from public;
+grant execute on function customer_of(citext) to eb_system;
+
+-- Two rows are one person. What hangs on the first goes to the second, and what both have stays as the second has it.
+create function join_customers(p_from uuid, p_to uuid) returns void
+  language plpgsql
+  set search_path = public, pg_temp
+  as $$
+declare
+  t text;
+begin
+  if p_from is null or p_to is null or p_from = p_to then return; end if;
+  foreach t in array array['roastery_follow', 'email_follow', 'customer_roastery_link'] loop
+    execute format('delete from %I f where f.customer_id = $1
+      and exists (select 1 from %I x where x.customer_id = $2 and x.roastery_id = f.roastery_id)', t, t) using p_from, p_to;
+    execute format('update %I set customer_id = $2 where customer_id = $1', t) using p_from, p_to;
+  end loop;
+  -- orders.customer_id follows its checkout by itself.
+  update checkout set customer_id = p_to where customer_id = p_from;
+  delete from customer where id = p_from;
+end $$;
+revoke all on function join_customers(uuid, uuid) from public;
+
+-- Every account is a customer, also before it has bought anything, and has the address of its row. The tablets of a shop are none.
+create function account_is_a_customer() returns trigger
+  language plpgsql security definer
+  set search_path = public, pg_temp
+  as $$
+begin
+  if new.id like 'device-%' then return null; end if;
+  if tg_op = 'UPDATE' then
+    -- They may have bought something without an account with their new address.
+    perform join_customers((select k.id from customer k where k.email = new.email::citext and k.user_id is null),
+                           (select k.id from customer k where k.user_id = new.id));
+    update customer set email = new.email where user_id = new.id;
+  else
+    insert into customer (email, user_id) values (new.email, new.id) on conflict (email) do update set user_id = excluded.user_id;
+  end if;
+  return null;
+end $$;
+create trigger account_is_a_customer after insert or update of email on auth_user
+  for each row execute function account_is_a_customer();
+
 create table auth_session (
   id              text primary key,
   token           text not null unique,
@@ -1809,41 +1882,32 @@ create policy system_all on upload for all to eb_system using (true) with check 
 -- Who knows a roastery, and who wants to hear from it
 -- ---------------------------------------------------------------------------
 
--- Who brought this customer to this roastery. First touch wins and is permanent. A row may start with only an email (QR "get roast-day
--- updates" box, or a guest order) and gains user_id once that email is verified.
+-- Who brought this customer to this roastery. First touch wins and is permanent.
 create table customer_roastery_link (
-  id             uuid primary key default gen_random_uuid(),
   roastery_id    uuid not null references roastery (id) on delete cascade,
-  user_id        text,
-  email          citext,
+  customer_id    uuid not null references customer (id) on delete cascade,
   source         text not null check (source in (
     'roastery_qr', 'roastery_link', 'roastery_list', 'platform')),
   first_touch_at timestamptz not null default now(),
   locked_at      timestamptz,
-  constraint customer_roastery_link_person foreign key (user_id) references auth_user (id),
-  check (user_id is not null or email is not null)
+  primary key (roastery_id, customer_id)
 );
-create unique index customer_roastery_link_user_idx
-  on customer_roastery_link (roastery_id, user_id) where user_id is not null;
-create unique index customer_roastery_link_email_idx
-  on customer_roastery_link (roastery_id, email) where user_id is null;
-create index customer_roastery_link_user_only_idx on customer_roastery_link (user_id) where user_id is not null;
+create index customer_roastery_link_customer_idx on customer_roastery_link (customer_id);
 create index customer_roastery_link_roastery_idx on customer_roastery_link (roastery_id, first_touch_at);
 alter table customer_roastery_link enable row level security;
 grant select on customer_roastery_link to eb_app;
 grant select, insert, update, delete on customer_roastery_link to eb_system;
 create policy system_all on customer_roastery_link for all to eb_system using (true) with check (true);
 create policy own_read on customer_roastery_link for select to eb_app
-  using (user_id = (select app_user_id()));
+  using (customer_id = (select k.id from customer k where k.user_id = app_user_id()));
 
 create table roastery_follow (
-  user_id     text not null,
+  customer_id uuid not null references customer (id) on delete cascade,
   roastery_id uuid not null references roastery (id) on delete cascade,
   roast_days  boolean not null default true,
   new_coffee  boolean not null default true,
   created_at  timestamptz not null default now(),
-  primary key (user_id, roastery_id),
-  constraint roastery_follow_person foreign key (user_id) references auth_user (id)
+  primary key (customer_id, roastery_id)
 );
 create index roastery_follow_roastery_idx on roastery_follow (roastery_id);
 alter table roastery_follow enable row level security;
@@ -1851,23 +1915,21 @@ grant select, insert, update, delete on roastery_follow to eb_app;
 grant select, insert, update, delete on roastery_follow to eb_system;
 create policy system_all on roastery_follow for all to eb_system using (true) with check (true);
 create policy own_all on roastery_follow for all to eb_app
-  using (user_id = (select app_user_id())) with check (user_id = (select app_user_id()));
+  using (customer_id = (select k.id from customer k where k.user_id = app_user_id()))
+  with check (customer_id = (select k.id from customer k where k.user_id = app_user_id()));
 
 -- Somebody at the counter types only an email and hears before each roast (Web 1.12). No account needed. Once the same email is confirmed
 -- it becomes a roastery_follow, and this row goes.
 create table email_follow (
   roastery_id uuid not null references roastery (id) on delete cascade,
-  email       citext not null,
+  customer_id uuid not null references customer (id) on delete cascade,
   created_at  timestamptz not null default now(),
-  primary key (roastery_id, email)
+  primary key (roastery_id, customer_id)
 );
-create index email_follow_email_idx on email_follow (email);
+create index email_follow_customer_idx on email_follow (customer_id);
 alter table email_follow enable row level security;
-grant insert (roastery_id, email) on email_follow to eb_app;
 grant select, insert, update, delete on email_follow to eb_system;
 create policy system_all on email_follow for all to eb_system using (true) with check (true);
-create policy anyone_insert on email_follow for insert to eb_app
-  with check (exists (select 1 from roastery r where r.id = roastery_id));
 
 -- ---------------------------------------------------------------------------
 -- Coffees
@@ -2734,8 +2796,10 @@ create policy system_all on points_policy for all to eb_system using (true) with
 -- One checkout = one payment. It holds one order per roastery.
 create table checkout (
   id                       uuid primary key default gen_random_uuid(),
+  -- Whoever paid. Null once they are forgotten.
+  customer_id              uuid references customer (id),
+  -- The account in whose list it stands. A guest who signs in with their address gets it then.
   user_id                  text,
-  guest_email              citext,
   status                   text not null default 'open' check (status in ('open', 'paid', 'failed', 'expired')),
   stripe_payment_intent_id text unique,
   card_fingerprint         text,
@@ -2764,7 +2828,7 @@ create table checkout (
   paying_since             timestamptz,
   bank_asks                boolean not null default false,
   constraint checkout_person foreign key (user_id) references auth_user (id),
-  constraint checkout_has_somebody check (user_id is not null or guest_email is not null or forgotten_at is not null),
+  constraint checkout_has_somebody check (customer_id is not null or forgotten_at is not null),
   constraint only_an_account_has_points check (points_held = 0 or user_id is not null)
 );
 -- Customer: "my orders", and attaching a guest's checkouts once the email is verified.
@@ -2773,34 +2837,32 @@ create index checkout_points_held_idx on checkout (user_id) where points_held > 
 create index checkout_paying_idx on checkout (paying_since) where paying_since is not null;
 create index checkout_paid_idx on checkout (paid_at desc) where paid_at is not null;
 create index checkout_open_idx on checkout (created_at) where status = 'open';
-create index checkout_guest_email_idx on checkout (guest_email) where guest_email is not null;
+create index checkout_customer_idx on checkout (customer_id) where customer_id is not null;
 alter table checkout enable row level security;
 -- Checkout: yours if you are signed in, or the one your receipt link points at. The card fingerprint and the payment provider's id are not
 -- readable by eb_app.
-grant select (id, user_id, guest_email, status, currency, total_cents, created_at, paid_at) on checkout to eb_app;
+grant select (id, user_id, customer_id, status, currency, total_cents, created_at, paid_at) on checkout to eb_app;
 grant select, insert, update, delete on checkout to eb_system;
 create policy system_all on checkout for all to eb_system using (true) with check (true);
 create policy own_read on checkout for select to eb_app
   using (user_id = (select app_user_id()) or id = (select app_checkout_id()));
 
--- When a guest verifies their email, the checkout gains a user id; so do its orders.
-create function checkout_propagate_user_id() returns trigger
+-- Whose a payment is can change: a guest signs in, corrects their address, or is forgotten. Its orders and the conversations about them follow.
+create function checkout_propagate_whose() returns trigger
   language plpgsql
   as $$
 begin
-  if old.user_id is distinct from new.user_id then
-    update orders set user_id = new.user_id where checkout_id = new.id;
-  end if;
+  update orders set user_id = new.user_id, customer_id = new.customer_id where checkout_id = new.id;
   update support_thread t
-    set user_id = new.user_id, email = case when new.user_id is null then new.guest_email end
+    set user_id = new.user_id, email = case when new.user_id is null then (select k.email from customer k where k.id = new.customer_id) end
     from orders o where o.checkout_id = new.id and t.order_id = o.id;
   return null;
 end $$;
 
-create trigger checkout_propagate_user_id
-  after update of user_id, guest_email on checkout
-  for each row when (old.user_id is distinct from new.user_id or old.guest_email is distinct from new.guest_email)
-  execute function checkout_propagate_user_id();
+create trigger checkout_propagate_whose
+  after update of user_id, customer_id on checkout
+  for each row when (old.user_id is distinct from new.user_id or old.customer_id is distinct from new.customer_id)
+  execute function checkout_propagate_whose();
 
 create table orders (
   id                    uuid primary key default gen_random_uuid(),
@@ -2827,8 +2889,9 @@ create table orders (
   points_earned         integer not null default 0 check (points_earned >= 0),
   created_at            timestamptz not null default now(),
   updated_at            timestamptz not null default now(),
-  -- A copy of checkout.user_id on each order. It lets "my orders" and the policy below use an index on orders instead of joining through
-  -- checkout for every row. Two triggers keep the copy true, so the code cannot forget to.
+  -- Copies of the two of checkout. They let "my orders", "has bought here before" and the policies below use an index on orders instead of
+  -- joining through checkout for every row. Two triggers keep them true, so the code cannot forget to.
+  customer_id           uuid references customer (id),
   user_id               text,
   -- "Two trips" (Web 2.8) makes two orders at one roastery in one payment.
   part                  smallint not null default 1 check (part between 1 and 9),
@@ -2913,6 +2976,7 @@ create table orders (
 );
 create index orders_roastery_status_idx on orders (roastery_id, status, roast_date);
 create index orders_user_idx on orders (user_id, created_at desc) where user_id is not null;
+create index orders_customer_idx on orders (customer_id, roastery_id, placed_at desc) where customer_id is not null;
 -- Roastery: order list and statements, newest first.
 create index orders_roastery_created_idx on orders (roastery_id, created_at desc);
 create index orders_roast_idx on orders (roast_id) where roast_id is not null;
@@ -2964,17 +3028,18 @@ create policy team_update on orders for update to eb_app
   with check (status <> 'draft' and roastery_id = any ((select app_roastery_ids('staff'))::uuid[]));
 create policy job_read on orders for select to eb_numbers using (not is_test);
 
-create function orders_copy_user_id() returns trigger
+create function orders_copy_whose() returns trigger
   language plpgsql
   as $$
 begin
-  select c.user_id into new.user_id from checkout c where c.id = new.checkout_id;
+  select c.user_id, c.customer_id into new.user_id, new.customer_id from checkout c where c.id = new.checkout_id;
   return new;
 end $$;
 
-create trigger orders_copy_user_id
+create trigger orders_copy_whose
   before insert or update of checkout_id on orders
-  for each row execute function orders_copy_user_id();
+  for each row execute function orders_copy_whose();
+
 -- "Ship it instead" for a bag that is on the shelf already, or that nobody came for in time. It waits for its box from then on, so it is
 -- "roasted" and not "ready": nobody reads "Come by until 3:00 pm" about a bag that goes in the mail.
 create function order_step_is_possible() returns trigger
@@ -3918,7 +3983,7 @@ create table support_thread (
   last_line_at      timestamptz not null default now(),
   constraint support_thread_person foreign key (user_id) references auth_user (id),
   -- A conversation about an order belongs to whoever has the order, and follows the payment when that changes hands
-  -- (`checkout_propagate_user_id`). An order without an address ("Not my order") has one all the same.
+  -- (`checkout_propagate_whose`). An order without an address ("Not my order") has one all the same.
   constraint support_thread_is_somebodys check (user_id is not null or email is not null or order_id is not null)
 );
 create index support_thread_open_idx on support_thread (created_at) where status = 'open';
@@ -5953,8 +6018,8 @@ begin
   perform pg_advisory_xact_lock(hashtextextended('regular ' || new.roastery_id || new.email_hash, 0));
   new.sent_at := now();
   if not exists (select 1 from own_customer c where c.id = new.own_customer_id and c.may_write)
-     and not exists (select 1 from roastery_follow f
-                     where f.user_id = new.user_id and f.roastery_id = new.roastery_id) then
+     and not exists (select 1 from roastery_follow f join customer k on k.id = f.customer_id
+                     where k.user_id = new.user_id and f.roastery_id = new.roastery_id) then
     raise exception 'this person never allowed the shop to write' using errcode = 'check_violation';
   end if;
   if exists (select 1 from email_off o where o.email_hash = new.email_hash
@@ -6544,8 +6609,7 @@ create function app_taste_totals(shop uuid)
       from taste_answer a
       join order_item i on i.id = a.order_item_id
       join orders o on o.id = i.order_id
-      join checkout c on c.id = o.checkout_id
-      cross join lateral (select coalesce(a.user_id, lower(c.guest_email::text), a.order_item_id::text)) as who (person)
+      cross join lateral (select coalesce(a.user_id, o.customer_id::text, a.order_item_id::text)) as who (person)
       where a.roastery_id = shop
       order by a.product_id, who.person, a.answered_at desc
     )
@@ -6702,14 +6766,13 @@ create function app_order_people(shop uuid, since date)
   set search_path = public, pg_temp
   as $$
     select o.id, app_order_day('handed_over', null, t.released_at, r.timezone),
-           md5(lower(coalesce(u.email, c.guest_email::text)) || shop::text),
+           md5(lower(k.email::text) || shop::text),
            case when o.acquisition = 'roastery' then coalesce(o.pickup_name, o.ship_to ->> 'recipient') end,
            o.acquisition,
-           exists (select 1 from roastery_follow f where f.roastery_id = shop and f.user_id = o.user_id)
+           exists (select 1 from roastery_follow f where f.roastery_id = shop and f.customer_id = o.customer_id)
     from orders o
     join roastery r on r.id = o.roastery_id
-    join checkout c on c.id = o.checkout_id
-    left join auth_user u on u.id = o.user_id
+    left join customer k on k.id = o.customer_id
     join order_transfer t on t.order_id = o.id
     where o.roastery_id = shop
       and o.status <> 'draft' and not o.is_test and o.new_bag_on is null
@@ -6745,9 +6808,10 @@ create function app_regular(shop uuid, person text)
       union all
       select null::uuid, u.id, u.email, u.name
       from roastery_follow f
-      join auth_user u on u.id = f.user_id
+      join customer k on k.id = f.customer_id
+      join auth_user u on u.id = k.user_id
       where f.roastery_id = shop and md5(lower(u.email) || shop::text) = person
-        and exists (select 1 from orders o where o.roastery_id = shop and o.user_id = u.id and o.acquisition = 'roastery'
+        and exists (select 1 from orders o where o.roastery_id = shop and o.customer_id = k.id and o.acquisition = 'roastery'
                     and o.status <> 'draft')
     ) x
     where shop = any (app_roastery_ids('manager'))
@@ -6821,10 +6885,7 @@ create function join_accounts(p_from text, p_to text) returns void
     if p_from = p_to or not exists (select 1 from auth_user where id = p_to) then
       raise exception 'join_accounts needs two accounts';
     end if;
-    delete from roastery_follow f where f.user_id = p_from
-      and exists (select 1 from roastery_follow x where x.user_id = p_to and x.roastery_id = f.roastery_id);
-    delete from customer_roastery_link f where f.user_id = p_from
-      and exists (select 1 from customer_roastery_link x where x.user_id = p_to and x.roastery_id = f.roastery_id);
+    perform join_customers((select k.id from customer k where k.user_id = p_from), (select k.id from customer k where k.user_id = p_to));
     delete from message_preference f where f.user_id = p_from
       and exists (select 1 from message_preference x where x.user_id = p_to and x.channel = f.channel and x.topic = f.topic);
     delete from roastery_alert f where f.user_id = p_from
@@ -6864,12 +6925,12 @@ create function join_accounts(p_from text, p_to text) returns void
     update saved_address set is_default = false where user_id = p_from
       and exists (select 1 from saved_address where user_id = p_to);
 
-    -- orders.user_id follows its checkout by itself.
+    -- The two of an order follow its checkout by themselves.
     foreach t in array array[
       'account_stop', 'auth_account', 'auth_passkey', 'brew_log', 'calendar_feed', 'checkout', 'company_member',
-      'customer_profile', 'customer_roastery_link', 'device', 'invite_code', 'listing_claim', 'message_preference', 'notice',
+      'customer_profile', 'device', 'invite_code', 'listing_claim', 'message_preference', 'notice',
       'on_vacation', 'shop_note',
-      'points_ledger', 'promo_redemption', 'regular_message', 'roastery_alert', 'roastery_follow', 'roastery_member',
+      'points_ledger', 'promo_redemption', 'regular_message', 'roastery_alert', 'roastery_member',
       'saved_address', 'shelf_bag', 'stripe_customer', 'subscription', 'support_thread', 'taste_answer', 'taste_profile'] loop
       execute format('update %I set user_id = $2 where user_id = $1', t) using p_from, p_to;
     end loop;

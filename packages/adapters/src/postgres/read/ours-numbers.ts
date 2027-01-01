@@ -25,7 +25,7 @@ import { type OursPageDeps, PROMISES } from "./ours-day";
 /** An order that somebody paid for. A new bag for a broken one is none, and neither is a test. */
 const ORDERS = sql`(
   select o.id, o.roastery_id, o.fulfillment, o.ship_to ->> 'postalCode' as postal_code, o.subtotal_cents,
-         c.paid_at, coalesce(c.user_id, lower(c.guest_email::text)) as person, r.market_id
+         c.paid_at, o.customer_id as person, r.market_id
   from orders o join checkout c on c.id = o.checkout_id join roastery r on r.id = o.roastery_id
   where not o.is_test and o.replaces_order_id is null and o.status not in ('draft', 'cancelled') and c.paid_at is not null
 )`;

@@ -108,7 +108,7 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
       id.sumatra = await lot(id.x, "Sumatra");
       id.theirs = await lot(id.y, "Kenya");
       id.checkout = await one(
-        "insert into checkout (user_id, status, total_cents) values ($1,'paid',1800) returning id",
+        "insert into checkout (user_id, customer_id, status, total_cents) values ($1, (select id from customer where user_id = $1), 'paid', 1800) returning id",
         [ANA],
       );
       id.order = await one(
@@ -316,7 +316,7 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
           /permission denied/,
         );
       }
-      await expect(rows(numbers, sql`select guest_email from checkout`)).rejects.toThrow(/permission denied/);
+      await expect(rows(numbers, sql`select email from customer`)).rejects.toThrow(/permission denied/);
       await expect(rows(numbers, sql`select email from own_customer`)).rejects.toThrow(/permission denied/);
       // The lines of a file from a store have names in them. That one waits is all the job has to know.
       expect(await rows(numbers, sql`select id, place from business_file`)).toBeDefined();

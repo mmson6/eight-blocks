@@ -78,18 +78,11 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
     const rows = await trx
       .selectFrom("orders as o")
       .innerJoin("checkout as c", "c.id", "o.checkout_id")
-      .leftJoin("auth_user as u", "u.id", "c.user_id")
+      .leftJoin("customer as k", "k.id", "o.customer_id")
       .leftJoin("roast as r", "r.id", "o.roast_id")
       .leftJoin("order_transfer as t", "t.order_id", "o.id")
       .selectAll("o")
-      .select([
-        "c.guest_email",
-        "u.email as user_email",
-        "r.pickup_from",
-        "r.boxes_leave_at",
-        "t.released_at",
-        "t.card_fee_cents",
-      ])
+      .select(["k.email", "r.pickup_from", "r.boxes_leave_at", "t.released_at", "t.card_fee_cents"])
       .select(STATUS_SINCE.as("status_since"))
       .select(CAME_BACK.as("came_back"))
       .select(
@@ -164,7 +157,7 @@ export async function loadOrders(trx: Scoped, now: Date, ids: readonly string[])
         number: o.number,
         checkoutId: o.checkout_id,
         shop: withPromised(shop, o.city_rules as Partial<PromisedRules> | null),
-        person: { userId: o.user_id, email: o.guest_email ?? o.user_email },
+        person: { userId: o.user_id, email: o.email },
         status: o.status,
         statusSince: o.status_since,
         fulfillment: o.fulfillment,

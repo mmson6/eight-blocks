@@ -199,11 +199,10 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
           const n = await trx
             .selectFrom("order_item as i")
             .innerJoin("orders as o", "o.id", "i.order_id")
-            .innerJoin("checkout as k", "k.id", "o.checkout_id")
             .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
             .select([
               (e) => e.fn.sum<string | null>("i.quantity").as("bags"),
-              sql<string>`count(distinct coalesce(k.user_id, k.guest_email::text))`.as("people"),
+              (e) => e.fn.count<string>("o.customer_id").distinct().as("people"),
             ])
             .where("v.product_id", "=", id)
             .where("i.quantity", ">", 0)

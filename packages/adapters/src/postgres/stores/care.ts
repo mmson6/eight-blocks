@@ -9,6 +9,7 @@ import {
 } from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
 import type { Scoped } from "../actor";
+import { dropLonely, knownCustomer } from "../customer";
 import { asSystem } from "../roles";
 import { forgetCheckouts } from "./forget";
 
@@ -390,28 +391,38 @@ export function tidyStore(trx: Scoped): Tidying {
 
     followsByEmail: () =>
       asSystem(trx, async () => {
-        const rows = await trx.selectFrom("email_follow").select(["email", "roastery_id"]).execute();
+        const rows = await trx
+          .selectFrom("email_follow as f")
+          .innerJoin("customer as k", "k.id", "f.customer_id")
+          .select(["k.email", "f.roastery_id"])
+          .execute();
         return rows.map((r) => ({ email: r.email, shopId: r.roastery_id }));
       }),
 
     dropFollows: (some) =>
       asSystem(trx, async () => {
         for (const f of some) {
-          await trx
+          const gone = await trx
             .deleteFrom("email_follow")
-            .where("email", "=", f.email)
+            .where("customer_id", "=", knownCustomer({ userId: null, email: f.email }))
             .where("roastery_id", "=", f.shopId)
+            .returning("customer_id")
             .execute();
+          await dropLonely(
+            trx,
+            gone.map((g) => g.customer_id),
+          );
         }
       }),
 
     moveFollows: () =>
       asSystem(trx, async () => {
         const { rows } = await run(
-          sql`insert into roastery_follow (user_id, roastery_id, new_coffee, created_at)
-              select u.id, e.roastery_id, false, e.created_at from email_follow e join auth_user u on lower(u.email) = lower(e.email::text)
+          sql`insert into roastery_follow (customer_id, roastery_id, new_coffee, created_at)
+              select e.customer_id, e.roastery_id, false, e.created_at from email_follow e
+              join customer k on k.id = e.customer_id and k.user_id is not null
               on conflict do nothing`,
-          sql`delete from email_follow e where exists (select 1 from auth_user u where lower(u.email) = lower(e.email::text))
+          sql`delete from email_follow e where exists (select 1 from customer k where k.id = e.customer_id and k.user_id is not null)
                  or exists (select 1 from roastery r where r.id = e.roastery_id and r.status = 'offboarded')`,
         );
         return rows;

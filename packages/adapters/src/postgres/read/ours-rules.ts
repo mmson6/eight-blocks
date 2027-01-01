@@ -153,15 +153,13 @@ export function makeOursRulePages({ database, clock, secrets }: OursPageDeps) {
           select (select count(*)::int from had) as used,
                  (select coalesce(sum(amount_cents), 0)::int from booked where code = 'promo_expense') as cost,
                  (select coalesce(-sum(amount_cents), 0)::int from booked where code = 'commission_revenue') as commission,
-                 (select count(*)::int from orders o join checkout c on c.id = o.checkout_id
+                 (select count(*)::int from orders o
                   where o.placed_at >= ${since} and not o.is_test and o.status <> 'draft'
                     and o.replaces_order_id is null and o.acquisition = 'platform' and o.order_seq = 'repeat'
                     and not exists (
-                      select 1 from orders x join checkout y on y.id = x.checkout_id
+                      select 1 from orders x
                       where x.roastery_id = o.roastery_id and x.id <> o.id and x.placed_at <= o.placed_at
-                        and x.status <> 'draft' and (y.user_id = c.user_id or y.guest_email = c.guest_email))) as blocked`.execute(
-          trx,
-        );
+                        and x.status <> 'draft' and x.customer_id = o.customer_id)) as blocked`.execute(trx);
         const off = await trx
           .selectFrom("switch")
           .select("enabled")

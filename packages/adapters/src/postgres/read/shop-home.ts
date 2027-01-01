@@ -23,6 +23,7 @@ import {
 } from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
+import { customerOf } from "../customer";
 import { loadShelf } from "../home-shelf";
 import { looksOf, PLAIN } from "../looks";
 import { loadMenu } from "../menu";
@@ -251,7 +252,7 @@ export function homePages(base: ShopBase) {
               .where("o.status", "not in", ["draft", "cancelled"])
               .as("orders"),
           ])
-          .where("f.user_id", "=", userId)
+          .where("f.customer_id", "=", customerOf(userId))
           .where("r.status", "!=", "offboarded")
           .execute();
         const roasts = new Map<string, NextRoast>();

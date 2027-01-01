@@ -66,7 +66,7 @@ describe.skipIf(!adminUrl)("situations", () => {
         [id.x],
       );
       id.checkout = await one(
-        "insert into checkout (user_id, status, total_cents) values ($1,'paid',4000) returning id",
+        "insert into checkout (user_id, customer_id, status, total_cents) values ($1, (select id from customer where user_id = $1), 'paid', 4000) returning id",
         [ANA],
       );
       const order = (part: number, number: string) =>
@@ -157,7 +157,8 @@ describe.skipIf(!adminUrl)("situations", () => {
       system,
       sql<{
         id: string;
-      }>`insert into checkout (user_id, status, total_cents) values (${ANA}, 'open', 1800) returning id`,
+      }>`insert into checkout (user_id, customer_id, status, total_cents)
+          select user_id, id, 'open', 1800 from customer where user_id = ${ANA} returning id`,
     );
     const draft = sql`insert into orders (checkout_id, roastery_id, number, fulfillment, subtotal_cents, total_cents, acquisition, order_seq, fee_bps, fee_cents, fee_snapshot)
                       values (${checkout[0]?.id}, ${id.x}, 'EB-2', 'pickup', 1800, 1800, 'platform', 'first', 0, 0, '{}')`;
@@ -605,7 +606,8 @@ describe.skipIf(!adminUrl)("situations", () => {
     const add = (email: string, source: string) =>
       rows(
         system,
-        sql`insert into customer_roastery_link (roastery_id, email, source) values (${id.x}, ${email}, ${source})
+        sql`insert into customer_roastery_link (roastery_id, customer_id, source)
+            values (${id.x}, customer_of(${email}::citext), ${source})
             on conflict do nothing returning source`,
       );
     expect(await add("new.to.us@example.com", "platform")).toHaveLength(1);
@@ -613,7 +615,7 @@ describe.skipIf(!adminUrl)("situations", () => {
     expect(await add("a.regular@example.com", "roastery_list")).toEqual([{ source: "roastery_list" }]);
     await rows(
       system,
-      sql`delete from customer_roastery_link where email in ('new.to.us@example.com', 'a.regular@example.com')`,
+      sql`delete from customer where email in ('new.to.us@example.com', 'a.regular@example.com')`,
     );
   });
 
@@ -697,11 +699,16 @@ describe.skipIf(!adminUrl)("situations", () => {
 
   it("an email typed at the counter is a follow without an account, once, and nobody can read it", async () => {
     const follow = (shop: string | undefined) =>
-      rows(visitor, sql`insert into email_follow (roastery_id, email) values (${shop}, 'lee@example.com')`);
+      rows(
+        system,
+        sql`insert into email_follow (roastery_id, customer_id) values (${shop}, customer_of('lee@example.com'))`,
+      );
     await follow(id.x);
     await expect(follow(id.x)).rejects.toThrow(/email_follow_pkey/);
     await follow(id.y);
-    await expect(rows(user(OLA), sql`select email from email_follow`)).rejects.toThrow(/permission denied/);
+    await expect(rows(user(OLA), sql`select customer_id from email_follow`)).rejects.toThrow(
+      /permission denied/,
+    );
   });
 
   it("followers hear from a shop twice in 30 days at most, and only the server writes it down", async () => {
@@ -772,7 +779,8 @@ describe.skipIf(!adminUrl)("situations", () => {
       system,
       sql<{
         id: string;
-      }>`insert into checkout (user_id, status, total_cents) values (${ANA}, 'paid', 2750) returning id`,
+      }>`insert into checkout (user_id, customer_id, status, total_cents)
+          select user_id, id, 'paid', 2750 from customer where user_id = ${ANA} returning id`,
     );
     const box = (number: string, part: number, waits: boolean) =>
       rows(
@@ -882,7 +890,8 @@ describe.skipIf(!adminUrl)("situations", () => {
             values (${id.coffee}, '12 oz', 340, 2200, 1, '2027-04-13') returning id`,
       );
       const checkout = await one(
-        sql`insert into checkout (user_id, status, total_cents) values (${BEN}, 'paid', 6396) returning id`,
+        sql`insert into checkout (user_id, customer_id, status, total_cents)
+          select user_id, id, 'paid', 6396 from customer where user_id = ${BEN} returning id`,
       );
       const order = (part: number, number: string, coffee: number, tax: number) =>
         one(sql`insert into orders (checkout_id, roastery_id, part, number, fulfillment, subtotal_cents, tax_cents, tax_rate_bps, total_cents,

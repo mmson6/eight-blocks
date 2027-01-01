@@ -13,6 +13,7 @@ import {
 } from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
+import { knownCustomer } from "../customer";
 import { heldBackIn, STOP_COUNTS } from "../open-matters";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
@@ -44,9 +45,7 @@ export function problemStore(trx: Scoped): Problems {
         const since = new Date(at.getTime() - REPORTS_COUNT_DAYS * 86_400_000);
         const { rows } = await sql<{ mine: number; roast: number; taste: Date | null }>`
           with theirs as (
-            select o.id from orders o join checkout c on c.id = o.checkout_id
-            where (${person.userId}::text is not null and c.user_id = ${person.userId})
-               or (${person.email}::text is not null and lower(c.guest_email) = lower(${person.email})))
+            select o.id from orders o where o.customer_id = ${knownCustomer(person)})
           select
             (select count(*)::int from problem_report r
               where r.order_id in (select id from theirs) and r.created_at >= ${since}

@@ -78,9 +78,8 @@ const LINES = sql`(
     coalesce(x.second_look_at, x.created_at) as at, x.wants, x.amount_cents as cents, x.cost_on as pays,
     ${STAND} as stand, x.decided_at, x.roastery_disagreed_at,
     (select count(*)::int from problem_report y join orders yo on yo.id = y.order_id
-       join checkout yc on yc.id = yo.checkout_id
      where y.reason = x.reason and y.created_at <= x.created_at and y.status <> 'tip_given'
-       and (yc.user_id = c.user_id or yc.guest_email = c.guest_email)) as nth
+       and yo.customer_id = o.customer_id) as nth
   from problem_report x join orders o on o.id = x.order_id join roastery r on r.id = o.roastery_id
   join checkout c on c.id = o.checkout_id left join auth_user u on u.id = c.user_id
   where x.status <> 'tip_given' and not o.is_test
@@ -228,6 +227,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           .innerJoin("orders as o", "o.id", "x.order_id")
           .innerJoin("checkout as c", "c.id", "o.checkout_id")
           .leftJoin("auth_user as u", "u.id", "c.user_id")
+          .leftJoin("customer as k", "k.id", "c.customer_id")
           .leftJoin("shop_question as q", "q.problem_report_id", "x.id")
           .innerJoin("roastery as s", "s.id", "o.roastery_id")
           .innerJoin("market as m", "m.id", "s.market_id")
@@ -235,8 +235,8 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           .select([
             "c.id as checkout_id",
             "c.user_id",
-            "c.guest_email",
-            "u.email",
+            "c.customer_id",
+            "k.email",
             "q.answer as shop_answer",
             "q.note as shop_note",
             "q.answered_at as shop_answered_at",
@@ -250,8 +250,8 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
         const zone = order.shop.timeZone;
         const kind = row.reason as ProblemKind;
         const h = HANDLING[kind];
-        const email = (row.email ?? row.guest_email ?? "").toLowerCase();
-        const isTheirs = sql`(c.user_id = ${row.user_id} or lower(c.guest_email::text) = ${email})`;
+        const email = (row.email ?? "").toLowerCase();
+        const isTheirs = sql`c.customer_id = ${row.customer_id}`;
         const sums = await oneOf(
           trx,
           sql<{ orders: number; spent: number; last90: number }>`

@@ -60,17 +60,16 @@ export const readCheckout = (db: Database, who: Who, id: string, now: Date): Pro
 async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage> {
   const c = await trx
     .selectFrom("checkout as c")
-    .leftJoin("auth_user as u", "u.id", "c.user_id")
+    .leftJoin("customer as k", "k.id", "c.customer_id")
     .select([
       "c.id",
       "c.number",
       "c.status",
       "c.paying_since",
       "c.user_id",
-      "c.guest_email",
       "c.paid_at",
       "c.total_cents",
-      "u.email",
+      "k.email",
     ])
     .where("c.id", "=", id)
     .executeTakeFirstOrThrow();
@@ -127,7 +126,7 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
     status: c.status,
     paying: c.paying_since !== null,
     userId: c.user_id,
-    email: c.guest_email ?? c.email,
+    email: c.email,
     paidAt: c.paid_at,
     today: localTime(now, first?.timeZone ?? "UTC").day,
     name: orders[0]?.pickup_name ?? "",

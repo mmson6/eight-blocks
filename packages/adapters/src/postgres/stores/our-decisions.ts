@@ -158,6 +158,7 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
           .selectFrom("bank_dispute as d")
           .innerJoin("checkout as c", "c.id", "d.checkout_id")
           .leftJoin("auth_user as u", "u.id", "c.user_id")
+          .leftJoin("customer as k", "k.id", "c.customer_id")
           .select([
             "d.reason",
             "d.created_at as disputed_at",
@@ -167,9 +168,8 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
             "c.total_cents",
             "c.card_brand",
             "c.card_last4",
-            "c.guest_email",
             "u.name",
-            "u.email",
+            "k.email",
           ])
           .where("d.id", "=", disputeId)
           .executeTakeFirst();
@@ -242,7 +242,7 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
           card: c.card_last4 ? `${c.card_brand ?? "card"} ${c.card_last4}` : null,
           customer: {
             name: c.name || (rows.find((o) => o.person)?.person ?? null),
-            email: c.email ?? c.guest_email,
+            email: c.email,
           },
           reason: c.reason,
           orders,

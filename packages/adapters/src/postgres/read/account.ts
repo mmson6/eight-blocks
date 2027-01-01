@@ -1,6 +1,7 @@
 import { canAs, type FolderTable, localTime, OUR_TIME_ZONE, type Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
+import { customerOf } from "../customer";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
 import { roleFor } from "../team-role";
@@ -21,7 +22,7 @@ export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email
       const following = await trx
         .selectFrom("roastery_follow")
         .select((e) => e.fn.countAll<number>().as("n"))
-        .where("user_id", "=", who.userId)
+        .where("customer_id", "=", customerOf(who.userId))
         .executeTakeFirstOrThrow();
       const shops = await trx
         .selectFrom("roastery_member as m")
@@ -309,7 +310,7 @@ async function followTable(trx: Scoped, userId: string, day: DayOf): Promise<Fol
     .selectFrom("roastery_follow as f")
     .innerJoin("roastery as r", "r.id", "f.roastery_id")
     .select(["r.name", "f.created_at"])
-    .where("f.user_id", "=", userId)
+    .where("f.customer_id", "=", customerOf(userId))
     .orderBy("r.name")
     .execute();
   return {

@@ -71,7 +71,8 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
   const ordersNow = async () =>
     (
       await sql<{ number: string; status: string; email: string | null }>`
-        select o.number, o.status, c.guest_email as email from orders o join checkout c on c.id = o.checkout_id
+        select o.number, o.status, case when o.user_id is null then k.email end as email
+        from orders o left join customer k on k.id = o.customer_id
         where o.status <> 'draft' and o.pickup_name = 'Dana Quimby' order by o.created_at desc`.execute(
         stage.world.db,
       )

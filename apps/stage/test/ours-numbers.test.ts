@@ -63,7 +63,8 @@ describe.skipIf(!adminUrl)("the numbers of our own", () => {
       lines: [{ coffee: GUJI }, { coffee: PINK }],
     });
     await stage.world.run(sql`
-      update checkout set paid_at = '2027-04-11T23:00:00-05:00' where guest_email = 'ben@example.com'`);
+      update checkout set paid_at = '2027-04-11T23:00:00-05:00' 
+        where customer_id = (select id from customer where email = 'ben@example.com')`);
     // This week is not over, and an order that was called off is none.
     await bought("cleo", "2027-04-13");
     const off = await bought("dan", "2027-04-07");

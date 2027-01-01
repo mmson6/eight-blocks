@@ -10,6 +10,7 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { customerAt, customerOf } from "../customer";
 import { asSystem } from "../roles";
 import { freeCode } from "./pickup-code";
 
@@ -23,7 +24,7 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         .insertInto("checkout")
         .values({
           user_id: person.userId,
-          guest_email: person.userId === null ? person.email : null,
+          customer_id: person.userId ? customerOf(person.userId) : person.email && customerAt(person.email),
           currency,
           wish: JSON.stringify(wish),
           created_at: at,
@@ -40,18 +41,15 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         .forNoKeyUpdate()
         .executeTakeFirst();
       if (!row) throw new NotFound("checkout");
-      const user =
-        row.user_id === null
-          ? null
-          : await trx
-              .selectFrom("auth_user")
-              .select("email")
-              .where("id", "=", row.user_id)
-              .executeTakeFirst();
+      const customer = await trx
+        .selectFrom("customer")
+        .select("email")
+        .where("id", "=", row.customer_id)
+        .executeTakeFirst();
       return {
         id: row.id,
         status: row.status,
-        person: { userId: row.user_id, email: row.guest_email ?? user?.email ?? null },
+        person: { userId: row.user_id, email: customer?.email ?? null },
         paymentId: row.stripe_payment_intent_id,
         paying: row.paying_since && { since: row.paying_since, bankAsks: row.bank_asks },
         total: cents(row.total_cents),
@@ -354,21 +352,19 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
     async rememberWhoBrought(checkoutId, at) {
       // "platform" is written down too, so a code scanned later does not change who brought this customer.
       await sql`
-        insert into customer_roastery_link (roastery_id, user_id, email, source, first_touch_at, locked_at)
-        select distinct on (o.roastery_id) o.roastery_id, c.user_id, c.guest_email,
+        insert into customer_roastery_link (roastery_id, customer_id, source, first_touch_at, locked_at)
+        select distinct on (o.roastery_id) o.roastery_id, o.customer_id,
                case when o.acquisition = 'platform' then 'platform'
                     else coalesce(c.wish #>> array['cameFrom', o.roastery_id::text], 'roastery_link') end,
                ${at}::timestamptz, ${at}::timestamptz
         from orders o join checkout c on c.id = o.checkout_id
-        where o.checkout_id = ${checkoutId} and not o.is_test
-          and not exists (select 1 from customer_roastery_link l where l.roastery_id = o.roastery_id
-                          and (l.user_id = c.user_id or (l.user_id is null and l.email = c.guest_email)))
+        where o.checkout_id = ${checkoutId} and not o.is_test and o.customer_id is not null
         on conflict do nothing`.execute(trx);
       await sql`
         update customer_roastery_link l set locked_at = ${at}::timestamptz
-        from orders o join checkout c on c.id = o.checkout_id
-        where o.checkout_id = ${checkoutId} and l.roastery_id = o.roastery_id and l.locked_at is null
-          and (l.user_id = c.user_id or (l.user_id is null and l.email = c.guest_email))`.execute(trx);
+        from orders o
+        where o.checkout_id = ${checkoutId} and l.roastery_id = o.roastery_id and l.customer_id = o.customer_id
+          and l.locked_at is null`.execute(trx);
     },
   };
 }

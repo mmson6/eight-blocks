@@ -79,8 +79,7 @@ const nameOf = async ({ trx }: MailContext, userId: string | undefined): Promise
   return u?.name ? w.firstName(u.name) : null;
 };
 /** Somebody with two orders is one person, also without an account (`personOf` in the core). */
-const person = sql<string>`coalesce(o.user_id::text, (select c.guest_email::text from checkout c where c.id = o.checkout_id),
-  o.checkout_id::text)`;
+const person = sql<string>`coalesce(o.customer_id, o.checkout_id)`;
 const people = sql<string>`count(distinct ${person})`;
 /** Only a line for the owner and the manager, without a sound. */
 const quietly = { sound: "none" } as const;

@@ -10,6 +10,7 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { knownCustomer } from "../customer";
 import { readPricingData } from "../fee-plan-reader";
 import { loadMenu, loadShops } from "../menu";
 import { asSystem } from "../roles";
@@ -32,21 +33,19 @@ export function shoppingStore(trx: Scoped, now: () => Date, secrets: Pick<Secret
           had: boolean;
         }>`
           with me as (
-            select ${person.userId}::text as user_id, ${person.email}::citext as email,
+            select ${person.userId}::text as user_id, ${person.email}::citext as email, ${knownCustomer(person)} as customer,
                    ${seen.card ?? null}::text as card, ${seen.addressHash ?? null}::text as address,
                    ${seen.without ?? null}::uuid as without
           )
           select s.id as roastery_id,
                  (select case when l.source = 'platform' then 'platform' else 'roastery' end
                   from customer_roastery_link l
-                  where l.roastery_id = s.id
-                    and (l.user_id = me.user_id or (l.user_id is null and l.email = me.email))
-                  order by l.first_touch_at limit 1) as brought_by,
+                  where l.roastery_id = s.id and l.customer_id = me.customer) as brought_by,
                  exists (
                    select 1 from orders o join checkout c on c.id = o.checkout_id
                    where o.roastery_id = s.id and o.status not in ('draft', 'cancelled') and not o.is_test
                      and o.replaces_order_id is null and c.id is distinct from me.without
-                     and (c.user_id = me.user_id or c.guest_email = me.email
+                     and (o.customer_id = me.customer
                           or c.card_fingerprint = me.card or o.shipping_address_hash = me.address)
                  ) as ordered,
                  exists (

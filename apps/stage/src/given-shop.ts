@@ -399,8 +399,8 @@ export class GivenShop extends Given {
         from generate_series(1, ${count}::int) i
       ),
       paid as (
-        insert into checkout (id, guest_email, status, total_cents, paid_at, created_at)
-        select n.checkout, coalesce(${email ?? null}, 'past' || n.i || '-' || left(n.id::text, 8) || '@example.com'),
+        insert into checkout (id, customer_id, status, total_cents, paid_at, created_at)
+        select n.checkout, customer_of(coalesce(${email ?? null}, 'past' || n.i || '-' || left(n.id::text, 8) || '@example.com')::citext),
           'paid', s.price_cents, ${at}, ${at} from n, s returning id, number
       ),
       -- Placed at noon the day before, and set aside in the evening of the promised day.
@@ -429,8 +429,8 @@ export class GivenShop extends Given {
       from n join made on made.id = n.id, s where n.i > ${count - cancelled - wrong}::int and n.i <= ${count - cancelled}::int`);
     if (email && cameFrom !== "platform")
       await world.run(sql`
-        insert into customer_roastery_link (roastery_id, email, source, first_touch_at)
-        select id, ${email}, ${cameFrom}, ${at} from roastery where slug = ${shop}
+        insert into customer_roastery_link (roastery_id, customer_id, source, first_touch_at)
+        select id, customer_of(${email}::citext), ${cameFrom}, ${at} from roastery where slug = ${shop}
         on conflict do nothing`);
     return {};
   }

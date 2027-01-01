@@ -524,11 +524,18 @@ describe.skipIf(!adminUrl)("an account", () => {
     await stage.browser().call(notMyOrder, { params: { token } });
     await stage.settle();
     const row = await stage.world.db
-      .selectFrom("checkout as c")
-      .innerJoin("orders as o", "o.checkout_id", "c.id")
-      .select(["c.guest_email", "o.status"])
-      .where("o.number", "=", number)
+      .selectFrom("orders")
+      .select(["customer_id", "status"])
+      .where("number", "=", number)
       .executeTakeFirstOrThrow();
-    expect(row).toEqual({ guest_email: null, status: "placed" });
+    expect(row).toEqual({ customer_id: null, status: "placed" });
+    // Nothing else of theirs was here, so the address itself is gone.
+    expect(
+      await stage.world.db
+        .selectFrom("customer")
+        .select("id")
+        .where("email", "=", "typo@example.com")
+        .execute(),
+    ).toEqual([]);
   });
 });

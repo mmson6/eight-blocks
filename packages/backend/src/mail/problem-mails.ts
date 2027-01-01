@@ -294,10 +294,9 @@ async function suggestFor(
   const wanted = off && off in TASTE_INSTEAD ? TASTE_INSTEAD[off as keyof typeof TASTE_INSTEAD] : null;
   const shops = await trx
     .selectFrom("orders as x")
-    .innerJoin("checkout as c", "c.id", "x.checkout_id")
     .select("x.roastery_id")
     .distinct()
-    .where((e) => (o.userId ? e("c.user_id", "=", o.userId) : e("c.guest_email", "=", o.email ?? "")))
+    .where("x.customer_id", "=", (e) => e.selectFrom("orders").select("customer_id").where("id", "=", o.id))
     .execute();
   const menu = await loadMenu(trx, now, { roasteryIds: shops.map((s) => s.roastery_id) });
   const had = o.bags.map((b) => b.productId);

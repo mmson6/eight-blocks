@@ -289,7 +289,11 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     const mine = await dana.browser.call(listOrders, { query: {} });
     expect([...mine.now, ...mine.earlier].map((o) => o.number)).toContain(number);
     expect((await dana.browser.call(getAccount, {})).ordersOnTheWay).toBe(1);
-    const follows = await stage.world.db.selectFrom("roastery_follow").select("user_id").execute();
+    const follows = await stage.world.db
+      .selectFrom("roastery_follow as f")
+      .innerJoin("customer as k", "k.id", "f.customer_id")
+      .select("k.user_id")
+      .execute();
     expect(new Set(follows.map((f) => f.user_id))).toEqual(new Set([params.id]));
   });
 

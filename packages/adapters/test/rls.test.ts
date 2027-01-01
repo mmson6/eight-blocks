@@ -85,7 +85,8 @@ describe.skipIf(!adminUrl)("row-level security", () => {
 
       const checkout = (userId: string | null, email: string | null) =>
         one(
-          "insert into checkout (user_id, guest_email, status, total_cents, card_fingerprint) values ($1,$2,'paid',2200,'fp_secret') returning id",
+          `insert into checkout (user_id, customer_id, status, total_cents, card_fingerprint)
+           values ($1, coalesce((select id from customer where user_id = $1), customer_of($2::citext)), 'paid', 2200, 'fp_secret') returning id`,
           [userId, email],
         );
       id.anaCheckout = await checkout(ANA, null);

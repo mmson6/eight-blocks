@@ -625,10 +625,10 @@ const findOrder: WriteMail = async (context, about) => {
   const to = about.to ?? "";
   const rows = await context.trx
     .selectFrom("checkout as c")
-    .leftJoin("auth_user as u", "u.id", "c.user_id")
+    .innerJoin("customer as k", "k.id", "c.customer_id")
     .select(["c.id", "c.number"])
     .where("c.status", "=", "paid")
-    .where((e) => e.or([e("c.guest_email", "=", to), e("u.email", "=", to)]))
+    .where("k.email", "=", to)
     .orderBy("c.paid_at", "desc")
     .limit(5)
     .execute();
@@ -660,22 +660,17 @@ const notPaid: WriteMail = async ({ trx, config }, about) => {
   const checkouts = () =>
     trx
       .selectFrom("checkout as c")
-      .leftJoin("auth_user as u", "u.id", "c.user_id")
-      .select((e) => [
-        "c.status",
-        "c.total_cents",
-        "c.created_at",
-        e.fn.coalesce("u.email", "c.guest_email").as("to"),
-      ]);
+      .innerJoin("customer as k", "k.id", "c.customer_id")
+      .select(["c.status", "c.total_cents", "c.created_at", "k.email as to"]);
   const c = await checkouts()
     .where("c.id", "=", about.checkoutId ?? "")
     .executeTakeFirst();
-  if (!c?.to || c.status === "paid") return [];
+  if (!c || c.status === "paid") return [];
   const { to } = c;
   const paidSince = await checkouts()
     .where("c.status", "=", "paid")
     .where("c.created_at", ">", c.created_at)
-    .where((e) => e.or([e("c.guest_email", "=", to), e("u.email", "=", to)]))
+    .where("k.email", "=", to)
     .limit(1)
     .executeTakeFirst();
   if (paidSince) return [];

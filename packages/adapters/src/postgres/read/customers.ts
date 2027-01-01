@@ -46,30 +46,25 @@ export function makeCustomerPages({ database, clock }: Pick<WorkPageDeps, "datab
   /** Everybody with how often and since when, before anything is looked up about them. */
   const peopleOf = (shopId: string, zone: string): RawBuilder<unknown> => sql`
     bought as (
-      select o.id, o.number, o.placed_at, coalesce(o.user_id, c.user_id) as user_id,
-        lower(coalesce(u.email, c.guest_email::text)) as email,
+      select o.id, o.number, o.placed_at, o.customer_id,
         coalesce(nullif(o.pickup_name, ''), o.ship_to ->> 'recipient') as name
       from orders o
-      join checkout c on c.id = o.checkout_id
-      left join auth_user u on u.id = coalesce(o.user_id, c.user_id)
-      where o.roastery_id = ${shopId} and o.status not in ('draft', 'cancelled', 'refunded')
+      where o.roastery_id = ${shopId} and o.customer_id is not null and o.status not in ('draft', 'cancelled', 'refunded')
         and not o.is_test and o.replaces_order_id is null
     ),
     counted as (
-      select email, count(*)::int as orders, max(placed_at) as last_at,
+      select customer_id, count(*)::int as orders, max(placed_at) as last_at,
         count(distinct (placed_at at time zone ${zone})::date)::int as days,
         (array_agg(number order by placed_at desc))[1] as last_order,
-        (array_agg(name order by placed_at desc) filter (where name is not null))[1] as name,
-        (array_agg(user_id) filter (where user_id is not null))[1] as user_id
-      from bought where email is not null group by email
+        (array_agg(name order by placed_at desc) filter (where name is not null))[1] as name
+      from bought group by customer_id
     ),
     people as (
-      select p.*, (p.last_at at time zone ${zone})::date as last_on,
-        coalesce((
-          select l.source from customer_roastery_link l
-          where l.roastery_id = ${shopId} and (l.user_id = p.user_id or lower(l.email::text) = p.email)
-          order by l.first_touch_at limit 1), 'platform') as source
+      select p.*, k.user_id, lower(k.email::text) as email, (p.last_at at time zone ${zone})::date as last_on,
+        coalesce(l.source, 'platform') as source
       from counted p
+      join customer k on k.id = p.customer_id
+      left join customer_roastery_link l on l.roastery_id = ${shopId} and l.customer_id = p.customer_id
     )`;
   const NARROW: Readonly<Record<CustomersToShow, (awaySince: PlainDate) => RawBuilder<unknown>>> = {
     all: () => sql`true`,
@@ -94,7 +89,7 @@ export function makeCustomerPages({ database, clock }: Pick<WorkPageDeps, "datab
       select coalesce(p.name, '') as name, p.source, p.orders, p.last_on as "lastOn", p.last_order as "lastOrder",
         case when p.source = 'platform' then null else p.email end as email,
         (select i.name_snapshot from bought b join order_item i on i.order_id = b.id
-         where b.email = p.email and i.quantity > 0 group by 1 order by sum(i.quantity) desc, max(b.placed_at) desc limit 1) as usually,
+         where b.customer_id = p.customer_id and i.quantity > 0 group by 1 order by sum(i.quantity) desc, max(b.placed_at) desc limit 1) as usually,
         (select s.every_weeks from subscription s
          where s.user_id = p.user_id and s.roastery_id = ${o.shopId} and s.status = 'active'
          order by s.agreed_at limit 1) as "everyWeeks"

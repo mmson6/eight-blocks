@@ -1,5 +1,6 @@
 import { type Asks, NotFound, type StopLink } from "@eightblocks/core";
 import type { Scoped } from "../actor";
+import { customerAt, customerOf } from "../customer";
 import { asSystem } from "../roles";
 
 /** What visitors ask for. All of it is written by us for them, because a visitor may read nothing back. */
@@ -77,7 +78,7 @@ export function askStore(trx: Scoped): Asks {
       asSystem(trx, async () => {
         await trx
           .insertInto("email_follow")
-          .values({ roastery_id: await shopBy(shop), email, created_at: at })
+          .values({ roastery_id: await shopBy(shop), customer_id: customerAt(email), created_at: at })
           .onConflict((c) => c.doNothing())
           .execute();
       }),
@@ -87,13 +88,13 @@ export function askStore(trx: Scoped): Asks {
       if (on) {
         await trx
           .insertInto("roastery_follow")
-          .values({ user_id: userId, roastery_id: roasteryId, created_at: at })
+          .values({ customer_id: customerOf(userId), roastery_id: roasteryId, created_at: at })
           .onConflict((c) => c.doNothing())
           .execute();
       } else {
         await trx
           .deleteFrom("roastery_follow")
-          .where("user_id", "=", userId)
+          .where("customer_id", "=", customerOf(userId))
           .where("roastery_id", "=", roasteryId)
           .execute();
       }
@@ -104,7 +105,7 @@ export function askStore(trx: Scoped): Asks {
       const { numUpdatedRows } = await trx
         .updateTable("roastery_follow")
         .set({ roast_days: about.roastDays, new_coffee: about.newCoffee })
-        .where("user_id", "=", userId)
+        .where("customer_id", "=", customerOf(userId))
         .where("roastery_id", "=", roasteryId)
         .executeTakeFirst();
       return numUpdatedRows === 1n;

@@ -133,15 +133,14 @@ export async function ordersForMail(
   let query = trx
     .selectFrom("orders as o")
     .innerJoin("checkout as c", "c.id", "o.checkout_id")
-    .leftJoin("auth_user as u", "u.id", "c.user_id")
+    .leftJoin("customer as k", "k.id", "o.customer_id")
     .leftJoin("roast as r", "r.id", "o.roast_id")
     .leftJoin("order_transfer as t", "t.order_id", "o.id")
     .selectAll("o")
     .select([
-      "c.guest_email",
       "c.card_brand",
       "c.card_last4",
-      "u.email as user_email",
+      "k.email",
       "r.pickup_from",
       "t.amount_cents as shop_gets",
       NAMED_NEW_TIME.as("named_new_time"),
@@ -246,7 +245,7 @@ export async function ordersForMail(
         state: stateOf(o.id),
         isNewBag: o.replaces_order_id !== null,
         userId: o.user_id,
-        email: o.user_email ?? o.guest_email,
+        email: o.email,
         name: o.pickup_name ?? "",
         counterName: counterNameOf(o),
         shelfPromise: o.placed_at && bags.some(stoodReady) ? shelfPromise(shop, o.placed_at) : null,
