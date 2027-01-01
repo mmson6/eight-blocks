@@ -1,4 +1,5 @@
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { CEDAR, countPrints, DOOR, open, press, title, workAs } from "../src/shop";
 import { fillAddress } from "../src/shopping";
 import { expect, type Page, test } from "../src/test";
@@ -134,7 +135,9 @@ test("accounts: one is added, asked in, and gets an order by phone", { tag: "@s1
   await expect(page.getByRole("button", { name: "Type an order" })).toBeVisible();
 });
 
-test("a new business: no with a reason, and terms that change", async ({ page, given, stand }) => {
+test("a new business: no with a reason, and terms that change", {
+  annotation: only("A certificate has a day that is not after today."),
+}, async ({ page, given, stand }) => {
   await given.ask("wholesale");
   await workAs(page, given, stand.url, "ana", "/wholesale");
   await act(page, "link", "Approve Lake Shore Books").click();
@@ -225,6 +228,7 @@ test("Friday morning: what goes out, and what comes back within ten minutes", { 
 });
 
 test("a roast is stopped: what is still here stays, and a café that has some reads it and does not pay for it", {
+  annotation: only("A café does not pay for coffee that nobody should drink."),
   tag: ["@s106", "@s108"],
 }, async ({ page, given, stand }) => {
   await given.ask("wholesale");
@@ -362,7 +366,9 @@ test("invoices: a reminder, money that arrived, and a bag that was wrong", {
   expect(off.text).toContain("Roasted too dark");
 });
 
-test("an accountant reads the invoices, and nothing else of it", async ({ page, given, stand }) => {
+test("an accountant reads the invoices, and nothing else of it", {
+  annotation: only("An accountant reads invoices and nothing else of a café."),
+}, async ({ page, given, stand }) => {
   await given.ask("wholesale");
   const team = { table: "roastery_member", where: { role: "manager" } };
   await given.ask("change", { ...team, set: { role: "accountant" } });

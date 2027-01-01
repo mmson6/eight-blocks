@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import {
   AT,
   byAnother,
@@ -70,10 +71,10 @@ test("no signal: the list stays, a tap waits, and it goes out by itself", { tag:
   await expect.poll(async () => JSON.stringify(await order())).toContain("handed_over");
 });
 
-test("a receipt is photographed without a signal, and the paper can go", { tag: ["@s133"] }, async ({
-  phone,
-  given,
-}) => {
+test("a receipt is photographed without a signal, and the paper can go", {
+  annotation: only("A photo that is taken without a signal is sent later."),
+  tag: ["@s133"],
+}, async ({ phone, given }) => {
   await given.ask("business");
   await workAs(phone, "ana", "/costs");
   await expect(phone.title("Costs in April")).toBeVisible();
@@ -91,6 +92,7 @@ test("a receipt is photographed without a signal, and the paper can go", { tag: 
 });
 
 test("called away in the middle of a message: a line on the first page leads back to it", {
+  annotation: only("What was typed is there after the system has closed the app."),
   tag: ["@s133"],
 }, async ({ phone, given }) => {
   const { dana } = await twoOnTheShelf(given);
@@ -185,9 +187,10 @@ test("a page stops where it should not: all others go on, and it comes back", {
   await expect(phone.text("Print the sticker again")).toBeVisible();
 });
 
-test("an address that this version does not know: a page of ours, and a way on", { tag: "@s90" }, async ({
-  phone,
-}) => {
+test("an address that this version does not know: a page of ours, and a way on", {
+  annotation: only("A link from a newer version has a way on."),
+  tag: "@s90",
+}, async ({ phone }) => {
   await workAs(phone, "ana");
   await phone.open("/from-another-time");
   await expect(phone.text("This is not here anymore.")).toBeVisible();
@@ -199,6 +202,7 @@ test("an address that this version does not know: a page of ours, and a way on",
 });
 
 test("whoever does the taxes: we are there, their bell opens, and nobody asks them to hand over", {
+  annotation: only("An accountant is never asked to hand over a bag, also while we are down."),
   tag: ["@s90", "@s100"],
 }, async ({ phone, given }) => {
   await given.ask("business");
@@ -232,6 +236,7 @@ test("whoever does the taxes: we are there, their bell opens, and nobody asks th
 });
 
 test("nothing is on the tablet yet, and there is no signal: it says so, and goes on by itself", {
+  annotation: only("The first start without a signal."),
   tag: ["@s133"],
 }, async ({ phone, given, browser }) => {
   await twoOnTheShelf(given);

@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import {
   AT,
   byAnother,
@@ -76,6 +77,7 @@ test("beside the cash register half a tablet is a phone, and the page stays when
 });
 
 test("whoever wants to type a name can do it at once, and a tablet that is turned does not ask again", {
+  annotation: only("Turning a tablet does not open its keyboard."),
   tag: ["@s125"],
 }, async ({ phone, given }) => {
   test.skip(!phone.isTablet, "On a phone it is a page of its own.");
@@ -161,6 +163,7 @@ test("a code from their phone, one that is typed, and one for another shelf", {
 });
 
 test("a shop wants the code each time: one is enough for two bags, and two people may have the same one", {
+  annotation: only("Two people with the same four numbers, and one person with two orders."),
   tag: ["@s113", "@s115"],
 }, async ({ phone, given, browser }) => {
   const n = await sixOrders(given);
@@ -212,10 +215,10 @@ test("a shop wants the code each time: one is enough for two bags, and two peopl
   await expect(phone.text("Sam has the coffee.")).toBeVisible();
 });
 
-test("the camera is off for this app, so the numbers come at once", { tag: ["@s115"] }, async ({
-  phone,
-  given,
-}) => {
+test("the camera is off for this app, so the numbers come at once", {
+  annotation: only("Without the camera the numbers are there at once."),
+  tag: ["@s115"],
+}, async ({ phone, given }) => {
   const n = await sixOrders(given);
   await given.until(n.Dana ?? "", "ready");
   await phone.clock({ to: AT.counter });
@@ -355,7 +358,10 @@ test("a ready bag was sold a moment ago", { tag: ["@s119"] }, async ({ phone, gi
   await expect(phone.text("Dana hears that it is ready.")).toBeVisible();
 });
 
-test("a ready bag was sold, and there is none", { tag: ["@s119"] }, async ({ phone, given, browser }) => {
+test("a ready bag was sold, and there is none", {
+  annotation: only("Somebody bought a bag that is not there, and is asked at once."),
+  tag: ["@s119"],
+}, async ({ phone, given, browser }) => {
   await phone.clock({ to: "2027-04-15T15:09:00Z" });
   const { number } = await given.order({ ...DANA, lines: [{ coffee: "blue-door/honduras-marcala" }] });
   await workAs(phone, "jamie", `/order/${number}`);
@@ -376,6 +382,7 @@ test("a ready bag was sold, and there is none", { tag: ["@s119"] }, async ({ pho
 });
 
 test("a ready bag was sold in an order that still waits for a roast: somebody keeps it until then", {
+  annotation: only("A bag is kept until the rest is roasted, or goes alone if the rest is not made."),
   tag: ["@s119"],
 }, async ({ phone, given, browser }) => {
   await phone.clock({ to: "2027-04-15T15:09:00Z" });
@@ -416,11 +423,10 @@ test("a ready bag was sold in an order that still waits for a roast: somebody ke
   await expect(phone.text("Ethiopia Guji Hambela is not in it anymore. The money went back.")).toBeVisible();
 });
 
-test("the sticker of a bag that was sold a moment ago comes out by itself", { tag: ["@s119"] }, async ({
-  phone,
-  given,
-  browser,
-}) => {
+test("the sticker of a bag that was sold a moment ago comes out by itself", {
+  annotation: only("A sticker prints by itself, and once."),
+  tag: ["@s119"],
+}, async ({ phone, given, browser }) => {
   test.skip(!phone.isTablet || phone.os !== "ios", "Only an iPad prints without a question.");
   await phone.clock({ to: "2027-04-15T15:09:00Z" });
   await shopTablet(phone, browser, given, { place: "counter", path: "/shop/printers" });

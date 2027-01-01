@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { only } from "../src/lists";
 import { DOOR, open, press, title, workAs } from "../src/shop";
 import { expect, type Page, test } from "../src/test";
 
@@ -136,7 +137,11 @@ test("the owner lets somebody of the counter see the review, and only that", asy
   await expect(title(page)).toHaveText("There is no page here.");
 });
 
-test("the list of regulars as a file", async ({ page, given, stand }) => {
+test("the list of regulars as a file", { annotation: only("The file has what the page shows.") }, async ({
+  page,
+  given,
+  stand,
+}) => {
   await workAs(page, given, stand.url, "ana", "/review/customers");
   const waiting = page.waitForEvent("download");
   await page.locator('a[href$="/review/customers/csv"]').click();

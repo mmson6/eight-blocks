@@ -1,4 +1,5 @@
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { DOOR, press, title, workAs } from "../src/shop";
 import { expect, type Given, type Page, test } from "../src/test";
 
@@ -32,12 +33,12 @@ async function connectSquare(page: Page, answer: "Allow" | "Cancel" = "Allow") {
   await page.getByRole("link", { name: answer }).click();
 }
 
-test("a store is looked at once, and then everything comes in by itself", { tag: "@s110" }, async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("a store is looked at once, and then everything comes in by itself", {
+  annotation: only(
+    "The first orders wait for a look, the next ones come by themselves, and a new name waits again.",
+  ),
+  tag: "@s110",
+}, async ({ page, given, stand, see }) => {
   await store(given, {
     orders: [
       order("#1041", "2027-04-06", ["House Espresso - 12 oz", 2, 3600]),
@@ -116,12 +117,9 @@ test("the key is made step by step, and the page says what is missing there", { 
   await expect(page.getByText("Shopify is connected")).toBeVisible();
 });
 
-test("a no at Square, a link of somebody else, and one that is too old", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("a no at Square, a link of somebody else, and one that is too old", {
+  annotation: only("A store is connected only by whoever asked for it."),
+}, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", SOURCES);
   await connectSquare(page, "Cancel");
   await expect(title(page)).toHaveText("Square said no");
@@ -193,7 +191,9 @@ test("it stops, one email says so, and connecting again brings what is missing",
   await expect(page.getByRole("link", { name: "Connect Shopify" })).toBeVisible();
 });
 
-test("the register brings its sales, and one place has one source", async ({ page, given, stand }) => {
+test("the register brings its sales, and one place has one source", {
+  annotation: only("No sale is counted twice from two sources."),
+}, async ({ page, given, stand }) => {
   await store(given, {
     source: "square",
     orders: [order("s1", "2027-04-06", ["Cortado", 2, 900], ["House Espresso, 12 oz", 1, 1800])],
@@ -306,11 +306,9 @@ test("a customer of the store asks what is known, and wants to be forgotten", as
   await expect(page.getByText(/^You know nothing about omar@example.com from there/)).toBeVisible();
 });
 
-test("before Square and the banks have let us in, one can only ask to be told", async ({
-  page,
-  given,
-  stand,
-}) => {
+test("before Square and the banks have let us in, one can only ask to be told", {
+  annotation: only("Nobody is sent to a company that does not know us yet."),
+}, async ({ page, given, stand }) => {
   await given.ask("cannotConnect");
   await workAs(page, given, stand.url, "ana", SOURCES);
   // A key of Shopify is made by the shop itself, so nobody has to wait for that.

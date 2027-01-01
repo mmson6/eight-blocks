@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { press } from "../src/shop";
 import { expect, isSound, type Page, test } from "../src/test";
 
@@ -22,7 +23,9 @@ const now = (page: Page) =>
     };
   });
 
-test("no piece has a barrier, whatever its state", async ({ page, small }) => {
+test("no piece has a barrier, whatever its state", {
+  annotation: only("Every piece in each of its states, for a screen reader."),
+}, async ({ page, small }) => {
   await isSound(page);
   const buttons = page.getByRole("region", { name: "Buttons" }).getByRole("button");
   const looks = ["main", "second", "ink", "quiet", "danger", "chip", "chosen"];
@@ -41,7 +44,9 @@ test("no piece has a barrier, whatever its state", async ({ page, small }) => {
   await isSound(page);
 });
 
-test("the keyboard reaches everything, and one sees where it is", async ({ page, small }) => {
+test("the keyboard reaches everything, and one sees where it is", {
+  annotation: only("A keyboard sees where it is."),
+}, async ({ page, small }) => {
   test.skip(small, "a phone has no Tab key");
   const steps: { what: string; seen: boolean }[] = [];
   for (let i = 0; i < 120; i++) {
@@ -54,7 +59,9 @@ test("the keyboard reaches everything, and one sees where it is", async ({ page,
   expect(steps.filter((s) => !s.seen).map((s) => s.what)).toEqual([]);
 });
 
-test("what a keyboard can do with the fields", async ({ page, small }) => {
+test("what a keyboard can do with the fields", {
+  annotation: only("The keys of each kind of field, and a panel that holds them."),
+}, async ({ page, small }) => {
   test.skip(small, "a phone has no arrow keys");
   const [slider, more] = [
     page.getByRole("slider", { name: /^Price of a bag/ }),
@@ -128,7 +135,9 @@ function contrast(page: Page, name: string): Promise<number> {
     });
 }
 
-test("what a chart says about a mark stays on the smallest screen", async ({ page }) => {
+test("what a chart says about a mark stays on the smallest screen", {
+  annotation: only("The tip of a chart is not cut off."),
+}, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   const marks = await page.locator(".tips [data-t]").all();
   let seen = 0;

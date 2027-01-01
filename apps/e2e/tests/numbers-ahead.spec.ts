@@ -1,4 +1,5 @@
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { DOOR, open, press, title, workAs } from "../src/shop";
 import { expect, type Page, test } from "../src/test";
 
@@ -144,7 +145,10 @@ test("the money until the end of June, and a tight day", { tag: "@s83" }, async 
   await expect(first(page, "$9,800")).toBeVisible();
 });
 
-test("what if, in your own browser", { tag: "@s81" }, async ({ page, given, stand, see }) => {
+test("what if, in your own browser", {
+  annotation: only("The page calculates by itself as the price moves."),
+  tag: "@s81",
+}, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/ahead/what-if");
   await expect(title(page)).toHaveText("What if?");
   await see("16.12");
@@ -159,7 +163,10 @@ test("what if, in your own browser", { tag: "@s81" }, async ({ page, given, stan
   await expect(keep).toContainText("The same as now");
 });
 
-test("the seasons, and a word two weeks before", { tag: "@s84" }, async ({ page, given, stand, see }) => {
+test("the seasons, and a word two weeks before", {
+  annotation: only("The switch for this message is kept."),
+  tag: "@s84",
+}, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/ahead/seasons");
   await expect(title(page)).toHaveText("December sells over a third more");
   await see("16.13");

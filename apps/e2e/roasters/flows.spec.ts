@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { only } from "../src/lists";
 import { Maestro, ROASTER_FLOWS } from "../src/maestro";
 import { expect, test, workAs } from "../src/roasters";
 
@@ -9,7 +10,9 @@ import { expect, test, workAs } from "../src/roasters";
 test.describe("the flows", () => {
   test.use({ isNew: true });
   for (const file of readdirSync(ROASTER_FLOWS).filter((name) => name.endsWith(".yaml")))
-    test(`the flow ${file}`, async ({ phone }) => {
+    test(`the flow ${file}`, {
+      annotation: only("Every word that the flows for a simulator tap is there."),
+    }, async ({ phone }) => {
       test.slow();
       await new Maestro(phone).play(path.join(ROASTER_FLOWS, file));
     });
@@ -25,7 +28,9 @@ interface Walk {
   }) => Readonly<Record<string, string>>;
 }
 
-test("every page that a simulated phone photographs has something on it", async ({ phone }) => {
+test("every page that a simulated phone photographs has something on it", {
+  annotation: only("The list of pages for the simulator is not out of date."),
+}, async ({ phone }) => {
   test.slow();
   const walk = (await import(pathToFileURL(path.join(ROASTER_FLOWS, "pages.mjs")).href)) as Walk;
   const facts = await walk.before(async (wish, body = {}) => {

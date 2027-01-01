@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { expect, type Given, test, workAs } from "../src/roasters";
 
 // A roast is stopped while its bags are on the table, on the shelf, or in a box with a label on it (docs/FLOWS.md, situation 75; docs/PROBLEMS.md,
@@ -16,6 +17,7 @@ const smoke = (given: Given) =>
   });
 
 test("one of two coffees is stopped: nobody packs it, and the other one goes over the counter", {
+  annotation: only("The stopped bag stays, and the rest is handed over."),
   tag: ["@s75", "@s120"],
 }, async ({ phone, given }) => {
   const { number } = await given.order(DANA);

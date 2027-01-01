@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { workAsUs } from "../src/ours";
 import { press, title } from "../src/shop";
 import { expect, isSound, type Page, test } from "../src/test";
@@ -6,7 +7,10 @@ import { expect, isSound, type Page, test } from "../src/test";
 
 const broke = (page: Page) => expect(page.getByRole("heading", { name: "This did not load." })).toBeVisible();
 
-test("the API breaks: the page loads again once it is well", { tag: "@s41" }, async ({ page, given }) => {
+test("the API breaks: the page loads again once it is well", {
+  annotation: only("A page comes back by itself after we were down."),
+  tag: "@s41",
+}, async ({ page, given }) => {
   await given.down(true, "broken");
   await page.goto("/help");
   await broke(page);
@@ -54,12 +58,10 @@ test("a page that we could not make stands on our list, until somebody has fixed
   await expect(page.getByRole("link", { name: "Nothing broke" })).toBeVisible();
 });
 
-test("a script that stops in three browsers reaches us, and nothing about them", { tag: "@s41" }, async ({
-  page,
-  given,
-  stand,
-  browser,
-}) => {
+test("a script that stops in three browsers reaches us, and nothing about them", {
+  annotation: only("We hear of a broken script, and nothing about who saw it."),
+  tag: "@s41",
+}, async ({ page, given, stand, browser }) => {
   for (let visitor = 0; visitor < 3; visitor++) {
     const context = await browser.newContext();
     const theirs = await context.newPage();

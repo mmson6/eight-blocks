@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { passkeyDevice, workAsUs } from "../src/ours";
 import { GUJI, open, PINK, press, title } from "../src/shop";
 import { DANA, expect, type Given, type Page, test } from "../src/test";
@@ -305,12 +306,9 @@ test("ready answers are written, changed and taken away", { tag: "@s96" }, async
   await expect(line).toBeHidden();
 });
 
-test("how it goes: eight weeks, five shares, and what to do about them", async ({
-  page,
-  given,
-  stand,
-  small,
-}) => {
+test("how it goes: eight weeks, five shares, and what to do about them", {
+  annotation: only("Our numbers with real orders, and what they say while there are few."),
+}, async ({ page, given, stand, small }) => {
   await given.order({ lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }] });
   await given.order({
     email: "ben@example.com",

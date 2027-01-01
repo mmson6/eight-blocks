@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { AT, byAnother, coffeeId, expect, shopTablet, sixOrders, TEAM, test, workAs } from "../src/roasters";
 import { GUJI } from "../src/shop";
 
@@ -7,11 +8,10 @@ import { GUJI } from "../src/shop";
 const ON = "2027-04-20";
 const DANA = { email: "dana@example.com", name: "Dana Kim" };
 
-test("a weight that cannot be right is asked once more", { tag: ["@s85"] }, async ({
-  phone,
-  given,
-  browser,
-}) => {
+test("a weight that cannot be right is asked once more", {
+  annotation: only("A slip of the finger is asked about before it is saved."),
+  tag: ["@s85"],
+}, async ({ phone, given, browser }) => {
   await sixOrders(given);
   await phone.clock({ to: AT.roast });
   const guji = await coffeeId(phone, browser, given, "Guji");
@@ -37,7 +37,10 @@ test("a weight that cannot be right is asked once more", { tag: ["@s85"] }, asyn
   await expect(phone.text("5.00 lb in, 4.38 lb out")).toBeVisible();
 });
 
-test("a price without its point is asked once more", { tag: ["@s60"] }, async ({ phone, given, browser }) => {
+test("a price without its point is asked once more", {
+  annotation: only("A price of two dollars is not saved without a question."),
+  tag: ["@s60"],
+}, async ({ phone, given, browser }) => {
   const guji = await coffeeId(phone, browser, given, "Guji");
   const cents = async () =>
     (
@@ -93,7 +96,10 @@ test("an invite that has ended: one tap asks for a new one", { tag: ["@s71"] }, 
   await expect(phone.text(/leo@bluedoorroasters\.example/)).toBeVisible();
 });
 
-test("no label is left behind an old notice", { tag: ["@s132"] }, async ({ phone, given }) => {
+test("no label is left behind an old notice", {
+  annotation: only("An old notice opens a page that says so."),
+  tag: ["@s132"],
+}, async ({ phone, given }) => {
   await sixOrders(given);
   await workAs(phone, "jamie", "/labels?numbers=EB-9999");
   await expect(phone.title("No label is left.")).toBeVisible();
@@ -102,7 +108,10 @@ test("no label is left behind an old notice", { tag: ["@s132"] }, async ({ phone
   await expect(phone.title("No label is left.")).toBeHidden();
 });
 
-test("closed on a day on which they wanted to roast", { tag: ["@s66"] }, async ({ phone, given }) => {
+test("closed on a day on which they wanted to roast", {
+  annotation: only("Whoever closes on a roast day is led to the roast."),
+  tag: ["@s66"],
+}, async ({ phone, given }) => {
   await sixOrders(given);
   await workAs(phone, "ana", `/other-hours?day=${ON}&as=closed`);
   await expect(phone.text("You wanted to roast on this day")).toBeVisible();

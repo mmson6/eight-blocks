@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { fillAddress, fillCard } from "../src/shopping";
 import { DANA, expect, type Page, test } from "../src/test";
 
@@ -256,7 +257,9 @@ test("the roast moves, and saying nothing is a yes", { tag: "@s18" }, async ({ p
   await expect(title(page)).toHaveText("Roasts Thursday, April 22");
 });
 
-test("the roast moves, and they take the money", async ({ page, given }) => {
+test("the roast moves, and they take the money", {
+  annotation: only("The button of the email does nothing before they press on the page."),
+}, async ({ page, given }) => {
   const { number } = await given.order(pickup);
   await given.ask("moveRoast", { shop: "blue-door", on: "2027-04-20", to: "2027-04-22", reason: "repair" });
   // The button of the email opens the question. Nothing happens before they press here.
@@ -315,10 +318,9 @@ test("the box came back by mistake: the address was right", async ({ page, given
   await expect(title(page)).toHaveText("$45.13 is on its way back");
 });
 
-test("the box comes back to a roaster without a counter: again, or the money for the coffee", async ({
-  page,
-  given,
-}) => {
+test("the box comes back to a roaster without a counter: again, or the money for the coffee", {
+  annotation: only("Nobody is offered a pickup where there is none."),
+}, async ({ page, given }) => {
   await given.ask("onlySends", { shop: "cedar-and-sons" });
   const { number } = await given.order(box);
   await given.until(number, "shipped");

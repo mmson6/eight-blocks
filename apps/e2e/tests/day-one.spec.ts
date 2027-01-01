@@ -1,5 +1,6 @@
 import path from "node:path";
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { passkeyDevice } from "../src/ours";
 import { open, press, title } from "../src/shop";
 import { expect, isSound, type Page, test } from "../src/test";
@@ -45,10 +46,9 @@ async function nothingFails(page: Page, addresses: readonly string[]): Promise<v
   }
 }
 
-test("before the first city opens there is one page, the policies and a way to sign in", async ({
-  page,
-  given,
-}) => {
+test("before the first city opens there is one page, the policies and a way to sign in", {
+  annotation: only("Without any shop, and without errors."),
+}, async ({ page, given }) => {
   await given.nothing();
   await nothingFails(page, EVERYBODY);
   await page.goto("/");

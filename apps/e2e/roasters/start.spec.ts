@@ -1,4 +1,5 @@
 import type { Browser } from "@playwright/test";
+import { only } from "../src/lists";
 import {
   byAnother,
   expect,
@@ -95,6 +96,7 @@ test("an invite: who asks, as what, and one tap", { tag: ["@s71"] }, async ({ ph
 });
 
 test("on the shop’s own tablet: an invite, and the code of another new tablet, belong on somebody’s own phone", {
+  annotation: only("A shared tablet never becomes the one of a person by a link."),
   tag: ["@s71", "@s125"],
 }, async ({ phone, given, browser }) => {
   test.skip(!phone.isTablet, "It is about the tablet of the shop.");
@@ -367,10 +369,10 @@ test("the question waits in her own app as well", { tag: ["@s126"] }, async ({ p
   await hers.close();
 });
 
-test("a notice opens its page, and a button under it does what it says", { tag: ["@s127"] }, async ({
-  phone,
-  given,
-}) => {
+test("a notice opens its page, and a button under it does what it says", {
+  annotation: only("The button under a notice hands over without the page."),
+  tag: ["@s127"],
+}, async ({ phone, given }) => {
   const { number } = await given.order({ ...DANA, lines: [{ coffee: GUJI }] });
   await given.until(number, "ready");
   await workAs(phone, "jamie");
@@ -396,6 +398,7 @@ test("a notice opens its page, and a button under it does what it says", { tag: 
 });
 
 test("a shop wants the code each time: “Hand over” under a notice asks for it, too", {
+  annotation: only("The button under a notice does not go around the code."),
   tag: ["@s115", "@s127"],
 }, async ({ phone, given, browser }) => {
   const { number } = await given.order({ ...DANA, lines: [{ coffee: GUJI }] });

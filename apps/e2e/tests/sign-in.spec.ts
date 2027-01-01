@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { passkeyDevice } from "../src/ours";
 import { linkIn, press, title } from "../src/shop";
 import { DANA, expect, test } from "../src/test";
@@ -82,7 +83,9 @@ test("a wrong code, and one that no longer works", { tag: "@s4" }, async ({ page
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 });
 
-test("goes back to where they were, and never to another site", async ({ page, given }) => {
+test("goes back to where they were, and never to another site", {
+  annotation: only("A link cannot send somebody who signs in to another site."),
+}, async ({ page, given }) => {
   await page.goto("/signin?next=//evil.example");
   await page.getByLabel("Email").fill("dana@example.com");
   await page.getByRole("button", { name: "Email me a code" }).click();

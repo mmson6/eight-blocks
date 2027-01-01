@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { only } from "../src/lists";
 import { countPrints, DOOR, GUJI, open, press, RWANDA, title, workAs } from "../src/shop";
 import { expect, type Given, test } from "../src/test";
 
@@ -74,12 +75,9 @@ test("a week is paid, and the statement explains every cent", { tag: "@s70" }, a
   await expect(page).toHaveURL(/\/signin\?next=/);
 });
 
-test("the year for the accountant, who sees no names and cannot send money", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("the year for the accountant, who sees no names and cannot send money", {
+  annotation: only("An accountant sees no names and cannot send money."),
+}, async ({ page, given, stand, see }) => {
   await aWeek(given);
   await given.clock({ to: MONEY_LEAVES });
   await workAs(page, given, stand.url, "ana", "/payouts");
@@ -119,7 +117,9 @@ test("the bank sends it back", { tag: "@s70" }, async ({ page, given, stand, see
   await expect(page.getByText(/^Your bank sent/)).toHaveCount(0);
 });
 
-test("a manager reads the money, and only an owner may change the bank", async ({ page, given, stand }) => {
+test("a manager reads the money, and only an owner may change the bank", {
+  annotation: only("A manager cannot change the bank."),
+}, async ({ page, given, stand }) => {
   await aWeek(given);
   await given.ask("shopBank", { shop: "blue-door", last4: "0000" });
   await given.clock({ to: MONEY_LEAVES });
