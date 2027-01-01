@@ -485,14 +485,20 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
   });
 
   it("the whole picture: how often, what, and who paid", async () => {
-    for (const email of ["a@example.com", "b@example.com", "c@example.com"]) {
-      await pickedUp(email, PINK);
-    }
-    const { number } = await pickedUp("rae@example.com", PINK);
-    await stage.given.report({ number, kind: "missing_bag", wants: "refund" });
-    const other = await pickedUp("lee@example.com", GUJI);
+    const ordered = (who: string, coffee: string) =>
+      stage.given.order({
+        email: `${who}@example.com`,
+        name: "Rae Lind",
+        lines: [{ coffee, quantity: 1 }],
+      });
+    const [missing, light] = [await ordered("rae", PINK), await ordered("lee", GUJI)];
+    const fine = [await ordered("a", PINK), await ordered("b", PINK), await ordered("c", PINK)];
+    // All of them are ordered first, so the days until their roast go by once and not five times.
+    for (const { number } of [missing, light, ...fine])
+      await stage.given.until({ number, status: "handed_over" });
+    await stage.given.report({ number: missing.number, kind: "missing_bag", wants: "refund" });
     await stage.given.report({
-      number: other.number,
+      number: light.number,
       kind: "not_my_taste",
       wants: "refund",
       answers: { off: "too_light", tip: "tried" },
