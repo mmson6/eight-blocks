@@ -168,6 +168,30 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
         told: 4,
       });
       expect((await mailTo(ANA, "fees_stay"))[0]?.subject).toBe("Your fees stay as they are");
+      // Another one for the same day is another letter, and so is taking it back. Ben has signed for it, and one rate is lower than today.
+      const mixed = { ...body, rates: { first: 1500, repeat: 1200, own: 0 } };
+      await mike.call(changeFeePlan, { params, body: mixed });
+      expect((await mailTo(ANA, "fee_changes"))[0]?.text).toContain("15% on a customer’s first order");
+      const db = stage.world.db;
+      const [now, comes] = await db
+        .selectFrom("fee_plan")
+        .select("id")
+        .where("family", "=", "partner")
+        .orderBy("created_at")
+        .execute();
+      const signsFor = (id = "") =>
+        db
+          .updateTable("roastery_agreement")
+          .set({ fee_plan_id: id })
+          .where("signed_name", "=", "Ben Cole")
+          .execute();
+      await signsFor(comes?.id);
+      const back = { params, body: { because: "Too early for that" } };
+      expect((await mike.ask(takeFeeBack, back)).details.why).toBe("signed");
+      await signsFor(now?.id);
+      await mike.call(takeFeeBack, back);
+      expect(await mailTo(ANA, "fees_stay")).toHaveLength(2);
+
       const low = { ...body, rates: { ...standard, first: 1500 } };
       expect(await mike.call(changeFeePlan, { params, body: low })).toEqual({ from: "2027-04-15", told: 4 });
       expect((await mailTo(ANA, "fee_changes"))[0]?.subject).toBe("Your fees go down today");

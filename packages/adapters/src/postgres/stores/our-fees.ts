@@ -90,17 +90,25 @@ export function ourFeeStore(trx: Scoped): OurFees {
 
     remove: (planId, instead) =>
       asSystem(trx, async () => {
-        if (instead) {
-          for (const table of ["roastery_agreement", "roastery_fee_assignment"] as const)
-            await trx
-              .updateTable(table)
-              .set({ fee_plan_id: instead })
-              .where("fee_plan_id", "=", planId)
-              .execute();
+        for (const table of ["roastery_agreement", "roastery_fee_assignment"] as const) {
+          const theirs = await trx
+            .selectFrom(table)
+            .select("id")
+            .where("fee_plan_id", "=", planId)
+            .limit(1)
+            .executeTakeFirst();
+          if (!theirs) continue;
+          if (!instead) return false;
+          await trx
+            .updateTable(table)
+            .set({ fee_plan_id: instead })
+            .where("fee_plan_id", "=", planId)
+            .execute();
         }
         // The rules first: the database looks at their plan before it lets them go.
         await trx.deleteFrom("fee_rule").where("fee_plan_id", "=", planId).execute();
         await trx.deleteFrom("fee_plan").where("id", "=", planId).execute();
+        return true;
       }),
 
     shops: () =>

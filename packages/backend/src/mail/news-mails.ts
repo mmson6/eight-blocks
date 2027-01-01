@@ -235,7 +235,7 @@ const toOwners = async (
 
 /** We take a higher fee back before its first day (Web 10.13). */
 const feesStay: WriteMail = (context, about) =>
-  toOwners(context, about.roasteryId, `fees_stay:${about.on}`, () =>
+  toOwners(context, about.roasteryId, `fees_stay:${about.version}`, () =>
     mails.feesStay({ firstDay: about.on ?? "" }),
   );
 

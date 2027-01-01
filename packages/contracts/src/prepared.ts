@@ -220,7 +220,7 @@ export const signAndOpen = endpoint({
   params: shop,
   body: z.object({
     version: z.string().max(20),
-    plan: z.string().max(40),
+    plan: z.string().max(60),
     name: z.string().trim().min(2).max(80),
     title: z.string().trim().min(1).max(60),
     looked: z.literal(true),

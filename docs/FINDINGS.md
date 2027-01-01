@@ -14,3 +14,6 @@ Nothing goes to a customer while something stands here. All four were shown on a
 ## Nits
 
 At most 30. They are repaired once a month, or when somebody works on the same file anyway. A new one takes the place of the least useful.
+
+- A shop that joins while a higher fee is on its way signs for that one. If we take it back, its letter says “We wrote to you that your fees change”, and nobody did (`feesStay` in `packages/emails/src/shops.ts`)
+- A shop that gives notice because of a higher fee does not hear that we took the fee back (`tell` in `packages/core/src/use-cases/ours/fees.ts`)

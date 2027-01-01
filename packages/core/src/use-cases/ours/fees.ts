@@ -62,8 +62,8 @@ export interface OurFees {
   }): Promise<{ readonly id: string }>;
   rename(family: string, name: string): Promise<void>;
   setRates(planId: string, rates: Rates): Promise<void>;
-  /** `instead`: what a shop has from now on that has signed for this one. */
-  remove(planId: string, instead?: string): Promise<void>;
+  /** `instead`: what a shop gets that has signed for this one. Without it, false: somebody has signed for it, so it stays. */
+  remove(planId: string, instead: string | null): Promise<boolean>;
   /** Those that sell, and those that have signed and will. */
   shops(): Promise<readonly ShopWithFees[]>;
   agreements(): Promise<readonly AgreementVersion[]>;
@@ -150,8 +150,8 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
     return { plans, mine };
   };
 
-  /** Every shop for which something changes at this moment hears it from us, in the same minute. */
-  async function tell(tx: Tx, family: string, start: Date, email: "fee_changes" | "fees_stay") {
+  /** Every shop for which something changes with this version hears it from us, in the same minute. */
+  async function tell(tx: Tx, { family, code }: FeePlan, start: Date, email: "fee_changes" | "fees_stay") {
     let told = 0;
     for (const s of await tx.ourFees.shops()) {
       const on = localTime(start, s.timeZone).day;
@@ -162,10 +162,10 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
         if (after.family !== family || before.id === after.id) continue;
         // Whoever leaves keeps the rates of the day on which they said so.
         if (s.leaves && isDearer(before, after)) continue;
-        await tx.outbox.add({ kind: "email", email, about: { roasteryId: s.id, on } });
+        await tx.outbox.add({ kind: "email", email, about: { roasteryId: s.id, on, version: code } });
       } else {
         if (s.signed !== family) continue;
-        await tx.outbox.add({ kind: "email", email, about: { roasteryId: s.id, on, family } });
+        await tx.outbox.add({ kind: "email", email, about: { roasteryId: s.id, on, version: code, family } });
       }
       told += 1;
     }
@@ -241,7 +241,8 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
         }
         const next: FeePlan = {
           id: "next",
-          code: "next",
+          // One that is taken back is gone. The next one must not have its name, or a letter about it would count as sent.
+          code: `${family}-${crypto.randomUUID().slice(0, 8)}`,
           family,
           startsAt: now,
           rules: [
@@ -256,7 +257,7 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
         if (from < firstDay) throw new Refused("invalid_request", { field: "from", why: "notice", firstDay });
         const startsAt = isDear ? atLocal(from, 0, OUR_TIME_ZONE) : now;
         await tx.ourFees.add({
-          code: `${family}-${mine.length + 1}`,
+          code: next.code,
           family,
           name,
           rates: o.rates,
@@ -266,12 +267,15 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
           by: us.email,
           at: now,
         });
-        const told = await tell(tx, family, startsAt, "fee_changes");
+        const told = await tell(tx, next, startsAt, "fee_changes");
         await log({ from, told });
         return { from, told };
       }),
 
-    /** A higher fee that we have announced does not come after all. Everybody who heard of it hears that, too. */
+    /**
+     * A higher fee that we have announced does not come after all. Everybody who heard of it hears that, too. Whoever has signed for it pays what
+     * the others pay. If that is more in one of the rates, it stays: nothing gets dearer without a letter (docs/FLOWS.md, part 7).
+     */
     takeBack: (us: Us, family: string, because: string): Promise<{ readonly told: number }> =>
       unit.run(SYSTEM, async (tx) => {
         const now = clock.now();
@@ -279,8 +283,10 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
         const { mine } = await known(tx, family);
         const coming = mine.find((p) => p.startsAt !== null && p.startsAt > now);
         if (!coming?.startsAt) throw new Refused("changed_meanwhile");
-        const told = await tell(tx, family, coming.startsAt, "fees_stay");
-        await tx.ourFees.remove(coming.id, versionOn(mine, family, now).id);
+        const told = await tell(tx, coming, coming.startsAt, "fees_stay");
+        const running = versionOn(mine, family, now);
+        if (!(await tx.ourFees.remove(coming.id, isDearer(coming, running) ? null : running.id)))
+          throw new Refused("too_late", { why: "signed" });
         await write(tx, us, "plan", family, "plan_changed", {
           before: { ...ratesOf(coming) },
           after: { takenBack: true, told },
@@ -296,7 +302,7 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
         if ((PLANS_WE_OFFER as readonly string[]).includes(family) || (await tx.ourFees.isUsed(family))) {
           throw new Refused("too_late", { why: "used" });
         }
-        for (const p of mine) await tx.ourFees.remove(p.id);
+        for (const p of mine) await tx.ourFees.remove(p.id, null);
         await write(tx, us, "plan", family, "plan_changed", {
           before: { name: mine[0]?.name ?? family },
           after: { deleted: true },

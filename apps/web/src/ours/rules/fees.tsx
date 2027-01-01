@@ -214,7 +214,13 @@ function PlanSheet({
           onDone(`Nothing changes on ${w.monthDay(on)}. ${told === 0 ? "" : "The roasteries hear it now."}`);
           router.refresh();
         }}
-        says={(error) => (error.code === "changed_meanwhile" ? "It has begun already." : null)}
+        says={(error) =>
+          error.code === "changed_meanwhile"
+            ? "It has begun already."
+            : error.code === "too_late"
+              ? "A roastery has signed for it, and one of its rates is lower than today. So it comes."
+              : null
+        }
       />
     );
   }

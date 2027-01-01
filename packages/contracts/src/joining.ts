@@ -412,7 +412,7 @@ export const signAgreement = endpoint({
   params: z.object({ shop: z.string().max(80) }),
   body: z.object({
     version: z.string().max(20),
-    plan: z.string().max(40),
+    plan: z.string().max(60),
     name: Name,
     title: z.string().trim().min(1).max(60),
     agrees: z.literal(true),
