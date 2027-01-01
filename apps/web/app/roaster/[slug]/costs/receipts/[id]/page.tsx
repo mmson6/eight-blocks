@@ -28,7 +28,8 @@ export default async function Page({
     askForPage(getReceipt, { params: { shop: slug, id } }, here),
     costId ? askForPage(getCost, { params: { shop: slug, id: costId } }, here) : null,
   ]);
-  const waits = r.status === "waiting";
+  const of = r.state.is === "used" ? r.state.of : null;
+  const waits = r.state.is === "waiting";
   // Whoever came from a payment has said already where it belongs.
   const match =
     asked && asked.receiptId === null
@@ -112,14 +113,14 @@ export default async function Page({
             ) : (
               <Muted>It waits for the owner or a manager.</Muted>
             )
-          ) : r.of ? (
+          ) : of ? (
             <Stack gap={12}>
               <Muted>
-                It belongs to {r.of.paidTo}, {w.monthDay(r.of.on)}, {w.usd(r.of.cents)}.
+                It belongs to {of.paidTo}, {w.monthDay(of.on)}, {w.usd(of.cents)}.
               </Muted>
               {work.can.manager ? (
                 <Row>
-                  <ButtonLink look="second" small to={paths.shop(slug, "costs/add", { id: r.of.id })}>
+                  <ButtonLink look="second" small to={paths.shop(slug, "costs/add", { id: of.id })}>
                     See the payment
                   </ButtonLink>
                 </Row>

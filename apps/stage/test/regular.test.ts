@@ -709,7 +709,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     const { id, started } = await begin(browser);
     const regular = { id, everyWeeks: 2 };
     expect(await browser.call(getCheckout, { params: { id: started.checkoutId } })).toMatchObject({
-      status: "paid",
+      state: { is: "paid" },
       regular,
     });
     const [{ number } = { number: "" }] = await orders(email);

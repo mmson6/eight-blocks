@@ -73,7 +73,7 @@ export async function receiptPage(at: OpenNumbers, id: string) {
     cameBy: r.cameBy,
     from: r.from,
     on: r.on,
-    status: r.status,
+    state: r.status === "used" ? { is: r.status, of: paymentOf(at, r.id) } : { is: r.status },
     isReceipt: words.isReceipt,
     wasRead: words.paidTo !== null || words.amount !== null,
     paidTo: words.paidTo,
@@ -89,8 +89,6 @@ export async function receiptPage(at: OpenNumbers, id: string) {
       lotId: lotNamed(at, g.name),
     })),
     match: r.status === "waiting" && inDollars ? receiptMatch(at, words) : null,
-    /** The payment it is attached to. */
-    of: paymentOf(at, r.id),
   };
 }
 
