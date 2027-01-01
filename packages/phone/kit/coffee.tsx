@@ -148,8 +148,8 @@ export function CoffeeCard({
 }) {
   const { text, large } = useLook();
   const height = 206;
-  // "Huehuetenango" in large letters is as wide as the whole card.
-  const isBelow = large && width !== undefined;
+  // "Huehuetenango" is nearly as wide as the whole card, so no price fits beside it. In large letters that is true of many names.
+  const isBelow = /[^\s-]{13}/.test(name) || (large && width !== undefined);
   return (
     <Press
       feel="card"
