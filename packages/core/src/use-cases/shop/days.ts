@@ -121,7 +121,7 @@ const isOpen = (shop: MenuShop): boolean => shop.status === "active" || shop.sta
 async function putOnSale(tx: Tx, m: Member, ids: readonly string[], now: Date): Promise<string[]> {
   const drafts = (await tx.catalog.of(m.shopId)).filter((c) => ids.includes(c.id) && c.status === "draft");
   const on: string[] = [];
-  for (const c of drafts) if ((await publish(tx, m, c.id, now)).status === "published") on.push(c.name);
+  for (const c of drafts) if ((await publish(tx, m, c.id, now)).isOnPage) on.push(c.name);
   return on;
 }
 

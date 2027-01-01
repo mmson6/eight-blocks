@@ -14,7 +14,7 @@ const Json = ({ data }: { readonly data: unknown }) => (
 );
 
 export function ProductData({ coffee: c }: { readonly coffee: CoffeePage }) {
-  if (c.problem === "gone") return null;
+  if (c.state.is === "gone") return null;
   const url = `${base}/${c.market.slug}/coffee/${c.shop.slug}/${c.slug}`;
   return (
     <Json
@@ -32,11 +32,12 @@ export function ProductData({ coffee: c }: { readonly coffee: CoffeePage }) {
           name: s.label,
           price: (s.priceCents / 100).toFixed(2),
           priceCurrency: "USD",
-          availability: c.problem
-            ? "https://schema.org/OutOfStock"
-            : s.ready
-              ? "https://schema.org/InStock"
-              : "https://schema.org/PreOrder",
+          availability:
+            c.state.is !== "for_sale"
+              ? "https://schema.org/OutOfStock"
+              : s.ready
+                ? "https://schema.org/InStock"
+                : "https://schema.org/PreOrder",
           seller: { "@type": "Organization", name: c.shop.name },
         })),
       }}

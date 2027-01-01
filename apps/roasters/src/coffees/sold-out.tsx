@@ -1,4 +1,5 @@
 import { backForRoast, type CoffeeSheet, setCoffeeState } from "@eightblocks/contracts";
+import type { CoffeeStep } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -20,7 +21,7 @@ import { useTrouble } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import { useTap } from "../taps/use-tap";
 import { isForSale, renewCoffees, useCoffee, useCoffees } from "./coffees";
-import { type Next, waysOf } from "./ways";
+import { waysOf } from "./ways";
 
 /** Sold out for one roast, or longer (5.3). It is two taps, because it is said while somebody waits at the counter. */
 export function SoldOutSheet() {
@@ -47,7 +48,7 @@ function Which() {
           <Row
             key={c.id}
             title={w.shortCoffee(c.name)}
-            sub={c.saleState === "sold_out" ? "Sold out already" : undefined}
+            sub={c.state.is === "sold_out" ? "Sold out already" : undefined}
             picture={<Thumb look={c.look} size={44} />}
             onPress={() => instead(paths.soldOut(c.id))}
           />
@@ -75,17 +76,17 @@ function Ask({ coffee: c }: { readonly coffee: CoffeeSheet }) {
   const { run } = press;
   const out = useTap();
   const hasNoSignal = useTrouble() !== null;
-  const ways = waysOf(c, { leads: can.manager, today: work.today });
-  const [next, setNext] = useState<Next>(ways[0]?.next ?? "sold_out");
+  const ways = waysOf(c, can.manager, work.today);
+  const [next, setNext] = useState<CoffeeStep>(ways[0]?.next ?? "sold_out");
   const params = { shop, id: c.id };
   const name = w.shortCoffee(c.name);
   const isBack = next === "on_sale";
   const [busy, wrong] = [press.busy || out.busy, press.wrong ?? out.wrong];
   /** There is no more of it, whether there is a signal or not. So this one is kept, and goes out by itself (rule 22). */
-  const isOut = next === "once" || next === "sold_out";
+  const isOut = next === "out_once" || next === "sold_out";
   const save = async () => {
     if (isOut) {
-      const on = next === "once" ? (c.next?.on ?? null) : null;
+      const on = next === "out_once" ? (c.next?.on ?? null) : null;
       if (!(await out.run({ what: "sold_out", coffee: c.id, on }))) return;
       say(
         hasNoSignal
@@ -116,7 +117,7 @@ function Ask({ coffee: c }: { readonly coffee: CoffeeSheet }) {
       say(`${name} is on sale again.`);
       back();
     });
-  const isOff = c.saleState !== "on_sale";
+  const isOff = ways[0]?.next === "on_sale";
   return (
     <Sheet
       title={isOff ? "Sell it again" : "Sold out"}
@@ -136,17 +137,19 @@ function Ask({ coffee: c }: { readonly coffee: CoffeeSheet }) {
       }
     >
       <T k="h2">{isOff ? `${name} again?` : `No more ${name}?`}</T>
-      {c.without ? (
+      {c.state.is === "out_once" ? (
         <Hint
           icon="clock"
           shade="amber"
           end={
-            <Button kind="soft" small narrow busy={busy} onPress={() => void thereIsSome()}>
-              There is some
-            </Button>
+            c.state.part ? undefined : (
+              <Button kind="soft" small narrow busy={busy} onPress={() => void thereIsSome()}>
+                There is some
+              </Button>
+            )
           }
         >
-          {`Nobody can order it for ${w.onDay(c.without, work.today)} anymore. For the roast after that it is there again by itself.`}
+          {`Nobody can order it for ${w.onDay(c.state.on, work.today)} anymore. For the roast after that it is there again by itself.`}
         </Hint>
       ) : null}
       <Rows inset={56}>

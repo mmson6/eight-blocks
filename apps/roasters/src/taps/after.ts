@@ -8,6 +8,7 @@ import type {
   Waiting,
   WorkLine,
 } from "@eightblocks/contracts";
+import { coffeeNow, isOnPage } from "@eightblocks/core/live";
 import { NO_COLOR } from "@eightblocks/phone/look/colors";
 import { byServer } from "../shop/server-clock";
 import type { KeptTap, Tap } from "./queue";
@@ -98,7 +99,7 @@ export function closingAfter(closing: Today["closing"], taps: readonly KeptTap[]
 }
 
 /** A coffee on the shelf: somebody has said "sold out" here, or how many ready bags there are. */
-export function coffeeAfter<C extends Pick<CoffeeLine, "id" | "saleState" | "without" | "sizes">>(
+export function coffeeAfter<C extends Pick<CoffeeLine, "id" | "state" | "next" | "after" | "sizes">>(
   coffee: C,
   taps: readonly KeptTap[],
 ): C {
@@ -117,7 +118,17 @@ export function coffeeAfter<C extends Pick<CoffeeLine, "id" | "saleState" | "wit
               : s,
           ),
         };
-    } else if (tap.coffee === c.id) c = tap.on ? { ...c, without: tap.on } : { ...c, saleState: "sold_out" };
+    } else if (tap.coffee === c.id && isOnPage(c.state))
+      c = {
+        ...c,
+        state: coffeeNow({
+          status: "published",
+          saleState: tap.on ? "on_sale" : "sold_out",
+          parts: [],
+          without: tap.on === null ? null : { on: tap.on, part: null },
+          roasts: [c.next?.on, c.after].filter((on) => on != null),
+        }),
+      };
   return c;
 }
 

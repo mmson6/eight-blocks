@@ -1,4 +1,5 @@
 import { type CoffeeSheet, setCoffeeState } from "@eightblocks/contracts";
+import { isOnPage } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -125,8 +126,8 @@ function About({ coffee: c }: { readonly coffee: CoffeeSheet }) {
   const isPhone = useShape() === "phone";
   const ready = readyBags(c);
   const main = w.mainSize(c);
-  if (c.status !== "published") return can.manager ? <NotOnSale coffee={c} /> : <OnlyTheOwner />;
-  const isOff = c.saleState !== "on_sale" || c.without !== null;
+  if (!isOnPage(c.state)) return can.manager ? <NotOnSale coffee={c} /> : <OnlyTheOwner />;
+  const isOff = c.state.is !== "on_sale";
   const first = (
     <>
       <Big
@@ -309,7 +310,7 @@ function Big({
 function NotOnSale({ coffee: c }: { readonly coffee: CoffeeSheet }) {
   const { shop } = useShop();
   const { busy, wrong, run } = usePress();
-  const isArchived = c.status === "archived";
+  const isArchived = c.state.is === "archived";
   const turn = () =>
     run(async () => {
       await ask(setCoffeeState, {

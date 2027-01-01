@@ -48,7 +48,7 @@ export function GiftScreen() {
     c && !some.some((s) => s.id === c.id) ? [{ ...c, key: c.id }, ...some.map(asTile)] : some.map(asTile);
   const friend = w.firstName(g.to);
   const them = friend || "them";
-  const isGone = c && (c.problem !== null || (days.data && days.data.days.length === 0) || !size);
+  const isGone = c && (c.state.is !== "for_sale" || (days.data && days.data.days.length === 0) || !size);
   const region = c?.shop.shipsTo[0] ?? "";
   const address = addressOf(g.address, region);
   const next = () => {

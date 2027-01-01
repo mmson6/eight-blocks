@@ -10,6 +10,7 @@ import {
   mainSize,
   nextRoastOf,
   readyOf,
+  roastsFor,
   SYSTEM,
 } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
@@ -49,10 +50,7 @@ const roastDay: WriteMail = async (context, about) => {
   const menu = await loadMenu(trx, now, { roasteryIds: [...new Set(rows.map((r) => r.roastery_id))] });
   const roasts = ids.flatMap((id) => {
     const coffees = inOrder(
-      menu
-        .filter((c) => c.saleState === "on_sale" && c.shop.takesOrders)
-        .filter((c) => c.roasts.some((r) => r.id === id && (r.room === null || r.room > 0)))
-        .map((c) => forLists(c, null)),
+      menu.filter((c) => roastsFor(c).some((r) => r.id === id)).map((c) => forLists(c, null)),
     );
     const [first] = coffees;
     const roast = first?.roasts.find((r) => r.id === id);

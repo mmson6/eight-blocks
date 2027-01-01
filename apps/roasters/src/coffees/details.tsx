@@ -1,4 +1,5 @@
 import { type CoffeeSheet, changeCoffee, changeMany, type SizeOfCoffee } from "@eightblocks/contracts";
+import { isOnPage } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -76,7 +77,7 @@ function Form({ coffee: c }: { readonly coffee: CoffeeSheet }) {
         await renewCoffees();
         feel.done();
         const [missing] = state?.missing ?? [];
-        say(missing && c.status === "published" ? `It is a draft now. ${w.COFFEE_NEEDS[missing]}` : "Saved.");
+        say(missing && isOnPage(c.state) ? `It is a draft now. ${w.COFFEE_NEEDS[missing]}` : "Saved.");
         leave();
       },
       (error) => (now.name.trim() === "" ? w.COFFEE_NEEDS.name : w.numberWrong(error.details)),

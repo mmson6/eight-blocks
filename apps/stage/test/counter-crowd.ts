@@ -34,7 +34,7 @@ import {
   undoGotIt,
   type WaitingTap,
 } from "@eightblocks/contracts";
-import { addDays, atLocal, localTime } from "@eightblocks/core";
+import { addDays, atLocal, isOnSale, localTime } from "@eightblocks/core";
 import type { AtWork, Crowd, Person } from "./crowd";
 import type { StageForTest } from "./harness";
 
@@ -241,13 +241,11 @@ export function makeCounterCrowd(
     if (dice.chance(0.3)) {
       const coffees = await ask(w.browser, listShopCoffees, { params: shop });
       const c = isFine(coffees)
-        ? dice.one(
-            coffees.body.coffees.filter((x) => x.kind === "coffee" && x.saleState === "on_sale" && x.next),
-          )
+        ? dice.one(coffees.body.coffees.filter((x) => x.kind === "coffee" && isOnSale(x.state) && x.next))
         : undefined;
       if (c) {
         const params = { ...shop, id: c.id };
-        todo.push(() => ask(w.browser, c.without ? backForRoast : soldOutOnce, { params }));
+        todo.push(() => ask(w.browser, c.state.is === "out_once" ? backForRoast : soldOutOnce, { params }));
       }
     }
     if (dice.chance(0.15)) {

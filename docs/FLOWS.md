@@ -766,7 +766,7 @@ One coffee or several, with what stays on each bag.
 A set of coffees, or mugs and filters.
 
 - **Website:** 8.21 A coffee set → 8.22 Mugs and other things
-- **Rule:** Sets are coffee from one roast day. Mugs are shown on the page and in the “ready” email, and sold at the counter. We take nothing on them.
+- **Rule:** Sets are coffee from one roast day. As long as one of its coffees is gone, a set is sold out, and its shop reads which one it waits for (`coffeeNow`) **(proposed)**. Mugs are shown on the page and in the “ready” email, and sold at the counter. We take nothing on them.
 
 #### 64. Roasts on other days
 
@@ -1153,7 +1153,7 @@ The money went back, another bag comes for it, or nobody came in fourteen days.
 
 - **Website:** 7.30 Roast it a day early → 8.11 Sold out → 7.5 After roasting
 - **Shop app:** 4.11 The next roast → 5.3 Sold out → 4.6 All roasted?
-- **Rule:** A day early closes the orders now, and the regular orders of that day come along. “Sold out for one roast” comes back by itself. If “All roasted” is pressed after midnight, the page asks for the day, because it stands on every bag.
+- **Rule:** A day early closes the orders now, and the regular orders of that day come along. “Sold out for one roast” comes back by itself, as soon as orders for that roast are closed (`coffeeNow`) **(proposed)**. If “All roasted” is pressed after midnight, the page asks for the day, because it stands on every bag.
 
 #### 125. A tablet that belongs to the shop
 

@@ -422,7 +422,10 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     });
     expect(now.bagsToPack.find((x) => x.item === item)?.packed?.by).toBe("Jamie");
     expect(Date.parse(now.roastedAt ?? "") || null).not.toBe(0);
-    expect((await ana.call(getShopCoffee, { params: { ...params, id: product } })).without).toBe(next);
+    expect((await ana.call(getShopCoffee, { params: { ...params, id: product } })).state).toMatchObject({
+      is: "out_once",
+      on: next,
+    });
     // It was about the roast that the page had named, and by now that is another one.
     expect(
       await send(jamie, tap({ what: "sold_out", coffee: await idOf(ana, /Rwanda/), on: "2027-04-20" }, 1)),

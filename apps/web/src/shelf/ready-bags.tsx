@@ -23,7 +23,7 @@ export function ReadyBags({
   readonly days: number;
 }) {
   const router = useRouter();
-  const some = coffees.filter((c) => c.kind === "coffee" && c.status !== "archived" && c.sizes.length > 0);
+  const some = coffees.filter((c) => c.kind === "coffee" && c.state.is !== "archived" && c.sizes.length > 0);
   const [id, setId] = useState(some[0]?.id ?? "");
   const coffee = some.find((c) => c.id === id);
   const [size, setSize] = useState("");

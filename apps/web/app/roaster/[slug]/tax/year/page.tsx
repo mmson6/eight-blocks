@@ -139,7 +139,7 @@ export default async function Page({
     changes && y.isOver && y.shelfBags === null
       ? askForPage(listShopCoffees, { params: { shop: slug } }, here).then((r) =>
           r.coffees
-            .filter((c) => c.kind === "coffee" && c.status !== "archived")
+            .filter((c) => c.kind === "coffee" && c.state.is !== "archived")
             .flatMap((c) => c.sizes.map((s) => ({ id: s.id, name: `${c.name}, ${s.label}` }))),
         )
       : [],

@@ -1,4 +1,5 @@
 import { getPageOfShop, getSetup, listShopCoffees, type NotReady } from "@eightblocks/contracts";
+import { isOnPage } from "@eightblocks/core/live";
 import { ButtonLink, Facts, Inline, Lined, Muted, Note, P, Photo, Stack, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -41,7 +42,7 @@ export default async function Page({ params }: ShopParams) {
   const missing = s.missing.filter(
     (m): m is keyof typeof STILL => m !== "our_look" && m !== "tax_rate" && !(m === "license" && waiting),
   );
-  const coffees = shelf.coffees.filter((c) => c.status === "published");
+  const coffees = shelf.coffees.filter((c) => isOnPage(c.state));
   const roasts = s.roastDays.map((d) => w.weekdayLong(d.weekday));
   const [photo] = page.photos;
   return (

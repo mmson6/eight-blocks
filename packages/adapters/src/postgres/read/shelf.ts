@@ -1,8 +1,10 @@
 import {
   addDays,
   type Cents,
+  type CoffeeNow,
   type CoffeeRecord,
   cents,
+  coffeeNow,
   localTime,
   lookAtCoffee,
   type MenuCoffee,
@@ -24,7 +26,7 @@ import { bagsOrdered, catalogStore, loadCoffees } from "../stores/catalog";
 import { loadRhythms } from "../stores/days";
 import { ownStoreStore } from "../stores/imports";
 import { mustWorkAt } from "../stores/shops";
-import type { At, WorkPageDeps } from "./work-base";
+import { type At, NOBODY, type WorkPageDeps } from "./work-base";
 
 // The shelf of a shop, for its team (Web 8.1 to 8.3, 8.11 to 8.17, 8.20 to 8.22). What a bag leaves is not in here: the
 // numbers say it, to whoever may see them (core, `use-cases/numbers/shelf.ts`).
@@ -36,8 +38,6 @@ export interface AroundCoffee {
   /** Its next roast, with the bags that are ordered from it, and the one after that. */
   readonly next: { readonly on: PlainDate; readonly bags: number } | null;
   readonly after: PlainDate | null;
-  /** Nobody can order it for this roast anymore. */
-  readonly without: PlainDate | null;
   /** So many people want to hear when it is back. */
   readonly asked: number;
   /** What people said who drank it. null: nobody has said anything. */
@@ -47,6 +47,7 @@ export interface AroundCoffee {
 export interface CoffeeOnShelf {
   readonly around: AroundCoffee;
   readonly coffee: CoffeeRecord;
+  readonly state: CoffeeNow;
   readonly photo: { readonly key: string; readonly alt: string } | null;
   readonly missing: readonly Missing[];
   readonly warnings: readonly Warning[];
@@ -77,13 +78,14 @@ export interface GoodOnPage {
 
 const mainSizeOf = (c: CoffeeRecord) => c.sizes.find((s) => s.available) ?? c.sizes[0] ?? null;
 
+/** `all`: everything on the shelf, because a set stands as its coffees do. */
 async function aroundCoffees(
   trx: Scoped,
   now: Date,
   shopId: string,
+  all: readonly CoffeeRecord[],
   ids: readonly string[],
-): Promise<(id: string) => AroundCoffee> {
-  if (ids.length === 0) throw new RangeError("No coffee to look around");
+): Promise<(c: CoffeeRecord) => { readonly around: AroundCoffee; readonly state: CoffeeNow }> {
   const menu = await loadMenu(trx, now, { roasteryIds: [shopId], everything: true });
   const nextIds = menu.flatMap((c) => (c.roasts[0] ? [c.roasts[0].id] : []));
   const without = await trx
@@ -91,7 +93,9 @@ async function aroundCoffees(
     .innerJoin("roast as x", "x.id", "w.roast_id")
     .select(["w.product_id", "x.roast_on"])
     .where("x.roastery_id", "=", shopId)
-    .where("x.status", "in", ["open", "closed"])
+    // Once its orders are closed, nobody can order anything for it, and this coffee is there again for the next one.
+    .where("x.status", "=", "open")
+    .where("x.cutoff_at", ">", now)
     .orderBy("x.roast_on")
     .execute();
   const asked = await trx
@@ -99,7 +103,7 @@ async function aroundCoffees(
     .select(["product_id", (e) => e.fn.countAll<string>().as("n")])
     .where("kind", "=", "product_back")
     .where("notified_at", "is", null)
-    .where("product_id", "in", [...ids])
+    .where("product_id", "in", [NOBODY, ...ids])
     .groupBy("product_id")
     .execute();
   const said = await trx
@@ -110,21 +114,33 @@ async function aroundCoffees(
       sql<string>`count(*) filter (where would_buy_again)`.as("yes"),
     ])
     .where("would_buy_again", "is not", null)
-    .where("product_id", "in", [...ids])
+    .where("product_id", "in", [NOBODY, ...ids])
     .groupBy("product_id")
     .execute();
   const bags = await bagsOrdered(trx, ids, nextIds);
-  return (id) => {
+  return (record) => {
+    const { id } = record;
     const c = menu.find((x) => x.id === id) ?? null;
     const next = c?.roasts[0] ?? null;
     const words = said.find((x) => x.product_id === id);
+    const parts = all.filter((x) => record.parts.some((p) => p.coffeeId === x.id));
+    const out = without.find((x) => x.product_id === id || parts.some((p) => p.id === x.product_id));
     return {
-      menu: c,
-      next: next && { on: next.roastOn, bags: bags.get(id) ?? 0 },
-      after: c?.roasts[1]?.roastOn ?? null,
-      without: without.find((x) => x.product_id === id)?.roast_on ?? null,
-      asked: Number(asked.find((x) => x.product_id === id)?.n ?? 0),
-      again: words ? { yes: Number(words.yes), of: Number(words.n) } : null,
+      around: {
+        menu: c,
+        next: next && { on: next.roastOn, bags: bags.get(id) ?? 0 },
+        after: c?.roasts[1]?.roastOn ?? null,
+        asked: Number(asked.find((x) => x.product_id === id)?.n ?? 0),
+        again: words ? { yes: Number(words.yes), of: Number(words.n) } : null,
+      },
+      state: coffeeNow({
+        ...record,
+        parts,
+        without: out
+          ? { on: out.roast_on, part: parts.find((p) => p.id === out.product_id)?.name ?? null }
+          : null,
+        roasts: c?.roasts.map((r) => r.roastOn) ?? [],
+      }),
     };
   };
 }
@@ -162,14 +178,13 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
         const ids = all.map((c) => c.id);
         const photos = await photosOf(trx, ids);
         const ordered = await bagsOrdered(trx, ids);
-        const around =
-          ids.length > 0 ? await asSystem(trx, () => aroundCoffees(trx, now, at.shopId, ids)) : null;
+        const standing = await asSystem(trx, () => aroundCoffees(trx, now, at.shopId, all, ids));
         const changes = at.can.manager ? (await ownStoreStore(trx, at.who).waiting(at.shopId)).length : 0;
         return {
           coffees: all.map(
             (c): CoffeeOnShelf => ({
               coffee: c,
-              around: around?.(c.id) as AroundCoffee,
+              ...standing(c),
               photo: photos.find((p) => p.coffeeId === c.id && p.turnedAway === null) ?? null,
               ...lookAtCoffee(c, all),
               ordered: ordered.get(c.id) ?? 0,
@@ -212,10 +227,10 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
             .executeTakeFirst();
           return { bags: Number(n?.bags ?? 0), people: Number(n?.people ?? 0), by: name?.name ?? null };
         });
-        const around = await asSystem(trx, () => aroundCoffees(trx, now, at.shopId, [id]));
+        const standing = await asSystem(trx, () => aroundCoffees(trx, now, at.shopId, all, [id]));
         return {
           coffee: c,
-          around: around(id),
+          ...standing(c),
           photo: photos.find((p) => p.turnedAway === null) ?? null,
           photos,
           ...lookAtCoffee(c, all),

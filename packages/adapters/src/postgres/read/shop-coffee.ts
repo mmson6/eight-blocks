@@ -20,6 +20,7 @@ import {
   type PlainDate,
   readyOf,
   rhythmsFor,
+  saleNow,
   type Who,
 } from "@eightblocks/core";
 import { sql } from "kysely";
@@ -106,8 +107,6 @@ export function coffeePages(base: ShopBase) {
             pickup: shop.pickup,
             ships: shop.ships,
             shipsTo: [...shop.market.shipsTo],
-            open: shop.takesOrders,
-            backOn: shop.pausedUntil,
           },
           taste: c.taste,
           roastLevel: c.roastLevel,
@@ -137,7 +136,7 @@ export function coffeePages(base: ShopBase) {
               ready: shop.takesOrders ? (s.shelf?.roastedOn ?? null) : null,
               fromRoast: s.available && roast !== null,
             })),
-          problem: whyNobodyBuysIt(c),
+          state: saleNow(c),
           ready: readyOn && (await readyBag(trx, c, readyOn, box)),
           roast: roast && {
             on: roast.roastOn,
@@ -222,12 +221,4 @@ export function coffeePages(base: ShopBase) {
         steps: [...stepsFrom(r.steps)],
       }));
   }
-}
-
-function whyNobodyBuysIt(c: InList): "gone" | "shop_away" | "season_over" | "sold_out" | null {
-  if (c.status !== "published" || c.shop.status === "offboarded") return "gone";
-  if (!c.shop.takesOrders) return "shop_away";
-  if (readyOf(c) !== null) return null;
-  if (c.saleState === "season_over") return "season_over";
-  return nextRoastOf(c) === null ? "sold_out" : null;
 }

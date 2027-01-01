@@ -5,6 +5,7 @@ export * from "./books/entries";
 export * from "./books/movement";
 export * from "./books/payout-day";
 export * from "./business";
+export * from "./catalog/coffee-now";
 export { type CoffeeColor, colorOf } from "./catalog/color";
 export * from "./catalog/import";
 export * from "./catalog/in-order";

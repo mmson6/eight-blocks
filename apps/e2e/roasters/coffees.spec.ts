@@ -4,8 +4,7 @@ import { AT, byAnother, coffeeId, expect, shopTablet, sixOrders, TEAM, test, wor
 // Tuesday, April 20, 2027, five past eight.
 
 interface Sheet {
-  readonly saleState: string;
-  readonly without: string | null;
+  readonly state: { readonly is: string };
   readonly color: string | null;
   readonly notes: readonly string[];
   readonly sizes: readonly {
@@ -33,7 +32,7 @@ test("a coffee is sold out, for one roast and for longer", { tag: ["@s10", "@s69
   await phone.see("5.3");
   await phone.press("Mark it sold out");
   await expect(phone.text("Rwanda Nyamasheke is sold out for this roast.")).toBeVisible();
-  expect(await sheet()).toMatchObject({ saleState: "on_sale", without: "2027-04-27" });
+  expect(await sheet()).toMatchObject({ state: { is: "out_once", on: "2027-04-27" } });
 
   await phone.open(`/coffee/${rwanda}`);
   await expect(phone.text("Sold out for Tue, Apr 27. Back for Tue, May 4.")).toBeVisible();
@@ -41,7 +40,7 @@ test("a coffee is sold out, for one roast and for longer", { tag: ["@s10", "@s69
   await phone.press(/^Sell it again/);
   await phone.press("There is some");
   await expect(phone.text("Rwanda Nyamasheke is on sale again.")).toBeVisible();
-  expect((await sheet()).without).toBeNull();
+  expect((await sheet()).state.is).toBe("on_sale");
 });
 
 test("from the menu of the icon, or from Siri: which coffee, and is it roasted", {
