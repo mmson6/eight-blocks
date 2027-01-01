@@ -70,14 +70,13 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
                 union
                 -- A regular order becomes one when orders close, and the letter of the day before has said so.
                 select t.roast_id from subscription_turn t join subscription s on s.id = t.subscription_id
-                join auth_user su on su.id = s.user_id
-                where lower(su.email) = f.email and s.roastery_id = f.roastery_id and t.roast_id is not null
+                where s.user_id = k.user_id and s.roastery_id = f.roastery_id and t.roast_id is not null
                   and t.status in ('planned', 'set_aside', 'card_failed')) as "inRoasts"
-        from f join roastery r on r.id = f.roastery_id
+        from f join customer k on k.id = f.customer_id join roastery r on r.id = f.roastery_id
         where r.market_id = ${marketId} and r.takes_orders
           -- "Your coffee is late. You choose", and on the next morning "Blue Door roasts tomorrow": first the one, then the other.
           and not exists (select 1 from ${BOUGHT} o
-                          where o.email = f.email and o.roastery_id = f.roastery_id and ${SOMETHING_IS_OPEN})
+                          where o.customer_id = f.customer_id and o.roastery_id = f.roastery_id and ${SOMETHING_IS_OPEN})
         order by f.created_at`),
 
     newCoffees: async (marketId, since) => {
