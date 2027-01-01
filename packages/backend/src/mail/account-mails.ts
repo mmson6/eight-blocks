@@ -11,6 +11,7 @@ import {
   welcome,
 } from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
+import { hadLetter } from "./had-letter";
 import type { MailContext, WriteMail } from "./mail-room";
 
 export async function personOf({ trx }: MailContext, userId: string) {
@@ -188,17 +189,9 @@ const termsChangeMail: WriteMail = async (context, { userId, startsOn }) => {
   ];
 };
 
-/** Only for whoever had the first letter. */
 const termsStayMail: WriteMail = async (context, { userId, startsOn }) => {
   const person = await personOf(context, userId ?? "");
-  if (!person) return [];
-  const heard = await context.trx
-    .selectFrom("message_sent")
-    .select("id")
-    .where("dedupe_key", "=", `terms_change:${startsOn}`)
-    .where("recipient", "=", person.email)
-    .executeTakeFirst();
-  if (!heard) return [];
+  if (!person || !(await hadLetter(context, `terms_change:${startsOn}`, person.email))) return [];
   return [
     {
       to: person.email,

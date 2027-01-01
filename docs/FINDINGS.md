@@ -13,3 +13,6 @@ At most 30. They are repaired once a month, or when somebody works on the same f
 - On the last of the seven days on which a shop keeps a bag that nobody came for, its page says “until today”, and the server takes “By mail instead” only until the hour at which the seven days had begun (`withinDays` in `transitions.ts`)
 - If the clock of a phone is a minute behind, “Handed over” can stand above “Ready” in the story of an order (`shopHistory`)
 - The coffees of an order have no order of their own, so two pages can name them the other way round (`order_item` has no position)
+- A shop that has given notice is not told of a higher fee. If it stays after all, it pays that fee without having had a letter about it (`tell` in `packages/core/src/use-cases/ours/fees.ts`)
+- A change is announced and taken back in the same night: a phone has shown the notice already, and nobody says there that it does not come (`hadLetter` asks for emails only)
+- `pnpm said` masks the last digits of a card and codes of four signs, so a wrong one does not show (`plain` in `scripts/said.mjs`)

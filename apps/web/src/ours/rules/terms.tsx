@@ -101,11 +101,9 @@ function Announce({ page: p, onClose }: { readonly page: OurFeesPage; readonly o
         router.refresh();
       },
       (error) =>
-        error.details.why === "notice"
-          ? `The first day can be ${w.day(String(error.details.firstDay), p.today)}, 30 days after our letters.`
-          : error.details.why === "one_is_coming"
-            ? "Another change is on its way already."
-            : null,
+        error.details.why === "one_is_coming"
+          ? "Another change is on its way already."
+          : w.whyNotThatDay(error.details, p.today),
     );
   };
   return (

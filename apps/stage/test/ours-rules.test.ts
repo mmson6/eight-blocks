@@ -7,6 +7,7 @@ import {
   getOurDiscount,
   getOurFees,
   getWork,
+  giveNotice,
   home,
   keepTeamPhone,
   lookAtFees,
@@ -18,6 +19,7 @@ import {
   stopOurDiscount,
   takeAgreementBack,
   takeFeeBack,
+  takeNoticeBack,
   tryOrder,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
@@ -160,6 +162,9 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
       let mike = await stage.us();
       const params = { family: "partner" };
       const body = { name: "Early partner", rates: { ...standard, first: 2200 }, from: null };
+      // So far ahead nobody would know who had the letter, and has to hear it if it does not come.
+      const far = await mike.ask(changeFeePlan, { params, body: { ...body, from: "2027-08-15" } });
+      expect(far.details).toMatchObject({ why: "too_far", lastDay: "2027-07-14" });
       await mike.call(changeFeePlan, { params, body });
       expect(await mailTo(ANA, "fee_changes")).toHaveLength(1);
       // Ben joins now. What he signs is the one that comes.
@@ -202,10 +207,27 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
       expect((await mailTo(ANA, "fee_changes"))[0]?.text).toContain("23% on a customer’s first order");
       expect(await mailTo(ANA, "fee_changes")).toHaveLength(3);
       expect(await mailTo(ANA, "fees_stay")).toHaveLength(2);
+      // She has had that one. In the next night it goes, and another one comes: both letters leave at seven, and one does not deny the other.
+      await stage.given.clock({ to: "2027-04-17T03:00:00Z" });
+      mike = await stage.us();
       await mike.call(takeFeeBack, back);
+      await mike.call(changeFeePlan, { params, body });
+      await stage.given.clock({ to: "2027-04-17T13:00:00Z" });
+      expect((await mailTo(ANA, "fees_stay"))[0]?.text).toContain("Another one comes instead");
+      // Because of it she gives notice. It is taken back, and her notice still counts.
+      const ana = await stage.team("ana");
+      await ana.call(giveNotice, {
+        params: { shop: "blue-door" },
+        body: { removePage: false, sendFiles: false, feedback: null },
+      });
+      await mike.call(takeFeeBack, back);
+      expect((await mailTo(ANA, "fees_stay"))[0]?.text).toContain(
+        "still counts: new orders end after May 17",
+      );
+      await ana.call(takeNoticeBack, { params: { shop: "blue-door" } });
 
       const low = { ...body, rates: { ...standard, first: 1500 } };
-      expect(await mike.call(changeFeePlan, { params, body: low })).toEqual({ from: "2027-04-16", told: 4 });
+      expect(await mike.call(changeFeePlan, { params, body: low })).toEqual({ from: "2027-04-17", told: 4 });
       expect((await mailTo(ANA, "fee_changes"))[0]?.subject).toBe("Your fees go down today");
       const tried = await mike.call(tryOrder, { query: { shop: "blue-door", who: "first", cents: 2000 } });
       expect(tried.commissionCents).toBe(300);

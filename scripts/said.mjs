@@ -72,7 +72,7 @@ const masked = (text, codes) => {
 const passing = (names) => [...(names ?? "").matchAll(/^- status: "?(.+?)"?$/gm)].map((m) => m[1]);
 
 /** Lines of text, without what differs by chance. */
-export function plain(look, codes) {
+function plain(look, codes) {
   const { key: _key, look: _look, ...saw } = look;
   const inAnyOrder = (list) => {
     const order = (x) => masked(JSON.stringify(x).replace(ID, "#").replaceAll("\\n", "\n"), codes);
@@ -113,7 +113,7 @@ const isSame = (a, b) =>
   (a.at.length > 0 && a.rest === b.rest && a.at.every((m, i) => Math.abs(m - b.at[i]) <= NEAR));
 
 /** The lines that only one of them has, in their order. */
-export function differing(before, after) {
+function differing(before, after) {
   const [a, b] = [withoutHours(before), withoutHours(after)];
   const rows = Array.from({ length: a.length + 1 }, () => new Uint32Array(b.length + 1));
   for (let i = a.length - 1; i >= 0; i--)
@@ -146,7 +146,7 @@ const load = (file) => {
 };
 
 /** Each difference once, with the number of looks that have it and the first place. */
-export function compare(before, after) {
+function compare(before, after) {
   const [a, b] = [load(before), load(after)];
   const found = new Map();
   let same = 0;
@@ -217,7 +217,8 @@ function main(args) {
   const suites = args.filter((a) => a in SUITES);
   const more = args.filter((a) => !(a in SUITES));
   const root = git("rev-parse", "--show-toplevel");
-  const home = path.join(os.tmpdir(), "said");
+  // Several copies of this repository can stand on one computer.
+  const home = path.join(os.tmpdir(), "said", path.basename(root));
   mkdirSync(home, { recursive: true });
   const trunk = ["origin/overhaul", "origin/main"].find(
     (b) => spawnSync("git", ["rev-parse", "-q", "--verify", b]).status === 0,

@@ -246,15 +246,47 @@ export function feeChanges(d: {
 }
 
 /** 5.27 once more: what we had written about does not happen. */
-export const feesStay = (d: { readonly firstDay: string }): Mail => ({
-  subject: "Your fees stay as they are",
-  blocks: [
-    { title: "Nothing changes after all." },
-    {
-      text: `We wrote to you that your fees change on ${w.monthDay(d.firstDay)}. They do not. What you pay today goes on, and you do not have to do anything.`,
-    },
-  ],
-});
+export function feesStay(d: {
+  readonly firstDay: string;
+  /** A notice still counts, and maybe they gave it because of this. `url`: where they take it back. null: it is one of ours. */
+  readonly leaves: { readonly lastDay: string; readonly url: string | null } | null;
+  /** Another change is on its way already. */
+  readonly anotherComes: boolean;
+}): Mail {
+  const wrote = `We wrote to you that your fees change on ${w.monthDay(d.firstDay)}. They do not.`;
+  // Whoever leaves keeps the rates of the day on which they said so.
+  if (d.anotherComes && !d.leaves)
+    return {
+      subject: "That change of your fees does not come",
+      blocks: [
+        { title: "That change does not come." },
+        { text: `${wrote} Another one comes instead, and it has a letter of its own.` },
+      ],
+    };
+  const subject = "Your fees stay as they are";
+  if (!d.leaves)
+    return {
+      subject,
+      blocks: [
+        { title: "Nothing changes after all." },
+        { text: `${wrote} What you pay today goes on, and you do not have to do anything.` },
+      ],
+    };
+  const { lastDay, url } = d.leaves;
+  const counts = url
+    ? "But you have given notice, and that still counts"
+    : "The notice that we gave you still counts";
+  return {
+    subject,
+    blocks: [
+      { title: `${subject}.` },
+      {
+        text: `${wrote} ${counts}: new orders end after ${w.monthDay(lastDay)}.${url ? " You can take it back until that day." : ""}`,
+      },
+      ...(url ? [{ button: "Take it back", to: url }] : []),
+    ],
+  };
+}
 
 /** 5.27 with other words: a new agreement, thirty days before it counts. */
 export const agreementChanges = (d: {

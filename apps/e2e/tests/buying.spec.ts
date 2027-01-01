@@ -140,6 +140,8 @@ test("the line breaks, and nothing was charged: the page says so, and the bag is
   await expect(page.getByRole("heading", { name: "The payment did not go through" })).toBeVisible();
   await expect(page.getByText("You have not been charged. Your bag is still here.")).toBeVisible();
   await see("2.12");
+  await page.getByRole("link", { name: "Try again" }).click();
+  await expect(page.getByLabel("Name for pickup")).toBeVisible();
   // Somebody else has closed the page by now, and reads it in a letter.
   await given.ask("clock", { minutes: 11 });
   await openLink(page, await given.mail("dana@example.com", "not_paid"), "Back to your bag");

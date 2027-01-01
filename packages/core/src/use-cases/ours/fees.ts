@@ -13,6 +13,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { OUR_TIME_ZONE } from "../../shared/us";
 import { SYSTEM } from "../../shared/who";
 import type { Tx } from "../tx";
+import { mayBegin } from "./first-day";
 import type { OurAct, Us } from "./log";
 
 // What shops pay, and what they sign (Web 10.13). The rates of a plan that a shop has never change: another rate is a new
@@ -254,7 +255,7 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
         const isDear = isDearer(running, next);
         const firstDay = firstDayOf(next, running, today());
         const from = isDear ? (o.from ?? firstDay) : today();
-        if (from < firstDay) throw new Refused("invalid_request", { field: "from", why: "notice", firstDay });
+        mayBegin(from, { field: "from", firstDay, today: today() });
         const startsAt = isDear ? atLocal(from, 0, OUR_TIME_ZONE) : now;
         await tx.ourFees.add({
           code: next.code,
@@ -371,9 +372,7 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
         }
         if (!isFirst) {
           const firstDay = addDays(today(), NOTICE_DAYS);
-          if (o.startsOn < firstDay) {
-            throw new Refused("invalid_request", { field: "startsOn", why: "notice", firstDay });
-          }
+          mayBegin(o.startsOn, { field: "startsOn", firstDay, today: today() });
           if (changes.length === 0) throw new Refused("invalid_request", { field: "changes" });
         }
         await tx.ourFees.addAgreement({

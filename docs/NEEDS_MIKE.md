@@ -118,6 +118,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 1 | A fee that we have announced is taken back, and a shop has signed for it already. Another of today's rates is higher than what it has signed | It cannot be taken back (`FLOWS.md`, part 7) |
 | 2 | Nobody should drink a bag, and at the same time we have asked its customer something else | The warning goes first, everywhere, and the question waits behind it |
 | 3 | A card was refused, and the customer begins anew | The $3.00 and the points are free again at once. Before, they were held for thirty minutes, and whoever came back in that time paid $3.00 more |
+| 4 | How far ahead can we announce a change of our fees, the agreement, our terms or the points? | 90 days at most. So long we know who had our letter, and whoever had it has to hear it if the change does not come |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 
@@ -130,6 +131,8 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | The page of an order, for the shop | “The first box left all the same” | Another bag was to come for it, and somebody had put the first one in a mailbox |
 | A letter to the shop | “Dana has it mailed now. The postage comes out of your next payout.” | Somebody stood at a closed door, and wants it mailed. Before: “It costs you nothing” |
 | Our own pages | “Stopped”, “Came back”, “was to roast Tue, Apr 20” | One word about an order, for us |
+| A letter to a shop about a higher fee that does not come | “But you have given notice, and that still counts: new orders end after May 17. You can take it back until that day.” Or: “The notice that we gave you still counts”. Or: “Another one comes instead, and it has a letter of its own.” | A notice is running, or another change is on its way. Before: “You do not have to do anything” |
+| Our own pages about fees and terms | “The first day can be Jul 15 at the latest. So long we know who had our letter.” | Somebody of us types a day that is too far away |
 
 ## 5. The company around it
 
