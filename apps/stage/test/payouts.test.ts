@@ -340,15 +340,14 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     expect(mails.filter((t) => t === "money_waits")).toHaveLength(2);
     expect(mails).toContain("orders_held");
     expect(await ana.call(getWork, { params })).toMatchObject({
-      takesOrders: false,
-      heldBecause: "bank_missing",
+      state: { is: "held", because: "bank_missing" },
     });
 
     const { secret } = await ana.call(openBankForm, { params });
     expect(secret).toContain("acct_");
     expect((await (await as("mia")).ask(openBankForm, { params })).status).toBe(403);
     await stage.given.shopBank({ shop });
-    expect(await ana.call(getWork, { params })).toMatchObject({ takesOrders: true, heldBecause: null });
+    expect(await ana.call(getWork, { params })).toMatchObject({ state: { is: "open" } });
     expect(await ana.call(getBank, { params })).toMatchObject({ ready: true, last4: "2207" });
     await stage.given.clock({ to: "2027-05-12T11:35:00Z" });
     expect(stage.outside.payouts.sent[0]?.amount).toBe(waiting);

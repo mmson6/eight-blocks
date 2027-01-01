@@ -1,4 +1,13 @@
-import { type AnswerOf, getSetup, placeTestOrder, resumeShop, type Work } from "@eightblocks/contracts";
+import {
+  type AnswerOf,
+  getSetup,
+  type HeldBecause,
+  placeTestOrder,
+  resumeShop,
+  type ShopNow,
+  type Work,
+} from "@eightblocks/contracts";
+import { hasEnded } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -22,21 +31,11 @@ import type { DayRow } from "./matters";
 
 // The days on which the first page is about something else: the shop is not open yet, nobody has ordered so far, or no new orders come in.
 
-/** Why no new orders come in, and the one button that ends it. null: they do. */
-export type Held =
-  | "paused"
-  | "license_ran_out"
-  | "agreement_missing"
-  | "details_unconfirmed"
-  | "bank_missing"
-  | "us"
-  | "leaving";
-export const heldOf = (work: Work): Held | null =>
-  work.takesOrders || work.status === "page_only" || work.status === "onboarding"
-    ? null
-    : work.leaving?.isOver
-      ? "leaving"
-      : (work.heldBecause ?? "paused");
+/** Why no new orders come in. */
+export type Held = Exclude<ShopNow, { readonly is: "open" | "page_only" | "setting_up" }>;
+/** null: they do, or the shop is not open yet. */
+export const heldOf = ({ state }: Work): Held | null =>
+  state.is === "open" || state.is === "page_only" || state.is === "setting_up" ? null : state;
 
 interface Words {
   readonly sign: string;
@@ -47,89 +46,84 @@ interface Words {
   readonly page?: string;
   readonly help?: true;
 }
-function wordsOf(held: Held, work: Work): Words {
-  switch (held) {
-    case "license_ran_out":
-      return {
-        sign: "No new orders",
-        title: "Your food license ran out.",
-        sub: "Send us a photo of the new one, or the receipt for its renewal. Orders open again the same day.",
-        button: "Send the license",
-        page: "/open/business",
-      };
-    case "agreement_missing":
-      return {
-        sign: "No new orders",
-        title: "The new agreement is not signed.",
-        sub: "It counts from today. Read it and sign, and orders open again at once.",
-        button: "Read the agreement",
-        page: "/open/agreement",
-      };
-    case "details_unconfirmed":
-      return {
-        sign: "No new orders",
-        title: "Is everything still right?",
-        sub: "Once a year we ask whether your name, address, bank and license are still right. One tap, and orders open again.",
-        button: "Look at them",
-        page: "/check",
-      };
-    case "bank_missing":
-      return {
-        sign: "No new orders",
-        title: "Your money needs a bank account.",
-        sub: "It waits, and there is none to send it to. Connect one, and orders open again.",
-        button: "Connect a bank",
-        page: "/open/bank",
-      };
-    case "us":
-      return {
-        sign: "No new orders",
-        title: "We stopped new orders.",
-        sub: work.heldNote ? `“${work.heldNote}”` : "Our email says why, and what has to happen first.",
-        button: "Write to us",
-        help: true,
-      };
-    case "leaving":
-      return {
-        sign: work.status === "offboarded" ? "This shop is closed here" : "New orders have ended",
-        title: work.status === "offboarded" ? "Everything is paid." : "What is paid goes on.",
-        sub:
-          work.status === "offboarded"
-            ? "Your numbers, statements and files stay open to you."
-            : `${w.day(work.leaving?.lastOrderOn ?? work.today, work.today)} was the last day. Then your last money comes.`,
-        button: work.status === "offboarded" ? "Your numbers and files" : "What comes next",
-        page: work.status === "offboarded" ? "/review/sources" : "/leave",
-      };
-    case "paused":
-      return {
-        sign: "New orders are paused",
-        title: work.pausedUntil ? `Until ${w.longDay(work.pausedUntil)}.` : "Until you take orders again.",
-        sub: `${work.pauseNote ? `${w.withDot(`Customers read: “${work.pauseNote}”`)} ` : ""}Your page stays${work.pausedUntil ? ", and says when you are back" : ""}. People who asked get an email then.`,
-      };
-  }
-}
+const SIGN = "No new orders";
+const WHY: w.Says<{ readonly is: HeldBecause }, [note: string | null], Omit<Words, "sign">> = {
+  license_ran_out: () => ({
+    title: "Your food license ran out.",
+    sub: "Send us a photo of the new one, or the receipt for its renewal. Orders open again the same day.",
+    button: "Send the license",
+    page: "/open/business",
+  }),
+  agreement_missing: () => ({
+    title: "The new agreement is not signed.",
+    sub: "It counts from today. Read it and sign, and orders open again at once.",
+    button: "Read the agreement",
+    page: "/open/agreement",
+  }),
+  details_unconfirmed: () => ({
+    title: "Is everything still right?",
+    sub: "Once a year we ask whether your name, address, bank and license are still right. One tap, and orders open again.",
+    button: "Look at them",
+    page: "/check",
+  }),
+  bank_missing: () => ({
+    title: "Your money needs a bank account.",
+    sub: "It waits, and there is none to send it to. Connect one, and orders open again.",
+    button: "Connect a bank",
+    page: "/open/bank",
+  }),
+  us: (_, note) => ({
+    title: "We stopped new orders.",
+    sub: note ? `“${note}”` : "Our email says why, and what has to happen first.",
+    button: "Write to us",
+    help: true,
+  }),
+};
+const WORDS: w.Says<Held, [Work], Words> = {
+  held: ({ because, note }) => ({ sign: SIGN, ...w.say(WHY, { is: because }, note) }),
+  ending: ({ lastOrderOn }, { today }) => ({
+    sign: "New orders have ended",
+    title: "What is paid goes on.",
+    sub: `${w.day(lastOrderOn, today)} was the last day. Then your last money comes.`,
+    button: "What comes next",
+    page: "/leave",
+  }),
+  closed: () => ({
+    sign: "This shop is closed here",
+    title: "Everything is paid.",
+    sub: "Your numbers, statements and files stay open to you.",
+    button: "Your numbers and files",
+    page: "/review/sources",
+  }),
+  paused: ({ until, note }) => ({
+    sign: "New orders are paused",
+    title: until ? `Until ${w.longDay(until)}.` : "Until you take orders again.",
+    sub: `${note ? `${w.withDot(`Customers read: “${note}”`)} ` : ""}Your page stays${until ? ", and says when you are back" : ""}. People who asked get an email then.`,
+  }),
+};
+export const wordsOf = (held: Held, work: Work): Words => w.say(WORDS, held, work);
 
 type Setup = AnswerOf<typeof getSetup>;
 /** They have sent the new license already: since when we have it, and what we say about it (rule 68). null: there is nothing to say yet. */
 export function licenseWords(papers: Setup["papers"], work: Pick<Work, "today">): Partial<Words> | null {
   const [paper] = [...papers].sort((a, b) => (a.sentOn < b.sentOn ? 1 : a.sentOn > b.sentOn ? -1 : 0));
-  if (paper?.status === "pending")
+  if (paper?.state.is === "waits")
     return {
       title: "We have your new license.",
       sub: `You sent it ${w.when(paper.sentOn, work.today)}. We look at it within one working day, and then orders open again.`,
       button: "Look at it",
     };
-  if (paper?.status === "rejected")
+  if (paper?.state.is === "refused")
     return {
       title: "We could not use the license.",
-      sub: `${paper.note ? `“${paper.note}” ` : ""}Send it once more, and orders open again the same day.`,
+      sub: `${paper.state.note ? `“${paper.state.note}” ` : ""}Send it once more, and orders open again the same day.`,
       button: "Send it once more",
     };
   return null;
 }
 
 /** Who can end it. A manager cannot end that a shop leaves us, and staff can end none of it. */
-const mayEnd = (held: Held, can: Work["can"]): boolean => (held === "leaving" ? can.owner : can.manager);
+const mayEnd = (held: Held, can: Work["can"]): boolean => (hasEnded(held) ? can.owner : can.manager);
 
 /** The same as one line, where somebody at the counter is more urgent. */
 export function heldRow(held: Held, work: Work): DayRow {
@@ -153,7 +147,7 @@ export function HeldShown({ held, of: Of }: { readonly held: Held; readonly of: 
   const papers = useAsk(
     getSetup,
     { params: { shop } },
-    { fresh: 60, when: can.manager && held === "license_ran_out" },
+    { fresh: 60, when: can.manager && held.is === "held" && held.because === "license_ran_out" },
   ).data?.papers;
   const { sign, title, sub, button, page, help } = {
     ...wordsOf(held, work),
@@ -167,7 +161,7 @@ export function HeldShown({ held, of: Of }: { readonly held: Held; readonly of: 
   return (
     <Of
       field={amber}
-      sign={{ icon: held === "paused" ? "pause" : "warning", says: sign }}
+      sign={{ icon: held.is === "paused" ? "pause" : "warning", says: sign }}
       title={title}
       sub={sub}
       buttons={

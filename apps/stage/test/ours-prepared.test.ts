@@ -102,7 +102,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     expect(await jamie.call(getWork, at)).toMatchObject({
       role: "manager",
       weType: true,
-      status: "onboarding",
+      state: { is: "setting_up" },
     });
     await jamie.call(savePageOfShop, {
       ...at,
@@ -263,7 +263,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     await mike.call(answerShopOpening, { ...ours, body: { yes: true } });
     await stage.given.clock({ to: "2027-04-19T13:05:00Z" });
     await stage.settle();
-    expect((await kim.call(getWork, at)).takesOrders).toBe(true);
+    expect((await kim.call(getWork, at)).state.is).toBe("open");
     expect((await publicPage()).fromRoasts.length).toBeGreaterThan(0);
   });
 
@@ -272,7 +272,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     const kim = await enter(await buttonFor(KIM));
     await kim.call(keepOnlyPage, at);
     await stage.settle();
-    expect(await kim.call(getWork, at)).toMatchObject({ status: "page_only", takesOrders: false });
+    expect(await kim.call(getWork, at)).toMatchObject({ state: { is: "page_only" } });
     const page = await publicPage();
     expect(page.photos).toHaveLength(2);
     expect([page.ready, page.fromRoasts]).toEqual([[], []]);

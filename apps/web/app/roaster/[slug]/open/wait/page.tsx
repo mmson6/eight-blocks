@@ -1,10 +1,11 @@
 import { getSetup } from "@eightblocks/contracts";
+import { isNotOpenYet } from "@eightblocks/core/live";
 import { ButtonLink, Icon, Note, P, SmallTitle, Stack, Timeline } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { gettingReady, SetupPage } from "../../../../../src/frames/setup";
+import { SetupPage } from "../../../../../src/frames/setup";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
 import { only, type ShopParams, workFor } from "../../../../../src/server/work";
@@ -16,7 +17,7 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "open/wait");
   only(work.can.manager);
-  if (!gettingReady(work)) redirect(paths.shop(slug));
+  if (!isNotOpenYet(work.state)) redirect(paths.shop(slug));
   const s = await askForPage(getSetup, { params: { shop: slug } }, paths.shop(slug, "open/wait"));
   const { opening: o } = s;
   if (!o) redirect(paths.shop(slug, "open"));

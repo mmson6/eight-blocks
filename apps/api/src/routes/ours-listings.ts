@@ -55,7 +55,7 @@ export function oursListingRoutes(open: Open, app: App) {
         prices: prices && { fromCents: prices.from, untilCents: prices.until },
         freeShippingFromCents: freeShippingFrom,
       },
-      down: p.down && { ...p.down, at: iso(p.down.at) },
+      state: p.state.is === "down" ? { ...p.state, at: isoOrNull(p.state.at) } : p.state,
       photos: p.photos.map(({ key, ...photo }) => ({
         ...photo,
         url: /^https?:/.test(key) ? key : `${app.config.filesUrl}/${key}`,

@@ -7,8 +7,8 @@ import {
   mayTakeOrders,
   missingToOpen,
   type NotReady,
-  type TakesOrders,
 } from "../../directory/opening";
+import type { HeldBecause } from "../../directory/shop-now";
 import type { PayoutGateway } from "../../ports/payout-gateway";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { feesFrom, isDearer, newestOf, rateIn } from "../../pricing/commission";
@@ -28,8 +28,6 @@ import { weLook } from "./claims";
 
 // From a page to a shop that takes orders, and staying one (Web 6.5 to 6.9, 6.21, 9.9). What is missing is worked out by
 // `missingToOpen`, whether an open shop may go on by `mayTakeOrders`. docs/OWNERS.md, part 3.
-
-export type HeldBecause = Exclude<TakesOrders, "yes"> | "us";
 
 export interface SetupRecord {
   readonly id: string;

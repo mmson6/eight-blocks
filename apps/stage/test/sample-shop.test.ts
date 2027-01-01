@@ -63,7 +63,7 @@ describe.skipIf(!adminUrl)("the shop for trying", () => {
     const { status, b } = await signIn(APPLE);
     expect(status).toBe(200);
     expect((await b.call(whoAmI, {})).me).toMatchObject({ email: APPLE, name: "Alex Reviewer" });
-    expect(await b.call(getWork, { params })).toMatchObject({ role: "owner", takesOrders: true });
+    expect(await b.call(getWork, { params })).toMatchObject({ role: "owner", state: { is: "open" } });
     // The same code tomorrow, on another phone.
     await stage.given.clock({ days: 1 });
     expect((await signIn(APPLE)).status).toBe(200);
@@ -139,14 +139,14 @@ describe.skipIf(!adminUrl)("the shop for trying", () => {
       body: { state: "sold_out" },
     });
     await b.call(pauseShop, { params, body: { until: null } });
-    expect((await b.call(getWork, { params })).takesOrders).toBe(false);
+    expect((await b.call(getWork, { params })).state.is).toBe("paused");
     await stage.app.sampleShop.keep();
-    expect((await b.call(getWork, { params })).takesOrders).toBe(false);
+    expect((await b.call(getWork, { params })).state.is).toBe("paused");
 
     await stage.given.clock({ days: 1 });
     await stage.app.sampleShop.keep();
     const again = await b.call(getToday, { params });
-    expect((await b.call(getWork, { params })).takesOrders).toBe(true);
+    expect((await b.call(getWork, { params })).state.is).toBe("open");
     expect((await b.call(getWork, { params })).today > today).toBe(true);
     expect(again.pickups).toHaveLength(4);
     expect(again.pickups.map((o) => o.number)).not.toContain(pickups[0]?.number);

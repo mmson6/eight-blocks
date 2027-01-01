@@ -1,3 +1,4 @@
+import { isNotOpenYet } from "@eightblocks/core/live";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Page } from "@eightblocks/phone/kit/page";
@@ -28,7 +29,7 @@ import { useUnfinishedRow } from "./unfinished-row";
 /** Today on a phone: one card, and what else waits below it. */
 export function DayOnPhone() {
   const { work } = useShop();
-  const isOpen = work.status !== "onboarding" && work.status !== "page_only";
+  const isOpen = !isNotOpenYet(work.state);
   return isOpen ? <Day /> : <Setup />;
 }
 

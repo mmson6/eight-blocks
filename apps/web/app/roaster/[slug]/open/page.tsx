@@ -1,10 +1,11 @@
 import { type AnswerOf, getSetup } from "@eightblocks/contracts";
+import { isNotOpenYet } from "@eightblocks/core/live";
 import { ButtonLink, cx, Icon, Inline, Note, State } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { gettingReady, SetupPage } from "../../../../src/frames/setup";
+import { SetupPage } from "../../../../src/frames/setup";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
 import { only, type ShopParams, workFor } from "../../../../src/server/work";
@@ -25,7 +26,7 @@ export default async function Page({ params }: ShopParams) {
   const work = await workFor(slug, "open");
   only(work.can.manager);
   if (work.weType) redirect(paths.admin(`roasteries/${slug}/prepare`));
-  if (!gettingReady(work)) redirect(paths.shop(slug));
+  if (!isNotOpenYet(work.state)) redirect(paths.shop(slug));
   const s = await askForPage(getSetup, { params: { shop: slug } }, paths.shop(slug, "open"));
   const tasks = tasksOf(s, work.today).map((t) => ({
     ...t,
@@ -106,8 +107,8 @@ export default async function Page({ params }: ShopParams) {
 
 function tasksOf(s: Setup, today: string): readonly Task[] {
   const { coffees, place, page, bank } = s;
-  const license = s.papers.find((p) => p.status !== "rejected");
-  const refused = s.papers[0]?.status === "rejected";
+  const refused = s.papers[0]?.state.is === "refused";
+  const license = s.papers.find((p) => p.state.is !== "refused")?.state;
   const ways = [place.pickup && "Pickup at the shop", place.ships && "USPS"].filter((x) => x !== false);
   const closes = s.roastDays[0]?.closes;
   const same = s.roastDays.every(
@@ -118,8 +119,8 @@ function tasksOf(s: Setup, today: string): readonly Task[] {
       step: "business",
       sub: refused
         ? "We need another look at your license"
-        : license?.status === "approved"
-          ? `License checked${license.decidedOn ? ` ${w.day(license.decidedOn, today)}` : ""}`
+        : license?.is === "counts"
+          ? `License checked${license.checkedOn ? ` ${w.day(license.checkedOn, today)}` : ""}`
           : license
             ? "Your license is with us, we look at it"
             : "Who you are, your food license, your tax account",

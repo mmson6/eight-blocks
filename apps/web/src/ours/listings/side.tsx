@@ -90,7 +90,7 @@ export function ListingPhotos({ page: p }: { readonly page: OurListingPage }) {
           Only photos that we took, that they gave us, or that they put here themselves. Never from their
           website.
         </Muted>
-        {p.shop || p.status === "removed" ? null : (
+        {p.shop || p.state.is === "down" ? null : (
           <>
             <Segments
               label="Where the photo comes from"
@@ -141,7 +141,7 @@ export function ListingContacts({ page: p }: { readonly page: OurListingPage }) 
             ])}
           />
         )}
-        {p.status === "removed" ? null : (
+        {p.state.is === "down" ? null : (
           <Button look="second" small onClick={() => setOpen(true)}>
             Note a call or a visit
           </Button>
@@ -183,7 +183,7 @@ export function TakeDown({ page: p }: { readonly page: OurListingPage }) {
   const [tell, setTell] = useState(asked);
   const params = { slug: p.slug };
   if (p.shop) return null;
-  const isDown = p.status === "removed";
+  const isDown = p.state.is === "down";
   return (
     <div>
       <Button look={isDown ? "second" : "danger"} onClick={() => setOpen(true)}>

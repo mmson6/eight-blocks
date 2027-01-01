@@ -13,10 +13,10 @@ import {
   newTimes,
   nobodysBags,
   overdue,
-  type PlainDate,
   type ProblemKind,
   plainDate,
   planOf,
+  shopNow,
   toKeep,
   type Who,
   windowsOn,
@@ -107,18 +107,21 @@ export function todayPages(base: WorkBase) {
             .executeTakeFirstOrThrow();
           return {
             shop,
+            state: shopNow({
+              status: shop.status,
+              takesOrders: shop.takesOrders,
+              accepts: r.accepts_orders,
+              held: r.held_because && {
+                because: r.held_because,
+                note: r.held_because === "us" ? r.held_note : null,
+                licenseEnded: license?.end ? plainDate(license.end) : null,
+              },
+              pause: { since: r.paused_at, until: shop.pausedUntil, note: r.pause_reason },
+              lastOrderOn: notice ? plainDate(notice.last_order_on) : null,
+              leftOn: null,
+            }),
+            leavesOn: notice && r.accepts_orders ? plainDate(notice.last_order_on) : null,
             isPublic: typed === undefined,
-            heldBecause: r.held_because,
-            heldNote: r.held_because === "us" ? r.held_note : null,
-            licenseEnded: (license?.end ?? null) as PlainDate | null,
-            pausedAt: r.paused_at,
-            pauseNote: r.pause_reason,
-            leaving: notice
-              ? {
-                  lastOrderOn: plainDate(notice.last_order_on),
-                  isOver: !r.accepts_orders || shop.status === "offboarded",
-                }
-              : null,
             mayReview: at.can.numbers || member.sees_review,
             // A tablet of the shop asks who it is, and then it counts for that person.
             mayWrite:
@@ -138,7 +141,7 @@ export function todayPages(base: WorkBase) {
         const rows = await trx
           .selectFrom("roastery_member as m")
           .innerJoin("roastery as r", "r.id", "m.roastery_id")
-          .select(["r.id", "r.slug", "r.name", "r.status", "m.role"])
+          .select(["r.id", "r.slug", "r.name", "m.role"])
           .where("m.user_id", "=", who.userId)
           .orderBy("r.name")
           .execute();
@@ -165,8 +168,6 @@ export function todayPages(base: WorkBase) {
             name: r.name,
             role: roleFor(r.role),
             can: canAs(roleFor(r.role)),
-            status: r.status,
-            takesOrders: shops.get(r.id)?.takesOrders ?? false,
             neighborhood: shops.get(r.id)?.neighborhood?.name ?? null,
             waiting: Number(waiting.find((w) => w.roastery_id === r.id)?.n ?? 0),
           }));

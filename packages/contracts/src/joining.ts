@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Cents, Day, Done, Moment } from "./common";
 import { endpoint } from "./endpoint";
+import { PaperNow } from "./shop-now";
 
 // From a public page to a shop that takes orders (Web group 6). docs/OWNERS.md, parts 1 to 3.
 
@@ -277,11 +278,8 @@ export const getSetup = endpoint({
       z.object({
         kind: FoodPaper,
         number: z.string(),
-        status: z.enum(["pending", "approved", "rejected"]),
-        until: Day.nullable(),
-        note: z.string().nullable(),
+        state: PaperNow,
         sentOn: Day,
-        decidedOn: Day.nullable(),
         url: z.string(),
         isPdf: z.boolean(),
       }),

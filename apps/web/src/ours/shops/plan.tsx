@@ -1,6 +1,7 @@
 "use client";
 
 import { type OurShopPage, setShopPlan } from "@eightblocks/contracts";
+import { isNotOpenYet } from "@eightblocks/core/live";
 import { Button, Field, Grid, Muted, Panel, Select, SmallTitle, Stack, Text } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -11,12 +12,12 @@ import { useCall, Wrong } from "../../browser/use-call";
 /** What the shop pays, until when, and something else for it (Web 10.8). */
 export function PlanForm({ page: p, mayAll }: { readonly page: OurShopPage; readonly mayAll: boolean }) {
   const router = useRouter();
-  const isOpen = p.status === "active" || p.status === "paused";
+  const isOpen = !isNotOpenYet(p.state) && p.state.is !== "closed";
   const [plan, setPlan] = useState(p.plan?.code ?? "standard");
   const [from, setFrom] = useState((isOpen ? p.today : p.plan?.from) ?? p.today);
   const [until, setUntil] = useState("");
   const { busy, wrong, setWrong, run } = useCall();
-  if (p.status === "offboarded" || p.status === "page_only") return null;
+  if (p.state.is === "closed" || p.state.is === "page_only") return null;
   const chosen = p.plans.find((x) => x.code === plan);
   const isNow = plan === p.plan?.code;
   // A dearer one waits 30 days for our letter to be read.

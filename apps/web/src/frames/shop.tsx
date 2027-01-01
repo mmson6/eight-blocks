@@ -1,5 +1,6 @@
-import type { Work } from "@eightblocks/contracts";
+import type { ShopNow, Work } from "@eightblocks/contracts";
 import { cx, IconButton, Muted, State, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
@@ -8,15 +9,19 @@ import { OursBand } from "./ours-band";
 import { menuOf, type ShopEntry, tabsOf } from "./shop-nav";
 import { Tabs } from "./tabs";
 
+const STANDS: w.Says<ShopNow, [], readonly [words: string, tone?: "good" | "look"]> = {
+  page_only: () => ["Page only"],
+  setting_up: () => ["Page only"],
+  open: () => ["Taking orders", "good"],
+  paused: () => ["Orders paused", "look"],
+  held: () => ["Orders paused", "look"],
+  ending: () => ["Closed here"],
+  closed: () => ["Closed here"],
+};
 /** "Taking orders", and why not. */
 export function ShopState({ work }: { readonly work: Work }) {
-  if (work.status === "page_only" || work.status === "onboarding") return <State>Page only</State>;
-  if (work.status === "offboarded" || work.leaving?.isOver) return <State>Closed here</State>;
-  return work.takesOrders ? (
-    <State tone="good">Taking orders</State>
-  ) : (
-    <State tone="look">Orders paused</State>
-  );
+  const [words, tone] = w.say(STANDS, work.state);
+  return <State {...(tone ? { tone } : {})}>{words}</State>;
 }
 
 /** Every page of a shop: its name and state, the menu, the title with what one can do here. */

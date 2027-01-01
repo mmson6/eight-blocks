@@ -33,7 +33,7 @@ export function oursShopRoutes(open: Open, app: App) {
       devices: id ? (await app.pages.floor.devicesForUs(id)).map((d) => deviceView(d, "UTC")) : [],
       now: iso(p.now),
       held: p.held && { ...p.held, at: isoOrNull(p.held.at) },
-      paused: p.paused && { ...p.paused, at: iso(p.paused.at) },
+      state: p.state.is === "paused" ? { ...p.state, since: isoOrNull(p.state.since) } : p.state,
       opening: p.opening && { ...p.opening, sentAt: iso(p.opening.sentAt) },
       // The papers of a shop are private. Their addresses end after an hour.
       papers: await Promise.all(

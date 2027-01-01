@@ -123,20 +123,19 @@ const SOON: Readonly<
 /** What would stop new orders, or cost more, with its day. Only for whoever leads the shop. */
 export function soonRows(
   soon: Today["soon"],
-  { today, leaving }: Pick<Work, "today" | "leaving">,
+  { today, leavesOn }: Pick<Work, "today" | "leavesOn">,
 ): readonly DayRow[] {
-  const last: readonly DayRow[] =
-    leaving && !leaving.isOver
-      ? [
-          {
-            key: "leaving",
-            icon: "calendar",
-            title: `The last day for new orders is ${leaving.lastOrderOn === today ? "today" : w.longDay(leaving.lastOrderOn)}`,
-            sub: "What is paid until then goes on as always",
-            to: paths.web("/leave"),
-          },
-        ]
-      : [];
+  const last: readonly DayRow[] = leavesOn
+    ? [
+        {
+          key: "leaving",
+          icon: "calendar",
+          title: `The last day for new orders is ${leavesOn === today ? "today" : w.longDay(leavesOn)}`,
+          sub: "What is paid until then goes on as always",
+          to: paths.web("/leave"),
+        },
+      ]
+    : [];
   return [...last, ...soon.map(soonRow(today))];
 }
 const soonRow =

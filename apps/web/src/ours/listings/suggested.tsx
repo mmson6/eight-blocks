@@ -48,9 +48,9 @@ export function Suggested({ suggestion: s }: { readonly suggestion: OurSuggestio
           <Row key={l.slug} gap={12} wrap>
             <Text>
               Is it <Inline to={listingPath(l.slug)}>{l.name}</Inline>
-              {l.address ? `, ${l.address}` : ""}?{l.status === "removed" ? " It asked not to be here." : ""}
+              {l.address ? `, ${l.address}` : ""}?{l.isDown ? " It asked not to be here." : ""}
             </Text>
-            {l.status === "removed" ? null : (
+            {l.isDown ? null : (
               <Button small look="second" busy={busy} onClick={() => void itIs(l.slug)}>
                 Yes, tell them
               </Button>

@@ -1,3 +1,4 @@
+import { isNotOpenYet } from "@eightblocks/core/live";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Press } from "@eightblocks/phone/kit/press";
@@ -213,7 +214,7 @@ function OnTheShelf({
 
 export function DayOnTablet() {
   const { work } = useShop();
-  const isOpen = work.status !== "onboarding" && work.status !== "page_only";
+  const isOpen = !isNotOpenYet(work.state);
   return isOpen ? <Day /> : <Setup />;
 }
 
