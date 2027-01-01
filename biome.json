@@ -52,6 +52,10 @@
         "noExcessiveLinesPerFunction": {
           "level": "error",
           "options": { "maxLines": 400, "skipBlankLines": true }
+        },
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": { "maxAllowedComplexity": 70 }
         }
       }
     }
@@ -78,7 +82,10 @@
       "linter": {
         "rules": {
           "style": { "noExcessiveLinesPerFile": "off" },
-          "complexity": { "noExcessiveLinesPerFunction": "off" }
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off",
+            "noExcessiveCognitiveComplexity": "off"
+          }
         }
       }
     },
