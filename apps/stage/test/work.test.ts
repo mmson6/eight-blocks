@@ -688,7 +688,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect(letter?.text).not.toContain("You told us");
     const page = await browser.call(getOrder, { params: { number } });
     expect(page).toMatchObject({
-      state: { is: "refunded", bag: { is: "goes_back", wants: null } },
+      state: { is: "refunded", bag: { is: "is_back" } },
       choice: null,
     });
     expect(page.refunds.map((r) => r.amountCents)).toEqual([page.money.totalCents]);

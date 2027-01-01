@@ -126,6 +126,29 @@ describe.skipIf(!adminUrl)("paying once", () => {
     expect(charged()).toEqual([total]);
   });
 
+  it.each(["the news of it came", "they press again before the news of it"])(
+    "a payment whose question failed cannot be paid anymore, so the $3.00 is used once: %s",
+    async (when) => {
+      const first = await begin();
+      await press(first.id, first.total, BANK_ASKS);
+      const { payments } = stage.outside;
+      const tell = payments.onNews;
+      if (when !== "the news of it came") payments.onNews = async () => {};
+      payments.finish("pi_1", "declined");
+      if (when !== "the news of it came") await press(first.id, first.total, NO_MONEY);
+      payments.onNews = tell;
+      await stage.settle();
+      const second = await begin();
+      expect(second.total).toBe(first.total);
+      expect((await press(second.id, second.total, GOOD)).body).toMatchObject({ status: "paid" });
+      // The browser still has the key to the first one.
+      stage.outside.payments.finish("pi_1", "paid");
+      await stage.settle();
+      expect((await look(first.id)).status).not.toBe("paid");
+      expect(charged()).toEqual([second.total]);
+    },
+  );
+
   it("the line breaks while the card is charged: nobody pays again, and a minute later the order is there", async () => {
     const { id, total } = await begin();
     stage.outside.payments.breaks = true;

@@ -52,7 +52,7 @@ const day = (
   o: { today?: Partial<Today>; pickups?: LineHere[]; toSetAside?: LineHere[]; plan?: RoastPlan } = {},
 ) =>
   dayOf({
-    work: { today: "2027-04-21", timeZone: "America/Chicago", role: "owner" },
+    work: { today: "2027-04-21", timeZone: "America/Chicago" },
     today: today(o.today),
     here: [],
     plan: o.plan ?? null,
