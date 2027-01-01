@@ -524,7 +524,8 @@ export class GivenShop extends Given {
     const news: BoxMeasured = {
       kind: "measured",
       eventId: `${number}:measured:${more}`,
-      billId: bill ?? `bill_${number}`,
+      // Each box has a bill of its own, also the second one of an order.
+      billId: bill ?? `bill_${box.label_ref}`,
       ref: box.label_ref ?? "",
       more: cents(more),
       because: size ? "Dimensions" : "Weight",

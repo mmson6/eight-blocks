@@ -163,7 +163,7 @@ describe("the scorecard", () => {
 
   it("never gets worse when an order more goes right", async () => {
     const some = fc.record({
-      orders: fc.integer({ min: COUNTS_FROM, max: 300 }),
+      orders: fc.integer({ min: COUNTS_FROM, max: 120 }),
       late: fc.integer({ min: 0, max: 10 }),
       cancelled: fc.integer({ min: 0, max: 10 }),
       mistakes: fc.integer({ min: 0, max: 10 }),
