@@ -13,7 +13,7 @@ import type { Scoped } from "../actor";
 import { changesNothing } from "../changes";
 import { asSystem } from "../roles";
 import type { WholesaleOrderLineTable, WholesaleOrderTable, WholesaleRegularTable } from "../schema";
-import { only, wholesaleRows } from "./wholesale-rows";
+import { hold, only } from "./wholesale-rows";
 
 /** The roast of a line `l` of an order `o` is stopped. */
 export const isStoppedLine = sql<boolean>`exists (select 1 from batch_stop s where s.product_id = l.product_id
@@ -114,8 +114,7 @@ const orderFrom = (o: Selectable<WholesaleOrderTable>, lines: readonly LineRow[]
   createdAt: o.created_at,
 });
 /** Their orders and their regular orders. */
-export function businessOrderRows(trx: Scoped, _now: () => Date) {
-  const { hold } = wholesaleRows(trx);
+export function businessOrderRows(trx: Scoped) {
   const linesOf = async (ids: readonly string[]) =>
     ids.length === 0
       ? []
@@ -184,7 +183,7 @@ export function businessOrderRows(trx: Scoped, _now: () => Date) {
       asSystem(trx, async () => {
         const all = trx.selectFrom("wholesale_order").selectAll();
         const query = "id" in ref ? all.where("id", "=", ref.id) : all.where("number", "=", ref.number);
-        const row = await hold(() => query.executeTakeFirst());
+        const row = await hold(trx, () => query.executeTakeFirst());
         return row ? ((await withLines([row]))[0] ?? null) : null;
       }),
 
@@ -332,7 +331,7 @@ export function businessOrderRows(trx: Scoped, _now: () => Date) {
 
     regular: (id) =>
       asSystem(trx, async () => {
-        const row = await hold(() =>
+        const row = await hold(trx, () =>
           trx.selectFrom("wholesale_regular").selectAll().where("id", "=", id).executeTakeFirst(),
         );
         return row ? ((await regularsFrom([row]))[0] ?? null) : null;

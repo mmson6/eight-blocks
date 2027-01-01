@@ -13,17 +13,17 @@ import {
   reportAtShop,
 } from "@eightblocks/core";
 import { sql } from "kysely";
-import { type Scoped, withLook } from "../actor";
-import { loadMenu, loadShops } from "../menu";
+import type { Scoped } from "../actor";
+import { loadMenu } from "../menu";
 import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import { counterNameOf, loadOrders, nameAtShop } from "../stores/orders";
-import { mustWorkAt } from "../stores/shops";
 import {
   type At,
   costOnShop,
   costsOnShop,
   firstNamesOf,
+  makeWorkBase,
   NEVER_TOLD,
   NOBODY,
   NOT_TOLD_YET,
@@ -34,22 +34,10 @@ import { batchPages } from "./work-batch";
 
 // Problems as the shop sees them (Web group 14, 7.13, 7.15). Taste reaches it as a total, never as a name.
 
-// Problems as the shop sees them (Web group 14, 7.13, 7.15). Taste reaches it as a total, never as a name.
-
 const MONTHS = 6;
 
 export function makeWorkProblemPages(deps: WorkPageDeps) {
-  const { database, clock } = deps;
-  const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
-    withLook(database, at.who, async (trx) => {
-      await mustWorkAt(trx, at.who, at.shopId);
-      return work(trx, clock.now());
-    });
-  const zoneOf = async (trx: Scoped, now: Date, id: string) => {
-    const shop = (await loadShops(trx, now, [id])).get(id);
-    if (!shop) throw new NotFound("roastery");
-    return shop;
-  };
+  const { read, shopOf } = makeWorkBase(deps);
   const halfYear = (today: PlainDate): PlainDate => {
     const d = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
     d.setUTCMonth(d.getUTCMonth() - (MONTHS - 1));
@@ -145,7 +133,7 @@ export function makeWorkProblemPages(deps: WorkPageDeps) {
           .limit(300)
           .execute();
         return asSystem(trx, async () => {
-          const shop = await zoneOf(trx, now, at.shopId);
+          const shop = await shopOf(trx, now, at.shopId);
           const today = localTime(now, shop.timeZone).day;
           const since = halfYear(today);
           const start = new Date(`${since}T00:00:00Z`);
@@ -357,7 +345,7 @@ export function makeWorkProblemPages(deps: WorkPageDeps) {
           .where("roastery_id", "=", at.shopId)
           .execute();
         return asSystem(trx, async () => {
-          const shop = await zoneOf(trx, now, at.shopId);
+          const shop = await shopOf(trx, now, at.shopId);
           const today = localTime(now, shop.timeZone).day;
           const since = halfYear(today);
           const start = new Date(`${since}T00:00:00Z`);

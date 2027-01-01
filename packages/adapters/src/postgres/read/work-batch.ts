@@ -1,26 +1,14 @@
 import { addDays, localTime, type MenuCoffee, NotFound, type PlainDate, whatIsTold } from "@eightblocks/core";
 import { sql } from "kysely";
-import { type Scoped, withLook } from "../actor";
-import { loadMenu, loadShops } from "../menu";
+import { loadMenu } from "../menu";
 import { boxesThatStay } from "../open-matters";
 import { asSystem } from "../roles";
 import { nameAtShop, partsFrom } from "../stores/orders";
-import { mustWorkAt } from "../stores/shops";
-import { type At, firstNamesOf, NOBODY, type WorkPageDeps } from "./work-base";
+import { type At, firstNamesOf, makeWorkBase, NOBODY, type WorkPageDeps } from "./work-base";
 
 /** One batch with everything that was made of it, and how it is stopped (Web 7.13, 14.4). */
 export function batchPages(deps: WorkPageDeps) {
-  const { database, clock } = deps;
-  const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
-    withLook(database, at.who, async (trx) => {
-      await mustWorkAt(trx, at.who, at.shopId);
-      return work(trx, clock.now());
-    });
-  const zoneOf = async (trx: Scoped, now: Date, id: string) => {
-    const shop = (await loadShops(trx, now, [id])).get(id);
-    if (!shop) throw new NotFound("roastery");
-    return shop;
-  };
+  const { read, shopOf } = makeWorkBase(deps);
   return {
     /** Where the bags of one roast are. */
     batch: (at: At, wish: { readonly product: string | null; readonly roasted: PlainDate | null }) =>
@@ -32,7 +20,7 @@ export function batchPages(deps: WorkPageDeps) {
           .where("r.roastery_id", "=", at.shopId)
           .execute();
         return asSystem(trx, async () => {
-          const shop = await zoneOf(trx, now, at.shopId);
+          const shop = await shopOf(trx, now, at.shopId);
           const today = localTime(now, shop.timeZone).day;
           const from = addDays(today, -35);
           const menu = await loadMenu(trx, now, { roasteryIds: [at.shopId], everything: true });
@@ -184,7 +172,7 @@ export function batchPages(deps: WorkPageDeps) {
             .where("s.roastery_id", "=", at.shopId)
             .executeTakeFirst();
           if (!s) throw new NotFound("stop");
-          const shop = await zoneOf(trx, now, at.shopId);
+          const shop = await shopOf(trx, now, at.shopId);
           const people = await trx
             .selectFrom("batch_stop_order")
             .select(["order_id", "read_at", "choice"])

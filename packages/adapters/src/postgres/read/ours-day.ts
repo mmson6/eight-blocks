@@ -24,9 +24,6 @@ import { paymentPages } from "./ours-payments";
 // What our own pages show of the day (Web 10.1 to 10.4, 10.20, 10.21, 10.26). It reads everything except the numbers of an
 // owner: the database gives us no right to those.
 
-// What our own pages show of the day (Web 10.1 to 10.4, 10.20, 10.21, 10.26). It reads everything except the numbers of an
-// owner: the database gives us no right to those.
-
 export type NeedKind =
   | "batch"
   | "call"

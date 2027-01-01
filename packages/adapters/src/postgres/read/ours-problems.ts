@@ -26,8 +26,6 @@ import { stopPages } from "./ours-stops";
 
 // Problems, as one of us sees them (Web 10.5, 10.6, 10.24, 10.25, 10.27).
 
-// Problems, as one of us sees them (Web 10.5, 10.6, 10.24, 10.25, 10.27).
-
 const DAY = 86_400_000;
 
 const PER_PAGE = 40;
