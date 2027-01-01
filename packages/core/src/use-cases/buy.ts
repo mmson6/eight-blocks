@@ -560,20 +560,28 @@ export interface SettleDeps {
   readonly unit: UnitOfWork<Tx>;
   readonly clock: Clock;
   readonly secrets: Pick<Secrets, "fingerprint">;
-  readonly payments: Pick<PaymentGateway, "state">;
+  readonly payments: Pick<PaymentGateway, "state" | "giveUp">;
 }
 
 export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps): SettlePayment {
-  return async (paymentId) => {
+  return async function settle(paymentId): Promise<void> {
     const state = await payments.state(paymentId);
     const { about } = state;
     if (!("checkoutId" in about)) return;
     const { checkoutId } = about;
     if (state.status === "declined") {
       // They did not get past the question of their bank. Their page hears it now (Web 2.12), and not only from `followPayments`.
-      await unit.run(SYSTEM, async (tx) => {
+      const hasFailed = async (tx: Tx): Promise<boolean> => {
         const { status, paymentId: known, paying } = await tx.checkouts.get(checkoutId);
-        if (status !== "open" || known !== paymentId || !paying?.bankAsks) return;
+        return status === "open" && known === paymentId && paying?.bankAsks === true;
+      };
+      if (!(await unit.look(SYSTEM, hasFailed))) return;
+      // Their browser has the key to this payment and could still pay it. Only once it is over, the $3.00 is free.
+      const end = await payments.giveUp(paymentId);
+      if (end === "was_paid") return settle(paymentId);
+      if (end === "working") return;
+      await unit.run(SYSTEM, async (tx) => {
+        if (!(await hasFailed(tx))) return;
         await nobodyPays(tx, checkoutId, clock.now());
         await sayItLater(tx, checkoutId, clock.now());
       });
@@ -675,17 +683,18 @@ export function makeFollowPayments({
 }: {
   readonly unit: UnitOfWork<Tx>;
   readonly clock: Clock;
-  readonly payments: Pick<PaymentGateway, "state">;
+  readonly payments: Pick<PaymentGateway, "state" | "giveUp">;
   readonly settlePayment: SettlePayment;
 }): () => Promise<number> {
   return async () => {
     const before = new Date(clock.now().getTime() - AT_THE_BANK_MS);
     const open = await unit.run(SYSTEM, (tx) => tx.checkouts.inTheAir(before));
     return oneByOne(open, async ({ id, paymentId }) => {
-      // Without a payment no card was asked.
-      const status = paymentId ? (await payments.state(paymentId)).status : "declined";
-      if (paymentId && status === "paid") await settlePayment(paymentId);
-      if (status !== "declined") return 0;
+      // Without a payment no card was asked. One that was declined is ended, because their browser can have the key to it.
+      const { status } = paymentId ? await payments.state(paymentId) : { status: "declined" };
+      const end = paymentId && status === "declined" ? await payments.giveUp(paymentId) : status;
+      if (paymentId && (end === "paid" || end === "was_paid")) await settlePayment(paymentId);
+      if (end !== "done" && end !== "declined") return 0;
       return unit.run(SYSTEM, async (tx) => {
         const checkout = await tx.checkouts.get(id);
         if (checkout.status !== "open" || !checkout.paying || checkout.paying.since >= before) return 0;
