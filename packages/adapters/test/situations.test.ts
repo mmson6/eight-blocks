@@ -615,7 +615,8 @@ describe.skipIf(!adminUrl)("situations", () => {
     expect(await add("a.regular@example.com", "roastery_list")).toEqual([{ source: "roastery_list" }]);
     await rows(
       system,
-      sql`delete from customer where email in ('new.to.us@example.com', 'a.regular@example.com')`,
+      sql`delete from customer_roastery_link l using customer k
+          where k.id = l.customer_id and k.email in ('new.to.us@example.com', 'a.regular@example.com')`,
     );
   });
 
