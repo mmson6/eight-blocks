@@ -5052,7 +5052,6 @@ create table wholesale_regular (
   constraint only_a_pause_has_a_day check (paused_until is null or status = 'paused'),
   constraint stopped_has_a_time check ((status = 'stopped') = (stopped_at is not null))
 );
-create index wholesale_regular_shop_idx on wholesale_regular (roastery_id) where status <> 'stopped';
 create index wholesale_regular_account_idx on wholesale_regular (account_id);
 create index wholesale_regular_roastery_idx on wholesale_regular (roastery_id);
 create index wholesale_regular_company_idx on wholesale_regular (company_id);
@@ -6435,8 +6434,9 @@ create policy job_insert on outbox for insert to eb_numbers
 -- What we sent, so nothing is ever sent twice and support can see it.
 create table message_sent (
   id           bigint generated always as identity primary key,
-  -- for example 'ready:<order id>:email'
-  dedupe_key   text not null,
+  -- For example 'ready:<order id>:email'. "phone:…#1" has to lie between "phone:…#" and "phone:…$", so that a notice is found again when somebody
+  -- has taken care of it. A database that sorts like a dictionary, as PostgreSQL does in Docker and at Amazon, puts it behind both.
+  dedupe_key   text collate "C" not null,
   template     text not null,
   channel      text not null check (channel in ('email', 'push', 'sms')),
   recipient    text,
