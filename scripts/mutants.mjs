@@ -5,7 +5,7 @@ import { gzipSync } from "node:zlib";
 const B = "src/business/", O = "src/orders/";
 const PARTS = {
   book: ["book", "green-book", "usual-mix", "by-week", "kept", "bag", "costs", "green", "forecast"].map((f) => `${B}${f}.ts`),
-  steps: ["find-steps", "outlook", "steps", "titles", "season-plan"].map((f) => `${B}${f}.ts`),
+  steps: ["find-steps", "titles", "season-plan"].map((f) => `${B}${f}.ts`),
   files: ["sales-file", "roast-file", "bank", "connected", "names", "facts"].map((f) => `${B}${f}.ts`),
   "rest-of-business": [`${B}*.ts`, ...["book", "green-book", "usual-mix", "by-week", "kept", "bag", "costs", "green", "forecast", "find-steps", "outlook", "steps", "titles", "season-plan", "sales-file", "roast-file", "bank", "connected", "names", "facts"].map((f) => `!${B}${f}.ts`)],
   orders: [`${O}**/*.ts`, `!${O}order-now.ts`, `!${O}transitions.ts`],
