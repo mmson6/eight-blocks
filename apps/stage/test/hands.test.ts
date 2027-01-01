@@ -7,8 +7,10 @@ import {
   backForRoast,
   cancelRoast,
   changeBatch,
+  chooseAfterStop,
   deleteDaysOff,
   didTheyLetMeIn,
+  endFriendLink,
   endItsMe,
   getBatch,
   getCoffee,
@@ -27,6 +29,7 @@ import {
   handOver,
   keepTeamPhone,
   listShopNotes,
+  makeFriendLink,
   makeWebLink,
   notePrinted,
   savePlace,
@@ -37,7 +40,9 @@ import {
   signOutDevice,
   soldOutOnce,
   sortRoast,
+  takeOffShelf,
   tickPacked,
+  tickStopStep,
   type WaitingTap,
   weighBatch,
   whoAmI,
@@ -532,6 +537,53 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     const { id } = await ana.call(addDaysOff, { params, body: { from: "2027-05-01", until: "2027-05-01" } });
     expect(await isNew()).toBe(true);
     await ana.call(deleteDaysOff, { params: { ...params, id } });
+    expect(await isNew()).toBe(true);
+    expect(await isNew()).toBe(false);
+  });
+
+  it("another device renews its lists for new amounts, a friend who comes, a stop that is done, and a bag that is off the shelf", async () => {
+    const dana = await stage.customer();
+    const { number } = await stage.given.order({
+      email: dana.email,
+      name: "Dana Kim",
+      lines: [{ coffee: GUJI }],
+    });
+    const ana = await stage.team("ana");
+    let last = "";
+    const isNew = async () => {
+      const { stamp } = await ana.call(getPulse, { params, body: {} });
+      const other = stamp !== last;
+      last = stamp;
+      return other;
+    };
+    await isNew();
+    expect(await isNew()).toBe(false);
+    // The owner adds some from home, and somebody weighs green coffee for the first batch.
+    const plan = await roast(ana);
+    const product = await idOf(ana, /Guji/);
+    await ana.call(setExtra, { params: { ...params, id: plan.id }, body: { product, website: 1360 } });
+    expect(await isNew()).toBe(true);
+    await dana.browser.call(makeFriendLink, { params: { number }, body: {} });
+    expect(await isNew()).toBe(true);
+    await dana.browser.call(endFriendLink, { params: { number } });
+    expect(await isNew()).toBe(true);
+
+    await stage.given.until({ number, status: "ready" });
+    const { stopId } = await stage.given.stopBatch({
+      shop,
+      coffee: "ethiopia-guji-hambela",
+      roastedOn: "2027-04-20",
+      kind: "quality",
+      message: "It tastes of smoke.",
+    });
+    await stage.settle();
+    await isNew();
+    await ana.call(tickStopStep, { params: { ...params, id: stopId, step: "shelf" }, body: { done: true } });
+    expect(await isNew()).toBe(true);
+    await dana.browser.call(chooseAfterStop, { params: { number, id: stopId }, body: { option: "refund" } });
+    await stage.settle();
+    expect(await isNew()).toBe(true);
+    await ana.call(takeOffShelf, { params: { ...params, number }, body: { sellAgain: false } });
     expect(await isNew()).toBe(true);
     expect(await isNew()).toBe(false);
   });

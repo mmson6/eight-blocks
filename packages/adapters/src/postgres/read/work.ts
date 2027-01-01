@@ -23,6 +23,7 @@ import {
   inPackingOrder,
   isAllHeld,
   isAsked,
+  isAtTheCounter,
   isAwaited,
   isOwnTest,
   KEEP_AFTER_HOLD_DAYS,
@@ -761,11 +762,10 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
           pickups: real.filter(
             (l) =>
               l.order.fulfillment === "pickup" &&
-              (l.order.status === "ready" ||
-                (l.order.status === "expired" &&
-                  addDays(localTime(l.order.statusSince, shop.timeZone).day, KEEP_AFTER_HOLD_DAYS) >= today)),
+              // After its last day it can still be handed over for a week, to the minute (`nobodysBags`).
+              (l.order.status === "ready" || (l.order.status === "expired" && isAtTheCounter(l.order, now))),
           ),
-          toShip: real.filter((l) => isToShip(l) && !l.order.cameBack),
+          toShip: real.filter(isToShip),
           forBusinesses: await asSystem(trx, () => businessBags(trx, at.shopId, { leavesBy: today })),
           cameBack: real.filter((l) => l.order.cameBack === true),
           keepBack: (await lines(trx, now, [...stay.keys()])).flatMap((l) => {
@@ -1454,8 +1454,7 @@ export function makeWorkPages({ database, clock, secrets }: WorkPageDeps) {
             get: "shipping",
           }),
         );
-        // A box that came back stands on the page of today until its customer has said where it goes.
-        const mine = all.filter((l) => (isToShip(l) && !l.order.cameBack) || l.label);
+        const mine = all.filter((l) => isToShip(l) || l.label);
         const stay = await asSystem(trx, () => boxesThatStay(trx, at.shopId));
         const known = new Set(mine.map((l) => l.order.id));
         // Their orders are over, and the label is still on the box.
@@ -1628,10 +1627,11 @@ async function usualMore(trx: Scoped, roastId: string, now: Date): Promise<numbe
 
 const NOBODY = "00000000-0000-0000-0000-000000000000";
 
-/** Roasted, or from the shelf, and it has to leave the shop. */
+/** Roasted, or from the shelf, and it has to leave the shop. One that the mail brought back waits until its customer has said where it goes. */
 const isToShip = (l: LineOnPage): boolean =>
   l.order.fulfillment === "shipping" &&
   !l.stays &&
+  !l.order.cameBack &&
   !l.order.items.some(isAsked) &&
   (l.order.status === "roasted" || (l.order.status === "placed" && l.order.roastId === null));
 
@@ -1914,12 +1914,14 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
   const steps = allowed.flatMap((a) => SHOP_STEPS[a] ?? []);
   if (order.fulfillment === "pickup" && allowed.includes("none_left")) steps.push("bag_wrong");
   const closed = order.changeUntil === null || order.changeUntil <= now;
+  // The mail brought it back, and it goes out once more. The first label has done its work.
+  const isSentAgain = box?.status === "returned" && !order.cameBack;
   if (
     order.fulfillment === "shipping" &&
     // An owner who tries it out does not wait for the day of the roast.
     (closed || (order.isTest && order.status === "roasted")) &&
     ["placed", "scheduled", "roasted", "ready", "expired"].includes(order.status) &&
-    !box?.label_ref
+    (!box?.label_ref || isSentAgain)
   )
     steps.push("print_label");
   if (box?.status === "label") steps.push("cancel_label");

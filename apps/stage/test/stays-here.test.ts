@@ -289,13 +289,22 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     await stage.given.box({ number, what: "returned", postalCode: "60647", note: "Back at the shop" });
     expect(await box(number)).toBeUndefined();
     expect((await today()).cameBack.map((l) => l.number)).toEqual([number]);
+    expect((await plan()).toShip).toEqual([]);
     expect(await page(number)).toMatchObject({ asks: { kind: "returned", withoutAnswer: "pick_up" } });
+    expect((await page(number)).can).not.toContain("print_label");
     // The address was right all the time, so the mail was at fault, and it goes out again for nothing.
     expect(await owen.browser.call(addressWasRight, { params: { number } })).toEqual({ right: true });
     await owen.browser.call(answerChoice, { params: { number }, body: { option: "ship" } });
     await stage.settle();
     expect(await box(number)).toMatchObject({ hint: "new_address", status: "none", stays: [] });
     expect((await today()).toShip.map((l) => l.number)).toEqual([number]);
+    expect((await plan()).toShip).toEqual([number]);
+    // "Print the new label" stands on its page, and works once.
+    expect((await page(number)).can).toContain("print_label");
+    await ana.call(printLabels, { params, body: { boxes: [{ number }] } });
+    await stage.settle();
+    expect((await page(number)).can).not.toContain("print_label");
+    expect((await page(number)).can).toContain("cancel_label");
   });
 
   it("stopped while the mail brings the box back: it does not go out again, and what they paid for that goes back", async () => {

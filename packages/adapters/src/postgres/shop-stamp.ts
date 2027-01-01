@@ -7,7 +7,8 @@ import { asSystem } from "./roles";
 
 /**
  * A word that is another one as soon as something of this shop has changed. `xmin` is the number of the last change of a row, which the
- * database keeps by itself, so nothing has to be remembered anywhere else.
+ * database keeps by itself, so nothing has to be remembered anywhere else. A page that a tablet leaves open asks for its list only when this word is
+ * another one. So whatever stands on one of them has to be in here.
  */
 export const stampOf = async (trx: Scoped, shopId: string, today: PlainDate): Promise<string> => {
   const { rows } = await sql<{ stamp: string }>`
@@ -40,17 +41,29 @@ export const stampOf = async (trx: Scoped, shopId: string, today: PlainDate): Pr
       -- A roast that is stopped, or goes on: nobody may hand a bag of it over for one more minute.
       (select string_agg(b.xmin::text, '' order by b.id) from batch_stop b where b.roastery_id = ${shopId}
         and b.stopped_at > now() - interval '30 days'),
+      -- What somebody has done about it, and what the customers chose.
+      (select concat_ws('-', count(*), max(t.done_at)) from batch_stop_step t where t.roastery_id = ${shopId}),
+      (select concat_ws('-', count(*), count(x.choice)) from batch_stop_order x join batch_stop b on b.id = x.batch_stop_id
+        where b.roastery_id = ${shopId} and b.stopped_at > now() - interval '30 days'),
+      -- A bag that belongs to nobody was taken off the shelf. Its order is over, and only this says so.
+      (select concat_ws('-', count(o.off_shelf_at), max(o.off_shelf_at)) from orders o where o.roastery_id = ${shopId}
+        and o.created_at > now() - interval '75 days'),
+      -- Somebody else picks it up.
+      (select concat_ws('-', count(*), max(f.created_at)) from friend_pickup f join orders o on o.id = f.order_id
+        where o.roastery_id = ${shopId} and f.ended_at is null and o.status in ('placed', 'scheduled', 'roasted', 'ready', 'expired')),
       (select string_agg(s.xmin::text, '' order by s.id) from shipment s join orders o on o.id = s.order_id
         where o.roastery_id = ${shopId} and s.created_at > now() - interval '14 days'),
       (select string_agg(r.xmin::text, '' order by r.id) from problem_report r join orders o on o.id = r.order_id
         where o.roastery_id = ${shopId} and r.created_at > now() - interval '21 days'),
       (select string_agg(w.xmin::text, '' order by w.id) from wholesale_order w where w.roastery_id = ${shopId}
-        and w.status in ('asked', 'placed'))
+        and w.status in ('asked', 'placed')),
+      (select concat_ws('-', count(l.said_roasted_at), max(l.said_roasted_at)) from wholesale_order_line l
+         join wholesale_order w on w.id = l.order_id where w.roastery_id = ${shopId} and w.status = 'placed')
     )) as stamp`.execute(trx);
   return rows[0]?.stamp ?? "";
 };
 
-/** The same for what only the team may read: weights, the order of the roast, and the ticks at the packing table. */
+/** The same for what only the team may read: how much of what, weights, the order of the roast, and the ticks at the packing table. */
 export const stampOfTeam = async (trx: Scoped, shopId: string): Promise<string> => {
   const { rows } = await sql<{ stamp: string }>`
     select md5(concat_ws('|',
@@ -58,6 +71,11 @@ export const stampOfTeam = async (trx: Scoped, shopId: string): Promise<string> 
       (select string_agg(w.xmin::text, '' order by w.roast_id, w.product_id, w.number) from batch_in_work w where w.roastery_id = ${shopId}),
       (select string_agg(b.xmin::text, '' order by b.roast_id, b.coffee_id, b.number) from cafe_batch b where b.roastery_id = ${shopId}),
       (select string_agg(o.xmin::text, '' order by o.place) from roast_order o where o.roastery_id = ${shopId}),
+      -- "4 lb more for our own website": whoever stands beside the roaster has to see it before the next batch.
+      (select string_agg(e.xmin::text, '' order by e.id) from roast_extra_line e join roast r on r.id = e.roast_id
+        where r.roastery_id = ${shopId} and r.status in ('open', 'closed')),
+      (select string_agg(l.xmin::text, '' order by l.product_id) from coffee_loss l where l.roastery_id = ${shopId}),
+      (select m.xmin::text from roaster_machine m where m.roastery_id = ${shopId}),
       (select concat_ws('-', count(*), max(b.created_at), max(b.corrected_at)) from roast_batch b
         where b.roastery_id = ${shopId} and b.roasted_at > now() - interval '3 days')
     )) as stamp`.execute(trx);
