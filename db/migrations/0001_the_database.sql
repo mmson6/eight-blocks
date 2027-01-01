@@ -3855,6 +3855,8 @@ create table batch_stop_order (
   choice        text check (choice in ('new_bag', 'refund', 'settled')),
   chosen_by     text check (chosen_by in ('customer', 'time')),
   chosen_at     timestamptz,
+  -- A tablet without a signal did not know of the stop, and gave the bag away after it. So it is with them, and did not stay in the shop.
+  left_all_the_same boolean not null default false,
   primary key (batch_stop_id, order_id),
   check ((choice is null) = (chosen_at is null))
 );

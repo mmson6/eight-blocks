@@ -577,6 +577,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       "s.stopped_at",
       "p.name",
       "b.choice",
+      "b.left_all_the_same",
     ])
     .where("b.order_id", "=", id)
     .where("s.told_at", "is not", null)
@@ -595,7 +596,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
   const stayed = (s: (typeof stops)[number]) =>
     stayedThere(
       { get: order.fulfillment, gotItAt: row.fulfilled_at, labelAt },
-      { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at },
+      { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at, leftAllTheSame: s.left_all_the_same },
     );
   const ofStop = (s: (typeof stops)[number]) =>
     stoppedItems(order, { productId: s.product_id, roastedOn: s.roasted_on });

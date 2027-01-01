@@ -373,7 +373,7 @@ const batchLost: WriteMail = async (context, about) => {
         lossBps: lossOf(batch),
         usualBps: range.usualBps,
         logUrl: shopUrl(context, at.shop.slug, `/roasts/log?coffee=${coffee.id}`),
-        stopUrl: shopUrl(context, at.shop.slug, `/problems/stop?coffee=${coffee.id}&roasted=${batch.on}`),
+        stopUrl: `${context.config.webUrl}${paths.stopRoast(at.shop.slug, { coffee: coffee.id, roasted: batch.on })}`,
       }),
     };
   });

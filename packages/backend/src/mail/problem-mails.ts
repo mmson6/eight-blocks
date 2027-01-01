@@ -359,7 +359,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     .executeTakeFirst();
   const mine = await trx
     .selectFrom("batch_stop_order")
-    .select(["choice", "read_at", "bags"])
+    .select(["choice", "chosen_by", "read_at", "bags", "left_all_the_same"])
     .where("batch_stop_id", "=", about.stopId ?? "")
     .where("order_id", "=", order.id)
     .executeTakeFirst();
@@ -387,10 +387,10 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
     signed: s.signed ? w.firstName(s.signed) : order.shop,
     refundCents: money.amount as number,
     chooseBy: s.choose_by,
-    /** A reason not to write once more: they have chosen, or read it, or the coffee is fine again. */
+    /** A reason not to write once more: they have chosen, or read it, or the coffee is fine again. Money that came because they said nothing is none. */
     isOver:
       s.reopened_at !== null ||
-      (mine.choice !== null && mine.choice !== "settled") ||
+      (mine.choice !== null && mine.choice !== "settled" && mine.chosen_by !== "time") ||
       (about.again !== undefined && mine.read_at !== null),
     isFineAgain: s.reopened_at !== null,
     choice: mine.choice,
@@ -399,7 +399,7 @@ async function stoppedFor(context: MailContext, about: About, order: OrderForMai
       neverLeft(order.state) ||
       stayedThere(
         { ...order, labelAt: await labelledAt(trx, order.id) },
-        { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at },
+        { stoppedAt: s.stopped_at, reopenedAt: s.reopened_at, leftAllTheSame: mine.left_all_the_same },
       ),
     /** They have got something for every bag of it before. */
     had:

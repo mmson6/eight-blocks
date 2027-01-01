@@ -21,7 +21,7 @@ export default async function Page({ params, searchParams }: ShopParams & { read
         params: { shop: slug },
         query: { ...(coffee ? { product: coffee } : {}), ...(roasted ? { roasted } : {}) },
       },
-      paths.shop(slug, "problems/stop", { coffee, roasted }),
+      paths.stopRoast(slug, { coffee, roasted }),
     ),
   ]);
   return (

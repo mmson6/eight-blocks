@@ -5,6 +5,7 @@ import {
   chooseAfterStop,
   fromShelf,
   getOrder,
+  getOurProblem,
   getPulse,
   getRoast,
   getShelf,
@@ -17,9 +18,12 @@ import {
   listShopOrders,
   markReady,
   markRoasted,
+  type ProblemKind,
   printLabels,
+  reopenOurStop,
   reportProblem,
   sayHere,
+  tellAboutStop,
 } from "@eightblocks/contracts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type Browser, type StageForTest, startStage } from "./harness";
@@ -95,6 +99,122 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     // Once, however often the clock looks.
     await stage.given.clock({ minutes: 61 });
     expect((await stage.mailsTo(owen.email)).filter((t) => t === "batch_not_right")).toHaveLength(1);
+  });
+
+  it("stopped, and nobody has said that it was roasted: it stays there, at the counter and in the mail", async () => {
+    const lines = [{ coffee: RWANDA }];
+    const [a, b] = [await order({ lines }), await order({ lines, ship: [shop] })];
+    await stage.given.clock({ to: `${WED}T15:30:00Z` });
+    await smoke();
+    const given = await ana.ask(handOver, { params: { shop, number: a }, body: { proof: "name" } });
+    const label = await ana.ask(printLabels, { params, body: { boxes: [{ number: b }] } });
+    expect([given.status, label.status]).toEqual([409, 409]);
+  });
+
+  describe("nobody should drink it, and whoever has it at home is warned", () => {
+    const one = (coffee: { coffee: string; size?: string }) => order({ lines: [coffee] });
+    const stop = () =>
+      stage.given.stopBatch({
+        shop,
+        coffee: "ethiopia-guji-hambela",
+        roastedOn: TUE,
+        kind: "safety",
+        message: "Metal fell in. Please do not drink it.",
+      });
+    const give = (number: string, more: object = {}) =>
+      ana.call(handOver, { params: { shop, number }, body: { proof: "name", ...more } });
+    const tells = (b: Browser, number: string, kind: ProblemKind, more: object = {}) =>
+      b.call(reportProblem, { params: { number }, body: { kind, ...more } });
+
+    it.each<[string, number, () => Promise<string>]>([
+      [
+        "it was handed over before somebody pressed “All roasted”",
+        1,
+        async () => {
+          const number = await one({ coffee: GUJI });
+          await stage.given.clock({ to: `${WED}T15:30:00Z` });
+          await give(number);
+          await stop();
+          return number;
+        },
+      ],
+      [
+        "their money went back before the stop, and nobody had pressed “Hand over”",
+        1,
+        async () => {
+          const number = await one({ coffee: GUJI });
+          await stage.given.until({ number, status: "ready" });
+          await tells(owen.browser, number, "burnt_or_stale", { wants: "refund" });
+          await stop();
+          return number;
+        },
+      ],
+      [
+        "our rule had stopped it and told nobody, and then the shop tells them",
+        1,
+        async () => {
+          const lee = await stage.customer("Lee Park");
+          const theirs = await stage.given.order({ email: lee.email, lines: [{ coffee: GUJI }] });
+          const number = await one({ coffee: GUJI });
+          for (const n of [theirs.number, number])
+            await stage.given.until({ number: n, status: "handed_over" });
+          await tells(lee.browser, theirs.number, "foreign_object", { phone: "7735550118" });
+          await stop();
+          return number;
+        },
+      ],
+      [
+        "a tablet without a signal gave it away after the stop: once more, because they hold it now",
+        2,
+        async () => {
+          const number = await one({ coffee: GUJI });
+          await stage.given.until({ number, status: "ready" });
+          await stop();
+          await stage.given.clock({ minutes: 20 });
+          const at = new Date(stage.outside.clock.now().getTime() - 600_000).toISOString();
+          await give(number, { at });
+          return number;
+        },
+      ],
+      [
+        "they have not opened the letter: once more on the next day, although their money is back",
+        2,
+        async () => {
+          const number = await one({ coffee: GUJI });
+          await stage.given.until({ number, status: "handed_over" });
+          await stop();
+          await stage.given.clock({ days: 1 });
+          return number;
+        },
+      ],
+      [
+        "it is in a set, and the other coffee in it turned out to be fine",
+        2,
+        async () => {
+          const aSet = await stage.given.aSet();
+          const lee = await stage.customer("Lee Park");
+          const theirs = await stage.given.order({ email: lee.email, lines: [aSet] });
+          const number = await one(aSet);
+          for (const n of [theirs.number, number]) await stage.given.handOver({ number: n });
+          const { reportId } = await tells(lee.browser, theirs.number, "felt_ill", { phone: "7735550118" });
+          const jamie = await stage.us("jamie");
+          const { stops } = await jamie.call(getOurProblem, { params: { id: reportId } });
+          for (const { id } of stops)
+            await jamie.call(tellAboutStop, { params: { id }, body: { message: "Please do not drink it." } });
+          await stage.settle();
+          const params = { id: stops[0]?.id ?? "" };
+          await jamie.call(reopenOurStop, { params, body: { because: "It was the other one" } });
+          return number;
+        },
+      ],
+    ])("%s", async (_, times, happens) => {
+      const number = await happens();
+      await stage.settle();
+      const letters = await stage.mailsTo(owen.email);
+      expect(letters.filter((m) => m === "do_not_drink")).toHaveLength(times);
+      expect(letters).not.toContain("false_alarm");
+      expect((await his(number)).items.map((i) => i.stayed)).toEqual([false]);
+    });
   });
 
   it("nobody packs it, and the other one goes on the shelf and over the counter", async () => {

@@ -80,6 +80,11 @@ export const paths = {
   /** A page for the team of a shop. */
   shop: (slug: string, page = "", query: Readonly<Record<string, string | undefined>> = {}) =>
     withQuery(`/roaster/${slug}${page ? `/${page}` : ""}`, query),
+  /** Where a shop takes a roast off sale. Each link names the same two, or the form would open with another coffee of that day. */
+  stopRoast: (
+    slug: string,
+    of: { readonly coffee: string | undefined; readonly roasted: string | undefined },
+  ) => withQuery(`/roaster/${slug}/problems/stop`, of),
   /** Behind the square code on a new tablet. `shop`: the one whose page they came from. */
   tablet: (code: string, shop?: string) => withQuery(`/tablet/${code}`, { shop }),
   /** Coffee for an office or a café (Web 13.8 to 13.14). Without a company: opening one. */

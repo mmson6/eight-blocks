@@ -27,8 +27,14 @@ export function stayedThere(
     /** When the label of its box was asked for. */
     readonly labelAt: Date | null;
   },
-  stop: { readonly stoppedAt: Date; readonly reopenedAt: Date | null },
+  stop: {
+    readonly stoppedAt: Date;
+    readonly reopenedAt: Date | null;
+    /** A tablet without a signal did not know of it, and gave the bag away (`Stops.gaveAway`). */
+    readonly leftAllTheSame: boolean;
+  },
 ): boolean {
+  if (stop.leftAllTheSame) return false;
   const at = o.get === "pickup" ? o.gotItAt : o.labelAt;
   return at !== null && stop.stoppedAt < at && (stop.reopenedAt === null || stop.reopenedAt > at);
 }

@@ -1158,6 +1158,8 @@ export interface Stops {
     }[]
   >;
   reopen(id: string, at: Date): Promise<void>;
+  /** A tablet without a signal handed this order over after a stop that it did not know of. So the bag is with them, and did not stay in the shop. */
+  gaveAway(orderId: string): Promise<void>;
   /** The lines of this order whose bags must not leave the shop. `before`: only by stops from before this moment. */
   heldBack(orderId: string, before?: Date): Promise<readonly string[]>;
   /** The stop that keeps a bag of this order in the shop. null: none does. */

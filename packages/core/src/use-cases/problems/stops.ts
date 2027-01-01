@@ -71,7 +71,8 @@ export interface NewStop {
 /** Off the shelf at once. The rule does not write to people by itself: a phone rings, and one of us does (Web 10.25). */
 export async function stopBatch(tx: Tx, o: NewStop): Promise<StopRecord> {
   const running = await tx.stops.running(o.productId, o.roastedOn, o.kind);
-  if (running) return running;
+  // The rule can have stopped it a minute ago, and has told nobody yet.
+  if (running) return o.by === "rule" ? running : tellPeople(tx, running, o.shop, o.message, o.now);
   const stop = await tx.stops.add(o);
   await tx.stops.takeOffShelf(o.productId, o.roastedOn);
   // The next person at the counter may be asking for it already.
@@ -199,8 +200,12 @@ export async function takeStopBack(tx: Tx, stop: StopRecord, now: Date): Promise
   await tx.stops.reopen(stop.id, now);
   if (!stop.toldAt) return;
   if (stop.kind === "safety") {
-    for (const orderId of await tx.stops.whoWasTold(stop.id))
+    for (const orderId of await tx.stops.whoWasTold(stop.id)) {
+      // Another coffee in the same set, or in the same order, is still stopped. What we say about one of them they would take for all.
+      const other = await tx.stops.whyHeldBack(orderId);
+      if (other && other.kind === "safety" && !other.isFineAgain) continue;
       await tx.outbox.add({ kind: "email", email: "false_alarm", about: { orderId, stopId: stop.id } });
+    }
   }
   for (const { id } of await tx.wholesale.withCoffee(stop))
     await tx.outbox.add({
@@ -307,6 +312,18 @@ async function afterStop(
   return "refund";
 }
 
+async function onceMore(
+  tx: Tx,
+  w: { readonly stopId: string; readonly orderId: string; readonly kind: StopKind },
+): Promise<void> {
+  if (!(await tx.once(`stop:${w.stopId}:${w.orderId}:again`))) return;
+  await tx.outbox.add({
+    kind: "email",
+    email: w.kind === "safety" ? "do_not_drink" : "batch_not_right",
+    about: { orderId: w.orderId, stopId: w.stopId, again: "yes" },
+  });
+}
+
 /**
  * Whoever has a bag of a stopped roast that nobody knew of hears it. And at 8:00 am: who did not open the email gets it once more, and whoever said
  * nothing in time gets the money.
@@ -325,6 +342,8 @@ export const makeFollowUpStops =
           const order = await tx.orders.get({ id: w.orderId });
           // Chosen in the same minute. Any other no is a mistake of ours, and somebody waits for their money, so it is never swallowed.
           if (await tx.stops.choiceOf(w.stopId, w.orderId)) return 0;
+          // The money is no reason to stop warning somebody who has not opened the first letter.
+          if (w.kind === "safety" && !w.read) await onceMore(tx, w);
           // Their bank decides about the money first. If they get it there, nothing is open anymore (`endAtTheBank`).
           const isOpen = openLines(stoppedItems(order, await tx.stops.get(w.stopId))).length > 0;
           if (isOpen && (await isWithTheBank(tx, order))) return 0;
@@ -333,14 +352,7 @@ export const makeFollowUpStops =
         });
       }
       if (!w.read && day > localTime(w.toldAt, w.timeZone).day) {
-        await unit.run(SYSTEM, async (tx) => {
-          if (!(await tx.once(`stop:${w.stopId}:${w.orderId}:again`))) return;
-          await tx.outbox.add({
-            kind: "email",
-            email: w.kind === "safety" ? "do_not_drink" : "batch_not_right",
-            about: { orderId: w.orderId, stopId: w.stopId, again: "yes" },
-          });
-        });
+        await unit.run(SYSTEM, (tx) => onceMore(tx, w));
       }
       return 0;
     });

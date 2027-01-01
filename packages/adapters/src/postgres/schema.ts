@@ -276,6 +276,7 @@ export interface BatchStopOrderTable {
   choice: "new_bag" | "refund" | "settled" | null;
   chosen_by: "customer" | "time" | null;
   chosen_at: Date | null;
+  left_all_the_same: Generated<boolean>;
 }
 
 export interface BatchStopStepTable {

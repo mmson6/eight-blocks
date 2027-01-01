@@ -127,28 +127,27 @@ export async function withoutTheMissing(
 ): Promise<OrderRecord> {
   const open = await tx.choices.openOf(order.id);
   const missing = missingIn(open);
-  if (!open || missing.length === 0) return order;
-  if (!goesOnWithout(order, missing)) return isHere ? hereAfterAll(tx, order, missing, now) : order;
+  if (!open || missing.length === 0 || !goesOnWithout(order, missing))
+    return isHere ? withRoastDays(tx, order, now) : order;
   await applyChoice(tx, order, open, "refund", { by: { kind: "system" }, now, address: null });
-  return tx.orders.get({ id: order.id });
+  const left = await tx.orders.get({ id: order.id });
+  return isHere ? withRoastDays(tx, left, now) : left;
 }
 
 /**
- * All of it was missing, and somebody has it in their hands. So it has a roast day like every other bag: the newest one that this shop has of it, or
- * today. Without one nobody would be late with it if the mail brought it back, and it would wait in the shop for ever.
+ * Somebody has it in their hands, and nobody has pressed "All roasted". It has a roast day all the same: that of the roast that it was planned in, or
+ * the newest one that this shop has of it. Without one no stop would find it, so nobody would warn them, and nobody would be late with it if the mail
+ * brought it back.
  */
-async function hereAfterAll(
-  tx: Tx,
-  order: OrderRecord,
-  missing: readonly string[],
-  now: Date,
-): Promise<OrderRecord> {
+async function withRoastDays(tx: Tx, order: OrderRecord, now: Date): Promise<OrderRecord> {
+  const bags = order.items.filter((i) => i.quantity > 0 && isAwaited(i));
+  if (bags.length === 0) return order;
   const today = localTime(now, order.shop.timeZone).day;
-  for (const item of order.items.filter((i) => missing.includes(i.id) && isAwaited(i)))
-    await tx.orders.changeItem(item.id, {
-      roastId: null,
-      roastedOn: (await tx.roasts.lastOf(item.productId, coffeesIn(item))) ?? today,
-    });
+  for (const item of bags) {
+    const planned = item.roastOn && item.roastOn <= today ? item.roastOn : null;
+    const roastedOn = planned ?? (await tx.roasts.lastOf(item.productId, coffeesIn(item))) ?? today;
+    await tx.orders.changeItem(item.id, { ...(planned ? {} : { roastId: null }), roastedOn });
+  }
   return tx.orders.get({ id: order.id });
 }
 

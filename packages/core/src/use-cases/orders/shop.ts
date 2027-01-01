@@ -515,12 +515,14 @@ async function handOverOne(
   await tx.choices.close(order.id, "outdated", now);
   await nobodyWaitsFor(tx, order, now, m.userId);
   await tx.friends.end(order.id, at);
-  if (isStopped && isLate)
+  if (isStopped && isLate) {
+    await tx.stops.gaveAway(order.id);
     await tx.outbox.add({
       kind: "email",
       email: isStopped.kind === "safety" ? "do_not_drink" : "batch_not_right",
       about: { orderId: order.id, stopId: isStopped.stopId, again: "handed_over" },
     });
+  }
   await tx.outbox.add({
     kind: "email",
     email: "picked_up",

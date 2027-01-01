@@ -76,7 +76,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
               <ButtonLink
                 look="second"
                 small
-                to={paths.shop(slug, "problems/stop", { product: b.coffeeId, roasted: b.on })}
+                to={paths.stopRoast(slug, { coffee: b.coffeeId, roasted: b.on })}
               >
                 Take it off sale
               </ButtonLink>

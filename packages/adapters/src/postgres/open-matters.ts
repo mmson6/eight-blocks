@@ -1,4 +1,4 @@
-import type { WhyItStays } from "@eightblocks/core";
+import type { PlainDate, WhyItStays } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "./actor";
 
@@ -33,6 +33,7 @@ const PUT_TOGETHER_AT = sql<Date>`(case when o.fulfillment = 'pickup' then o.ful
 export const STAYED_IN_THE_SHOP = sql<boolean>`(exists (
   select 1 from batch_stop s where s.roasted_on = i.roasted_on and s.stopped_at < ${PUT_TOGETHER_AT}
     and (s.reopened_at is null or s.reopened_at > ${PUT_TOGETHER_AT})
+    and not exists (select 1 from batch_stop_order b where b.batch_stop_id = s.id and b.order_id = i.order_id and b.left_all_the_same)
     and (v.product_id = s.product_id
          or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', s.product_id::text)))))`;
 
@@ -54,10 +55,13 @@ export const NEW_BAG_STATE = sql<"comes" | "there" | "off">`(case
 export const NEW_BAG_IS_OFF = sql<boolean>`coalesce((
   select bool_and(${NEW_BAG_STATE} = 'off') from orders n where n.replaces_order_id = o.id and n.status <> 'draft'), false)`;
 
+/** The roast of the line `i`. Before anybody has pressed "All roasted" it is the one that it is planned in, so a bag of it stays in the shop then, too. */
+export const ROAST_DAY = sql<PlainDate>`coalesce(i.roasted_on, (select k.roast_on from roast k where k.id = i.roast_id))`;
+
 /** `HELD`, as somebody knew it before this moment. */
 const heldBefore = (at: Date | null) => sql<boolean>`exists (
   select 1 from batch_stop s left join batch_stop_order b on b.batch_stop_id = s.id and b.order_id = i.order_id
-  where s.roasted_on = i.roasted_on and (${at}::timestamptz is null or s.stopped_at < ${at}::timestamptz)
+  where s.roasted_on = ${ROAST_DAY} and (${at}::timestamptz is null or s.stopped_at < ${at}::timestamptz)
     and (v.product_id = s.product_id
          or i.made_of @> jsonb_build_array(jsonb_build_object('product_id', s.product_id::text)))
     and (s.reopened_at is null or (b.order_id is not null and ${STOP_COUNTS})))`;

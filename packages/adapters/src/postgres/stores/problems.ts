@@ -12,7 +12,7 @@ import {
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
 import { knownCustomer } from "../customer";
-import { heldBackIn, STOP_COUNTS } from "../open-matters";
+import { heldBackIn, ROAST_DAY, STOP_COUNTS } from "../open-matters";
 import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
@@ -412,10 +412,21 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
           from order_item i join product_variant v on v.id = i.product_variant_id join orders o on o.id = i.order_id
           where i.roasted_on = ${roastedOn} and (i.quantity > 0 or (${stayed})) and not o.is_test and ${isOf(productId)}
             and (o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped', 'fulfilled', 'expired')
-                 or (${alsoRefunded} and o.status = 'refunded' and exists (
-                       select 1 from order_event e where e.order_id = o.id and e.kind in ('handed_over', 'shipped'))))
+                 -- Nobody has to have pressed anything: who tells us that a bag tastes burnt has it in the kitchen.
+                 or (${alsoRefunded} and o.status = 'refunded'))
           group by o.id order by o.id`.execute(trx);
         return rows;
+      }),
+
+    gaveAway: (orderId) =>
+      asSystem(trx, async () => {
+        await sql`
+          insert into batch_stop_order (batch_stop_id, order_id, bags, left_all_the_same)
+          select s.id, i.order_id, sum(i.quantity), true
+          from order_item i join product_variant v on v.id = i.product_variant_id
+            join batch_stop s on s.roasted_on = i.roasted_on and s.reopened_at is null and ${isOf(sql.ref("s.product_id"))}
+          where i.order_id = ${orderId} and i.quantity > 0 group by s.id, i.order_id
+          on conflict (batch_stop_id, order_id) do update set left_all_the_same = true`.execute(trx);
       }),
 
     addOrder: (stopId, orderId, bags) =>
@@ -567,7 +578,7 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
           left join batch_stop_order b on b.batch_stop_id = s.id and b.order_id = ${orderId}
           where (s.reopened_at is null or (b.order_id is not null and ${STOP_COUNTS}))
             and exists (select 1 from order_item i join product_variant v on v.id = i.product_variant_id
-                        where i.order_id = ${orderId} and i.quantity > 0 and i.roasted_on = s.roasted_on
+                        where i.order_id = ${orderId} and i.quantity > 0 and ${ROAST_DAY} = s.roasted_on
                           and ${isOf(sql.ref("s.product_id"))})
           order by s.reopened_at is not null, s.kind desc, s.stopped_at limit 1`.execute(trx);
         const [s] = rows;
