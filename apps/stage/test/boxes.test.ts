@@ -137,9 +137,14 @@ describe.skipIf(!adminUrl)("a box", () => {
       await stage.settle();
       await stage.given.clock({ minutes: 2 });
       saidSo();
+      const box = async () =>
+        (await jamie.call(getShopOrder, { params: { shop, number: one.number } })).box ?? {};
+      // Nobody reads "The label is printed" while USPS is still making it.
+      expect(await box()).toMatchObject({ status: "buying", printedAt: null });
       await stage.given.silent({ who: "labels", on: false });
       await stage.given.clock({ minutes: 6 });
       expect(labels()).toHaveLength(2);
+      expect(await box()).toMatchObject({ status: "label", printedAt: expect.any(String) });
       const letters = async () =>
         (await stage.given.mails({ to: "jamie@bluedoorroasters.example" })).filter(
           (m) => m.template === "labels_ready",

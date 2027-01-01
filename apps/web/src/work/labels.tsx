@@ -444,6 +444,12 @@ export function LabelsPrinted({
     return () => window.clearTimeout(timer);
   }, [waiting, isSilent, boxes, shop]);
 
+  // The title counts them as printed once they are there.
+  const [hadToWait] = useState(waiting);
+  useEffect(() => {
+    if (hadToWait && !waiting) router.refresh();
+  }, [hadToWait, waiting, router]);
+
   const call = () =>
     run(
       async () => setCollect(await askApi(askToCollect, { params: { shop } })),

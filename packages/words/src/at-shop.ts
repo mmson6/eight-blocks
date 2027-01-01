@@ -61,6 +61,17 @@ export const thatGo = <I extends { readonly stopped: boolean }>(items: readonly 
   return goes.length > 0 ? goes : items;
 };
 
+/**
+ * With which bag can something be wrong? Nobody misses one that is not roasted yet, and one of a stopped roast stays here anyway. If none of them is
+ * there, they all stand in the list: somebody looks for one all the same.
+ */
+export const maybeWrong = <I extends { readonly stopped: boolean; readonly roastedOn: string | null }>(
+  items: readonly I[],
+): readonly I[] => {
+  const here = items.filter((i) => i.roastedOn !== null && !i.stopped);
+  return here.length > 0 ? here : items;
+};
+
 /** On the page of a stop: this box was packed before anybody knew. */
 export const packedBefore = (why: keyof typeof STAYS_BECAUSE | "part"): string =>
   why === "part"

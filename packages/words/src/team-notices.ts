@@ -114,7 +114,7 @@ export const teamNotices = {
   }),
   did_they_leave: (o: { readonly boxes: number }): NoticeWords => ({
     title: o.boxes === 1 ? "A box should have left" : `${o.boxes} boxes should have left`,
-    body: "The mail has not scanned them.",
+    body: `The mail has not scanned ${o.boxes === 1 ? "it" : "them"}.`,
   }),
   no_label_yet: (o: At & { readonly boxes: number; readonly mailAt: string }): NoticeWords => ({
     title: o.boxes === 1 ? "One box has no label yet" : `${o.boxes} boxes have no label yet`,

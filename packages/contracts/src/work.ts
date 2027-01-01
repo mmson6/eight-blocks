@@ -852,6 +852,7 @@ export const ShopOrder = z.object({
       status: z.enum(["buying", "label", "in_transit", "late", "delivered", "returning", "returned"]),
       tracking: z.string().nullable(),
       labelUrl: z.string().nullable(),
+      /** null: USPS is still making its label. */
       printedAt: Moment.nullable(),
       news: z.string().nullable(),
       expectedOn: Day.nullable(),
@@ -1161,7 +1162,7 @@ export const boxDamaged = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/orders/:number/box-damaged",
   door: "staff",
-  what: "The box came back, and the bags in it are damaged. We pay for new ones.",
+  what: "The box came back, and the bags in it are damaged. We pay for new ones, or give the money back if nobody knows the right address.",
   params: byNumber,
   answer: z.object({ solvedWith: z.enum(["new_bag", "refund"]) }),
 });
@@ -1660,6 +1661,8 @@ export const reopenBatch = endpoint({
   path: "/v1/roaster/:shop/batch-stops/:id/reopen",
   door: "staff",
   what: "This coffee is fine again. Only we can open what nobody should drink.",
+  // Whoever takes back what a person has said says who they are.
+  person: true,
   params: byId,
   answer: Done,
 });

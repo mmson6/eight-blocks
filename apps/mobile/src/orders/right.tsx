@@ -78,7 +78,7 @@ export function RightScreen() {
         {({ kind }) => (
           <>
             <T k="body" tone="soft">
-              {`You told us about ${number}: ${w.problemInText(kind)}.`}
+              {`It is about ${number}: ${w.problemInText(kind)}.`}
             </T>
             <Box row gap={10}>
               {answer(true, "Yes")}

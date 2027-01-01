@@ -154,7 +154,9 @@ function Next({ p, slug }: { readonly p: WeekSoFar; readonly slug: string }) {
       title:
         p.lastWeek.kept === null
           ? "Last week is not complete"
-          : `Last week you kept ${whole(p.lastWeek.kept)}`,
+          : p.lastWeek.kept < 0
+            ? `Last week cost you ${whole(-p.lastWeek.kept)}`
+            : `Last week you kept ${whole(p.lastWeek.kept)}`,
       to: to("review"),
     },
     p.payout && {

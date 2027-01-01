@@ -344,7 +344,8 @@ function Next({ order: o, theirs: t }: { readonly order: ShopOrder; readonly the
       says: `We write to ${w.decides(o)}`,
       number: o.number,
       calls: [calls("boxDamaged", { params })],
-      left: () => say("Thank you. We pay for new ones."),
+      // New ones, or the money if nobody knows the right address.
+      left: () => say("Thank you. It costs you nothing."),
     });
   const isBack = o.box?.status === "returned" && o.status === "roasted";
   const buttons = [

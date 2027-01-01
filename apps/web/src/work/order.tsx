@@ -405,14 +405,22 @@ function Where({
       return (
         <Card
           state={
-            o.get === "pickup" ? "Roasted. Set it aside" : o.box ? "The label is printed" : "Ready to ship"
+            o.get === "pickup"
+              ? "Roasted. Set it aside"
+              : o.box
+                ? o.box.printedAt
+                  ? "The label is printed"
+                  : "The label is on its way"
+                : "Ready to ship"
           }
           day={o.roastedOn ? `Roasted ${day(o.roastedOn)}` : "Roasted"}
           text={
             o.get === "pickup"
               ? `${first} gets an email the moment you say that it is ready.`
               : o.box
-                ? "Drop it off, or put it out with the mail. Customers hear it when USPS scans the box."
+                ? o.box.printedAt
+                  ? "Drop it off, or put it out with the mail. Customers hear it when USPS scans the box."
+                  : "We have asked USPS for it. It stands with the other labels as soon as it is there."
                 : "One padded mailer or box, and the label goes on it."
           }
         >

@@ -16,12 +16,14 @@ const PLACE = {
 } as const;
 
 /** Why one of them does not ring, in the words that we need when somebody calls. */
-const troubles = (d: Device): string[] =>
+const troubles = (d: Device, now: string, timeZone: string): string[] =>
   [
+    w.isSilent(d, now) ? "off, or without internet" : null,
     d.canRing === false ? "too quiet, or without leave to make a sound" : null,
     d.soundGoesTo ? `its sound goes to “${d.soundGoesTo}”` : null,
     d.whenHere === "nothing" || d.whenHere === "show" ? "set to stay quiet" : null,
-    d.quietUntil ? "quiet for an hour" : null,
+    // It stays written down after that hour.
+    d.quietUntil && d.quietUntil > now ? `quiet until ${w.time(d.quietUntil, timeZone)}` : null,
     d.battery !== null && d.battery <= 20 && !d.isCharging ? `${d.battery}% battery` : null,
   ].filter((x) => x !== null);
 
@@ -29,11 +31,13 @@ const troubles = (d: Device): string[] =>
 export function ShopDevices({
   slug,
   devices,
+  now,
   timeZone,
   today,
 }: {
   readonly slug: string;
   readonly devices: readonly Device[];
+  readonly now: string;
   readonly timeZone: string;
   readonly today: string;
 }) {
@@ -45,7 +49,7 @@ export function ShopDevices({
       ) : (
         <Lines label="Its tablets and phones" className="rows--lined">
           {devices.map((d) => {
-            const bad = troubles(d);
+            const bad = troubles(d, now, timeZone);
             return (
               <Line
                 key={d.id}

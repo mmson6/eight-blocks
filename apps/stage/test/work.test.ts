@@ -631,7 +631,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     const damaged = { params: { shop, number } };
     await stage.given.until({ number, status: "shipped" });
     expect((await jamie.ask(boxDamaged, damaged)).code).toBe("too_late");
-    await stage.given.box({ number, what: "returning", note: "Address not complete" });
+    await stage.given.box({ number, what: "returning", note: "Returned to sender" });
     await stage.given.box({ number, what: "returned" });
     const before = await stage.books(number);
     expect(await jamie.call(boxDamaged, damaged)).toEqual({ solvedWith: "new_bag" });
@@ -654,8 +654,33 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
       receiveCents: 2300,
     });
     await stage.settle();
-    expect(await stage.mailsTo(email)).toContain("problem_solved");
+    const letter = (await stage.given.mails({ to: email })).find((l) => l.template === "problem_solved");
+    expect(letter?.text).toContain(
+      "Your box came back to Blue Door, and the bag in it was damaged on the way.",
+    );
+    // They never had the first one.
+    expect(letter?.text).not.toContain("Keep the first bag");
     expect((await browser.call(getOrder, { params: { number: `${number}-B` } })).status).toBe("placed");
+  });
+
+  it("the same with a wrong address, and nobody has named another one: the money goes back", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await buy(email, "Lee Park", RWANDA, { ship: [shop] });
+    await stage.given.until({ number, status: "shipped" });
+    await stage.given.box({ number, what: "returning", note: "Address not complete" });
+    await stage.given.box({ number, what: "returned" });
+    const before = await stage.books(number);
+    const jamie = await team("jamie");
+    expect(await jamie.call(boxDamaged, { params: { shop, number } })).toEqual({ solvedWith: "refund" });
+    // The shop keeps its money all the same.
+    expect((await stage.books(number)).roastery_payable).toBe(before.roastery_payable);
+    await stage.settle();
+    const letter = (await stage.given.mails({ to: email })).find((l) => l.template === "refund");
+    expect(letter?.text).toContain("and the bag in it was damaged on the way. Sorry about that!");
+    expect(letter?.text).not.toContain("You told us");
+    const page = await browser.call(getOrder, { params: { number } });
+    expect(page).toMatchObject({ status: "refunded", choice: null });
+    expect(page.refunds.map((r) => r.amountCents)).toEqual([page.money.totalCents]);
   });
 
   it("asks for the code, and takes a photo ID instead", async () => {

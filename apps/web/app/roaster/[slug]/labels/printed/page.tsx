@@ -8,6 +8,7 @@ import { askForPage } from "../../../../../src/server/api";
 import { type Words, word } from "../../../../../src/server/order";
 import { type ShopParams, workFor } from "../../../../../src/server/work";
 import { LabelsPrinted } from "../../../../../src/work/labels";
+import { whoPaidFor } from "../../../../../src/work/line-words";
 
 export const metadata: Metadata = { title: "Labels printed" };
 
@@ -22,14 +23,15 @@ export default async function Page({ params, searchParams }: ShopParams & { read
   ]);
   const boxes = page.boxes.filter((b) => b.status !== "none");
   if (boxes.length === 0) redirect(paths.shop(slug, "labels"));
-  const charged = boxes.filter((b) => b.paidBy === "customer").reduce((n, b) => n + b.cents, 0);
+  const waits = boxes.some((b) => b.status === "buying");
   return (
     <ShopPage
       work={work}
       on="Today"
       back="labels"
-      title={`${w.count(boxes.length, "label")} printed`}
-      sub={charged > 0 ? `${w.usd(charged)}, paid from what customers were charged` : "We pay for them"}
+      // USPS makes them a moment later, and the page looks again once they are there.
+      title={`${w.count(boxes.length, "label")}${waits ? "" : " printed"}`}
+      sub={whoPaidFor(boxes)}
     >
       <LabelsPrinted
         shop={slug}

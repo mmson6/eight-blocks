@@ -110,7 +110,9 @@ export function standsAt(o: ShopOrder, zone: string): readonly StandLine[] {
             o.get === "pickup"
               ? "Not on the shelf yet"
               : o.box
-                ? "Its label is printed, and USPS has not scanned it"
+                ? o.box.printedAt
+                  ? "Its label is printed, and USPS has not scanned it"
+                  : "Its label is on the way"
                 : (leaves(o) ?? "It has no label yet"),
         },
       ];

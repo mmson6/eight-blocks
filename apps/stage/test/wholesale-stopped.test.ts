@@ -221,7 +221,7 @@ describe.skipIf(!adminUrl)("cafés, and a coffee that does not come", () => {
     });
     const [letter] = await letters("business_stopped");
     expect(letter?.text).toContain("Please put it aside.");
-    expect(letter?.text).toContain("You do not pay for it. $125.86 are off your invoice already.");
+    expect(letter?.text).toContain("You do not pay for it. $125.86 is off your invoice already.");
     // Ten minutes after "It went out" its letter names only the other coffee.
     await stage.given.clock({ minutes: 11 });
     const [gone] = await letters("business_out");

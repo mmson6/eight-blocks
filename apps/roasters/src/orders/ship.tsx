@@ -188,7 +188,7 @@ export function BoxPage({ number = "" }: { readonly number?: string }) {
           );
         const again = (
           <Button key="again" icon="printer" large to={paths.labels([number])}>
-            Print it again
+            {b.status === "buying" ? "Print it" : "Print it again"}
           </Button>
         );
         const cancel = (

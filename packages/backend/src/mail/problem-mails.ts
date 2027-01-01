@@ -30,6 +30,15 @@ const reportOf = ({ trx }: MailContext, id: string | undefined) =>
     .where("r.id", "=", id ?? "")
     .executeTakeFirst();
 
+/** A box came back to the shop, and the shop says that the bags in it are damaged (`makeBoxDamaged`). The customer has told us nothing. */
+const cameBackDamaged = (r: Awaited<ReturnType<typeof reportOf>>, o: Pick<OrderForMail, "userId">): boolean =>
+  r?.reason === "damaged_box" && r.reported_by !== null && r.reported_by !== o.userId;
+const itCameBackDamaged = (o: OrderForMail): string => {
+  const isOne = w.bagsIn(o.bags) === 1;
+  const what = o.gift ? `gift for ${w.firstName(o.gift.to) || "your friend"}` : "box";
+  return `Your ${what} came back to ${w.shortShop(o.shop)}, and the ${isOne ? "bag in it was" : "bags in it were"} damaged on the way.`;
+};
+
 const STILL_COMES = ["placed", "scheduled", "roasted", "ready", "expired"];
 /** Without the other bag it can be there sooner than we had said. */
 function restComes(o: OrderForMail): string {
@@ -86,6 +95,8 @@ function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
       return `Something was not right with your ${isPart ? coffee : "order"} at ${o.shop}. Sorry about that.${rest}`;
     case "carrier":
       return "The mail lost or damaged your box. Sorry about that.";
+    case "came_back_damaged":
+      return `${itCameBackDamaged(o)} Sorry about that! All of your money goes back, postage too.`;
     case "cancelled":
       return isPart
         ? `Your ${coffee} at ${o.shop} is cancelled.${rest}`
@@ -160,7 +171,13 @@ const refundMail: WriteMail = async (context, about) => {
       mail: mails.refund(o, {
         amountCents: last.cents,
         card: cardName(order),
-        why: report?.answer ?? whyRefund(order, about, report?.reason ?? null),
+        why:
+          report?.answer ??
+          whyRefund(
+            order,
+            about,
+            cameBackDamaged(report, order) ? "came_back_damaged" : (report?.reason ?? null),
+          ),
         on: localTime(last.at, order.timeZone).day,
         points: last.points,
       }),
@@ -204,6 +221,7 @@ const problemSolved = toCustomer(
       .select((eb) => [
         "n.id",
         "n.number",
+        "n.fulfillment",
         "n.roast_date",
         "x.pickup_from",
         "n.arrives_from",
@@ -231,16 +249,24 @@ const problemSolved = toCustomer(
     const nothingThere = ["late", "not_here", "not_found", "given_to_someone_else", "missing_bag"].includes(
       r?.reason ?? "",
     );
-    const firstBag = stop?.isInShop ? "in_shop" : unsafe ? "throw_away" : nothingThere ? "none" : "keep";
+    const isBack = cameBackDamaged(r, raw);
+    const firstBag = stop?.isInShop
+      ? "in_shop"
+      : unsafe
+        ? "throw_away"
+        : nothingThere || isBack
+          ? "none"
+          : "keep";
     return {
       mail: mails.problemSolved(o, {
-        answer: r?.answer ?? null,
+        answer: r?.answer ?? (isBack ? itCameBackDamaged(raw) : null),
         firstBag,
         newBag: bag
           ? {
               number: bag.number,
               roastOn: bag.roast_date,
-              pickupFrom: raw.get === "pickup" ? (bag.pickup_from?.toISOString() ?? null) : null,
+              // They can have said in the meantime that they pick it up.
+              pickupFrom: bag.fulfillment === "pickup" ? (bag.pickup_from?.toISOString() ?? null) : null,
               arrives:
                 bag.arrives_from && bag.arrives_until
                   ? { from: bag.arrives_from, until: bag.arrives_until }

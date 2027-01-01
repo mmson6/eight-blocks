@@ -21,6 +21,7 @@ import { Badge, Hint, Num, PartsBar, Tick, Tile } from "../kit/parts";
 import { useScale, useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { printSign } from "../print/sign";
+import { usePersonPress } from "../shop/person-press";
 import { renewWork } from "../shop/renew";
 import { useShop } from "../shop/shop";
 
@@ -54,7 +55,7 @@ function Stopped({ stop: s }: { readonly stop: Stop }) {
   const { c } = useLook();
   const scale = useScale();
   const isPhone = useShape() === "phone";
-  const { busy, wrong, run } = usePress();
+  const { busy, wrong, run } = usePersonPress();
   const again = () =>
     run(
       async () => {

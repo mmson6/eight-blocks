@@ -1,4 +1,4 @@
-import type { WorkLine } from "@eightblocks/contracts";
+import type { BoxToShip, WorkLine } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 
 const GONE: readonly WorkLine["status"][] = ["shipped", "fulfilled", "cancelled", "refunded"];
@@ -61,6 +61,17 @@ export function standOf(
     default:
       return { words: "" };
   }
+}
+
+/** "$5.50, paid from what customers were charged". Labels for free shipping are paid by the shop, and those for a new bag by whoever owes it. */
+export function whoPaidFor(boxes: readonly Pick<BoxToShip, "paidBy" | "cents" | "isTest">[]): string {
+  const sum = (who: BoxToShip["paidBy"]) =>
+    boxes.reduce((n, b) => n + (b.paidBy === who && !b.isTest ? b.cents : 0), 0);
+  const [theirs, yours] = [sum("customer"), sum("roastery")];
+  if (theirs > 0)
+    return `${w.usd(theirs)}, paid from what customers were charged${yours > 0 ? `, and ${w.usd(yours)}, yours` : ""}`;
+  if (yours > 0) return `${w.usd(yours)}, yours`;
+  return boxes.every((b) => b.isTest) ? "Free, because it is only a test" : "We pay for them";
 }
 
 /** "Ethiopia Guji Hambela, 12 oz · for Tue, Apr 20 · pickup" becomes a sentence with commas. */

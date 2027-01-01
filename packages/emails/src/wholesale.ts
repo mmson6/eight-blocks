@@ -367,7 +367,7 @@ export function businessStopped(
                   ? "It is off your invoice already."
                   : d.next
                     ? `Its invoice is closed, so ${w.usd(d.offCents)} comes off the next one with coffee from ${shop}.`
-                    : `${w.usd(d.offCents)} are off your invoice already.`
+                    : `${w.usd(d.offCents)} is off your invoice already.`
               } If you need other coffee soon, order it, or call them.`,
         ),
         { button: "See the order", to: c.url },

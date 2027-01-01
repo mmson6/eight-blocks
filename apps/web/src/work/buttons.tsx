@@ -141,14 +141,23 @@ export const CancelLabel = ({ shop, number }: { readonly shop: string; readonly 
   </Do>
 );
 
-export const BagsAreDamaged = ({ shop, number }: { readonly shop: string; readonly number: string }) => (
+export const BagsAreDamaged = ({
+  shop,
+  number,
+  sendsNew,
+}: {
+  readonly shop: string;
+  readonly number: string;
+  /** false: it can be the money as well. */
+  readonly sendsNew: boolean;
+}) => (
   <Do
     full="phone"
     work={() => askApi(boxDamaged, { params: { shop, number } })}
     then={paths.shop(shop, `orders/${number}`)}
     words={{ too_late: "Something else happened with this order already." }}
   >
-    Yes, send new ones
+    {sendsNew ? "Yes, send new ones" : "Yes, they are damaged"}
   </Do>
 );
 

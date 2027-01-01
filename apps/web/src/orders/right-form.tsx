@@ -52,7 +52,7 @@ export function RightForm({
         </div>
         <Stack gap={6}>
           <ToolTitle>Did we get it right?</ToolTitle>
-          <Text tone="muted">{`You told us about ${o.number}: ${w.problemInText(r.kind)}.`}</Text>
+          <Text tone="muted">{`It is about ${o.number}: ${w.problemInText(r.kind)}.`}</Text>
         </Stack>
         <div className="again-page__two">
           <Button

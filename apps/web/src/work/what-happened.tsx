@@ -16,7 +16,8 @@ export function BagIsWrong({ shop, order: o }: { readonly shop: string; readonly
   const them = w.firstName(o.name) || "The customer";
   const [open, setOpen] = useState(false);
   const [because, setBecause] = useState<Wrongs>("not_found");
-  const [item, setItem] = useState(o.items[0]?.id ?? "");
+  const some = w.maybeWrong(o.items);
+  const [item, setItem] = useState(some[0]?.id ?? "");
   const [fromReady, setFromReady] = useState(false);
   const { busy, wrong, run } = useCall();
   const done = async () => {
@@ -33,12 +34,12 @@ export function BagIsWrong({ shop, order: o }: { readonly shop: string; readonly
       {open ? (
         <Sheet title={`What is wrong with ${them}’s bag?`} onClose={() => setOpen(false)}>
           <Stack gap={18}>
-            {o.items.length > 1 ? (
+            {some.length > 1 ? (
               <Select
                 label="Which one?"
                 value={item}
                 onChange={(e) => setItem(e.target.value)}
-                options={o.items.map((i) => ({ value: i.id, label: `${i.name}, ${i.size}` }))}
+                options={some.map((i) => ({ value: i.id, label: `${i.name}, ${i.size}` }))}
               />
             ) : null}
             <Choices<Wrongs>

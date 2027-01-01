@@ -253,13 +253,16 @@ test("labels do not come: the page says so, and a letter says when they are ther
   await workAs(page, given, stand.url, "jamie", "/labels");
   await given.ask("silent", { who: "labels", on: true });
   await press(page, "Print 1 label");
-  await expect(title(page)).toHaveText("1 label printed");
+  await expect(title(page)).toHaveText("1 label");
   await expect(page.getByText("Labels do not work right now")).toBeVisible({ timeout: 30_000 });
+  await page.goto(`${stand.url}/roaster/blue-door/orders/${number}`);
+  await expect(page.getByText("The label is on its way")).toBeVisible();
   await given.ask("silent", { who: "labels", on: false });
   await given.clock({ minutes: 6 });
   await given.clock({ minutes: 2 });
   const mail = await given.mail("jamie@bluedoorroasters.example", "labels_ready");
   await openLink(page, mail, "Print it");
+  await expect(title(page)).toHaveText("1 label printed");
   await expect(page.getByText(/^Printed \d/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Print again, Lee P." })).toBeEnabled();
 });
@@ -273,7 +276,7 @@ test("a box comes back, and the bags in it are damaged", { tag: "@s66" }, async 
 }) => {
   const { number } = await given.order(lee);
   await given.until(number, "shipped");
-  await given.ask("box", { number, what: "returning", note: "Address not complete" });
+  await given.ask("box", { number, what: "returning", note: "Returned to sender" });
   await given.ask("box", { number, what: "returned" });
   await workAs(page, given, stand.url, "jamie");
   await expect(page.getByRole("heading", { name: "Boxes that came back" })).toBeVisible();
@@ -282,7 +285,8 @@ test("a box comes back, and the bags in it are damaged", { tag: "@s66" }, async 
   await expect(page.getByText("Lee has not chosen yet")).toBeVisible();
   await see("7.20");
   await open(page, "The bags are damaged");
-  await press(page, "Yes, send new ones");
+  await expect(page.getByText(/^Lee has not told us yet where they go/)).toBeVisible();
+  await press(page, "Yes, they are damaged");
   await expect(page.getByText("They get another bag for it").first()).toBeVisible();
   await seeMail("5.22", "lee@example.com", "problem_solved");
   await open(page, `${number}-B`);

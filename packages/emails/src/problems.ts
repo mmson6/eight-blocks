@@ -163,7 +163,8 @@ export function wasItRight(
     blocks: [
       { title: "Did we get it right?" },
       {
-        text: `You told us about ${o.number}: ${w.problemInText(d.kind)}, and ${d.how === "new_bag" ? `${w.newBags(d.bags)} came on ${w.monthDay(d.on)}` : `your money went back on ${w.monthDay(d.on)}`}.`,
+        // The shop can have told us, too: a box came back to it, and the bags in it were damaged.
+        text: `It is about ${o.number}: ${w.problemInText(d.kind)}, and ${d.how === "new_bag" ? `${w.newBags(d.bags)} came on ${w.monthDay(d.on)}` : `your money went back on ${w.monthDay(d.on)}`}.`,
       },
       {
         buttons: [
@@ -479,8 +480,9 @@ export function shopProblem(
 ): Mail {
   const who = w.shortName(o.name);
   const what = w.PROBLEMS_AT_SHOP[d.kind] ?? w.problem(d.kind);
+  const bags = w.bagsIn(o.bags);
   const solved = d.newBag
-    ? `We are sending a new bag${d.newBag.roastOn ? ` from your ${w.day(d.newBag.roastOn, o.today)} roast` : ""}. It is on your roast plan as ${d.newBag.number}.`
+    ? `We are sending ${w.newBags(bags)}${d.newBag.roastOn ? ` from your ${w.day(d.newBag.roastOn, o.today)} roast` : ""}. ${bags === 1 ? "It is" : "They are"} on your roast plan as ${d.newBag.number}.`
     : d.refundCents
       ? `We gave ${who} ${w.usd(d.refundCents)} back.`
       : null;
@@ -608,22 +610,30 @@ export function shopQuestion(
   const who = w.shortName(o.name);
   const until = w.dayAndTime(d.answerBy, o.timeZone, o.today);
   const another = d.kind === "given_to_someone_else";
+  const bags = w.bagsIn(o.bags);
+  const [bag, is, it] = bags === 1 ? ["bag", "is", "it"] : ["bags", "are", "them"];
   return {
-    subject: another ? `Somebody else took ${who}’s bag?` : `${who} is at your counter. Where is the bag?`,
+    subject: another
+      ? `Somebody else took ${who}’s ${bag}?`
+      : `${who} is at your counter. Where ${is} the ${bag}?`,
     blocks: [
-      { title: another ? "Who picked it up?" : "Is this bag on your shelf?" },
+      {
+        title: another
+          ? `Who picked ${it} up?`
+          : `${bags === 1 ? "Is this bag" : "Are these bags"} on your shelf?`,
+      },
       {
         text: another
           ? `You marked ${o.number} handed over${d.handedOverAt ? ` on ${w.dayAndTime(d.handedOverAt, o.timeZone, o.today)}` : ""}. ${w.firstName(o.name)} says: that was not me. Please tell us by ${until}.`
-          : `${w.firstName(o.name)} came for ${o.number} (${names(o)}) and nobody found it. Please look, and tell us by ${until}.`,
+          : `${w.firstName(o.name)} came for ${o.number} (${names(o)}) and nobody found ${it}. Please look, and tell us by ${until}.`,
       },
       { button: "We mixed them up", to: `${d.url}?answer=mixed_up`, quiet: true },
-      { button: "The bag is still here", to: `${d.url}?answer=still_here`, quiet: true },
+      { button: `The ${bag} ${is} still here`, to: `${d.url}?answer=still_here`, quiet: true },
       ...(another
         ? [{ button: `It was ${w.firstName(o.name)}`, to: `${d.url}?answer=was_here`, quiet: true } as const]
         : []),
       {
-        small: `Without an answer ${w.firstName(o.name)} gets a new bag, and it comes out of your next payout.`,
+        small: `Without an answer ${w.firstName(o.name)} gets ${w.newBags(bags)}, and it comes out of your next payout.`,
       },
     ],
   };
@@ -641,6 +651,7 @@ export function nobodyCame(
   },
 ): Mail {
   const who = w.shortName(o.name);
+  const [bags, are] = w.bagsIn(o.bags) === 1 ? ["bag", "it is"] : ["bags", "they are"];
   return {
     subject: `${who} did not come${d.receivesCents === null ? "" : ". You are paid"}`,
     blocks: [
@@ -649,8 +660,8 @@ export function nobodyCame(
         text: `Nobody picked up ${who}’s ${names(o)} in time, and the order is closed.${d.receivesCents === null ? "" : ` Your ${w.usd(d.receivesCents)} comes with the payout on ${w.day(d.paidOn, o.today)}.`}`,
       },
       {
-        panel: `Please keep the bag until ${w.day(d.keepUntil, o.today)}`,
-        text: `${w.firstName(o.name)} may still come for it, or pay to have it mailed. Then we write to you. After ${w.monthDay(d.keepUntil)} it is yours.`,
+        panel: `Please keep the ${bags} until ${w.day(d.keepUntil, o.today)}`,
+        text: `${w.firstName(o.name)} may still come for it, or pay to have ${bags === "bag" ? "it" : "them"} mailed. Then we write to you. After ${w.monthDay(d.keepUntil)} ${are} yours.`,
       },
       { button: "Open the order", to: d.url },
     ],
@@ -685,7 +696,7 @@ export function didYouRoast(d: {
         { title: ready ? "Is it ready?" : "Did it leave?" },
         {
           text: ready
-            ? `Pickup should have started, and ${w.count(d.orders, "order")} ${d.orders === 1 ? "is" : "are"} not marked ready. Their pages now say “It is not ready yet”.`
+            ? `Pickup should have started, and ${w.count(d.orders, "order")} ${d.orders === 1 ? "is" : "are"} not marked ready. ${d.orders === 1 ? "Its page now says" : "Their pages now say"} “It is not ready yet”.`
             : `${w.count(d.orders, "box", "boxes")} should have left ${d.leavesOn && w.daysBetween(d.leavesOn, d.today) !== 1 ? `on ${w.day(d.leavesOn, d.today)}` : "yesterday"}, and USPS has not seen ${d.orders === 1 ? "it" : "them"} yet.`,
         },
         { button: "Open today", to: d.url },

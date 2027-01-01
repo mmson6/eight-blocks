@@ -21,7 +21,9 @@ export default async function Page({ params }: ShopOrderParams) {
   if (order.box?.status !== "returned" || !["roasted", "ready"].includes(order.status)) {
     redirect(paths.shop(slug, back));
   }
-  const first = w.firstName(order.name);
+  const first = w.decides(order);
+  // The mail could not find the door, and nobody has named another one: new bags would come back, too.
+  const mayBeMoney = order.asks?.kind === "returned" && order.asks.chosen === null;
   return (
     <ShopPage work={work} on="Orders" back={back} title="The bags are damaged?" sub={order.number}>
       <Stack gap={24} className="narrow-tool">
@@ -29,8 +31,14 @@ export default async function Page({ params }: ShopOrderParams) {
           Then {first} gets new ones from your next roast. We buy them from you at your full price, pay the
           label, and ask USPS for the money. Your payout for the first bags stays. You can throw these away.
         </P>
+        {mayBeMoney ? (
+          <P>
+            {first} has not told us yet where they go. If the address was wrong, {first} gets the money back
+            instead. That costs you nothing, either.
+          </P>
+        ) : null}
         <Row gap={12} wrap>
-          <BagsAreDamaged shop={slug} number={order.number} />
+          <BagsAreDamaged shop={slug} number={order.number} sendsNew={!mayBeMoney} />
           <ButtonLink look="second" full="phone" to={paths.shop(slug, back)}>
             No, they are fine
           </ButtonLink>

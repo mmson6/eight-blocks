@@ -19,6 +19,7 @@ import {
   listShopTalks,
   listTalks,
   pauseShop,
+  reopenBatch,
   sayHere,
   setPhoneAlerts,
   setThisDevice,
@@ -162,6 +163,9 @@ describe.skipIf(!adminUrl)("the devices of a shop", () => {
     const write = () =>
       ipad.ask(writeToCustomer, { params: { shop, number }, body: { body: "It is ready early." } });
     expect((await write()).code).toBe("its_me_needed");
+    // Nor does a roast that somebody has stopped go on sale again without a name.
+    const fine = { params: { shop, id: "00000000-0000-4000-8000-000000000000" } };
+    expect((await ipad.ask(reopenBatch, fine)).code).toBe("its_me_needed");
 
     const people = await ipad.call(whoIsOnShift, { params });
     expect(people.map((p) => p.name)).toEqual(["Ana", "Mia"]);

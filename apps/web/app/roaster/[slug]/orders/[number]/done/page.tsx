@@ -20,7 +20,8 @@ export default async function Page({ params }: ShopOrderParams) {
   const given = order.history.findLast((h) => h.what === "handed_over");
   if (order.status !== "fulfilled" || !given) redirect(paths.shop(slug, `orders/${order.number}`));
   const first = w.firstName(order.name);
-  const coffees = order.items.map((i) => `${i.name}, ${w.sizeTimes(i)}`);
+  // The bag of a stopped roast has stayed here.
+  const coffees = w.bagsOnList(w.thatGo(order.items));
   return (
     <ShopPage work={work} on="Today" back="" title="Handed over">
       <Split
@@ -38,7 +39,7 @@ export default async function Page({ params }: ShopOrderParams) {
         }
       >
         <Stack gap={20}>
-          <Note title={`${w.shortName(order.name)}, ${coffees.join("; ")}`}>
+          <Note title={`${w.shortName(order.name)}, ${coffees}`}>
             <span>
               {w.time(given.at, work.timeZone)}
               {given.by && given.by !== "customer" ? `, ${w.byWhom(given.by)}` : ""}.{" "}

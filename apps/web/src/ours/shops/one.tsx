@@ -37,7 +37,7 @@ export function ShopPage({
         <Papers page={p} />
         <ShopFacts page={p} />
         {p.status === "onboarding" && p.devices.length === 0 ? null : (
-          <ShopDevices slug={p.slug} devices={p.devices} timeZone={p.timeZone} today={p.today} />
+          <ShopDevices slug={p.slug} devices={p.devices} now={p.now} timeZone={p.timeZone} today={p.today} />
         )}
         {p.opening && p.opening.answer === null ? <AnswerOpening page={p} /> : null}
         <History page={p} />

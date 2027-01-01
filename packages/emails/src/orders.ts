@@ -836,12 +836,20 @@ export function newTime(
   d: { readonly was: string | null; readonly hasFriend: boolean },
 ): Mail {
   const at = o.pickupFrom ? w.dayAndTime(o.pickupFrom, o.timeZone, o.today) : "a little later";
+  const isSameDay =
+    d.was !== null &&
+    o.pickupFrom !== null &&
+    w.dayAt(d.was, o.timeZone) === w.dayAt(o.pickupFrom, o.timeZone);
+  // "Thu, Apr 22, 10:00 am, not at 10:00 am" would say nothing about the day.
+  const was = !d.was
+    ? ""
+    : `, not ${isSameDay ? `at ${w.time(d.was, o.timeZone)}` : `on ${w.dayAndTime(d.was, o.timeZone, o.today)}`}`;
   return {
     subject: `Your ${shopShort(o)} order is ready later: ${at}`,
     blocks: [
       { title: "It takes a little longer." },
       {
-        text: `${o.shop} needs more time for your coffee. It is ready on **${at}**${d.was ? `, not at ${w.time(d.was, o.timeZone)}` : ""}. Sorry about that!`,
+        text: `${o.shop} needs more time for your coffee. It is ready on **${at}**${was}. Sorry about that!`,
       },
       ...(d.hasFriend ? [{ text: "The page of your friend says it, too." }] : []),
       { facts: [["Open", w.doorLines(o, o.today).join("\n")]] },

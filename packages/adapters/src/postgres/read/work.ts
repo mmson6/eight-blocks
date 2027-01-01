@@ -1921,7 +1921,8 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     // An owner who tries it out does not wait for the day of the roast.
     (closed || (order.isTest && order.status === "roasted")) &&
     ["placed", "scheduled", "roasted", "ready", "expired"].includes(order.status) &&
-    (!box?.label_ref || isSentAgain)
+    // Asked for, and USPS is making it: the same page shows it as soon as it is there.
+    (!box || box.status === "buying" || isSentAgain)
   )
     steps.push("print_label");
   if (box?.status === "label") steps.push("cancel_label");
@@ -2043,7 +2044,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
           status: box.status as Exclude<typeof box.status, "cancelled">,
           tracking: box.tracking_number,
           labelUrl: box.label_url,
-          printedAt: box.label_ref ? box.created_at : null,
+          printedAt: box.status === "buying" ? null : box.created_at,
           news: box.last_news,
           expectedOn: box.expected_on,
           grams: box.grams ?? 0,

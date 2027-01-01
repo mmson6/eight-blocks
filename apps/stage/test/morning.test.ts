@@ -279,9 +279,7 @@ describe.skipIf(!adminUrl)("a word in the morning", () => {
     expect(asked).toContain("was_it_all_right");
     expect(asked).not.toContain("buy_it_again");
     const mail = await last("dana@example.com");
-    expect(mail.text).toContain(
-      `You told us about ${number}: a bag is missing, and your money went back on `,
-    );
+    expect(mail.text).toContain(`It is about ${number}: a bag is missing, and your money went back on `);
 
     // Somebody without an account opens it with the key in the link.
     const no = new URL(links(mail.html).find((l) => l.includes("answer%3Dno")) ?? "");

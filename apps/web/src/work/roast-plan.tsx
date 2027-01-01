@@ -118,7 +118,11 @@ export function RoastPlanPage({
               </div>
             </>
           ) : (
-            <span>{hear === 1 ? "Your customer has" : `${w.count(hear, "customer")} have`} been told.</span>
+            <span>
+              {hear === 0
+                ? "No order from here waited for it."
+                : `${hear === 1 ? "Your customer has" : `${w.count(hear, "customer")} have`} been told.`}
+            </span>
           )}
         </Note>
       ) : null}

@@ -255,7 +255,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/roaster/:shop/orders/:number/cannot-make` | `cannotMake` | Staff, managers, owners | We ask the customer what they want instead. |  |
 | `POST /v1/roaster/:shop/orders/:number/message` | `writeToCustomer` | Staff, managers, owners | We send it for them and pass on the reply. |  |
 | `PUT /v1/roaster/:shop/orders/:number/off-shelf` | `takeOffShelf` | Staff, managers, owners | This bag belongs to nobody anymore, and is off the shelf. A fresh one can be sold again. |  |
-| `POST /v1/roaster/:shop/orders/:number/box-damaged` | `boxDamaged` | Staff, managers, owners | The box came back, and the bags in it are damaged. We pay for new ones. |  |
+| `POST /v1/roaster/:shop/orders/:number/box-damaged` | `boxDamaged` | Staff, managers, owners | The box came back, and the bags in it are damaged. We pay for new ones, or give the money back if nobody knows the right address. |  |
 | `POST /v1/roaster/:shop/orders/:number/from-shelf` | `fromShelf` | Staff, managers, owners | A good bag of it stands on the shelf, so the new one goes out today. |  |
 | `GET /v1/roaster/:shop/labels` | `listBoxes` | Staff, managers, owners | Boxes that go out: with a label, and without one. |  |
 | `POST /v1/roaster/:shop/labels` | `printLabels` | Staff, managers, owners | Buys one label for each box. Twice buys once. |  |

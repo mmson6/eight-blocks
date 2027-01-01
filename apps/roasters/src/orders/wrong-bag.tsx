@@ -53,11 +53,8 @@ export function WrongBagSheet() {
     );
   const first = w.firstName(o.called) || "The customer";
   const isNone = is === "none";
-  // Nobody misses a bag that is not roasted yet.
-  const isThere = (id: string) => o.items.find((i) => i.id === id)?.roastedOn != null;
-  const here = o.lineItems.filter((i) => isThere(i.item) && !i.stopped);
-  const some = here.length > 0 ? here : o.lineItems;
-  const chosen = item ?? some[0]?.item ?? null;
+  const some = w.maybeWrong(o.items);
+  const chosen = item ?? some[0]?.id ?? null;
   const gave = async () => {
     if (!why) return;
     const done = await another.run(
@@ -86,10 +83,10 @@ export function WrongBagSheet() {
         <Rows>
           {some.map((i) => (
             <Row
-              key={i.item}
+              key={i.id}
               title={`${w.shortCoffee(i.name)}, ${i.size}`}
-              on={i.item === chosen}
-              onPress={() => setItem(i.item)}
+              on={i.id === chosen}
+              onPress={() => setItem(i.id)}
             />
           ))}
         </Rows>
