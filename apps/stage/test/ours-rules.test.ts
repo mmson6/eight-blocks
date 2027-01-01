@@ -157,7 +157,7 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
     });
 
     it("takes a higher fee back, and lowers one the same day", async () => {
-      const mike = await stage.us();
+      let mike = await stage.us();
       const params = { family: "partner" };
       const body = { name: "Early partner", rates: { ...standard, first: 2200 }, from: null };
       await mike.call(changeFeePlan, { params, body });
@@ -168,6 +168,7 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
         told: 4,
       });
       expect((await mailTo(ANA, "fees_stay"))[0]?.subject).toBe("Your fees stay as they are");
+      expect(await mailTo(BEN, "fees_stay")).toEqual([]);
       // Another one for the same day is another letter, and so is taking it back. Ben has signed for it, and one rate is lower than today.
       const mixed = { ...body, rates: { first: 1500, repeat: 1200, own: 0 } };
       await mike.call(changeFeePlan, { params, body: mixed });
@@ -191,9 +192,20 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
       await signsFor(now?.id);
       await mike.call(takeFeeBack, back);
       expect(await mailTo(ANA, "fees_stay")).toHaveLength(2);
+      // All of it in one evening: no letter leaves before seven, and then only the one that counts.
+      await stage.given.clock({ to: "2027-04-16T03:00:00Z" });
+      mike = await stage.us();
+      await mike.call(changeFeePlan, { params, body });
+      await mike.call(takeFeeBack, back);
+      await mike.call(changeFeePlan, { params, body: { ...body, rates: { ...standard, first: 2300 } } });
+      await stage.given.clock({ to: "2027-04-16T13:00:00Z" });
+      expect((await mailTo(ANA, "fee_changes"))[0]?.text).toContain("23% on a customer’s first order");
+      expect(await mailTo(ANA, "fee_changes")).toHaveLength(3);
+      expect(await mailTo(ANA, "fees_stay")).toHaveLength(2);
+      await mike.call(takeFeeBack, back);
 
       const low = { ...body, rates: { ...standard, first: 1500 } };
-      expect(await mike.call(changeFeePlan, { params, body: low })).toEqual({ from: "2027-04-15", told: 4 });
+      expect(await mike.call(changeFeePlan, { params, body: low })).toEqual({ from: "2027-04-16", told: 4 });
       expect((await mailTo(ANA, "fee_changes"))[0]?.subject).toBe("Your fees go down today");
       const tried = await mike.call(tryOrder, { query: { shop: "blue-door", who: "first", cents: 2000 } });
       expect(tried.commissionCents).toBe(300);

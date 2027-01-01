@@ -168,10 +168,13 @@ export async function newFees(
   const { family } = about;
   const planAt = (at: Date) => (family ? versionOn(pricing.plans, family, at) : planOn(pricing, at));
   const [before, plan] = [planAt(lastMoment), planAt(firstEvening)];
-  if (before.id === plan.id) return null;
+  // A letter that waited for the morning can be about a version that we have taken back since. The next one has a letter of its own.
+  if (before.id === plan.id || (about.version && about.version !== plan.code)) return null;
   return { on, before, plan, pricing, firstEvening, goesDown: !isDearer(before, plan) };
 }
 
+const aboutFees = (shopId: string, on: string, version: string): string =>
+  `fee_changes:${shopId}:${on}:${version}`;
 /** Another plan from a day on: because one ends, or because one of us set it (Web 10.8). */
 const feeChanges: WriteMail = async (context, about) => {
   const { trx, config } = context;
@@ -188,7 +191,7 @@ const feeChanges: WriteMail = async (context, about) => {
   const people = await shopPeople(trx, shop.id, ["owner"]);
   return people.map((p) => ({
     to: p.email,
-    key: `fee_changes:${shop.id}:${on}:${plan.code}`,
+    key: aboutFees(shop.id, on, plan.code),
     timeZone: zone,
     mail: mails.feeChanges({
       plan:
@@ -233,11 +236,18 @@ const toOwners = async (
   return people.map((p) => ({ to: p.email, key: `${key}:${shop.id}`, timeZone: shop.timezone, mail }));
 };
 
-/** We take a higher fee back before its first day (Web 10.13). */
-const feesStay: WriteMail = (context, about) =>
-  toOwners(context, about.roasteryId, `fees_stay:${about.version}`, () =>
-    mails.feesStay({ firstDay: about.on ?? "" }),
-  );
+/** We take a higher fee back before its first day (Web 10.13). Only a shop that had the letter about it hears that. */
+const feesStay: WriteMail = async (context, { roasteryId = "", on = "", version = "" }) => {
+  const had = await context.trx
+    .selectFrom("message_sent")
+    .select("id")
+    .where("dedupe_key", "=", aboutFees(roasteryId, on, version))
+    .limit(1)
+    .executeTakeFirst();
+  return had
+    ? toOwners(context, roasteryId, `fees_stay:${version}`, () => mails.feesStay({ firstDay: on }))
+    : [];
+};
 
 const agreementChanges: WriteMail = async (context, about) => {
   const version = await context.trx
