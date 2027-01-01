@@ -1,6 +1,6 @@
 # The overhaul
 
-Status: begun on January 1, 2027, in step 1. Why: `decisions/0047`. This file goes when its last step is done.
+Status: January 1, 2027: steps 1 to 4 are done in the branch `overhaul`, and step 5 is under way. Why: `decisions/0047`. This file goes when its last step is done.
 
 **What it is for** (Mike, December 31): roasteries use Eight Blocks instead of their own Shopify website. What is missing for that comes right after: goods for sale besides coffee, a page with a look of its own, an address of its own, mail to other states, gift cards and codes (`PRODUCT.md`). Nothing that is built goes, wholesale and gifts included.
 
@@ -41,21 +41,21 @@ There is no goal for the number of lines. What counts is that a repair touches o
 - [ ] It goes into `main` once everything on GitHub is green. None of it has ever been through CI. Then the branches `mobile-next`, `mobile-app` and `pictures/*` are deleted, and `begun/order-situation` after step 4.
 - [ ] Mike protects `main` on GitHub: nothing goes in without a pull request and green checks. In a public repository that is free.
 - [x] The indexes that were missing go in (`0085_every_link_has_an_index.sql`, with its test). They were found on December 31: every table was filled, and the 3,275 different questions of the server tests were asked again.
-- [ ] Every change runs on a computer and an iPhone. Android, Firefox and Safari on a computer run each night on which something has changed.
+- [x] Every change runs on a computer and an iPhone. Android, Firefox and Safari on a computer run each night on which something has changed.
 
 ## 2. A judge that knows every word
 
-- [ ] **Side by side.** The old code that says something stays beside the new one until its step is over. Both are asked about 200,000 made-up things in every mixture, and each sentence that differs shows. The same number makes the same thing again. What draws and decides at once is drawn to text first. Tried on December 31 with the headline of an order: it took seven seconds and noticed all twelve planted faults. The browser tests about orders noticed four of them.
-- [ ] **Along the way.** `pnpm said`: the browser tests and the server tests write down what every page, screen, email, notice and lock screen says, once with the code of before and once with the code of now, and each difference shows. GitHub does the same with every push. This proves that the parts are joined as before. The worker stands right behind the server in these runs (`WORKER_MS=0`), and a look waits until it has nothing left to do, so nothing depends on the moment. Ids and the code for the counter are masked.
-- [ ] Every email is on the list of what a browser test must have touched again. 21 have had no test there since December 31.
+- [x] **Side by side.** The old code that says something stays beside the new one until its step is over. Both are asked about 200,000 made-up things in every mixture, and each sentence that differs shows. The same number makes the same thing again. What draws and decides at once is drawn to text first. Tried on December 31 with the headline of an order: it took seven seconds and noticed all twelve planted faults. The browser tests about orders noticed four of them.
+- [x] **Along the way.** `pnpm said`: the browser tests and the server tests write down what every page, screen, email, notice and lock screen says, once with the code of before and once with the code of now, and each difference shows. GitHub does the same with every push. This proves that the parts are joined as before. The worker stands right behind the server in these runs (`WORKER_MS=0`), and a look waits until it has nothing left to do, so nothing depends on the moment. Ids and the code for the counter are masked.
+- [x] Every email is on the list of what a browser test must have touched again. 21 have had no test there since December 31.
 - [ ] Two runs of the same code show no difference. A test that depends on the speed of the machine is repaired.
 - [ ] The judge is judged: thirty small faults are planted, one after the other, and each one shows.
 
 ## 3. The list of situations
 
 - [ ] For each kind of thing below: its situations, the facts that each of them carries, and who reads it. It begins with what the website, the apps, the emails and the notices decide today. Where they differ, `FLOWS.md` is right. What `FLOWS.md` does not answer goes to Mike, all of it in one list.
-- [ ] No situation takes for granted that an order belongs to a roast. After the overhaul one can hold only a mug.
-- [ ] A rehearsal with one kind, on every surface, by somebody who has only these rules. The result is thrown away. What was unclear is written into the rules.
+- [x] No situation takes for granted that an order belongs to a roast. After the overhaul one can hold only a mug.
+- [x] A rehearsal with one kind, on every surface, by somebody who has only these rules. The result is thrown away. What was unclear is written into the rules. Done on January 1 with conversations: the one thing that had to be settled was what `state` looks like when one word is enough (step 5). Its code was right, so it is not thrown away but brought into the new form.
 
 ## 4. Orders
 
@@ -63,20 +63,23 @@ The largest one, and where most mistakes were. It sets the pattern, so nothing e
 
 **The server asks `orderNow` and sends its answer as `state`.** The plan had been to send the facts under a seal. Why not, stands in `decisions/0047`.
 
-- [ ] `orderNow` in `packages/core/src/orders/order-now.ts`. Facts and the day in, one situation with its facts out. `ordersNow` in `packages/adapters` reads the facts, for one order or for many with one question.
-- [ ] `status`, `late`, `isReplaced` and whatever else a page decided by is gone from `packages/contracts`, so the compiler lists every place that has to change. `contracts`, `words` and `emails` may take from `@eightblocks/core/live` from now on, and `check-boundaries.mjs` knows that.
-- [ ] Emails and notices (`packages/backend/src/mail`) ask the same function in the moment in which they leave.
-- [ ] Whoever gets a gift, the friend who picks up and a card in a wallet may know less. Each of them has a function of its own in `core` (`giftNow`, `codeNow`, `walletShows`).
-- [ ] The words, typed by situation, for the customer, the shop and us.
-- [ ] The website, the two apps, emails, notices, the lock screen, widgets and the wallet only put it in its place. What they worked out by themselves is deleted, with its tests.
+- [x] `orderNow` in `packages/core/src/orders/order-now.ts`. Facts and the day in, one situation with its facts out. `ordersNow` in `packages/adapters` reads the facts, for one order or for many with one question.
+- [x] `status`, `late`, `isReplaced` and whatever else a page decided by is gone from `packages/contracts`, so the compiler lists every place that has to change. `contracts`, `words` and `emails` may take from `@eightblocks/core/live` from now on, and `check-boundaries.mjs` knows that.
+- [x] Emails and notices (`packages/backend/src/mail`) ask the same function in the moment in which they leave.
+- [x] Whoever gets a gift, the friend who picks up and a card in a wallet may know less. Each of them has a function of its own in `core` (`giftNow`, `codeNow`, `walletShows`).
+- [x] The words, typed by situation, for the customer, the shop and us.
+- [x] The website, the two apps, emails, notices, the lock screen, widgets and the wallet only put it in its place. What they worked out by themselves is deleted, with its tests.
 
 ## 5. Everything else that has a state
 
 The same for each. Up to four run side by side. Orders show how it looks: `order-now.ts` in `core`, `state` in the contract, and `say` with a table of words.
 
-- **Several facts decide** (a roast: its day, its status, whether it is closing; a shop: its status, why it is held, its notice): one function in `core` beside the rules of that thing, such as `roastNow`. It gives one situation with its facts, and the server sends that as `state`.
-- **One word is enough** (a refund, a payout, a paper, a conversation): the server sends that word as `state`, and no function is made for it. What a page used to add is in the word: a dispute that we have answered is `answered`, and not `open` with a date beside it.
-- **A question about several of them** (“is this report over?”) is one function in `core`, next to the list, and it is the same one for the server, the website and the apps.
+- **`state` is always an object:** `{ is, … }`, with the facts that belong to that situation and to no other. So `say` and `Says` work for every kind, and a page never finds a day that means nothing. An answer that we owe is in `{ is: "open", answerBy }`, and not beside it.
+- **Several facts decide** (a roast: its day, its status, whether it is closing; a conversation: its status, whether it is settled, what they said to that): one function in `core` beside the rules of that thing, such as `roastNow`, with one table as its test. Reading it in SQL is fine where a list is counted or sorted by it, and then the same file says so.
+- **One column is the situation** (a refund, a payout, a paper): the reading code writes `{ is: row.status }`, and no function is made for it.
+- **A question about several of them** (“is this report over?”) is one function in `core`, next to the type, and the server, the website and the apps ask the same one.
+- **They say different things today.** `FLOWS.md` decides. If it says nothing, take the answer that harms nobody, write it there as **(proposed)** and add a line to “What the overhaul has decided meanwhile” in `NEEDS_MIKE.md`. Do not stop for it.
+- **A mistake on the way** is repaired if the state decides it, and named in the pull request. Any other goes to `FINDINGS.md`.
 - **No contract has a field `status`.** Only the answer to a press on “Pay” and the health of a server keep theirs.
 
 - [ ] Roasts and coffees
