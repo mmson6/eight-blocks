@@ -19,6 +19,12 @@ const ready: ShopSetup = {
 const missing = (over: Partial<ShopSetup>) => missingToOpen({ ...ready, ...over }, monday);
 
 describe("opening a shop", () => {
+  it("opens when everything is there; pickup alone is enough, and so is shipping alone", () => {
+    expect(missing({})).toEqual([]);
+    expect(missing({ pickupOffered: false, shippingOffered: true })).toEqual([]);
+    expect(missing({ licenseValidUntil: null })).toEqual([]);
+  });
+
   it("names everything that is missing at once, so nobody is sent back twice", () => {
     expect(
       missing({ licenseApproved: false, agreementSigned: false, coffeesOnSale: 0, pickupOffered: false }),

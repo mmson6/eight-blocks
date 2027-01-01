@@ -202,6 +202,17 @@ describe("cash", () => {
     expect(plan.end).toBe(153_428);
     expect(plan.days).toHaveLength(21);
   });
+  it("takes out today what is due today", () => {
+    const rentToday = [{ on: THURSDAY, cents: cents(-90_000), label: "Rent", sure: true }];
+    const plan = cashPlan(
+      { on: THURSDAY, balance: cents(100_000) },
+      rentToday,
+      day("2027-04-17"),
+      cents(50_000),
+    );
+    expect(plan.days[0]).toEqual({ on: THURSDAY, balance: 10_000 });
+    expect(plan.underFloorOn).toBe(THURSDAY);
+  });
   it("refuses a plan that ends before it starts", () => {
     expect(() => cashPlan({ on: THURSDAY, balance: cents(1) }, [], THURSDAY, cents(0))).toThrow(/end after/);
   });
@@ -263,6 +274,13 @@ describe("tax", () => {
     const untyped = cafes.map((buyer) => ({ ...buyer, bought: null }));
     expect(wholesaleForTax(cents(932_900), untyped).taxed).toBe(0);
     expect(() => wholesaleForTax(cents(37_100), cafes)).toThrow(/more than all wholesale/);
+  });
+  it("never gives back more than the state allows", () => {
+    const big = salesTaxSheet(
+      { ...quarter, sold: cents(1_000_000_000), general: cents(900_000_000) },
+      illinois,
+    );
+    expect(big.discount).toBe(illinois.onTimeDiscountCap);
   });
   it("refuses parts that are larger than the whole", () => {
     expect(() => salesTaxSheet({ ...quarter, resale: cents(5_000_000) }, illinois)).toThrow(/for resale/);

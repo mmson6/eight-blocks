@@ -48,6 +48,7 @@ Nobody tests what the compiler, a constraint in the database or a library alread
 - A repaired bug brings at most one test.
 - When a behavior is proven further down, the tests above it go in the same pull request, if the five lists stay full. It says which test still holds the behavior.
 - Coverage and planted faults (`pnpm --filter @eightblocks/core faults`) are read, and nobody writes a test only to raise them.
+- Before one is deleted, make the mistake by hand that it is there for, and see which other test fails. That a tool finds every planted fault without it is not enough: no tool plants a wrong value in a table, half of a condition or a day in winter.
 - A test that fails now and then is repaired within a week or deleted.
 
 ## A change that nobody should see

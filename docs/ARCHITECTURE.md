@@ -23,7 +23,7 @@ What the system is made of, as it is. By which principles we write it, and what 
 | Tests | Vitest 5 on a real PostgreSQL, fast-check and Stryker for money, Playwright with axe (`PRINCIPLES.md`, parts 3 and 4) |
 | Hosting | Fly.io (web, api, worker), Neon (Postgres), Cloudflare R2 (files). `DEPLOY.md`, `decisions/0023` |
 
-Not used: tRPC, ts-rest (archived), Drizzle, Testcontainers. By which principles we write the code, and why: `PRINCIPLES.md`.
+Not used: tRPC, ts-rest (archived), Drizzle, Testcontainers.
 
 ## Layout
 
@@ -51,11 +51,9 @@ eightblocks/
   docs/
 ```
 
-Dependency rule: `apps → adapters → core`. `core` imports nothing from Fastify, Kysely, Stripe, or Next.
-
 ## Modules in `core`
 
-Twelve folders of `packages/core/src` are modules with a wall: `books` (what is written into the ledger), `business` (an owner's numbers), `catalog` (coffees, sets, taste, files of a shop), `directory` (listings, claims, places, followers), `orders` (the steps of an order, the bag, holds, delays), `points`, `pricing` (fees, discounts, tax on an order, refunds), `problems` (reports, questions to a shop, stopped roasts), `quality` (the scorecard), `regular` (regular orders), `shelf` (bags at home, setting up a shop) and `wholesale`. A module knows itself and `shared`, nothing else. So `business` and `pricing` cannot know each other: our fees do not depend on an owner's numbers, and this is how it stays true.
+Most folders of `packages/core/src` are modules with a wall: `books` (what is written into the ledger), `business` (an owner's numbers), `catalog` (coffees, sets, taste, files of a shop), `directory` (listings, claims, places, followers), `orders` (the steps of an order, the bag, holds, delays), `points`, `pricing` (fees, discounts, tax on an order, refunds), `problems` (reports, questions to a shop, stopped roasts), `quality` (the scorecard), `regular` (regular orders), `shelf` (bags at home, setting up a shop), `team` (the roles, and what each of them may do) and `wholesale`. A module knows itself and `shared`, nothing else. So `business` and `pricing` cannot know each other: our fees do not depend on an owner's numbers, and this is how it stays true.
 
 They are pure functions that know no table and no clock. What joins them is a **use case** in `use-cases/`: it opens a transaction (`unit.run`, or `unit.look` when it only reads), asks the rules, writes, and puts what follows into the outbox. `core/live` is the small part of the rules that also runs in the browser, for pages that answer while somebody types.
 
@@ -354,7 +352,7 @@ Calls in a second that one API answers, with the database and the visitors on th
 | 100 | 12 | 147 |
 | 300 | 4 | 73 |
 
-A load test with many people at once has to run on the real servers (`DEPLOY.md`, step 9). Not needed yet: read replicas, partitions for `orders` and `posting`, a spatial index.
+A load test with many people at once has to run on the real servers (`DEPLOY.md`, part 7). Not needed yet: read replicas, partitions for `orders` and `posting`, a spatial index.
 
 ## Still to decide
 

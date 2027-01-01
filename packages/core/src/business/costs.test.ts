@@ -25,6 +25,10 @@ describe("which costs belong to a week", () => {
     expect(week.oneOffs).toBe(14_860);
     expect(costsOf(addDays(MONDAY, 7), 7, [rent, wages], [pay({})]).oneOffs).toBe(0);
   });
+  it("does not count green, bags or postage again: they are in every bag that is sold", () => {
+    const list = [pay({ kind: "green" }), pay({ kind: "bags_labels" }), pay({ kind: "postage" })];
+    expect(costsOf(MONDAY, 7, [], list)).toEqual({ shop: 0, oneOffs: 0 });
+  });
   it("never counts money that was not the shop's to spend", () => {
     const list = (["sales_tax", "income_tax", "owner_pay", "loan_payback"] as const).map((kind) =>
       pay({ kind }),

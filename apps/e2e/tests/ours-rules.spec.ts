@@ -105,7 +105,7 @@ test("a new version of the agreement, and what an owner reads", {
 });
 
 test("a helper reads the fees and changes nothing", {
-  annotation: only("A helper of ours cannot change a fee."),
+  annotation: only("A helper of ours sees no button that changes a fee."),
 }, async ({ page, given, stand }) => {
   await workAsUs(page, given, stand.url, "/fees", "jamie");
   await expect(title(page)).toHaveText("Fees");

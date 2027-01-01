@@ -39,7 +39,7 @@ const MASKS = [
     /\b(receipt|stop|gift|pickup|calendar|claim|web|join|email-back|sign-everyone-out|invite|arrived|friend|files\/private\/\w+)\/[\w.-]{16,}/g,
     "$1/KEY",
   ],
-  [/\b[\w-]{32,}\b/g, "KEY"],
+  [/(?<![\w-])[\w-]{32,}(?![\w-])/g, "KEY"],
   // Codes that are thrown anew each time: to sign in, for a tablet, the word that proves whose page it is, and one that stands alone in a letter.
   [/\b\d{3} \d{3}\b/g, "CODE"],
   [/(\/tablet\/|\btype )[A-Z\d]{3} ?[A-Z\d]{3}\b/g, "$1CODE"],

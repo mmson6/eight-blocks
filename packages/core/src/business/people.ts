@@ -29,7 +29,7 @@ export interface PersonOfShop {
 /** Weeks after the first bag at which the curve is drawn. */
 export const COMES_BACK_WEEKS = [2, 4, 6, 8, 10, 12, 16, 20, 26] as const;
 /** Fewer people than this say nothing. */
-export const ENOUGH_PEOPLE = 30;
+const ENOUGH_PEOPLE = 30;
 const BACK_WITHIN_WEEKS = 8;
 /** Whoever has bought on so many days is a regular. */
 export const REGULAR_FROM = 5;

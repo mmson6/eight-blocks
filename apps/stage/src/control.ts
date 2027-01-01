@@ -110,7 +110,10 @@ export async function startControl(
       return;
     }
     if (url.pathname === "/test/reset") {
-      await startAgain(url.searchParams.has("empty"));
+      const isNew = !url.searchParams.has("empty");
+      await startAgain(!isNew);
+      // A page of the test before can have asked once more.
+      if (isNew) for (const used of [called, mailed]) used.clear();
       return send(response, 200, {});
     }
     if (await demoPage(stage, request, response, url, startAgain)) return;

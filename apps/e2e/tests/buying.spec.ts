@@ -268,7 +268,7 @@ test("a bag that waited says what is different", { tag: "@s11" }, async ({ page,
 });
 
 test("what cannot be bought anymore has a way on", {
-  annotation: only("Each reason why a coffee cannot be bought, with its way on."),
+  annotation: only("Three reasons why a coffee cannot be bought, each with its way on."),
   tag: "@s11",
 }, async ({ page, given }) => {
   await addToBag(page, GUJI, { size: "2 lb" });

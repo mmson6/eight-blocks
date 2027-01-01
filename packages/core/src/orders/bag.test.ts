@@ -57,6 +57,11 @@ describe("the bag, looked at again", () => {
     expect(lineNow({ ...wish, saw: null, notBefore: d("2028-01-01") }, guji, now).problem).toBe("sold_out");
   });
 
+  it("no roast left: sold out", () => {
+    expect(lineNow(wish, { ...guji, roasts: [] }, now)).toMatchObject({ take: null, problem: "sold_out" });
+    expect(lineNow(wish, { ...guji, state: "season_over" }, now)).toMatchObject({ problem: "sold_out" });
+  });
+
   it("a ready bag is gone, and the next roast makes it", () => {
     const shelf: Wish = { ...wish, from: "shelf", saw: { priceCents: 2200, day: d("2027-04-13") } };
     expect(lineNow(shelf, marcala, now)).toMatchObject({

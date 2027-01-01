@@ -1,6 +1,6 @@
 # Roastery research data
 
-`chicagoland_roasteries_2026-11-12.csv`: 123 Chicagoland roasteries (51 city, 72 suburban), the seed for the directory in M6.
+`chicagoland_roasteries_2026-11-12.csv`: 123 Chicagoland roasteries (51 city, 72 suburban), the seed for the directory.
 
 Every value was read from the roastery's own website by a script on 2026-11-11 and 2026-11-12. **No row has been checked by a person.** Do not publish a listing from this file without checking it first.
 

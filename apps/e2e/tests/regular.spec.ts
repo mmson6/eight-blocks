@@ -280,7 +280,7 @@ test("a pause is over, and then the coffee is sold out: a letter about each", { 
 });
 
 test("it stands on the first page and on the order, and cancelling one keeps the others", {
-  annotation: only("Cancelling one order does not stop the regular one."),
+  annotation: only("The way from one order to the regular one, which is stopped somewhere else."),
 }, async ({ page, given, stand }) => {
   await regular(page, given, stand.url);
   await page.goto("/");

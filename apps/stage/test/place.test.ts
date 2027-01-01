@@ -398,6 +398,7 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     });
     expect(page.photos).toHaveLength(2);
     expect((await jamie.ask(savePageOfShop, { params, body: { story: "Hello" } })).code).toBe("not_yours");
+    expect((await jamie.ask(getRoastDays, { params })).code).toBe("not_yours");
     await ana.call(savePageOfShop, {
       params,
       body: {

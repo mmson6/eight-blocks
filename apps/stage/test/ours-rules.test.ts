@@ -268,7 +268,9 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
       const again = await buy("somebody@example.com");
       await stage.world.run(sql`update orders set order_seq = 'repeat' where number = ${again}`);
       expect((await jamie.call(getOurDiscount, {})).last30.blocked).toBe(1);
+      // A helper reads the rules and changes none.
       expect((await jamie.ask(stopOurDiscount, {})).status).toBe(403);
+      expect((await jamie.ask(addFeePlan, { body: { name: "Mine", rates: standard } })).status).toBe(403);
     });
 
     it("takes another amount from today, for new bags only", async () => {

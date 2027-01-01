@@ -6,6 +6,7 @@ import {
   leftWith,
   looksLikeMoving,
   newest,
+  payeeKey,
   payeeName,
   regularOf,
   sortOut,
@@ -83,6 +84,12 @@ describe("orders from a connection", () => {
 });
 
 describe("a payment of the bank", () => {
+  it("has the same key each time, whatever stands around the name", () => {
+    expect(payeeKey("ACH DEBIT ROYAL COFFEE INC 041227 000931")).toBe("royal coffee");
+    expect(payeeKey("ROYAL COFFEE INC ACH DEBIT 051327 001022")).toBe("royal coffee");
+    expect(payeeKey("POS PURCHASE 0412 USPS PO 1645390 CHICAGO IL")).toBe("usps po chicago");
+    expect(payeeKey("CHECK 1042")).toBe("");
+  });
   it("is written like a name", () => {
     expect(payeeName("ACH DEBIT ROYAL COFFEE INC 041227 000931")).toBe("Royal Coffee");
     expect(payeeName("BANK OF CHICAGO LOAN 22")).toBe("Bank of Chicago");

@@ -38,16 +38,26 @@ export function touch(what: What, ...things: readonly string[]): void {
   note(what, ...things);
   note("by test", ...things.map((t) => `${nameOf()}\t${what} ${t}`));
 }
+type Used = Record<"calls" | "mails", { readonly all: readonly string[]; readonly used: readonly string[] }>;
+/** What was used behind the pages since somebody last asked. */
+const used = (api: string): Promise<Used> => fetch(`${api}/test/used`).then((r) => r.json()) as Promise<Used>;
+
+/** Each link of a page is followed by whichever test comes there first. What lies behind it counts as seen, and belongs to none of them. */
+export async function forNobody(api: string, look: () => Promise<void>): Promise<void> {
+  const own = await used(api);
+  touch("calls", ...own.calls.used);
+  touch("mails", ...own.mails.used);
+  await look();
+  note("calls", ...(await used(api)).calls.used);
+}
 /** At the end of each test: what it has used behind the pages, and whether it says why it is there. */
 export async function endOfTest(api: string): Promise<void> {
-  const { calls, mails } = (await fetch(`${api}/test/used`).then((r) => r.json())) as Record<
-    "calls" | "mails",
-    { readonly all: readonly string[]; readonly used: readonly string[] }
-  >;
+  const { calls, mails } = await used(api);
   if (!existsSync(file("all calls"))) {
     note("all calls", ...calls.all);
     note("all mails", ...mails.all);
   }
+  note("by test", `${nameOf()}\t`);
   touch("calls", ...calls.used);
   touch("mails", ...mails.used);
   const { status, tags, annotations, project } = test.info();

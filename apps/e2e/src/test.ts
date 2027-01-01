@@ -9,7 +9,7 @@ import {
   type Request,
 } from "@playwright/test";
 import type { PageId } from "../lists/pages";
-import { endOfTest, touch } from "./lists";
+import { endOfTest, forNobody, touch } from "./lists";
 import { writePage, writeTheRest } from "./said";
 import { openStand, type Stand } from "./stand";
 
@@ -276,7 +276,7 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
         baseURL: stand.url,
         storageState: await page.context().storageState(),
       });
-      await linksLead(same, page, stand.url);
+      await forNobody(stand.api, () => linksLead(same, page, stand.url));
       await same.dispose();
     });
   },

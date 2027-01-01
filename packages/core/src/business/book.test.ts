@@ -120,6 +120,13 @@ describe("what is missing", () => {
   const sales = [sold("2027-03-24", 10), sold("2027-03-31", 10)];
   const files = [covered("counter", "2027-03-22"), covered("counter", "2027-03-29")];
 
+  it("is not a zero until somebody says so", () => {
+    const open = openBook(smallShop({ sold: sales, covered: files })).week(WEEK);
+    expect(open).toMatchObject({ missing: ["counter"], sales: 0 });
+    const closed = openBook(smallShop({ sold: sales, covered: files, typed: [typed(WEEK, 0)] })).week(WEEK);
+    expect(closed).toMatchObject({ missing: [], sales: 0 });
+  });
+
   it("knows each day of it, and never a day that is not over", () => {
     const book = openBook(
       smallShop({ sold: sales, covered: files, typed: [typed(WEEK, 9_000, { days: 5 })] }),
@@ -295,6 +302,17 @@ describe("one bag at one place", () => {
     // Nobody told us how many bags are in a payment: 1.3.
     expect(counter?.card).toBe(Math.round(1800 * 0.026 + Math.round(15 / 1.3)));
     expect(counter?.postage).toBe(0);
+  });
+
+  it("knows our fee when somebody asks what a bag leaves here, and no card where we carry it", () => {
+    const here = openBook(smallShop({ rates })).bagAt("house", {
+      place: "eightblocks",
+      commissionBps: 1000,
+      card: { rateBps: 290, fixed: cents(30) },
+    });
+    expect(here?.commission).toBe(180);
+    const cafe = openBook(smallShop({ rates })).bagAt("house", { place: "wholesale", price: cents(900) });
+    expect(cafe?.card).toBe(0);
   });
 
   it("is nothing without a price, a size, or a price of its green", () => {

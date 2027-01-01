@@ -75,8 +75,8 @@ test("a week is paid, and the statement explains every cent", { tag: "@s70" }, a
   await expect(page).toHaveURL(/\/signin\?next=/);
 });
 
-test("the year for the accountant, who sees no names and cannot send money", {
-  annotation: only("An accountant sees no names and cannot send money."),
+test("the year, month by month, and staff find no such page", {
+  annotation: only("A whole year of payouts, under the name of the company."),
 }, async ({ page, given, stand, see }) => {
   await aWeek(given);
   await given.clock({ to: MONEY_LEAVES });

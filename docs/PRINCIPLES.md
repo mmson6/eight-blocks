@@ -22,7 +22,6 @@
 - **`core` decides, the rest does.** A rule is a pure function: facts in, decision out. A use case loads the facts, lets the rule decide, and saves the result ([ports and adapters](https://alistaircockburn.com/Bio/Hexagonal-Architecture-for-Programmers)).
 - **One repository, one backend.** The website, the API, the worker and the apps are released separately. The modules are not: one order touches the order, the fee, the ledger and the message, and here all of it is saved in one transaction. [Fowler's advice](https://martinfowler.com/bliki/MonolithFirst.html) is to start as one, because the right borders show only later. The walls keep the way open.
 - **One word for one thing.** The code uses the words of the documents: roast, bag, hand over, kept.
-- **Written when the first page needs it.** No port, helper or component “for later”. Two similar pieces of code may stand side by side. A rule may not.
 
 ## 2. Dependency injection
 
@@ -70,7 +69,7 @@ Two questions need two kinds of tests. **Does it work for a person?** Playwright
 | Use cases | Order of steps, who may, all or nothing | Over HTTP, through the real API and a real PostgreSQL. Only the companies outside are fakes (`apps/stage`, `decisions/0007`) |
 | Adapters | SQL, constraints, who sees which row, two people at once, what the companies send us | A real PostgreSQL, and the companies' own examples |
 | A stranger at every door | Nobody gets in where nobody opened, and whoever may come in is let in | Each call as nobody, as another customer, as staff of another shop (`doors.test.ts`) |
-| Every link | Nobody is sent to a page that is not there, or not for them | Fourteen kinds of people follow every link that they find (`every-link.spec.ts`) |
+| Every link | Nobody is sent to a page that is not there, or not for them | Every kind of person follows every link that they find (`every-link.spec.ts`) |
 | A busy month | That orders, invoices and money come to a right end when everybody presses at once | A crowd that throws dice (`busy.test.ts`) |
 | Situations | The real website, both apps, API and database, as a person sees them | Playwright |
 
@@ -150,11 +149,9 @@ Two questions need two kinds of tests. **Does it work for a person?** Playwright
 
 ## 8. How a change travels
 
-1. One change does one thing (`CLAUDE.md`). `main` could go live at any time.
-2. GitHub runs lint and types, then the database, the browsers and both apps at the same time. It costs nothing as long as the repository is public. What a page or an email says differently from before stands in the step “said”.
-3. Somebody who did not write it reviews it once (`REVIEW.md`).
-4. The database changes [in two steps](https://www.prisma.io/dataguide/types/relational/expand-and-contract-pattern): first add the new, move the data and use it, later remove the old. A migration that has run on a server is never edited.
-5. A decision that is hard to undo gets [one page](https://www.martinfowler.com/bliki/ArchitectureDecisionRecord.html) in `decisions/`. It is never rewritten, only replaced by a newer one.
+1. GitHub runs lint and types, then the database, the browsers and both apps at the same time. It costs nothing as long as the repository is public. What a page or an email says differently from before stands in the step “said”.
+2. The database changes [in two steps](https://www.prisma.io/dataguide/types/relational/expand-and-contract-pattern): first add the new, move the data and use it, later remove the old.
+3. A decision that is hard to undo gets [one page](https://www.martinfowler.com/bliki/ArchitectureDecisionRecord.html) in `decisions/`. It is never rewritten, only replaced by a newer one.
 
 ## 9. What we leave out
 
