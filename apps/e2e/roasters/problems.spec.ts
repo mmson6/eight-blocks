@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { expect, type Given, shopTablet, test, workAs } from "../src/roasters";
 import { GUJI } from "../src/shop";
 
@@ -83,6 +84,7 @@ test("one of their own, and what the pattern says", { tag: ["@s76"] }, async ({ 
 });
 
 test("the tablet at the counter asks, because whoever stands there sees the shelf", {
+  annotation: only("A question of a customer is answered where the shelf is."),
   tag: ["@s73"],
 }, async ({ phone, given, browser }) => {
   test.skip(!phone.isTablet, "A shop has a tablet for this");

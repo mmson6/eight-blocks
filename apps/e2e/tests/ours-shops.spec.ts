@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { workAsUs } from "../src/ours";
 import { open, press, title, workAs } from "../src/shop";
 import { expect, test } from "../src/test";
@@ -39,11 +40,9 @@ test("a shop that waits for us: first the license, then our yes", { tag: "@s95" 
   expect((await given.mail(MORGAN, "opening_is_set")).text).toContain("April 19");
 });
 
-test("something has to change before a shop opens, and the owner reads exactly this", async ({
-  page,
-  given,
-  stand,
-}) => {
+test("something has to change before a shop opens, and the owner reads exactly this", {
+  annotation: only("One of us writes what the owner reads, word for word."),
+}, async ({ page, given, stand }) => {
   await given.ask("almostOpen", { listing: HALSTED, email: MORGAN, name: "Morgan Lee" });
   await workAsUs(page, given, stand.url, `/roasteries/${HALSTED}`);
   await press(page, "Not this one");
@@ -168,7 +167,9 @@ test("somebody has a page that is not theirs, and we take it back", async ({ pag
   expect(mail.text).toContain("The license you sent belongs to somebody else.");
 });
 
-test("an owner lets us look at the numbers until tonight", async ({ page, given, stand, see }) => {
+test("an owner lets us look at the numbers until tonight", {
+  annotation: only("We see the numbers of a shop only as long as its owner said."),
+}, async ({ page, given, stand, see }) => {
   await workAsUs(page, given, stand.url, "/roasteries/blue-door/numbers");
   await expect(page.getByText("Nobody of us can see them right now.")).toBeVisible();
   await workAs(page, given, stand.url, "ana", "/review/sources");

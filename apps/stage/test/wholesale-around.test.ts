@@ -106,24 +106,6 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       ]);
     });
 
-    it("shows the week of April 19 by its days, and what waits for an answer", async () => {
-      const ana = await stage.team("ana");
-      const week = await ana.call(getWholesaleWeek, { params: shop, query: {} });
-      expect(week.monday).toBe("2027-04-19");
-      expect(
-        week.orders.map((o) => [o.roastOn, o.company.name, o.lines.map((l) => `${l.bags} ${l.name}`)]),
-      ).toEqual([
-        ["2027-04-20", "Oak Table Cafe", ["1 Ethiopia Guji Hambela", "1 Honduras Marcala"]],
-        ["2027-04-22", "Corner Table Cafe", ["5 House Espresso", "2 Brazil Cerrado"]],
-        ["2027-04-22", "Fullerton Studio", ["1 House Espresso"]],
-        ["2027-04-22", "Oak Table Cafe", ["1 House Espresso", "1 Brazil Cerrado"]],
-      ]);
-      expect(week.asks.map((o) => [o.company.name, o.kind, o.event?.on ?? null])).toEqual([
-        ["Lake Shore Books", "order", null],
-        ["West Loop Gallery", "event", "2027-05-01"],
-      ]);
-    });
-
     it("lists the invoices with the late ones first", async () => {
       const ana = await stage.team("ana");
       const { bills } = await ana.call(listWholesaleBills, { params: shop });

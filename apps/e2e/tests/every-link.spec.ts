@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { US } from "../src/ours";
 import { DOOR, GUJI, PINK, RWANDA, TEAM } from "../src/shop";
 import { DANA, expect, type Given, type Page, test } from "../src/test";
@@ -195,7 +196,9 @@ async function shutDoors(page: Page, url: string, from: readonly string[], withi
 }
 
 for (const { who, person, from, within, before, isFirst, atLeast } of LIVES)
-  test(`every link that ${who} finds leads somewhere`, async ({ page, given, stand, isMobile }) => {
+  test(`every link that ${who} finds leads somewhere`, {
+    annotation: only("Every link on the pages of this person, one after the other."),
+  }, async ({ page, given, stand, isMobile }) => {
     test.skip(isMobile, "A page holds what a phone shows and what a computer shows.");
     test.setTimeout(240_000);
     // A regular order needs an account.

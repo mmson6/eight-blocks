@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import {
   byAnother,
   expect,
@@ -53,6 +54,7 @@ test("the week so far, the Monday review, and one thing to do about it", { tag: 
 });
 
 test("whoever does the taxes sees every number, no customer, and no button that is not for them", {
+  annotation: only("An accountant sees no customer and no button for somebody else."),
   tag: ["@s90"],
 }, async ({ phone, given }) => {
   await given.ask("business");
@@ -164,7 +166,9 @@ test("payouts, one of them to the cent, and whether the money will be enough", {
   await phone.see("6.11");
 });
 
-test("staff and the shop’s own tablet see no numbers", async ({ phone, given, browser }) => {
+test("staff and the shop’s own tablet see no numbers", {
+  annotation: only("Staff see no money, also by the address of the page."),
+}, async ({ phone, given, browser }) => {
   await shopTablet(phone, browser, given, { place: "counter", path: "/" });
   await expect(phone.page.getByRole("tab", { name: "Numbers" })).toHaveCount(0);
   await workAs(phone, "jamie", "/numbers");

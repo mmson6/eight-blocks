@@ -54,34 +54,6 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
     );
 
   describe("fees", () => {
-    it("says who pays what, and tries one order", async () => {
-      const jamie = await stage.us("jamie");
-      const page = await jamie.call(getOurFees, {});
-      expect(page.firstDay).toBe("2027-05-15");
-      expect(page.plans.map((p) => [p.name, p.first, p.repeat, p.own, p.shops])).toEqual([
-        ["Standard", 2500, 1000, 0, 0],
-        ["Early partner", 2000, 1000, 0, 3],
-        ["Trial, free", 0, 0, 0, 0],
-      ]);
-      expect(page.partners).toEqual([{ market: "Chicagoland", places: 10, months: 6, taken: 3 }]);
-      expect(page.agreement).toMatchObject({ isComing: false, shops: 3, signed: 3, missing: [] });
-      const tried = await jamie.call(tryOrder, { query: { shop: "blue-door", who: "first", cents: 2200 } });
-      // 20% of $22.00, and our $3.00 for a first order.
-      expect(tried).toEqual({
-        plan: { family: "partner", name: "Early partner" },
-        rateBps: 2000,
-        commissionCents: 440,
-        cardFeeCents: 94,
-        shopGetsCents: 1666,
-        discountCents: 300,
-        oursCents: 140,
-      });
-      const own = await jamie.call(tryOrder, { query: { shop: "blue-door", who: "own", cents: 2200 } });
-      expect([own.commissionCents, own.discountCents]).toEqual([0, 0]);
-      // A helper reads it and changes nothing.
-      expect((await jamie.ask(addFeePlan, { body: { name: "Mine", rates: standard } })).status).toBe(403);
-    });
-
     it("raises a fee 30 days after the letters, and every order keeps the rate of its day", async () => {
       const mike = await stage.us();
       const change = (rates: typeof standard, from: string | null = null) => ({
@@ -296,7 +268,9 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
       const again = await buy("somebody@example.com");
       await stage.world.run(sql`update orders set order_seq = 'repeat' where number = ${again}`);
       expect((await jamie.call(getOurDiscount, {})).last30.blocked).toBe(1);
+      // A helper reads the rules and changes none.
       expect((await jamie.ask(stopOurDiscount, {})).status).toBe(403);
+      expect((await jamie.ask(addFeePlan, { body: { name: "Mine", rates: standard } })).status).toBe(403);
     });
 
     it("takes another amount from today, for new bags only", async () => {

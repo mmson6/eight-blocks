@@ -17,7 +17,7 @@ A full run compares five lists with what its tests have touched, and fails if so
 2. Every page of the website and every screen of both apps
 3. Every email that the code can send
 4. Every call of the API
-5. Every test. One that touches nothing that no other one touches has to say in a line what only it shows, or it goes: `annotation: { type: "only here", description: "two windows pay at the same moment" }`
+5. Every test. One that touches nothing that no other one touches has to say in a line what only it shows, or it goes: `annotation: only("two windows pay at the same moment")`
 
 - A new page or screen goes onto its list (`apps/e2e/lists`) in the same change.
 - One test walks through a situation from its first page to its last. It does not begin anew for each state on the way.
@@ -48,6 +48,7 @@ Nobody tests what the compiler, a constraint in the database or a library alread
 - A repaired bug brings at most one test.
 - When a behavior is proven further down, the tests above it go in the same pull request, if the five lists stay full. It says which test still holds the behavior.
 - Coverage and planted faults (`pnpm --filter @eightblocks/core faults`) are read, and nobody writes a test only to raise them.
+- Before one is deleted, make the mistake by hand that it is there for, and see which other test fails. That a tool finds every planted fault without it is not enough: no tool plants a wrong value in a table, half of a condition or a day in winter.
 - A test that fails now and then is repaired within a week or deleted.
 
 ## A change that nobody should see

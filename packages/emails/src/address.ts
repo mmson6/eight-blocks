@@ -3,7 +3,7 @@ import { whyYou } from "./gifts";
 import type { OrderInMail } from "./orders";
 import type { Mail } from "./render";
 
-/** What the mail says about an address, in one line and in one more (docs/WORDS.md, part 1). */
+/** What the mail says about an address, in one line and in one more. */
 const PROBLEM: Readonly<Record<string, readonly [string, string]>> = {
   unit_missing: [
     "Is the apartment missing?",

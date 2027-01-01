@@ -7,6 +7,7 @@ import {
   type Desk,
   type FarBack,
   type FoodPaperKind,
+  LEADS,
   licenseOf,
   localTime,
   type NumbersSetting,
@@ -677,9 +678,7 @@ export const readReaders = (trx: Scoped, shopId: string): Promise<Reader[]> =>
       .innerJoin("auth_user as u", "u.id", "m.user_id")
       .select(["u.id", "u.name", "u.email", "m.role"])
       .where("m.roastery_id", "=", shopId)
-      .where((eb) =>
-        eb.or([eb("m.role", "in", ["owner", "manager", "accountant"]), eb("m.sees_review", "=", true)]),
-      )
+      .where((eb) => eb.or([eb("m.role", "in", [...LEADS, "accountant"]), eb("m.sees_review", "=", true)]))
       .orderBy("m.created_at")
       .orderBy("u.name")
       .execute();

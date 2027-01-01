@@ -1,4 +1,5 @@
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { countPrints, DOOR, GUJI, open, press, RWANDA, TEAM, title, workAs } from "../src/shop";
 import { DANA, expect, test } from "../src/test";
 
@@ -341,11 +342,10 @@ test("before the first order: a test order from both sides", { tag: "@s50" }, as
   await expect(page.getByRole("button", { name: "Place a test order" })).toBeVisible();
 });
 
-test("a shop that only sends boxes tries its printer with a test label", { tag: "@s50" }, async ({
-  page,
-  given,
-  stand,
-}) => {
+test("a shop that only sends boxes tries its printer with a test label", {
+  annotation: only("A label on paper, without a box."),
+  tag: "@s50",
+}, async ({ page, given, stand }) => {
   await given.ask("onlySends");
   await workAs(page, given, stand.url, "ana");
   await press(page, "Place a test order");
@@ -364,13 +364,9 @@ test("a shop that only sends boxes tries its printer with a test label", { tag: 
   await expect(label).toBeVisible();
 });
 
-test("staff sees no amount and no menu for the owner; strangers see nothing", async ({
-  page,
-  given,
-  stand,
-  small,
-  see,
-}) => {
+test("staff sees no amount and no menu for the owner; strangers see nothing", {
+  annotation: only("Staff see no money, and a stranger sees no shop."),
+}, async ({ page, given, stand, small, see }) => {
   const { number } = await given.order(dana);
   await workAs(page, given, stand.url, "jamie", `/orders/${number}`);
   await expect(page.getByText("What you receive")).toHaveCount(0);

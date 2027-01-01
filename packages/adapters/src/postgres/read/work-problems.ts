@@ -23,6 +23,7 @@ import {
   costOnShop,
   costsOnShop,
   firstNamesOf,
+  firstOf,
   makeWorkBase,
   NEVER_TOLD,
   NOBODY,
@@ -78,35 +79,33 @@ export function makeWorkProblemPages(deps: WorkPageDeps) {
       .where("r.status", "not in", [...NOT_TOLD_YET])
       .where("r.closed_because", "is distinct from", NEVER_TOLD)
       .orderBy("r.created_at", "desc");
-  /** What each of these problems cost the shop: the money that went back, booked on the order that was paid, and the label of a new bag. */
+  /** What each of these problems cost the shop: what the books took from it for this refund, whatever order was paid, and the label of a new bag. */
   const costsOf = async (
     trx: Scoped,
-    all: readonly { cost_on: string | null; order_id: string; id: string; new_bag_id: string | null }[],
+    all: readonly { cost_on: string | null; id: string; new_bag_id: string | null }[],
   ): Promise<ReadonlyMap<string, number>> => {
     const theirs = all.filter((r) => r.cost_on === "roastery");
-    const refunded = await trx
-      .selectFrom("refund")
-      .select(["problem_report_id as id", "order_id as paid"])
-      .distinct()
-      .where("problem_report_id", "in", theirs.length > 0 ? theirs.map((r) => r.id) : [NOBODY])
-      .where("amount_cents", ">", 0)
+    const refunds = await trx
+      .selectFrom("refund as f")
+      .innerJoin("journal_entry as j", (join) =>
+        join.on((e) => e("j.ref", "=", e.cast<string>("f.id", "text"))),
+      )
+      .innerJoin("posting as p", "p.journal_entry_id", "j.id")
+      .innerJoin("account as a", "a.id", "p.account_id")
+      .select((e) => ["f.problem_report_id as id", e.fn.sum<number>("p.amount_cents").as("cents")])
+      .where("f.problem_report_id", "in", theirs.length > 0 ? theirs.map((r) => r.id) : [NOBODY])
+      .where("a.code", "=", "roastery_payable")
+      .where("j.kind", "=", "refund")
+      .groupBy("f.problem_report_id")
       .execute();
-    const back = await costsOnShop(
-      trx,
-      refunded.map((x) => x.paid),
-      ["refund"],
-    );
+    const back = new Map(refunds.map((r) => [r.id, Number(r.cents)]));
     const labels = await costsOnShop(
       trx,
       theirs.flatMap((r) => (r.new_bag_id ? [r.new_bag_id] : [])),
       ["label", "label_cancelled"],
     );
     return new Map(
-      theirs.map((r) => {
-        const paid = refunded.find((x) => x.id === r.id)?.paid;
-        const refund = paid ? (back.get(paid) ?? 0) : 0;
-        return [r.id, Math.max(0, (labels.get(r.new_bag_id) ?? 0) + refund)];
-      }),
+      theirs.map((r) => [r.id, Math.max(0, (labels.get(r.new_bag_id) ?? 0) + (back.get(r.id) ?? 0))]),
     );
   };
   return {
@@ -281,9 +280,7 @@ export function makeWorkProblemPages(deps: WorkPageDeps) {
           const facts = (await reportFacts(trx, [id]))(id);
           const state = reportAtShop(facts);
           const isOnShop = r.cost_on === "roastery";
-          const costs = await costsOf(trx, [
-            { cost_on: r.cost_on, order_id: r.order_id, id, new_bag_id: newBag?.id ?? null },
-          ]);
+          const costs = await costsOf(trx, [{ cost_on: r.cost_on, id, new_bag_id: newBag?.id ?? null }]);
           const decidedOn = r.decided_at ? localTime(r.decided_at, zone).day : null;
           return {
             order,
@@ -465,8 +462,7 @@ async function sameNames(
   them: Parameters<typeof counterNameOf>[0],
   gotAt: Date,
 ) {
-  const first = (name: string | null) => (name ?? "").trim().split(/\s+/)[0]?.toLowerCase() ?? "";
-  const theirs = first(counterNameOf(them));
+  const theirs = firstOf(counterNameOf(them));
   const others = await trx
     .selectFrom("orders")
     .select(["number", "pickup_name", "name_for_counter", "hides_name", "fulfilled_at"])
@@ -477,7 +473,7 @@ async function sameNames(
     .execute();
   return others.flatMap((o) => {
     const name = counterNameOf(o);
-    const called = first(name);
+    const called = firstOf(name);
     // Nora for Noor: whoever hands out a bag hears the name, and does not see it.
     const isLike = nameFits(theirs, called) !== null || nameFits(called, theirs) !== null;
     return o.fulfilled_at && isLike ? [{ name, at: o.fulfilled_at, isSame: called === theirs }] : [];

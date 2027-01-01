@@ -1,4 +1,5 @@
 import type { Browser } from "@playwright/test";
+import { only } from "../src/lists";
 import {
   AT,
   byAnother,
@@ -73,11 +74,10 @@ test("somebody is at the counter: the whole screen, four sounds, and one tap", {
   await expect(phone.title(/^Owen is here, and nobody can find the bags/)).toBeVisible();
 });
 
-test("somebody has just bought a ready bag, and stands there already", { tag: ["@s113", "@s119"] }, async ({
-  phone,
-  given,
-  browser,
-}) => {
+test("somebody has just bought a ready bag, and stands there already", {
+  annotation: only("Nobody looks under D for a bag without a name."),
+  tag: ["@s113", "@s119"],
+}, async ({ phone, given, browser }) => {
   test.skip(!phone.isTablet, "A phone rings with a notice.");
   await phone.clock({ to: "2027-04-15T15:09:00Z" });
   const { number } = await given.order({ ...DANA, lines: [{ coffee: "blue-door/honduras-marcala" }] });
@@ -185,6 +185,7 @@ test("whoever weighs goes on, and one line says who waits", { tag: ["@s113"] }, 
 });
 
 test("a tablet stands at its place, and goes back there ten minutes after the last touch", {
+  annotation: only("Ten minutes after the last touch a tablet is back at its place, and nothing is lost."),
   tag: ["@s125"],
 }, async ({ phone, given, browser }) => {
   test.skip(!phone.isTablet, "A phone goes nowhere by itself.");
@@ -219,6 +220,7 @@ test("a tablet stands at its place, and goes back there ten minutes after the la
 });
 
 test("the counter shows by itself what is due: first the bags for the shelf, then the count", {
+  annotation: only("The shelf and the count open by themselves."),
   tag: ["@s115", "@s122"],
 }, async ({ phone, given, browser }) => {
   test.skip(!phone.isTablet, "A phone goes nowhere by itself.");
@@ -239,10 +241,10 @@ test("the counter shows by itself what is due: first the bags for the shelf, the
   await expect(phone.title(/^\d bags for \d people\.$/)).toBeVisible();
 });
 
-test("a keyboard in front of the tablet presses the large keys", { tag: ["@s125"] }, async ({
-  phone,
-  given,
-}) => {
+test("a keyboard in front of the tablet presses the large keys", {
+  annotation: only("A real keyboard types the code."),
+  tag: ["@s125"],
+}, async ({ phone, given }) => {
   const n = await sixOrders(given);
   await given.until(n.Dana ?? "", "ready");
   await phone.clock({ to: AT.counter });

@@ -1,5 +1,6 @@
 import path from "node:path";
 import { expect, test } from "../src/app";
+import { only } from "../src/lists";
 
 // The coffee at home (App 6.1 to 6.17).
 
@@ -57,7 +58,10 @@ test("the camera reads a label: the coffee is known, and only a yes is missing",
   await expect(phone.text("On your shelf")).toBeVisible();
 });
 
-test("somebody says no to the camera: a photo does as well", { tag: "@s36" }, async ({ phone }) => {
+test("somebody says no to the camera: a photo does as well", {
+  annotation: only("the camera is off"),
+  tag: "@s36",
+}, async ({ phone }) => {
   await phone.signIn();
   await phone.page.context().clearPermissions();
   await phone.page.addInitScript((lines) => Object.assign(window, { onThePicture: lines }), GUJI_LABEL);

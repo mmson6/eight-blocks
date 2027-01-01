@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { only } from "../src/lists";
 import { countPrints, DOOR, open, press, title, workAs } from "../src/shop";
 import { expect, type Page, test } from "../src/test";
 
@@ -164,17 +165,9 @@ test("what Eight Blocks is worth", { tag: "@s51" }, async ({ page, given, stand,
   await see("9.3");
 });
 
-test("staff see the review only when the owner lets them, and nothing else", async ({
-  page,
-  given,
-  stand,
-}) => {
-  await workAs(page, given, stand.url, "jamie", "/review");
-  await expect(title(page)).toHaveText("There is no page here.");
-  await expect(page.getByRole("link", { name: "Review", exact: true })).toHaveCount(0);
-});
-
-test("an example for everybody", async ({ page }) => {
+test("an example for everybody", {
+  annotation: only("The example shows nobody's orders and asks for nothing."),
+}, async ({ page }) => {
   await page.goto("/for-roasteries");
   await page.getByRole("link", { name: "See an example" }).click();
   await expect(title(page)).toHaveText(/^You kept \$[\d,]+ last week$/);

@@ -11,7 +11,7 @@ import { Refused } from "../../shared/refused";
 
 /**
  * The status after the action. If it is not possible anymore, the answer carries what is possible now, so the page can
- * change its buttons and say why (docs/API.md, `too_late`).
+ * change its buttons and say why (`too_late` in contracts/errors.ts).
  */
 export function may(order: OrderState, action: OrderAction, actor: Actor, now: Date): OrderStatus {
   try {

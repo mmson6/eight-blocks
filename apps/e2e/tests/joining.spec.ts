@@ -1,5 +1,6 @@
 import path from "node:path";
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { open, press, title } from "../src/shop";
 import { type BrowserContext, expect, type Given, type Page, test } from "../src/test";
 
@@ -175,12 +176,10 @@ test("somebody has the page already: the owner is asked", { tag: "@s53" }, async
   await see("6.11");
 });
 
-test("the owner says that it is wrong: only the license counts", { tag: "@s46" }, async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("the owner says that it is wrong: only the license counts", {
+  annotation: only("A page that has an owner changes hands only with a license."),
+  tag: "@s46",
+}, async ({ page, given, stand, see }) => {
   await given.signedIn(page.context(), stand.url, BEN);
   await page.goto("/claim/blue-door");
   await page.getByRole("radio", { name: /^I am the owner/ }).check();
@@ -353,12 +352,10 @@ test("seven steps, one look, and the shop opens by itself", { tag: "@s49" }, asy
   await expect(page.getByText("Kenya Karimikui").first()).toBeVisible();
 });
 
-test("our look finds something, and the owner reads what", { tag: "@s56" }, async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("our look finds something, and the owner reads what", {
+  annotation: only("Both things that we can ask for before a shop opens, as its owner reads them."),
+  tag: "@s56",
+}, async ({ page, given, stand, see }) => {
   await given.ask("almostOpen", { listing: SLUG, email: SHOP_MAIL, name: BEN.name });
   await given.signedIn(page.context(), stand.url, { email: SHOP_MAIL });
   await page.goto(`${SHOP}/open/wait`);

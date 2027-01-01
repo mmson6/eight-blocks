@@ -1,4 +1,5 @@
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { workAsUs } from "../src/ours";
 import { GUJI, press, TEAM, title, workAs } from "../src/shop";
 import { DANA, expect, type Given, test } from "../src/test";
@@ -9,7 +10,10 @@ import { DANA, expect, type Given, test } from "../src/test";
 const ANA = TEAM.ana.email;
 const at8 = (day: string) => `${day}T13:05:00Z`;
 
-test("the last day to order from a roaster they follow", { tag: "@s33" }, async ({ page, given, stand }) => {
+test("the last day to order from a roaster they follow", {
+  annotation: only("The email before a roast, and the way to stop it."),
+  tag: "@s33",
+}, async ({ page, given, stand }) => {
   const rwanda = { table: "product", where: { slug: "rwanda-nyamasheke" } };
   await given.ask("change", { ...rwanda, set: { on_sale_until: "2027-04-22" } });
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
@@ -42,7 +46,10 @@ test("a coffee is back that somebody waited for", { tag: "@s33" }, async ({ page
   await expect(page.getByRole("button", { name: /^Add to bag/ })).toBeVisible();
 });
 
-test("a week later: would you buy it again?", { tag: "@s32" }, async ({ page, given, stand }) => {
+test("a week later: would you buy it again?", {
+  annotation: only("The answer of the email counts only with the button."),
+  tag: "@s32",
+}, async ({ page, given, stand }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   const { number } = await given.order({ lines: [{ coffee: GUJI }] });
   await given.until(number, "handed_over");
@@ -55,7 +62,10 @@ test("a week later: would you buy it again?", { tag: "@s32" }, async ({ page, gi
   await expect(page.getByRole("button", { name: "Yes" })).toHaveAttribute("aria-pressed", "true");
 });
 
-test("a week after a problem: was it all right?", { tag: "@s25" }, async ({ page, given }) => {
+test("a week after a problem: was it all right?", {
+  annotation: only("Somebody who is not signed in writes to us about the one order of the email."),
+  tag: "@s25",
+}, async ({ page, given }) => {
   const { number } = await given.order({ lines: [{ coffee: GUJI }] });
   await given.until(number, "handed_over");
   await given.ask("report", { number, kind: "missing_bag", wants: "refund" });

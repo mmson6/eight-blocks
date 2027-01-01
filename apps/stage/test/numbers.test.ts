@@ -1,9 +1,7 @@
 import * as contracts from "@eightblocks/contracts";
 import {
   type EndpointSpec,
-  getAhead,
   getBags,
-  getCash,
   getCosts,
   getEverything,
   getFirstAnswer,
@@ -21,7 +19,6 @@ import {
   getWeek,
   getWeekSoFar,
   getYearFolder,
-  listReaders,
   listShopCoffees,
   makeCalendar,
   readCalendar,
@@ -245,20 +242,5 @@ describe.skipIf(!adminUrl)("a year of numbers, read", () => {
     expect(next).not.toBe(token);
     expect((await anybody.ask(readCalendar, { params: { token } })).status).toBe(404);
     expect((await anybody.ask(readCalendar, { params: { token: next } })).status).toBe(200);
-  });
-
-  it("knows the days of the plan from one place", async () => {
-    const ahead = await ana.call(getAhead, { params });
-    const cash = await ana.call(getCash, { params });
-    const green = await ana.call(getGreen, { params });
-    expect(green.orders[0]).toMatchObject({ by: "2027-04-19", supplier: "Lakefront Coffee Traders" });
-    const days = JSON.stringify(ahead);
-    expect(days).toContain("2027-04-19");
-    if (!cash.ready) throw new Error("The sample has no balance");
-    expect(cash.now.items).toContainEqual(
-      expect.objectContaining({ on: "2027-04-19", kind: "green", cents: -(green.orders[0]?.cents ?? 0) }),
-    );
-    expect((await ana.call(getBags, { params })).coffees.length).toBeGreaterThan(3);
-    expect((await ana.call(listReaders, { params })).people.map((p) => p.name)).not.toContain("Ana Reyes");
   });
 });

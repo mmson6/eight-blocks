@@ -1,7 +1,7 @@
 import type { Bag } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 
-/** Why a bank said no, in words that help (docs/WORDS.md, part 4). */
+/** Why a bank said no, in words that help. */
 const DECLINED: Readonly<Record<string, string>> = {
   not_enough: "Your bank says there is not enough on this card.",
   ran_out: "This card has ended. Please use another one.",

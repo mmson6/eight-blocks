@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { fillAddress, fillCard } from "../src/shopping";
 import { DANA, expect, type Page, test } from "../src/test";
 
@@ -186,7 +187,8 @@ test("nobody presses “Ready”, and the page says so", { tag: ["@s19", "@s67"]
   given,
   see,
 }) => {
-  const { number } = await given.order(pickup);
+  const [{ number }, late] = [await given.order(pickup), await given.order(box)];
+  await given.until(late.number, "roasted");
   await given.until(number, "roasted");
   await given.clock({ to: "2027-04-21T15:30:00Z" });
   await page.goto(`/orders/${number}`);
@@ -194,6 +196,11 @@ test("nobody presses “Ready”, and the page says so", { tag: ["@s19", "@s67"]
   await expect(page.getByText("Blue Door planned it for today, 10:00 am.")).toBeVisible();
   await expect(page.getByText(/you choose: wait, or all your money back/)).toBeVisible();
   await see("3.43");
+  // A box that nobody has given to the mail says it in its own words.
+  await page.goto(`/orders/${late.number}`);
+  await expect(title(page)).toHaveText("It has not left yet");
+  await expect(page.getByText("A little late")).toBeVisible();
+  await page.goto(`/orders/${number}`);
 
   await given.clock({ to: "2027-04-22T15:30:00Z" });
   await page.reload();
@@ -256,7 +263,9 @@ test("the roast moves, and saying nothing is a yes", { tag: "@s18" }, async ({ p
   await expect(title(page)).toHaveText("Roasts Thursday, April 22");
 });
 
-test("the roast moves, and they take the money", async ({ page, given }) => {
+test("the roast moves, and they take the money", {
+  annotation: only("The button of the email does nothing before they press on the page."),
+}, async ({ page, given }) => {
   const { number } = await given.order(pickup);
   await given.ask("moveRoast", { shop: "blue-door", on: "2027-04-20", to: "2027-04-22", reason: "repair" });
   // The button of the email opens the question. Nothing happens before they press here.
@@ -315,10 +324,9 @@ test("the box came back by mistake: the address was right", async ({ page, given
   await expect(title(page)).toHaveText("$45.13 is on its way back");
 });
 
-test("the box comes back to a roaster without a counter: again, or the money for the coffee", async ({
-  page,
-  given,
-}) => {
+test("the box comes back to a roaster without a counter: again, or the money for the coffee", {
+  annotation: only("Nobody is offered a pickup where there is none."),
+}, async ({ page, given }) => {
   await given.ask("onlySends", { shop: "cedar-and-sons" });
   const { number } = await given.order(box);
   await given.until(number, "shipped");

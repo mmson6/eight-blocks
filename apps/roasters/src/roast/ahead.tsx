@@ -153,9 +153,9 @@ export function AheadPane({ plan }: { readonly plan: RoastPlan }) {
 
 /** What can be done with a roast that is still ahead, and the way to all the others. */
 export function AheadRows({ plan }: { readonly plan: RoastPlan }) {
-  const { shop, can, work } = useShop();
+  const { shop, can } = useShop();
   const { busy, wrong, run } = usePersonPress();
-  const isToday = plan.on === work.today;
+  const isToday = plan.state.is === "open" && plan.state.isToday;
   const early = () =>
     run(
       async () => {

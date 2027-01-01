@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { byAnother, expect, shopTablet, TEAM, test, workAs } from "../src/roasters";
 import { GUJI } from "../src/shop";
 
@@ -164,7 +165,10 @@ test("who I am, and Face ID before the numbers", { tag: ["@s127"] }, async ({ ph
   await expect(phone.title("Numbers")).toBeVisible();
 });
 
-test("a tablet of a person becomes one of the shop", { tag: ["@s125"] }, async ({ phone }) => {
+test("a tablet of a person becomes one of the shop", {
+  annotation: only("Nobody's numbers stay on a tablet that is given to the shop."),
+  tag: ["@s125"],
+}, async ({ phone }) => {
   test.skip(!phone.isTablet, "A phone is seldom given away.");
   await workAs(phone, "ana", "/me");
   await phone.press(/^Give this .* to the shop/);
@@ -176,6 +180,7 @@ test("a tablet of a person becomes one of the shop", { tag: ["@s125"] }, async (
 });
 
 test("a question from the tablet of the shop: whoever stands there reads the answer", {
+  annotation: only("The answer to a shared tablet is there, and with the owner."),
   tag: ["@s135"],
 }, async ({ phone, given, browser }) => {
   await shopTablet(phone, browser, given, { place: "all", path: "/shop/help" });
@@ -237,11 +242,10 @@ test("the code of the shop, help, and pages of the website", { tag: ["@s135"] },
   await expect(phone.page.getByTestId("inside")).toHaveCount(0);
 });
 
-test("a tablet of the shop shows only what the shift needs", { tag: ["@s125"] }, async ({
-  phone,
-  given,
-  browser,
-}) => {
+test("a tablet of the shop shows only what the shift needs", {
+  annotation: only("A shared tablet shows nothing of the owner."),
+  tag: ["@s125"],
+}, async ({ phone, given, browser }) => {
   test.skip(!phone.isTablet, "Only a tablet of the shop.");
   await shopTablet(phone, browser, given, { place: "counter", path: "/shop" });
   await expect(phone.page.getByRole("link", { name: /^QR code/ })).toBeVisible();

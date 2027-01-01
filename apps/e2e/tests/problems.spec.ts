@@ -1,4 +1,5 @@
 import path from "node:path";
+import { only } from "../src/lists";
 import { fillAddress } from "../src/shopping";
 import { DANA, expect, type Page, test } from "../src/test";
 
@@ -192,7 +193,9 @@ test("at the counter: they cannot find the bag, and then they do", { tag: "@s28"
   await expect(page.getByText("Got it. Thank you!")).toBeVisible();
 });
 
-test("“picked up”, but that was not them", async ({ page, given }) => {
+test("“picked up”, but that was not them", {
+  annotation: only("A bag that somebody else took becomes a new one."),
+}, async ({ page, given }) => {
   const { number } = await given.order(pickup);
   await given.until(number, "handed_over");
   await page.goto(`/orders/${number}`);
@@ -246,7 +249,9 @@ test("a roast is stopped: please do not drink it", { tag: ["@s27", "@s97"] }, as
   await expect(page.getByText("You asked for a new bag. It is on its way")).toBeVisible();
 });
 
-test("a roast came out too dark: the money back", async ({ page, given }) => {
+test("a roast came out too dark: the money back", {
+  annotation: only("Money back for a roast that is not right, and not unsafe."),
+}, async ({ page, given }) => {
   const { number } = await given.order(pickup);
   await given.until(number, "handed_over");
   await given.clock({ days: 1 });

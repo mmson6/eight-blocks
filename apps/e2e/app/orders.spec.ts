@@ -1,4 +1,5 @@
 import { codeIn, expect, test } from "../src/app";
+import { only } from "../src/lists";
 import { DANA } from "../src/test";
 
 // What happens to an order after it is paid (App 5.1 to 5.34, 5.43, 5.45, 8.37).
@@ -35,10 +36,9 @@ test("the first page of orders, before and after the first one", async ({ phone,
   await expect(phone.sheet("Your bag")).toBeVisible();
 });
 
-test("older orders, as far back as somebody wants to look, and none is missing when one more is over", async ({
-  phone,
-  given,
-}) => {
+test("older orders, as far back as somebody wants to look, and none is missing when one more is over", {
+  annotation: only("a second page of orders while the first one changes"),
+}, async ({ phone, given }) => {
   await phone.signIn();
   const cancel = async (number: string) => {
     const gone = await phone.page.context().request.post(`${phone.url}/v1/shop/orders/${number}/cancel`, {

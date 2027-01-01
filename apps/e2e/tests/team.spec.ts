@@ -1,4 +1,5 @@
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { DOOR, GUJI, open, press, TEAM, title, workAs } from "../src/shop";
 import { DANA, expect, type Page, type SentMail, test } from "../src/test";
 
@@ -129,7 +130,9 @@ test("everybody has their own alerts, and nobody but an owner the team", async (
   await expect(daily).toHaveCount(0);
 });
 
-test("an open screen hears a new order", async ({ page, given, stand, small }) => {
+test("an open screen hears a new order", {
+  annotation: only("A new order comes onto the open page."),
+}, async ({ page, given, stand, small }) => {
   await given.order({ email: DANA, name: "Dana Kim", lines: [{ coffee: GUJI }] });
   await page.clock.install();
   await workAs(page, given, stand.url, "ana");

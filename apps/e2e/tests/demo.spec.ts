@@ -1,9 +1,12 @@
+import { only } from "../src/lists";
 import { open, press, title } from "../src/shop";
 import { expect, test } from "../src/test";
 
 // The desk of `pnpm demo`: whoever looks at the product for the first time is everybody in it.
 
-test("be somebody, move the clock, read an email", async ({ page }) => {
+test("be somebody, move the clock, read an email", {
+  annotation: only("The page with which we show the product."),
+}, async ({ page }) => {
   await page.goto("/test/demo");
   await expect(page.getByText("Thursday, April 15, 2027 at 9:12 AM in Chicago")).toBeVisible();
   await press(page, "Five orders for Tuesday’s roast");
@@ -24,7 +27,9 @@ test("be somebody, move the clock, read an email", async ({ page }) => {
   await expect(page.getByRole("heading").first()).toBeVisible();
 });
 
-test("the very first day of the site", async ({ page }) => {
+test("the very first day of the site", {
+  annotation: only("Going to the first day and back, on the page with which we show the product."),
+}, async ({ page }) => {
   await page.goto("/test/demo");
   await press(page, "The very first day");
   await press(page, "Be Mike");

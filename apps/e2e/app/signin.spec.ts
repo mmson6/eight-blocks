@@ -1,4 +1,5 @@
 import { codeIn, expect, type Phone, test } from "../src/app";
+import { only } from "../src/lists";
 import { passkeyDevice } from "../src/ours";
 import { DANA } from "../src/test";
 
@@ -37,7 +38,9 @@ test("a new account with a code, and the name for the counter", async ({ phone, 
   await expect(phone.title("Ana Lopez")).toBeVisible();
 });
 
-test("a finger on the name of a field means the field", async ({ phone }) => {
+test("a finger on the name of a field means the field", {
+  annotation: only("the name of a field leads into it"),
+}, async ({ phone }) => {
   await phone.open("/signin/email");
   const field = phone.page.getByLabel("Email", { exact: true });
   await field.blur();

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { atLocal } from "../shared/local-time";
 import { plainDate } from "../shared/plain-date";
-import { arrival, leftLate, mailTakesIt, mayChooseFrom, stillArrives } from "./arrival";
+import { arrival, leftLate, mailTakesIt, stillArrives } from "./arrival";
 
 const day = plainDate;
 const near = { min: 1, max: 2 }; // Blue Door, to Chicago
@@ -26,10 +26,6 @@ describe("when a box arrives", () => {
       until: "2027-06-02",
     });
     expect(arrival(day("2027-05-29"), { min: 1, max: 1 }, memorialDay).from).toBe("2027-06-01");
-  });
-
-  it("three days late counts from the last day we had promised", () => {
-    expect(mayChooseFrom(arrival(day("2027-04-16"), usual), 3)).toBe("2027-04-23");
   });
 
   describe("when it should have left", () => {

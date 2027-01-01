@@ -2,11 +2,11 @@ import type { CoffeeNow } from "@eightblocks/core/live";
 import { monthDay, shortCoffee, weekdayShort } from "./base";
 import { type Says, say } from "./says";
 
-// The coffees of a shop, for whoever works there. The website and the app for roasteries say the same (docs/WORDS.md, part 8).
+// The coffees of a shop, for whoever works there. The website and the app for roasteries say the same.
 
 export type CoffeeNeed = "name" | "taste" | "price" | "roast_day" | "ingredients" | "organic_certificate";
 
-/** What a coffee still needs before it can go on sale (docs/WORDS.md, part 8). */
+/** What a coffee still needs before it can go on sale. */
 export const COFFEE_NEEDS: Readonly<Record<CoffeeNeed, string>> = {
   name: "Give it a name.",
   taste: "Pick one of three tastes. Customers filter by it.",

@@ -1,6 +1,6 @@
 # The overhaul
 
-Status: January 1, 2027: steps 1 to 4 are done in the branch `overhaul`, and step 5 is under way. Why: `decisions/0047`. This file goes when its last step is done.
+Status: January 1, 2027: steps 1 to 7 are done in the branch `overhaul`, and step 8 is under way. Why: `decisions/0047`. This file goes when its last step is done.
 
 **What it is for** (Mike, December 31): roasteries use Eight Blocks instead of their own Shopify website. What is missing for that comes right after: goods for sale besides coffee, a page with a look of its own, an address of its own, mail to other states, gift cards and codes (`PRODUCT.md`). Nothing that is built goes, wholesale and gifts included.
 
@@ -18,9 +18,11 @@ The product stays as it is: same features, same designs, same rules. Its inside 
 | Files that make the database | 84 | 1 |
 | Links between two tables without an index for every row | 125 of 324 | 0, and `schema.test.ts` keeps it so |
 | Pages that take longer than a second with 100,000 orders | 3 of 57, and the emails in the morning | 0, and `pnpm size` keeps it so |
-| Minutes for the tests below the browser, on two cores | 18 | under 10 |
+| Minutes for the tests below the browser | 18 | 13 on GitHub, beside everything else. The goal was under 10 |
 
 The plan had two sharper goals: no function over the linter's limit for complexity (15 for what people see, 25 for the rest), and no file over 500 lines. Looked at on January 1: most of these 515 functions are pages and forms that show one thing or another, and cut by a number they become more pieces and not clearer ones. So the linter only refuses what is more tangled than the worst one today (70), and a reader of step 8 who gets lost in one says so.
+
+Nor do the tests below the browser stay under ten minutes. Most of that time is 780 tests over HTTP with a real database, and what was left of them on January 1 is money, privacy and two at once. Nobody waits for them: the browser runs beside them and takes twice as long.
 
 There is no goal for the number of lines. What counts is that a repair touches one place. Half of the 169 changes before the overhaul touched 13 files or more of the product code.
 
@@ -107,9 +109,9 @@ The same for each. Up to four run side by side. Orders show how it looks: `order
 
 ## 7. Tests and documents
 
-- [ ] In the browser: every test that only repeats others goes into another one or says what only it shows. Then the run fails for it.
-- [ ] Below: the three questions of `.claude/rules/tests.md`, file by file. At least 90% of the faults planted in the code for money are still noticed.
-- [ ] `WORDS.md` and `API.md` go: the words stand in `packages/words`, the calls in `CALLS.md`. `BUILD_PLAN.md` and `PROGRESS.md` become one page. `ARCHITECTURE.md` and `PRINCIPLES.md` say how it is now, in half the lines.
+- [x] In the browser: every test that only repeats others goes into another one or says what only it shows. Then the run fails for it.
+- [x] Below: the three questions of `.claude/rules/tests.md`, file by file. At least 90% of the faults planted in the code for money are still noticed: 91% of 1,624.
+- [x] `WORDS.md` and `API.md` are gone: the words stand in `packages/words`, the calls in `CALLS.md`. `BUILD_PLAN.md` and `PROGRESS.md` are one page. `ARCHITECTURE.md` and `PRINCIPLES.md` say how it is now, in two thirds and half of the words.
 
 ## 8. One audit, and the rules take over
 

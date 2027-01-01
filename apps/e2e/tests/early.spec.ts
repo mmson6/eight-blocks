@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { press, title } from "../src/shop";
 import { DANA, expect, type Page, test } from "../src/test";
 
@@ -22,10 +23,9 @@ async function withoutScripts(page: Page, address: string): Promise<() => Promis
   };
 }
 
-test("an email that was typed and sent too early arrives, and never stands in the address", async ({
-  page,
-  given,
-}) => {
+test("an email that was typed and sent too early arrives, and never stands in the address", {
+  annotation: only("No email stands in an address, also before the page is ready."),
+}, async ({ page, given }) => {
   await given.ask("pause", { shop: "blue-door", until: "2027-04-16", why: "We are catching up." });
   const go = await withoutScripts(page, "/chicago/roasters/blue-door");
   await page.getByLabel("Email").fill("lea@example.com");
@@ -35,7 +35,9 @@ test("an email that was typed and sent too early arrives, and never stands in th
   await expect(page.getByRole("heading", { name: "We will tell you." })).toBeVisible();
 });
 
-test("the fields of one form are all kept, not only the last one", async ({ page, given, stand }) => {
+test("the fields of one form are all kept, not only the last one", {
+  annotation: only("A form that is sent before the page is ready arrives whole."),
+}, async ({ page, given, stand }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   const go = await withoutScripts(page, "/account/addresses/edit");
   await page.getByLabel("Name", { exact: true }).fill("Dana B. Kim");
@@ -49,7 +51,9 @@ test("the fields of one form are all kept, not only the last one", async ({ page
   await expect(page.getByText(/1901 W Division St/).first()).toBeVisible();
 });
 
-test("every kind of field is kept", async ({ page }) => {
+test("every kind of field is kept", {
+  annotation: only("What is typed before the page is ready stays, in each kind of field."),
+}, async ({ page }) => {
   const go = await withoutScripts(page, "/gallery");
   const grind = page.getByLabel("Grind", { exact: true });
   const machine = page.getByRole("radio", { name: "In a drip machine" });
@@ -68,7 +72,9 @@ test("every kind of field is kept", async ({ page }) => {
   await expect(search).toHaveValue("Guji");
 });
 
-test("a button that was pressed too early does its work once", async ({ page, given, context }) => {
+test("a button that was pressed too early does its work once", {
+  annotation: only("A press before the page is ready is done once it is."),
+}, async ({ page, given, context }) => {
   await given.ask("secondCity", { state: "open" });
   await context.grantPermissions(["geolocation"]);
   await context.setGeolocation({ latitude: 43.04, longitude: -87.91 });

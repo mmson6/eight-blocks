@@ -33,18 +33,6 @@ const wish: Wish = {
 const marcala: OnSale = { ...guji, shelf: { bags: 3, roastedOn: d("2027-04-13") } };
 
 describe("the bag, looked at again", () => {
-  it("nothing changed", () => {
-    expect(lineNow(wish, guji, now)).toEqual({
-      price: 2200,
-      grind: "drip",
-      quantity: 1,
-      take: { from: "roast", roast: tue },
-      problem: null,
-      instead: null,
-      changed: [],
-    });
-  });
-
   it("the roast has closed: the next one, and we say so", () => {
     const line = lineNow(wish, guji, new Date("2027-04-19T23:00:00Z"));
     expect(line.take).toEqual({ from: "roast", roast: next });

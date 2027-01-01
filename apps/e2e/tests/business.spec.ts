@@ -1,4 +1,5 @@
 import { linksOf, openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { workAsUs } from "../src/ours";
 import { countPrints, open, press, title, workAs } from "../src/shop";
 import { fillAddress, fillCard } from "../src/shopping";
@@ -433,13 +434,9 @@ test("a certificate runs out: both sides hear it a month before, and a new one t
   await expect(page.getByText(/It counts until Apr 19, 2030/)).toBeVisible();
 });
 
-test("the menu on a phone, and a way back to one's own coffee", async ({
-  page,
-  given,
-  stand,
-  see,
-  small,
-}) => {
+test("the menu on a phone, and a way back to one's own coffee", {
+  annotation: only("Somebody who buys for a business and for themselves goes from one to the other."),
+}, async ({ page, given, stand, see, small }) => {
   await given.ask("wholesale");
   await asSam(page, given, stand.url, "/menu");
   if (small) await see("13.8");

@@ -104,21 +104,6 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect((await stage.browser().ask(getOrder, { params: { number } })).code).toBe("sign_in");
   });
 
-  it("is roasted, stands ready, and is picked up", async () => {
-    const { email, browser } = await stage.customer();
-    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
-    await stage.given.until({ number, status: "roasted" });
-    expect(await page(browser, number)).toMatchObject({ state: { is: "roasted" }, roastedOn: "2027-04-20" });
-    await stage.given.until({ number, status: "ready" });
-    expect(await page(browser, number)).toMatchObject({ state: { is: "ready" }, holdUntil: "2027-04-28" });
-    await stage.given.handOver({ number });
-    expect(await page(browser, number)).toMatchObject({ state: { is: "with_them" } });
-    expect(await stage.mailsTo(email)).toEqual(["receipt", "just_roasted", "ready", "picked_up"]);
-    const { now, earlier } = await browser.call(listOrders, { query: {} });
-    expect(now).toEqual([]);
-    expect(earlier[0]).toMatchObject({ number, state: { is: "with_them" } });
-  });
-
   it("stands in a list that goes back page by page, and none is missing or twice when one of them moves again", async () => {
     const { email, browser } = await stage.customer();
     const buy = async () => (await stage.given.order({ email, lines: [{ coffee: GUJI }] })).number;
@@ -467,20 +452,6 @@ describe.skipIf(!adminUrl)("an order", () => {
     expect(after.state.is).toBe("in_a_roast");
     // $22.00 of $45.00: with its share of the $3.00 and of the tax.
     expect(after.refunds).toMatchObject([{ amountCents: 2086, reason: "cannot_make" }]);
-  });
-
-  it("a shop that roasts once a week: on its roast day a new order is for the one a week later", async () => {
-    // Cedar & Sons, on Fridays. It is Friday, April 16.
-    await stage.given.clock({ to: "2027-04-16T15:00:00Z" });
-    const { email } = await stage.customer();
-    await stage.given.order({ email, lines: [{ coffee: "cedar-and-sons/colombia-pink-bourbon" }] });
-    const [told] = await stage.given.mails({ to: "theo@cedarandsons.example" });
-    expect(told?.subject).toBe("New order for the roast on Fri, Apr 23");
-    // And moved by a week, it does not roast "Friday instead" of Friday.
-    await stage.given.moveRoast({ shop: "cedar-and-sons", on: "2027-04-23", to: "2027-04-30" });
-    const [moved] = (await stage.given.mails({ to: email })).filter((m) => m.template === "roast_moved");
-    expect(moved?.subject).toBe("Your coffee roasts Fri, Apr 30 instead");
-    expect(moved?.text).toContain("If we hear nothing, Fri, Apr 30 it is.");
   });
 
   it("the shop forgets to press: we ask it twice, then the customer chooses", async () => {

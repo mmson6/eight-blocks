@@ -1,4 +1,5 @@
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { workAsUs } from "../src/ours";
 import { countPrints, DOOR, GUJI, open, press, title, workAs } from "../src/shop";
 import { fillAddress, fillCard, payButton } from "../src/shopping";
@@ -30,6 +31,7 @@ const asked = async (given: Given, ask = MIN) =>
   given.order({ lines: [{ coffee: GUJI }], gift: { to: "Min Park", note: NOTE, ask } });
 
 test("a gift whose friend says where it goes, from the page of the coffee to their door", {
+  annotation: only("A whole gift, from the coffee to the door of the friend, who never sees a price."),
   tag: "@s38",
 }, async ({ page, given, stand, see }) => {
   await signIn(page, given, stand.url);
@@ -121,12 +123,10 @@ test("a gift whose friend says where it goes, from the page of the coffee to the
   await expect(page.getByText("For Min Park. We asked min@example.com, who gave the address.")).toBeVisible();
 });
 
-test("a surprise: the giver types the address, and nobody writes to the friend", { tag: "@s38" }, async ({
-  page,
-  given,
-  see,
-  small,
-}) => {
+test("a surprise: the giver types the address, and nobody writes to the friend", {
+  annotation: only("Nobody writes to the friend."),
+  tag: "@s38",
+}, async ({ page, given, see, small }) => {
   await page.goto(COFFEE);
   await open(page, "Send it as a gift");
   await page.getByLabel("Their name").fill("Joon Lee");
@@ -242,11 +242,10 @@ test("the email to the friend comes back: another one, or the address by hand", 
   expect(number).toMatch(/^EB-/);
 });
 
-test("nobody should drink it, and it is with the friend", { tag: ["@s38", "@s27"] }, async ({
-  page,
-  given,
-  stand,
-}) => {
+test("nobody should drink it, and it is with the friend", {
+  annotation: only("The warning reaches the friend and the giver, each with their own words."),
+  tag: ["@s38", "@s27"],
+}, async ({ page, given, stand }) => {
   const { number } = await asked(given);
   await asMin(page, given);
   await page.getByLabel("How do you make coffee?").selectOption("drip");

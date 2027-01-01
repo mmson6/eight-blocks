@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { only } from "../src/lists";
 import { workAs } from "../src/shop";
 import { expect, test } from "../src/test";
 
@@ -63,9 +64,9 @@ const FOUND = [
   ],
 ] as const;
 
-test("every public page can be found, with a title, one address, and a picture to share", async ({
-  page,
-}) => {
+test("every public page can be found, with a title, one address, and a picture to share", {
+  annotation: only("Title, address and picture of every public page."),
+}, async ({ page }) => {
   for (const [what, path, title, address] of FOUND) {
     const h = await head(page, path);
     expect(h, what).toMatchObject({ status: 200, title, address, found: true });
@@ -83,7 +84,9 @@ test("every public page can be found, with a title, one address, and a picture t
   }
 });
 
-test("another name of our server leads to the one address", async ({ stand }) => {
+test("another name of our server leads to the one address", {
+  annotation: only("Only one address of the site is found, and webhooks still arrive at the others."),
+}, async ({ stand }) => {
   const other = stand.url.replace("localhost", "127.0.0.1");
   const answer = await fetch(`${other}/chicago/coffee?ready=1`, { redirect: "manual" });
   expect(answer.status).toBe(308);
@@ -94,7 +97,9 @@ test("another name of our server leads to the one address", async ({ stand }) =>
   expect((await fetch(`${other}/v1/shop/status`, { redirect: "manual" })).status).toBe(200);
 });
 
-test("a list with filters names the list without them, and stays out", async ({ page }) => {
+test("a list with filters names the list without them, and stays out", {
+  annotation: only("Search engines do not get one list a hundred times."),
+}, async ({ page }) => {
   for (const path of [
     "/chicago/coffee?when=ready",
     "/chicago/coffee?taste=fruity_bright&when=week",
@@ -112,7 +117,9 @@ test("a list with filters names the list without them, and stays out", async ({ 
   expect((await head(page, "/chicago/search?q=guji")).found).toBe(false);
 });
 
-test("what belongs to somebody is in no search engine", async ({ page, given, stand }) => {
+test("what belongs to somebody is in no search engine", {
+  annotation: only("No page of a person is offered to a search engine."),
+}, async ({ page, given, stand }) => {
   for (const path of [
     "/bag",
     "/orders/find",
@@ -128,7 +135,9 @@ test("what belongs to somebody is in no search engine", async ({ page, given, st
   expect((await head(page, "/roaster/blue-door/coffees")).found).toBe(false);
 });
 
-test("the list for search engines holds what is on sale, and nothing else", async ({ page, given }) => {
+test("the list for search engines holds what is on sale, and nothing else", {
+  annotation: only("Nothing that is not on sale stands in the list for search engines."),
+}, async ({ page, given }) => {
   const list = async () => (await (await page.request.get("/sitemap.xml")).text()).match(/<loc>[^<]+/g) ?? [];
   const has = (all: readonly string[], path: string) => all.some((l) => l.endsWith(path));
   const before = await list();
@@ -154,7 +163,9 @@ test("the list for search engines holds what is on sale, and nothing else", asyn
   expect(robots).toContain("Disallow: /v1/");
 });
 
-test("a browser, a phone and an email find our mark", async ({ page }) => {
+test("a browser, a phone and an email find our mark", {
+  annotation: only("The pictures of our mark are where others look for them."),
+}, async ({ page }) => {
   await page.goto("/");
   const named = await page
     .locator('link[rel="icon"], link[rel="apple-touch-icon"]')

@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { addToBag, GUJI } from "../src/shopping";
 import { expect, test } from "../src/test";
 
@@ -48,7 +49,9 @@ test("too far away for now", { tag: "@s2" }, async ({ page, see, context, stand 
   await see("1.26");
 });
 
-test("their device finds the neighborhood", async ({ page, context, stand }) => {
+test("their device finds the neighborhood", {
+  annotation: only("The location of the device on the first page."),
+}, async ({ page, context, stand }) => {
   await context.grantPermissions(["geolocation"], { origin: stand.url });
   await context.setGeolocation({ latitude: 41.9289, longitude: -87.707 });
   await page.goto("/");
@@ -114,10 +117,9 @@ test("this roast is full, so the next one is offered", { tag: "@s10" }, async ({
   await see("1.23");
 });
 
-test("a roaster who roasts almost every day: the next two, and the others behind a button", async ({
-  page,
-  given,
-}) => {
+test("a roaster who roasts almost every day: the next two, and the others behind a button", {
+  annotation: only("Five roasts a week do not fill the page, and do not send five emails."),
+}, async ({ page, given }) => {
   // Tuesday and Thursday are there already.
   await given.ask("roastsOn", { weekdays: [1, 3, 5] });
   await page.goto("/chicago/roasters/blue-door");

@@ -17,7 +17,7 @@ import {
 } from "./base";
 import { type Says, say } from "./says";
 
-// Words about an order that a page and an email both say. docs/WORDS.md holds the rules behind them.
+// Words about an order that a page and an email both say.
 
 /** What went wrong, as a title: "The wrong grind". */
 export const PROBLEMS = {

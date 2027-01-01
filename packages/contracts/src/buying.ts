@@ -39,7 +39,7 @@ export const ShopChoice = z.object({
 });
 export type ShopChoice = z.infer<typeof ShopChoice>;
 
-/** What is different from what the customer saw. The words are in docs/WORDS.md, part 3. */
+/** What is different from what the customer saw. */
 export const Changed = z.discriminatedUnion("what", [
   z.object({ what: z.literal("price"), was: Cents, now: Cents }),
   z.object({ what: z.literal("day"), was: Day, now: Day }),

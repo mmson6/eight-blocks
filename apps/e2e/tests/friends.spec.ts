@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { workAsUs } from "../src/ours";
 import { GUJI, open, PINK, press, title } from "../src/shop";
 import { addToBag, fillCard, GUJI as GUJI_PAGE, payButton } from "../src/shopping";
@@ -125,7 +126,9 @@ test("bring a friend: the link, the first bag, and points for both", { tag: "@s3
   await expect(page.getByText("You brought a friend")).toBeVisible();
 });
 
-test("one of us ends the invitations, and a link leads nowhere", async ({ page, given, stand, see }) => {
+test("one of us ends the invitations, and a link leads nowhere", {
+  annotation: only("An invitation without points leads nowhere."),
+}, async ({ page, given, stand, see }) => {
   await signIn(page, given, stand.url);
   await page.goto("/account/invite");
   await expect(page.getByText(/\/hi\/dana$/)).toBeVisible();

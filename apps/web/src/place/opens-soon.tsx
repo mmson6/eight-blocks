@@ -7,7 +7,7 @@ import { visitor } from "../server/visitor";
 import { TellMe } from "../shop/tell-me";
 
 /**
- * The first page before the first city opens (docs/WORDS.md, part 19). Once we have said that it opens soon (Web 10.16), people
+ * The first page before the first city opens. Once we have said that it opens soon (Web 10.16), people
  * can ask to hear when.
  */
 export async function OpensSoon() {

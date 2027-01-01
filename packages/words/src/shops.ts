@@ -31,7 +31,7 @@ export const PAPER_KINDS: Readonly<Record<string, string>> = {
   organic: "Organic certificate",
 };
 /**
- * A paper that does not fit, and what we write then (docs/WORDS.md, part 5). One of us picks one on 10.8 and puts in what stands on this
+ * A paper that does not fit, and what we write then. One of us picks one on 10.8 and puts in what stands on this
  * paper. The first two fit a certificate, too.
  */
 const DOES_NOT_FIT = [

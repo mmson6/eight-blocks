@@ -71,7 +71,7 @@ export function whenGone(
 }
 
 /** Every night a day's cups come off. Cups made with the brew timer came off their own bag already. */
-export function afterADay(
+function afterADay(
   bags: readonly BagAtHome[],
   perBag: number,
   today: PlainDate,

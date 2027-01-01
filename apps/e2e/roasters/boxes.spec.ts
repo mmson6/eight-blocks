@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { byAnother, expect, itLeaves, TEAM, test, workAs } from "../src/roasters";
 
 // Boxes, and bags for cafés, with the app for roasteries (docs/FLOWS.md, situations 106 and 132).
@@ -173,6 +174,9 @@ test("roasted, and not on the shelf yet: somebody comes early", { tag: ["@s113"]
   await workAs(phone, "jamie", "/orders");
   await expect(phone.text("Roasted, not on the shelf yet")).toBeVisible();
   await phone.see("3.29");
+  await phone.open(`/order/${number}?more=yes`);
+  await expect(phone.text("Not on the shelf yet")).toBeVisible();
+  await phone.open("/orders");
   await phone.press(/^Dana K\./);
   await expect(phone.text("Nobody has pressed “On the shelf”.")).toBeVisible();
   await phone.press("Hand over");
@@ -180,6 +184,7 @@ test("roasted, and not on the shelf yet: somebody comes early", { tag: ["@s113"]
 });
 
 test("a shop that only sends boxes has no shelf, no camera button and no closed door", {
+  annotation: only("No page speaks of a counter that this shop does not have."),
   tag: ["@s132"],
 }, async ({ phone, given }) => {
   await given.ask("onlySends");

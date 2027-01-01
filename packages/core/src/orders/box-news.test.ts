@@ -17,19 +17,10 @@ const news = (
 });
 
 describe("what the mail says about a box", () => {
-  it("is on its way, until its day is after the last one that we promised", () => {
-    expect(whatItMeans(news("moving"), onItsWay, order)).toBe("moving");
-    expect(whatItMeans(news("moving", { expectedOn: "2027-04-19" }), onItsWay, order)).toBe("moving");
-    expect(whatItMeans(news("moving", { expectedOn: "2027-04-20" }), onItsWay, order)).toBe("late");
-  });
   it("stays late when the next scan names no day, and is on time again when the day moves back", () => {
     const late = { ...onItsWay, expectedOn: day("2027-04-21") };
     expect(whatItMeans(news("moving"), late, order)).toBe("late");
     expect(whatItMeans(news("moving", { expectedOn: "2027-04-19" }), late, order)).toBe("moving");
-  });
-  it("is late for nobody to whom we promised no day", () => {
-    const none = { ...order, promisedUntil: null };
-    expect(whatItMeans(news("moving", { expectedOn: "2027-05-20" }), onItsWay, none)).toBe("moving");
   });
   it("“delivered” after “return to sender” is at the shop again", () => {
     expect(whatItMeans(news("delivered"), onItsWay, order)).toBe("delivered");

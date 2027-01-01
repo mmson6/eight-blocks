@@ -1,5 +1,6 @@
 import path from "node:path";
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { countPrints, DOOR, open, press, title, workAs } from "../src/shop";
 import { expect, type Page, test } from "../src/test";
 
@@ -88,7 +89,10 @@ test("an invoice by email waits as a receipt", { tag: "@s87" }, async ({ page, g
   await expect(page.locator('input[type="file"]').first()).toBeAttached();
 });
 
-test("the rent goes up in June", { tag: "@s87" }, async ({ page, given, stand, see }) => {
+test("the rent goes up in June", {
+  annotation: only("An amount that changes on a day does not change the weeks before it."),
+  tag: "@s87",
+}, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/costs/regular");
   await expect(title(page)).toHaveText("The shop costs $1,100 a week");
   await see("17.4");
@@ -169,13 +173,10 @@ test("one folder for the accountant", { tag: "@s90" }, async ({ page, given, sta
   expect((await given.mails(ANA)).length).toBeGreaterThan(0);
 });
 
-test("whoever does the taxes: every line of their menu opens, and everything on it", { tag: "@s90" }, async ({
-  page,
-  given,
-  stand,
-  see,
-  small,
-}) => {
+test("whoever does the taxes: every line of their menu opens, and everything on it", {
+  annotation: only("No line of the menu of an accountant leads to a closed door."),
+  tag: "@s90",
+}, async ({ page, given, stand, see, small }) => {
   test.slow();
   await given.ask("change", {
     table: "roastery_member",

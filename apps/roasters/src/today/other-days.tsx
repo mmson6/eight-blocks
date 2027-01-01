@@ -8,7 +8,6 @@ import {
   type Work,
 } from "@eightblocks/contracts";
 import { paths as onTheWeb } from "@eightblocks/contracts/paths";
-import { hasEnded } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -123,8 +122,9 @@ export function licenseWords(papers: Setup["papers"], work: Pick<Work, "today">)
   return null;
 }
 
-/** Who can end it. A manager cannot end that a shop leaves us, and staff can end none of it. */
-export const mayEnd = (held: Held, can: Work["can"]): boolean => (hasEnded(held) ? can.owner : can.manager);
+/** Who can do what its button says. Only an owner lets a shop leave us, and the files of a closed one stay open to whoever read its numbers. */
+export const mayEnd = (held: Held, can: Work["can"]): boolean =>
+  held.is === "closed" ? can.numbers : held.is === "ending" ? can.owner : can.manager;
 
 /** The same as one line, where somebody at the counter is more urgent. */
 export function heldRow(held: Held, work: Work): DayRow {

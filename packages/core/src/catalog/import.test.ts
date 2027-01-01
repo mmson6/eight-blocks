@@ -179,7 +179,6 @@ describe("their own store the next night", () => {
     saleState: "on_sale" as const,
     sizes: [{ grams: 340, cents: 2200 }],
   };
-  it("says nothing when nothing changed", () => expect(differences([there({})], [here])).toEqual([]));
   it("names a price, a coffee that is sold out, back, gone or new", () => {
     const size = (o: object) => [{ label: "12 oz", grams: 340, cents: 2200, available: true, ...o }];
     expect(differences([there({ sizes: size({ cents: 2300 }) })], [here])).toMatchObject([

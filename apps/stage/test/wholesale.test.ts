@@ -182,27 +182,6 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect(again.slug).toBe("fullerton-studio-2");
     });
 
-    it("shows who supplies businesses: how it gets there, when orders close, and from which price on", async () => {
-      const sam = await office();
-      const { roasters } = await sam.call(listSuppliers, { params: studio });
-      expect(
-        roasters.map((r) => [
-          r.shop.name,
-          r.fromCents,
-          r.weekdays,
-          r.closes,
-          r.way,
-          r.state?.is ?? null,
-          r.samples,
-        ]),
-      ).toEqual([
-        ["Blue Door Roasters", 5800, [2, 4], { daysBefore: 1, minutes: 1080 }, "delivery", "open", false],
-        ["North Branch Roasting", 6400, [4], expect.anything(), "pickup", null, true],
-        ["Cedar & Sons Coffee", 6100, [5], { daysBefore: 1, minutes: 1080 }, "shipping", null, true],
-      ]);
-      expect(roasters[0]?.next).toMatchObject({ roastOn: "2027-04-20", goesOutOn: "2027-04-21" });
-    });
-
     it("lets a colleague in through the link in the email, once", async () => {
       const sam = await office();
       await sam.call(inviteColleague, { params: studio, body: { email: "Kai@Fullertonstudio.example" } });

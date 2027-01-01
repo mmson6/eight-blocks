@@ -11,7 +11,7 @@ export interface Change {
   readonly looks?: string;
 }
 
-/** One sentence and at most one button for each thing that is different (docs/WORDS.md, part 3). */
+/** One sentence and at most one button for each thing that is different. */
 export function changeSays(l: BagLine, today: string): Change | null {
   const name = w.shortCoffee(l.name) || "A coffee";
   const shop = l.seller ? w.shortShop(l.seller.name) : "The roaster";

@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { AT, byAnother, COFFEE, expect, TEAM, test, workAs } from "../src/roasters";
 
 // A Saturday before Christmas: ninety people with a hundred and more bags, a dozen coffees in forty batches, two people with the same name, one
@@ -38,6 +39,7 @@ const nameOf = (i: number): string =>
         : `${FIRST[i % FIRST.length]} ${LAST[Math.floor(i / FIRST.length)]}`;
 
 test("everything that is over: the last one stands first, and further back none is missing", {
+  annotation: only("The next page of a list loses nothing while somebody hands over."),
   tag: ["@s65"],
 }, async ({ phone, given }) => {
   const past = { shop: "blue-door", coffee: "ethiopia-guji-hambela", name: "Rae Lind" };
@@ -75,7 +77,10 @@ test("everything that is over: the last one stands first, and further back none 
   await phone.isSound();
 });
 
-test("a Saturday before Christmas", { tag: ["@s65", "@s113"] }, async ({ phone, given, browser }) => {
+test("a Saturday before Christmas", {
+  annotation: only("Ninety bags, two people with one name, and names longer than the screen."),
+  tag: ["@s65", "@s113"],
+}, async ({ phone, given, browser }) => {
   test.setTimeout(300_000);
   // On other days sixty bags fill the roast.
   await given.ask("change", { table: "roast", where: { max_bags: 60 }, set: { max_bags: null } });

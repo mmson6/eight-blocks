@@ -1,4 +1,5 @@
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { DOOR, GUJI, open, press, TEAM, title, workAs } from "../src/shop";
 import { DANA, expect, isSound, type Page, test } from "../src/test";
 
@@ -52,6 +53,7 @@ test("“I am here” rings in the shop, somebody has seen it, and hands it over
 });
 
 test("two orders in a shop that asks for the code every time: the code of one of them is enough", {
+  annotation: only("A wrong code hands nothing over, and one right code hands over both."),
   tag: ["@s113", "@s115"],
 }, async ({ page, given, stand }) => {
   const [one, two] = [await given.order(dana), await given.order(dana)];
@@ -257,6 +259,9 @@ test("a bag from the shelf, bought by somebody who stands in the shop", { tag: "
 });
 
 test("a bag from the shelf in an order that still waits for a roast is kept until then", {
+  annotation: only(
+    "A bag that is set aside can no longer change, and goes back on sale when the order is cancelled.",
+  ),
   tag: ["@s119", "@s16", "@s121"],
 }, async ({ page, given, stand }) => {
   await given.clock({ to: "2027-04-15T15:09:00Z" });

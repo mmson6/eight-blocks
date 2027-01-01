@@ -1,4 +1,5 @@
 import { expect, type Phone, test } from "../src/app";
+import { only } from "../src/lists";
 import type { Given } from "../src/test";
 
 // "I am here", from the phone of the customer (App C.2 to C.13). What the shop sees of it is in tests/counter.spec.ts.
@@ -91,8 +92,10 @@ test("a ready bag that they have just bought, and they stand in the shop already
   await phone.signIn();
   await given.ask("listens", {});
   const { number } = await given.order({ lines: [{ coffee: "blue-door/honduras-marcala" }] });
-  await phone.open(`/order/${number}`);
-  await expect(phone.text("Set aside for you")).toBeVisible();
+  for (const page of ["/orders", `/order/${number}`]) {
+    await phone.open(page);
+    await expect(phone.text("Set aside for you")).toBeVisible();
+  }
   await phone.isSound();
   await phone.press("I am here");
   await expect(phone.title("We told Blue Door.")).toBeVisible();
@@ -101,7 +104,10 @@ test("a ready bag that they have just bought, and they stand in the shop already
   await expect(phone.text("Enjoy it, Dana.")).toBeVisible(SOON);
 });
 
-test("“I am not there yet”, and nobody looks for them", { tag: ["@s114"] }, async ({ phone, given }) => {
+test("“I am not there yet”, and nobody looks for them", {
+  annotation: only("“I am here” is taken back"),
+  tag: ["@s114"],
+}, async ({ phone, given }) => {
   await ready({ phone, given });
   await phone.press("I am here");
   await expect(phone.title("We told Blue Door.")).toBeVisible();
@@ -110,10 +116,10 @@ test("“I am not there yet”, and nobody looks for them", { tag: ["@s114"] }, 
   await expect(phone.text("We told Blue Door.")).toHaveCount(0);
 });
 
-test("nobody has heard the press, because there is no signal", { tag: ["@s114"] }, async ({
-  phone,
-  given,
-}) => {
+test("nobody has heard the press, because there is no signal", {
+  annotation: only("“I am here” without a signal"),
+  tag: ["@s114"],
+}, async ({ phone, given }) => {
   await ready({ phone, given });
   await given.down(true, "gone");
   await phone.press("I am here");

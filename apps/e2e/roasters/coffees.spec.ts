@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { AT, byAnother, coffeeId, expect, shopTablet, sixOrders, TEAM, test, workAs } from "../src/roasters";
 
 // What is for sale, and what is on the shelf behind it, with the app for roasteries (docs/FLOWS.md, situations 10, 60, 69, 81, 82 and 129). It is
@@ -44,6 +45,7 @@ test("a coffee is sold out, for one roast and for longer", { tag: ["@s10", "@s69
 });
 
 test("from the menu of the icon, or from Siri: which coffee, and is it roasted", {
+  annotation: only("The two pages that the icon and Siri open."),
   tag: ["@s10", "@s65"],
 }, async ({ phone, given }) => {
   await sixOrders(given);

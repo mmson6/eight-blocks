@@ -54,50 +54,6 @@ describe.skipIf(!adminUrl)("the shelf at home", () => {
   const change = (id: string, body: object) =>
     dana.browser.call(changeOnShelf, { params: { id }, body: body as never });
 
-  it("has everything they bought by itself, with its age and what is left", async () => {
-    expect(await look(dana.browser)).toMatchObject({
-      bags: [],
-      tried: 0,
-      next: null,
-      usualBrew: "pour_over",
-    });
-    // Paid, and not at home yet.
-    const { number } = await stage.given.order({ email: dana.email, lines: [{ coffee: GUJI }] });
-    expect((await look(dana.browser)).bags).toEqual([]);
-    // Roasted on Tuesday, picked up on Wednesday, April 21.
-    await stage.given.until({ number, status: "handed_over" });
-    const [guji, ...others] = (await look(dana.browser)).bags;
-    expect(others).toEqual([]);
-    expect(guji).toMatchObject({
-      name: "Ethiopia Guji Hambela",
-      roaster: "Blue Door Roasters",
-      page: { market: "chicago", shop: "blue-door", coffee: "ethiopia-guji-hambela" },
-      coffee: { slug: "ethiopia-guji-hambela", priceCents: 2200 },
-      order: { number, item: expect.any(String) },
-      last: { size: "12 oz", grind: "whole_bean", quantity: 1, get: "pickup", cents: 2200 },
-      state: "open",
-      roastedOn: "2027-04-20",
-      daysOld: 1,
-      cups: 18,
-      full: 18,
-      runsOutOn: "2027-04-28",
-      again: null,
-      note: null,
-      brew: null,
-    });
-    expect(guji?.best.from.localeCompare("2027-04-20")).toBe(1);
-    // The recipe of the roaster comes along, with what the scale shows.
-    expect(guji?.recipes[0]).toMatchObject({
-      method: "v60",
-      coffeeGrams: 15,
-      steps: expect.arrayContaining([expect.objectContaining({ toGrams: expect.any(Number) })]),
-    });
-    await at("2027-04-25T15:00:00Z");
-    expect(bagOf(await look(dana.browser), "Guji")).toMatchObject({ daysOld: 5, cups: 8 });
-    // Nothing was written for it.
-    expect((await sql`select 1 from shelf_bag`.execute(stage.world.db)).rows).toEqual([]);
-  });
-
   it("believes whoever counts, and leaves the other bags as they were", async () => {
     await has(PINK);
     await has(GUJI);
@@ -239,30 +195,6 @@ describe.skipIf(!adminUrl)("the shelf at home", () => {
     await dana.browser.call(buyItAgain, { params: { number }, body: { item, again: true, note: "" } });
     expect(await bag()).toMatchObject({ again: true, note: null });
     expect(await note()).toBeNull();
-  });
-
-  it("says when to order next, before it is urgent and when it is", async () => {
-    await has(GUJI, 2, { grind: "drip" });
-    // Two bags last until May 5. The last roast that comes in time is on Tuesday, May 4.
-    await at("2027-04-24T15:00:00Z");
-    const early = await look(dana.browser);
-    expect(early.next).toMatchObject({
-      name: "Ethiopia Guji Hambela",
-      on: "2027-05-05",
-      hurry: false,
-      same: true,
-      get: "pickup",
-      roast: { on: "2027-05-04" },
-      comesOn: "2027-05-05",
-      coffee: { slug: "ethiopia-guji-hambela" },
-    });
-    expect(early.next?.bag).toBe(early.bags[0]?.id);
-    expect(early.bags[0]).toMatchObject({ full: 36, last: { grind: "drip", quantity: 2 } });
-    await at("2027-05-02T15:00:00Z");
-    expect((await look(dana.browser)).next).toMatchObject({ hurry: true, roast: { on: "2027-05-04" } });
-    // Something is on its way: nobody has to think of anything.
-    await stage.given.order({ email: dana.email, lines: [{ coffee: PINK }] });
-    expect((await look(dana.browser)).next).toBeNull();
   });
 
   it("does not show a roast that nobody should drink", async () => {

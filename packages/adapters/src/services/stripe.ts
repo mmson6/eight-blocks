@@ -35,7 +35,7 @@ export async function askStripe<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Only reasons a person can do something about. Stripe asks that nobody is told more (docs/WORDS.md, part 4). */
+/** Only reasons a person can do something about. Stripe asks that nobody is told more. */
 const REASONS: Readonly<Record<string, DeclineReason>> = {
   incorrect_cvc: "wrong_numbers",
   invalid_cvc: "wrong_numbers",

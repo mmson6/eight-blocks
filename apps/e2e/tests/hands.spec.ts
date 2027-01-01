@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { workAsUs } from "../src/ours";
 import { DOOR, GUJI, open, press, RWANDA, TEAM, workAs } from "../src/shop";
 import { DANA, expect, test } from "../src/test";
@@ -56,7 +57,10 @@ test("Tuesday’s coffee is roasted on Monday, and everybody packs from one list
   await other.close();
 });
 
-test("after midnight the button asks for the day", { tag: "@s124" }, async ({ page, given, stand }) => {
+test("after midnight the button asks for the day", {
+  annotation: only("A roast that is checked off after midnight counts for the day before."),
+  tag: "@s124",
+}, async ({ page, given, stand }) => {
   const { number } = await given.order(dana);
   await given.clock({ to: "2027-04-21T05:40:00Z" }); // Wednesday, 12:40 am
   await workAs(page, given, stand.url, "jamie", "/roasts/2027-04-20");
@@ -268,7 +272,10 @@ test("inside the app for roasteries a page has one frame, that of the app", { ta
   await expect(page.locator(".foot")).toBeHidden();
 });
 
-test("the code of a new tablet, typed on the website", { tag: "@s125" }, async ({ page, given, stand }) => {
+test("the code of a new tablet, typed on the website", {
+  annotation: only("A tablet is added without a phone."),
+  tag: "@s125",
+}, async ({ page, given, stand }) => {
   const asked = await page.request.post(`${stand.url}/v1/roaster-devices`, {
     headers: { "x-app": "roaster-ios 1.0.0" },
     data: { kind: "tablet", platform: "ios", model: "iPad", secret: "a-long-word-that-only-the-test-knows" },

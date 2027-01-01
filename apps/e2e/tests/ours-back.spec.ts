@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { workAsUs } from "../src/ours";
 import { DOOR, GUJI, open, press, title, workAs } from "../src/shop";
 import { DANA, expect, type Page, test } from "../src/test";
@@ -201,7 +202,9 @@ test("the oldest app that may order, and more rights for somebody of us", async 
   await expect(page.getByText("Jamie Cole is saved.")).toBeVisible();
 });
 
-test("a shop sees one of us only where it said so", async ({ page, given, stand }) => {
+test("a shop sees one of us only where it said so", {
+  annotation: only("We work in a shop only where its owner allowed it."),
+}, async ({ page, given, stand }) => {
   // One of us opens the door of a shop, and finds no page there.
   await workAsUs(page, given, stand.url, "");
   await page.goto(`${DOOR}/coffees`);

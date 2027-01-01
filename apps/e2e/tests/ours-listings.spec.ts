@@ -1,4 +1,5 @@
 import path from "node:path";
+import { only } from "../src/lists";
 import { workAsUs } from "../src/ours";
 import { open, press, title } from "../src/shop";
 import { expect, test } from "../src/test";
@@ -10,12 +11,10 @@ const PHOTO = path.resolve(import.meta.dirname, "../../../assets/demo/counter.jp
 const LIST = path.resolve(import.meta.dirname, "../../../data/chicagoland_roasteries_2026-11-12.csv");
 const HALSTED = "halsted-street-coffee";
 
-test("somebody says that a page is theirs, and one of us compares the license", { tag: "@s95" }, async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("somebody says that a page is theirs, and one of us compares the license", {
+  annotation: only("From the license that they sent to the page that is theirs."),
+  tag: "@s95",
+}, async ({ page, given, stand, see }) => {
   await given.ask("claims", {
     listing: HALSTED,
     email: "morgan@example.com",
@@ -40,7 +39,11 @@ test("somebody says that a page is theirs, and one of us compares the license", 
   );
 });
 
-test("a no to a claim says why", async ({ page, given, stand }) => {
+test("a no to a claim says why", { annotation: only("No reason, no no.") }, async ({
+  page,
+  given,
+  stand,
+}) => {
   await given.ask("claims", {
     listing: HALSTED,
     email: "eve@example.com",
@@ -62,12 +65,9 @@ test("a no to a claim says why", async ({ page, given, stand }) => {
   );
 });
 
-test("one of us corrects a page, puts the day on it, and goes on to the next one", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("one of us corrects a page, puts the day on it, and goes on to the next one", {
+  annotation: only("Hours that nobody can read are not saved, and whoever told us gets an answer."),
+}, async ({ page, given, stand, see }) => {
   await given.ask("pageIsWrong", {
     listing: "kedzie-roasting-works",
     kind: "facts",

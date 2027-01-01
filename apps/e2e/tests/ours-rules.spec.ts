@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { workAsUs } from "../src/ours";
 import { press, title, workAs } from "../src/shop";
 import { addToBag, GUJI } from "../src/shopping";
@@ -69,7 +70,9 @@ test("a new plan, and one that nobody ever had goes again", async ({ page, given
   await expect(page.getByRole("button", { name: "Edit Festival" })).toHaveCount(0);
 });
 
-test("a new version of the agreement, and what an owner reads", async ({ page, given, stand, see }) => {
+test("a new version of the agreement, and what an owner reads", {
+  annotation: only("An owner reads a new agreement before it counts."),
+}, async ({ page, given, stand, see }) => {
   await workAsUs(page, given, stand.url, "/fees");
   await press(page, "New version");
   const sheet = page.getByRole("dialog");
@@ -101,7 +104,9 @@ test("a new version of the agreement, and what an owner reads", async ({ page, g
   await see("6.7");
 });
 
-test("a helper reads the fees and changes nothing", async ({ page, given, stand }) => {
+test("a helper reads the fees and changes nothing", {
+  annotation: only("A helper of ours sees no button that changes a fee."),
+}, async ({ page, given, stand }) => {
   await workAsUs(page, given, stand.url, "/fees", "jamie");
   await expect(title(page)).toHaveText("Fees");
   await expect(page.getByRole("button", { name: "New plan" })).toHaveCount(0);
@@ -272,12 +277,10 @@ test("a rule of the city: more is at once, less waits for a letter", { tag: "@s9
   await expect(page.getByText(/We hold your coffee for 9 days from the day it is ready/)).toBeVisible();
 });
 
-test("a letter about our terms, and both pages say so", { tag: "@s99" }, async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("a letter about our terms, and both pages say so", {
+  annotation: only("A shop that answers a letter about the terms, on its page and on ours."),
+  tag: "@s99",
+}, async ({ page, given, stand, see }) => {
   await workAsUs(page, given, stand.url, "/fees");
   await press(page, "Something changes");
   const sheet = page.getByRole("dialog");

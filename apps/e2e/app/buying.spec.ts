@@ -1,5 +1,6 @@
 import type { Phone } from "../src/app";
 import { expect, test } from "../src/app";
+import { only } from "../src/lists";
 import { DANA } from "../src/test";
 
 // The bag and paying (App 4.1 to 4.29).
@@ -176,15 +177,9 @@ test("somebody with an account pays with points and a kept card, while the bank 
   await expect(phone.title("Today")).toBeVisible();
 });
 
-test("Apple Pay from the bag is one press", async ({ phone }) => {
-  await phone.signIn();
-  await take(phone, GUJI);
-  await phone.open("/bag");
-  await phone.press(phone.by("Pay with Apple Pay", "Pay with Google Pay"));
-  await expect(phone.title("You are in the next roast.")).toBeVisible();
-});
-
-test("two roasters, and two dates for the calendar", async ({ phone }) => {
+test("two roasters, and two dates for the calendar", {
+  annotation: only("Apple Pay from the bag in one press, and each date goes into the calendar by itself"),
+}, async ({ phone }) => {
   await phone.signIn();
   await take(phone, GUJI, PINK);
   await phone.open("/bag");
@@ -281,10 +276,9 @@ test("the total is higher than on the button, so it is asked first", async ({ ph
   await expect(phone.title("You are in the next roast.")).toBeVisible();
 });
 
-test("the page stays while somebody types their email, also when nobody answers", async ({
-  phone,
-  given,
-}) => {
+test("the page stays while somebody types their email, also when nobody answers", {
+  annotation: only("a check of the address that gets no answer does not take the page away"),
+}, async ({ phone, given }) => {
   await take(phone, GUJI);
   await phone.open("/checkout");
   await expect(phone.text(/^\$2[0-9]\.[0-9]{2}$/).first()).toBeVisible();

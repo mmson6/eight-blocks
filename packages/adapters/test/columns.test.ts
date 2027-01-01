@@ -13,8 +13,6 @@ const files = (folder: string): string[] =>
     .filter((f) => !f.includes("node_modules") && !f.includes(`${path.sep}testing${path.sep}`));
 const plain = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/.*$/gm, "$1");
 
-/** Tables that wait for the app on the phone (docs/BUILD_PLAN.md). */
-const FOR_THE_APP = ["DeviceTable", "BrewLogTable", "ShelfBagTable"];
 /** Better Auth reads and writes these by itself. */
 const FOR_SIGNING_IN = /^Auth/;
 /** Who did something, kept for the day on which somebody asks. No page shows it. */
@@ -39,7 +37,7 @@ it("every column of every table is used by a program", () => {
   const schema = readFileSync(path.join(root, "packages/adapters/src/postgres/schema.ts"), "utf8");
   const forgotten = [...schema.matchAll(/export interface (\w+Table) \{([\s\S]*?)\n\}/g)].flatMap(
     ([, table = "", body = ""]) =>
-      FOR_THE_APP.includes(table) || FOR_SIGNING_IN.test(table)
+      FOR_SIGNING_IN.test(table)
         ? []
         : [...body.matchAll(/^ {2}(\w+)\??:/gm)]
             .map(([, column = ""]) => column)

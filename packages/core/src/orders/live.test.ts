@@ -33,14 +33,6 @@ const shop = shopWith();
 const quiet = { state: "quiet", at: null, opensAt: null } as const;
 
 describe("the order on the lock screen", () => {
-  it("says until when, and by itself that the shop is closed and when it opens again", () => {
-    expect(liveShows(shop, quiet, at("10:09"))).toEqual({
-      now: { says: "ready", until: at("15:00") },
-      turns: at("15:00"),
-      next: { says: "closed", opens: at("8:00", "2027-04-22") },
-    });
-  });
-
   it("knows a break at noon", () => {
     const thursday = (hour: string) => liveShows(shop, quiet, at(hour, "2027-04-22"));
     expect(thursday("9:00").next).toEqual({ says: "opens", at: at("15:00", "2027-04-22"), again: true });

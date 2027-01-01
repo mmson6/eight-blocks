@@ -84,7 +84,7 @@ const list = PARTS.map(({ title }) => {
 const people = path.resolve(import.meta.dirname, "../../../docs/CALLS.md");
 await writeFile(
   people,
-  `# Every call of the API\n\nMade by \`pnpm openapi\` from \`packages/contracts\`. Do not edit it by hand. What goes in and what comes out stands in \`apps/api/openapi.json\`, and which page needs a call in \`API.md\`.\n\n**Once**: it creates something that must exist once, so it needs an \`Idempotency-Key\`. The last column is the limit of this call, beside those that hold for everything (\`JOBS_AND_MESSAGES.md\`, part 6).\n\n${list.join("\n")}`,
+  `# Every call of the API\n\nMade by \`pnpm openapi\` from \`packages/contracts\`. Do not edit it by hand. What goes in and what comes out stands in \`apps/api/openapi.json\`.\n\n**Once**: it creates something that must exist once, so it needs an \`Idempotency-Key\`. The last column is the limit of this call, beside those that hold for everything (\`JOBS_AND_MESSAGES.md\`, part 6).\n\n${list.join("\n")}`,
 );
 console.log(`wrote ${people}: ${opened.length} calls`);
 

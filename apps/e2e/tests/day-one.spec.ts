@@ -1,5 +1,6 @@
 import path from "node:path";
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { passkeyDevice } from "../src/ours";
 import { open, press, title } from "../src/shop";
 import { expect, isSound, type Page, test } from "../src/test";
@@ -45,10 +46,9 @@ async function nothingFails(page: Page, addresses: readonly string[]): Promise<v
   }
 }
 
-test("before the first city opens there is one page, the policies and a way to sign in", async ({
-  page,
-  given,
-}) => {
+test("before the first city opens there is one page, the policies and a way to sign in", {
+  annotation: only("Without any shop, and without errors."),
+}, async ({ page, given }) => {
   await given.nothing();
   await nothingFails(page, EVERYBODY);
   await page.goto("/");
@@ -67,14 +67,11 @@ test("before the first city opens there is one page, the policies and a way to s
   await isSound(page);
 });
 
-test("from nothing to an open city: the first of us, the list, and the people who waited", async ({
-  page,
-  given,
-  browserName,
-  browser,
-  stand,
-  small,
-}) => {
+test("from nothing to an open city: the first of us, the list, and the people who waited", {
+  annotation: only(
+    "The very first day, from an empty database, with every page of ours opened while nothing is there.",
+  ),
+}, async ({ page, given, browserName, browser, stand, small }) => {
   test.skip(browserName !== "chromium", "only Chromium lends a test a device for passkeys");
   test.setTimeout(120_000);
   await given.nothing();

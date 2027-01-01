@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import {
   AT,
   byAnother,
@@ -173,6 +174,7 @@ test("a blend that only one café gets is gray, and somebody roasts it all the s
 });
 
 test("after the last batch the question comes by itself, and the button waits for it", {
+  annotation: only("The question comes once, and the button stays."),
   tag: ["@s65"],
 }, async ({ phone, given }) => {
   await sixOrders(given);
@@ -256,11 +258,10 @@ test("everything is roasted, and then the bags", { tag: ["@s65", "@s128"] }, asy
   expect(printed.at(-1)?.html).toContain("Dana K.");
 });
 
-test("only some of it is roasted, and it was the wrong one", { tag: ["@s65"] }, async ({
-  phone,
-  given,
-  browser,
-}) => {
+test("only some of it is roasted, and it was the wrong one", {
+  annotation: only("A mistake is taken back before anybody hears of it."),
+  tag: ["@s65"],
+}, async ({ phone, given, browser }) => {
   await sixOrders(given);
   await phone.clock({ to: AT.roast });
   await workAs(phone, "jamie", `/all-roasted?on=${ON}`);

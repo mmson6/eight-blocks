@@ -46,12 +46,15 @@ export async function startControl(
   /** So many wishes of a test are being made. Each comes in many steps, and the worker sees none of them before the last one. */
   let giving = 0;
   const closing = new Set<Promise<void>>();
-  /** Which calls of the API somebody used since this process started, for the list of all calls. */
+  /** Which calls of the API somebody used since somebody last asked for it: one test, for the list of all calls. */
   const called = new Set<string>();
   /** The same for our emails. */
   const mailed = new Set<string>();
+  let noted = 0;
   const noteMails = () => {
-    for (const m of stage.outside.mailbox.sent) if (m.template) mailed.add(m.template);
+    const { sent } = stage.outside.mailbox;
+    for (const m of sent.slice(noted)) if (m.template) mailed.add(m.template);
+    noted = sent.length;
   };
 
   async function startAgain(empty = false): Promise<Stage> {
@@ -59,6 +62,7 @@ export async function startControl(
     noteMails();
     down = null;
     stage = await openStage({ ...options, empty });
+    noted = 0;
     // A new world has never had a job, so all of them are due. They are over before somebody looks at it, or changes something.
     await stage.settle();
     const done = old.close().finally(() => closing.delete(done));
@@ -106,7 +110,10 @@ export async function startControl(
       return;
     }
     if (url.pathname === "/test/reset") {
-      await startAgain(url.searchParams.has("empty"));
+      const isNew = !url.searchParams.has("empty");
+      await startAgain(!isNew);
+      // A page of the test before can have asked once more.
+      if (isNew) for (const used of [called, mailed]) used.clear();
       return send(response, 200, {});
     }
     if (await demoPage(stage, request, response, url, startAgain)) return;
@@ -117,9 +124,12 @@ export async function startControl(
     }
     if (url.pathname === "/test/used") {
       noteMails();
+      const used = { calls: [...called], mails: [...mailed] };
+      called.clear();
+      mailed.clear();
       return send(response, 200, {
-        calls: { all: stage.server.opened.map((e) => `${e.method} ${e.path}`), used: [...called] },
-        mails: { all: MAIL_NAMES, used: [...mailed] },
+        calls: { all: stage.server.opened.map((e) => `${e.method} ${e.path}`), used: used.calls },
+        mails: { all: MAIL_NAMES, used: used.mails },
       });
     }
     if (url.pathname === "/test/problems") return send(response, 200, stage.problems);

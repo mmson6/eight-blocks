@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { passkeyDevice } from "../src/ours";
 import { linkIn, press, title } from "../src/shop";
 import { DANA, expect, test } from "../src/test";
@@ -19,12 +20,10 @@ test("joins with a code, and is welcomed once", { tag: "@s3" }, async ({ page, s
   await given.mail("dana@example.com", "welcome");
 });
 
-test("saves a passkey, needs no code after that, and takes it away again", { tag: ["@s3", "@s42"] }, async ({
-  page,
-  given,
-  stand,
-  browserName,
-}) => {
+test("saves a passkey, needs no code after that, and takes it away again", {
+  annotation: only("A passkey is taken away from whoever should not have it."),
+  tag: ["@s3", "@s42"],
+}, async ({ page, given, stand, browserName }) => {
   test.skip(browserName !== "chromium", "Only Chromium lets a test have a device that keeps passkeys.");
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await passkeyDevice(page);
@@ -82,7 +81,9 @@ test("a wrong code, and one that no longer works", { tag: "@s4" }, async ({ page
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
 });
 
-test("goes back to where they were, and never to another site", async ({ page, given }) => {
+test("goes back to where they were, and never to another site", {
+  annotation: only("A link cannot send somebody who signs in to another site."),
+}, async ({ page, given }) => {
   await page.goto("/signin?next=//evil.example");
   await page.getByLabel("Email").fill("dana@example.com");
   await page.getByRole("button", { name: "Email me a code" }).click();
