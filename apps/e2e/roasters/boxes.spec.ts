@@ -174,7 +174,7 @@ test("roasted, and not on the shelf yet: somebody comes early", { tag: ["@s113"]
   await workAs(phone, "jamie", "/orders");
   await expect(phone.text("Roasted, not on the shelf yet")).toBeVisible();
   await phone.see("3.29");
-  await phone.open(`/order/${number}`);
+  await phone.open(`/order/${number}?more=yes`);
   await expect(phone.text("Not on the shelf yet")).toBeVisible();
   await phone.open("/orders");
   await phone.press(/^Dana K\./);
