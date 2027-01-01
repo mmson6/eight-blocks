@@ -592,7 +592,6 @@ export const sendShopPaper = at("sendShopPaper", "POST", "/v1/roaster/:shop/pape
 export const sendShopPhoto = at("sendShopPhoto", "POST", "/v1/roaster/:shop/photos");
 export const sendShopPicture = at("sendShopPicture", "POST", "/v1/roaster/:shop/pictures/:what");
 export const sendTaps = at("sendTaps", "POST", "/v1/roaster/:shop/taps");
-export const sendToFriend = at("sendToFriend", "POST", "/v1/shop/orders/:number/pass");
 export const sendToMe = at("sendToMe", "POST", "/v1/roaster/:shop/send-to-me");
 export const setAlerts = at("setAlerts", "PUT", "/v1/roaster/:shop/alerts");
 export const setBalance = at("setBalance", "PUT", "/v1/roaster/:shop/numbers/balance");

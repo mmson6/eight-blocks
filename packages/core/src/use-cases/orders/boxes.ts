@@ -31,6 +31,7 @@ import {
   wishIn,
 } from "./moving";
 import { isAsked } from "./one-trip";
+import { hasJustSaidWait } from "./questions";
 import { type Member, orderAt } from "./shop";
 
 // Boxes: a label is bought, the mail scans it, brings it, or brings it back.
@@ -558,8 +559,7 @@ export const makeAskAboutLateBoxes =
         if (before?.kind === "returned") {
           if (!(await lostGoingBack(tx, order, before, now))) return 0;
         } else if (await tx.choices.openOf(order.id)) return 0;
-        if (before?.kind === "late" && now.getTime() - (before.answeredAt?.getTime() ?? 0) < 4 * 86_400_000)
-          return 0;
+        if (before?.kind === "late" && hasJustSaidWait(before, now)) return 0;
         // Nothing can be offered while their bank decides about the money.
         if (!(await isWaitedFor(tx, order)) || (await isWithTheBank(tx, order))) return 0;
         const goesBack = (await tx.boxes.last(order.id))?.status === "returning";

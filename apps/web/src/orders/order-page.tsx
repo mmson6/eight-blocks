@@ -562,7 +562,7 @@ function Below({ order: o }: { readonly order: Order }) {
             {nobodyCame ? "Something went wrong" : "Something is wrong"}
           </ButtonLink>
         )}
-        {is === "ready" ? <ShopIsClosed order={o} /> : null}
+        {o.canSayClosed ? <ShopIsClosed order={o} /> : null}
         {o.talkId && !waits ? (
           <ButtonLink to={paths.order(o.number, "talk")} look="second">
             Our conversation

@@ -275,7 +275,7 @@ const readyMail = toCustomer(
       if (placeOf(raw.state).is !== "ready") return null;
       // The wrong name was tapped and taken back, and a minute later it was the right one: only the second tap has a letter.
       if (!about.again && raw.readyAt && raw.readyAt.toISOString() !== about.at) return null;
-      const why = (["longer", "wrong_tap", "forgot", "somebody_else"] as const).find(
+      const why = (["longer", "hours", "wrong_tap", "forgot", "somebody_else"] as const).find(
         (x) => x === about.again,
       );
       return {
@@ -609,7 +609,7 @@ const boxBack = toCustomer(
 
 const friendPicksUp: WriteMail = async (context, about) => {
   const order = await oneOrder(context, about.orderId);
-  if (!order || !about.to) return [];
+  if (!order || !about.to || !about.token) return [];
   return [
     {
       to: about.to,
@@ -619,7 +619,7 @@ const friendPicksUp: WriteMail = async (context, about) => {
       timeZone: order.timeZone,
       mail: mails.friendPicksUp(
         inMail(order, context),
-        about.token ? `${context.config.webUrl}${paths.pickup(about.token)}` : null,
+        `${context.config.webUrl}${paths.pickup(about.token)}`,
       ),
     },
   ];

@@ -7,9 +7,9 @@ import {
   getPayment,
   listOrders,
   lookAtHandRefund,
+  makeFriendLink,
   payPostage,
   refundByHand,
-  sendToFriend,
   undoHandOver,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
@@ -302,7 +302,7 @@ describe.skipIf(!adminUrl)("an order", () => {
   it("a friend picks it up, and learns nothing about the money", async () => {
     const { email, browser } = await stage.customer();
     const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
-    await browser.call(sendToFriend, { params: { number }, body: { email: "min@example.com" } });
+    await browser.call(makeFriendLink, { params: { number }, body: { email: "min@example.com" } });
     const [mail] = await stage.given.mails({ to: "min@example.com" });
     expect(mail?.subject).toBe("Dana asked you to pick up some coffee");
     expect(mail?.text).not.toMatch(/\$/);

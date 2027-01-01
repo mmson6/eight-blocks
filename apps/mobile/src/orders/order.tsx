@@ -494,7 +494,7 @@ function AtTheCounter({ order: o }: { readonly order: Order }) {
           to={paths.ship(o.number)}
         />
       ) : null}
-      {is === "ready" ? <ShopIsClosed order={o} /> : null}
+      {o.canSayClosed ? <ShopIsClosed order={o} /> : null}
     </>
   );
 }

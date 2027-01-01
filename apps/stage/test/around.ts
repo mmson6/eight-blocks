@@ -39,6 +39,7 @@ import {
   listShopProblems,
   lookAtRegularChange,
   lookedUpTown,
+  makeFriendLink,
   noteCall,
   notMyOrder,
   openBankForm,
@@ -54,7 +55,6 @@ import {
   saveRoastDay,
   saveSet,
   sendNews,
-  sendToFriend,
   setCityRule,
   setCoffeeState,
   setExtra,
@@ -189,7 +189,7 @@ export function makeAround(
     const item = dice.one(o.items);
     const report = dice.one(o.problems);
     await dice.of<Todo>(
-      () => ask(p.browser, sendToFriend, { params, body: { email: "min@example.com" } }),
+      () => ask(p.browser, makeFriendLink, { params, body: { email: "min@example.com" } }),
       () => ask(p.browser, writeAboutOrder, { params, body: { body: "When can I come?" } }),
       async () => o.choice?.kind === "returned" && ask(p.browser, addressWasRight, { params }),
       async () =>

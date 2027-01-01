@@ -27,7 +27,6 @@ import {
   type Refund,
   reportProblem,
   sendPhoto,
-  sendToFriend,
   turnedUp,
   wasItAllRight,
   writeAboutOrder,
@@ -191,6 +190,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
     shipInstead: page.shipInstead,
     stops: [...page.stops],
     talkId: page.talkId,
+    canSayClosed: page.canSayClosed,
     wallet: walletOf(app, page),
     friend: page.friend && { since: iso(page.friend.since), email: page.friend.email },
     counterName: page.counterName,
@@ -304,10 +304,6 @@ export function orderRoutes(open: Open, app: App) {
     });
     if (answer.status === "declined") return { ...answer, because: answer.because as "ask_the_bank" };
     return answer;
-  });
-  open(sendToFriend, async ({ who, params, body }) => {
-    await app.sendToFriend(who, params.number, body.email);
-    return done;
   });
   open(buyItAgain, async ({ who, params, body }) => {
     await app.buyItAgain(who, params.number, {

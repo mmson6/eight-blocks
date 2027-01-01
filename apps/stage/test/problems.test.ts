@@ -270,6 +270,12 @@ describe.skipIf(!adminUrl)("a problem", () => {
     const c = await stage.customer();
     const { number } = await stage.given.order({ email: c.email, lines: [{ coffee: GUJI }] });
     await stage.given.until({ number, status: "ready" });
+    // At night it is no mistake of the shop.
+    await stage.given.clock({ to: "2027-04-22T03:00:00Z" });
+    expect((await page(c.browser, number)).canSayClosed).toBe(false);
+    const atNight = { params: { number }, body: { kind: "shop_closed" } } as const;
+    expect((await c.browser.ask(reportProblem, atNight)).code).toBe("too_late");
+    await stage.given.clock({ to: "2027-04-22T15:00:00Z" });
     const { reportId: id, next } = await report(c.browser, number, "shop_closed");
     expect(next).toBe("choose");
     const stands = async () => (await c.browser.call(getReport, { params: { number, id } })).state;

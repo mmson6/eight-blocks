@@ -1,4 +1,5 @@
 import {
+  addDaysOff,
   askLater,
   getCoffee,
   getOrder,
@@ -11,9 +12,11 @@ import {
   listShopNotes,
   lookAtOtherDay,
   markRoasted,
+  moveRoast,
   removeOtherDay,
   reportProblem,
   roastEarly,
+  savePlace,
   sayNewTime,
   setOtherDay,
 } from "@eightblocks/contracts";
@@ -153,6 +156,39 @@ describe.skipIf(!adminUrl)("promises of a shop", () => {
     });
   });
 
+  it("a second hour that is not kept: then they choose, also if they had been asked before it", async () => {
+    const d = await dana();
+    await stage.given.until({ number: d.number, status: "roasted" });
+    await at("2027-04-22T10:30:00-05:00");
+    const order = () => d.browser.call(getOrder, { params: d.params });
+    expect((await order()).choice).toMatchObject({ kind: "not_ready" });
+    const ana = await stage.team("ana");
+    await ana.call(sayNewTime, {
+      params,
+      body: { roastOn: null, numbers: [d.number], at: "2027-04-23T15:00:00.000Z" },
+    });
+    expect((await order()).choice).toBeNull();
+    await at("2027-04-23T10:30:00-05:00");
+    expect((await order()).choice).toMatchObject({ kind: "not_ready" });
+  });
+
+  it("a new hour, and then the roast moves: the hour goes with it", async () => {
+    const d = await dana();
+    await at("2027-04-21T10:20:00-05:00");
+    const ana = await stage.team("ana");
+    await ana.call(sayNewTime, {
+      params,
+      body: { roastOn: "2027-04-20", numbers: null, at: "2027-04-22T15:00:00.000Z" },
+    });
+    const { id } = await ana.call(getRoast, { params: { shop, on: "2027-04-20" } });
+    await ana.call(moveRoast, {
+      params: { shop, id },
+      body: { on: "2027-04-27", reason: "repair", note: null },
+    });
+    const { roastOn, pickupFrom } = await d.browser.call(getOrder, { params: d.params });
+    expect([roastOn, pickupFrom]).toEqual(["2027-04-27", "2027-04-28T15:00:00.000Z"]);
+  });
+
   it("closes earlier today: everybody with a bag there hears it, and the owner, too", async () => {
     const d = await dana();
     await stage.given.until({ number: d.number, status: "ready" });
@@ -270,6 +306,43 @@ describe.skipIf(!adminUrl)("promises of a shop", () => {
     expect((await d.browser.call(getOrder, { params: d.params })).state).toMatchObject({
       is: "not_ready",
       isEarly: false,
+    });
+  });
+
+  describe("nobody can come on the day on which they would", () => {
+    const friday = "2027-04-23";
+    const isOpen = (...days: number[]) => days.map((weekday) => ({ weekday, opens: 480, closes: 900 }));
+    const onlyFridays = (ana: Browser) => ana.call(savePlace, { params, body: { hours: isOpen(5, 6, 0) } });
+    const daysOff = (ana: Browser) =>
+      ana.call(addDaysOff, { params, body: { from: "2027-04-21", until: "2027-04-25", reason: null } });
+
+    it.each<[string, (ana: Browser) => Promise<unknown>, string]>([
+      ["days off after “All roasted”", daysOff, "2027-04-28"],
+      ["other hours from now on", onlyFridays, friday],
+    ])("%s: it is ready when the door is open again, and they read it", async (_, change, day) => {
+      const d = await dana();
+      await stage.given.until({ number: d.number, status: "roasted" });
+      await change(await stage.team("ana"));
+      await stage.settle();
+      const { pickupFrom } = await d.browser.call(getOrder, { params: d.params });
+      expect(pickupFrom).toBe(`${day}T15:00:00.000Z`);
+      const [mail] = await stage.given.mails({ to: d.email });
+      expect(mail?.template).toBe("new_time");
+    });
+
+    it("other hours while a bag waits: its last day is one on which the shop is open, and they read it", async () => {
+      const d = await dana();
+      await stage.given.until({ number: d.number, status: "ready" });
+      const ana = await stage.team("ana");
+      await onlyFridays(ana);
+      await onlyFridays(ana);
+      await stage.settle();
+      const { holdUntil } = await d.browser.call(getOrder, { params: d.params });
+      expect(holdUntil).toBe("2027-04-30");
+      const mails = (await stage.given.mails({ to: d.email })).filter((m) => m.template === "ready");
+      // Once when it was ready, and once for the new hours.
+      expect(mails).toHaveLength(2);
+      expect(mails[0]?.text).toContain("The shop has new opening hours.");
     });
   });
 

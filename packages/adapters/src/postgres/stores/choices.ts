@@ -45,13 +45,18 @@ export function choiceStore(trx: Scoped): Choices {
       asSystem(trx, async () => {
         const c = await trx
           .selectFrom("order_choice")
-          .select(["kind", "created_at", "chosen_at", "options"])
+          .select(["kind", "created_at", "chosen", "chosen_at", "options"])
           .where("order_id", "=", orderId)
           .orderBy("created_at", "desc")
           .limit(1)
           .executeTakeFirst();
         return c
-          ? { kind: c.kind, askedAt: c.created_at, answeredAt: c.chosen_at, offers: offersOf(c.options) }
+          ? {
+              kind: c.kind,
+              askedAt: c.created_at,
+              waitsSince: c.chosen === "wait" ? c.chosen_at : null,
+              offers: offersOf(c.options),
+            }
           : null;
       }),
 

@@ -691,7 +691,8 @@ export interface Choices {
   last(orderId: string): Promise<{
     readonly kind: ChoiceKind;
     readonly askedAt: Date;
-    readonly answeredAt: Date | null;
+    /** When they said "I wait", or said nothing where that means it. null: something else, or the question was over before. */
+    readonly waitsSince: Date | null;
     readonly offers: Readonly<Record<string, string>>;
   } | null>;
   answer(id: string, option: ChoiceOption, at: Date): Promise<void>;

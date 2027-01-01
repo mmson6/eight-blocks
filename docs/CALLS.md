@@ -105,7 +105,6 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/shop/orders/:number/choice` | `answerChoice` | The customer, or a guest who paid | Something changed after paying, and the customer decides how it goes on. **Once.** |  |
 | `POST /v1/shop/orders/:number/address-was-right` | `addressWasRight` | The customer, or a guest who paid | A box came back, and the customer says the address was right. If the mail knows the address, it was their mistake. |  |
 | `POST /v1/shop/orders/:number/ship` | `payPostage` | The customer, or a guest who paid | A pickup is mailed after all, or a box goes out again. A small payment of its own. **Once.** |  |
-| `POST /v1/shop/orders/:number/pass` | `sendToFriend` | The customer, or a guest who paid | Somebody else picks it up. They get the code and the way there by email. |  |
 | `POST /v1/shop/orders/:number/again` | `buyItAgain` | The customer, or a guest who paid | Would you buy it again? The shop sees totals only, from five answers on. |  |
 | `POST /v1/shop/orders/find` | `findOrder` | Everybody | A guest looks for their orders by email. The answer is the same whether there is one or not. | 5 an hour |
 | `GET /v1/shop/orders/:number/problem` | `lookAtProblem` | The customer, or a guest who paid | What a page has to say before a report is sent. Nothing is written. |  |

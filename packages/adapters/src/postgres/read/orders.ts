@@ -9,6 +9,7 @@ import {
   type Clock,
   canBeFetched,
   canReadAtCounter,
+  canReport,
   cents,
   dayOfBag,
   type FlavorFamily,
@@ -95,6 +96,7 @@ export interface OrderOnPage {
   readonly state: OrderNow;
   readonly today: PlainDate;
   readonly allowed: readonly OrderAction[];
+  readonly canSayClosed: boolean;
   readonly code: string;
   readonly roastedAt: Date | null;
   readonly readyAt: Date | null;
@@ -647,6 +649,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     state,
     today,
     allowed,
+    canSayClosed: canReport(order, "shop_closed", now),
     code: row.pickup_code ?? "",
     roastedAt: lastOf("roasted"),
     readyAt: order.status === "placed" || order.status === "scheduled" ? null : row.ready_at,

@@ -92,6 +92,12 @@ const checkHours = (hours: readonly OpenHours[]): void => {
   }
 };
 
+/** The form sends the hours with everything else, and nobody wants a letter about nothing. */
+const isSameWeek = (a: readonly OpenHours[], b: readonly OpenHours[]): boolean => {
+  const inOrder = (all: readonly OpenHours[]) => all.map((h) => `${h.weekday}:${h.opens}-${h.closes}`).sort();
+  return inOrder(a).join() === inOrder(b).join();
+};
+
 /** "Save" (Web 8.7). Hours count at once. A new address waits for us in the first week, and in a town whose sales tax nobody has looked up. */
 export function makeSavePlace({ unit, clock, geocoder }: PlaceDeps) {
   return async (
@@ -117,7 +123,7 @@ export function makeSavePlace({ unit, clock, geocoder }: PlaceDeps) {
         throw new Refused("invalid_request", { field: "pickup", why: "one_way_at_least" });
       if (pickup && hours.length === 0) throw new Refused("invalid_request", { field: "hours", why: "none" });
       await tx.places.save(m.shopId, rest);
-      if (set.hours) await hoursChanged(tx, m.shopId, now);
+      if (set.hours && !isSameWeek(set.hours, shop.hours)) await hoursChanged(tx, m, now);
       // What a box costs from here is asked at once, so the pages can say it.
       if (ships && (!shop.ships || moved))
         await tx.outbox.add({ kind: "postage", about: { shopId: m.shopId } });

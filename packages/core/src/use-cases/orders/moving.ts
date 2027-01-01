@@ -254,6 +254,8 @@ async function newDayOf(
       roastId: last.id,
       roastOn: last.roastOn,
       changeUntil,
+      // An hour that the shop has named was for the roast before.
+      readyBy: null,
       ...(order.fulfillment === "shipping" ? await boxDays(tx, order, last.boxesLeaveAt, now) : {}),
     },
   };

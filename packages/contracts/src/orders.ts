@@ -288,6 +288,8 @@ export const Order = z.object({
     }),
   ),
   talkId: z.string().nullable(),
+  /** The door should be open right now, and a bag waits behind it. */
+  canSayClosed: z.boolean(),
   /** The same coffees again, as far as they can be bought now. */
   again: z.array(BagWish),
   /** A coffee they have not answered "would you buy it again?" for. */
@@ -420,17 +422,6 @@ export const payPostage = endpoint({
     z.object({ status: z.literal("bank_asks"), browserSecret: z.string() }),
     z.object({ status: z.literal("declined"), because: DeclineReason }),
   ]),
-});
-
-export const sendToFriend = endpoint({
-  id: "sendToFriend",
-  method: "POST",
-  path: "/v1/shop/orders/:number/pass",
-  door: "customer",
-  what: "Somebody else picks it up. They get the code and the way there by email.",
-  params: byNumber,
-  body: z.object({ email: z.email().max(200) }),
-  answer: Done,
 });
 
 export const ProblemPage = z.object({

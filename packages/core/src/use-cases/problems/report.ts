@@ -14,7 +14,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { bestDays } from "../menu";
 import { oneByOne } from "../one-by-one";
-import { ring } from "../orders/arrivals";
+import { isOpenNow, ring } from "../orders/arrivals";
 import { withoutTheMissing } from "../orders/choose";
 import { byCustomer } from "../orders/customer";
 import { giveAmountBack, isWithTheBank } from "../orders/money-back";
@@ -132,7 +132,9 @@ export function canReport(order: OrderRecord, kind: ProblemKind, now: Date): boo
     case "came_back_address":
     case "came_back_carrier":
       return false;
+    // While nobody has to be there it is no mistake of the shop.
     case "shop_closed":
+      return fulfillment === "pickup" && status === "ready" && isOpenNow(order.shop, now);
     case "not_ready":
     case "not_found":
       return fulfillment === "pickup" && status === "ready";
