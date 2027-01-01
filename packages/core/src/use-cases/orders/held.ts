@@ -79,14 +79,20 @@ export function boughtAs(
 }
 
 /**
- * A bag has left this order: nobody could find it, or its money went back. If it was from a stopped roast, there is nothing left to choose about
- * it. Without this the clock would look for it every morning.
+ * A bag has left this order: nobody could find it, its money went back, or it comes from another roast now. If it was from a stopped roast, there is
+ * nothing left to choose about it. Without this the clock would look for it every morning.
  */
-export async function settleStops(tx: Tx, orderId: string, now: Date): Promise<void> {
+export async function settleStops(
+  tx: Tx,
+  orderId: string,
+  now: Date,
+  /** Nobody can have handed them a bag of that roast, so whoever was not told yet hears nothing. */
+  neverHadIt = false,
+): Promise<void> {
   const open = await tx.stops.openOf(orderId);
   if (open.length === 0) return;
   const order = await tx.orders.get({ id: orderId });
-  for (const stop of open)
-    if (stoppedItems(order, stop).length === 0)
-      await tx.stops.choose(stop.id, orderId, "settled", "time", now);
+  for (const stop of open.filter((s) => stoppedItems(order, s).length === 0))
+    if (neverHadIt && !stop.toldAt) await tx.stops.removeOrder(stop.id, orderId);
+    else await tx.stops.choose(stop.id, orderId, "settled", "time", now);
 }

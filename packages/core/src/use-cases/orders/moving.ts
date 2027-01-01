@@ -13,7 +13,7 @@ import { boxPrice, forLists, type MenuCoffee, type MenuShop, openDaysOf } from "
 import { shelfPromise } from "../price-bag";
 import type { By, OrderChange, OrderItem, OrderRecord, Tx } from "../tx";
 import type { OpenChoice } from "./choose";
-import { mayLeaveTheShop } from "./held";
+import { mayLeaveTheShop, settleStops } from "./held";
 import { may } from "./may";
 import { giveMoneyBack, givePostageBack } from "./money-back";
 import { dayOfTrip, isAwaited } from "./one-trip";
@@ -276,6 +276,7 @@ export async function moveBags(
 ): Promise<RoastRecord | null> {
   const to = may(order, "move_roast", "us", now);
   for (const [id, roastId] of roasts) await tx.orders.changeItem(id, { roastId });
+  await settleStops(tx, order.id, now, true);
   const day = await newDayOf(
     tx,
     order,

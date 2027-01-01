@@ -1166,6 +1166,8 @@ export interface Stops {
    * `isGone` false: it was a wrong tap, and the bag is there.
    */
   gaveAway(orderId: string, isGone: boolean): Promise<void>;
+  /** None of its bags is from that roast anymore, and its customer has heard nothing. */
+  removeOrder(stopId: string, orderId: string): Promise<void>;
   /** All that run for a bag of this order. */
   runningOn(orderId: string): Promise<readonly StopRecord[]>;
   /** Who was told after this moment, has not opened it, and still has to know. */

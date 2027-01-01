@@ -4,6 +4,7 @@ import {
   cancelLabel,
   chooseAfterStop,
   fromShelf,
+  getMyStop,
   getOrder,
   getOurProblem,
   getPulse,
@@ -106,10 +107,29 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     const lines = [{ coffee: RWANDA }];
     const [a, b] = [await order({ lines }), await order({ lines, ship: [shop] })];
     await stage.given.clock({ to: `${WED}T15:30:00Z` });
-    await smoke();
+    const stopId = await smoke();
     const given = await ana.ask(handOver, { params: { shop, number: a }, body: { proof: "name" } });
     const label = await ana.ask(printLabels, { params, body: { boxes: [{ number: b }] } });
     expect([given.status, label.status]).toEqual([409, 409]);
+    // With a new bag the first order is over, and the shop is paid for it.
+    await chooses(a, stopId, "new_bag");
+    expect((await his(a)).state).toMatchObject({ is: "never_had_it", instead: "new_bag" });
+  });
+
+  it("stopped, and then the shop makes it in its next roast: nothing to choose about the first one", async () => {
+    const number = await order({ lines: [{ coffee: RWANDA }] });
+    await stage.given.clock({ to: `${WED}T15:30:00Z` });
+    const id = await smoke();
+    await stage.settle();
+    const others = { to: "next_roast", reason: "bad_batch" } as const;
+    await ana.call(markRoasted, {
+      params: { shop, id: (await plan()).id },
+      body: { products: [], on: TUE, others },
+    });
+    await stage.settle();
+    expect((await his(number)).state).toMatchObject({ is: "asks", about: "moved" });
+    const stop = await owen.browser.call(getMyStop, { params: { number, id } });
+    expect(stop.choice).toBe("other_roast");
   });
 
   describe("nobody should drink it, and whoever has it at home is warned", () => {
@@ -231,6 +251,19 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
       const { items, stops } = await his(number);
       expect([items.map((i) => i.stayed), stops.some((s) => s.fineAgain)]).toEqual([[false], false]);
     });
+  });
+
+  it("they had it on the evening before its roast, out of the roast a week ago: it keeps that day", async () => {
+    const lee = await stage.customer("Lee Park");
+    await stage.given.order({ email: lee.email, lines: [{ coffee: GUJI }] });
+    await roasted();
+    const number = await order({ lines: [{ coffee: GUJI }] });
+    await stage.given.clock({ to: "2027-04-26T23:05:00Z" });
+    await ana.call(handOver, { params: { shop, number }, body: { proof: "name" } });
+    await stage.given.clock({ to: "2027-04-27T15:30:00Z" });
+    const { id } = await ana.call(getRoast, { params: { shop, on: "2027-04-27" } });
+    await ana.ask(markRoasted, { params: { shop, id }, body: { products: null } });
+    expect((await his(number)).items.map((i) => i.roastedOn)).toEqual([TUE]);
   });
 
   it("a wrong tap, “Hand over” and “Undo”, before its roast: the bag is still in the plan", async () => {

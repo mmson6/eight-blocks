@@ -38,7 +38,7 @@ export async function askWhatInstead(
   const { options, offers } = await offersFor(tx, order, items, now, from);
   for (const id of items)
     await tx.orders.changeItem(id, { roastId: null, roastedOn: null, saidRoastedAt: null });
-  await settleStops(tx, order.id, now);
+  await settleStops(tx, order.id, now, !isGone);
   const tomorrow = addDays(localTime(now, order.shop.timeZone).day, 1);
   await tx.choices.close(order.id, "outdated", now);
   await tx.choices.open(order, {

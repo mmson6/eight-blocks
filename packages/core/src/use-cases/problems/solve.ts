@@ -209,7 +209,7 @@ export async function makeNewBag(
 }
 
 /** Its bag is with us or in their hands, and nothing of it is on the way. */
-const IN_THE_SHOP: readonly OrderRecord["status"][] = ["placed", "roasted", "ready", "expired"];
+const IN_THE_SHOP: readonly OrderRecord["status"][] = ["placed", "scheduled", "roasted", "ready", "expired"];
 
 /**
  * These bags are settled now: they come again in a new order, or somebody did not like them and has the money. If nothing else of the order

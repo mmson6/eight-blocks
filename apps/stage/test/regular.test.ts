@@ -502,7 +502,13 @@ describe.skipIf(!adminUrl)("regular orders", () => {
       ]
     >([
       ["the shop ends its free shipping: this one is still free", 3, neverFree, nothing, 6395],
-      ["a higher price makes boxes free: the old price still counts, and the free box at once", 2, costs(2600), nothing, 4263],
+      [
+        "a higher price makes boxes free: the old price still counts, and the free box at once",
+        2,
+        costs(2600),
+        nothing,
+        4263,
+      ],
       [
         "a higher price, and then another card: this one costs what the letter said",
         2,

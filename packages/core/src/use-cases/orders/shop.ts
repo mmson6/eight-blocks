@@ -131,9 +131,12 @@ export const makeRoasted =
           saidRoastedAt: at,
         });
       };
-      // Bags that left before anybody pressed this have the day that was planned (`withRoastDays`). Now somebody says the true one.
-      for (const order of await tx.orders.ofRoast(roast.id, LEFT_ALREADY))
-        for (const item of order.items.filter((i) => leftUnsaid(i, roast.id) && isDone(i))) await say(item);
+      // Bags that left before anybody pressed this have the day that was planned (`withRoastDays`). Now somebody says the true one. Whoever had a bag
+      // before that day has none of this roast.
+      for (const order of await tx.orders.ofRoast(roast.id, LEFT_ALREADY)) {
+        if (localTime(order.readyAt ?? order.statusSince, zone).day < today) continue;
+        for (const item of order.items.filter((i) => isDone(i) && hasPlannedDay(i, roast))) await say(item);
+      }
       for (const order of orders) {
         const waiting = madeIn(order, roast.id);
         const now_ = waiting.filter(isDone);
@@ -164,9 +167,9 @@ export const makeRoasted =
 
 /** On the shelf, with the mail or at home: nobody waits for its roast anymore. */
 const LEFT_ALREADY: readonly OrderStatus[] = ["ready", "shipped", "fulfilled", "expired", "refunded"];
-/** It has the day of this roast, or an older one, and nobody has said so. */
-const leftUnsaid = (i: OrderItem, roastId: string): boolean =>
-  i.roastId === roastId && i.roastedOn !== null && i.saidRoastedAt === null;
+/** It left with the day on which this roast was planned, and nobody has said so. */
+const hasPlannedDay = (i: OrderItem, roast: { readonly id: string; readonly roastOn: PlainDate }): boolean =>
+  i.roastId === roast.id && i.roastedOn === roast.roastOn && i.saidRoastedAt === null;
 
 /** Within ten minutes. Nobody has heard of it yet. */
 export const makeUndoRoasted =
@@ -196,11 +199,17 @@ export const makeUndoRoasted =
         const to = may(order, "undo_roast", "roastery", pressed);
         await tx.orders.step(order, { to, event: "undone", at: now, by: byMember(m) });
       }
-      // Nobody has said the day of these anymore, so the planned one stands on them again.
-      for (const order of await tx.orders.ofRoast(roastId, LEFT_ALREADY))
+      // Nobody has said the day of these anymore, so the planned one stands on them again. Not if that day was stopped: then their people know it.
+      for (const order of await tx.orders.ofRoast(roastId, LEFT_ALREADY)) {
+        const held = await tx.stops.heldBack(order.id);
         for (const item of order.items)
-          if (item.roastId === roast.id && (item.saidRoastedAt?.getTime() ?? 0) >= since)
+          if (
+            item.roastId === roast.id &&
+            (item.saidRoastedAt?.getTime() ?? 0) >= since &&
+            !held.includes(item.id)
+          )
             await tx.orders.changeItem(item.id, { roastedOn: roast.roastOn, saidRoastedAt: null });
+      }
       back += await tx.wholesale.takeRoastedBack({ roastId, since: new Date(since) });
       if (back === 0 && (stopped || (roast.roastedAt?.getTime() ?? 0) < since)) throw new Refused("too_late");
       if (roast.status === "roasted")
@@ -564,7 +573,7 @@ export const makeUndoHandOver =
       const today = localTime(now, order.shop.timeZone).day;
       await tx.friends.goesOn(order.id);
       // It did not leave, so its roast still has to make it.
-      for (const item of order.items.filter((i) => i.roastId && leftUnsaid(i, i.roastId)))
+      for (const item of order.items.filter((i) => i.roastId && i.roastedOn && !i.saidRoastedAt))
         await tx.orders.changeItem(item.id, { roastedOn: null });
       await tx.stops.gaveAway(order.id, false);
       await tx.orders.step(order, {

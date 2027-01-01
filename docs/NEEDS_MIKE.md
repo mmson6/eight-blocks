@@ -146,6 +146,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 29 | A regular order, and the shop does not grind it like that anymore. Or its box goes to a state where nobody mails coffee | It waits, nothing is charged, and we write what has to be picked anew, as when a shop stops mailing. Before, whole beans came without a word, or a box that nobody may send |
 | 30 | The price of a regular order goes up, and the one that the letter was about is asked again: another card, or “Skip” and “Undo” | It still costs what the letter said. The higher price counts from the turn after it |
 | 31 | They change the address after we have named the amount of the next one | It goes to the new address, and a new letter names the amount anew |
+| 32 | A stopped roast, they have not chosen yet, and the shop makes their bag in its next roast | The choice about the stopped bag is over, and the letter about the new day asks instead: wait, or the money. With no answer they wait. Before, no answer would have sent the money back while the new bag was made |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 
@@ -175,6 +176,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | Every page with a button that gives money back | “A bank looks at this payment already, so it cannot go back here. Write to us, and one of us helps.” | The customer went to their bank |
 | The page of an order that is over | “You have $19.33 from your bank, because you asked it about this payment.” | They went to their bank, and it gave them the money. Before: “Your money went back”, as if we had sent it |
 | A regular order that waits: the pages and the letter | “Cedar & Sons does not grind it like that anymore”, “Cedar & Sons does not mail to where you live now”. Buttons: “Pick another grind”, “Pick another address”. Below a day: “Only with another grind”, “Only to another address”. When it is possible again: “Cedar & Sons grinds it like that again”, “Cedar & Sons mails to your address” | See row 29 |
+| The page of a stopped roast | “Your bag does not come from this roast anymore. Your order says how it goes on” | See row 32 |
 | Our phones | “A payout does not leave”, “A refund does not leave” | Stripe has said no for 15 hours |
 | Three sentences with a number of a rule | “kept it for seven more days” (before: “for one more week”), “the last 60 days” (“the last sixty days”), “We tell you 30 days before any would go” (“a month before”) | The number comes from the rule now, so it is written as the rule has it. “Nobody opened it in its week” is “in time” |
 

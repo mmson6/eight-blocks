@@ -416,6 +416,15 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
         return rows;
       }),
 
+    removeOrder: (stopId, orderId) =>
+      asSystem(trx, async () => {
+        await trx
+          .deleteFrom("batch_stop_order")
+          .where("batch_stop_id", "=", stopId)
+          .where("order_id", "=", orderId)
+          .execute();
+      }),
+
     gaveAway: (orderId, isGone) =>
       asSystem(trx, async () => {
         if (!isGone) {

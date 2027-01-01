@@ -300,6 +300,9 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
         await pays(b, number);
         await mails(number, ["scanned", "delivered"]);
         await report(b, number, "missing_bag", { wants: "refund" });
+        const ana = await stage.team("ana");
+        const { money } = await ana.call(getShopOrder, { params: { shop: "blue-door", number } });
+        expect(money).toMatchObject({ receiveCents: -550 });
       },
       { our_bank: -550, roastery_payable: 550 },
     ],
@@ -335,6 +338,25 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
         await stage.given.clock({ days: 22 });
       },
       STRIPE_TOOK,
+    ],
+    [
+      "a new bag from us stands on the shelf, and their bank gives them the money: the shop is paid for both",
+      async (b, number) => {
+        await stage.given.until({ number, status: "handed_over" });
+        await report(b, number, "burnt_or_stale", { wants: "new_bag" });
+        const bag = (await page(b, number)).newBags[0]?.number ?? "";
+        await stage.given.until({ number: bag, status: "ready" });
+        await bankGives(number, { on: "platform" });
+      },
+      {
+        ...STRIPE_TOOK,
+        commission_revenue: -440,
+        processing_fees: -86,
+        sales_tax_for_shops: -33,
+        // $22.00 twice, without the commission and the card fee of the first one.
+        roastery_payable: -3874,
+        refund_expense: 4433,
+      },
     ],
     [
       "their bank gave them only the postage that they paid later: the coffee goes on, and can still go back",

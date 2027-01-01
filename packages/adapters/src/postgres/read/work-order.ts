@@ -389,16 +389,12 @@ async function moneyOf(trx: Scoped, order: OrderRecord, feeBps: number, today: P
     const bought = -(await costOnShop(trx, [order.id], ["new_bag"]));
     return { ...same, because: "new_bag" as const, back: 0, receive: bought - label };
   }
-  const { back } = await trx
-    .selectFrom("refund")
-    .select(sql<string>`coalesce(sum(coffee_cents - fee_back_cents - card_fee_back_cents), 0)`.as("back"))
-    .where("order_id", "=", order.id)
-    .where("undoes_sale", "=", true)
-    .executeTakeFirstOrThrow();
+  // The books know it all: the coffee, a label that the shop has to carry, what a bank has given back, and what one of us put right later.
+  const back = await costOnShop(trx, [order.id], ["refund", "dispute", "correction"]);
   return {
     ...same,
     because: order.acquisition === "roastery" ? ("own" as const) : order.orderSeq,
-    back: Number(back),
-    receive: order.coffee - order.commission - order.cardFee - label - Number(back),
+    back,
+    receive: order.coffee - order.commission - order.cardFee - label - back,
   };
 }

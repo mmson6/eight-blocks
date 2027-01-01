@@ -272,7 +272,12 @@ export const RULES: readonly Rule[] = [
   // "They gave it to somebody else", and then the bag stands on the shelf after all (Web 14.2).
   { action: "found_again", from: ["fulfilled"], to: "ready", by: ["us"], only: "pickup" },
   // Its roast was stopped before the bag left the shop. A new bag is on its way, so this order is over.
-  { action: "replace", from: ["placed", "roasted", "ready", "expired"], to: "fulfilled", by: ["us"] },
+  {
+    action: "replace",
+    from: ["placed", "scheduled", "roasted", "ready", "expired"],
+    to: "fulfilled",
+    by: ["us"],
+  },
   { action: "expire_hold", from: ["ready"], to: "expired", by: ["clock"], only: "pickup" },
   // The order becomes a parcel, so it can happen once. A bag that stood on the shelf waits for its label now, like every box after its roast. If it
   // stayed "ready", its customer would read "Come by".

@@ -368,7 +368,9 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
               ? (row.choice as "new_bag" | "refund" | null)
               : stopped.some((i) => i.replaced > 0)
                 ? ("had_new_bag" as const)
-                : ("had_money" as const),
+                : stoppedItems({ items: [...order.items, ...order.gone] }, stopOf(row)).length > 0
+                  ? ("had_money" as const)
+                  : ("other_roast" as const),
           };
         });
       }),

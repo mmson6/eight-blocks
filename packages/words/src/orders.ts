@@ -365,7 +365,7 @@ export function stoppedBag(s: StopOfOrder, { isInShop, friend, friendKnows, gift
 
 /** What they have chosen, or have had before, in two short sentences. */
 export const hasChosen = (
-  choice: "new_bag" | "refund" | "had_new_bag" | "had_money",
+  choice: "new_bag" | "refund" | "had_new_bag" | "had_money" | "other_roast",
   d: { readonly bags: number /** "$24.00 goes back to Visa ending 6411" */; readonly money: string },
 ): readonly [title: string, sub: string] =>
   ({
@@ -378,6 +378,10 @@ export const hasChosen = (
     had_new_bag: [
       d.bags === 1 ? "You got a new bag for it already" : "You got new bags for them already",
       "So there is nothing to choose",
+    ] as const,
+    other_roast: [
+      `Your ${d.bags === 1 ? "bag does" : "bags do"} not come from this roast anymore`,
+      "Your order says how it goes on",
     ] as const,
   })[choice];
 /** The same in one line: "$24.00 goes back to Visa ending 6411, in 5 to 10 days" */

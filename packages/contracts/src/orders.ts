@@ -662,7 +662,8 @@ export const getMyStop = endpoint({
       .object({ roastOn: Day, pickupFrom: Moment, arrives: DayRange.nullable(), bags: z.number() })
       .nullable(),
     /** "had_…": they got it before this roast was stopped, so there is nothing to choose. */
-    choice: z.enum(["new_bag", "refund", "had_new_bag", "had_money"]).nullable(),
+    /** `other_roast`: it was moved there, or nobody can make it now. The order says how it goes on. */
+    choice: z.enum(["new_bag", "refund", "had_new_bag", "had_money", "other_roast"]).nullable(),
   }),
 });
 

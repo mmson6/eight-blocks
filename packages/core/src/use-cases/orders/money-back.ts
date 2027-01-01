@@ -445,14 +445,17 @@ async function end(
  */
 export async function endAtTheBank(
   tx: Tx,
-  order: OrderRecord,
+  before: OrderRecord,
   o: { readonly undoesSale: boolean; readonly by: string; readonly now: Date },
 ): Promise<readonly string[]> {
   const { now } = o;
   const by = { kind: "system" } as const;
-  const isOpen = order.status === "shipped" || IN_THE_SHOP.includes(order.status);
-  const isUndone = isSaleUndone(order, { undoesSale: o.undoesSale, isAll: true });
-  if (isOpen) await noBoxGoes(tx, order, by, now);
+  const isOpen = before.status === "shipped" || IN_THE_SHOP.includes(before.status);
+  const isUndone = isSaleUndone(before, { undoesSale: o.undoesSale, isAll: true });
+  if (isOpen) await noBoxGoes(tx, before, by, now);
+  // What is made is paid for. That comes first: a new bag that is not paid for counts as one that nobody has made.
+  if (isOpen && !isUndone) await tx.orders.release(before.id, now);
+  const order = await tx.orders.get({ id: before.id });
   const back = { reason: "dispute", by: o.by, now } as const;
   const theirs = await giveMoneyBack(tx, {
     ...back,
@@ -466,7 +469,6 @@ export async function endAtTheBank(
   const ours =
     order.status === "shipped" ? null : await givePostageBack(tx, order, { ...back, undoesSale: isUndone });
   const to = may(order, "refund", "us", now);
-  if (!isUndone) await tx.orders.release(order.id, now);
   await end(tx, order, { to, action: "refund", by, note: "dispute", now });
   return [...theirs.refundIds, ...(ours?.refundIds ?? [])];
 }
