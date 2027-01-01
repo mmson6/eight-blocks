@@ -67,6 +67,8 @@ export interface ReportFacts {
   readonly shopAnswersBy: Date | null;
   /** Another bag comes for it or came, and nobody has taken the money instead. */
   readonly hasNewBag: boolean;
+  /** They were handed another bag for it, even if that one went wrong as well and its money went back. */
+  readonly gotNewBag: boolean;
   readonly hasRefund: boolean;
   /** We have asked them what they want instead, and they have not said it. */
   readonly isChoosing: boolean;
@@ -82,6 +84,8 @@ export interface ReportFacts {
 }
 
 const hasGot = (r: ReportFacts): Given => (r.hasNewBag ? "new_bag" : r.hasRefund ? "refund" : "nothing");
+/** What the shop gave for it. Another bag that went wrong, too, is gone for the customer, and the shop has given it all the same. */
+const wasGiven = (r: ReportFacts): Given => (r.gotNewBag ? "new_bag" : hasGot(r));
 
 export function reportNow(r: ReportFacts): ReportNow {
   const until = (since: Date, hours: number) => answerBy(since, r.timeZone, hours);
@@ -113,26 +117,31 @@ export function reportNow(r: ReportFacts): ReportNow {
   }
 }
 
+/** The shop does not agree, and nobody has read both sides yet. */
+const isDisagreed = (r: ReportFacts): boolean => r.disagreedAt !== null && r.shopWasRight === null;
+
+/** The customer comes first: both sides are read once they have their answer. */
 export function reportForUs(r: ReportFacts): ReportForUs {
   const now = reportNow(r);
-  const isOpen = r.disagreedAt !== null && r.shopWasRight === null;
-  return now.is === "solved" && isOpen ? { is: "disagreed", given: now.given } : now;
+  if (now.is !== "solved") return now;
+  return isDisagreed(r) ? { is: "disagreed", given: wasGiven(r) } : { ...now, given: wasGiven(r) };
 }
 
-/** Of a tip and of a missing photo it hears nothing: the customer is not done telling it. */
+/** Of a tip and of a missing photo it hears nothing: the customer is not done telling it. What it has said itself it always sees. */
 export function reportAtShop(r: ReportFacts): ReportAtShop {
-  const now = reportForUs(r);
+  const now = reportNow(r);
+  if (isDisagreed(r) && ["solved", "we_call", "with_us"].includes(now.is))
+    return { is: "disagreed", given: wasGiven(r) };
   switch (now.is) {
     case "asks_shop":
     case "they_choose":
-    case "disagreed":
       return now;
     case "we_call":
-      return { is: "we_call", given: hasGot(r) };
+      return { is: "we_call", given: wasGiven(r) };
     case "solved":
       return r.shopWasRight === null
-        ? { is: "solved", given: now.given }
-        : { is: "settled", given: now.given, shopWasRight: r.shopWasRight };
+        ? { is: "solved", given: wasGiven(r) }
+        : { is: "settled", given: wasGiven(r), shopWasRight: r.shopWasRight };
     case "said_no":
     case "closed":
       return { is: "nothing" };

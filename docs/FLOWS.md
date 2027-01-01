@@ -219,7 +219,7 @@ A report over $25, or a third one in 90 days, waits for a person before money mo
 | `solved` | They have a new bag, the money, or (`nothing`) an answer, a box or more days | What comes. Without money: “Sorted” | What it costs |
 | `said_no` | We refund nothing | They can ask once more | Nothing to pay |
 | `closed` | It turned up, nothing was wrong, or nobody went on with it | “This one is closed” | Nothing to pay, and nothing to agree to **(proposed)** |
-| `disagreed`, `settled` | The shop did not agree, and then one of us has read both sides | As before | “A person reads both sides”, and then who was right |
+| `disagreed`, `settled` | The shop did not agree, and then one of us has read both sides. While we still call the customer, or read it a second time, that comes first: who pays is settled after it | As before | “A person reads both sides”, from the minute in which it disagreed, and then who was right |
 
 “It turned up” closes every report that is not decided, also while we read it a second time **(proposed)**.
 

@@ -24,3 +24,9 @@ At most 30. They are repaired once a month, or when somebody works on the same f
 - An accountant who presses the button for the calendar on “Plan ahead” gets an error: the door lets them in, and the database does not let them write (`calendar_feed`, `makeCalendar`)
 - The check in `scripts/check-boundaries.mjs` sees only `work.role ===`. A screen that takes `role` out of `work` first gets past it
 - Who leads a shop stands in five files of `packages/backend/src/mail` once more (`TEAM`, `LEADS`, `EVERYBODY`), and who reads the review in `numbers-desk.ts` (`readReaders`). `LEADS`, `COUNTER` and `canAs` in `packages/core/src/team/role.ts` say both
+- A report about a new bag tells the shop “It costs you nothing” while the books take the money: `costsOf` in `packages/adapters/src/postgres/read/work-problems.ts` looks under the order of the new bag, and the refund is booked on the first one. The box after a closed door does the same with its label
+- “The shop disagrees and nobody has settled it” stands three times in SQL (`ours-day.ts` twice, `ours-problems.ts`). It wants one constant beside `DISPUTE_IS_OPEN`
+- “The money still waits” stands in two screens as a list of situations (`problem-forms.tsx` of the website, `payment.tsx` of the app). It wants a helper beside `refundNow`
+- A conversation that stays open on the website goes on naming the hour that is over, because only `state.is` is compared (`apps/web/src/orders/talk.tsx`)
+- “It turned up” after a no and a second look: our page says “Answered, nothing given” where one of us had said no (`Decided` in `apps/web/src/ours/problem.tsx`)
+- Nothing uses the answer of `tx.problems.get(id)` in `makeCloseQuietReports`, and nothing writes `waits_for_customer` anymore (`busy.test.ts`, the check in the database)

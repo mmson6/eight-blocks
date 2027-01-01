@@ -13,6 +13,7 @@ export async function reportFacts(trx: Scoped, ids: readonly string[]): Promise<
       r.second_look_at as "secondLookAt", q.answer_by as "shopAnswersBy", r.cost_on as pays,
       r.roastery_agreed_at as "agreedAt", r.roastery_disagreed_at as "disagreedAt", r.shop_was_right as "shopWasRight",
       exists (select 1 from orders n where n.replaces_report_id = r.id and n.status <> 'draft' and ${NEW_BAG_STATE} <> 'off') as "hasNewBag",
+      exists (select 1 from orders n where n.replaces_report_id = r.id and n.fulfilled_at is not null) as "gotNewBag",
       exists (select 1 from refund f where f.problem_report_id = r.id) as "hasRefund",
       exists (select 1 from order_choice c where c.order_id = r.order_id and c.chosen is null
               and c.options #>> '{offers,reportId}' = r.id::text) as "isChoosing",

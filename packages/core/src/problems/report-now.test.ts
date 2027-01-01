@@ -19,6 +19,7 @@ const report = (r: Partial<ReportFacts> = {}): ReportFacts => ({
   secondLookAt: null,
   shopAnswersBy: null,
   hasNewBag: false,
+  gotNewBag: false,
   hasRefund: false,
   isChoosing: false,
   pays: "roastery",
@@ -92,6 +93,13 @@ describe("how a report stands", () => {
       false,
     ],
     [
+      "they were handed a new bag, and that one went wrong, too",
+      report({ gotNewBag: true }),
+      { is: "solved", given: "nothing" },
+      { is: "solved", given: "new_bag" },
+      false,
+    ],
+    [
       "we said no",
       report({ status: "declined" }),
       { is: "said_no", at: AT, mayAskAgain: true },
@@ -113,6 +121,13 @@ describe("how a report stands", () => {
       { is: "solved", given: "refund" },
       { is: "disagreed", given: "refund" },
       false,
+    ],
+    [
+      "the shop does not agree, and we have not called yet",
+      open({ status: "calling", hasRefund: true, disagreedAt: AT }),
+      { is: "we_call" },
+      { is: "disagreed", given: "refund" },
+      true,
     ],
     [
       "one of us has read both sides",

@@ -104,9 +104,9 @@ export function ProblemPage({ problem: p }: { readonly problem: OurProblem }) {
                   ? ` ${w.usd(p.disagreement.settled.backCents)} went back to it.`
                   : ""}
               </Note>
-            ) : (
+            ) : p.state.is === "disagreed" ? (
               <SettleBothSides problem={p} />
-            )}
+            ) : null}
           </Stack>
         ) : null}
         {needsUs(p.state) ? <Decide key={`${p.state.is}:${p.second?.at}`} problem={p} /> : null}
