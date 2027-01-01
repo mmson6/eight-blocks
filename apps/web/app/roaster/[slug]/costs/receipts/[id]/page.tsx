@@ -1,4 +1,5 @@
 import { getCost, getReceipt } from "@eightblocks/contracts";
+import { KEEP_RECEIPTS_YEARS } from "@eightblocks/core/live";
 import { ButtonLink, Facts, Muted, Note, P, Row, Split, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -131,7 +132,7 @@ export default async function Page({
             {waits && r.wasRead
               ? "A computer read this from the paper. Look at the amount before you say yes. "
               : ""}
-            We keep the picture for seven years, for the tax office.
+            We keep the picture for {w.numberWord(KEEP_RECEIPTS_YEARS)} years, for the tax office.
           </Muted>
         </Stack>
       </Split>

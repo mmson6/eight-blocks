@@ -1,6 +1,7 @@
 "use client";
 
 import { deleteBuyer, pathOf, saveBuyer, sendNumbersPaper, setBought } from "@eightblocks/contracts";
+import { CERTIFICATE_YEARS } from "@eightblocks/core/live";
 import { Button, ButtonLink, Choices, Field, Muted, Row, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -145,7 +146,7 @@ export function BuyerForm({
                   type="date"
                   optional
                   max={today}
-                  help="It counts for three years. We tell you before it runs out."
+                  help={`It counts for ${w.numberWord(CERTIFICATE_YEARS)} years. We tell you before it runs out.`}
                   value={from}
                   onChange={(e) => setFrom(e.target.value)}
                   wrong={tried ? wrongs.from : null}

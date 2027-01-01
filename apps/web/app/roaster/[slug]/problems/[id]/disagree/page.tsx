@@ -1,4 +1,4 @@
-import { givenFrom } from "@eightblocks/core/live";
+import { givenFrom, SECOND_LOOK_DAYS } from "@eightblocks/core/live";
 import { Muted, Panel, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -39,8 +39,8 @@ export default async function Page({ params }: ProblemParams) {
             <Stack gap={8}>
               <SmallTitle as="h2">What happens next</SmallTitle>
               <Muted as="p" size={16}>
-                A person reads both sides again within 2 working days. If you are right, the money goes back
-                in the next payout. {first} keeps the {bag ? "new bag" : "money"} either way.
+                A person reads both sides again within {SECOND_LOOK_DAYS} working days. If you are right, the
+                money goes back in the next payout. {first} keeps the {bag ? "new bag" : "money"} either way.
               </Muted>
             </Stack>
           </Panel>

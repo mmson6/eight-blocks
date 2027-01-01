@@ -1,4 +1,5 @@
 import { answerHere, askLater, getRoast, tickStopStep, type Waiting } from "@eightblocks/contracts";
+import { OPENS_IN_MINUTES } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -121,7 +122,7 @@ function Door({ who: h, Of }: { readonly who: Waiting; readonly Of: Of }) {
         <>
           <Wrong>{wrong}</Wrong>
           <Button large busy={busy} onPress={soon}>
-            We open in 5 minutes
+            {`We open in ${OPENS_IN_MINUTES} minutes`}
           </Button>
           <Two>
             <Button kind="soft" flex to={paths.otherHours(work.today, "later")}>

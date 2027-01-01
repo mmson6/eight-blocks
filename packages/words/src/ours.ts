@@ -1,4 +1,12 @@
-import { bagOf, type OrderNow, type OrderPlace, placeOf, type ReportForUs } from "@eightblocks/core/live";
+import {
+  bagOf,
+  NOTICE_DAYS,
+  type OrderNow,
+  type OrderPlace,
+  placeOf,
+  REPORTS_COUNT_DAYS,
+  type ReportForUs,
+} from "@eightblocks/core/live";
 import {
   count,
   day,
@@ -602,7 +610,7 @@ export const whoseTurn = (p: {
 export const WHY_PERSON: Readonly<Record<string, string>> = {
   safety: "Safety. Somebody calls, whatever the amount",
   above_limit: "More than the rule may give by itself",
-  many_reports: "Several reports from this customer in 90 days",
+  many_reports: `Several reports from this customer in ${REPORTS_COUNT_DAYS} days`,
   second_bag: "The new bag was wrong too",
   asked_again: "They asked us to look again",
   shop_says_no: "The shop remembers it another way",
@@ -765,7 +773,7 @@ export function whyNotThatDay(
   today: string,
 ): string | null {
   if (d.why === "notice")
-    return `The first day can be ${day(String(d.firstDay), today)}, 30 days after our letters.`;
+    return `The first day can be ${day(String(d.firstDay), today)}, ${NOTICE_DAYS} days after our letters.`;
   return d.why === "too_far"
     ? `The first day can be ${day(String(d.lastDay), today)} at the latest. So long we know who had our letter.`
     : null;

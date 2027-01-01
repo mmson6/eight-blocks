@@ -1,4 +1,5 @@
 import { getRoasting, type PlannedEvent } from "@eightblocks/contracts";
+import { MIN_WEEKS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   ChartBox,
@@ -94,7 +95,12 @@ export default async function Page({ params }: ShopParams) {
   const own = <OnlyYouKnow shop={slug} today={work.today} events={p.events} changes={work.can.manager} />;
   if (!p.ready) {
     return (
-      <ShopPage work={work} on="Plan ahead" tab="ahead/roasting" title="After four weeks we can look ahead">
+      <ShopPage
+        work={work}
+        on="Plan ahead"
+        tab="ahead/roasting"
+        title={`After ${w.numberWord(MIN_WEEKS)} weeks we can look ahead`}
+      >
         <Stack gap={[36, 56]}>
           <Nothing
             shop={slug}

@@ -8,6 +8,7 @@ import {
   type Rates,
   takeFeeBack,
 } from "@eightblocks/contracts";
+import { NOTICE_DAYS } from "@eightblocks/core/live";
 import { Button, Field, Grid, Icon, Muted, Note, Row, Sheet, Stack, Table, Text } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -263,9 +264,9 @@ function PlanSheet({
                 />
               </div>
               <Text size={15}>
-                It costs more, so it begins 30 days after our letters at the earliest. They leave when you
-                save{plan.shops > 0 ? `, to ${shops}` : ""}. Whoever gives notice before that day keeps the
-                rate of today until the last order.
+                It costs more, so it begins {NOTICE_DAYS} days after our letters at the earliest. They leave
+                when you save{plan.shops > 0 ? `, to ${shops}` : ""}. Whoever gives notice before that day
+                keeps the rate of today until the last order.
               </Text>
             </>
           ) : goesDown ? (
@@ -298,7 +299,7 @@ export function FeeNotes({ page: p }: { readonly page: OurFeesPage }) {
       <Note live={false} title="Past orders never change">
         <span>Each order keeps a copy of the rate it was sold at.</span>
       </Note>
-      <Note live={false} title="A higher rate needs 30 days">
+      <Note live={false} title={`A higher rate needs ${NOTICE_DAYS} days`}>
         <span>
           You name the first day, and we write to every shop on the plan. A lower rate can start today.
         </span>

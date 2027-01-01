@@ -115,7 +115,7 @@ function wantsOptions(o: Order, page: ProblemPage, bags: number) {
           {
             value: "refund" as const,
             title: `Refund ${w.usd(back)}`,
-            detail: `${w.sentence(w.toCard(o.payment.card))}, 5 to 10 days`,
+            detail: `${w.sentence(w.toCard(o.payment.card))}, ${w.BANK_TAKES}`,
           },
         ]
       : []),

@@ -1,4 +1,5 @@
 import { getPhoneTopics, type ShelfBag, setPhoneTopic } from "@eightblocks/contracts";
+import { SAY_IT_DAYS_BEFORE } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -135,7 +136,8 @@ function AskToTell() {
       <Box gap={6}>
         <T k="h3">Shall we tell you before it runs out?</T>
         <T k="small" tone="soft">
-          About three days before, and only if a roast is still in time. One notice for each bag.
+          About {w.daysLong(SAY_IT_DAYS_BEFORE)} before, and only if a roast is still in time. One notice for
+          each bag.
         </T>
       </Box>
       <Wrong>{wrong}</Wrong>

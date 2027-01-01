@@ -1,7 +1,7 @@
 "use client";
 
 import { addressWasRight, answerChoice, type Order } from "@eightblocks/contracts";
-import { placeOf } from "@eightblocks/core/live";
+import { ANSWER_HOURS, placeOf } from "@eightblocks/core/live";
 import { Button, Choices, Muted, Note, P, Sheet, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -59,7 +59,8 @@ export function MovedButtons({
       {ask ? (
         <Sheet title="Take your money back?" onClose={() => setAsk(false)}>
           <P>
-            {back} goes {w.toCard(o.payment.card)} today and arrives in 5 to 10 days. The order ends with it.
+            {back} goes {w.toCard(o.payment.card)} today and arrives in {w.BANK_TAKES}. The order ends with
+            it.
           </P>
           <Wrong>{wrong}</Wrong>
           <Stack gap={10}>
@@ -251,7 +252,7 @@ function nobodyCanMakeIt(o: Order, c: Choice): ChoicePage {
       {
         value: "refund",
         title: `Refund ${w.usd(c.refundCents)}`,
-        detail: `Back ${w.toCard(o.payment.card)} in 5 to 10 days.`,
+        detail: `Back ${w.toCard(o.payment.card)} in ${w.BANK_TAKES}.`,
       },
     ]),
     button: "Confirm",
@@ -278,7 +279,7 @@ function itCameBack(o: Order, c: Choice): ChoicePage {
   const page = {
     title: isBack ? `Your box is back at ${shop}` : "Your box is going back",
     button: "Continue",
-    below: `No answer ${isBack ? `by ${w.day(w.dayAt(c.answerBy, o.shop.timeZone), o.today)}` : "until two days after it is back"}? Then ${then}.`,
+    below: `No answer ${isBack ? `by ${w.day(w.dayAt(c.answerBy, o.shop.timeZone), o.today)}` : `until ${w.daysLong(ANSWER_HOURS / 24)} after it is back`}? Then ${then}.`,
   };
   if (c.fault === "carrier")
     return {
@@ -291,7 +292,7 @@ function itCameBack(o: Order, c: Choice): ChoicePage {
           detail: "To the same address. It leaves the day it is back. We pay the postage",
         },
         pickUp,
-        { ...money, detail: `All of it, postage too. ${w.sentence(card)} in 5 to 10 days` },
+        { ...money, detail: `All of it, postage too. ${w.sentence(card)} in ${w.BANK_TAKES}` },
       ]),
     };
   return {
@@ -306,7 +307,7 @@ function itCameBack(o: Order, c: Choice): ChoicePage {
       pickUp,
       {
         ...money,
-        detail: `For the coffee, without the postage. ${w.sentence(card)} in 5 to 10 days`,
+        detail: `For the coffee, without the postage. ${w.sentence(card)} in ${w.BANK_TAKES}`,
       },
       {
         value: "address_was_right",
@@ -334,7 +335,7 @@ function doorWasShut(o: Order, c: Choice): ChoicePage {
       {
         value: "refund",
         title: "All my money back",
-        detail: `${w.usd(c.refundCents)} ${w.toCard(o.payment.card)}, in 5 to 10 days`,
+        detail: `${w.usd(c.refundCents)} ${w.toCard(o.payment.card)}, in ${w.BANK_TAKES}`,
       },
     ]),
     button: "Send",
@@ -371,7 +372,7 @@ function itDoesNotCome(o: Order, c: Choice): ChoicePage {
       {
         value: "refund",
         title: `${w.usd(c.refundCents)} back`,
-        detail: `All of it, postage too. ${w.sentence(w.toCard(o.payment.card))} in 5 to 10 days`,
+        detail: `All of it, postage too. ${w.sentence(w.toCard(o.payment.card))} in ${w.BANK_TAKES}`,
       },
       {
         value: "new_bag",

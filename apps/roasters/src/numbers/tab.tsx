@@ -1,4 +1,5 @@
 import { type AnswerOf, getCash, getWeek, getWeekSoFar } from "@eightblocks/contracts";
+import { PLAN_WEEKS } from "@eightblocks/core/live";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box, share } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -279,7 +280,7 @@ function Ahead({ n }: { readonly n: SoFar }) {
         n="?"
         sub={
           can.manager
-            ? "Say what is in the bank, and we look ten weeks ahead"
+            ? `Say what is in the bank, and we look ${w.numberWord(PLAN_WEEKS)} weeks ahead`
             : "Nobody has said what is in the bank"
         }
         to={paths.ahead}

@@ -1,4 +1,5 @@
 import { askForInvite, lookAtInvite, type Role } from "@eightblocks/contracts";
+import { INVITE_DAYS } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { auth } from "@eightblocks/phone/api/auth";
 import { useAsk } from "@eightblocks/phone/api/query";
@@ -139,8 +140,8 @@ function Invite() {
             : isAsked
               ? `A new invite comes to ${i.email}. Open it on this ${byOs("iPhone or iPad", "device")}.`
               : i.mayAsk
-                ? "It worked for a week. One tap asks for a new one."
-                : `It worked for a week. ${w.firstName(i.by)} can send you a new one.`
+                ? `It worked for ${w.span(INVITE_DAYS)}. One tap asks for a new one.`
+                : `It worked for ${w.span(INVITE_DAYS)}. ${w.firstName(i.by)} can send you a new one.`
         }
         footer={
           i.mayAsk && !isAsked ? (

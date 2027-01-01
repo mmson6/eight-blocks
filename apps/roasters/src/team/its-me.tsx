@@ -1,4 +1,5 @@
 import { askItsMe, askItsMeByEmail, didTheySayYes, typeItsMe, whoIsOnShift } from "@eightblocks/contracts";
+import { ITS_ME_ASKS, ITS_ME_MINUTES } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -13,6 +14,7 @@ import { T } from "@eightblocks/phone/kit/text";
 import { byOs } from "@eightblocks/phone/look/os";
 import { feel } from "@eightblocks/phone/platform/feel";
 import { Digits, LENGTH } from "@eightblocks/phone/signin/code-page";
+import * as w from "@eightblocks/words";
 import { useEffect, useRef, useState } from "react";
 import type { TextInputInstance } from "react-native";
 import { Face } from "../kit/face";
@@ -58,7 +60,9 @@ export function ItsMeSheet() {
         setAsked({ id, person });
       },
       (error) =>
-        error.code === "too_often" ? "Three times is enough for now. Ask again in ten minutes." : null,
+        error.code === "too_often"
+          ? `${w.sentence(w.times(ITS_ME_ASKS))} is enough for now. Ask again in ${w.minutesLong(ITS_ME_MINUTES)}.`
+          : null,
     );
   };
   const sendCode = () =>
@@ -87,7 +91,7 @@ export function ItsMeSheet() {
     return (
       <Sheet title="Who are you?">
         <T k="body" tone="soft">
-          {`We ask on your own phone. Then this ${what} shows what you can see, for ten minutes.`}
+          {`We ask on your own phone. Then this ${what} shows what you can see, for ${w.minutesLong(ITS_ME_MINUTES)}.`}
         </T>
         {said ? <Wrong>{said}</Wrong> : null}
         <Loaded of={of} needs="The team">
@@ -113,7 +117,7 @@ export function ItsMeSheet() {
     return (
       <Sheet title="Six numbers from your email">
         <T k="body" tone="soft">
-          {`${asked.person.name}, they work for ten minutes. Look on your phone or on your computer.`}
+          {`${asked.person.name}, they work for ${w.minutesLong(ITS_ME_MINUTES)}. Look on your phone or on your computer.`}
         </T>
         <CodeFromEmail key={asked.id} shop={shop} id={asked.id} onIn={isIn} onEnd={again} />
         <Button kind="plain" onPress={() => again("")}>
@@ -124,11 +128,11 @@ export function ItsMeSheet() {
   return (
     <Sheet title={`Look at your phone, ${asked.person.name}.`}>
       <T k="body" tone="soft">
-        {`Hold the notice there and say yes, or tap it to open the app. Then this ${what} shows what you can see, for ten minutes.`}
+        {`Hold the notice there and say yes, or tap it to open the app. Then this ${what} shows what you can see, for ${w.minutesLong(ITS_ME_MINUTES)}.`}
       </T>
       <NoticePicture
         title="Is it you, at the counter?"
-        text={`The ${what} will show numbers for ten minutes.`}
+        text={`The ${what} will show numbers for ${w.minutesLong(ITS_ME_MINUTES)}.`}
         buttons={["Yes, it is me", "No"]}
       />
       <Wrong>{wrong}</Wrong>

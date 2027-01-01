@@ -1,4 +1,5 @@
 import { type AheadPage, getAhead } from "@eightblocks/contracts";
+import { PLAN_WEEKS } from "@eightblocks/core/live";
 import { ButtonLink, OnComputer, OnPhone, Stack, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -24,7 +25,7 @@ function StillNeeded({ p, shop }: { readonly p: AheadPage; readonly shop: string
       {p.needsBalance ? (
         <Todo
           title="Type what is in the bank"
-          text="One number, from your banking app. From it we show each of the next 70 days."
+          text={`One number, from your banking app. From it we show each of the next ${PLAN_WEEKS * 7} days.`}
         >
           {button("ahead/cash", "Type it")}
         </Todo>

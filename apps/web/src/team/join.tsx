@@ -1,7 +1,9 @@
 "use client";
 
 import { type AnswerOf, acceptInvite, askForInvite, type lookAtInvite } from "@eightblocks/contracts";
+import { INVITE_DAYS } from "@eightblocks/core/live";
 import { Button, ButtonLink, Field, Muted, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
 import { signOut } from "../browser/sign-in";
@@ -50,7 +52,7 @@ export function Join({
           <P size={17}>
             {isAsked
               ? `${shop.name} knows it now. A new invite comes to ${email}.`
-              : `An invite works for a week. ${invite.mayAsk ? "" : `Ask ${invite.by} for a new one.`}`}
+              : `An invite works for ${w.span(INVITE_DAYS)}. ${invite.mayAsk ? "" : `Ask ${invite.by} for a new one.`}`}
           </P>
         </Stack>
         {invite.mayAsk && !isAsked ? (

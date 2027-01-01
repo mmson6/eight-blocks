@@ -10,7 +10,7 @@ import {
   removeColleague,
   sendCertificate,
 } from "@eightblocks/contracts";
-import { accountIsOver } from "@eightblocks/core/live";
+import { accountIsOver, CERTIFICATE_YEARS } from "@eightblocks/core/live";
 import {
   Button,
   Choices,
@@ -238,10 +238,10 @@ function Certificate({ company: c }: { readonly company: CompanyPage }) {
         {none
           ? `Your ${w.resalePaper(c.details.address.region, c.resaleForm)}. Each roaster looks at it once. From then on you pay no sales tax there.`
           : some("ends_soon", "ran_out")
-            ? "It counts for three years. Send the next one, and each roaster looks at it once."
+            ? `It counts for ${w.numberWord(CERTIFICATE_YEARS)} years. Send the next one, and each roaster looks at it once.`
             : some("waits")
               ? "Sent. A roaster looks at it before the tax falls away."
-              : "Every roaster of yours has it. It counts for three years."}
+              : `Every roaster of yours has it. It counts for ${w.numberWord(CERTIFICATE_YEARS)} years.`}
       </Muted>
       {none && open.length > 0 ? (
         <Note kind="look" title="Until then sales tax is added" live={false} />

@@ -1,4 +1,5 @@
 import type { OurShopPage } from "@eightblocks/contracts";
+import { RECEIPT_DAYS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Facts,
@@ -242,7 +243,7 @@ const Side = ({ page: p, mayAll }: { readonly page: OurShopPage; readonly mayAll
         />
         <Muted size={14}>
           One for wholesale alone is not enough: people at home buy here. If the new paper is late, the
-          receipt for the renewal carries the old one 30 days further.
+          receipt for the renewal carries the old one {RECEIPT_DAYS} days further.
         </Muted>
       </Stack>
     </Panel>

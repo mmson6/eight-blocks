@@ -1,6 +1,7 @@
 "use client";
 
 import { ApiError } from "@eightblocks/contracts";
+import { LARGEST_FILE_MB } from "@eightblocks/core/live";
 import { Icon, Muted, Stack, Text } from "@eightblocks/ui";
 import { useId, useState } from "react";
 import { wentWrong } from "./api";
@@ -79,7 +80,7 @@ export function Photos({
       } catch (error) {
         setWrong(
           error instanceof ApiError && error.code === "invalid_request"
-            ? "We cannot read this file. Please send a photo, JPG or PNG, up to 10 MB."
+            ? `We cannot read this file. Please send a photo, JPG or PNG, up to ${LARGEST_FILE_MB} MB.`
             : wentWrong(error),
         );
       }
@@ -161,7 +162,7 @@ export function PictureButton({
     } catch (error) {
       setWrong(
         error instanceof ApiError && error.code === "invalid_request"
-          ? "We cannot read this file. Please send a photo, JPG or PNG, up to 10 MB."
+          ? `We cannot read this file. Please send a photo, JPG or PNG, up to ${LARGEST_FILE_MB} MB.`
           : wentWrong(error),
       );
     }

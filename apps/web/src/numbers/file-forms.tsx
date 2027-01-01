@@ -10,6 +10,7 @@ import {
   sendNumbersFile,
   setFileColumns,
 } from "@eightblocks/contracts";
+import { LARGEST_SHEET_MB } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -86,7 +87,7 @@ export function SendNumbersFile({
           <Icon name="up" size={18} />
           {busy ? "Reading the file…" : "Choose the file"}
         </span>
-        <Muted>CSV or Excel, up to 20 MB</Muted>
+        <Muted>CSV or Excel, up to {LARGEST_SHEET_MB} MB</Muted>
         <input
           type="file"
           accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

@@ -1,6 +1,7 @@
 "use client";
 
 import { announceTerms, type OurFeesPage, takeTermsBack } from "@eightblocks/contracts";
+import { NOTICE_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   Facts,
@@ -21,7 +22,7 @@ import { askApi } from "../../browser/api";
 import { useCall, Wrong } from "../../browser/use-call";
 import { AskWhy } from "../ask-why";
 
-/** The letter to everybody with an account, 30 days before our terms or our privacy page change (Web 11.9, 11.10). */
+/** The letter to everybody with an account, NOTICE_DAYS days before our terms or our privacy page change (Web 11.9, 11.10). */
 export function TermsPanel({ page: p, mayAll }: { readonly page: OurFeesPage; readonly mayAll: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState<"new" | "back" | null>(null);
@@ -48,7 +49,7 @@ export function TermsPanel({ page: p, mayAll }: { readonly page: OurFeesPage; re
         ) : null}
         <Muted size={15}>
           The texts come with a new version of the website. Everybody with an account hears what is different
-          30 days before, and both pages say so until then.
+          {NOTICE_DAYS} days before, and both pages say so until then.
         </Muted>
         {mayAll ? (
           <Row gap={10} wrap>

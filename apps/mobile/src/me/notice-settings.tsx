@@ -1,4 +1,5 @@
 import { getPhoneTopics, type PhoneTopic, setPhoneTopic } from "@eightblocks/contracts";
+import { SAY_IT_DAYS_BEFORE, TELL_BEFORE_EACH } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { know, renew, useAsk } from "@eightblocks/phone/api/query";
 import { useAtOnce } from "@eightblocks/phone/api/use-at-once";
@@ -13,6 +14,7 @@ import { Card, Row, Rows } from "@eightblocks/phone/kit/rows";
 import { T } from "@eightblocks/phone/kit/text";
 import { useMe } from "@eightblocks/phone/me/me";
 import { useMayNotify } from "@eightblocks/phone/me/phone";
+import * as w from "@eightblocks/words";
 import { Linking } from "react-native";
 import { paths } from "../paths";
 import { lookAtLockScreen } from "./lock-screen";
@@ -34,7 +36,7 @@ const GROUPS: readonly { readonly title: string; readonly lines: readonly Line[]
   {
     title: "Your shelf",
     lines: [
-      { topic: "runs_out", title: "About to run out", sub: "About 3 days before" },
+      { topic: "runs_out", title: "About to run out", sub: `About ${SAY_IT_DAYS_BEFORE} days before` },
       { topic: "at_its_best", title: "At its best from today" },
     ],
   },
@@ -44,7 +46,7 @@ const GROUPS: readonly { readonly title: string; readonly lines: readonly Line[]
       {
         topic: "roast_days",
         title: "Before each roast",
-        sub: "The last morning to order. At most two a week from one roaster",
+        sub: `The last morning to order. At most ${w.numberWord(TELL_BEFORE_EACH)} a week from one roaster`,
       },
       { topic: "new_coffee", title: "New coffee" },
       { topic: "offers", title: "Points and offers", sub: "Off until you turn it on" },

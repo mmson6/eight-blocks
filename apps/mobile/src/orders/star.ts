@@ -1,5 +1,5 @@
 import type { Order, OrderNow, OrderPlace } from "@eightblocks/contracts";
-import { placeOf } from "@eightblocks/core/live";
+import { KEEP_AFTER_HOLD_DAYS, placeOf } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import { dayInWords, zoneOf } from "./words";
 
@@ -80,7 +80,7 @@ const STAR: w.Says<OrderNow, [Order, boolean], Star> = {
   given_away: (_, o) => ({
     over: notPickedUp(o),
     title: "The bag is gone.",
-    text: `${held(o)} and kept it for one more week. Coffee does not keep, so it was given away.`,
+    text: `${held(o)} and kept it for ${w.numberWord(KEEP_AFTER_HOLD_DAYS)} more days. Coffee does not keep, so it was given away.`,
   }),
   cancelled: () => ({ over: "Cancelled", title: "This order was cancelled." }),
   refunded: () => ({ over: "Refunded", title: "Your money went back." }),

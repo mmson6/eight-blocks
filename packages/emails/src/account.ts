@@ -1,3 +1,4 @@
+import { CODE_MINUTES, ITS_ME_MINUTES, TAKE_EMAIL_BACK_DAYS } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { Mail } from "./render";
 
@@ -10,7 +11,7 @@ export function signInCode(code: string): Mail {
       { title: "Your sign-in code" },
       { code: shown },
       {
-        text: "It works for 10 minutes. If you did not ask for it, ignore this email. Nobody can sign in without the code.",
+        text: `It works for ${CODE_MINUTES} minutes. If you did not ask for it, ignore this email. Nobody can sign in without the code.`,
       },
     ],
   };
@@ -40,7 +41,7 @@ export function isItYou(d: { readonly code: string; readonly device: string; rea
       { title: `Is it you, at ${d.shop}?` },
       { code: shown },
       {
-        text: `Type it on the ${d.device}. Then it shows what you can see, for ten minutes. If you are not there right now, ignore this email and tell your team: somebody has tapped your name.`,
+        text: `Type it on the ${d.device}. Then it shows what you can see, for ${w.minutesLong(ITS_ME_MINUTES)}. If you are not there right now, ignore this email and tell your team: somebody has tapped your name.`,
       },
     ],
   };
@@ -76,7 +77,7 @@ export function emailChanged(d: { readonly to: string; readonly backUrl: string 
     blocks: [
       { title: "Your email changed." },
       {
-        text: `Your account now uses ${d.to}. If this was not you, press the button within 7 days and we change it back.`,
+        text: `Your account now uses ${d.to}. If this was not you, press the button within ${TAKE_EMAIL_BACK_DAYS} days and we change it back.`,
       },
       { button: "Change it back", to: d.backUrl, quiet: true },
     ],

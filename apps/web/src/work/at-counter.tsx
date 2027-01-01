@@ -10,7 +10,7 @@ import {
   undoHandOver,
   type Waiting,
 } from "@eightblocks/contracts";
-import { isHeld, placeOf } from "@eightblocks/core/live";
+import { isHeld, OPENS_IN_MINUTES, placeOf } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -277,7 +277,7 @@ function Here({
         {door ? (
           <Row gap={10} wrap>
             <Button busy={busy} onClick={() => say("opens_soon")}>
-              We open in 5 minutes
+              We open in {OPENS_IN_MINUTES} minutes
             </Button>
             <ButtonLink look="second" to={paths.shop(shop, "days/other", { day: today })}>
               Closed today, or later

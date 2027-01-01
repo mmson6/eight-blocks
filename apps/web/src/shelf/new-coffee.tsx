@@ -8,6 +8,7 @@ import {
   readLabel,
   sendShopPicture,
 } from "@eightblocks/contracts";
+import { LARGEST_FILE_MB } from "@eightblocks/core/live";
 import {
   Button,
   Field,
@@ -76,7 +77,7 @@ export function NewCoffee({
       setReading("");
       setWrong(
         error instanceof ApiError && error.code === "invalid_request"
-          ? "We cannot read this file. Please send a photo, JPG or PNG, up to 10 MB."
+          ? `We cannot read this file. Please send a photo, JPG or PNG, up to ${LARGEST_FILE_MB} MB.`
           : "We cannot read labels right now. Please type it in, it is short.",
       );
     }

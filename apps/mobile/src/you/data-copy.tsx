@@ -1,4 +1,5 @@
 import { askForCopy } from "@eightblocks/contracts";
+import { COPY_DAYS } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -29,7 +30,7 @@ export function DataCopyScreen() {
     <Page title="A copy of my data" home={paths.privacy}>
       <T k="body" tone="soft">
         {isAsked
-          ? `On its way to ${me?.email ?? "you"}. The link in the email works for 7 days.`
+          ? `On its way to ${me?.email ?? "you"}. The link in the email works for ${COPY_DAYS} days.`
           : `Orders, addresses, notes and settings in one file. We email a link to it to ${me?.email ?? "you"}.`}
       </T>
       <Wrong>{wrong}</Wrong>

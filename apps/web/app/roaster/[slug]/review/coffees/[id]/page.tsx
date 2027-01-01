@@ -1,4 +1,5 @@
 import { getCoffeeNumbers } from "@eightblocks/contracts";
+import { ASK_AFTER_DAYS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   ChartBox,
@@ -177,7 +178,8 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
                   ))}
                 </ul>
                 <Muted size={14}>
-                  From the question we ask a week after an order here. Totals only, never names.
+                  From the question we ask {w.span(ASK_AFTER_DAYS)} after an order here. Totals only, never
+                  names.
                   {taste.answers < 10
                     ? ` ${w.sentence(w.numberWord(taste.answers))} answers are too few to say much.`
                     : ""}

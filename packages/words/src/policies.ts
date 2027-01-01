@@ -1,4 +1,11 @@
-import { count, daysLong, list, sentence, stateName } from "./base";
+import {
+  COPY_DAYS,
+  FORGET_AFTER_DAYS,
+  KEEP_RECEIPTS_YEARS,
+  NOTICE_DAYS,
+  STOP_LATE_DAYS,
+} from "@eightblocks/core/live";
+import { count, daysLong, list, sentence, span, stateName } from "./base";
 import { GIFT_DAYS_IN_WORDS } from "./gifts";
 import { moreDays, type Promises, workingHours } from "./help";
 
@@ -85,7 +92,7 @@ export const terms = (p: Promises): readonly PolicyPart[] => [
     title: "Points, and bringing a friend",
     text: [
       "With an account your coffee brings points. The page “Your points” says how many, what one is worth, and when they end. They take money off coffee here. They are no money: they cannot be sold, passed on or paid out. When your money goes back for a bag, its points go back too.",
-      "If they become worth less, or end sooner, we write to you 30 days before.",
+      `If they become worth less, or end sooner, we write to you ${NOTICE_DAYS} days before.`,
       "If somebody who has never ordered here comes through your link and has their first coffee, you both get points. How many stands on the page with your link. Points that somebody got by inviting themselves go back.",
     ],
   },
@@ -101,7 +108,7 @@ export const terms = (p: Promises): readonly PolicyPart[] => [
     title: "Cafés and offices",
     text: [
       "Whoever opens an account for a business says that they may order and pay for it. A roastery looks at a new business once and may say no. After that an order counts when you place it, and you can change it or call it off until orders for its roast close.",
-      "What goes out stands on an invoice. If the invoice comes from us, it is due on the first of the next month, for all roasteries together. If it comes from a roastery, you pay the roastery, and its days count. When an invoice of ours is two weeks late, new orders wait until it is paid.",
+      `What goes out stands on an invoice. If the invoice comes from us, it is due on the first of the next month, for all roasteries together. If it comes from a roastery, you pay the roastery, and its days count. When an invoice of ours is ${span(STOP_LATE_DAYS)} late, new orders wait until it is paid.`,
       "If something is wrong with a delivery, tell the roastery. It takes the money off your invoice. The refunds on the page “Refunds” are for people who buy for themselves.",
       "If you say that you sell the coffee on, the resale certificate you send has to be true. Without one, sales tax is on your invoice.",
     ],
@@ -143,7 +150,7 @@ export const terms = (p: Promises): readonly PolicyPart[] => [
   {
     title: "If we change these terms",
     text: [
-      "We write to everybody with an account 30 days before, and say what is different. What you ordered before keeps the old terms.",
+      `We write to everybody with an account ${NOTICE_DAYS} days before, and say what is different. What you ordered before keeps the old terms.`,
     ],
   },
 ];
@@ -296,20 +303,20 @@ export const PRIVACY: readonly PolicyPart[] = [
       ["For cafés and offices: orders and invoices", "7 years after the last one, because of tax law"],
       ["For cafés and offices: an account that never got a bag", "2 years"],
       ["For roasteries: license, agreement, yearly answers", "While you sell here, and 3 years more"],
-      ["For roasteries: receipts", "7 years, or until you delete them"],
+      ["For roasteries: receipts", `${KEEP_RECEIPTS_YEARS} years, or until you delete them`],
       ["For roasteries: the list of your own customers", "While you sell here, or until you delete it"],
     ],
   },
   {
     title: "See it, change it, take it along",
     text: [
-      "You see and change your details in your account. Ask there for a copy of everything, too. It comes by email, usually within an hour, and the link works for 7 days.",
+      `You see and change your details in your account. Ask there for a copy of everything, too. It comes by email, usually within an hour, and the link works for ${COPY_DAYS} days.`,
     ],
   },
   {
     title: "Deleting",
     text: [
-      "Delete your account and we remove your details. If an order is still on its way, its name and address go 14 days after it arrives. Order amounts stay in our books without your name, because tax law requires it.",
+      `Delete your account and we remove your details. If an order is still on its way, its name and address go ${FORGET_AFTER_DAYS} days after it arrives. Order amounts stay in our books without your name, because tax law requires it.`,
     ],
   },
   {
@@ -321,7 +328,7 @@ export const PRIVACY: readonly PolicyPart[] = [
   {
     title: "If we change this page",
     text: [
-      "We write to you 30 days before. If we ever want to use what we already have for something new, we ask you first.",
+      `We write to you ${NOTICE_DAYS} days before. If we ever want to use what we already have for something new, we ask you first.`,
     ],
   },
 ];

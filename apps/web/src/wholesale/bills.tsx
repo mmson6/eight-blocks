@@ -1,4 +1,5 @@
 import type { WholesaleBills, Work } from "@eightblocks/contracts";
+import { REMIND_AGAIN_DAYS, REMIND_LATE_DAYS } from "@eightblocks/core/live";
 import { ButtonLink, Inline, Muted, Stack, State, Table } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { billTone } from "../business/bill-tone";
@@ -78,7 +79,8 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
       </Muted>
       {bills.some((b) => b.state.is === "late") ? (
         <Muted size={14} as="p">
-          We remind them by ourselves 3 and 10 days after the due day. You can send one more every three days.
+          We remind them by ourselves {w.list(REMIND_LATE_DAYS.map(String))} days after the due day. You can
+          send one more every {w.daysLong(REMIND_AGAIN_DAYS)}.
         </Muted>
       ) : null}
     </Stack>

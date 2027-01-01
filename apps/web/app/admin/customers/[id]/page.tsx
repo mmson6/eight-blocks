@@ -1,4 +1,5 @@
 import { type Customer, getCustomer } from "@eightblocks/contracts";
+import { REPORTS_COUNT_DAYS } from "@eightblocks/core/live";
 import { ButtonLink, Facts, Inline, Muted, Note, Split, Stack, Table, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -81,7 +82,7 @@ function Known({ customer: c }: { readonly customer: Customer }) {
           `${w.points(c.points.now)}${c.points.coming > 0 ? `, and ${w.points(c.points.coming)} on the way` : ""}`,
         ],
         [
-          "Reports, 90 days",
+          `Reports, ${REPORTS_COUNT_DAYS} days`,
           c.reports.last90 === 0
             ? "None"
             : `${c.reports.last90}${c.reports.refunded > 0 ? `, ${c.reports.refunded} refunded` : ""}`,

@@ -1,4 +1,5 @@
 import { type GreenPage, getGreen } from "@eightblocks/contracts";
+import { MIN_WEEKS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   ChartBox,
@@ -125,7 +126,7 @@ export default async function Page({ params }: ShopParams) {
             </span>
           </Note>
         ) : !p.canPlan ? (
-          <Note title="After four weeks we know how much you use">
+          <Note title={`After ${w.numberWord(MIN_WEEKS)} weeks we know how much you use`}>
             <span>Then this page says when each coffee runs out, and when to order the next one.</span>
           </Note>
         ) : null}

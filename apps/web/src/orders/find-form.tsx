@@ -1,6 +1,7 @@
 "use client";
 
 import { findOrder } from "@eightblocks/contracts";
+import { FIND_LINK_HOURS } from "@eightblocks/core/live";
 import { Button, ButtonLink, Field, P, Stack, TextLink, ToolTitle } from "@eightblocks/ui";
 import { isEmail } from "@eightblocks/words";
 import { type FormEvent, useState } from "react";
@@ -47,7 +48,8 @@ export function FindOrder({ old }: { readonly old: boolean }) {
         <Stack gap={10}>
           <ToolTitle>Check your email</ToolTitle>
           <P size={17}>
-            If there is an order for {email.trim()}, the link to it is on its way. It works for 24 hours.
+            If there is an order for {email.trim()}, the link to it is on its way. It works for{" "}
+            {FIND_LINK_HOURS} hours.
           </P>
         </Stack>
         <div className="row row--between row--wrap" style={{ gap: "0 20px" }}>

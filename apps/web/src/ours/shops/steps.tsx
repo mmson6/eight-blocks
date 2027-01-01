@@ -1,7 +1,7 @@
 "use client";
 
 import { doForShop, endWithShop, holdShop, type OurShopPage, releaseShop } from "@eightblocks/contracts";
-import { isInBusiness } from "@eightblocks/core/live";
+import { isInBusiness, NOTICE_DAYS } from "@eightblocks/core/live";
 import { Button, Check, Panel, SmallTitle, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -91,7 +91,7 @@ export function IfItGoesWrong({ page: p, mayAll }: { readonly page: OurShopPage;
       {doing === "end" ? (
         <AskWhy
           title={`Close ${p.name}`}
-          text={`New orders end 30 days after our letter, the same as when a shop gives notice. What people have paid for is still made${
+          text={`New orders end ${NOTICE_DAYS} days after our letter, the same as when a shop gives notice. What people have paid for is still made${
             p.openOrders > 0 ? `: ${w.count(p.openOrders, "order")} right now` : ""
           }. The last payout comes as always.`}
           label="What the owner reads"

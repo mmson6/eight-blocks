@@ -8,6 +8,7 @@ import {
   receiptIsNoCost,
   saveCost,
 } from "@eightblocks/contracts";
+import { KEEP_RECEIPTS_YEARS } from "@eightblocks/core/live";
 import { ApiError, ask, sendFile } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -337,7 +338,7 @@ function Form({
         </Button>
       ) : null}
       <T k="note" tone="soft" center>
-        {`We keep the picture for seven years, for the tax office.${work.can.owner ? "" : " The owner sees it, too."}`}
+        {`We keep the picture for ${w.numberWord(KEEP_RECEIPTS_YEARS)} years, for the tax office.${work.can.owner ? "" : " The owner sees it, too."}`}
       </T>
     </Page>
   );

@@ -1,4 +1,5 @@
 import { getAlertsAbout, getTeam } from "@eightblocks/contracts";
+import { SEASON_NOTICE_DAYS, TELL_GREEN_DAYS, TELL_TAX_DAYS } from "@eightblocks/core/live";
 import { P, Row, Stack, TextLink, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -26,7 +27,11 @@ export default async function Page({ params }: ShopParams) {
       name: "The Monday review",
       sub: `Every Monday at 7:00 am.${about.review.length > 0 ? ` Now to ${w.list(about.review)}.` : ""} If a number is missing, we ask for it first`,
     },
-    { topic: "order_green", name: "Time to order green", sub: "Seven days before the last day" },
+    {
+      topic: "order_green",
+      name: "Time to order green",
+      sub: `${w.sentence(w.daysLong(TELL_GREEN_DAYS))} before the last day`,
+    },
     {
       topic: "bank_low",
       name: "The bank gets low",
@@ -38,14 +43,14 @@ export default async function Page({ params }: ShopParams) {
     {
       topic: "tax_date",
       name: "A tax date is near",
-      sub: "Ten days before, and on the last day if you have not filed",
+      sub: `${w.sentence(w.daysLong(TELL_TAX_DAYS))} before, and on the last day if you have not filed`,
     },
     { topic: "regular_quiet", name: "A regular has gone quiet", sub: "In the Monday review only" },
     { topic: "green_price", name: "A price of green changed", sub: "In the Monday review only" },
     {
       topic: "season_dates",
       name: "A date of the season is near",
-      sub: "Two weeks before, in the Monday review only",
+      sub: `${w.sentence(w.span(SEASON_NOTICE_DAYS))} before, in the Monday review only`,
     },
   ];
   return (

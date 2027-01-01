@@ -1,6 +1,7 @@
 "use client";
 
 import { disagreeWithProblem, pathOf, sendShopPhoto } from "@eightblocks/contracts";
+import { DISAGREE_DAYS } from "@eightblocks/core/live";
 import { Button, Stack, TextArea } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -25,7 +26,8 @@ export function DisagreeForm({ shop, id }: { readonly shop: string; readonly id:
         });
         router.push(paths.shop(shop, `problems/${id}`));
       },
-      (error) => (error.code === "too_late" ? "The 14 days for this are over. Please write to us." : null),
+      (error) =>
+        error.code === "too_late" ? `The ${DISAGREE_DAYS} days for this are over. Please write to us.` : null,
     );
   };
   return (

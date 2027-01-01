@@ -1,4 +1,5 @@
 import { getSalesTax } from "@eightblocks/contracts";
+import { CERTIFICATE_YEARS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Facts,
@@ -202,8 +203,9 @@ export default async function Page({
             <OrderHere shop={slug} business={p.business} lead={changes} />
             <Muted>
               A café sells your coffee on and pays no tax to you, if you hold its resale certificate,{" "}
-              {p.form.resale}. Without that paper the state can ask you for the tax, and every three years it
-              has to be a new one. An office is like a customer at your counter: put the tax on its invoice.
+              {p.form.resale}. Without that paper the state can ask you for the tax, and every{" "}
+              {w.numberWord(CERTIFICATE_YEARS)} years it has to be a new one. An office is like a customer at
+              your counter: put the tax on its invoice.
             </Muted>
           </Stack>
         ) : null}

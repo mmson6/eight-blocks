@@ -1,4 +1,5 @@
 import { placeTestOrder } from "@eightblocks/contracts";
+import { UNDO_MINUTES } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Wrong } from "@eightblocks/phone/kit/field";
@@ -35,7 +36,7 @@ const QUESTIONS: readonly Question[] = [
   },
   {
     asks: "I pressed “All roasted” too early",
-    says: "For ten minutes you can take it back at the roast, and nobody has heard of it. After that, say a new time under “Today”, and everybody who waits hears it.",
+    says: `For ${w.minutesLong(UNDO_MINUTES)} you can take it back at the roast, and nobody has heard of it. After that, say a new time under “Today”, and everybody who waits hears it.`,
   },
   {
     asks: "The label printer does not print",

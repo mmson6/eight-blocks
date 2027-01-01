@@ -1,5 +1,5 @@
 import { addressWasRight, type Order } from "@eightblocks/contracts";
-import { placeOf } from "@eightblocks/core/live";
+import { ANSWER_HOURS, placeOf } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -43,7 +43,7 @@ function Moved({ order: o, choice: c }: { readonly order: Order; readonly choice
         onPress={() =>
           askUser({
             title: "Take your money back?",
-            text: `${back} goes ${w.toCard(o.payment.card)} today and arrives in 5 to 10 days. The order ends with it.`,
+            text: `${back} goes ${w.toCard(o.payment.card)} today and arrives in ${w.BANK_TAKES}. The order ends with it.`,
             buttons: [
               { name: "Keep my order", kind: "cancel" },
               { name: `Refund ${back}`, run: () => void answer("refund") },
@@ -201,7 +201,7 @@ function linesFor(
                   : "It costs the same"
             }`,
           },
-          { value: "refund", title: `Refund ${back}`, sub: "5 to 10 days" },
+          { value: "refund", title: `Refund ${back}`, sub: w.BANK_TAKES },
         ]),
         button: "Confirm",
         below: "Whatever you pick, we write to you what happens next.",
@@ -233,7 +233,7 @@ function linesFor(
           {
             value: "refund",
             title: `${back} back`,
-            sub: `${isCarrier ? "All of it, postage too" : "For the coffee, without the postage"}. ${w.sentence(card)} in 5 to 10 days`,
+            sub: `${isCarrier ? "All of it, postage too" : "For the coffee, without the postage"}. ${w.sentence(card)} in ${w.BANK_TAKES}`,
           },
           ...(isCarrier
             ? []
@@ -246,7 +246,7 @@ function linesFor(
               ]),
         ]),
         button: "Continue",
-        below: `No answer ${isBack ? `by ${w.day(w.dayAt(c.answerBy, zone), today)}` : "until two days after it is back"}? Then ${
+        below: `No answer ${isBack ? `by ${w.day(w.dayAt(c.answerBy, zone), today)}` : `until ${w.daysLong(ANSWER_HOURS / 24)} after it is back`}? Then ${
           c.withoutAnswer === "refund"
             ? `${back} goes back ${card}`
             : `it waits for you in ${where} for ${hold}`
@@ -287,7 +287,7 @@ function linesFor(
           {
             value: "refund",
             title: `${back} back`,
-            sub: `All of it, postage too. ${w.sentence(card)} in 5 to 10 days`,
+            sub: `All of it, postage too. ${w.sentence(card)} in ${w.BANK_TAKES}`,
           },
           {
             value: "new_bag",

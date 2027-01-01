@@ -1,4 +1,5 @@
 import type { Scorecard } from "@eightblocks/contracts";
+import { SCORE_DAYS } from "@eightblocks/core/live";
 import { Inline, Muted, Panel, Stack, State, Table, Text, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
@@ -16,9 +17,9 @@ function inShort(c: Scorecard): string {
 function whatFollows(c: Scorecard): string {
   switch (c.stands) {
     case "behind":
-      return "Your coffees stand behind the others in our lists until every goal of the last 30 days is met.";
+      return `Your coffees stand behind the others in our lists until every goal of the last ${SCORE_DAYS} days is met.`;
     case "hidden":
-      return "Only people who have bought from you or follow you see your coffees in our lists, until every goal of the last 30 days is met. Your own page works as always.";
+      return `Only people who have bought from you or follow you see your coffees in our lists, until every goal of the last ${SCORE_DAYS} days is met. Your own page works as always.`;
     default:
       return c.standing === "good" || c.standing === "too_new"
         ? ""
@@ -94,7 +95,7 @@ export function ScorecardOfShop({ shop, card: c }: { readonly shop: string; read
       <Panel>
         <Stack gap={4}>
           <Text strong tone="accent" size={14}>
-            Last 30 days, {w.days(c.from, c.until)}
+            Last {SCORE_DAYS} days, {w.days(c.from, c.until)}
           </Text>
           <Title>{w.STANDINGS[c.standing]}</Title>
           <Text as="p">{inShort(c)}</Text>

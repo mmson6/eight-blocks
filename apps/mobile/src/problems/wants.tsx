@@ -34,7 +34,7 @@ export function wantsLines(o: Order, page: ProblemPage, bags: number): readonly 
           {
             value: "refund" as const,
             title: `Refund ${w.usd(back)}`,
-            sub: `${w.sentence(w.toCard(o.payment.card))}, 5 to 10 days`,
+            sub: `${w.sentence(w.toCard(o.payment.card))}, ${w.BANK_TAKES}`,
           },
         ]
       : []),

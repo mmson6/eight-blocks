@@ -1,3 +1,4 @@
+import { OPENS_IN_MINUTES } from "@eightblocks/core/live";
 import type { NoticeButton, NoticeTopic } from "@eightblocks/phone/platform/notices.types";
 import { TEAM_TOPICS } from "@eightblocks/words";
 
@@ -11,7 +12,7 @@ export const NOTICE_BUTTONS: Readonly<Record<string, readonly NoticeButton[]>> =
     { id: "off_today", title: "Off today", stays: "yes" },
   ],
   closed_door: [
-    { id: "opens_soon", title: "We open in 5 minutes", stays: "yes" },
+    { id: "opens_soon", title: `We open in ${OPENS_IN_MINUTES} minutes`, stays: "yes" },
     { id: "closed_today", title: "Closed today" },
   ],
   did_you_roast: [

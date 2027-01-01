@@ -1,3 +1,4 @@
+import { SCORE_DAYS } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { Mail } from "./render";
 
@@ -432,17 +433,17 @@ export function scorecard(d: {
     behind: {
       subject: "Your coffees stand behind the others for now",
       title: "Your coffees stand behind the others for now.",
-      text: "Two months in a row a goal was missed. Everybody can still find and buy your coffees. As soon as the last 30 days meet every goal, they stand where they were, by themselves.",
+      text: `Two months in a row a goal was missed. Everybody can still find and buy your coffees. As soon as the last ${SCORE_DAYS} days meet every goal, they stand where they were, by themselves.`,
     },
     hidden: {
       subject: "New customers do not see your coffees for now",
       title: "New customers do not see your coffees for now.",
-      text: "Three months in a row a goal was missed. Whoever has bought from you or follows you still sees everything, and your own page and your code work as always. As soon as the last 30 days meet every goal, everybody sees them again, by themselves.",
+      text: `Three months in a row a goal was missed. Whoever has bought from you or follows you still sees everything, and your own page and your code work as always. As soon as the last ${SCORE_DAYS} days meet every goal, everybody sees them again, by themselves.`,
     },
     back: {
       subject: "Your coffees stand with the others again",
       title: "Your coffees stand with the others again.",
-      text: "The last 30 days are fine. You have nothing to do.",
+      text: `The last ${SCORE_DAYS} days are fine. You have nothing to do.`,
     },
   }[d.what];
   return {

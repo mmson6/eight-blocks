@@ -1,6 +1,7 @@
 "use client";
 
 import { type ApiError, typeClaimCode } from "@eightblocks/contracts";
+import { CLAIM_CODE_MINUTES } from "@eightblocks/core/live";
 import { Button, Facts, Field, Muted, P, Stack, Text, TextLink, ToolTitle } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { type FormEvent, useState } from "react";
@@ -71,7 +72,8 @@ export function ClaimCode({
           </ToolTitle>
           {kind === "email" ? (
             <P size={17}>
-              We sent 6 numbers to <span className="t--break">{ways.email}</span>. They work for 15 minutes.
+              We sent 6 numbers to <span className="t--break">{ways.email}</span>. They work for{" "}
+              {CLAIM_CODE_MINUTES} minutes.
             </P>
           ) : (
             <P size={17}>

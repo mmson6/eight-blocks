@@ -1,7 +1,7 @@
 "use client";
 
 import { type OurShopPage, setShopPlan } from "@eightblocks/contracts";
-import { isInBusiness } from "@eightblocks/core/live";
+import { isInBusiness, NOTICE_DAYS } from "@eightblocks/core/live";
 import { Button, Field, Grid, Muted, Panel, Select, SmallTitle, Stack, Text } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -35,7 +35,7 @@ export function PlanForm({ page: p, mayAll }: { readonly page: OurShopPage; read
       (error) => {
         const { why, firstDay } = error.details;
         return why === "notice"
-          ? `It costs more, so it can begin on ${w.day(String(firstDay), p.today)} at the earliest, 30 days after our letter.`
+          ? `It costs more, so it can begin on ${w.day(String(firstDay), p.today)} at the earliest, ${NOTICE_DAYS} days after our letter.`
           : why === "signed"
             ? "They signed something cheaper, so they cannot open on this one."
             : why === "days"

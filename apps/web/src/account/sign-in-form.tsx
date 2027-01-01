@@ -1,4 +1,5 @@
 "use client";
+import { CODE_MINUTES, CODE_TRIES } from "@eightblocks/core/live";
 
 import { Button, Field, Inline, Muted, Note, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -84,7 +85,8 @@ export function SignIn({
         <Stack gap={10}>
           <ToolTitle>That code no longer works</ToolTitle>
           <P size={17}>
-            A code works for 10 minutes and 5 tries. Ask for a new one and use the newest email.
+            A code works for {CODE_MINUTES} minutes and {CODE_TRIES} tries. Ask for a new one and use the
+            newest email.
           </P>
         </Stack>
         <Button full busy={busy} onClick={() => void c.send()}>
@@ -103,7 +105,9 @@ export function SignIn({
       <form onSubmit={tryCode} noValidate className="stack" style={{ gap: 24 }}>
         <Stack gap={10}>
           <ToolTitle>Check your email</ToolTitle>
-          <P size={17}>We sent 6 numbers to {email.trim()}. They work for 10 minutes.</P>
+          <P size={17}>
+            We sent 6 numbers to {email.trim()}. They work for {CODE_MINUTES} minutes.
+          </P>
         </Stack>
         <div ref={codeField}>
           <Field

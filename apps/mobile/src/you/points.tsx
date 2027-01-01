@@ -1,4 +1,5 @@
 import { getPoints, type PointsPage } from "@eightblocks/contracts";
+import { POINTS_WARN_DAYS } from "@eightblocks/core/live";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
@@ -116,7 +117,7 @@ export function PointsHowScreen() {
               <Row title="They count" end="When you have the coffee" />
             </Rows>
             <T tone="soft">
-              {`If you get money back, the points for that bag go back too. They stay as long as you buy once every ${w.count(rules.months, "month")}. We tell you a month before any would go.`}
+              {`If you get money back, the points for that bag go back too. They stay as long as you buy once every ${w.count(rules.months, "month")}. We tell you ${POINTS_WARN_DAYS} days before any would go.`}
             </T>
           </>
         )}

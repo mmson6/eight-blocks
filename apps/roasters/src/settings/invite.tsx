@@ -1,4 +1,5 @@
 import { getShopMenu, getTeam, invitePerson, type Role } from "@eightblocks/contracts";
+import { INVITE_DAYS } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -11,6 +12,7 @@ import { say } from "@eightblocks/phone/kit/say";
 import { Sheet } from "@eightblocks/phone/kit/sheet";
 import { T } from "@eightblocks/phone/kit/text";
 import { feel } from "@eightblocks/phone/platform/feel";
+import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { Choice, Hint, Tile } from "../kit/parts";
 import { paths } from "../paths";
@@ -63,7 +65,7 @@ export function InviteSheet() {
         <Box at="center" gap={16} py={8}>
           <Qr text={url} label="Code of the invite" size={250} />
           <T k="body" center>
-            {`It only works for ${email.trim()}, for seven days. They have it as an email, too.`}
+            {`It only works for ${email.trim()}, for ${w.daysLong(INVITE_DAYS)}. They have it as an email, too.`}
           </T>
         </Box>
       </Sheet>

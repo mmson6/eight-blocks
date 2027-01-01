@@ -99,7 +99,7 @@ export function giftOver(
     blocks: [
       { title: `${w.usd(d.amountCents)} is on its way back.` },
       {
-        text: `We asked ${d.to} where your coffee goes and heard nothing. So nothing was roasted for it. The money goes to ${d.card ?? "your card"} in 5 to 10 days.${points}`,
+        text: `We asked ${d.to} where your coffee goes and heard nothing. So nothing was roasted for it. The money goes to ${d.card ?? "your card"} in ${w.BANK_TAKES}.${points}`,
       },
       { button: "See the order", to: o.url, quiet: true },
     ],
