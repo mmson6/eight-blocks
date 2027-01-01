@@ -92,7 +92,7 @@ export function OtherDayForm({
   const { what = whatOf(now), opens = now?.opens ?? null, closes = now?.closes ?? null } = chosen;
   const note = chosen.note ?? now?.note ?? "";
   const choose = (more: Chosen) => {
-    setChosen((was) => ({ ...was, ...more }));
+    setChosen((was) => ({ what, ...was, ...more }));
     setWrong("");
   };
   const usualOpens = look?.usual[0]?.opens ?? null;
