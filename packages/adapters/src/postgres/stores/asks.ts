@@ -44,22 +44,7 @@ export function askStore(trx: Scoped): Asks {
   return {
     waitFor: (email, wish, at) =>
       asSystem(trx, async () => {
-        if (wish.about === "listing_opens") {
-          const listing = await listingBy(wish.listing);
-          const before = await trx
-            .selectFrom("notify_request")
-            .select("id")
-            .where("listing_id", "=", listing.id)
-            .where("email", "=", email)
-            .where("notified_at", "is", null)
-            .executeTakeFirst();
-          if (before) return false;
-          await trx
-            .insertInto("notify_request")
-            .values({ listing_id: listing.id, email, created_at: at })
-            .execute();
-          return true;
-        }
+        const listing = wish.about === "listing_opens" ? await listingBy(wish.listing) : null;
         const market =
           "market" in wish
             ? await trx
@@ -76,6 +61,7 @@ export function askStore(trx: Scoped): Asks {
           .values({
             kind: wish.about,
             market_id: market?.id ?? null,
+            listing_id: listing?.id ?? null,
             product_id: wish.about === "product_back" ? wish.productId : null,
             roastery_id: wish.about === "roastery_back" ? wish.roasteryId : null,
             query: "words" in wish ? wish.words.toLowerCase() : null,

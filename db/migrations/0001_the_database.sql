@@ -1096,7 +1096,6 @@ create function member_leaves() returns trigger
   as $$
 begin
   delete from roastery_alert where roastery_id = old.roastery_id and user_id = old.user_id;
-  delete from phone_alert where roastery_id = old.roastery_id and user_id = old.user_id;
   delete from calendar_feed where roastery_id = old.roastery_id and user_id = old.user_id;
   delete from device_day d using device x
     where d.roastery_id = old.roastery_id and x.id = d.device_id and x.user_id = old.user_id;
@@ -1870,23 +1869,6 @@ create policy system_all on email_follow for all to eb_system using (true) with 
 create policy anyone_insert on email_follow for insert to eb_app
   with check (exists (select 1 from roastery r where r.id = roastery_id));
 
--- "Tell me when I can buy here."
-create table notify_request (
-  id          uuid primary key default gen_random_uuid(),
-  listing_id  uuid not null references listing (id) on delete cascade,
-  email       citext not null,
-  created_at  timestamptz not null default now(),
-  notified_at timestamptz,
-  unique (listing_id, email)
-);
-alter table notify_request enable row level security;
--- "Tell me when I can buy here": anyone may add a row; nobody on eb_app can read them back.
-grant insert (listing_id, email) on notify_request to eb_app;
-grant select, insert, update, delete on notify_request to eb_system;
-create policy system_all on notify_request for all to eb_system using (true) with check (true);
-create policy anyone_insert on notify_request for insert to eb_app
-  with check (exists (select 1 from listing l where l.id = listing_id));
-
 -- ---------------------------------------------------------------------------
 -- Coffees
 -- ---------------------------------------------------------------------------
@@ -2284,12 +2266,12 @@ create policy team_read on import_job for select to eb_app
 create policy manager_insert on import_job for insert to eb_app
   with check (roastery_id = any ((select app_roastery_ids('manager'))::uuid[]) and created_by = (select app_user_id()));
 
--- "Tell me when": back in stock, roastery back, area opens, a search finds something. One message, then the row is done. (For listings,
--- notify_request stays.)
+-- "Tell me when": a page opens for orders, back in stock, roastery back, area opens, a search finds something. One message, then the row is done.
 create table waitlist (
   id          uuid primary key default gen_random_uuid(),
   kind        text not null check (kind in (
-    'product_back', 'roastery_back', 'area_opens', 'region_ships', 'search_match', 'home_roaster')),
+    'listing_opens', 'product_back', 'roastery_back', 'area_opens', 'region_ships', 'search_match', 'home_roaster')),
+  listing_id  uuid references listing (id) on delete cascade,
   product_id  uuid references product (id) on delete cascade,
   roastery_id uuid references roastery (id) on delete cascade,
   -- ZIP, state or search words
@@ -2299,22 +2281,25 @@ create table waitlist (
   notified_at timestamptz,
   -- A search and "come to my area" are asked in one city, and the answer comes from there.
   market_id   uuid references market (id) on delete cascade,
+  constraint waitlist_has_its_page check ((kind = 'listing_opens') = (listing_id is not null)),
   check ((kind = 'product_back') = (product_id is not null)),
   constraint waitlist_check1 check ((kind = 'roastery_back') = (roastery_id is not null)),
-  constraint waitlist_has_words check (kind in ('product_back', 'roastery_back', 'home_roaster') or query is not null)
+  constraint waitlist_has_words check (kind in ('listing_opens', 'product_back', 'roastery_back', 'home_roaster') or query is not null)
 );
 -- Asked twice is told once.
-create unique index waitlist_open_idx on waitlist (kind, product_id, roastery_id, market_id, query, email)
+create unique index waitlist_open_idx on waitlist (kind, listing_id, product_id, roastery_id, market_id, query, email)
   nulls not distinct where notified_at is null;
+create index waitlist_listing_idx on waitlist (listing_id) where listing_id is not null;
 create index waitlist_market_idx on waitlist (market_id);
 create index waitlist_product_idx on waitlist (product_id) where product_id is not null;
 create index waitlist_roastery_idx on waitlist (roastery_id) where roastery_id is not null;
 alter table waitlist enable row level security;
 -- Anyone may ask to be told, or report a concern. Nobody on eb_app can read these back.
-grant insert (kind, product_id, roastery_id, query, email) on waitlist to eb_app;
+grant insert (kind, listing_id, product_id, roastery_id, query, email) on waitlist to eb_app;
 grant select, insert, update, delete on waitlist to eb_system;
 create policy system_all on waitlist for all to eb_system using (true) with check (true);
-create policy anyone_insert on waitlist for insert to eb_app with check (true);
+create policy anyone_insert on waitlist for insert to eb_app
+  with check (listing_id is null or exists (select 1 from listing l where l.id = listing_id));
 
 -- A few words to everybody who follows a shop (Web 13.2). Two in 30 days at most, so people keep reading them.
 create table announcement (
@@ -4699,13 +4684,15 @@ grant select, insert, update, delete on notice to eb_system;
 create policy system_all on notice for all to eb_system using (true) with check (true);
 create policy own_read on notice for select to eb_app using (user_id = (select app_user_id()));
 
--- Which messages each person wants (Web 9.4 and 18.9). One row for each switch that was touched.
+-- Which messages each person wants (Web 9.4 and 18.9). One row for each switch that was touched. The last ten are the lines of the app. On the
+-- website each alert has a second switch, "On your phone", and it is one of these.
 create table roastery_alert (
   roastery_id uuid not null references roastery (id) on delete cascade,
   user_id     text not null,
   topic       text not null check (topic in (
     'new_order_each', 'new_orders_daily', 'browser_sound', 'pickup_waiting', 'problem',
-    'monday_review', 'order_green', 'bank_low', 'batch_loss', 'tax_date', 'regular_quiet', 'green_price', 'season_dates')),
+    'monday_review', 'order_green', 'bank_low', 'batch_loss', 'tax_date', 'regular_quiet', 'green_price', 'season_dates',
+    'here', 'sold', 'question', 'forgotten', 'next_roast', 'new_order', 'happened', 'week', 'money', 'payout')),
   enabled     boolean not null,
   updated_at  timestamptz not null default now(),
   primary key (roastery_id, user_id, topic),
@@ -4721,21 +4708,6 @@ create policy own_all on roastery_alert for all to eb_app
   using (user_id = (select app_user_id()))
   with check (user_id = (select app_user_id()) and roastery_id = any ((select app_roastery_ids('member'))::uuid[]));
 create policy job_read on roastery_alert for select to eb_numbers using (true);
-
--- The ten lines of the app. On the website each alert has a second switch, "On your phone", and it is one of these.
-create table phone_alert (
-  roastery_id uuid not null references roastery (id) on delete cascade,
-  user_id     text not null references auth_user (id) on delete cascade,
-  topic       text not null check (topic in ('here', 'sold', 'question', 'forgotten', 'next_roast', 'new_order', 'happened', 'week',
-    'money', 'payout')),
-  enabled     boolean not null,
-  updated_at  timestamptz not null,
-  primary key (roastery_id, user_id, topic)
-);
-create index phone_alert_user_idx on phone_alert (user_id);
-alter table phone_alert enable row level security;
-grant select, insert, update, delete on phone_alert to eb_system;
-create policy system_all on phone_alert for all to eb_system using (true) with check (true);
 
 -- "On vacation": quiet until this day comes. It counts for every shop of this person.
 create table on_vacation (
@@ -6857,8 +6829,6 @@ create function join_accounts(p_from text, p_to text) returns void
       and exists (select 1 from message_preference x where x.user_id = p_to and x.channel = f.channel and x.topic = f.topic);
     delete from roastery_alert f where f.user_id = p_from
       and exists (select 1 from roastery_alert x where x.user_id = p_to and x.roastery_id = f.roastery_id and x.topic = f.topic);
-    delete from phone_alert f where f.user_id = p_from
-      and exists (select 1 from phone_alert x where x.user_id = p_to and x.roastery_id = f.roastery_id and x.topic = f.topic);
     -- What we told both of them stands there once.
     delete from notice f where f.user_id = p_from
       and exists (select 1 from notice x where x.user_id = p_to and x.key = f.key);
@@ -6898,7 +6868,7 @@ create function join_accounts(p_from text, p_to text) returns void
     foreach t in array array[
       'account_stop', 'auth_account', 'auth_passkey', 'brew_log', 'calendar_feed', 'checkout', 'company_member',
       'customer_profile', 'customer_roastery_link', 'device', 'invite_code', 'listing_claim', 'message_preference', 'notice',
-      'on_vacation', 'phone_alert', 'shop_note',
+      'on_vacation', 'shop_note',
       'points_ledger', 'promo_redemption', 'regular_message', 'roastery_alert', 'roastery_follow', 'roastery_member',
       'saved_address', 'shelf_bag', 'stripe_customer', 'subscription', 'support_thread', 'taste_answer', 'taste_profile'] loop
       execute format('update %I set user_id = $2 where user_id = $1', t) using p_from, p_to;

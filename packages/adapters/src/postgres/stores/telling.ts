@@ -110,7 +110,7 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
     opened: (marketId, from, until) =>
       rowsOf(sql`
         select r.id as "shopId",
-          array(select lower(n.email::text) from notify_request n join listing l on l.id = n.listing_id
+          array(select lower(n.email::text) from waitlist n join listing l on l.id = n.listing_id
                 where l.roastery_id = r.id
                 union select lower(u.email) from roastery_follow x join auth_user u on u.id = x.user_id
                 where x.roastery_id = r.id

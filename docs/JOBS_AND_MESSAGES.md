@@ -51,7 +51,7 @@ Written 2026-12-24, brought up to the code on 2026-12-25. What happens without a
 | Job | When | What it does | Who hears it | Why twice does no harm |
 | --- | --- | --- | --- | --- |
 | May each shop stay open? | Daily | `mayTakeOrders` (core): license (`licenseOf`: the one for retail, and 30 days more with the receipt of its renewal), agreement, the yearly question, bank. Sets `roastery.held_because`, or takes it away | The shop: 5.26 30 days and 7 days before, 5.33 on the day after, 5.77 on the first Friday with money waiting and a week later | Works out the state new each time |
-| Open the shops of today | Daily, and at the hour the owner chose | `missingToOpen` (core) is asked once more. If something is missing, the shop stays closed and hears why. In one transaction it writes the fee plan that the owner signed, from this day until its last one (`lastDayOf`), and opens the shop. The database refuses a dearer plan (`opens_on_signed_plan`) | The shop: 5.20, or 5.43 if something is missing. Everybody who asked: 5.9 | `notify_request.notified_at` |
+| Open the shops of today | Daily, and at the hour the owner chose | `missingToOpen` (core) is asked once more. If something is missing, the shop stays closed and hears why. In one transaction it writes the fee plan that the owner signed, from this day until its last one (`lastDayOf`), and opens the shop. The database refuses a dearer plan (`opens_on_signed_plan`) | The shop: 5.20, or 5.43 if something is missing. Everybody who asked: 5.9 | `waitlist.notified_at` |
 | Old ready bags | Daily | Ready bags leave the shop when the roast is older than `market.ready_sale_days` | Owner and manager, only as a line in “What happened” | Sets a number to zero |
 | Invites that nobody opened | Daily | An invite works for a week (5.21). Whoever has sent it reads once that it is over | Owner, only as a line in “What happened” | One key for each invite |
 | Their own stores | Daily, if switched on | Reads the public product list and writes the differences to `store_change`. After three nights without an answer it stops and says so on 8.20 | The shop: 5.69, only when something changed | One open row for each difference |
@@ -690,7 +690,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | A regular order that was stopped, with the words somebody said yes to (`subscription`, 1.1) | 3 years. It is the proof of the yes | Deleted. With the account it goes at once |
 | Test orders | 1 day | Deleted |
 | Codes for signing in and claiming, and the key in a receipt’s link | Until they run out | Deleted the same night |
-| “Tell me when” (`waitlist`, `notify_request`) | Until the one email went out or somebody pressed “Stop”, 24 months at most | Deleted |
+| “Tell me when” (`waitlist`) | Until the one email went out or somebody pressed “Stop”, 24 months at most | Deleted |
 | Following with only an email (`email_follow`) | Until “Stop”, until they make an account, or until the shop leaves | Deleted |
 | News and messages of a shop (`announcement`, `regular_message`, 1.1) | 24 months. The limits of 30 and 90 days count them | Deleted |
 | The address and the email of a friend who got a gift (1.2) | 90 days after the box arrived, or after the gift was over (`gift_addresses`) | Taken out of the order, except the state and the ZIP. The name and the note stay as long as the order has a name |

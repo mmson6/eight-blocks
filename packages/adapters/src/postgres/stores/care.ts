@@ -270,16 +270,8 @@ export function tidyStore(trx: Scoped): Tidying {
         sql`update listing_claim set code_hash = null where code_hash is not null and code_expires_at < ${before}`,
         sql`delete from order_access_token where expires_at < ${before}`,
       ),
-    told_when: (before) =>
-      run(
-        sql`delete from waitlist where notified_at < ${before}`,
-        sql`delete from notify_request where notified_at < ${before}`,
-      ),
-    tell_me_when: (before) =>
-      run(
-        sql`delete from waitlist where created_at < ${before}`,
-        sql`delete from notify_request where created_at < ${before}`,
-      ),
+    told_when: (before) => run(sql`delete from waitlist where notified_at < ${before}`),
+    tell_me_when: (before) => run(sql`delete from waitlist where created_at < ${before}`),
     shop_news: (before) => run(sql`delete from announcement where sent_at < ${before}`),
     call_keys: (before) =>
       run(sql`delete from idempotency_key where request_hash <> '' and created_at < ${before}`),

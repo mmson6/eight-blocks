@@ -56,7 +56,7 @@ export async function teamPhones(
     join roastery r on r.id = m.roastery_id
     join device d on d.user_id = m.user_id and d.app = 'roaster'
     left join shop_device s on s.user_id = m.user_id and s.signed_out_at is null
-    left join phone_alert a on a.roastery_id = m.roastery_id and a.user_id = m.user_id and a.topic = ${topic}
+    left join roastery_alert a on a.roastery_id = m.roastery_id and a.user_id = m.user_id and a.topic = ${topic}
     left join device_day t on t.device_id = d.id and t.roastery_id = m.roastery_id
                           and t.day = (${now} at time zone r.timezone)::date
     left join on_vacation v on v.user_id = m.user_id

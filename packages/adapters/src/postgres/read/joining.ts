@@ -231,7 +231,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
                  (select count(*)::int from listing_photo f where f.listing_id = l.id) as photos, r.story,
                  t.visited_on::text as typed_on,
                  (select o.name from our_staff o where o.email = t.prepared_by::citext) as typed_by,
-                 (select count(*)::int from notify_request q
+                 (select count(*)::int from waitlist q
                   where q.listing_id = coalesce(t.listing_id, l.id) and q.notified_at is null) as asked
           from roastery r join listing l on l.roastery_id = r.id
           left join prepared_shop t on t.roastery_id = r.id and t.finished_at is null

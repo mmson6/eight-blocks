@@ -126,7 +126,7 @@ const stepsLeft: WriteMail = async (context, about) => {
   );
   if (!state || state.waitsForUs) return [];
   const asked = await trx
-    .selectFrom("notify_request as n")
+    .selectFrom("waitlist as n")
     .innerJoin("listing as l", "l.id", "n.listing_id")
     .select((e) => e.fn.countAll<number>().as("n"))
     .where("l.roastery_id", "=", shop.id)
@@ -349,7 +349,7 @@ const howManyLooked: WriteMail = async (context, about) => {
             where e.listing_id = l.id and e.kind = 'view' and e.occurred_at >= ${from} and e.occurred_at < ${until}) as looked,
            (select count(distinct coalesce(e.visitor_key, e.id::text))::int from listing_event e
             where e.listing_id = l.id and e.kind = 'outbound_click' and e.occurred_at >= ${from} and e.occurred_at < ${until}) as website,
-           (select count(*)::int from notify_request n
+           (select count(*)::int from waitlist n
             where n.listing_id = l.id and n.created_at >= ${from} and n.created_at < ${until}) as asked
     from listing l where l.id = ${page.id}::uuid`.execute(trx);
   const [seen] = rows;

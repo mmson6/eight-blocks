@@ -44,7 +44,7 @@ const like = (q: string): string => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 const LISTINGS = (today: PlainDate) => sql`(
   select l.id, l.slug, l.name, l.city, n.name as area, l.verified_on, l.verified_by, l.removed_at, l.website_url,
     (select count(*)::int from listing_photo p where p.listing_id = l.id) as photos,
-    (select count(*)::int from notify_request q where q.listing_id = l.id and q.notified_at is null) as asked,
+    (select count(*)::int from waitlist q where q.listing_id = l.id and q.notified_at is null) as asked,
     case
       when exists (select 1 from listing_claim c where c.listing_id = l.id and c.status = 'pending'
         and (c.method in ('license', 'instagram', 'in_person') or c.proof_held_at is not null)) then 'claim'
@@ -175,7 +175,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
     select l.id, l.slug, l.name, l.contact_email::text,
       ${people("view", since)} as viewed, ${people("outbound_click", since)} as website,
       ${people("nearby_roastery_click", since)} as nearby,
-      (select count(*)::int from notify_request q where q.listing_id = l.id
+      (select count(*)::int from waitlist q where q.listing_id = l.id
         ${since ? sql`and q.created_at >= ${since}` : sql``}) as asked,
       (select max(c.created_at) from listing_claim c where c.listing_id = l.id
         and c.status in ('pending', 'waiting_owner', 'approved')) as claimed_at,
@@ -370,7 +370,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
           .orderBy("created_at")
           .execute();
         const { asked } = await trx
-          .selectFrom("notify_request")
+          .selectFrom("waitlist")
           .select((e) => e.fn.countAll<number>().as("asked"))
           .where("listing_id", "=", l.id)
           .where("notified_at", "is", null)
@@ -600,7 +600,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
           sql<{ viewed: number; website: number; asked: number }>`
             select count(distinct coalesce(e.visitor_key, e.id::text)) filter (where e.kind = 'view')::int as viewed,
               count(distinct coalesce(e.visitor_key, e.id::text)) filter (where e.kind = 'outbound_click')::int as website,
-              (select count(*)::int from notify_request q where q.listing_id = (select id from listing where slug = ${slug})) as asked
+              (select count(*)::int from waitlist q where q.listing_id = (select id from listing where slug = ${slug})) as asked
             from listing_event e
             where e.listing_id = (select id from listing where slug = ${slug})
               and e.occurred_at >= ${atLocal(month, 0, zone)}

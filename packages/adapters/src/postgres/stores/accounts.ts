@@ -112,14 +112,11 @@ export function accountStore(trx: Scoped): Accounts {
       await sql`
         delete from waitlist w where w.email = ${from} and w.notified_at is null
           and exists (select 1 from waitlist x where x.email = ${to} and x.notified_at is null and x.kind = w.kind
+                      and x.listing_id is not distinct from w.listing_id
                       and x.product_id is not distinct from w.product_id
                       and x.roastery_id is not distinct from w.roastery_id
                       and x.query is not distinct from w.query)`.execute(trx);
       await trx.updateTable("waitlist").set({ email: to }).where("email", "=", from).execute();
-      await sql`
-        update notify_request n set email = ${to} where n.email = ${from} and n.notified_at is null
-          and not exists (select 1 from notify_request x where x.listing_id = n.listing_id and x.email = ${to})
-      `.execute(trx);
       await sql`
         insert into email_off (email_hash, topic, roastery_id, off_at)
         select ${hashes.to}, topic, roastery_id, off_at from email_off where email_hash = ${hashes.from}
@@ -430,7 +427,7 @@ export function accountStore(trx: Scoped): Accounts {
       }
       await sql`select forget_in_shops(${userId})`.execute(trx);
       await trx.deleteFrom("customer_roastery_link").where("user_id", "=", userId).execute();
-      for (const table of ["waitlist", "notify_request", "email_follow", "access_request"] as const) {
+      for (const table of ["waitlist", "email_follow", "access_request"] as const) {
         await trx.deleteFrom(table).where("email", "=", email).execute();
       }
       await trx.deleteFrom("told").where("who", "=", emailHash).execute();

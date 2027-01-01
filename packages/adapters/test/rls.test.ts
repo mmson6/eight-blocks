@@ -245,14 +245,14 @@ describe.skipIf(!adminUrl)("row-level security", () => {
     it("can ask to be told when a listed roaster joins, but cannot read who else asked", async () => {
       await rows(
         visitor,
-        sql`insert into notify_request (listing_id, email) values (${id.listing}, 'me@example.com')`,
+        sql`insert into waitlist (kind, listing_id, email) values ('listing_opens', ${id.listing}, 'me@example.com')`,
       );
-      await expect(rows(visitor, sql`select email from notify_request`)).rejects.toThrow(/permission denied/);
+      await expect(rows(visitor, sql`select email from waitlist`)).rejects.toThrow(/permission denied/);
       // And not for a listing that has been removed.
       await expect(
         rows(
           visitor,
-          sql`insert into notify_request (listing_id, email) values (${id.removedListing}, 'me@example.com')`,
+          sql`insert into waitlist (kind, listing_id, email) values ('listing_opens', ${id.removedListing}, 'me@example.com')`,
         ),
       ).rejects.toThrow(/row-level security/);
     });

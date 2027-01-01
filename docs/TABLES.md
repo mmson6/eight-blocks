@@ -189,8 +189,6 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **notice**: **id**= uuid, user_id →auth_user, key text, kind text, title text, body text, opens text, product_id? →product, created_at timestamptz
 
-**notify_request**: **id**= uuid, listing_id →listing, email citext, created_at= timestamptz, notified_at? timestamptz
-
 **numbers_setting**: **roastery_id** →roastery, started_at= timestamptz, start_done_at? timestamptz, cash_floor_cents= int4, income_tax_bps? int4, sales_tax_every? month/quarter/year, sells_drinks_too= bool, drinks_cost_bps= int4, updated_at= timestamptz, wholesale_lb_cents? int4, wholesale_bag_lb= numeric, wholesale_bag_cents? int4
 
 **on_vacation**: **user_id** →auth_user, until date, set_at timestamptz
@@ -228,8 +226,6 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 **payee_memory**: **roastery_id** →roastery, **paid_to** citext, category text
 
 **payout**: **id**= uuid, roastery_id →roastery, period_start date, period_end date, amount_cents int4, stripe_payout_id? text, status= planned/sent/paid/failed, failure_note? text, arrives_on? date, created_at= timestamptz, kind= sales/sales_tax, stripe_transfer_id? text, stripe_account_id? text, sent_at? timestamptz, tries= int4
-
-**phone_alert**: **roastery_id** →roastery, **user_id** →auth_user, **topic** here/sold/question/forgotten/next_roast/new_order/happened/week/money/payout, enabled bool, updated_at timestamptz
 
 **pickup_window**: **id**= uuid, roastery_id →roastery, weekday int2, opens_local time, closes_local time
 
@@ -303,7 +299,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **roastery_agreement**: **id**= uuid, roastery_id →roastery, version →agreement_version, signed_by text, signed_name text, signed_title text, signed_at= timestamptz, fee_plan_id →fee_plan, fee_plan_months? int2
 
-**roastery_alert**: **roastery_id** →roastery, **user_id** →auth_user, **topic** new_order_each/new_orders_daily/browser_sound/pickup_waiting/problem/monday_review/order_green/bank_low/batch_loss/tax_date/regular_quiet/green_price/season_dates, enabled bool, updated_at= timestamptz
+**roastery_alert**: **roastery_id** →roastery, **user_id** →auth_user, **topic** new_order_each/new_orders_daily/browser_sound/pickup_waiting/problem/monday_review/order_green/bank_low/batch_loss/tax_date/regular_quiet/green_price/season_dates/here/sold/question/forgotten/next_roast/new_order/happened/week/money/payout, enabled bool, updated_at= timestamptz
 
 **roastery_fee_assignment**: **id**= uuid, roastery_id →roastery, fee_plan_id →fee_plan, starts_at timestamptz, ends_at? timestamptz, told_at? timestamptz, set_by? text
 
@@ -389,7 +385,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **upload**: **id**= uuid, key text, kind problem/evidence/coffee/shop/license/receipt/certificate, sent_by text, roastery_id? →roastery, created_at= timestamptz, used_at? timestamptz
 
-**waitlist**: **id**= uuid, kind product_back/roastery_back/area_opens/region_ships/search_match/home_roaster, product_id? →product, roastery_id? →roastery, query? text, email citext, created_at= timestamptz, notified_at? timestamptz, market_id? →market
+**waitlist**: **id**= uuid, kind listing_opens/product_back/roastery_back/area_opens/region_ships/search_match/home_roaster, listing_id? →listing, product_id? →product, roastery_id? →roastery, query? text, email citext, created_at= timestamptz, notified_at? timestamptz, market_id? →market
 
 **wallet_card**: **id**= uuid, order_id →orders, wallet apple/google, said? text, changed_at timestamptz, turns_at? timestamptz, ended_at? timestamptz, created_at timestamptz
 

@@ -344,7 +344,7 @@ export function makeFloorPages({ database, clock }: { readonly database: Databas
         (trx, now) =>
           asSystem(trx, async () => {
             const rows = await trx
-              .selectFrom("phone_alert")
+              .selectFrom("roastery_alert")
               .select(["topic", "enabled"])
               .where("roastery_id", "=", at.shopId)
               .where("user_id", "=", userId)

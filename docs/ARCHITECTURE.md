@@ -109,14 +109,14 @@ Database tests read `DATABASE_URL`, create a temporary database each, and skip w
 
 ## Data model
 
-`db/migrations/0001_the_database.sql` makes all of it: 211 tables by subject, each with its constraints, indexes, rights and policies, and with the reason wherever one is not plain. `TABLES.md` lists every column and is made from it. The core of it:
+`db/migrations/0001_the_database.sql` makes all of it: 209 tables by subject, each with its constraints, indexes, rights and policies, and with the reason wherever one is not plain. `TABLES.md` lists every column and is made from it. The core of it:
 
 ```
 listing ──0..1── roastery ──< product ──< product_variant
    │                │
    │                ├──< roast_schedule, pickup_window, roastery_member
    │                └──< roastery_fee_assignment >── fee_plan ──< fee_rule
-   ├──< listing_photo, notify_request, listing_claim
+   ├──< listing_photo, waitlist, listing_claim
    └── neighborhood
 
 checkout ──< orders ──< order_item
@@ -329,7 +329,7 @@ A roastery member starts a job with a store address or a CSV. The Shopify adapte
 - **Taste** (`catalog/taste.ts`). A shop picks one of three tastes for each coffee. On an import `tasteFromWords` reads it from the shop's own words and asks when they do not decide (8.5). “Close in taste” (`closeInTaste`) is the same taste, decaf only for decaf, then shared tasting notes, the same country, the same roast, the closest price. For the swap on 3.15 only coffees of the same roastery whose roast is open. What somebody likes (App 8.8) is `likes`: the answer counts like three bags, a bag once, twice after “would buy again”, against its taste after “not for me”.
 - **Search** (`catalog/search.ts`, `GET /search`). A city has some hundred coffees at most. The server searches the list it holds for the home page, without a search service. Beginnings are enough while somebody types, accents do not matter, and from five letters on one may be wrong. Recent searches stay on the device.
 - **What a listing brings**: the page tells the server about a view, and about each click on their website, on the way there, and on a roaster nearby (`listing_event`), and nothing about where the visitor came from. Bots do not run it, so they are not counted. The link leads straight to the roastery's site and carries `utm_source=eightblocks` (`sent-by-us.ts`), so the owner sees us in their own numbers, too.
-- `notify_request` rows are emailed when the listing becomes `orderable`.
+- A row of `waitlist` for a listing is emailed when the listing becomes `orderable`.
 - A monthly job emails each listed roastery its views, outbound clicks, and notify requests.
 
 ### 9. Notifications

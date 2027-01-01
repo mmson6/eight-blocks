@@ -60,7 +60,7 @@ async function seenLastMonth(trx: Scoped, listingId: string, today: PlainDate, z
       select count(*) filter (where e.kind = 'view')::int as views,
              count(*) filter (where e.kind = 'outbound_click')::int as website,
              count(*) filter (where e.kind = 'directions_click')::int as directions,
-             (select count(*)::int from notify_request n where n.listing_id = ${listingId}::uuid) as asked
+             (select count(*)::int from waitlist n where n.listing_id = ${listingId}::uuid) as asked
       from listing_event e
       where e.listing_id = ${listingId}::uuid
         and e.occurred_at >= ${atLocal(month, 0, zone)} and e.occurred_at < ${atLocal(until, 0, zone)}`.execute(

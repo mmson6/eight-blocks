@@ -1179,14 +1179,6 @@ export interface NoticeTable {
   created_at: Date;
 }
 
-export interface NotifyRequestTable {
-  id: Generated<string>;
-  listing_id: string;
-  email: string;
-  created_at: Generated<Date>;
-  notified_at: Date | null;
-}
-
 export interface NumbersSettingTable {
   roastery_id: string;
   started_at: Generated<Date>;
@@ -1496,24 +1488,6 @@ export interface PayoutTable {
   stripe_account_id: string | null;
   sent_at: Date | null;
   tries: Generated<number>;
-}
-
-export interface PhoneAlertTable {
-  roastery_id: string;
-  user_id: string;
-  topic:
-    | "here"
-    | "sold"
-    | "question"
-    | "forgotten"
-    | "next_roast"
-    | "new_order"
-    | "happened"
-    | "week"
-    | "money"
-    | "payout";
-  enabled: boolean;
-  updated_at: Date;
 }
 
 export interface PickupWindowTable {
@@ -2171,7 +2145,17 @@ export interface RoasteryAlertTable {
     | "tax_date"
     | "regular_quiet"
     | "green_price"
-    | "season_dates";
+    | "season_dates"
+    | "here"
+    | "sold"
+    | "question"
+    | "forgotten"
+    | "next_roast"
+    | "new_order"
+    | "happened"
+    | "week"
+    | "money"
+    | "payout";
   enabled: boolean;
   updated_at: Generated<Date>;
 }
@@ -2707,7 +2691,15 @@ export interface UploadTable {
 
 export interface WaitlistTable {
   id: Generated<string>;
-  kind: "product_back" | "roastery_back" | "area_opens" | "region_ships" | "search_match" | "home_roaster";
+  kind:
+    | "listing_opens"
+    | "product_back"
+    | "roastery_back"
+    | "area_opens"
+    | "region_ships"
+    | "search_match"
+    | "home_roaster";
+  listing_id: string | null;
   product_id: string | null;
   roastery_id: string | null;
   query: string | null;
@@ -3043,7 +3035,6 @@ export interface DB {
   month_note: MonthNoteTable;
   neighborhood: NeighborhoodTable;
   notice: NoticeTable;
-  notify_request: NotifyRequestTable;
   numbers_setting: NumbersSettingTable;
   on_vacation: OnVacationTable;
   opening_check: OpeningCheckTable;
@@ -3063,7 +3054,6 @@ export interface DB {
   page_change: PageChangeTable;
   payee_memory: PayeeMemoryTable;
   payout: PayoutTable;
-  phone_alert: PhoneAlertTable;
   pickup_window: PickupWindowTable;
   place_rate: PlaceRateTable;
   plan_event: PlanEventTable;
