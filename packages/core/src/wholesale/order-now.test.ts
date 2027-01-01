@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { plainDate } from "../shared/plain-date";
+import { allThatHold } from "../testing/all-that-hold";
 import {
   businessOrderIsOver,
   businessOrderIsRoasted,
@@ -134,11 +135,7 @@ describe("what is true about an order of a café right now", () => {
       "may leave": businessOrderMayGo(is),
       over: businessOrderIsOver(is),
     };
-    expect(
-      Object.entries(all)
-        .flatMap(([what, isSo]) => (isSo ? [what] : []))
-        .join(", "),
-    ).toBe(so);
+    expect(allThatHold(all)).toBe(so);
   });
 
   it("a business reads nothing of a stop before we have told it", () => {

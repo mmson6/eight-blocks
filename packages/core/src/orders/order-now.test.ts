@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
+import { allThatHold } from "../testing/all-that-hold";
 import { codeNow } from "./code-now";
 import { giftNow } from "./gift-now";
-import { bagOf, mayHaveIt, neverLeft, type OrderFacts, orderNow, standsThere } from "./order-now";
+import {
+  canBeFetched,
+  isBehind,
+  isInTheShop,
+  isRoasted,
+  isUnderWay,
+  mayHaveIt,
+  neverLeft,
+  type OrderFacts,
+  type OrderNow,
+  orderNow,
+  standsThere,
+} from "./order-now";
 
 // What goes first when several things are true at once, and the days on which something turns. It is Thursday, April 22, 2027.
 
@@ -44,6 +57,8 @@ const box = (status: "in_transit" | "returning", o: Partial<OrderFacts> = {}) =>
   });
 const unsafe = { isUnsafe: true, isStopOpen: true } as const;
 
+const closedDoor = { choice: { kind: "shop_closed", withoutAnswer: "pick_up", isPart: false } } as const;
+const over = { status: "fulfilled", gotItAt: null } as const;
 describe("what is true about an order right now", () => {
   it.each<[says: string, facts: OrderFacts, now: object]>([
     // Coffee that could hurt somebody goes before every question, as long as a bag of it reaches them.
@@ -152,25 +167,77 @@ describe("what is true about an order right now", () => {
     expect(orderNow(facts)).toMatchObject(now);
   });
 
-  it("knows who may have a bag in their hands: also when nobody has pressed a button, and after the money went back", () => {
-    const may = (o: Partial<OrderFacts>) => mayHaveIt(orderNow(order(o)));
-    expect([may({}), may({ status: "refunded", gotItAt: AT }), may({ status: "expired" })]).toEqual([
-      true,
-      true,
-      true,
-    ]);
-    expect([
-      may({ status: "placed" }),
-      may({ status: "refunded" }),
-      may({ status: "fulfilled", instead: "money" }),
-    ]).toEqual([false, false, false]);
-    expect(bagOf(orderNow(box("returning")))).toBe("with_the_mail");
+  const means = (now: OrderNow) =>
+    allThatHold({
+      "under way": isUnderWay(now),
+      "in the shop": isInTheShop(now),
+      "to pack": isRoasted(now),
+      "stands there": standsThere(now),
+      "can be fetched": canBeFetched(now),
+      behind: isBehind(now),
+      "never left": neverLeft(now),
+      "may have it": mayHaveIt(now),
+    });
+  const notThere = { choice: { kind: "cannot_make", withoutAnswer: "refund", isPart: false } } as const;
+  const shelf = { status: "placed", roastOn: null } as const;
+  // What the lists of a shop, the counter and the money ask about an order, wherever its bag is.
+  it.each<[says: string, facts: OrderFacts, so: string]>([
+    ["its roast is ahead", order({ status: "placed" }), "under way, in the shop, can be fetched, never left"],
+    [
+      "a bag from the shelf",
+      order(shelf),
+      "under way, in the shop, stands there, can be fetched, never left",
+    ],
+    [
+      "the shop cannot find that bag",
+      order({ ...shelf, ...notThere }),
+      "under way, in the shop, can be fetched, never left",
+    ],
+    [
+      "roasted",
+      order({ status: "roasted" }),
+      "under way, in the shop, to pack, can be fetched, never left, may have it",
+    ],
+    [
+      "roasted, and its day is over",
+      order({ status: "roasted", late: "late" }),
+      "under way, in the shop, to pack, can be fetched, behind, never left, may have it",
+    ],
+    ["ready", order(), "under way, in the shop, stands there, can be fetched, never left, may have it"],
+    [
+      "ready, and the door was closed",
+      order(closedDoor),
+      "under way, in the shop, stands there, can be fetched, never left, may have it",
+    ],
+    [
+      "its roast is stopped",
+      order({ isAllStopped: true }),
+      "under way, in the shop, never left, may have it",
+    ],
+    [
+      "nobody came, and it is still there",
+      order({ status: "expired" }),
+      "under way, in the shop, stands there, can be fetched, never left, may have it",
+    ],
+    [
+      "and a week later it is not",
+      order({ status: "expired", today: "2027-04-30" }),
+      "never left, may have it",
+    ],
+    ["the mail has it", box("in_transit"), "under way, may have it"],
+    ["it goes back", box("returning"), "under way, may have it"],
+    ["they have it", order({ ...over, gotItAt: AT }), "may have it"],
+    ["cancelled", order({ status: "cancelled" }), "never left"],
+    ["the money went back before they had it", order({ status: "refunded" }), "never left"],
+    ["the money went back, and they have it", order({ status: "refunded", gotItAt: AT }), "may have it"],
+    ["the money went back for a lost box", box("in_transit", { status: "refunded", neverCame: true }), ""],
+    ["the money came instead, and it never left", order({ ...over, instead: "money" }), "never left"],
+  ])("%s", (_, facts, so) => {
+    expect(means(orderNow(facts))).toBe(so);
   });
 });
 
 describe("what somebody else may know about it", () => {
-  const closedDoor = { choice: { kind: "shop_closed", withoutAnswer: "pick_up", isPart: false } } as const;
-  const over = { status: "fulfilled", gotItAt: null } as const;
   // Whoever gets it as a gift, and whoever looks at a code at the counter. Neither learns what the customer was asked, or about money.
   it.each<[says: string, facts: OrderFacts, gift: object, code: string]>([
     [
@@ -246,26 +313,5 @@ describe("what somebody else may know about it", () => {
     const isThere = { ...comes, state: orderNow(box("in_transit", { status: "fulfilled", gotItAt: AT })) };
     expect(giftNow(first, comes)).toEqual({ is: "do_not_drink", another: true });
     expect(giftNow(first, isThere)).toEqual({ is: "with_them" });
-  });
-
-  it("knows what stands on the shelf for them, and what never left the shop", () => {
-    const shelf = { status: "placed", roastOn: null } as const;
-    const gone = { choice: { kind: "cannot_make", withoutAnswer: "refund", isPart: false } } as const;
-    const all = [
-      order(),
-      order(closedDoor),
-      order(shelf),
-      order({ ...shelf, ...gone }),
-      order({ status: "roasted" }),
-    ];
-    expect(all.map((o) => standsThere(orderNow(o)))).toEqual([true, true, true, false, false]);
-    const left = [
-      order({ ...over, instead: "money" }),
-      order({ status: "refunded" }),
-      box("in_transit", { status: "refunded", neverCame: true }),
-      order({ ...over, gotItAt: AT }),
-      box("in_transit"),
-    ];
-    expect(left.map((o) => neverLeft(orderNow(o)))).toEqual([true, true, false, false, false]);
   });
 });
