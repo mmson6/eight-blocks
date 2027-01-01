@@ -19,12 +19,13 @@ const line = (called: string, items = [item("Guji")], more: Partial<LineHere> = 
     called,
     person: called,
     name: called,
-    status: "ready",
     pickupFrom: null,
     items,
     bags: items.reduce((n, i) => n + i.quantity, 0),
     stopped: items.some((i) => i.stopped),
-    stays: items.every((i) => i.stopped),
+    state: items.every((i) => i.stopped)
+      ? { is: "stays_in_shop", isTold: true }
+      : { is: "ready", isLastDay: false },
     ...more,
   }) as LineHere;
 

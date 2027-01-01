@@ -238,19 +238,18 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
         const ids = [...(before ? [] : open), ...page].map((r) => r.id);
         return asSystem(trx, async () => {
           const orders = await loadOrders(trx, now, ids);
-          const states = await ordersNow(trx, orders, now);
+          const stateOf = await ordersNow(trx, orders, now);
           const menu = await loadMenu(trx, now, {
             variantIds: orders.flatMap((o) => o.items.map((i) => i.variantId)),
           });
           const brief = (id: string) => {
             const order = orders.find((o) => o.id === id);
-            const state = states.get(id);
-            if (!order || !state) return [];
+            if (!order) return [];
             const first = order.items[0];
             return [
               {
                 order,
-                state,
+                state: stateOf(id),
                 today: localTime(now, order.shop.timeZone).day,
                 coffee: menu.find((c) => c.id === first?.productId) ?? null,
                 again: onceMore(order, menu),
@@ -258,10 +257,7 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
             ];
           };
           // Another bag comes for a box that is lost, so it stands with those that are over.
-          const isLost = (id: string) => {
-            const state = states.get(id);
-            return state !== undefined && placeOf(state).is === "given_up";
-          };
+          const isLost = (id: string) => placeOf(stateOf(id)).is === "given_up";
           const current = before ? [] : open;
           return {
             now: current.filter((r) => !isLost(r.id)).flatMap((r) => brief(r.id)),

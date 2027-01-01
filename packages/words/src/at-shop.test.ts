@@ -122,21 +122,6 @@ describe("what they want for a bag that stays", () => {
 });
 
 describe("an order that ended in another way", () => {
-  const problem = (kind: string, status = "approved") => ({ problems: [{ kind, status }] });
-  it("we believed them that they do not have it", () => {
-    expect(w.whoHasIt(problem("given_to_someone_else"))).toBe("somebody");
-    expect(w.whoHasIt(problem("not_here"))).toBe("nobody");
-    expect(w.whoHasIt(problem("not_here", "waits_for_shop"))).toBeNull();
-    expect(w.whoHasIt(problem("stale"))).toBeNull();
-  });
-  it("names what they get instead", () => {
-    const o = { newBagState: null, isReplaced: true, moneyInstead: false } as const;
-    expect(w.theyGet({ ...o, newBagState: "comes" })).toBe("They get another bag for it");
-    expect(w.theyGet({ ...o, newBagState: "off" })).toBe("The money for it went back");
-    expect(w.theyGet({ ...o, moneyInstead: true })).toBe("The money went back");
-    // One of two bags is replaced, and the box with the other one is on its way.
-    expect(w.theyGet({ ...o, isReplaced: false, newBagState: "comes" })).toBeNull();
-  });
   it("a box that should have left does not leave in the past", () => {
     expect(w.boxLeaves("2027-04-22", "2027-04-21")).toBe("The box leaves Thu, Apr 22");
     expect(w.boxLeaves("2027-04-20", "2027-04-21")).toBe("The box should have left Tue, Apr 20");

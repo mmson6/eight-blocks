@@ -1,4 +1,5 @@
 import { getShopOrder } from "@eightblocks/contracts";
+import { isInTheShop, isRoasted, placeOf } from "@eightblocks/core/live";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Loaded, TroubleCard } from "@eightblocks/phone/kit/loaded";
 import * as w from "@eightblocks/words";
@@ -12,8 +13,6 @@ import { Details } from "./details";
 import { Handed, HandOver, Keep, NotFound, SetAside, Stopped, useHereOf } from "./hand";
 import { TakeOff } from "./off-shelf";
 import { outSince, theirsOf } from "./theirs";
-
-const IS_OVER = ["fulfilled", "shipped", "cancelled", "refunded"];
 
 /**
  * One order. At the counter it is one question and one button. `more`: everything else about it. `found`: somebody looked for the bag, and here it
@@ -74,20 +73,21 @@ export function OrderPage({
   const out = outSince(number, taps, o);
   if (out) return <Handed theirs={[t]} out={out} />;
 
-  const status = line?.here?.what === "ready" ? "ready" : (o?.status ?? line?.status ?? "");
+  const state = o?.state ?? line?.state;
+  const isReady = line?.here?.what === "ready" || (state !== undefined && placeOf(state).is === "ready");
+  // A bag that is not roasted yet, or that nobody came for, has a page that says so first. Whoever stands here with a code gets it anyway.
+  const isUsual = isReady || (state !== undefined && isRoasted(state));
   const off = day.data?.offShelf.find((x) => x.number === number);
   if (off) return <TakeOff theirs={t} off={off} />;
   const isPickup = (o?.get ?? line?.get) === "pickup";
-  if (w.isAllStopped(t.items) && !IS_OVER.includes(status))
+  if (w.isAllStopped(t.items) && (!state || isInTheShop(state)))
     return <Stopped theirs={t} order={o} isBox={!isPickup} />;
-  const mayGo = isPickup && (o ? o.can.includes("hand_over") : ["ready", "roasted"].includes(status));
+  const mayGo = isPickup && (o ? o.can.includes("hand_over") : isUsual);
   if (here?.kind === "not_found" && !found) return <NotFound theirs={t} order={o} line={line} here={here} />;
   const sold = pulse?.toSetAside.find((b) => b.number === number && !b.keep);
-  if (sold && status !== "ready" && !here) return <SetAside theirs={t} by={sold.by} />;
+  if (sold && !isReady && !here) return <SetAside theirs={t} by={sold.by} />;
   const keep = toKeep.find((l) => l.number === number);
   if (keep && !here) return <Keep theirs={t} line={keep} />;
-  // A bag that is not roasted yet, or that nobody came for, has a page that says so first. Whoever stands here with a code gets it anyway.
-  const isUsual = ["ready", "roasted"].includes(status);
   if (mayGo && (isUsual || found || here || code || id))
     return (
       <HandOver

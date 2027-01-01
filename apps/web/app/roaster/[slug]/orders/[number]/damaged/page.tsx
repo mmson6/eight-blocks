@@ -18,12 +18,10 @@ export default async function Page({ params }: ShopOrderParams) {
     shopOrderFor(slug, number, "damaged"),
   ]);
   const back = `orders/${order.number}`;
-  if (order.box?.status !== "returned" || !["roasted", "ready"].includes(order.status)) {
-    redirect(paths.shop(slug, back));
-  }
+  if (!order.can.includes("box_damaged")) redirect(paths.shop(slug, back));
   const first = w.decides(order);
   // The mail could not find the door, and nobody has named another one: new bags would come back, too.
-  const mayBeMoney = order.asks?.kind === "returned" && order.asks.chosen === null;
+  const mayBeMoney = order.asks?.kind === "returned";
   return (
     <ShopPage work={work} on="Orders" back={back} title="The bags are damaged?" sub={order.number}>
       <Stack gap={24} className="narrow-tool">

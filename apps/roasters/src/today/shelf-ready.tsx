@@ -1,4 +1,4 @@
-import { firstNewsAt, UNDO_READY_MINUTES } from "@eightblocks/core/live";
+import { firstNewsAt, isHeld, UNDO_READY_MINUTES } from "@eightblocks/core/live";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
 import { BagPicture } from "@eightblocks/phone/kit/coffee";
@@ -40,7 +40,7 @@ export function ShelfReadyPage() {
   const [ticked, setTicked] = useState<readonly string[]>([]);
   const { busy, wrong, run } = useTap();
   const zone = work.timeZone;
-  const open = toSetAside.filter((l) => l.here?.what !== "ready" && !isHanded(l) && !l.stays);
+  const open = toSetAside.filter((l) => l.here?.what !== "ready" && !isHanded(l) && !isHeld(l.state));
   // What was promised for today comes first. With nothing of it left, the rest is there for whoever is early.
   const isDue = (l: LineHere) => l.pickupFrom === null || w.dayAt(l.pickupFrom, zone) <= work.today;
   const due = open.filter(isDue);

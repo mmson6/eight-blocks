@@ -1,4 +1,5 @@
 import type { Today, Work, WorkLine } from "@eightblocks/contracts";
+import { isHeld } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Figure,
@@ -153,13 +154,13 @@ export function TodayPage({
                     key={o.number}
                     title={o.name}
                     sub={
-                      o.stays
+                      isHeld(o.state)
                         ? "Do not hand it over: this batch is stopped"
                         : `${onTheShelf(o, work.today, work.timeZone)}${o.stopped ? `. ${w.staysHere(o.items)}. ${w.whyItStays(o.items)}` : ""}`
                     }
                     to={order(o)}
                   >
-                    {o.stays ? null : (
+                    {isHeld(o.state) ? null : (
                       <HandOver
                         shop={work.slug}
                         order={bagsOf(o, t.pickups, work.today)}

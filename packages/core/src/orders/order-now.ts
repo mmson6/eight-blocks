@@ -270,6 +270,12 @@ export const isUnderWay = (now: OrderNow<unknown>): boolean => !["with_them", "g
 export const isInTheShop = (now: OrderNow<unknown>): boolean =>
   ["to_come", "in_the_shop"].includes(bagOf(now));
 
+/** It is roasted and has to go on the shelf or into a box. So does one that the mail brought back, once they have said what they want. */
+export function isRoasted(now: OrderNow<unknown>): boolean {
+  const place = placeOf(now);
+  return place.is === "roasted" || (place.is === "came_back" && place.wants !== null);
+}
+
 /** Without what we have asked them. */
 export const meanwhileOf = <Moment>(now: OrderNow<Moment>): Exclude<OrderNow<Moment>, { is: "asks" }> =>
   now.is === "asks" ? now.meanwhile : now;
@@ -280,13 +286,16 @@ export function isBehind(now: OrderNow<unknown>): boolean {
   return it.is === "not_ready" && !it.isEarly;
 }
 
+/** Every bag of it stays in the shop, because its roast was stopped. */
+export const isHeld = (now: OrderNow<unknown>): boolean => placeOf(now).is === "stays_in_shop";
+
 /** Nothing of it goes on before they have said what they want. */
 export const waitsForThem = (now: OrderNow<unknown>): boolean =>
   now.is === "asks" && !now.mayWait && !now.isPart;
 
 /** Somebody can come for it, today or later. */
 export function canBeFetched(now: OrderNow<unknown>): boolean {
-  return isInTheShop(now) && placeOf(now).is !== "stays_in_shop";
+  return isInTheShop(now) && !isHeld(now);
 }
 
 /** They may have it in their hands, also if nobody has pressed a button. So something can be wrong with the coffee itself. */

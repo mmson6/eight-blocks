@@ -1,3 +1,4 @@
+import { type OrderNow, placeOf } from "@eightblocks/core/live";
 import { count, dateName, day, firstName, list, monthDay, shortCoffee, sizeTimes } from "./base";
 import { bagsIn, NEW_BAG_FOR_THEM, newBags, WHY_NOBODYS } from "./orders";
 
@@ -38,7 +39,7 @@ interface OfOrder {
   readonly stopped: boolean;
 }
 /** Every bag of it is from a stopped roast. */
-export const isAllStopped = (items: readonly OfOrder[]): boolean =>
+export const isAllStopped = (items: readonly Pick<OfOrder, "stopped">[]): boolean =>
   items.length > 0 && items.every((i) => i.stopped);
 /** "The Guji Hambela stays here", if the others may go. null: nothing was stopped, or all of it was. */
 export function staysHere(items: readonly OfOrder[]): string | null {
@@ -125,29 +126,22 @@ interface AtShop {
   readonly called: string;
   readonly customer: { readonly name: string };
   readonly gift: object | null;
-  readonly problems: readonly { readonly kind: string; readonly status: string }[];
+  readonly state: OrderNow<Date | string>;
   readonly newBagState: keyof typeof NEW_BAG_FOR_THEM | null;
-  readonly isReplaced: boolean;
-  readonly moneyInstead: boolean;
 }
 /** Whom we ask, and who decides. A gift stands in the lists under the name of whoever drinks it, and its giver has paid for it. */
 export const decides = (o: Pick<AtShop, "called" | "customer" | "gift">): string =>
   firstName(o.gift ? o.customer.name : o.called) || "The customer";
-/** The shop or the mail says that they have it, and they do not. We believed them. */
-export const whoHasIt = (o: Pick<AtShop, "problems">): "somebody" | "nobody" | null => {
-  const is = (kind: string) => o.problems.some((p) => p.kind === kind && p.status === "approved");
-  return is("given_to_someone_else") ? "somebody" : is("not_here") ? "nobody" : null;
-};
 /** How many bags a report is about: "1 of 2 bags", "2 bags", and nothing for the only one. `inOrder` is 0 when the order goes on without it. */
 export const bagsMeant = (meant: number, inOrder: number): string =>
   meant < inOrder ? `${meant} of ${count(inOrder, "bag")}` : meant > 1 ? count(meant, "bag") : "";
 /** What they get instead of an order that did not come, or that was not right. null: they have it, or still wait for some of it. */
-export const theyGet = (o: Pick<AtShop, "newBagState" | "isReplaced" | "moneyInstead">): string | null =>
-  !o.isReplaced
-    ? null
-    : o.newBagState
-      ? NEW_BAG_FOR_THEM[o.newBagState]
-      : WHY_NOBODYS[o.moneyInstead ? "money_back" : "new_bag"];
+export function theyGet(o: Pick<AtShop, "state" | "newBagState">): string | null {
+  const place = placeOf(o.state);
+  if (!("instead" in place)) return null;
+  if (o.newBagState) return NEW_BAG_FOR_THEM[o.newBagState];
+  return WHY_NOBODYS[place.instead === "money" ? "money_back" : "new_bag"];
+}
 /** What they know about a bag that has to stay, and what they want for it. */
 export function wantsForIt(
   o: Pick<AtShop, "called" | "customer" | "gift"> & {

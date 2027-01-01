@@ -1,4 +1,5 @@
 import { listShopCoffees } from "@eightblocks/contracts";
+import { isHeld } from "@eightblocks/core/live";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -52,7 +53,9 @@ function Count() {
   const { pickups, toSetAside } = useWork();
   const { busy, wrong, run, say: setWrong } = useTap();
   // A bag of a stopped roast is put away, and nobody has handed it over because of that.
-  const onShelf = [...pickups, ...toSetAside.filter((l) => l.here?.what === "ready")].filter((l) => !l.stays);
+  const onShelf = [...pickups, ...toSetAside.filter((l) => l.here?.what === "ready")].filter(
+    (l) => !isHeld(l.state),
+  );
   // Who was on the shelf when the count began stays on the page, also after a tap.
   const [all] = useState<readonly Person[]>(() =>
     byPerson(onShelf.filter((l) => !isHanded(l)).sort(inOrder)),

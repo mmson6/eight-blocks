@@ -1,6 +1,3 @@
-import os from "node:os";
-import path from "node:path";
-import { expect, test } from "vitest";
 import * as barWords from "../apps/mobile/src/me/live-words";
 import * as card from "../apps/mobile/src/orders/brief";
 import * as app from "../apps/mobile/src/orders/star";
@@ -9,13 +6,13 @@ import * as widget from "../apps/mobile/src/out/turns";
 import * as menu from "../apps/mobile/src/problems/kinds";
 import * as web from "../apps/web/src/orders/order-words";
 import type { Order, OrderBrief } from "../packages/contracts/src/index";
-import { type OrderFacts, orderNow, placeOf } from "../packages/core/src/orders/order-now";
-import { differences, madeUp } from "./made-up";
+import { mailOf, type OrderFacts, orderNow, placeOf } from "../packages/core/src/orders/order-now";
+import { type Both, before, same } from "./compare";
+import { madeUp } from "./made-up";
 
 // Orders, before and after `orderNow` (OVERHAUL.md, step 4). The code of before gets an order as the server sent it then. The new one gets what
 // `orderNow` says about the same facts.
 
-const before = (file: string) => import(path.join(os.tmpdir(), "said/code", file));
 const was = await before("packages/contracts/src/orders.ts");
 const words = await before("packages/words/src/index.ts");
 const webBefore = await before("apps/web/src/orders/order-words.ts");
@@ -27,7 +24,6 @@ const widgetBefore = await before("apps/mobile/src/out/turns.ts");
 const menuBefore = await before("apps/mobile/src/problems/kinds.ts");
 
 type Old<T> = { -readonly [Key in keyof T]: T[Key] };
-type Both<T> = { readonly before: T; readonly after: T };
 
 /** What the server never sends goes. It would only show that two pieces of code say different things about nothing. */
 function possible(o: Old<Order>): Old<Order> {
@@ -141,34 +137,6 @@ const brief = (n: number): Both<OrderBrief> => {
   return { before: o, after: { ...o, state } };
 };
 
-/** Each answer that is not the same, with the number that brings it out. `but`: where it is meant to differ, and why. */
-function same<T>(
-  name: string,
-  make: (seed: number) => Both<T>,
-  then: (thing: T) => unknown,
-  now: (thing: T) => unknown,
-  but: readonly (readonly [why: string, when: (thing: T) => boolean])[] = [],
-) {
-  test(name, { timeout: 600_000 }, () => {
-    const seen = new Map<string, number>();
-    const { answers, found } = differences({
-      make,
-      before: (x) => then(x.before),
-      after: (x) => {
-        const why = but.find(([, when]) => when(x.after));
-        if (!why) return now(x.after);
-        seen.set(why[0], (seen.get(why[0]) ?? 0) + 1);
-        now(x.after);
-        return then(x.before);
-      },
-    });
-    for (const [why, n] of seen) console.log(`${name}: ${n} times not compared. ${why}`);
-    expect(found.slice(0, 12).join("\n\n"), `${found.length} of ${answers} answers are not the same`).toBe(
-      "",
-    );
-  });
-}
-
 const isDanger = (o: { readonly state: { readonly is: string } }) => o.state.is === "do_not_drink";
 const place = (o: Order) => placeOf(o.state);
 const MONEY = [
@@ -194,7 +162,11 @@ const NOT_SHOWN = [
   "A page of its own says that the money went back, with the warning above it",
   (o: Order) => ["cancelled", "refunded"].includes(o.status),
 ] as const;
-const MEANT = [MONEY, GOES_BACK, ASKS_FIRST, TASTED, NOT_SHOWN];
+const DAY_IS_OVER = [
+  "USPS had named an earlier day, and that one is over: our own days count again",
+  (o: Order | OrderBrief) => mailOf(o.state)?.is === "on_its_way" && (o.box?.expectedOn ?? o.today) < o.today,
+] as const;
+const MEANT = [MONEY, GOES_BACK, ASKS_FIRST, TASTED, NOT_SHOWN, DAY_IS_OVER];
 
 same("the top of the page, website", order, webBefore.starOf, web.starOf, MEANT);
 same(
@@ -210,7 +182,7 @@ same("what happened, and what comes next", order, appWordsBefore.stepsOf, appWor
     (o) => place(o).is === "with_them" && !o.gotItAt,
   ],
 ]);
-same("the list, website", brief, webBefore.pillOf, web.pillOf);
+same("the list, website", brief, webBefore.pillOf, web.pillOf, [DAY_IS_OVER]);
 const isOver = (o: OrderBrief) => ["fulfilled", "cancelled", "refunded"].includes(o.status) || o.isReplaced;
 same(
   "what is on its way, in the list of the app",
@@ -222,6 +194,7 @@ same(
   },
   cardBefore.cardOfOrder,
   card.cardOfOrder,
+  [DAY_IS_OVER],
 );
 same(
   "what is over, in the list of the app",
@@ -297,6 +270,7 @@ same(
   (o) => barWordsBefore.liveWords({ ...lineOf(o), box: o.box, state: stateBefore(o) }),
   (o) => barWords.liveWords({ ...lineOf(o), state: o.state }),
   [
+    DAY_IS_OVER,
     ["A box on its way that nobody should drink, and the bar did not say it", isDanger],
     ["A bag from the shelf was “ordered” here, and “roasted” on the first page", (o) => o.roastOn === null],
   ],

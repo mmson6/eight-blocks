@@ -114,7 +114,7 @@ export function differences<T>(o: {
   readonly before: (thing: T) => unknown;
   readonly after: (thing: T) => unknown;
   readonly times?: number;
-}): { readonly answers: number; readonly found: readonly string[] } {
+}): { readonly answers: number; readonly stops: number; readonly found: readonly string[] } {
   const sorted = (_: string, of: unknown): unknown =>
     of && typeof of === "object" && !Array.isArray(of) ? Object.fromEntries(Object.entries(of).sort()) : of;
   const says = (ask: (thing: T) => unknown, thing: T): string => {
@@ -134,5 +134,6 @@ export function differences<T>(o: {
     if (before !== after && !found.has(`${before}${after}`))
       found.set(`${before}${after}`, `${seed}\n  before: ${before}\n  after:  ${after}`);
   }
-  return { answers: answers.size, found: [...found.values()] };
+  const stops = [...answers].filter((a) => a.startsWith("stops: ")).length;
+  return { answers: answers.size, stops, found: [...found.values()] };
 }

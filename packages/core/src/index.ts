@@ -35,6 +35,7 @@ export * from "./directory/shop-news";
 export * from "./orders/arrival";
 export * from "./orders/bag";
 export * from "./orders/choices";
+export { type CodeNow, codeNow } from "./orders/code-now";
 export * from "./orders/find-name";
 export * from "./orders/gift";
 export { type GiftNow, giftNow } from "./orders/gift-now";
@@ -51,7 +52,9 @@ export {
   bagOf,
   canBeFetched,
   isBehind,
+  isHeld,
   isInTheShop,
+  isRoasted,
   isUnderWay,
   mailOf,
   type OrderNow,

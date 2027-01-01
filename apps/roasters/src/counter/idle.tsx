@@ -1,4 +1,5 @@
 import { getRoast, type Today, type WorkLine } from "@eightblocks/contracts";
+import { isHeld } from "@eightblocks/core/live";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { SignsAbove } from "@eightblocks/phone/kit/signs";
@@ -241,7 +242,7 @@ function ClockShown() {
   const isPhone = useShape() === "phone";
   const scale = useScale();
   const clock = useClock();
-  const shelf = (shown?.shelf ?? []).filter((l) => !l.stays);
+  const shelf = (shown?.shelf ?? []).filter((l) => !isHeld(l.state));
   const unpacked = shown?.stage.is === "pack" ? shown.stage.left : 0;
   const counts = day.data
     ? countsOf(

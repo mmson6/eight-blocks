@@ -151,11 +151,10 @@ export const WHY_NOBODYS = {
 /** The same for one bag, with where it comes from. */
 export const whyNobodys = (o: {
   readonly because: keyof typeof WHY_NOBODYS;
-  /** Every bag of it. */
-  readonly stays: boolean;
+  readonly items: readonly { readonly stopped: boolean }[];
   readonly cameBack: boolean;
 }): string =>
-  o.stays
+  o.items.every((i) => i.stopped)
     ? "Its roast was stopped"
     : `${o.cameBack ? "The mail brought it back. " : ""}${WHY_NOBODYS[o.because]}`;
 

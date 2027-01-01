@@ -346,12 +346,12 @@ export function homePages(base: ShopBase) {
       .execute();
     const ids = nearest.map((o) => o.id);
     const orders = await loadOrders(trx, now(), ids);
-    const states = await ordersNow(trx, orders, now());
+    const stateOf = await ordersNow(trx, orders, now());
     // They have another bag for it, or their money, so nobody waits for this box.
-    const id = ids.find((id) => states.get(id)?.is !== "given_up") ?? "";
+    const id = ids.find((id) => stateOf(id).is !== "given_up");
     const order = orders.find((o) => o.id === id);
-    const state = states.get(id);
-    if (!order || !state) return null;
+    if (!id || !order) return null;
+    const state = stateOf(id);
     const zone = order.shop.timeZone;
     // A question names the coffee that it is about. Everything else names what they get: a bag of a stopped roast stays in the shop.
     const held = (await heldBackIn(trx, [id])).get(id) ?? [];

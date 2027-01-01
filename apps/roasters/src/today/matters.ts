@@ -1,4 +1,5 @@
 import type { BusinessBags, RoastPlan, Today, Waiting, Work, WorkLine } from "@eightblocks/contracts";
+import { isHeld } from "@eightblocks/core/live";
 import type { IconName } from "@eightblocks/phone/kit/icon";
 import * as w from "@eightblocks/words";
 import type { Href } from "expo-router";
@@ -156,7 +157,7 @@ export function dayOf(o: {
   const waiting = o.toSetAside.filter((l) => !isOnShelf(l) && !isHanded(l));
   const shelf = [...o.pickups, ...o.toSetAside.filter(isOnShelf)].filter((l) => !isHanded(l));
   /** Whoever comes for one of them can take it along. A bag of a stopped roast is not there for anybody. */
-  const comes = shelf.filter((l) => !l.stays);
+  const comes = shelf.filter((l) => !isHeld(l.state));
   // What was promised for today has to stand there soon. The rest waits for its own morning.
   const due = waiting.filter((l) => l.pickupFrom === null || dayOfMoment(l.pickupFrom) <= work.today);
   const later = waiting.filter((l) => !due.includes(l));

@@ -22,15 +22,14 @@ interface Row extends Omit<OpenMatters, "box" | "choice"> {
 }
 
 /**
- * What is true about each of these orders right now. Every page, list, email and notice asks here, so none of them says something else than
+ * What is true about each of these orders right now, by its id. Every page, list, email and notice asks here, so none of them says something else than
  * another one. Many orders cost one question, like a single one.
  */
 export async function ordersNow(
   trx: Scoped,
   orders: readonly OrderRecord[],
   now: Date,
-): Promise<ReadonlyMap<string, OrderNow>> {
-  if (orders.length === 0) return new Map();
+): Promise<(id: string) => OrderNow> {
   const warnedSince = new Date(now.getTime() - WARNED_DAYS * 86_400_000);
   const { rows } = await sql<Row>`
     select o.id, o.fulfilled_at as "gotItAt", went.at as "shippedAt",
@@ -79,16 +78,12 @@ export async function ordersNow(
       },
     ]),
   );
-  return new Map(
-    orders.flatMap((o) => {
-      const more = also.get(o.id);
-      return more ? [[o.id, nowOf(o, more, now)]] : [];
-    }),
-  );
+  return (id) => {
+    const [order, more] = [orders.find((o) => o.id === id), also.get(id)];
+    if (!order || !more) throw new NotFound("order");
+    return nowOf(order, more, now);
+  };
 }
 
-export async function oneNow(trx: Scoped, order: OrderRecord, now: Date): Promise<OrderNow> {
-  const state = (await ordersNow(trx, [order], now)).get(order.id);
-  if (!state) throw new NotFound("order");
-  return state;
-}
+export const oneNow = async (trx: Scoped, order: OrderRecord, now: Date): Promise<OrderNow> =>
+  (await ordersNow(trx, [order], now))(order.id);

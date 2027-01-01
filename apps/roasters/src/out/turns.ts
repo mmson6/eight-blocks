@@ -1,5 +1,5 @@
 import type { AnswerOf, getRoastDays, RoastPlan, Today, WeekSoFar, Work } from "@eightblocks/contracts";
-import { atLocal, plainDate } from "@eightblocks/core/live";
+import { atLocal, isHeld, plainDate } from "@eightblocks/core/live";
 import { fieldOf } from "@eightblocks/phone/look/colors";
 import * as w from "@eightblocks/words";
 import { byPerson } from "../orders/people";
@@ -191,7 +191,7 @@ export function shopTurns(
   const shop = w.shortShop(f.work.name);
   const says = (on: string, asOf: string): ShopSays => {
     const head = { shop, asOf };
-    const waits = f.today && byPerson(f.today.pickups.filter((l) => !l.stays));
+    const waits = f.today && byPerson(f.today.pickups.filter((l) => !isHeld(l.state)));
     return {
       roast: roastAt(f, head, on, to("/roast")),
       shelf: {

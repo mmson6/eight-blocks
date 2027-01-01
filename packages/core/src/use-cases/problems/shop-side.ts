@@ -202,6 +202,10 @@ export const makeDisagree =
       await tx.problems.shopSays(reportId, { agrees: false, note, photos, at: now });
     });
 
+/** The mail brought it back, and its bags still stand in the shop. `box`: how far the last one is. */
+export const isBackHere = (order: Pick<OrderRecord, "status">, box: string | null): boolean =>
+  box === "returned" && ["roasted", "ready"].includes(order.status);
+
 /**
  * A box came back, and the bags in it are damaged (Web 7.20). The customer gets new ones from us, and the postage back if
  * they paid for sending it again. The shop was paid for the first bags, and we ask the mail for the money.
@@ -215,9 +219,7 @@ export const makeBoxDamaged =
       if (order.shop.id !== m.shopId) throw new NotFound("order");
       // Also after they said what should happen with it: the new label may not be printed yet.
       const box = await tx.boxes.last(order.id);
-      if (box?.status !== "returned" || !["roasted", "ready"].includes(order.status)) {
-        throw new Refused("too_late");
-      }
+      if (!isBackHere(order, box?.status ?? null)) throw new Refused("too_late");
       const by: By = { kind: "roastery_member", userId: m.userId };
       const affected = { item: null, bags: order.items.reduce((n, i) => n + i.quantity, 0) };
       const { amount } = await moneyFor(tx, order, affected, "damaged_box");

@@ -1,6 +1,7 @@
 "use client";
 
 import { listShopOrders, type OrdersShown, type WorkLine } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -107,7 +108,7 @@ export function OrdersPage({
                 <Line
                   key={o.number}
                   title={o.name}
-                  sub={`${o.coffees}, ${o.gift === "ready" ? "a gift, " : ""}${lower(standOf(o, today).words)}`}
+                  sub={`${o.coffees}, ${o.isGift && placeOf(o.state).is !== "waits_for_address" ? "a gift, " : ""}${lower(standOf(o, today).words)}`}
                   to={to(o)}
                 >
                   <ButtonLink look="second" small to={to(o)} label={`Open ${o.number}, ${o.name}`}>
@@ -138,7 +139,7 @@ export function OrdersPage({
                     </Inline>,
                     <>
                       {o.name}
-                      {o.isTest ? " (test)" : o.gift ? " (gift)" : ""}
+                      {o.isTest ? " (test)" : o.isGift ? " (gift)" : ""}
                     </>,
                     o.coffees,
                     o.get === "pickup" ? "Pickup" : "Ship",

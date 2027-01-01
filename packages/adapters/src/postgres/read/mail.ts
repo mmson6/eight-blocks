@@ -197,7 +197,7 @@ export async function ordersForMail(
     now,
     rows.map((r) => r.id),
   );
-  const states = await ordersNow(trx, records, now);
+  const stateOf = await ordersNow(trx, records, now);
   const presents = rows.filter((o) => o.is_gift).map((o) => o.replaces_order_id ?? o.id);
   const gifts =
     presents.length === 0
@@ -208,8 +208,7 @@ export async function ordersForMail(
     const gift = gifts.find((g) => g.order_id === (o.replaces_order_id ?? o.id));
     const known = shops.get(o.roastery_id);
     const shop = known && withPromised(known, o.city_rules as Partial<PromisedRules> | null);
-    const state = states.get(o.id);
-    if (!shop || !state) return [];
+    if (!shop) return [];
     const lines = items.filter((i) => i.order_id === o.id);
     const bags = lines.filter((i) => i.quantity > 0);
     const roastedOn = roastedOnOf(bags.map((b) => ({ roastedOn: b.roasted_on })));
@@ -244,7 +243,7 @@ export async function ordersForMail(
         id: o.id,
         checkoutId: o.checkout_id,
         number: o.number,
-        state,
+        state: stateOf(o.id),
         isNewBag: o.replaces_order_id !== null,
         userId: o.user_id,
         email: o.user_email ?? o.guest_email,

@@ -1,5 +1,5 @@
 import { type Here, type Order, reportProblem } from "@eightblocks/contracts";
-import { bagOf, canBeFetched, meanwhileOf, placeOf } from "@eightblocks/core/live";
+import { bagOf, canBeFetched, isRoasted, meanwhileOf, placeOf } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -455,7 +455,7 @@ function AtTheCounter({ order: o }: { readonly order: Order }) {
   const { is } = placeOf(o.state);
   const bag = bagOf(o.state);
   const isOpen = o.get === "pickup" && (bag === "to_come" || bag === "in_the_shop");
-  const mayShip = o.allowed.includes("ship_instead") && (is === "ready" || is === "roasted");
+  const mayShip = o.allowed.includes("ship_instead") && (is === "ready" || isRoasted(o.state));
   // A name on it is no help anymore once it stands there for a friend, or once nobody has come.
   const mayName = o.friend ? is !== "ready" && is !== "still_there" : true;
   return (

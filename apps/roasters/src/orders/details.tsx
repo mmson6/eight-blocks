@@ -1,4 +1,5 @@
 import { fromShelf, hideName, removeTestOrder, roastTestOrder, type ShopOrder } from "@eightblocks/contracts";
+import { bagOf, isInTheShop, isUnderWay, placeOf } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -24,6 +25,7 @@ import type { LineHere } from "../taps/after";
 import { calls, useAskedNow, useLeaves } from "../taps/leaves";
 import { useTap } from "../taps/use-tap";
 import { useToTheShelf } from "./hand";
+import { nobodyCame } from "./people";
 import { standsAt } from "./stands-at";
 import { bagsOf, type Theirs } from "./theirs";
 
@@ -91,7 +93,8 @@ function About({ order: o }: { readonly order: ShopOrder }) {
   const { work, seesMoney } = useShop();
   const zone = work.timeZone;
   const first = w.decides(o);
-  const isWaiting = ["placed", "scheduled"].includes(o.status);
+  const { is } = placeOf(o.state);
+  const isHere = isInTheShop(o.state);
   const isAsked = useAskedNow().has(o.number);
   return (
     <>
@@ -105,7 +108,7 @@ function About({ order: o }: { readonly order: ShopOrder }) {
             picture={<Tile icon={l.icon} shade={l.shade ?? "gray"} />}
           />
         ))}
-        {o.newTime && o.pickupFrom && o.status !== "ready" && !["fulfilled", "shipped"].includes(o.status) ? (
+        {o.newTime && o.pickupFrom && isHere && is !== "ready" ? (
           <Row
             title={`You told ${first}: ready ${w.dayAndTime(o.pickupFrom, zone, o.today)}`}
             picture={<Tile icon="clock" />}
@@ -149,7 +152,7 @@ function About({ order: o }: { readonly order: ShopOrder }) {
             title={`A gift from ${o.gift.from} for ${o.gift.to}`}
             sub={o.gift.note ? `“${o.gift.note}”` : "Put the card in the box, and nothing with a price"}
             picture={<Tile icon="gift" />}
-            {...(o.gift.waits ? {} : { to: paths.cards(o.number) })}
+            {...(is === "waits_for_address" ? {} : { to: paths.cards(o.number) })}
           />
         </Rows>
       ) : null}
@@ -166,13 +169,13 @@ function About({ order: o }: { readonly order: ShopOrder }) {
             to={paths.write(o.number)}
           />
         )}
-        {["cancelled", "refunded", "fulfilled", "shipped"].includes(o.status) ? null : (
+        {isHere ? (
           <Row
-            title={isWaiting ? "Print the sticker" : "Print the sticker again"}
+            title={bagOf(o.state) === "to_come" ? "Print the sticker" : "Print the sticker again"}
             picture={<Tile icon="printer" />}
             to={paths.stickers({ order: o.number })}
           />
-        )}
+        ) : null}
         {o.box?.tracking ? (
           <Row
             title="Track it with USPS"
@@ -182,7 +185,7 @@ function About({ order: o }: { readonly order: ShopOrder }) {
             onPress={() => void Linking.openURL(w.tracking(o.box?.tracking ?? ""))}
           />
         ) : null}
-        {o.can.includes("bag_wrong") && o.status !== "fulfilled" ? (
+        {o.can.includes("bag_wrong") && isHere ? (
           <Row
             title="Something is wrong with it"
             picture={<Tile icon="warning" />}
@@ -198,7 +201,7 @@ function About({ order: o }: { readonly order: ShopOrder }) {
           />
         ) : null}
       </Rows>
-      {o.status === "fulfilled" && o.get === "pickup" ? <AfterPickup order={o} first={first} /> : null}
+      {is === "with_them" && o.get === "pickup" ? <AfterPickup order={o} first={first} /> : null}
       {o.replaces ? (
         <Rows inset={62}>
           <Row
@@ -347,7 +350,8 @@ function Next({ order: o, theirs: t }: { readonly order: ShopOrder; readonly the
       // New ones, or the money if nobody knows the right address.
       left: () => say("Thank you. It costs you nothing."),
     });
-  const isBack = o.box?.status === "returned" && o.status === "roasted";
+  const place = placeOf(o.state);
+  const isBack = place.is === "came_back";
   const buttons = [
     can("roast_test") ? (
       <Button key="roast" large busy={busy} onPress={roast}>
@@ -359,10 +363,10 @@ function Next({ order: o, theirs: t }: { readonly order: ShopOrder; readonly the
         key="hand"
         large
         // Nobody has said that it is roasted. They may have it all the same.
-        kind={["placed", "scheduled"].includes(o.status) ? "soft" : "main"}
+        kind={bagOf(o.state) === "to_come" ? "soft" : "main"}
         to={paths.orderFound(o.number)}
       >
-        {o.status === "expired" ? `${t.first} came after all` : "Hand over"}
+        {nobodyCame(o) ? `${t.first} came after all` : "Hand over"}
       </Button>
     ) : null,
     can("mark_ready") ? (
@@ -378,7 +382,7 @@ function Next({ order: o, theirs: t }: { readonly order: ShopOrder; readonly the
     ) : null,
     can("print_label") ? (
       <Button key="label" large to={paths.box(o.number)}>
-        {o.asks?.chosen === "ship" ? "Print the new label" : "Print the label"}
+        {isBack && place.wants === "ship" ? "Print the new label" : "Print the label"}
       </Button>
     ) : null,
     can("from_shelf") ? (
@@ -386,7 +390,7 @@ function Next({ order: o, theirs: t }: { readonly order: ShopOrder; readonly the
         I have one on the shelf
       </Button>
     ) : null,
-    isBack && o.asks?.chosen === null ? (
+    isBack && o.asks ? (
       <Button
         key="fine"
         large
@@ -463,7 +467,7 @@ function Receive({
       ) : null}
       {m.paidOn && !o.isTest && m.receiveCents > 0 ? (
         <T k="note" tone="soft">
-          {`${["fulfilled", "expired", "refunded"].includes(o.status) ? "With" : "Probably with"} the payout on ${w.day(m.paidOn, o.today)}.`}
+          {`${isUnderWay(o.state) && !nobodyCame(o) ? "Probably with" : "With"} the payout on ${w.day(m.paidOn, o.today)}.`}
         </T>
       ) : null}
     </Card>

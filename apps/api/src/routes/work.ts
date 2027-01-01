@@ -66,10 +66,10 @@ import {
 import {
   type Address,
   cents,
+  codeNow,
   isAsked,
   isDevice,
   isOwnTest,
-  isReplaced,
   type Member,
   menuNumbers,
   nameForShop,
@@ -82,7 +82,7 @@ import {
 import * as w from "@eightblocks/words";
 import type { Entered } from "../door";
 import type { Open } from "../open";
-import { iso, isoOrNull, leftOutView, lookOf, photoOf } from "../views";
+import { iso, isoOrNull, leftOutView, lookOf, photoOf, sent } from "../views";
 
 // The day of a roastery (Web group 7 and 14). The door has checked that this person works there, the use case asks the
 // database once more, and staff never gets an amount.
@@ -134,20 +134,16 @@ const lineOf =
     coffees: coffeesIn(l.order),
     bags: l.order.items.reduce((n, i) => n + i.quantity, 0),
     get: l.order.fulfillment,
-    status: l.order.status,
+    state: sent(l.state),
     roastOn: l.order.roastOn,
     roastedOn: roastedOnOf(l.order.items),
     readyAt: l.order.status === "ready" || l.order.status === "expired" ? isoOrNull(l.readyAt) : null,
     town: l.order.fulfillment === "shipping" ? townOf(l.order.shipTo) : null,
     label: l.label,
-    box: l.box,
-    cameBack: l.order.cameBack ?? false,
-    asks: l.asks,
     isTest: isOwnTest(l.order),
     isNewBag: l.order.isNewBag ?? false,
     stopped: l.held.size > 0,
-    stays: l.stays,
-    gift: l.order.gift ? (l.order.waitsForAddress ? "waits" : "ready") : null,
+    isGift: l.order.gift !== null,
     called: nameForShop(l.order),
     person: personAt(app, l.order),
     items: itemsOf(app, l),
@@ -161,8 +157,6 @@ const lineOf =
     leavesOn: l.order.leavesOn,
     arrives: l.order.arrives,
     placedAt: isoOrNull(l.order.placedAt),
-    neverLeft: l.order.neverLeft ?? false,
-    moneyInstead: l.order.newBagIsOff ?? false,
     handed: l.handed && { ...l.handed, at: iso(l.handed.at) },
   });
 
@@ -284,7 +278,12 @@ export function workRoutes(open: Open, app: App) {
       sound: t.sound,
       needsCode: t.needsCode,
       testOrder: t.testOrder,
-      offShelf: t.offShelf.map((l) => ({ ...lineView(l), because: l.because, sellable: l.sellable })),
+      offShelf: t.offShelf.map((l) => ({
+        ...lineView(l),
+        because: l.because,
+        cameBack: l.order.cameBack ?? false,
+        sellable: l.sellable,
+      })),
       newTimes: t.newTimes.map(iso),
       closing: t.closing && {
         at: iso(t.closing.at),
@@ -513,24 +512,8 @@ export function workRoutes(open: Open, app: App) {
       found: found.map((l) => {
         const { order: o, handed } = l;
         const isOurs = o.shop.id === at.shopId;
-        const waits = (o.status === "placed" || o.status === "scheduled") && o.roastId !== null;
-        const state = !isOurs
-          ? "elsewhere"
-          : o.status === "fulfilled"
-            ? o.neverLeft
-              ? "replaced"
-              : "picked_up"
-            : o.status === "cancelled" || o.status === "refunded"
-              ? "cancelled"
-              : o.fulfillment === "shipping"
-                ? "by_mail"
-                : l.stays
-                  ? "stopped"
-                  : waits
-                    ? "waits"
-                    : "here";
         return {
-          state,
+          state: isOurs ? codeNow(l.state, o.fulfillment) : "elsewhere",
           number: isOurs ? o.number : null,
           name: w.shortName(o.counterName),
           coffees: coffeesIn(o),
@@ -553,7 +536,7 @@ export function workRoutes(open: Open, app: App) {
     const payer = order.pickupName ? order.counterName : o.name;
     return {
       number: order.number,
-      status: order.status,
+      state: sent(o.state),
       get: order.fulfillment,
       today: o.today,
       now: iso(o.now),
@@ -567,7 +550,6 @@ export function workRoutes(open: Open, app: App) {
       pickupFrom: isoOrNull(order.pickupFrom),
       readyAt: isoOrNull(o.readyAt),
       holdUntil: order.holdUntil,
-      keptUntil: o.keptUntil,
       leavesOn: order.leavesOn,
       arrives: o.arrives,
       town: townOf(order.shipTo),
@@ -618,13 +600,10 @@ export function workRoutes(open: Open, app: App) {
         from: order.gift.from,
         to: order.gift.to,
         note: order.gift.note,
-        waits: order.waitsForAddress ?? false,
       },
       newBags: o.newBags,
       newBagState: o.newBagState,
-      isReplaced: isReplaced(order, app.clock.now()),
       stop: o.stop,
-      moneyInstead: order.newBagIsOff ?? false,
       sameName: o.sameName.map(w.shortName),
       called: o.name,
       typedName: typedName(order),

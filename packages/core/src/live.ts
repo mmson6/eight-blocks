@@ -13,8 +13,11 @@ export {
   type BagIs,
   bagOf,
   canBeFetched,
+  type InTheMail,
   isBehind,
+  isHeld,
   isInTheShop,
+  isRoasted,
   isUnderWay,
   mailOf,
   mayHaveIt,
@@ -22,6 +25,7 @@ export {
   type OrderNow,
   type OrderPlace,
   placeOf,
+  waitsForThem,
 } from "./orders/order-now";
 export { UNDO_READY_MINUTES } from "./orders/transitions";
 export {

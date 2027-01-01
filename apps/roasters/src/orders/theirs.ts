@@ -59,7 +59,7 @@ export function outSince(number: string, taps: readonly KeptTap[], o: ShopOrder 
     return said.tap.what === "hand_over" ? { at, until: at + UNDO_MS, waits: !said.isDone } : null;
   }
   const at = o?.history.findLast((h) => h.what === "handed_over")?.at;
-  const until = o?.status === "fulfilled" && o.undoUntil ? Date.parse(o.undoUntil) : 0;
+  const until = o?.undoUntil ? Date.parse(o.undoUntil) : 0;
   return at && until > serverNow() ? { at: Date.parse(at), until, waits: false } : null;
 }
 

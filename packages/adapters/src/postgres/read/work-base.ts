@@ -10,6 +10,7 @@ import {
   isOwnTest,
   type MenuCoffee,
   NotFound,
+  type OrderNow,
   type OrderRecord,
   type OrderStatus,
   type PlainDate,
@@ -21,7 +22,8 @@ import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
-import { boxesOf, heldBackIn } from "../open-matters";
+import { heldBackIn } from "../open-matters";
+import { ordersNow } from "../order-now";
 import type { Role } from "../people";
 import { type Machine, type PlannedCoffee, planned, STANDS } from "../roast-plan";
 import { asSystem } from "../roles";
@@ -57,12 +59,9 @@ export const NEVER_TOLD = "unfinished" as const;
 
 export interface LineOnPage {
   readonly order: OrderRecord;
+  /** What is true about it right now. */
+  readonly state: OrderNow;
   readonly label: boolean;
-  /** Where its box is, once the mail has it. */
-  readonly box: Awaited<ReturnType<typeof boxesOf>> extends ReadonlyMap<string, infer Box>
-    ? Box | null
-    : never;
-  readonly asks: boolean;
   /** The lines whose bags are from a stopped roast: they stay in the shop, and the others may go. */
   readonly held: ReadonlySet<string>;
   /** Every bag of it is one of those. So nobody can call it ready, and it is not late. */
@@ -143,14 +142,8 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
         .where("order_id", "in", [...ids])
         .where("status", "in", ["label", "cancelled"])
         .execute();
-      const choices = await trx
-        .selectFrom("order_choice")
-        .select("order_id")
-        .where("order_id", "in", [...ids])
-        .where("chosen", "is", null)
-        .execute();
+      const stateOf = await ordersNow(trx, orders, now);
       const held = await heldBackIn(trx, ids);
-      const boxes = await boxesOf(trx, ids);
       const ready = await trx
         .selectFrom("orders")
         .select(["id", "ready_at"])
@@ -193,10 +186,9 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
         .sort((a, b) => (place.get(a.id) ?? 0) - (place.get(b.id) ?? 0))
         .map((order) => ({
           order,
+          state: stateOf(order.id),
           label: labels.some((l) => l.order_id === order.id && l.status === "label"),
-          box: order.status === "shipped" ? (boxes.get(order.id) ?? null) : null,
           wasBoxed: order.fulfillment === "pickup" && labels.some((l) => l.order_id === order.id),
-          asks: choices.some((c) => c.order_id === order.id),
           held: new Set(held.get(order.id) ?? []),
           stays: isAllHeld(order.items, held.get(order.id) ?? []),
           readyAt: ready.find((r) => r.id === order.id)?.ready_at ?? null,
