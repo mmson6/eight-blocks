@@ -16,6 +16,7 @@ import {
   hasNewerCertificate,
   invoiceNow,
   isAfterLastDay,
+  LEADS,
   leftOutOf,
   localTime,
   type MenuShop,
@@ -32,7 +33,6 @@ import type { MailContext, Outgoing, WriteMail } from "./mail-room";
 // Emails about orders and bills of businesses (docs/WHOLESALE.md). Everything goes to the address that the company gave for it, also
 // when nobody of it has an account here.
 
-const TEAM = ["owner", "manager"] as const;
 const txOf = ({ trx, clock, secrets }: MailContext): Tx => makeTx(trx, SYSTEM, clock, secrets);
 
 interface Behind {
@@ -387,7 +387,7 @@ async function toShop(
   key: string,
   mail: mails.Mail,
 ): Promise<Outgoing[]> {
-  const people = await shopPeople(context.trx, shop.id, TEAM);
+  const people = await shopPeople(context.trx, shop.id, LEADS);
   return people.map((p) => ({ to: p.email, key, timeZone: shop.timeZone, mail }));
 }
 const pageOf = ({ config }: MailContext, shop: MenuShop, page: string): string =>

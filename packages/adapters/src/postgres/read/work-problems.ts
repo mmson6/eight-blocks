@@ -13,17 +13,17 @@ import {
   reportAtShop,
 } from "@eightblocks/core";
 import { sql } from "kysely";
-import { type Scoped, withLook } from "../actor";
-import { loadMenu, loadShops } from "../menu";
+import type { Scoped } from "../actor";
+import { loadMenu } from "../menu";
 import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import { counterNameOf, loadOrders, nameAtShop } from "../stores/orders";
-import { mustWorkAt } from "../stores/shops";
 import {
   type At,
   costOnShop,
   costsOnShop,
   firstNamesOf,
+  makeWorkBase,
   NEVER_TOLD,
   NOBODY,
   NOT_TOLD_YET,
@@ -34,22 +34,10 @@ import { batchPages } from "./work-batch";
 
 // Problems as the shop sees them (Web group 14, 7.13, 7.15). Taste reaches it as a total, never as a name.
 
-// Problems as the shop sees them (Web group 14, 7.13, 7.15). Taste reaches it as a total, never as a name.
-
 const MONTHS = 6;
 
 export function makeWorkProblemPages(deps: WorkPageDeps) {
-  const { database, clock } = deps;
-  const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
-    withLook(database, at.who, async (trx) => {
-      await mustWorkAt(trx, at.who, at.shopId);
-      return work(trx, clock.now());
-    });
-  const zoneOf = async (trx: Scoped, now: Date, id: string) => {
-    const shop = (await loadShops(trx, now, [id])).get(id);
-    if (!shop) throw new NotFound("roastery");
-    return shop;
-  };
+  const { read, shopOf } = makeWorkBase(deps);
   const halfYear = (today: PlainDate): PlainDate => {
     const d = new Date(`${today.slice(0, 7)}-01T00:00:00Z`);
     d.setUTCMonth(d.getUTCMonth() - (MONTHS - 1));
@@ -90,7 +78,7 @@ export function makeWorkProblemPages(deps: WorkPageDeps) {
       .where("r.status", "not in", [...NOT_TOLD_YET])
       .where("r.closed_because", "is distinct from", NEVER_TOLD)
       .orderBy("r.created_at", "desc");
-  /** What each of these problems cost the shop: the money that went back, and the label of a new bag. */
+  /** What each of these problems cost the shop: the money that went back, booked on the order that was paid, and the label of a new bag. */
   const costsOf = async (
     trx: Scoped,
     all: readonly { cost_on: string | null; order_id: string; id: string; new_bag_id: string | null }[],
@@ -98,14 +86,14 @@ export function makeWorkProblemPages(deps: WorkPageDeps) {
     const theirs = all.filter((r) => r.cost_on === "roastery");
     const refunded = await trx
       .selectFrom("refund")
-      .select("problem_report_id as id")
+      .select(["problem_report_id as id", "order_id as paid"])
       .distinct()
       .where("problem_report_id", "in", theirs.length > 0 ? theirs.map((r) => r.id) : [NOBODY])
       .where("amount_cents", ">", 0)
       .execute();
     const back = await costsOnShop(
       trx,
-      theirs.filter((r) => refunded.some((x) => x.id === r.id)).map((r) => r.order_id),
+      refunded.map((x) => x.paid),
       ["refund"],
     );
     const labels = await costsOnShop(
@@ -115,7 +103,8 @@ export function makeWorkProblemPages(deps: WorkPageDeps) {
     );
     return new Map(
       theirs.map((r) => {
-        const refund = refunded.some((x) => x.id === r.id) ? (back.get(r.order_id) ?? 0) : 0;
+        const paid = refunded.find((x) => x.id === r.id)?.paid;
+        const refund = paid ? (back.get(paid) ?? 0) : 0;
         return [r.id, Math.max(0, (labels.get(r.new_bag_id) ?? 0) + refund)];
       }),
     );
@@ -144,7 +133,7 @@ export function makeWorkProblemPages(deps: WorkPageDeps) {
           .limit(300)
           .execute();
         return asSystem(trx, async () => {
-          const shop = await zoneOf(trx, now, at.shopId);
+          const shop = await shopOf(trx, now, at.shopId);
           const today = localTime(now, shop.timeZone).day;
           const since = halfYear(today);
           const start = new Date(`${since}T00:00:00Z`);
@@ -356,7 +345,7 @@ export function makeWorkProblemPages(deps: WorkPageDeps) {
           .where("roastery_id", "=", at.shopId)
           .execute();
         return asSystem(trx, async () => {
-          const shop = await zoneOf(trx, now, at.shopId);
+          const shop = await shopOf(trx, now, at.shopId);
           const today = localTime(now, shop.timeZone).day;
           const since = halfYear(today);
           const start = new Date(`${since}T00:00:00Z`);

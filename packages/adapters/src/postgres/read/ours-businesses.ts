@@ -7,9 +7,7 @@ import {
   type PlainDate,
 } from "@eightblocks/core";
 import { sql } from "kysely";
-import { withLook } from "../actor";
-import { asSystem } from "../roles";
-import type { OursPageDeps } from "./ours-base";
+import { type OursPageDeps, oursBase } from "./ours-base";
 
 /** What stands on a bill for each roaster: what went out, less what was taken off, with the tax. */
 export const ON_BILLS = sql`(
@@ -20,33 +18,32 @@ export const ON_BILLS = sql`(
 
 /** Businesses that buy coffee, for us (docs/WHOLESALE.md): who has not paid our invoice, and how to reach them. */
 export function makeOursBusinessPages({ database, clock }: OursPageDeps) {
+  const { read } = oursBase({ database, clock });
   return {
     list: () =>
-      withLook(database, { kind: "system" }, (trx) =>
-        asSystem(trx, async () => {
-          const at = clock.now();
-          const today = localTime(at, OUR_TIME_ZONE).day;
-          const since = addDays(today, -30);
-          // What was taken off an invoice later counts on that day, as in the numbers of the shops (`app_wholesale_out`).
-          const { rows: month } = await sql<{ coffee: number; fee: number; orders: number }>`
+      read(async (trx, at) => {
+        const today = localTime(at, OUR_TIME_ZONE).day;
+        const since = addDays(today, -30);
+        // What was taken off an invoice later counts on that day, as in the numbers of the shops (`app_wholesale_out`).
+        const { rows: month } = await sql<{ coffee: number; fee: number; orders: number }>`
             select coalesce(sum(coffee), 0) as coffee, coalesce(sum(fee), 0) as fee, sum(orders) as orders
             from (select coffee_cents as coffee, fee_cents as fee, 1 as orders
                     from wholesale_order where status = 'out' and kind <> 'sample' and out_at >= ${since}::date
                   union all
                   select -coffee_cents, -fee_cents, 0 from wholesale_credit where given_at >= ${since}::date) x`.execute(
-            trx,
-          );
-          const { rows: bills } = await sql<{
-            number: string;
-            company: string;
-            email: string;
-            phone: string | null;
-            due_on: PlainDate;
-            status: "due" | "on_its_way";
-            timezone: string;
-            came_back: boolean;
-            shops: { name: string; cents: number }[];
-          }>`
+          trx,
+        );
+        const { rows: bills } = await sql<{
+          number: string;
+          company: string;
+          email: string;
+          phone: string | null;
+          due_on: PlainDate;
+          status: "due" | "on_its_way";
+          timezone: string;
+          came_back: boolean;
+          shops: { name: string; cents: number }[];
+        }>`
             select b.number, c.name as company, c.email::text as email, c.phone, b.due_on::text as due_on, b.status, m.timezone,
               -- Its money moved back once. The books name the invoice.
               exists (select 1 from journal_entry j where j.kind = 'dispute' and j.memo = b.number) as came_back,
@@ -56,19 +53,19 @@ export function makeOursBusinessPages({ database, clock }: OursPageDeps) {
             from wholesale_bill b join company c on c.id = b.company_id join market m on m.id = c.market_id
             where b.roastery_id is null and b.status in ('due', 'on_its_way')
             order by b.due_on, b.number`.execute(trx);
-          const { rows: companies } = await sql<{
-            slug: string;
-            name: string;
-            kind: CompanyKind;
-            city: string;
-            email: string;
-            phone: string | null;
-            since: PlainDate;
-            shops: string[];
-            asked: number;
-            last_out: PlainDate | null;
-            coffee: number;
-          }>`
+        const { rows: companies } = await sql<{
+          slug: string;
+          name: string;
+          kind: CompanyKind;
+          city: string;
+          email: string;
+          phone: string | null;
+          since: PlainDate;
+          shops: string[];
+          asked: number;
+          last_out: PlainDate | null;
+          coffee: number;
+        }>`
             select c.slug, c.name, c.kind, c.city, c.email::text as email, c.phone,
               (c.created_at at time zone m.timezone)::date::text as since,
               (select coalesce(array_agg(r.name order by r.name), '{}') from wholesale_account a
@@ -82,40 +79,39 @@ export function makeOursBusinessPages({ database, clock }: OursPageDeps) {
                   where k.company_id = c.id and k.given_at >= ${since}::date))::int as coffee
             from company c join market m on m.id = c.market_id
             order by coffee desc, lower(c.name)`.execute(trx);
-          return {
-            today,
-            month: {
-              coffeeCents: month[0]?.coffee ?? 0,
-              feeCents: month[0]?.fee ?? 0,
-              orders: month[0]?.orders ?? 0,
-            },
-            unpaid: bills.map((b) => ({
-              number: b.number,
-              company: { name: b.company, email: b.email, phone: b.phone },
-              cents: b.shops.reduce((n, s) => n + s.cents, 0),
-              dueOn: b.due_on,
-              state: invoiceNow(
-                { status: b.status, dueOn: b.due_on, paidAt: null, paidWith: null, shopId: null },
-                localTime(at, b.timezone).day,
-              ),
-              cameBack: b.came_back,
-              shops: b.shops,
-            })),
-            businesses: companies.map((c) => ({
-              id: c.slug,
-              name: c.name,
-              kind: c.kind,
-              city: c.city,
-              email: c.email,
-              phone: c.phone,
-              since: c.since,
-              shops: c.shops,
-              asked: c.asked,
-              lastOutOn: c.last_out,
-              coffeeCents: c.coffee,
-            })),
-          };
-        }),
-      ),
+        return {
+          today,
+          month: {
+            coffeeCents: month[0]?.coffee ?? 0,
+            feeCents: month[0]?.fee ?? 0,
+            orders: month[0]?.orders ?? 0,
+          },
+          unpaid: bills.map((b) => ({
+            number: b.number,
+            company: { name: b.company, email: b.email, phone: b.phone },
+            cents: b.shops.reduce((n, s) => n + s.cents, 0),
+            dueOn: b.due_on,
+            state: invoiceNow(
+              { status: b.status, dueOn: b.due_on, paidAt: null, paidWith: null, shopId: null },
+              localTime(at, b.timezone).day,
+            ),
+            cameBack: b.came_back,
+            shops: b.shops,
+          })),
+          businesses: companies.map((c) => ({
+            id: c.slug,
+            name: c.name,
+            kind: c.kind,
+            city: c.city,
+            email: c.email,
+            phone: c.phone,
+            since: c.since,
+            shops: c.shops,
+            asked: c.asked,
+            lastOutOn: c.last_out,
+            coffeeCents: c.coffee,
+          })),
+        };
+      }),
   };
 }

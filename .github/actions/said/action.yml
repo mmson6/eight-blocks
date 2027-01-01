@@ -19,8 +19,8 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         NAME: said-${{ inputs.name }}
-        # The overhaul is compared with its own last push. A branch of the same name in somebody else's copy does not count.
-        WHERE: ${{ github.head_ref == 'overhaul' && 'overhaul' || github.base_ref || 'main' }}
+        # The overhaul is compared with its own last push, and so is a branch that is tested by hand. A branch of the same name in somebody else's copy does not count.
+        WHERE: ${{ github.head_ref == 'overhaul' && 'overhaul' || github.base_ref || 'overhaul' }}
       run: |
         last=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NAME&per_page=50" \
           --jq "[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == \"$WHERE\" and .workflow_run.head_repository_id == .workflow_run.repository_id and .workflow_run.id != $GITHUB_RUN_ID)][0].workflow_run | select(. != null) | \"\(.id) \(.head_sha)\"" || true)

@@ -145,6 +145,8 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | The app, also above its tabs | “Please do not drink it. It is on its way. Open this first” | A box with such a bag is in the mail. Before: “Arrives Friday” |
 | The widget | “Please do not drink it”, “Please wait. Blue Door looks at this roast first” | The same two |
 | The first page of the website | “Do not drink it”, “Please wait”, each with one sentence | The same two |
+| The app for roasteries, a roast on its own day | “Roast it now”, “Close orders and roast now?” | People still order for it. Before: “Roast the coffee of Friday, April 30 today?” |
+| “Ship today”, for the shop | “Labels that are being made” | USPS still makes all of them. Before, no button led to the page that waits for them |
 | The page of an order, for the shop | “The first box left all the same” | Another bag was to come for it, and somebody had put the first one in a mailbox |
 | A letter to the shop | “Dana has it mailed now. The postage comes out of your next payout.” | Somebody stood at a closed door, and wants it mailed. Before: “It costs you nothing” |
 | Our own pages | “Stopped”, “Came back”, “was to roast Tue, Apr 20” | One word about an order, for us |

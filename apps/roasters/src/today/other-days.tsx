@@ -124,7 +124,7 @@ export function licenseWords(papers: Setup["papers"], work: Pick<Work, "today">)
 }
 
 /** Who can end it. A manager cannot end that a shop leaves us, and staff can end none of it. */
-const mayEnd = (held: Held, can: Work["can"]): boolean => (hasEnded(held) ? can.owner : can.manager);
+export const mayEnd = (held: Held, can: Work["can"]): boolean => (hasEnded(held) ? can.owner : can.manager);
 
 /** The same as one line, where somebody at the counter is more urgent. */
 export function heldRow(held: Held, work: Work): DayRow {

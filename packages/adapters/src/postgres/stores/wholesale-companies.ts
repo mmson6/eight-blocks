@@ -5,7 +5,7 @@ import { changesNothing } from "../changes";
 import { asSystem } from "../roles";
 import type { CompanyInviteTable, CompanyTable } from "../schema";
 import { slugOf } from "../slug";
-import { only, wholesaleRows } from "./wholesale-rows";
+import { hold, only } from "./wholesale-rows";
 
 // Businesses that buy 5 lb bags (docs/WHOLESALE.md). Only the server writes and reads here, after it has asked who that is.
 
@@ -39,7 +39,6 @@ const inviteFrom = (i: Selectable<CompanyInviteTable>): CompanyInvite => ({
 });
 /** The company that buys, its people, and who was invited. */
 export function companyRows(trx: Scoped) {
-  const { hold } = wholesaleRows(trx);
   /** "fullerton-studio", and "fullerton-studio-2" for the next one of this name. */
   async function freeSlug(name: string): Promise<string> {
     const base = slugOf(name, "business");
@@ -204,7 +203,7 @@ export function companyRows(trx: Scoped) {
 
     invitation: (id) =>
       asSystem(trx, async () => {
-        const row = await hold(() =>
+        const row = await hold(trx, () =>
           trx.selectFrom("company_invite").selectAll().where("id", "=", id).executeTakeFirst(),
         );
         return row ? inviteFrom(row) : null;

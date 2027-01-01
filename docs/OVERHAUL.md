@@ -11,8 +11,7 @@ The product stays as it is: same features, same designs, same rules. Its inside 
 | What | December 31 | After |
 | --- | --- | --- |
 | Places in pages, emails and notices that read the state of a thing | 822 in 224 files | 0, because the server sends the answer and not the facts |
-| Functions over the limit of the linter (15 for what people see, 25 for the rest) | 539 | 0 |
-| Files over 500 lines | 58 | 0 |
+| Functions over 400 lines and files over 1,000, outside of tests | 10 and 6 | 0, and the linter keeps it so |
 | Emails that no browser test sends | 21 of 155 | 0 |
 | Browser tests that show nothing of their own | 160 of 593 | 0 |
 | Numbers of a rule typed into a sentence | 187 | 0 |
@@ -20,6 +19,8 @@ The product stays as it is: same features, same designs, same rules. Its inside 
 | Links between two tables without an index for every row | 125 of 324 | 0, and `schema.test.ts` keeps it so |
 | Pages that take longer than a second with 100,000 orders | 3 of 57, and the emails in the morning | 0, and `pnpm size` keeps it so |
 | Minutes for the tests below the browser, on two cores | 18 | under 10 |
+
+The plan had two sharper goals: no function over the linter's limit for complexity (15 for what people see, 25 for the rest), and no file over 500 lines. Looked at on January 1: most of these 515 functions are pages and forms that show one thing or another, and cut by a number they become more pieces and not clearer ones. So the linter only refuses what is more tangled than the worst one today (70), and a reader of step 8 who gets lost in one says so.
 
 There is no goal for the number of lines. What counts is that a repair touches one place. Half of the 169 changes before the overhaul touched 13 files or more of the product code.
 

@@ -91,7 +91,7 @@ const SUM_IS_CUT = {
 };
 
 const ASKS_FOR_A_ROLE = {
-  pattern: /\bwork\.role\s*[!=]==/,
+  pattern: /\bwork\.role\s*[!=]==|\{[^{}]*\brole\b[^{}]*\}\s*=\s*(?:useShop\(\)\.)?work\b/,
   why: "asks for a role; ask `work.can` for the door of the call behind the button",
 };
 

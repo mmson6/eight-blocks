@@ -15,6 +15,7 @@ import {
   claimNumbers,
   DETAILS_ANSWER_DAYS,
   feesToSign,
+  LEADS,
   lastPayoutDay,
   leavesNow,
   licenseOf,
@@ -27,6 +28,7 @@ import {
   preparedLink,
   type SetupRecord,
   stateOfPrepared,
+  type TeamRole,
   weekPaidIn,
 } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
@@ -37,7 +39,6 @@ import { shopUrl } from "./order-mails";
 
 // Claims, the team, opening, staying open and the money of a shop (docs/JOBS_AND_MESSAGES.md, "To an owner").
 
-const TEAM = ["owner", "manager"] as const;
 const OWNERS = ["owner"] as const;
 
 const setupOf = (context: MailContext, id: string): Promise<SetupRecord> =>
@@ -47,7 +48,7 @@ const setupOf = (context: MailContext, id: string): Promise<SetupRecord> =>
 async function toTeam(
   context: MailContext,
   shop: { readonly id: string; readonly timeZone: string },
-  roles: readonly ("owner" | "manager")[],
+  roles: readonly TeamRole[],
   key: string,
   mail: mails.Mail,
 ): Promise<Outgoing[]> {
@@ -377,7 +378,7 @@ const notOpenYet: WriteMail = async (context, about) => {
   return toTeam(
     context,
     s,
-    TEAM,
+    LEADS,
     `not_open_yet:${check.id}`,
     mails.fixBeforeOpening({
       things: missing.flatMap((m) => THINGS[m] ?? []),
@@ -394,7 +395,7 @@ const openingIsSet: WriteMail = async (context, about) => {
   return toTeam(
     context,
     s,
-    TEAM,
+    LEADS,
     `opening_is_set:${s.id}:${day}`,
     mails.openingIsSet({ shop: s.name, on: w.longDay(day), url: shopUrl(context, s.slug, "/open") }),
   );
@@ -418,7 +419,7 @@ const shopIsOpen: WriteMail = async (context, about) => {
   return toTeam(
     context,
     s,
-    TEAM,
+    LEADS,
     `shop_is_open:${s.id}`,
     mails.shopIsOpen({
       firstRoast: first ? w.dayAndTime(first.orderBy, s.timeZone, today) : null,
@@ -490,7 +491,7 @@ const licenseEnds: WriteMail = async (context, about) => {
   return toTeam(
     context,
     s,
-    TEAM,
+    LEADS,
     `license_ends:${s.id}:${until}:${today}`,
     mails.licenseEnds({
       on: w.monthDay(until),
@@ -512,7 +513,7 @@ const licenseRefused: WriteMail = async (context, about) => {
   return toTeam(
     context,
     { id: p.shop, timeZone: p.timezone },
-    TEAM,
+    LEADS,
     `license_refused:${p.id}`,
     mails.licenseRefused({ note: p.decided_note ?? "", url: shopUrl(context, p.slug, "/open/business") }),
   );
@@ -533,7 +534,7 @@ const ordersHeld: WriteMail = async (context, about) => {
     return toTeam(
       context,
       s,
-      TEAM,
+      LEADS,
       `orders_held:${s.id}:us:${held.held_at?.toISOString()}`,
       mails.ordersHeldByUs({ shop: s.name, note: held.held_note ?? "", url: shopUrl(context, s.slug) }),
     );
@@ -700,7 +701,7 @@ const payoutSent: WriteMail = async (context, about) => {
   });
   return p.former
     ? toFormer(p.former, key, p.timezone, mail)
-    : toTeam(context, { id: p.shop, timeZone: p.timezone }, TEAM, key, mail);
+    : toTeam(context, { id: p.shop, timeZone: p.timezone }, LEADS, key, mail);
 };
 
 const payoutLate: WriteMail = async (context, about) => {
@@ -714,7 +715,7 @@ const payoutLate: WriteMail = async (context, about) => {
   return toTeam(
     context,
     s,
-    TEAM,
+    LEADS,
     `payout_late:${s.id}:${from}`,
     mails.payoutLate({ period: w.days(from, until), url: shopUrl(context, s.slug, "/payouts") }),
   );
@@ -818,7 +819,7 @@ const ordersGoOn: WriteMail = async (context, about) => {
   return toTeam(
     context,
     s,
-    TEAM,
+    LEADS,
     `orders_go_on:${s.id}:${about.at}`,
     mails.ordersGoOn({ shop: s.name, url: shopUrl(context, s.slug) }),
   );
@@ -919,7 +920,7 @@ const changeAnswered: WriteMail = async (context, about) => {
   return toTeam(
     context,
     { id: c.shop, timeZone: c.timezone },
-    TEAM,
+    LEADS,
     `change_answered:${c.id}`,
     mails.changeAnswered({
       field: c.field,

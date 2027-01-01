@@ -15,7 +15,7 @@ import type { Scoped } from "../actor";
 import { changesNothing } from "../changes";
 import { asSystem } from "../roles";
 import type { WholesaleBillTable } from "../schema";
-import { only, wholesaleRows } from "./wholesale-rows";
+import { hold, only } from "./wholesale-rows";
 
 const billFrom = (b: Selectable<WholesaleBillTable>): WholesaleBill => ({
   id: b.id,
@@ -37,9 +37,7 @@ const billFrom = (b: Selectable<WholesaleBillTable>): WholesaleBill => ({
   createdAt: b.created_at,
 });
 /** Their invoices, what stands on one, and credits. */
-export function billRows(trx: Scoped, _now: () => Date) {
-  const { hold } = wholesaleRows(trx);
-
+export function billRows(trx: Scoped) {
   return {
     // ---- bills ------------------------------------------------------------------------------------
 
@@ -52,7 +50,7 @@ export function billRows(trx: Scoped, _now: () => Date) {
             : "number" in ref
               ? all.where("number", "=", ref.number)
               : all.where("payment_id", "=", ref.paymentId);
-        const row = await hold(() => query.executeTakeFirst());
+        const row = await hold(trx, () => query.executeTakeFirst());
         return row ? billFrom(row) : null;
       }),
 
