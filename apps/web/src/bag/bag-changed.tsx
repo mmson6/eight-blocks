@@ -16,7 +16,7 @@ interface Says {
   readonly looks?: string;
 }
 
-/** One sentence and at most one button for each thing (docs/WORDS.md, part 3). */
+/** One sentence and at most one button for each thing. */
 function says(l: BagLine, today: string): Says {
   const shop = l.seller ? w.shortShop(l.seller.name) : "The roaster";
   switch (l.problem) {

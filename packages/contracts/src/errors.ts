@@ -1,8 +1,7 @@
 /**
- * Every answer that is not a success carries one of these. A page shows the words that belong to it
- * (docs/API.md, "When it does not work", and docs/WORDS.md), never `message`, which is for us. A code
- * keeps its meaning for good, because old apps read it. New ones may come, so an app that does not know a
- * code shows "Something did not load".
+ * Every answer that is not a success carries one of these. A page shows words of its own for it, never `message`, which is for us. A code
+ * keeps its meaning for good, because old apps read it. New ones may come, so an app that does not know a code shows "Something did not
+ * load".
  */
 export const ERROR_STATUS = {
   invalid_request: 400,

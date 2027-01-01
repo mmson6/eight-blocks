@@ -45,7 +45,7 @@ export async function sendPicture(to: string, file: File): Promise<SentPhoto> {
   return said;
 }
 
-/** "Add a photo". Each one goes up at once, so "Send" is quick at the end (docs/WORDS.md, part 6). */
+/** "Add a photo". Each one goes up at once, so "Send" is quick at the end. */
 export function Photos({
   to,
   label,

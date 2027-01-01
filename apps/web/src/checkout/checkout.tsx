@@ -622,7 +622,7 @@ export function Checkout({
   );
 }
 
-/** Why the total is higher than on the button (docs/WORDS.md, part 2). */
+/** Why the total is higher than on the button. */
 function whyMore(before: Bag, now: Bag, knowsTheCard = false): string {
   for (const s of before.shops) {
     const then = s.orders.reduce((n, o) => n + o.discountCents, 0);

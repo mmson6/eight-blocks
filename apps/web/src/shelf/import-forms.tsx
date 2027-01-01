@@ -185,7 +185,7 @@ export function FileForm({ shop }: { readonly shop: string }) {
   );
 }
 
-/** docs/WORDS.md, part 6. `tooLarge`: what they can do about it. */
+/** Why we cannot read it. `tooLarge`: what they can do about it. */
 export function fileWords(
   error: ApiError,
   tooLarge = `This file is over ${LARGEST_SHEET_MB} MB.`,

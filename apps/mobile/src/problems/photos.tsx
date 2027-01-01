@@ -41,7 +41,7 @@ const change = (about: string, how: (now: Few) => Partial<Few>): void =>
     return now ? { of: { ...of, [about]: { ...now, ...how(now) } } } : {};
   });
 
-/** Each one goes up at once, so "Send" is quick at the end (docs/WORDS.md, part 6). */
+/** Each one goes up at once, so "Send" is quick at the end. */
 export async function addPhoto(number: string, uri: string): Promise<void> {
   const { of, open: about } = photos.now();
   if ((of[about]?.all.length ?? 0) >= MOST) return;

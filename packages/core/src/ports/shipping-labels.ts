@@ -13,7 +13,7 @@ export interface Address {
   readonly postalCode: string;
 }
 
-/** What the mail says about an address (docs/WORDS.md, part 1). The customer can always overrule it. */
+/** What the mail says about an address. The customer can always overrule it. */
 export type AddressAnswer =
   | { readonly says: "fine"; readonly spelled: Address }
   | { readonly says: "unit_missing" }

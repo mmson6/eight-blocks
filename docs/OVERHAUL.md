@@ -109,7 +109,7 @@ The same for each. Up to four run side by side. Orders show how it looks: `order
 
 - [ ] In the browser: every test that only repeats others goes into another one or says what only it shows. Then the run fails for it.
 - [ ] Below: the three questions of `.claude/rules/tests.md`, file by file. At least 90% of the faults planted in the code for money are still noticed.
-- [ ] `WORDS.md` and `API.md` go: the words stand in `packages/words`, the calls in `CALLS.md`. `BUILD_PLAN.md` and `PROGRESS.md` become one page. `ARCHITECTURE.md` and `PRINCIPLES.md` say how it is now, in half the lines.
+- [x] `WORDS.md` and `API.md` are gone: the words stand in `packages/words`, the calls in `CALLS.md`. `BUILD_PLAN.md` and `PROGRESS.md` are one page. `ARCHITECTURE.md` and `PRINCIPLES.md` say how it is now, in two thirds and half of the words.
 
 ## 8. One audit, and the rules take over
 

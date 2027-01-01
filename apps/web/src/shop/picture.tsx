@@ -1,6 +1,6 @@
 import { cx } from "@eightblocks/ui";
 
-/** Without a photo a coffee gets a drawn bag with its name, never a broken picture (docs/WORDS.md, part 8). */
+/** Without a photo a coffee gets a drawn bag with its name, never a broken picture. */
 export function CoffeePhoto({
   photo,
   name,

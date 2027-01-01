@@ -420,7 +420,7 @@ Apartment missing, or outside Illinois.
 
 - **App:** 4.14 Add an address → 4.27 Is this address right? → 4.15 We do not ship there yet
 - **Website:** 2.10 Is this address right? → 11.7 We do not ship there yet
-- **Rule:** USPS checks each new address. The customer can overrule it.
+- **Rule:** USPS checks each new address. The customer can overrule it. If the box then comes back, the new postage is theirs, and the page has said so.
 
 #### 13. Paying goes wrong
 

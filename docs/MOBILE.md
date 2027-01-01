@@ -391,4 +391,4 @@ All of it is on purpose. If the drawing should win somewhere, say which line, an
 | 10.3 | “Somebody signed this iPad out”, without a name | A device that is out hears nothing about the team anymore |
 | 12.4 | No row for “Every other new order” | A sound for each order is a sound that nobody hears after a week. Each person can turn it on for their own phone (8.7) |
 
-**Words.** Where a drawing has none, they are new: in the brew guides, on most notices, on the account pages. They keep to `WORDS.md`, and nobody but their writer has read them.
+**Words.** Where a drawing has none, they are new: in the brew guides, on most notices, on the account pages. Nobody but their writer has read them.

@@ -30,7 +30,7 @@ export interface NextRoast<C extends MenuCoffee = InList> {
   readonly miles: number | null;
 }
 
-/** One line for each roaster with its next roast and what is in it, never two (docs/WORDS.md, part 10). */
+/** One line for each roaster with its next roast and what is in it, never two. */
 export function nextRoasts(coffees: readonly InList[]): NextRoast[] {
   const byShop = new Map<string, InList[]>();
   for (const c of coffees) byShop.set(c.shop.id, [...(byShop.get(c.shop.id) ?? []), c]);

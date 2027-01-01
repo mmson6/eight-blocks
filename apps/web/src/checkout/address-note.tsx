@@ -12,7 +12,7 @@ export interface Spelled {
   readonly postalCode: string;
 }
 
-/** The mail is not sure about an address, and the customer decides (docs/WORDS.md, part 1). */
+/** The mail is not sure about an address, and the customer decides. */
 export function AddressNote({
   says,
   spelled,
