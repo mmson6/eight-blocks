@@ -84,9 +84,6 @@ const STAYS_BECAUSE = {
   money_back: "The money went back",
   new_bag: "They get another bag for it",
 } as const;
-/** It has a label, and must not go out like this (`WhyItStays` in packages/contracts). */
-export const mustStay = (hint: string | null): hint is keyof typeof STAYS_BECAUSE | "part" =>
-  hint === "part" || (hint !== null && hint in STAYS_BECAUSE);
 /** A box that has a label already, and must not go out like this. `name`: "Dana K." `stays`: the coffees that were stopped. */
 export function keepBoxBack(o: {
   readonly why: keyof typeof STAYS_BECAUSE | "part";
@@ -174,8 +171,8 @@ export const fromRoast = (
 export const whyStopped = (o: Parameters<typeof wantsForIt>[0]): string =>
   `Its roast was stopped${o.items.every((i) => i.stopped) ? "" : `. ${wantsForIt(o)}`}`;
 /** Among the boxes that somebody packs: one that should not be here anymore. */
-export const shouldHaveLeft = (on: string | null, today: string): string =>
-  `It should have left${on ? (on === today ? " earlier today" : ` on ${day(on, today)}`) : ""}. Print it first`;
+export const shouldHaveLeft = (on: string, today: string): string =>
+  `It should have left on ${day(on, today)}. Print it first`;
 /** "The box leaves Tue, Apr 20", or that it should have. */
 export const boxLeaves = (on: string, today: string): string =>
   `The box ${on < today ? "should have left" : "leaves"} ${day(on, today)}`;

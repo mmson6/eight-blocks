@@ -100,7 +100,7 @@ function inARoast(now: In<"in_a_roast">, o: ShopOrder, zone: string): Lines {
 
 function roasted(o: ShopOrder): StandLine {
   const label = o.box
-    ? o.box.printedAt
+    ? o.box.hasLabel
       ? "Its label is printed, and USPS has not scanned it"
       : "Its label is on the way"
     : (leaves(o) ?? "It has no label yet");

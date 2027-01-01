@@ -1,12 +1,11 @@
 import {
-  addDays,
   arrival,
   boxOf,
   boxPrice,
+  labelNow,
   localTime,
   mailTakesIt,
   OFTEN_WRONG,
-  type PlainDate,
   USUAL_BOXES,
 } from "@eightblocks/core";
 import { boxesThatStay } from "../open-matters";
@@ -72,7 +71,7 @@ export function boxPages(base: WorkBase) {
                 .where("note", "in", ["ship_instead", "send_again"])
                 .orderBy("occurred_at")
                 .execute()
-            ).map((e) => [e.order_id, e.note]),
+            ).map((e) => [e.order_id, e.note as "ship_instead" | "send_again"]),
           );
           const holidays = await tx.shopping.mailHolidays(today);
           const mailDay = mailTakesIt(localTime(now, shop.timeZone), shop.mailComesAt, holidays);
@@ -107,30 +106,32 @@ export function boxPages(base: WorkBase) {
               const paid = left.get(order.id) ?? 0;
               const price = boxPrice(order.shop, grams);
               const costs = paid > 0 ? paid : (price?.price ?? 0);
-              const printedOn = box?.status === "label" ? localTime(box.created_at, shop.timeZone).day : null;
-              const status: "none" | "buying" | "label" =
-                box?.status === "buying" || box?.status === "label" ? box.status : "none";
               const pays: "customer" | "roastery" | "platform" =
                 paid > 0 ? "customer" : (order.labelOn ?? order.newBag?.on ?? "roastery");
               return {
                 order,
-                hint:
-                  stay.get(order.id) ??
-                  hintFor({
-                    today,
-                    printedOn,
-                    leavesOn: order.leavesOn,
-                    because: again.get(order.id) ?? null,
-                  }),
+                state: labelNow({
+                  today,
+                  box: box && {
+                    label:
+                      box.status === "label"
+                        ? {
+                            url: box.label_url,
+                            at: box.created_at,
+                            on: localTime(box.created_at, shop.timeZone).day,
+                          }
+                        : null,
+                  },
+                  stays: stay.get(order.id) ?? null,
+                  leavesOn: order.leavesOn,
+                  again: again.get(order.id) ?? null,
+                }),
                 stays: line.order.items.filter((i) => line.held.has(i.id)).map((i) => i.name),
                 grams: box?.grams ?? grams,
                 ounces: box?.grams ? Math.ceil(box.grams / GRAMS_PER_OUNCE) : ounces,
                 cents: order.isTest ? 0 : costs,
                 arrives: price && arrival(mailDay, { min: price.daysMin, max: price.daysMax }, holidays),
                 paidBy: pays,
-                status,
-                labelUrl: box?.label_url ?? null,
-                printedAt: box?.created_at ?? null,
               };
             }),
           };
@@ -140,15 +141,3 @@ export function boxPages(base: WorkBase) {
 }
 
 const GRAMS_PER_OUNCE = 28.349523125;
-/** What somebody has to know about a box before they look at the others. */
-function hintFor(o: {
-  readonly today: PlainDate;
-  readonly printedOn: PlainDate | null;
-  readonly leavesOn: PlainDate | null;
-  readonly because: string | null;
-}): "not_scanned" | "late" | "new_address" | "after_all" | null {
-  if (o.printedOn && o.printedOn <= addDays(o.today, -2)) return "not_scanned";
-  if (o.leavesOn && o.leavesOn < o.today && !o.printedOn) return "late";
-  if (o.because === "send_again") return "new_address";
-  return o.because === "ship_instead" ? "after_all" : null;
-}

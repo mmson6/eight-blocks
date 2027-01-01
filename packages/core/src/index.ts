@@ -42,6 +42,7 @@ export { type GiftNow, giftNow } from "./orders/gift-now";
 export * from "./orders/here";
 export * from "./orders/hold";
 export * from "./orders/in-wallet";
+export { type LabelNow, labelNow, type WhyItStays } from "./orders/label-now";
 export * from "./orders/live";
 export * from "./orders/mail-days";
 export * from "./orders/mail-holidays";

@@ -1,5 +1,5 @@
 import { getRoast, listBoxes, listShopOrders, type Waiting, type WorkLine } from "@eightblocks/contracts";
-import { bagOf } from "@eightblocks/core/live";
+import { bagOf, waitsForLabel } from "@eightblocks/core/live";
 import { useAsk, useAskPages } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Loaded } from "@eightblocks/phone/kit/loaded";
@@ -246,7 +246,7 @@ export function Empty({ title, children }: { readonly title: string; readonly ch
 export function useBoxes() {
   const { shop } = useShop();
   const boxes = useAsk(listBoxes, { params: { shop } }, { keep: true, fresh: 15 });
-  return { boxes, waits: (boxes.data?.boxes ?? []).filter((b) => b.printedAt === null) };
+  return { boxes, waits: (boxes.data?.boxes ?? []).filter((b) => waitsForLabel(b.state)) };
 }
 function Ship() {
   const { day } = useWork();
@@ -263,8 +263,8 @@ function Ship() {
     <Loaded of={boxes} needs="The list of boxes">
       {({ boxes: all, mail, labelsWaitSince, collect }) => {
         const [open, printed] = [
-          all.filter((b) => !b.printedAt || b.hint),
-          all.filter((b) => b.printedAt && !b.hint),
+          all.filter((b) => b.state.is !== "printed"),
+          all.filter((b) => b.state.is === "printed"),
         ];
         const card = (b: (typeof all)[number]) => {
           const line = byNumber.get(b.number);

@@ -7,6 +7,7 @@ export { type WhatIfBase, type WhatIfChange, type WhatIfResult, whatIf } from ".
 export { OUR_PATHS } from "./directory/link-name";
 export { firstNewsAt } from "./orders/first-news";
 export type { GiftNow } from "./orders/gift-now";
+export { type LabelNow, labelOf, needsLabel, waitsForLabel } from "./orders/label-now";
 export { comesOn, type OnItsWay } from "./orders/mail-days";
 export { type MailHolidayName, usualMailHolidays } from "./orders/mail-holidays";
 export {

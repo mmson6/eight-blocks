@@ -85,9 +85,9 @@ The same for each. Up to four run side by side. Orders show how it looks: `order
 - [ ] Roasts and coffees
 - [ ] Shops, pages in the list, claims and licenses
 - [ ] Problems, refunds, payouts, disputes and conversations
-- [ ] Boxes and labels
-- [ ] Regular orders
-- [ ] Cafés and offices: accounts, orders, invoices
+- [x] Boxes and labels
+- [x] Regular orders
+- [x] Cafés and offices: accounts, orders, invoices
 - [ ] Who on a team may do what: the server sends it (`can`), no screen asks for a role
 
 ## 6. Below

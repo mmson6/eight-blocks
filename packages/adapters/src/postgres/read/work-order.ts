@@ -169,8 +169,7 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
     money: at.can.numbers ? await moneyOf(trx, order, row.fee_bps, today) : null,
     box: box && {
       tracking: box.tracking_number,
-      labelUrl: box.label_url,
-      printedAt: box.status === "buying" ? null : box.created_at,
+      hasLabel: box.status !== "buying",
       news: box.last_news,
       expectedOn: box.expected_on,
       grams: box.grams ?? 0,

@@ -1,4 +1,4 @@
-import type { BoxToShip, BusinessBags, Waiting, WhyItStays, WorkLine } from "@eightblocks/contracts";
+import type { BoxToShip, BusinessBags, LabelNow, Waiting, WorkLine } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 import type { Href } from "expo-router";
 import type { ReactNode } from "react";
@@ -85,26 +85,26 @@ export function HereCard({
   );
 }
 
-type Hint = NonNullable<BoxToShip["hint"]>;
-const BOX_SAYS: Readonly<Record<Exclude<Hint, WhyItStays>, readonly [badge: string, line: string]>> = {
-  late: ["It is late", "It should have left. Print it first"],
-  after_all: ["By mail after all", "It is on the shelf. Put it in a box"],
-  new_address: ["New address", "It came back. Print a new label"],
-  not_scanned: ["Not scanned", "Its label is two days old. Did it leave?"],
-};
-function saysOf(
-  b: BoxToShip,
-): { readonly badge: string; readonly line: string; readonly isBad: boolean } | null {
-  if (!b.hint) return null;
-  if (w.mustStay(b.hint)) {
-    const { title, text } = w.keepBoxBack({ why: b.hint, name: w.firstName(b.name), stays: b.stays });
-    return b.hint === "part"
+interface BoxHint {
+  readonly badge: string;
+  readonly line: string;
+  readonly isBad?: true;
+}
+const BOX_HINT: w.Says<LabelNow, [BoxToShip], BoxHint | null> = {
+  to_print: () => null,
+  late: () => ({ badge: "It is late", line: "It should have left. Print it first" }),
+  after_all: () => ({ badge: "By mail after all", line: "It is on the shelf. Put it in a box" }),
+  new_address: () => ({ badge: "New address", line: "It came back. Print a new label" }),
+  is_made: () => null,
+  printed: () => null,
+  not_scanned: () => ({ badge: "Not scanned", line: "Its label is two days old. Did it leave?" }),
+  must_stay: (now, b) => {
+    const { title, text } = w.keepBoxBack({ why: now.why, name: w.firstName(b.name), stays: b.stays });
+    return now.why === "part"
       ? { badge: "Not all of it", line: title, isBad: true }
       : { badge: "Do not send it", line: text, isBad: true };
-  }
-  const [badge, line] = BOX_SAYS[b.hint];
-  return { badge, line, isBad: false };
-}
+  },
+};
 export function BoxCard({
   box: b,
   colors,
@@ -118,7 +118,7 @@ export function BoxCard({
   readonly end?: ReactNode;
   readonly onPress?: () => void;
 }) {
-  const hint = saysOf(b);
+  const hint = w.say(BOX_HINT, b.state, b);
   return (
     <PersonCard
       name={b.name}
@@ -144,7 +144,7 @@ export function BoxCard({
           ? { says: hint.badge, shade: hint.isBad ? "red" : "amber" }
           : b.isGift
             ? { says: "Gift", icon: "gift" }
-            : b.printedAt
+            : b.state.is === "printed"
               ? { says: "Printed", shade: "green" }
               : b.isTest
                 ? { says: "Test", shade: "gray" }

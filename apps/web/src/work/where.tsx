@@ -195,7 +195,7 @@ function RoastedForTheMail(props: Props) {
   const { work, order: o } = props;
   const [state, text] = !o.box
     ? ["Ready to ship", "One padded mailer or box, and the label goes on it."]
-    : o.box.printedAt
+    : o.box.hasLabel
       ? [
           "The label is printed",
           "Drop it off, or put it out with the mail. Customers hear it when USPS scans the box.",
