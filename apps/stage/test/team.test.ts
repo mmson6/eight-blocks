@@ -311,7 +311,7 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     const sales = stage.outside.payouts.sent.filter((p) => p.amount > 500);
     expect(sales.map((p) => p.accountId === "acct_blue-door")).toEqual([true, true, false]);
     const money = await lee.call(getPayouts, { params, query: {} });
-    expect(money.payouts).toMatchObject([{ status: "sent", orders: 1, arrivesOn: "2027-05-14" }]);
+    expect(money.payouts).toMatchObject([{ state: { is: "sent" }, orders: 1, arrivesOn: "2027-05-14" }]);
   });
 
   it("a hand-over can be taken back until the other one has said yes", async () => {
