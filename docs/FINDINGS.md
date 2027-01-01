@@ -37,3 +37,4 @@ At most 30. They are repaired once a month, or when somebody works on the same f
 - A test label that is two days old asks “USPS has not seen it. Did it leave?” (`apps/web/src/work/labels.tsx`). Before, it said that no carrier takes it
 - A shop is away without a date, and the card of a regular order has failed: the page says only “If they are back by then”, and not that another card would help (`regular-now.ts`)
 - `stopsOrders`, `byNeed` and `stoppedIn` work out once more what the state of an invoice and of an order says (`packages/core/src/wholesale/bill.ts`, `use-cases/wholesale/sheet.ts`, `stopped.ts`)
+- A shop has left at midnight, and until the job of the early morning its page still says “Stay after all”, which the server refuses (`leave-form.tsx` asks `hasEnded`, `makeStay` asks `hasLeft`)
