@@ -147,6 +147,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 30 | The price of a regular order goes up, and the one that the letter was about is asked again: another card, or “Skip” and “Undo” | It still costs what the letter said. The higher price counts from the turn after it |
 | 31 | They change the address after we have named the amount of the next one | It goes to the new address, and a new letter names the amount anew |
 | 32 | A stopped roast, they have not chosen yet, and the shop makes their bag in its next roast | The choice about the stopped bag is over, and the letter about the new day asks instead: wait, or the money. With no answer they wait. Before, no answer would have sent the money back while the new bag was made |
+| 33 | A shop that sells moves to a town whose sales tax nobody has looked up | The new address waits for us, as the first day of a shop there does. Our yes needs the rate of the town. Before, the shop sold without any sales tax from there |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 
@@ -176,6 +177,8 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | Every page with a button that gives money back | “A bank looks at this payment already, so it cannot go back here. Write to us, and one of us helps.” | The customer went to their bank |
 | The page of an order that is over | “You have $19.33 from your bank, because you asked it about this payment.” | They went to their bank, and it gave them the money. Before: “Your money went back”, as if we had sent it |
 | A regular order that waits: the pages and the letter | “Cedar & Sons does not grind it like that anymore”, “Cedar & Sons does not mail to where you live now”. Buttons: “Pick another grind”, “Pick another address”. Below a day: “Only with another grind”, “Only to another address”. When it is possible again: “Cedar & Sons grinds it like that again”, “Cedar & Sons mails to your address” | See row 29 |
+| The pages “Place” and “Page” of a shop | “We check it in the first week, so nobody can send your customers somewhere else. And in a new town, because its sales tax can be another one.” and “We look up the sales tax of its town first.” | See row 33 |
+| Our page of a change | “Nobody has looked up the sales tax of this town yet. Add the town first.” | See row 33 |
 | The page of a stopped roast | “Your bag does not come from this roast anymore. Your order says how it goes on” | See row 32 |
 | The letter that it was a false alarm, and the page of the shop | “Your bag comes from another roast now, and that stays so.” and “Dana gets it from another roast” | See row 32 |
 | Our phones | “A payout does not leave”, “A refund does not leave” | Stripe has said no for 15 hours |

@@ -1,4 +1,4 @@
-import { type Arrival, arrival } from "../orders/arrival";
+import { type Arrival, arrival, mailDayFrom } from "../orders/arrival";
 import { type LineNow, lineNow, type Take, type Trip, tripsOf, type Wish } from "../orders/bag";
 import { nextOpenDay, windowsOn } from "../orders/hold";
 import {
@@ -302,17 +302,24 @@ function priceOrder(
   };
 }
 
-/** The day a box leaves. Bags that are ready go out on the next day on which somebody is in the shop. */
+/**
+ * The day on which a box leaves. `at`: when those of its roast do. null: its bags are in the shop already, and it goes on the next day on which
+ * somebody is there and the mail comes.
+ */
 export function leaves(
   shop: MenuShop,
   at: Date | null,
   today: PlainDate,
-  facts: Pick<PriceFacts, "mailHolidays">,
+  { mailHolidays }: Pick<PriceFacts, "mailHolidays">,
 ): PlainDate {
-  if (at) return localTime(at, shop.timeZone).day;
+  if (at) return mailDayFrom(localTime(at, shop.timeZone).day, mailHolidays);
   const tomorrow = addDays(today, 1);
   const open = openDaysOf(shop);
-  return open.weekdays.length > 0 ? nextOpenDay(tomorrow, open) : nextWorkday(tomorrow, facts.mailHolidays);
+  if (open.weekdays.length === 0) return nextWorkday(tomorrow, mailHolidays);
+  const first = mailDayFrom(tomorrow, mailHolidays);
+  for (let on = first, i = 0; i < 14; i++, on = mailDayFrom(addDays(on, 1), mailHolidays))
+    if (nextOpenDay(on, open) === on) return on;
+  return first;
 }
 
 /** So long a shop has to put a ready bag aside after somebody has bought it. */

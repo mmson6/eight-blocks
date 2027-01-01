@@ -26,6 +26,7 @@ import {
   whatIsLeft,
 } from "../orders/money-back";
 import { wayOfNewBag } from "../orders/moving";
+import { leaves } from "../price-bag";
 import type { By, OrderItem, OrderRecord, Tx } from "../tx";
 
 // How a problem ends: a new bag, or the money. A report, a stopped batch and a late box all end here, and one of us
@@ -133,7 +134,8 @@ export async function newBagsFor(
     order.shop,
     boxOf(items.map((i) => ({ grams: i.item.grams, quantity: i.bags }))).grams,
   );
-  const leavesOn = localTime(last.roast.boxesLeaveAt, order.shop.timeZone).day;
+  const mailHolidays = await tx.shopping.mailHolidays(today);
+  const leavesOn = leaves(order.shop, last.roast.boxesLeaveAt, today, { mailHolidays });
   return {
     items,
     like: order,
@@ -141,11 +143,7 @@ export async function newBagsFor(
     leavesOn: order.fulfillment === "shipping" ? leavesOn : null,
     arrives:
       order.fulfillment === "shipping"
-        ? arrival(
-            leavesOn,
-            { min: box?.daysMin ?? 2, max: box?.daysMax ?? 4 },
-            await tx.shopping.mailHolidays(leavesOn),
-          )
+        ? arrival(leavesOn, { min: box?.daysMin ?? 2, max: box?.daysMax ?? 4 }, mailHolidays)
         : null,
   };
 }

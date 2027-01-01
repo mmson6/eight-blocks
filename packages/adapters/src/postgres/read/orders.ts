@@ -3,7 +3,6 @@ import {
   addDays,
   addressForGiver,
   allowedActions,
-  arrivesAt,
   bestDays,
   boughtAs,
   type Cents,
@@ -18,7 +17,6 @@ import {
   isAwaited,
   isComingBack,
   isFineForThem,
-  leavesNext,
   leftLate,
   localTime,
   type MenuCoffee,
@@ -28,6 +26,7 @@ import {
   NotFound,
   newBagFor,
   newBagsFor,
+  nextBoxDays,
   nextRoastOf,
   type OpenChoice,
   type OrderAction,
@@ -633,11 +632,9 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
   const mayShip =
     allowed.includes("ship_instead") || allowed.includes("send_again") || (back && open?.kind === "returned");
   const postage = mayShip ? postageShown(order) : null;
-  const leavesOn = back ? null : leavesNext(order, today);
+  const nobodyKnows = { leavesOn: null, arrives: null };
   const shipInstead =
-    postage === null
-      ? null
-      : { cents: postage, leavesOn, arrives: leavesOn && (await arrivesAt(tx, order, leavesOn)) };
+    postage === null ? null : { cents: postage, ...(back ? nobodyKnows : await nextBoxDays(tx, order, now)) };
   // Nobody asks the giver how it was.
   const asked =
     order.gift === null &&
@@ -797,7 +794,7 @@ async function choiceOnPage(tx: Tx, order: OrderRecord, c: OpenChoice, today: Pl
     arrives: plan
       ? plan.arrives
       : ships && !isComingBack(order)
-        ? await arrivesAt(tx, order, leavesNext(order, today))
+        ? (await nextBoxDays(tx, order, now)).arrives
         : null,
   };
 }

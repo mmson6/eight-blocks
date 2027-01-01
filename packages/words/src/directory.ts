@@ -152,6 +152,6 @@ export const pageChangeTitle = (field: "name" | "address" | "phone", isLive: boo
 /** What to do before saying yes to a change (docs/OWNERS.md). */
 export const CHANGE_HOW: Readonly<Record<"name" | "address" | "phone", string>> = {
   name: "Compare it with the license and their website.",
-  address: "A new address needs the license of the new place.",
+  address: "A new address needs the license of the new place, and the sales tax of its town.",
   phone: "Call the new number once.",
 };

@@ -10,7 +10,7 @@ import { cents } from "../../shared/money";
 import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { boxPrice, forLists, type MenuCoffee, type MenuShop, openDaysOf } from "../menu";
-import { shelfPromise } from "../price-bag";
+import { leaves, shelfPromise } from "../price-bag";
 import type { By, OrderChange, OrderItem, OrderRecord, Tx } from "../tx";
 import type { OpenChoice } from "./choose";
 import { mayLeaveTheShop, settleStops } from "./held";
@@ -37,7 +37,6 @@ export async function becomeParcel(
 ): Promise<void> {
   const to = may(order, because, "us", now);
   await mayLeaveTheShop(tx, order);
-  const leavesOn = leavesNext(order, localTime(now, order.shop.timeZone).day);
   await tx.orders.step(order, {
     to,
     event: because === "send_again" ? "reshipped" : "changed",
@@ -47,8 +46,7 @@ export async function becomeParcel(
     change: {
       fulfillment: "shipping",
       shipTo,
-      arrives: await arrivesAt(tx, order, leavesOn),
-      leavesOn,
+      ...(await nextBoxDays(tx, order, now)),
       readyAt: null,
       holdUntil: null,
       labelOn,
@@ -168,19 +166,21 @@ export async function waitAtTheShop(tx: Tx, order: OrderRecord, by: By, now: Dat
   await tx.boxes.close(order.id);
 }
 
-/** When it is in the shop already, the next working day. Otherwise when its roast leaves. */
-export function leavesNext(order: OrderRecord, today: PlainDate): PlainDate {
-  const waits = order.status === "placed" || order.status === "scheduled";
-  if (waits && order.boxesLeaveAt) return localTime(order.boxesLeaveAt, order.shop.timeZone).day;
-  const tomorrow = addDays(today, 1);
-  const { weekdays, daysOff } = openDaysOf(order.shop);
-  for (let i = 0, on = tomorrow; i < 14; i++, on = addDays(on, 1)) {
-    const weekday = new Date(`${on}T00:00:00Z`).getUTCDay();
-    if (weekday !== 0 && !daysOff.includes(on) && (weekdays.length === 0 || weekdays.includes(weekday)))
-      return on;
-  }
-  return tomorrow;
+/** When its box leaves, and when it arrives. `at`: with its roast. null: its bags are in the shop. */
+async function boxDays(tx: Tx, order: OrderRecord, at: Date | null, now: Date) {
+  const today = localTime(now, order.shop.timeZone).day;
+  const leavesOn = leaves(order.shop, at, today, { mailHolidays: await tx.shopping.mailHolidays(today) });
+  return { leavesOn, arrives: await arrivesAt(tx, order, leavesOn) };
 }
+
+/** The same for a box that they want from now on: with its roast, or soon if its bags are in the shop already. */
+export const nextBoxDays = (tx: Tx, order: OrderRecord, now: Date) =>
+  boxDays(
+    tx,
+    order,
+    order.status === "placed" || order.status === "scheduled" ? order.boxesLeaveAt : null,
+    now,
+  );
 
 export async function arrivesAt(tx: Tx, order: OrderRecord, leavesOn: PlainDate) {
   const box = boxPrice(order.shop, boxOf(order.items).grams);
@@ -235,6 +235,7 @@ async function newDayOf(
   tx: Tx,
   order: OrderRecord,
   items: readonly OrderItem[],
+  now: Date,
 ): Promise<{ readonly last: RoastRecord; readonly change: OrderChange } | null> {
   const roasts = new Map<string, RoastRecord>();
   const bags = [];
@@ -247,16 +248,13 @@ async function newDayOf(
   const day = dayOfTrip(bags);
   if (!day || (day.last.id === order.roastId && day.last.roastOn === order.roastOn)) return null;
   const { last, changeUntil } = day;
-  const leavesOn = localTime(last.boxesLeaveAt, order.shop.timeZone).day;
   return {
     last,
     change: {
       roastId: last.id,
       roastOn: last.roastOn,
       changeUntil,
-      ...(order.fulfillment === "shipping"
-        ? { arrives: await arrivesAt(tx, order, leavesOn), leavesOn }
-        : {}),
+      ...(order.fulfillment === "shipping" ? await boxDays(tx, order, last.boxesLeaveAt, now) : {}),
     },
   };
 }
@@ -281,6 +279,7 @@ export async function moveBags(
     tx,
     order,
     order.items.map((i) => ({ ...i, roastId: roasts.get(i.id) ?? i.roastId })),
+    now,
   );
   if (!day) return null;
   await tx.orders.step(order, {
@@ -322,7 +321,7 @@ export async function goOnWithout(
     });
     return;
   }
-  const day = await newDayOf(tx, order, rest);
+  const day = await newDayOf(tx, order, rest, now);
   if (day)
     await tx.orders.step(order, {
       to: order.status,
@@ -349,14 +348,10 @@ async function whenAllIsThere(
   const last = (days: readonly Date[]) => new Date(Math.max(...days.map((d) => d.getTime())));
   if (order.fulfillment === "pickup")
     return { readyBy: last([shelfPromise(order.shop, now), ...made.map((r) => r.pickupFrom)]) };
-  const zone = order.shop.timeZone;
-  const leavesOn = [
-    leavesNext({ ...order, status: "roasted" }, localTime(now, zone).day),
-    ...made.map((r) => localTime(r.boxesLeaveAt, zone).day),
-  ]
-    .sort()
-    .at(-1) as PlainDate;
-  return { arrives: await arrivesAt(tx, order, leavesOn), leavesOn };
+  const next = await boxDays(tx, order, null, now);
+  if (made.length === 0) return next;
+  const withRoast = await boxDays(tx, order, last(made.map((r) => r.boxesLeaveAt)), now);
+  return withRoast.leavesOn > next.leavesOn ? withRoast : next;
 }
 
 /** A similar coffee instead. If it costs more we pay the difference, if it costs less the customer gets it back. */

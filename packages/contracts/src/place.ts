@@ -209,7 +209,7 @@ export const Place = z.object({
   ships: z.boolean(),
   shipsTo: z.array(z.string()),
   freeFromCents: Cents.nullable(),
-  /** In the first week a new address waits for our look. */
+  /** A new address that waits for our look: in the first week, and in a town whose sales tax nobody has looked up. */
   addressWaits: z.string().nullable(),
   /** So many regular orders go on in each way. If the shop gives one up, these people have to pick the other one. */
   regular: z.object({ pickup: z.number(), shipping: z.number() }),
@@ -233,7 +233,7 @@ export const savePlace = endpoint({
   path: "/v1/roaster/:shop/place",
   door: "manager",
   weType: true,
-  what: "Hours count at once. A new address waits for us in the first week.",
+  what: "Hours count at once. A new address waits for us in the first week, and in a town that is new to us.",
   params: shop,
   body: z.object({
     pickup: z.boolean().optional(),

@@ -19,6 +19,13 @@ export interface Arrival {
 const isMailDay = (day: PlainDate, holidays: readonly PlainDate[]): boolean =>
   weekday(day) !== 0 && !holidays.includes(day);
 
+/** The day itself, or the next one with mail. The boxes of a roast on Saturday cannot leave on Sunday. */
+export function mailDayFrom(day: PlainDate, holidays: readonly PlainDate[] = []): PlainDate {
+  let on = day;
+  while (!isMailDay(on, holidays)) on = addDays(on, 1);
+  return on;
+}
+
 function mailDaysAfter(day: PlainDate, count: number, holidays: readonly PlainDate[]): PlainDate {
   let on = day;
   for (let left = count; left > 0; ) {

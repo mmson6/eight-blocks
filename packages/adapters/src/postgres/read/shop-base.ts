@@ -24,7 +24,6 @@ import { makeCityMenu } from "../city-menu";
 import { customerOf } from "../customer";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
-import { shoppingStore } from "../stores/shopping";
 
 // What the pages of the shop show. Everything here is public, except the part for somebody who is signed in.
 // This file holds what several of them need; each kind of page has a file of its own beside it.
@@ -280,25 +279,6 @@ export function makeShopBase({ database: db, clock, secrets, fileUrl, keepMenuSe
     return new Set([...followed, ...bought].map((r) => r.roastery_id));
   }
 
-  /** The $3.00 stand on the page only for somebody who would get them. */
-  async function firstOrderAt(
-    trx: Scoped,
-    who: Who,
-    email: string | null,
-    shop: MenuShop,
-  ): Promise<number | null> {
-    const store = shoppingStore(trx, now, secrets);
-    if (await store.isOff("first_order_discount")) return null;
-    const rule = (await store.discountRules([shop.market.id], now())).get(shop.market.id);
-    if (!rule || rule.amount === null) return null;
-    if (who.kind === "user") {
-      const known = (await store.history([shop.id], { userId: who.userId, email }, {})).get(shop.id);
-      if (known?.ordered || known?.hadDiscount) return null;
-      if (rule.onlyOurCustomers && known?.broughtBy === "roastery") return null;
-    }
-    return rule.amount;
-  }
-
   async function sellerOf(trx: Scoped, roasteryId: string) {
     const r = await trx
       .selectFrom("roastery as r")
@@ -323,7 +303,7 @@ export function makeShopBase({ database: db, clock, secrets, fileUrl, keepMenuSe
       inRoasterOrder,
       bare,
     },
-    ...{ photo, bagUrl, look, shopName, card, roastLine, firstOrderAt, sellerOf, knownShops },
+    ...{ photo, bagUrl, look, shopName, card, roastLine, sellerOf, knownShops },
   };
 }
 

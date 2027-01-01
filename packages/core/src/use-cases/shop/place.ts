@@ -1,5 +1,6 @@
 import { linkNameFor, OUR_PATHS } from "../../directory/link-name";
 import type { Geocoder } from "../../ports/geocoder";
+import { localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
 import { NotFound, Refused } from "../../shared/refused";
 import type { OpenHours } from "../menu";
@@ -7,7 +8,7 @@ import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
 import { asPerson, type PictureInOrder, picturesOf, type ShopToolDeps, throwAway } from "./coffees";
 import { hoursChanged } from "./days";
-import { tellTheyMoved } from "./moved";
+import { isTaxKnown, tellTheyMoved } from "./moved";
 
 // Where people pick up, what stands on the page, and the short address (Web 8.7, 8.8, 8.9).
 
@@ -91,7 +92,7 @@ const checkHours = (hours: readonly OpenHours[]): void => {
   }
 };
 
-/** "Save" (Web 8.7). Hours count at once. A new address waits for us in the first week. */
+/** "Save" (Web 8.7). Hours count at once. A new address waits for us in the first week, and in a town whose sales tax nobody has looked up. */
 export function makeSavePlace({ unit, clock, geocoder }: PlaceDeps) {
   return async (
     m: Member,
@@ -121,7 +122,8 @@ export function makeSavePlace({ unit, clock, geocoder }: PlaceDeps) {
       if (ships && (!shop.ships || moved))
         await tx.outbox.add({ kind: "postage", about: { shopId: m.shopId } });
       if (!moved) return { waits: false };
-      if (inFirstWeek(page, now)) {
+      const today = localTime(now, shop.timeZone).day;
+      if (inFirstWeek(page, now) || (page.sells && !(await isTaxKnown(tx, address, today)))) {
         await tx.places.askGuarded(page, "address", oneLine(page.address), oneLine(address), m.userId);
         return { waits: true };
       }

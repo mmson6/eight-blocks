@@ -186,8 +186,8 @@ export function PlaceForm({
           ) : null}
           {p.addressWaits ? (
             <Note title="A new address waits for our look" live={false}>
-              {p.addressWaits}. In the first week we check it, so nobody can send your customers somewhere
-              else.
+              {p.addressWaits}. We check it in the first week, so nobody can send your customers somewhere
+              else. And in a new town, because its sales tax can be another one.
             </Note>
           ) : null}
           <Field

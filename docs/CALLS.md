@@ -343,7 +343,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `POST /v1/roaster/:shop/days-off` | `addDaysOff` | Managers, owners | Closed on these days: no roast, no pickup. Refused while a roast in it has orders. |  |
 | `DELETE /v1/roaster/:shop/days-off/:id` | `deleteDaysOff` | Managers, owners | Open after all. |  |
 | `GET /v1/roaster/:shop/place` | `getPlace` | Managers, owners | Where and when people pick up, and whether boxes go out. |  |
-| `PATCH /v1/roaster/:shop/place` | `savePlace` | Managers, owners | Hours count at once. A new address waits for us in the first week. |  |
+| `PATCH /v1/roaster/:shop/place` | `savePlace` | Managers, owners | Hours count at once. A new address waits for us in the first week, and in a town that is new to us. |  |
 | `GET /v1/roaster/:shop/page` | `getPageOfShop` | Staff, managers, owners | What stands on the public page, for the team. |  |
 | `PATCH /v1/roaster/:shop/page` | `savePageOfShop` | Managers, owners | Words, phone, Instagram and pictures of the page. |  |
 | `GET /v1/roaster/:shop/links` | `getLinks` | Managers, owners | The short address, what came through it, and the customers they had before. |  |

@@ -6,21 +6,22 @@ import {
   boxPrice,
   canBeBought,
   closeInTaste,
+  firstOrderAt,
   forLists,
   type InList,
   inOrder,
   KNOWN_DAYS,
+  leaves,
   mainSize,
   NotFound,
-  nextOpenDay,
   nextRoastOf,
-  openDaysOf,
   opensNext,
   openToday,
   type PlainDate,
   readyOf,
   rhythmsFor,
   saleNow,
+  type Visitor,
   type Who,
 } from "@eightblocks/core";
 import { sql } from "kysely";
@@ -54,18 +55,11 @@ export function coffeePages(base: ShopBase) {
     menuOf,
     look,
     card,
-    firstOrderAt,
     sellerOf,
     shopName,
   } = base;
   return {
-    coffee: (
-      who: Who,
-      shopSlug: string,
-      coffeeSlug: string,
-      near: string | undefined,
-      email: string | null,
-    ) =>
+    coffee: (who: Who, shopSlug: string, coffeeSlug: string, near: string | undefined, seen: Visitor) =>
       open(who, async (trx) => {
         const row = await trx
           .selectFrom("product as p")
@@ -148,7 +142,12 @@ export function coffeePages(base: ShopBase) {
           regularly: await comesRegularly(trx, c, who),
           shippingCents: box?.price ?? null,
           freeShippingFromCents: shop.ships ? shop.freeShippingFrom : null,
-          firstOrderCents: await firstOrderAt(trx, who, email, shop),
+          firstOrderCents: await firstOrderAt(
+            shoppingStore(trx, now, secrets),
+            now(),
+            { shop, coffees: [c] },
+            seen,
+          ),
           brews: await brewsOf(trx, c.id, who),
           more: here.slice(0, 4).map(card),
           coffeesHere: here.length + (canBeBought(c) ? 1 : 0),
@@ -172,10 +171,8 @@ export function coffeePages(base: ShopBase) {
   ) {
     const { shop } = c;
     const today = day(now(), shop.timeZone);
-    const tomorrow = addDays(today, 1);
-    const open = openDaysOf(shop);
-    const leavesOn = open.weekdays.length > 0 ? nextOpenDay(tomorrow, open) : tomorrow;
-    const holidays = await shoppingStore(trx, now, secrets).mailHolidays(today);
+    const mailHolidays = await shoppingStore(trx, now, secrets).mailHolidays(today);
+    const leavesOn = leaves(shop, null, today, { mailHolidays });
     const doors = openToday(shop, now());
     return {
       roastedOn,
@@ -184,7 +181,7 @@ export function coffeePages(base: ShopBase) {
       best: bestDays(c, roastedOn),
       ships: box && {
         leavesOn,
-        arrives: arrival(leavesOn, { min: box.daysMin, max: box.daysMax }, holidays),
+        arrives: arrival(leavesOn, { min: box.daysMin, max: box.daysMax }, mailHolidays),
       },
     };
   }

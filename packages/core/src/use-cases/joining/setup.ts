@@ -13,7 +13,6 @@ import type { PayoutGateway } from "../../ports/payout-gateway";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { feesFrom, isDearer, newestOf, rateIn } from "../../pricing/commission";
 import { lastDayOf, type Offer, planToOffer } from "../../pricing/offer";
-import { taxRateOn } from "../../pricing/tax-rate";
 import { DEFAULT_FEE_PLAN_CODE, type FeePlan } from "../../pricing/types";
 import type { Clock } from "../../shared/clock";
 import { atLocal, localTime } from "../../shared/local-time";
@@ -23,6 +22,7 @@ import { SYSTEM } from "../../shared/who";
 import { oneByOne } from "../one-by-one";
 import type { Member } from "../orders/shop";
 import { asPerson, throwAway } from "../shop/coffees";
+import { isTaxKnown } from "../shop/moved";
 import type { Tx } from "../tx";
 import { weLook } from "./claims";
 
@@ -160,15 +160,13 @@ interface SetupDeps {
 /** Everything between this shop and its first order, on the day it wants to open. */
 export async function whatIsMissing(tx: Tx, s: SetupRecord, on: PlainDate): Promise<NotReady[]> {
   const license = licenseOf(s.papers);
-  const rates = await tx.shopping.taxRates([s.region]);
   return missingToOpen(
     {
       licenseApproved: license.approved,
       licenseValidUntil: license.validUntil,
       shopFilesTax: s.market.taxFiledBy === "roastery",
       taxAccountGiven: s.taxAccount !== null,
-      taxRateKnown:
-        s.town !== null && taxRateOn(rates, { region: s.region, town: s.town }, "groceries", on) !== null,
+      taxRateKnown: s.town !== null && (await isTaxKnown(tx, { region: s.region, town: s.town }, on)),
       phoneGiven: s.phone !== null,
       agreementSigned: s.agreement !== null,
       coffeesOnSale: s.coffeesOnSale,
