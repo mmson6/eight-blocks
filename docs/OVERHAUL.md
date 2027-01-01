@@ -38,7 +38,8 @@ There is no goal for the number of lines. What counts is that a repair touches o
 ## 1. One starting point
 
 - [x] The branch `overhaul` begins at `mobile-next` (`4bc4bce2`, the last commit before it), and these rules go onto it.
-- [ ] It goes into `main` once everything on GitHub is green. None of it has ever been through CI. Then the branches `mobile-next`, `mobile-app` and `pictures/*` are deleted, and `begun/order-situation` after step 4.
+- [x] Everything on GitHub is green: on January 1, 2027, for the first time, with steps 1 to 4 and the roles of step 5 in it (`53590777`).
+- [ ] Mike merges it into `main`. Then the branches `mobile-next`, `mobile-app` and `pictures/*` are deleted, and `begun/order-situation` after step 4.
 - [ ] Mike protects `main` on GitHub: nothing goes in without a pull request and green checks. In a public repository that is free.
 - [x] The indexes that were missing go in (`0085_every_link_has_an_index.sql`, with its test). They were found on December 31: every table was filled, and the 3,275 different questions of the server tests were asked again.
 - [x] Every change runs on a computer and an iPhone. Android, Firefox and Safari on a computer run each night on which something has changed.
@@ -88,7 +89,7 @@ The same for each. Up to four run side by side. Orders show how it looks: `order
 - [ ] Boxes and labels
 - [ ] Regular orders
 - [ ] Cafés and offices: accounts, orders, invoices
-- [ ] Who on a team may do what: the server sends it (`can`), no screen asks for a role
+- [x] Who on a team may do what: the server sends it (`can`), no screen asks for a role
 
 ## 6. Below
 
