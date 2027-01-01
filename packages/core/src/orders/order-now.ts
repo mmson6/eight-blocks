@@ -223,7 +223,10 @@ function placeNow<Moment>(o: OrderFacts<Moment>): OrderPlace<Moment> {
       return { is: "cancelled" };
     case "refunded":
       if (o.neverCame) return { is: "refunded", bag: { is: "never_came" } };
-      return { is: "refunded", bag: o.box?.status === "returned" ? { is: "is_back" } : allTheSame(o) };
+      // Of one that came back they may have picked up the bag since.
+      if (o.box?.status === "returned" && o.gotItAt === null)
+        return { is: "refunded", bag: { is: "is_back" } };
+      return { is: "refunded", bag: allTheSame(o) };
   }
 }
 /** Where a bag is that nobody waits for anymore. */

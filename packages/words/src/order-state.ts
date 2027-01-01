@@ -79,7 +79,11 @@ export function neverHadIt(
 
 export function leftAllTheSame(
   now: In<"left_all_the_same">,
-  o: { readonly state: OrderNow<Date | string>; readonly gift: { readonly to: string } | null },
+  o: {
+    readonly state: OrderNow<Date | string>;
+    readonly stops: readonly (Stop & { readonly stayed: boolean })[];
+    readonly gift: { readonly to: string } | null;
+  },
 ): Said {
   const friend = friendOf(o.gift);
   const keep = friend ? `${sentence(friend)} can keep it` : "Keep it, or give it away";
@@ -87,7 +91,8 @@ export function leftAllTheSame(
   const another = now.bags === 1 ? "Another bag comes as well." : "The new bags come as well.";
   return {
     state: "The first box comes all the same",
-    title: o.state.is === "do_not_drink" ? danger : keep,
+    // After two months the state does not warn anymore. Nobody should drink it then, either.
+    title: o.state.is === "do_not_drink" || o.stops.some((s) => isDanger(s) && !s.stayed) ? danger : keep,
     text: now.instead === "money" ? `${MONEY_WENT_BACK}.` : another,
   };
 }

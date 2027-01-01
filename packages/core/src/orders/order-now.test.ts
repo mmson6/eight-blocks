@@ -70,6 +70,11 @@ describe("what is true about an order right now", () => {
       order({ status: "refunded", gotItAt: AT, neverCame: true }),
       { is: "refunded", bag: { is: "never_came" } },
     ],
+    [
+      "one that came back, was picked up at the counter, and the money went back",
+      order({ ...unsafe, status: "refunded", gotItAt: AT, box: { status: "returned", expectedOn: null } }),
+      { is: "do_not_drink" },
+    ],
     ["one that goes back to the shop", box("returning", { isUnsafe: true }), { is: "goes_back" }],
     [
       "one that somebody else picked up",

@@ -96,6 +96,9 @@ describe("a bag that nobody should drink", () => {
     // From then on the page shows the stop itself.
     expect(w.untoldDanger({ ...unsafe, stops: [stop] })).toBeNull();
     expect(w.untoldDanger({ ...unsafe, state: place })).toBeNull();
+    expect(
+      w.leftAllTheSame(place, { ...unsafe, state: place, stops: [{ ...stop, stayed: false }] }).title,
+    ).toBe("Please do not drink what is in it");
     expect(w.leftAllTheSame(place, { ...unsafe, state: place }).title).toBe("Keep it, or give it away");
   });
 
