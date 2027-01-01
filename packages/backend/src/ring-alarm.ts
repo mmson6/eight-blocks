@@ -294,6 +294,19 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
     path: "",
     how: "quiet",
   }),
+  money_stuck: async (trx, about) => {
+    const row = await trx
+      .selectFrom("outbox")
+      .select("last_error")
+      .where("id", "=", Number(about.id))
+      .executeTakeFirst();
+    return {
+      title: about.kind === "payout" ? "A payout does not leave" : "A refund does not leave",
+      text: `Number ${about.id}. Stripe says: “${row?.last_error ?? "nothing"}”. We try it again every 12 hours until it has left, and ring once a day. Often our balance at Stripe is too low: add money there.`,
+      path: "/money",
+      how: "daytime",
+    };
+  },
   silent_job: (_trx, about) => ({
     title: "A job is silent",
     text: `“${about.job}” did not run for twice its usual time, or it fails again and again.`,

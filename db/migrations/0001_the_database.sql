@@ -3453,7 +3453,8 @@ create table payout (
   tries              integer not null default 1 check (tries between 1 and 20),
   -- A payout is one for its period and its bank. One without a bank counts as the same as another one without, or there could be two of
   -- them for the same week.
-  constraint payout_once unique nulls not distinct (roastery_id, kind, period_start, stripe_account_id),
+  -- It is known by its last day: April, the second quarter and a week of April can begin on the same one.
+  constraint payout_once unique nulls not distinct (roastery_id, kind, period_end, stripe_account_id),
   check (period_end >= period_start)
 );
 alter table payout enable row level security;

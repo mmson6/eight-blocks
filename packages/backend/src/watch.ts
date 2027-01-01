@@ -1,4 +1,12 @@
-import { type Database, isDatabaseAway, makeTx, US, withActor, withLook } from "@eightblocks/adapters";
+import {
+  type Database,
+  isDatabaseAway,
+  MONEY_KINDS,
+  makeTx,
+  US,
+  withActor,
+  withLook,
+} from "@eightblocks/adapters";
 import {
   BROWSERS_BEFORE_WE_HEAR,
   type Clock,
@@ -146,12 +154,13 @@ export function makeWatch({
 
   async function queue(now: Date): Promise<Trouble[]> {
     const { rows } = await withLook(database, system, (trx) =>
-      sql<{ id: string; kind: string; stuck: boolean; email: boolean }>`
-        select id::text, kind, attempts > 5 and available_at <= ${now} as stuck,
+      sql<{ id: string; kind: string; stuck: boolean; email: boolean; money: boolean }>`
+        select id::text, kind, attempts > 5 and (available_at <= ${now} or kind = any (${[...MONEY_KINDS]})) as stuck,
+               kind = any (${[...MONEY_KINDS]}) as money,
                kind = 'email' and attempts <= 5 as email
         from outbox
         where delivered_at is null and kind <> 'alarm'
-          and ((attempts > 5 and available_at <= ${now})
+          and ((attempts > 5 and (available_at <= ${now} or kind = any (${[...MONEY_KINDS]})))
             or (kind = 'email' and attempts <= 1 and available_at < ${new Date(now.getTime() - EMAIL_MINUTES * MINUTE)}
                 and not exists (select 1 from switch where key = 'send_messages' and not enabled)))
         order by id limit 200`.execute(trx),
@@ -160,7 +169,13 @@ export function makeWatch({
     return [
       ...rows
         .filter((r) => r.stuck)
-        .map((r) => ({ key: `stuck:${r.id}`, about: { what: "stuck", id: r.id, kind: r.kind } })),
+        .map((r) => {
+          const about = { what: "stuck", id: r.id, kind: r.kind };
+          const day = hour(now).slice(0, 10);
+          return r.money
+            ? { key: `stuck:${r.id}:${day}`, about: { ...about, what: "money_stuck", day } }
+            : { key: `stuck:${r.id}`, about };
+        }),
       ...(late.length > 0
         ? [
             {

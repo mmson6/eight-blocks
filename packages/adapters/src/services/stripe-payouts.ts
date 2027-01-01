@@ -1,6 +1,6 @@
-import { type MoneyToSend, type PayoutGateway, plainDate } from "@eightblocks/core";
+import { type PayoutGateway, plainDate } from "@eightblocks/core";
 import Stripe from "stripe";
-import { askStripe as ask, type StripeSettings } from "./stripe";
+import { askStripe as ask, type StripeSettings, sentOnce } from "./stripe";
 
 /** At most ten letters arrive at an American bank. */
 const ON_THE_STATEMENT = "EIGHT BLOCKS";
@@ -11,25 +11,6 @@ const ON_THE_STATEMENT = "EIGHT BLOCKS";
  */
 export function makeStripePayouts(settings: Pick<StripeSettings, "secret">): PayoutGateway {
   const stripe = new Stripe(settings.secret, { maxNetworkRetries: 2, timeout: 30_000, telemetry: false });
-
-  const payOut = async (o: MoneyToSend) => {
-    const payout = await ask(() =>
-      stripe.payouts.create(
-        {
-          amount: o.amount,
-          currency: o.currency,
-          description: o.description,
-          statement_descriptor: ON_THE_STATEMENT,
-          metadata: { payoutId: o.id, attempt: String(o.attempt) },
-        },
-        { stripeAccount: o.accountId, idempotencyKey: `payout:${o.id}:${o.attempt}` },
-      ),
-    );
-    return {
-      payoutId: payout.id,
-      arrivesOn: plainDate(new Date(payout.arrival_date * 1000).toISOString().slice(0, 10)),
-    };
-  };
 
   return {
     formScriptUrl: "https://connect-js.stripe.com/v1.0/connect.js",
@@ -100,22 +81,58 @@ export function makeStripePayouts(settings: Pick<StripeSettings, "secret">): Pay
       };
     },
 
-    async send(o) {
+    async transfer(o) {
       const transfer = await ask(() =>
-        stripe.transfers.create(
-          {
-            amount: o.amount,
-            currency: o.currency,
-            destination: o.accountId,
-            description: o.description,
-            metadata: { payoutId: o.id },
-          },
-          { idempotencyKey: `transfer:${o.id}` },
+        sentOnce(
+          `transfer:${o.id}`,
+          async () => (await stripe.transfers.list({ transfer_group: o.id, limit: 1 })).data[0],
+          (idempotencyKey) =>
+            stripe.transfers.create(
+              {
+                amount: o.amount,
+                currency: o.currency,
+                destination: o.accountId,
+                description: o.description,
+                transfer_group: o.id,
+                metadata: { payoutId: o.id },
+              },
+              { idempotencyKey },
+            ),
         ),
       );
-      return { transferId: transfer.id, ...(await payOut(o)) };
+      return transfer.id;
     },
 
-    sendAgain: payOut,
+    async payOut(o) {
+      const account = { stripeAccount: o.accountId };
+      const metadata = { payoutId: o.id, attempt: String(o.attempt) };
+      const payout = await ask(() =>
+        sentOnce(
+          `payout:${o.id}:${o.attempt}`,
+          async () => {
+            // One a week, so the newest hundred are two years.
+            const before = await stripe.payouts.list({ limit: 100 }, account);
+            return before.data.find(
+              (p) => p.metadata?.payoutId === o.id && p.metadata.attempt === metadata.attempt,
+            );
+          },
+          (idempotencyKey) =>
+            stripe.payouts.create(
+              {
+                amount: o.amount,
+                currency: o.currency,
+                description: o.description,
+                statement_descriptor: ON_THE_STATEMENT,
+                metadata,
+              },
+              { ...account, idempotencyKey },
+            ),
+        ),
+      );
+      return {
+        payoutId: payout.id,
+        arrivesOn: plainDate(new Date(payout.arrival_date * 1000).toISOString().slice(0, 10)),
+      };
+    },
   };
 }

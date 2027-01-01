@@ -14,6 +14,9 @@ type Sent = MoneyToSend & { readonly payoutId: string };
 export class FakePayouts implements PayoutGateway {
   formScriptUrl = "/test/connect.js";
   silent = false;
+  /** It says no to every payout, as long as this stands. */
+  refuses = false;
+  private readonly transferred = new Set<string>();
   clock: Clock | null = null;
   onNews: (news: PaymentNews) => void | Promise<void> = () => {};
   /** Money for a shop leaves our account there, so it stands in the same list as the payments. */
@@ -65,14 +68,16 @@ export class FakePayouts implements PayoutGateway {
     this.waiting.push({ eventId: `evt_p${++this.count}`, kind: "account", accountId });
   }
 
-  async send(o: MoneyToSend) {
+  async transfer(o: MoneyToSend) {
     this.answer();
-    if (!this.sent.some((s) => s.id === o.id)) this.onTransfer(o.id, o.amount);
-    return { transferId: `tr_${o.id}`, ...(await this.sendAgain(o)) };
+    if (!this.transferred.has(o.id)) this.onTransfer(o.id, o.amount);
+    this.transferred.add(o.id);
+    return `tr_${o.id}`;
   }
 
-  async sendAgain(o: MoneyToSend) {
+  async payOut(o: MoneyToSend) {
     this.answer();
+    if (this.refuses) throw new Error("You have insufficient available funds in your Stripe account.");
     const before = this.sent.find((s) => s.id === o.id && s.attempt === o.attempt);
     const payoutId = before?.payoutId ?? `po_${++this.count}`;
     if (!before) this.sent.push({ ...o, payoutId });

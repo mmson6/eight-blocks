@@ -35,6 +35,19 @@ export async function askStripe<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
+/**
+ * Stripe keeps its answer to a key for a day, also a no, and then it forgets the key. So with one key for good a transfer that was refused
+ * in the morning is refused all day, and one whose answer got lost could go out twice on the next day
+ * (https://docs.stripe.com/error-low-level). That is why money that leaves is looked for first, and each hour has a key of its own.
+ */
+export async function sentOnce<T>(
+  key: string,
+  find: () => Promise<T | undefined>,
+  send: (idempotencyKey: string) => Promise<T>,
+): Promise<T> {
+  return (await find()) ?? send(`${key}:${new Date().toISOString().slice(0, 13)}`);
+}
+
 /** Only reasons a person can do something about. Stripe asks that nobody is told more. */
 const REASONS: Readonly<Record<string, DeclineReason>> = {
   incorrect_cvc: "wrong_numbers",
@@ -226,9 +239,17 @@ export function makeStripePayments(
 
     refund: (r) =>
       ask(async () => {
-        const refund = await stripe.refunds.create(
-          { payment_intent: r.paymentId, amount: r.amount, metadata: { refundId: r.key } },
-          { idempotencyKey: r.key },
+        const refund = await sentOnce(
+          r.key,
+          async () => {
+            const before = await stripe.refunds.list({ payment_intent: r.paymentId, limit: 100 });
+            return before.data.find((x) => x.metadata?.refundId === r.key);
+          },
+          (idempotencyKey) =>
+            stripe.refunds.create(
+              { payment_intent: r.paymentId, amount: r.amount, metadata: { refundId: r.key } },
+              { idempotencyKey },
+            ),
         );
         return { id: refund.id, status: refund.status === "failed" ? "failed" : "sent" };
       }),
