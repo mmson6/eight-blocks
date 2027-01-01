@@ -23,7 +23,7 @@ export function useFollow(r: Pick<RoasterPage, "slug" | "following" | "name">) {
   const go = useGo();
   const { busy, run } = usePress({ aloud: true });
   const press = () => {
-    if (!me) return go(paths.signin(`/roaster/${r.slug}`));
+    if (!me) return go(paths.signin(String(paths.roaster(r.slug))));
     if (r.following) return go(paths.hear(r.slug));
     void run(async () => {
       await ask(follow, { params: { shop: r.slug } });

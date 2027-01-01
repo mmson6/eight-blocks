@@ -63,7 +63,10 @@ import { shelfRoutes } from "./routes/shelf";
 import { teamRoutes } from "./routes/team";
 import { walletRoutes } from "./routes/wallet";
 import { wholesaleRoutes } from "./routes/wholesale";
+import { wholesaleShopRoutes } from "./routes/wholesale-shop";
 import { workRoutes } from "./routes/work";
+import { workOrderRoutes } from "./routes/work-orders";
+import { workProblemRoutes } from "./routes/work-problems";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -279,12 +282,15 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   friendRoutes(open, app);
   regularRoutes(open, app);
   wholesaleRoutes(open, app);
+  wholesaleShopRoutes(open, app);
   orderRoutes(open, app);
   hereRoutes(open, app);
   handRoutes(open, app);
   liveRoutes(open, app);
   walletRoutes(open, server, app);
   workRoutes(open, app);
+  workOrderRoutes(open, app);
+  workProblemRoutes(open, app);
   floorRoutes(open, app);
   shelfRoutes(open, app);
   placeRoutes(open, app);

@@ -6,6 +6,7 @@ import {
   listRegularOrders,
   lookAtLeaving,
 } from "@eightblocks/contracts";
+import { paths as onTheWeb } from "@eightblocks/contracts/paths";
 import { FORGET_AFTER_DAYS } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
@@ -119,7 +120,7 @@ function NeedsOwner({ leaving: l }: { readonly leaving: Leaving }) {
       <T k="body" tone="soft">
         {`You are the only owner of ${w.list(l.owns.map((s) => s.name))}. Hand ${l.owns.length === 1 ? "it" : "them"} to somebody else, or stop selling here. Then you can delete your account.`}
       </T>
-      <Button icon="out" onPress={() => openOnTheWebsite(`/roaster/${shop?.slug ?? ""}/team`)}>
+      <Button icon="out" onPress={() => openOnTheWebsite(onTheWeb.shop(shop?.slug ?? "", "team"))}>
         Open the website
       </Button>
     </>

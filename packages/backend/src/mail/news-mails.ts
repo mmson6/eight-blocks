@@ -25,7 +25,7 @@ import * as mails from "@eightblocks/emails";
 import { sql } from "kysely";
 import { hadLetter } from "./had-letter";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
-import { theirs } from "./order-mails";
+import { shopUrl, theirs } from "./order-mails";
 
 // What shops hear by itself besides their orders (`use-cases/telling/shops`).
 
@@ -37,9 +37,6 @@ const shopOf = ({ trx }: MailContext, id: string | undefined) =>
     .select(["id", "slug", "name", "timezone", "status"])
     .where("id", "=", id ?? "")
     .executeTakeFirst();
-const pageOf = ({ config }: MailContext, slug: string, to = ""): string =>
-  `${config.webUrl}${paths.shop(slug)}${to}`;
-
 const ordersOfTheDay: WriteMail = async (context, about) => {
   const { trx, now } = context;
   const shop = await shopOf(context, about.roasteryId);
@@ -72,8 +69,8 @@ const ordersOfTheDay: WriteMail = async (context, about) => {
       })),
       receivesCents: orders.reduce((n, o) => n + o.money.shopGets, 0),
       today,
-      todayUrl: pageOf(context, shop.slug),
-      settingsUrl: pageOf(context, shop.slug, "/team"),
+      todayUrl: shopUrl(context, shop.slug),
+      settingsUrl: shopUrl(context, shop.slug, "/team"),
     }),
   }));
 };
@@ -102,13 +99,13 @@ const pickupsWait: WriteMail = async (context, about) => {
         name: o.name,
         bags: theirs(o).reduce((n, b) => n + b.quantity, 0),
         until: o.until,
-        url: pageOf(context, shop.slug, `/orders/${o.number}`),
+        url: shopUrl(context, shop.slug, `/orders/${o.number}`),
       })),
       readyOn,
       remindOn: addDays(readyOn, REMIND_ON_DAY),
       today: localTime(now, shop.timezone).day,
-      listUrl: pageOf(context, shop.slug, "/orders?show=waiting"),
-      settingsUrl: pageOf(context, shop.slug, "/team"),
+      listUrl: shopUrl(context, shop.slug, "/orders?show=waiting"),
+      settingsUrl: shopUrl(context, shop.slug, "/team"),
     }),
   }));
 };
@@ -141,7 +138,7 @@ const stepsLeft: WriteMail = async (context, about) => {
     mail: mails.stepsLeft({
       left: state.left,
       asked: Number(asked?.n ?? 0),
-      url: pageOf(context, shop.slug, state.left.length === 0 ? "/open/check" : "/open"),
+      url: shopUrl(context, shop.slug, state.left.length === 0 ? "/open/check" : "/open"),
     }),
   }));
 };
@@ -222,7 +219,7 @@ const feeChanges: WriteMail = async (context, about) => {
         : null,
       today: day(context.now),
       calculatorUrl: `${config.webUrl}${paths.calculator}`,
-      noticeUrl: family ? null : pageOf(context, shop.slug, "/leave"),
+      noticeUrl: family ? null : shopUrl(context, shop.slug, "/leave"),
       leaves: notice !== null,
     }),
   }));
@@ -261,7 +258,7 @@ const feesStay: WriteMail = async (context, { roasteryId = "", on = "", version 
       leaves: notice && {
         lastDay: notice.lastOrderOn,
         // A notice of ours is not theirs to take back.
-        url: notice.fromUs === null ? pageOf(context, slug, "/leave") : null,
+        url: notice.fromUs === null ? shopUrl(context, slug, "/leave") : null,
       },
       anotherComes: anotherComes === true,
     }),
@@ -280,8 +277,8 @@ const agreementChanges: WriteMail = async (context, about) => {
     mails.agreementChanges({
       startsOn: version.starts_on,
       changes: version.changes,
-      url: pageOf(context, slug, "/open/agreement"),
-      noticeUrl: sells ? pageOf(context, slug, "/leave") : null,
+      url: shopUrl(context, slug, "/open/agreement"),
+      noticeUrl: sells ? shopUrl(context, slug, "/leave") : null,
     }),
   );
 };
@@ -300,7 +297,7 @@ const taxFormReady: WriteMail = async (context, about) => {
     timeZone: shop.timezone,
     mail: mails.taxFormReady({
       year: Number(about.year),
-      url: pageOf(context, shop.slug, `/payouts/year/${about.year}`),
+      url: shopUrl(context, shop.slug, `/payouts/year/${about.year}`),
     }),
   }));
 };
@@ -326,7 +323,7 @@ const cardDispute: WriteMail = async (context, about) => {
       get: order.get,
       isInShop: isInTheShop(order.state),
       isPaidBack: ["refunded", "cancelled"].includes(placeOf(order.state).is),
-      url: pageOf(context, order.shopSlug, `/orders/${order.number}`),
+      url: shopUrl(context, order.shopSlug, `/orders/${order.number}`),
     }),
   }));
 };
@@ -367,7 +364,7 @@ const howManyLooked: WriteMail = async (context, about) => {
         ...seen,
         pageUrl: `${config.webUrl}${paths.roaster(page.market, page.slug)}`,
         next: page.shop
-          ? { label: "Take orders here", url: pageOf(context, page.slug, "/open") }
+          ? { label: "Take orders here", url: shopUrl(context, page.slug, "/open") }
           : { label: "Claim it", url: `${config.webUrl}${paths.claim(page.slug)}` },
         removeUrl: `${config.webUrl}${paths.wrong(page.market, page.slug, "yes")}`,
       }),

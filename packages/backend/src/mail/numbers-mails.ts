@@ -17,6 +17,7 @@ import {
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
+import { shopUrl } from "./order-mails";
 
 // The emails about the owner's numbers (5.59 to 5.64, 5.70 to 5.72, 5.76). The numbers are read as the nightly job reads
 // them, and only here, in the moment in which the email leaves. Nothing of it is stored or logged.
@@ -29,9 +30,6 @@ const look = <T>(
   about: Readonly<Record<string, string>>,
   page: (at: OpenNumbers) => Promise<T> | T,
 ) => context.numbers({ who: { kind: "numbers" }, shopId: about.shopId ?? "" }, page);
-
-const pageOf = ({ config }: MailContext, at: Pick<OpenNumbers, "shop">, to: string): string =>
-  `${config.webUrl}${paths.shop(at.shop.slug)}${to}`;
 
 /** The same words to everybody of the team who has not switched them off. */
 async function toReaders(
@@ -80,7 +78,7 @@ const weekReady: WriteMail = async (context, about) => {
     const week = await weekPage(at, plainDate(about.week ?? ""));
     if (!week?.complete) return null;
     const people = await at.people();
-    const link = (to: string) => pageOf(context, at, to);
+    const link = (to: string) => shopUrl(context, at.shop.slug, to);
     // Two lines that one can switch on (18.9). They wait for Monday, because waiting costs nothing.
     const quiet = people.quiet.filter((q) => q.name !== null).slice(0, 3);
     const priced = at.desk.bought.flatMap((b) => {
@@ -195,11 +193,11 @@ const numberMissing: WriteMail = async (context, about) => {
           place,
           lastDay: [...covered, ...typed].sort().at(-1) ?? null,
           sendsFiles: file !== undefined,
-          waitsUrl: waits ? pageOf(context, at, `/review/files/${waits.fileId}`) : null,
+          waitsUrl: waits ? shopUrl(context, at.shop.slug, `/review/files/${waits.fileId}`) : null,
         };
       }),
-      fileUrl: pageOf(context, at, "/review/files/new"),
-      typeUrl: pageOf(context, at, `/review/week?week=${week}`),
+      fileUrl: shopUrl(context, at.shop.slug, "/review/files/new"),
+      typeUrl: shopUrl(context, at.shop.slug, `/review/week?week=${week}`),
     };
   });
   if (!found) return [];
@@ -244,8 +242,8 @@ const monthReady: WriteMail = async (context, about) => {
       facts,
       notesFrom: page.noteBefore ? `${page.noteBefore.month}-01` : null,
       month: `${month}-01`,
-      url: pageOf(context, at, `/review/month?month=${month}`),
-      shareUrl: pageOf(context, at, `/review/month?month=${month}&send=1`),
+      url: shopUrl(context, at.shop.slug, `/review/month?month=${month}`),
+      shareUrl: shopUrl(context, at.shop.slug, `/review/month?month=${month}&send=1`),
     };
   });
   if (!found) return [];
@@ -275,8 +273,8 @@ const orderGreen: WriteMail = async (context, about) => {
         bags: page.lines.length === 1 ? (line?.bags ?? 0) : 0,
         lastsUntil: line?.lastsUntil ?? null,
         cents: page.cents,
-        url: pageOf(context, at, `/ahead/green/order?${query}`),
-        orderedUrl: pageOf(context, at, `/ahead/green/order?${query}`),
+        url: shopUrl(context, at.shop.slug, `/ahead/green/order?${query}`),
+        orderedUrl: shopUrl(context, at.shop.slug, `/ahead/green/order?${query}`),
       }),
     };
   });
@@ -301,13 +299,13 @@ const taxDate: WriteMail = async (context, about) => {
           until: part.until,
           needed: next.needed,
           aside: next.aside,
-          url: pageOf(context, at, "/tax/income"),
+          url: shopUrl(context, at.shop.slug, "/tax/income"),
         }),
       };
     }
     const page = await salesTaxPage(at, plainDate(about.from ?? ""));
     if (!page.ready || page.filed) return null;
-    const url = pageOf(context, at, `/tax?from=${page.from}`);
+    const url = shopUrl(context, at.shop.slug, `/tax?from=${page.from}`);
     const isLast = about.last_day !== undefined;
     return {
       shop: shopOf(at),
@@ -319,7 +317,7 @@ const taxDate: WriteMail = async (context, about) => {
             cents: page.sheet.toPay,
             site: page.form.site,
             url,
-            filedUrl: pageOf(context, at, `/tax/filed?from=${page.from}`),
+            filedUrl: shopUrl(context, at.shop.slug, `/tax/filed?from=${page.from}`),
           })
         : mails.taxDate({
             due: page.dueOn,
@@ -350,7 +348,7 @@ const bankLow: WriteMail = async (context, about) => {
         floor: page.floor,
         because: page.now.because.map((b) => (b === "green" ? "the green you have to order" : b)),
         easier: page.easier ? { what: page.easier.what.replace(/^Green: /, "") } : null,
-        url: pageOf(context, at, "/ahead/cash"),
+        url: shopUrl(context, at.shop.slug, "/ahead/cash"),
       }),
     };
   });
@@ -373,8 +371,8 @@ const batchLost: WriteMail = async (context, about) => {
         on: batch.on,
         lossBps: lossOf(batch),
         usualBps: range.usualBps,
-        logUrl: pageOf(context, at, `/roasts/log?coffee=${coffee.id}`),
-        stopUrl: pageOf(context, at, `/problems/stop?coffee=${coffee.id}&roasted=${batch.on}`),
+        logUrl: shopUrl(context, at.shop.slug, `/roasts/log?coffee=${coffee.id}`),
+        stopUrl: shopUrl(context, at.shop.slug, `/problems/stop?coffee=${coffee.id}&roasted=${batch.on}`),
       }),
     };
   });
@@ -412,7 +410,7 @@ const lookAtThis: WriteMail = async (context, about) => {
         by: from.name.split(" ")[0] ?? from.name,
         shop: shop.name,
         what: words,
-        url: `${context.config.webUrl}${paths.shop(shop.slug)}${path}`,
+        url: shopUrl(context, shop.slug, path),
       }),
     },
   ];
@@ -481,7 +479,7 @@ const sourceStopped: WriteMail = async (context, about) => {
         since: c.trouble.since,
         timeZone: at.shop.timeZone,
         today: at.today,
-        url: pageOf(context, at, "/review/sources"),
+        url: shopUrl(context, at.shop.slug, "/review/sources"),
       }),
     };
   });

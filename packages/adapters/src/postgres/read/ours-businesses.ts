@@ -9,7 +9,7 @@ import {
 import { sql } from "kysely";
 import { withLook } from "../actor";
 import { asSystem } from "../roles";
-import type { OursPageDeps } from "./ours-day";
+import type { OursPageDeps } from "./ours-base";
 
 /** What stands on a bill for each roaster: what went out, less what was taken off, with the tax. */
 export const ON_BILLS = sql`(

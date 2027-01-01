@@ -49,8 +49,9 @@ const BACK = [
   [/app\/admin\//, "/admin/"],
   [/app\/business\//, "/business/x/"],
 ];
-/** An address that somebody puts together: a page of a city, or anything behind the name of the website. */
-const BY_HAND = /\$\{[^}]*\}\/(?:coffee|roasters|near|told)\b|\bwebUrl\}\/(?!pictures|test-label|v1\/)/g;
+/** An address that somebody puts together: a page of a city, of a shop or of an invite, signing in, or anything behind the name of the website. */
+const BY_HAND =
+  /\$\{[^}]*\}\/(?:coffee|roasters|near|told)\b|\bwebUrl\}\/(?!pictures|test-label|v1\/)|["`]\/(?:roaster|join|prepared|claim)\/\$\{|["`]\/signin\?/g;
 /** Files that anybody can fetch, and what the API answers itself. */
 const NO_PAGE = /^\/(pictures|files-to-fill|files|v1)\//;
 
@@ -76,10 +77,11 @@ for (const file of [
     if (isPage(address)) return;
     wrong.push(`${path.relative(root, file)}:${text.slice(0, at).split("\n").length}  ${address}`);
   };
-  for (const found of text.matchAll(BY_HAND))
-    byHand.push(`${path.relative(root, file)}:${text.slice(0, found.index).split("\n").length}  ${found[0]}`);
   // The apps have pages of their own.
-  if (/apps\/(mobile|roasters)\//.test(file)) continue;
+  const isOwn = /apps\/(mobile|roasters)\//.test(file);
+  for (const found of isOwn && file.endsWith("src/paths.ts") ? [] : text.matchAll(BY_HAND))
+    byHand.push(`${path.relative(root, file)}:${text.slice(0, found.index).split("\n").length}  ${found[0]}`);
+  if (isOwn) continue;
   for (const [call, nth, before] of MADE_BY)
     for (const found of text.matchAll(call)) {
       const page = handedOver(text, found.index + found[0].length)[nth] ?? "";

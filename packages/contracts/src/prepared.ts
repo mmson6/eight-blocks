@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Day, Done, Moment, OpenWindow } from "./common";
 import { endpoint } from "./endpoint";
+import { shop } from "./fields";
 import { NotReady } from "./joining";
 
 // A shop that we type in after a visit: we type (Web 10.23), its owner presses the button in our email (5.56), looks through
@@ -8,7 +9,6 @@ import { NotReady } from "./joining";
 
 const slug = z.object({ slug: z.string().max(80) });
 const link = z.object({ link: z.string().max(400) });
-const shop = z.object({ shop: z.string().max(80) });
 const Email = z.string().trim().toLowerCase().pipe(z.email().max(200));
 const PersonName = z.string().trim().min(1).max(80);
 const Message = z.string().trim().max(600);

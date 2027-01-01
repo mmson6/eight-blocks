@@ -12,10 +12,9 @@ import {
   sameRoastery,
 } from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
-import { type Scoped, withLook } from "../actor";
+import type { Scoped } from "../actor";
 import { listingHours } from "../menu";
-import { asSystem } from "../roles";
-import type { OursPageDeps } from "./ours-day";
+import { type OursPageDeps, oursBase } from "./ours-base";
 
 // The directory, for us: every listing with what it needs, one listing with everybody who wants something about it, and
 // which roastery to call next (Web 10.9 to 10.12).
@@ -130,10 +129,7 @@ export function partsOfAddress(text: string) {
 }
 
 export function makeOursListingPages({ database, clock, secrets }: OursPageDeps) {
-  const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
-    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
-  const rowsOf = async <T>(trx: Scoped, query: RawBuilder<T>): Promise<T[]> =>
-    (await query.execute(trx)).rows;
+  const { read, rowsOf } = oursBase({ database, clock });
 
   const markets = (trx: Scoped) =>
     trx.selectFrom("market").select(["id", "slug", "name", "timezone"]).orderBy("created_at").execute();

@@ -1,11 +1,10 @@
 import { z } from "zod";
 import { Cents, Day, Done, Moment } from "./common";
 import { endpoint } from "./endpoint";
+import { shop } from "./fields";
 import { PayoutNow } from "./money-now";
 
 // The money of a shop, week by week (Web 9.1, 9.2). Owner, manager and accountant. The accountant reads no names.
-
-const shop = z.object({ shop: z.string().max(80) });
 
 /** Their own customer, a first order we brought, or somebody we brought before. */
 export const BroughtBy = z.enum(["yours", "first", "again"]);

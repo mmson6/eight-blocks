@@ -4,7 +4,7 @@ import { Button, Choices, Field, Muted, P, Stack, ToolTitle } from "@eightblocks
 import * as w from "@eightblocks/words";
 import { type FormEvent, useState } from "react";
 import { Wrong } from "../browser/use-call";
-import { paths, withQuery } from "../paths";
+import { paths } from "../paths";
 import type { ClaimPage } from "../server/claim";
 import { claimWords, useClaim } from "./use-claim";
 
@@ -25,7 +25,7 @@ export function Taken({
   const send = (event: FormEvent) => {
     event.preventDefault();
     if (!me) {
-      window.location.assign(withQuery("/signin", { next: paths.claim(listing.slug) }));
+      window.location.assign(paths.signIn(paths.claim(listing.slug)));
       return;
     }
     if (name.trim() === "") return setWrong("Type your name. The owner reads it.");

@@ -276,7 +276,7 @@ const buyItAgain: WriteMail = async (context, about) => {
             app: {
               ...inApp(order, order.userId),
               words: w.notices.buy_it_again(bag.name),
-              opens: `/orders/${order.number}/again?item=${bag.id}`,
+              opens: paths.order(order.number, "again", { item: bag.id }),
               productId: bag.productId,
               topic: null,
             },

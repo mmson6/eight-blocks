@@ -8,7 +8,7 @@ import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
 import { signOut } from "../browser/sign-in";
 import { useCall, Wrong } from "../browser/use-call";
-import { paths, withQuery } from "../paths";
+import { paths } from "../paths";
 import { INVITED_AS } from "./team-words";
 
 type Invite = AnswerOf<typeof lookAtInvite>;
@@ -26,9 +26,9 @@ export function Join({
   const [name, setName] = useState(me?.name ?? "");
   const [isAsked, setIsAsked] = useState(false);
   const { busy, wrong, setWrong, run } = useCall();
-  const here = `/join/${encodeURIComponent(link)}`;
+  const here = paths.join(encodeURIComponent(link));
   const { shop, email } = invite;
-  const signInHere = withQuery("/signin", { next: here, email });
+  const signInHere = paths.signIn(here, email);
   const owns = invite.kind === "handover";
 
   if (invite.state === "used") {

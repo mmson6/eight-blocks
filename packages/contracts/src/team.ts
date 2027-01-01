@@ -1,11 +1,10 @@
 import { z } from "zod";
 import { Day, Done, Moment, Role } from "./common";
 import { endpoint } from "./endpoint";
+import { byId, shop } from "./fields";
 
 // Who works at a shop, what each of them hears, and leaving (Web 9.4, 9.6, 9.7, 9.9, 6.15, 6.22). docs/OWNERS.md, part 6.
 
-const shop = z.object({ shop: z.string().max(80) });
-const byId = shop.extend({ id: z.uuid() });
 const byPerson = shop.extend({ person: z.string().max(80) });
 const Email = z.string().trim().toLowerCase().pipe(z.email().max(200));
 

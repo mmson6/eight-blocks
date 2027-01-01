@@ -7,6 +7,7 @@ import {
   type SizeOfCoffee,
   whatItKeeps,
 } from "@eightblocks/contracts";
+import { paths as onTheWeb } from "@eightblocks/contracts/paths";
 import { ask } from "@eightblocks/phone/api/ask";
 import { renew, useAsk } from "@eightblocks/phone/api/query";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -89,7 +90,7 @@ function Step({ step: s }: { readonly step: NumbersStep }) {
             <Button
               large
               onPress={() =>
-                instead(isPrice ? paths.price(coffee.id) : toOurs(`/roaster/${shop}${says.to}`, shop))
+                instead(isPrice ? paths.price(coffee.id) : toOurs(`${onTheWeb.shop(shop)}${says.to}`, shop))
               }
             >
               {isPrice ? "Change the price" : says.button}

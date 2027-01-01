@@ -1,13 +1,13 @@
 import { z } from "zod";
 import { Cents, Day, Done, Moment } from "./common";
 import { endpoint } from "./endpoint";
-import { Ago, BatchBecause } from "./work";
+import { byId, shop } from "./fields";
+import { Ago } from "./work";
+import { BatchBecause } from "./work-day";
 
 // What several people of a shop do at the same time, each with a device of their own: ticks at the packing table, the order of the roast, what is
 // weighed and in the roaster. And what whoever works there can say about green coffee without seeing a price.
 
-const shop = z.object({ shop: z.string().max(80) });
-const byId = shop.extend({ id: z.uuid() });
 const Pounds = z.number().positive().max(5_000);
 
 export const tickPacked = endpoint({

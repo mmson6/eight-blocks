@@ -1,14 +1,12 @@
 import { z } from "zod";
 import { CoffeeLook, Day, Done, Moment, Photo } from "./common";
 import { endpoint } from "./endpoint";
+import { byId, shop } from "./fields";
 import { OrderNow } from "./order-now";
-import { ToKeep } from "./work";
+import { ToKeep } from "./work-day";
 
 // The floor of a shop (roasters 2.2, 8.7, 8.10, 8.14, 8.15, 12.1 to 12.17): who stands at the counter, the tablets that belong to the shop,
 // and the phones of the team.
-
-const shop = z.object({ shop: z.string().max(80) });
-const byId = shop.extend({ id: z.uuid() });
 
 // ---- Is anything new? ---------------------------------------------------------------------------
 

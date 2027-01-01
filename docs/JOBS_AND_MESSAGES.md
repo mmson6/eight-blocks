@@ -357,7 +357,7 @@ To the roaster, for owners and managers:
 
 ### To the team of a shop
 
-What the phones and the tablets of a team show, and the list “What happened” (roasters 2.8). Many lines stand beside an email of the tables above and come from the same name. Those with a star are no email: they are only on phones, on tablets and in that list. The words are in `packages/words/src/team-notices.ts`, who hears them is decided in `packages/core/src/team/who-rings.ts`, and what is true at that moment in `packages/backend/src/mail/team-mails.ts` ([0039](decisions/0039-the-phones-and-tablets-of-a-shop.md)).
+What the phones and the tablets of a team show, and the list “What happened” (roasters 2.8). Many lines stand beside an email of the tables above and come from the same name. Those with a star are no email: they are only on phones, on tablets and in that list. The words are in `packages/words/src/team-notices.ts`, who hears them is decided in `packages/core/src/team/who-rings.ts`, and what is true at that moment in `packages/backend/src/mail/team-mails.ts` and the files beside it ([0039](decisions/0039-the-phones-and-tablets-of-a-shop.md)).
 
 A locked phone can be read by everybody who walks past. So no notice says an amount, an address or a note. No device hears about what was tapped on it. From 9:00 pm to 6:00 am, by the clock of the phone, only what has a star in the column “Sound” makes one.
 
@@ -691,7 +691,7 @@ The lawyer reads this table together with the privacy policy (11.10). Every line
 | Test orders | 1 day | Deleted |
 | Codes for signing in and claiming, and the key in a receipt’s link | Until they run out | Deleted the same night |
 | “Tell me when” (`waitlist`) | Until the one email went out or somebody pressed “Stop”, 24 months at most | Deleted |
-| Following with only an email (`roastery_follow`) | Until “Stop”, or until the shop leaves. With an account it is an ordinary follow | Deleted |
+| Following with only an email (`roastery_follow`) | Until “Stop”, or until the shop leaves. With an account of that address it belongs to it, and still tells only of roast days until they switch on more | Deleted |
 | News and messages of a shop (`announcement`, `regular_message`, 1.1) | 24 months. The limits of 30 and 90 days count them | Deleted |
 | The address and the email of a friend who got a gift (1.2) | 90 days after the box arrived, or after the gift was over (`gift_addresses`) | Taken out of the order, except the state and the ZIP. The name and the note stay as long as the order has a name |
 | A café or an office that never got a bag (1.2) | 24 months after it was opened or typed in (`quiet_businesses`) | Deleted, with its certificate |

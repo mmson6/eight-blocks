@@ -9,10 +9,9 @@ import {
   plainDate,
 } from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
-import { type Scoped, withLook } from "../actor";
-import { asSystem } from "../roles";
+import type { Scoped } from "../actor";
 import { makeTx } from "../unit";
-import type { OursPageDeps } from "./ours-day";
+import { type OursPageDeps, oursBase } from "./ours-base";
 
 // Our books on a page (Web 10.15): what we hold for the shops, what is ours, every entry, and whether the payment company
 // says the same.
@@ -58,8 +57,7 @@ const inMonth = (entry: "e" | "j", month: string) => {
 };
 
 export function makeOursMoneyPages({ database, clock, secrets }: OursPageDeps) {
-  const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
-    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
+  const { read } = oursBase({ database, clock });
 
   /** Every month with an entry, the newest first. */
   const monthsOf = async (trx: Scoped): Promise<string[]> => {

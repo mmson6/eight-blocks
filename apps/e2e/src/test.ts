@@ -142,10 +142,10 @@ const PARTS_OF_A_PAGE = new Set(["image", "font", "script", "stylesheet", "media
  */
 const SAYS_NOTHING_NEW = /^Failed to load resource|React error #441;|^Error$/;
 /**
- * A page asks ahead for what its links lead to. Whoever goes on stops that, and Safari calls it a breach of the rules between two
- * sites. There is one site here, so it cannot be one.
+ * A page asks ahead for what its links lead to, and the page of the day asks every few seconds who is there. Whoever goes on stops such a
+ * question, and Safari calls it a breach of the rules between two sites. There is one site here, so it cannot be one.
  */
-const ASKED_AHEAD = /[?&]_rsc=\S+ due to access control checks\.$/;
+const STOPPED_ASKING = / due to access control checks\.$/;
 
 const pause = (ms: number) => new Promise<void>((over) => setTimeout(over, ms));
 
@@ -237,7 +237,7 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
       });
       context.on("page", leavesInPeace);
       context.on("weberror", (e) => {
-        if (!ASKED_AHEAD.test(e.error().message))
+        if (!STOPPED_ASKING.test(e.error().message))
           inTheBrowser.push(`${e.page()?.url()}: ${e.error().message}`);
       });
       context.on("console", (m) => {

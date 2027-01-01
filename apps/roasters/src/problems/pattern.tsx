@@ -1,4 +1,5 @@
 import { type AnswerOf, getQuality } from "@eightblocks/contracts";
+import { paths as onTheWeb } from "@eightblocks/contracts/paths";
 import { ASK_AFTER_DAYS } from "@eightblocks/core/live";
 import { useAsk } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -143,7 +144,7 @@ function TryThis({ quality: q }: { readonly quality: Quality }) {
           </T>
           <T k="h2">{advice.text}</T>
         </Box>
-        <Button to={toOurs(`/roaster/${shop}/${advice.to}`, shop)}>{advice.button}</Button>
+        <Button to={toOurs(onTheWeb.shop(shop, advice.to), shop)}>{advice.button}</Button>
       </Box>
     </Card>
   );

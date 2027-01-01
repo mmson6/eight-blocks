@@ -33,14 +33,13 @@ import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import { sql } from "kysely";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
+import { shopUrl } from "./order-mails";
 
 // Claims, the team, opening, staying open and the money of a shop (docs/JOBS_AND_MESSAGES.md, "To an owner").
 
 const TEAM = ["owner", "manager"] as const;
 const OWNERS = ["owner"] as const;
 
-const page = ({ config }: MailContext, slug: string, to = ""): string =>
-  `${config.webUrl}${paths.shop(slug)}${to}`;
 const setupOf = (context: MailContext, id: string): Promise<SetupRecord> =>
   makeTx(context.trx, { kind: "system" }, context.clock, context.secrets).setups.get(id);
 
@@ -109,8 +108,8 @@ const pageIsYours: WriteMail = async (context, about) => {
         seen: rows[0]?.seen ?? 0,
         month: w.monthName(lastMonth, today),
         asked: rows[0]?.asked ?? 0,
-        pageUrl: page(context, listing.slug, "/page"),
-        setupUrl: page(context, listing.slug, "/open"),
+        pageUrl: shopUrl(context, listing.slug, "/page"),
+        setupUrl: shopUrl(context, listing.slug, "/open"),
         wrongUrl: `${context.config.webUrl}${paths.wrong(listing.market.slug, listing.slug)}`,
       }),
     },
@@ -134,7 +133,7 @@ const someoneAsks: WriteMail = async (context, about) => {
       shop: listing.name,
       says: claim.says,
       answerBy: w.dayAndTime(answerBy, zone),
-      url: page(context, listing.slug, `/team/requests/${asked.requestId}`),
+      url: shopUrl(context, listing.slug, `/team/requests/${asked.requestId}`),
     }),
   );
 };
@@ -233,7 +232,7 @@ const inviteWanted: WriteMail = async (context, about) => {
       role: i.role,
       shop: i.name,
       endedOn: w.monthDay(localTime(i.expires_at, i.timezone).day),
-      url: page(context, i.slug, "/team"),
+      url: shopUrl(context, i.slug, "/team"),
     }),
   );
 };
@@ -253,7 +252,7 @@ const joinedTheTeam: WriteMail = async (context, about) => {
     name: m.name || m.email,
     role: m.role === "device" ? "staff" : m.role,
     shop: m.shop,
-    url: page(context, m.slug, `/team/${m.user_id}`),
+    url: shopUrl(context, m.slug, `/team/${m.user_id}`),
   });
   const people = await toTeam(
     context,
@@ -285,7 +284,7 @@ const handOverAsked: WriteMail = async (context, about) => {
       mail: mails.handOverAsked({
         shop: t.shop.name,
         to: t.email,
-        url: page(context, t.shop.slug, "/team/hand-over"),
+        url: shopUrl(context, t.shop.slug, "/team/hand-over"),
       }),
     },
   ];
@@ -335,7 +334,7 @@ const handedOver: WriteMail = async (context, about) => {
         shop: shop.name,
         newOwner,
         mine: true,
-        url: page(context, shop.slug, "/open/agreement"),
+        url: shopUrl(context, shop.slug, "/open/agreement"),
       }),
     },
     ...(before && before.id !== now.id
@@ -383,7 +382,7 @@ const notOpenYet: WriteMail = async (context, about) => {
     mails.fixBeforeOpening({
       things: missing.flatMap((m) => THINGS[m] ?? []),
       text: byRule ? null : check.what_to_change,
-      url: page(context, s.slug, "/open"),
+      url: shopUrl(context, s.slug, "/open"),
     }),
   );
 };
@@ -397,7 +396,7 @@ const openingIsSet: WriteMail = async (context, about) => {
     s,
     TEAM,
     `opening_is_set:${s.id}:${day}`,
-    mails.openingIsSet({ shop: s.name, on: w.longDay(day), url: page(context, s.slug, "/open") }),
+    mails.openingIsSet({ shop: s.name, on: w.longDay(day), url: shopUrl(context, s.slug, "/open") }),
   );
 };
 
@@ -427,8 +426,8 @@ const shopIsOpen: WriteMail = async (context, about) => {
       partnerUntil: until ? w.day(addDays(localTime(until, s.timeZone).day, -1), today) : null,
       firstPercent: w.percent(rates.first),
       laterPercent: w.percent(laterFirst ?? rates.first),
-      url: page(context, s.slug),
-      linksUrl: page(context, s.slug, "/links"),
+      url: shopUrl(context, s.slug),
+      linksUrl: shopUrl(context, s.slug, "/links"),
     }),
   );
 };
@@ -496,7 +495,7 @@ const licenseEnds: WriteMail = async (context, about) => {
     mails.licenseEnds({
       on: w.monthDay(until),
       nextDay: w.monthDay(addDays(until, 1)),
-      url: page(context, s.slug, "/open/business"),
+      url: shopUrl(context, s.slug, "/open/business"),
     }),
   );
 };
@@ -515,7 +514,7 @@ const licenseRefused: WriteMail = async (context, about) => {
     { id: p.shop, timeZone: p.timezone },
     TEAM,
     `license_refused:${p.id}`,
-    mails.licenseRefused({ note: p.decided_note ?? "", url: page(context, p.slug, "/open/business") }),
+    mails.licenseRefused({ note: p.decided_note ?? "", url: shopUrl(context, p.slug, "/open/business") }),
   );
 };
 
@@ -536,7 +535,7 @@ const ordersHeld: WriteMail = async (context, about) => {
       s,
       TEAM,
       `orders_held:${s.id}:us:${held.held_at?.toISOString()}`,
-      mails.ordersHeldByUs({ shop: s.name, note: held.held_note ?? "", url: page(context, s.slug) }),
+      mails.ordersHeldByUs({ shop: s.name, note: held.held_note ?? "", url: shopUrl(context, s.slug) }),
     );
   }
   const today = localTime(context.now, s.timeZone).day;
@@ -555,7 +554,7 @@ const ordersHeld: WriteMail = async (context, about) => {
     mails.ordersHeld({
       because,
       licenseEnded: until ? w.monthDay(until) : null,
-      url: page(context, s.slug, to),
+      url: shopUrl(context, s.slug, to),
     }),
   );
 };
@@ -586,7 +585,7 @@ const moneyWaits: WriteMail = async (context, about) => {
       arrives: w.day(arrives, today),
       pausesOn: pauses && pauses > today ? w.day(pauses, today) : null,
       bankDays: s.market.bankDays,
-      url: page(context, s.slug, "/open/bank"),
+      url: shopUrl(context, s.slug, "/open/bank"),
     }),
   );
 };
@@ -625,7 +624,7 @@ const stillRight: WriteMail = async (context, about) => {
       answerBy: w.day(addDays(asked, DETAILS_ANSWER_DAYS), today),
       holdsFrom: w.day(addDays(asked, (again ? 1 : 2) * DETAILS_ANSWER_DAYS + 1), today),
       again,
-      url: page(context, s.slug, "/check"),
+      url: shopUrl(context, s.slug, "/check"),
     }),
   );
 };
@@ -697,7 +696,7 @@ const payoutSent: WriteMail = async (context, about) => {
     otherCents: p.amount - (p.coffee - p.commission - p.card_fees) - p.businesses,
     arrives: w.day(p.arrives, today),
     again: about.again === "yes",
-    url: p.former ? null : page(context, p.slug, `/payouts/${p.id}`),
+    url: p.former ? null : shopUrl(context, p.slug, `/payouts/${p.id}`),
   });
   return p.former
     ? toFormer(p.former, key, p.timezone, mail)
@@ -717,7 +716,7 @@ const payoutLate: WriteMail = async (context, about) => {
     s,
     TEAM,
     `payout_late:${s.id}:${from}`,
-    mails.payoutLate({ period: w.days(from, until), url: page(context, s.slug, "/payouts") }),
+    mails.payoutLate({ period: w.days(from, until), url: shopUrl(context, s.slug, "/payouts") }),
   );
 };
 
@@ -729,7 +728,7 @@ const payoutFailed: WriteMail = async (context, about) => {
     cents: p.amount,
     last4: p.former ? null : p.last4,
     bankSays: p.note,
-    url: p.former ? null : page(context, p.slug, "/open/bank"),
+    url: p.former ? null : shopUrl(context, p.slug, "/open/bank"),
   });
   return p.former
     ? toFormer(p.former, key, p.timezone, mail)
@@ -756,7 +755,7 @@ const noticeGiven: WriteMail = async (context, about) => {
       shop: s.name,
       lastOrderOn: w.day(notice.lastOrderOn, today),
       lastPayout: w.day(lastPayoutDay(addDays(notice.lastOrderOn, 5), market.report_days), today),
-      url: page(context, s.slug, "/leave"),
+      url: shopUrl(context, s.slug, "/leave"),
     }),
   );
 };
@@ -797,7 +796,7 @@ const noticeFromUs: WriteMail = async (context, about) => {
       atOnce: n.isAtOnce,
       lastOrderOn: w.day(last, today),
       lastPayout: w.day(lastPayoutDay(addDays(last, 5), report_days), today),
-      url: page(context, s.slug, "/leave"),
+      url: shopUrl(context, s.slug, "/leave"),
     }),
   );
 };
@@ -809,7 +808,7 @@ const noticeTakenBack: WriteMail = async (context, about) => {
     s,
     OWNERS,
     `notice_taken_back:${s.id}:${about.at}`,
-    mails.noticeTakenBack({ shop: s.name, url: page(context, s.slug) }),
+    mails.noticeTakenBack({ shop: s.name, url: shopUrl(context, s.slug) }),
   );
 };
 
@@ -821,7 +820,7 @@ const ordersGoOn: WriteMail = async (context, about) => {
     s,
     TEAM,
     `orders_go_on:${s.id}:${about.at}`,
-    mails.ordersGoOn({ shop: s.name, url: page(context, s.slug) }),
+    mails.ordersGoOn({ shop: s.name, url: shopUrl(context, s.slug) }),
   );
 };
 
@@ -860,7 +859,7 @@ const goodbye: WriteMail = async (context, about) => {
     `goodbye:${s.id}`,
     mails.goodbye({
       shop: s.name,
-      files: s.files ? page(context, s.slug, "/review/sources") : null,
+      files: s.files ? shopUrl(context, s.slug, "/review/sources") : null,
       removed: s.removed,
     }),
   );
@@ -928,7 +927,7 @@ const changeAnswered: WriteMail = async (context, about) => {
       before: text(c.old_value),
       after: text(c.new_value),
       answer: c.answer,
-      url: page(context, c.slug, c.field === "address" ? "/pickup" : "/page"),
+      url: shopUrl(context, c.slug, c.field === "address" ? "/pickup" : "/page"),
     }),
   );
 };

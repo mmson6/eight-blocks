@@ -15,7 +15,7 @@ import * as w from "@eightblocks/words";
 import Link from "next/link";
 import { Totals } from "../bag/totals";
 import { GiftIsPaid } from "../gifts/gift-is-paid";
-import { paths, withQuery } from "../paths";
+import { paths } from "../paths";
 import { CoffeePhoto } from "../shop/picture";
 import { BagIsPaid } from "./bag-is-paid";
 import { CorrectEmail } from "./correct-email";
@@ -120,10 +120,7 @@ export function Paid({ checkout: c }: { readonly checkout: Checkout }) {
                   : "Save this order to an account and buy again with one tap. We email you a code, no password."}
               </P>
               <div style={{ paddingTop: 4 }}>
-                <ButtonLink
-                  to={withQuery("/signin", { next: paths.orders, email: c.email ?? undefined })}
-                  full="phone"
-                >
+                <ButtonLink to={paths.signIn(paths.orders, c.email ?? undefined)} full="phone">
                   Save my order
                 </ButtonLink>
               </div>

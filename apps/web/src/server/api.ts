@@ -75,7 +75,7 @@ export async function askForPage<const E extends EndpointSpec>(
     if (error instanceof ApiError) {
       if (error.code === "not_found" || error.code === "not_yours" || error.code === "invalid_request")
         notFound();
-      if (error.code === "sign_in") redirect(`/signin?next=${encodeURIComponent(here)}`);
+      if (error.code === "sign_in") redirect(paths.signIn(here));
       // One of us, at a shop that we type in.
       if (error.code === "passkey_needed") redirect(paths.admin("signin", { next: here }));
     }

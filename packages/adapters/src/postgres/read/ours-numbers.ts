@@ -14,10 +14,10 @@ import {
   shareSays,
   wholeWeeks,
 } from "@eightblocks/core";
-import { type RawBuilder, sql } from "kysely";
-import { type Scoped, withLook } from "../actor";
+import { sql } from "kysely";
+import { withLook } from "../actor";
 import { asSystem } from "../roles";
-import { type OursPageDeps, PROMISES } from "./ours-day";
+import { type OursPageDeps, oursBase, PROMISES } from "./ours-base";
 
 // Whether Eight Blocks works, in a few numbers (Web 10.29). Only counts, and only of what went through us: orders, regular orders and
 // promises. The rules are in packages/core/src/quality/how-it-goes.ts.
@@ -31,8 +31,7 @@ const ORDERS = sql`(
 )`;
 
 export function makeOursNumberPages({ database, clock }: OursPageDeps) {
-  const rowsOf = async <T>(trx: Scoped, query: RawBuilder<T>): Promise<T[]> =>
-    (await query.execute(trx)).rows;
+  const { rowsOf } = oursBase({ database, clock });
 
   return {
     /** `city`: only the shops there. Whoever has bought in two cities is one person in each. */

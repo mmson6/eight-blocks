@@ -2,12 +2,11 @@ import type { CoffeeNow as CoffeeInCore } from "@eightblocks/core/live";
 import { z } from "zod";
 import { Cents, CoffeeColor, CoffeeLook, Day, Done, Grind, Moment, Photo, Taste } from "./common";
 import { endpoint } from "./endpoint";
+import { byId, shop } from "./fields";
 
 // The coffees of a shop (Web 8.1 to 8.5, 8.11 to 8.17, 8.20 to 8.24). What a bag leaves is for whoever may see the
 // numbers: `keeps` is null for staff, and wherever a number is missing.
 
-const shop = z.object({ shop: z.string().max(80) });
-const byId = shop.extend({ id: z.uuid() });
 const text = (max: number) => z.string().trim().max(max);
 
 export const RoastLevel = z.enum(["light", "medium", "dark"]);

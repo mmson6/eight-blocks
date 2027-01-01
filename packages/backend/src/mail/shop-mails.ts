@@ -8,7 +8,6 @@ import {
   shopPeople,
   whoHears,
 } from "@eightblocks/adapters";
-import { paths } from "@eightblocks/contracts/paths";
 import {
   ALL_GOALS,
   addDays,
@@ -30,14 +29,11 @@ import {
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import type { MailContext, WriteMail } from "./mail-room";
-import { inMail, offersOf, oneOrder, waitsForRoast } from "./order-mails";
+import { inMail, offersOf, oneOrder, shopUrl, waitsForRoast } from "./order-mails";
 
 // What a shop hears about its orders (docs/JOBS_AND_MESSAGES.md, "To an owner: orders and money").
 
 const TEAM = ["owner", "manager"] as const;
-
-const shopUrl = ({ config }: MailContext, slug: string, page = ""): string =>
-  `${config.webUrl}${paths.shop(slug)}${page}`;
 
 const EVERYBODY = ["owner", "manager", "staff"] as const;
 /** The roast leaves the shelf in the same minute (`safety` in packages/core). */

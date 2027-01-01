@@ -2,7 +2,7 @@ import { z } from "zod";
 import { AddressInput } from "./buying";
 import { Cents, CoffeeLook, Day, Done, Moment, Role, TeamCan } from "./common";
 import { endpoint } from "./endpoint";
-import { FolderTable } from "./numbers-pages";
+import { FolderTable } from "./numbers-costs";
 import { MarketName } from "./shop";
 
 // The person who is signed in (Web group 4).

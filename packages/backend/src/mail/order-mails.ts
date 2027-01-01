@@ -18,6 +18,10 @@ import { sql } from "kysely";
 import type { ForTheApp } from "./app-room";
 import type { MailContext, WriteMail } from "./mail-room";
 
+/** A page of a shop, behind the name of the website. */
+export const shopUrl = ({ config }: MailContext, slug: string, page = ""): string =>
+  `${config.webUrl}${paths.shop(slug)}${page}`;
+
 /** The link in a receipt opens the order without signing in. It counts as "this email is mine". */
 const LINK_DAYS = 180;
 
