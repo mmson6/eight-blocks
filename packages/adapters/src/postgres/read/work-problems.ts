@@ -95,7 +95,7 @@ export function makeWorkProblemPages(deps: WorkPageDeps) {
       .select((e) => ["f.problem_report_id as id", e.fn.sum<number>("p.amount_cents").as("cents")])
       .where("f.problem_report_id", "in", theirs.length > 0 ? theirs.map((r) => r.id) : [NOBODY])
       .where("a.code", "=", "roastery_payable")
-      .where("j.kind", "=", "refund")
+      .where("j.kind", "in", ["refund", "new_bag"])
       .groupBy("f.problem_report_id")
       .execute();
     const back = new Map(refunds.map((r) => [r.id, Number(r.cents)]));

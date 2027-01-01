@@ -681,6 +681,9 @@ export const minutesLong = (n: number): string => (n === 1 ? "a minute" : `${num
 export const times = (n: number): string => ["never", "once", "twice"][n] ?? `${numberWord(n)} times`;
 /** "5 to 10 days": so long a bank needs. */
 export const BANK_TAKES = `${BANK_FIRST_DAY} to ${BANK_DAYS} days`;
+/** Why no button gives it back: it could reach them twice. The shop reads this too. */
+export const WITH_THE_BANK =
+  "A bank looks at this payment already, so it cannot go back here. Write to us, and one of us helps.";
 /** "two", "three", and "11" from there on. */
 export const numberWord = (n: number): string => NUMBERS[n] ?? String(n);
 

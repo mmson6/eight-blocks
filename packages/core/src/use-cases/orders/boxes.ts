@@ -20,7 +20,7 @@ import { askCustomer } from "./clock";
 import { staysInTheShop } from "./held";
 import { aboutLabel, giveLabelBack } from "./label-back";
 import { may } from "./may";
-import { openLines } from "./money-back";
+import { isWithTheBank, openLines } from "./money-back";
 import {
   arrivesAt,
   becomeParcel,
@@ -560,7 +560,8 @@ export const makeAskAboutLateBoxes =
         } else if (await tx.choices.openOf(order.id)) return 0;
         if (before?.kind === "late" && now.getTime() - (before.answeredAt?.getTime() ?? 0) < 4 * 86_400_000)
           return 0;
-        if (!(await isWaitedFor(tx, order))) return 0;
+        // Nothing can be offered while their bank decides about the money.
+        if (!(await isWaitedFor(tx, order)) || (await isWithTheBank(tx, order))) return 0;
         const goesBack = (await tx.boxes.last(order.id))?.status === "returning";
         // A new bag goes to the address that they have named for the way back.
         await askCustomer(tx, order, "late", now, { offers: wishIn(before?.offers ?? {}) });

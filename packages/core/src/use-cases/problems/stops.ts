@@ -11,7 +11,14 @@ import { byCustomer } from "../orders/customer";
 import { stoppedItems } from "../orders/held";
 import { coffeesIn } from "../orders/in-a-set";
 import { may } from "../orders/may";
-import { endWithMoneyBack, giveMoneyBack, openBags, openLines, priceOfBags } from "../orders/money-back";
+import {
+  endWithMoneyBack,
+  giveMoneyBack,
+  isWithTheBank,
+  openBags,
+  openLines,
+  priceOfBags,
+} from "../orders/money-back";
 import { isComingBack, secondPostageBack } from "../orders/moving";
 import type { Member } from "../orders/shop";
 import type { By, OrderItem, OrderRecord, Tx } from "../tx";
@@ -318,6 +325,9 @@ export const makeFollowUpStops =
           const order = await tx.orders.get({ id: w.orderId });
           // Chosen in the same minute. Any other no is a mistake of ours, and somebody waits for their money, so it is never swallowed.
           if (await tx.stops.choiceOf(w.stopId, w.orderId)) return 0;
+          // Their bank decides about the money first. If they get it there, nothing is open anymore (`endAtTheBank`).
+          const isOpen = openLines(stoppedItems(order, await tx.stops.get(w.stopId))).length > 0;
+          if (isOpen && (await isWithTheBank(tx, order))) return 0;
           await afterStop(tx, order, w.stopId, "refund", { kind: "system" }, now);
           return 1;
         });

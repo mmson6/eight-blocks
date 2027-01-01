@@ -172,17 +172,6 @@ export function boxStore(trx: Scoped): Boxes {
         return Number(n);
       }),
 
-    hasLabel: (orderId) =>
-      asSystem(trx, async () => {
-        const s = await trx
-          .selectFrom("shipment")
-          .select("id")
-          .where("order_id", "=", orderId)
-          .where("status", "not in", ["buying", "cancelled"])
-          .executeTakeFirst();
-        return s !== undefined;
-      }),
-
     postageLeft: (orderIds) =>
       asSystem(trx, async () => {
         const { rows } = await sql<{ id: string; left: number }>`

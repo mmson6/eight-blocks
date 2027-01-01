@@ -6,9 +6,13 @@ import {
   getOrder,
   getOurProblem,
   handOver,
+  listDisputes,
   lookAtBatch,
   type ProblemKind,
   pathOf,
+  payPostage,
+  printLabels,
+  putDisputeOn,
   reopenOurStop,
   reportProblem,
   sendPhoto,
@@ -27,6 +31,14 @@ const GUJI = "blue-door/ethiopia-guji-hambela";
 const MARCALA = "blue-door/honduras-marcala";
 const PINK = "cedar-and-sons/colombia-pink-bourbon";
 const TARRAZU = "cedar-and-sons/costa-rica-tarrazu";
+const WELLS = {
+  recipient: "Dana Kim",
+  street: "1500 N Wells St",
+  unit: "Apt 4",
+  city: "Chicago",
+  region: "IL",
+  postalCode: "60610",
+};
 const PIXEL = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
@@ -237,6 +249,70 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
     // Nobody waits for a bag that is at home already.
     const later = (await stage.mailsTo(email)).slice(before);
     expect(later.filter((m) => ["ready", "still_waiting", "last_day", "not_ready"].includes(m))).toEqual([]);
+  });
+
+  /** They pay to have it in the mail after all. */
+  const pays = async (b: Browser, number: string) => {
+    const { shipInstead } = await page(b, number);
+    const body = { address: WELLS, cardToken: "card_visa_4242", totalCents: shipInstead?.cents ?? 0 };
+    expect((await b.call(payPostage, { params: { number }, body })).status).toBe("paid");
+    await stage.settle();
+  };
+  const mails = async (number: string, what: readonly ("scanned" | "delivered")[]) => {
+    const jamie = await stage.team("jamie");
+    await jamie.call(printLabels, { params: { shop: "blue-door" }, body: { boxes: [{ number }] } });
+    await stage.given.clock({ minutes: 200 });
+    for (const w of what) await stage.given.box({ number, what: w });
+  };
+  it.each<[string, (b: Browser, number: string) => Promise<unknown>, Record<string, number>]>([
+    [
+      "they paid postage for a new bag, and then do not want it: nobody has anything of it",
+      async (b, number) => {
+        await stage.given.until({ number, status: "handed_over" });
+        await report(b, number, "missing_bag", { wants: "new_bag" });
+        const bag = (await page(b, number)).newBags[0]?.number ?? "";
+        await pays(b, bag);
+        await b.call(cancelOrder, { params: { number: bag } });
+      },
+      {},
+    ],
+    [
+      "the shop was wrong: it carries the label, also when the postage was paid later",
+      async (b, number) => {
+        await stage.given.until({ number, status: "ready" });
+        await pays(b, number);
+        await mails(number, ["scanned", "delivered"]);
+        await report(b, number, "missing_bag", { wants: "refund" });
+      },
+      { our_bank: -550, roastery_payable: 550 },
+    ],
+    [
+      "bought twice, and back before the roast: the shop is not paid for a bag that nobody makes",
+      async (b, number) => {
+        await report(b, number, "charged_twice", { note: "Twice!" });
+        await stage.given.weDecide({ number, does: "refund" });
+      },
+      {},
+    ],
+    [
+      "their bank gave them the money before the roast: the order is over, and the shop is not paid for it",
+      async (b, number) => {
+        await stage.given.dispute({ number });
+        await stage.given.bankDecides({ number, how: "lost" });
+        const jamie = await stage.us("jamie");
+        const [d] = (await jamie.call(listDisputes, {})).disputes;
+        await jamie.call(putDisputeOn, { params: { id: d?.id ?? "" }, body: { on: "platform" } });
+        expect(await page(b, number)).toMatchObject({ state: { is: "refunded" } });
+      },
+      // What Stripe takes for it.
+      { dispute_costs: 1500, stripe_clearing: -1500 },
+    ],
+  ])("the books in the end: %s", async (_, happens, books) => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await happens(browser, number);
+    await stage.settle();
+    expect(await stage.books(number)).toEqual(books);
   });
 
   it("nobody can buy a bag of a stopped roast, whoever puts it back on the shelf", async () => {

@@ -30,6 +30,8 @@ export const ERROR_STATUS = {
   code_wrong: 422,
   update_needed: 426,
   too_often: 429,
+  /** The customer went to the bank with this payment, and it has the money or is about to decide. */
+  with_the_bank: 409,
   /** A bill of a business is late by weeks. Nothing new before it is paid. The answer carries its number. */
   unpaid_bill: 409,
   /** A number that looks like a slip. The page asks once, and the same call with `sure` is saved. */

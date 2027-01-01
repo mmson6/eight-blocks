@@ -136,6 +136,11 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 19 | A regular order has a card that did not work, and its coffee is over, too. Or somebody has paused it, and the coffee is over since then | In the first case the page asks for another coffee and not for another card, which would bring nothing. In the second it says “Paused”, and we write when it goes on |
 | 20 | The shop sees on “Customers from us” how many “followed you for roast days” | Guests who gave only an email count, too. Until now only people with an account did |
 | 21 | Somebody follows a shop with only an email, and opens an account with it later | They hear of its roast days, as they asked for. New coffees and the letters of the shop come only once they switch them on for this shop in the app, or follow it again. Until now both began by themselves |
+| 22 | A customer goes to their bank, and also tells us that something was wrong, or the order is late | Nothing goes back from our side while the bank decides, and nothing if it gave them the money. One of us reads the report. Before, they could have it twice |
+| 23 | The bank gave them the money for good, and the coffee is not in their hands yet | Once one of us has said who carries it, the order is over. A shop that had not begun to roast is not paid for it. One that had is paid, unless it was at fault |
+| 24 | Somebody bought the same twice, and one of the two goes back before its roast | The shop is not paid for it. Before, we paid it for coffee that nobody makes |
+| 25 | A bag was wrong, and the new one was wrong or got lost, too | Both wrong by the shop: the whole sale is undone, with the commission that it had got back. The mail lost the second: the shop keeps its money. Before, it paid in the second case, and kept our commission twice in the first |
+| 26 | Stripe does not take a payout or a refund | We try every twelve hours until it does, and the phone of one of us rings once a day. Before, it was given up after 15 hours, and no button could send it |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 
@@ -161,6 +166,9 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | The page of an order, for the roaster | “Was due Fri, Apr 23. Did it go out?” | The day is over, and nobody has pressed “It went out”. The list said so already, and the page said “You bring it Fri, Apr 23” |
 | The page of an invoice, for both | “Nothing to pay”, “Everything on it was taken off, so nothing is owed.” | The roaster took everything off. Before: “$0.00 arrived. Thank you.” for the café, and “Due May 1” for the roaster |
 | Our own pages about fees and terms | “The first day can be Jul 15 at the latest. So long we know who had our letter.” | Somebody of us types a day that is too far away |
+| The change of an email address | “Your old email is back.” | “Change it back” in the letter to the old address |
+| Every page with a button that gives money back | “A bank looks at this payment already, so it cannot go back here. Write to us, and one of us helps.” | The customer went to their bank |
+| Our phones | “A payout does not leave”, “A refund does not leave” | Stripe has said no for 15 hours |
 | Three sentences with a number of a rule | “kept it for seven more days” (before: “for one more week”), “the last 60 days” (“the last sixty days”), “We tell you 30 days before any would go” (“a month before”) | The number comes from the rule now, so it is written as the rule has it. “Nobody opened it in its week” is “in time” |
 
 ## 5. The company around it
@@ -178,7 +186,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | [ ] | **A phone number with a machine** | Under every coffee there has to be a way to report something by phone ([FTC](https://www.ftc.gov/business-guidance/resources/INFORMAct)). You listen to the machine every day | A few dollars a month. Then `SUPPORT_PHONE`, written like `+13125550190` |
 | [ ] | **Insurance**: general liability, and cyber | Pays when somebody gets hurt, and when data is stolen | Ask two brokers. $40 to $100 a month in our plan |
 | [ ] | **Somebody for complaints about pictures** at the [Copyright Office](https://www.copyright.gov/dmca-directory/faq.html) | If a shop uploads a photo that is not theirs, its owner has to find you. With it the shop is responsible, and not you | $6, every three years |
-| [ ] | **Stripe in real mode**, with Connect | Until then only test cards work. It wants the LLC, the EIN, the bank account, the website and the policy pages | A form of an hour, days of waiting |
+| [ ] | **Stripe in real mode**, with Connect | Until then only test cards work. It wants the LLC, the EIN, the bank account, the website and the policy pages | A form of an hour, days of waiting. Then set the payouts to our own bank to “manual” (`DEPLOY.md`, part 3.5). Otherwise the money of the shops leaves with ours |
 | [ ] | **Some money at Stripe** | Refunds and disputes go out of our balance first. Without any, a refund waits | $500 is enough at first |
 
 ## 6. The lawyer and the accountant

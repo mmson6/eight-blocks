@@ -34,7 +34,7 @@ One rule stands above the others: **the customer is helped first, and who pays i
 
 The database holds the same list (`problem_report.reason`), and a test fails when the two differ.
 
-**Charged twice** (3.33). A payment here has one key and one charge, so this is a hold of the bank that disappears, or somebody has bought the same twice. The page shows which. If one of us refunds it, the order that is one too many ends, and all of its money goes back, like with any other refund. The other order goes on.
+**Charged twice** (3.33). A payment here has one key and one charge, so this is a hold of the bank that disappears, or somebody has bought the same twice. The page shows which. If one of us refunds it, the order that is one too many ends, and all of its money goes back, like with any other refund. If nobody has begun to make it, the shop is not paid for it **(proposed)**. The other order goes on.
 
 **Whoever did nothing wrong can have the money back.** A test holds this for every kind. Two have no refund: a wrong address, which the customer typed, and a refund that is on its way already.
 

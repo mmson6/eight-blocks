@@ -99,7 +99,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       amount: c(1933),
       taxFiledBy: "roastery",
       undone: { commission: c(440), cardFee: c(65) },
-      postageIsSpent: false,
+      postageSpent: c(0),
     });
     expect(lines(back)).toEqual({
       stripe_clearing: -1933,
@@ -120,7 +120,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       amount: c(2483),
       taxFiledBy: "roastery",
       undone: null,
-      postageIsSpent: true,
+      postageSpent: c(550),
     });
     expect(lines(back)).toEqual({ stripe_clearing: -2483, promo_expense: -300, refund_expense: 2783 });
   });
@@ -151,7 +151,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       shipping: c(0),
       amount: c(1565),
       taxFiledBy: "roastery",
-      postageIsSpent: false,
+      postageSpent: c(0),
     } as const;
     const undone = refundPaid({ ...part, undone: { commission: c(440), cardFee: c(65) } });
     expect(after(orderPaid(withPoints), undone)).toEqual({});
@@ -176,12 +176,12 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       taxFiledBy: "roastery",
       undone: { commission: c(840), cardFee: c(161) },
     } as const;
-    expect(lines(refundPaid({ ...box, postageIsSpent: false }))).toMatchObject({
+    expect(lines(refundPaid({ ...box, postageSpent: c(0) }))).toMatchObject({
       postage_payable: 550,
       roastery_payable: 3199,
     });
-    expect(lines(refundPaid({ ...box, postageIsSpent: true }))).toMatchObject({ roastery_payable: 3749 });
-    expect(lines(refundPaid({ ...box, undone: null, postageIsSpent: false }))).toMatchObject({
+    expect(lines(refundPaid({ ...box, postageSpent: c(550) }))).toMatchObject({ roastery_payable: 3749 });
+    expect(lines(refundPaid({ ...box, undone: null, postageSpent: c(0) }))).toMatchObject({
       postage_payable: 550,
       refund_expense: 4263,
     });
@@ -238,7 +238,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
     shipping: c(550),
     amount: c(4513),
     taxFiledBy: "roastery",
-    postageIsSpent: true,
+    postageSpent: c(550),
   } as const;
   const undone = { commission: c(840), cardFee: c(161) };
 
@@ -365,7 +365,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
               amount: c(coffee - ours + tax + shipping),
               taxFiledBy,
               undone: undone ? fees : null,
-              postageIsSpent: spent,
+              postageSpent: spent ? o.shipping : c(0),
             }),
           ];
           for (const e of all) expect(e.lines.reduce<number>((sum, l) => sum + l.amount, 0)).toBe(0);

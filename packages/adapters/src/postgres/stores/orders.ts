@@ -730,6 +730,17 @@ export function orderStore(trx: Scoped, now: () => Date): Orders {
         return done.numUpdatedRows === 1n;
       }),
 
+    gotFor: (orderId) =>
+      asSystem(trx, async () => {
+        const t = await trx
+          .selectFrom("order_transfer")
+          .select("amount_cents")
+          .where("order_id", "=", orderId)
+          .where("released_at", "is not", null)
+          .executeTakeFirst();
+        return cents(t?.amount_cents ?? 0);
+      }),
+
     takeBackRelease: (orderId) =>
       asSystem(trx, async () => {
         await trx

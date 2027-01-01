@@ -296,7 +296,8 @@ export function makeOursProblemPages(deps: OursPageDeps) {
             newBag: could?.newBag ?? null,
             /** Money that went back before anybody of us had read it. */
             given: isOpen && hasGiven ? outcome.cents : 0,
-            pays: h.pays === "roastery" ? ("roastery" as const) : ("platform" as const),
+            /** What the rule has found: a late box can be the shop's delay, and the second burnt bag of a roast is. */
+            pays: (row.cost_on ?? h.pays) === "roastery" ? ("roastery" as const) : ("platform" as const),
             canBeShop: h.roasterySees === "all",
           },
           decided:

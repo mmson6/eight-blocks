@@ -6,6 +6,7 @@ import {
   type EndpointSpec,
   type InputOf,
 } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 import { onlineManager } from "@tanstack/react-query";
 import { randomUUID } from "expo-crypto";
 import { isBrowser } from "../look/os";
@@ -118,6 +119,8 @@ export function wentWrong(error: unknown): string {
       return "Please sign in again.";
     case "update_needed":
       return "This needs the new version of the app.";
+    case "with_the_bank":
+      return w.WITH_THE_BANK;
     case "invalid_request":
       return "Please check what you typed.";
     default:

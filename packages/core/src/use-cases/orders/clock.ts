@@ -20,6 +20,7 @@ import { applyChoice, withoutTheStopped } from "./choose";
 import { giftWaits } from "./gifts";
 import { staysInTheShop } from "./held";
 import { may } from "./may";
+import { isWithTheBank } from "./money-back";
 import { isComingBack, longerHold } from "./moving";
 import { awaitedOn, isAsked, isAwaited, madeIn, roastedOnOf } from "./one-trip";
 
@@ -154,7 +155,8 @@ export const makeAskWhoForgot =
           });
           return 1;
         }
-        if (await tx.choices.openOf(order.id)) return 0;
+        // Nothing can be offered while their bank decides about the money.
+        if ((await tx.choices.openOf(order.id)) || (await isWithTheBank(tx, order))) return 0;
         const before = await tx.choices.last(order.id);
         const again = before?.kind === "not_ready" && before.answeredAt !== null;
         if (again && now.getTime() - (before.answeredAt?.getTime() ?? 0) < TWICE_AFTER_DAYS * 86_400_000)

@@ -189,6 +189,8 @@ describe.skipIf(!adminUrl)("a busy month", () => {
       await nothingBroke(`the hours after round ${n}`);
     }
     await crowd.leave();
+    // What lies at a bank waits for it, and a bank takes longer than all of this.
+    await crowd.lastWordOfTheBanks();
     for (let day = 1; day <= QUIET_DAYS; day++) {
       await crowd.withoutThem();
       // Twelve hours and twelve hours. Whole days would all have the same hour, and what waits for the morning might never see one.
@@ -406,8 +408,6 @@ describe.skipIf(!adminUrl)("a busy month", () => {
     await ask(mike, getOurQuality, {});
     for (const month of ["2027-04", "2027-05", "2027-06"]) await ask(mike, getLedger, { query: { month } });
     await ask(mike, listPayments, { query: {} });
-
-    await crowd.lastWordOfTheBanks();
 
     // At last everybody deletes their account. The amounts stay, except the points that nobody can use anymore, and nothing says whose they were.
     // The sales tax of a month goes to a shop two weeks after it, also when everybody has left. It is out of our books and out of the bank.

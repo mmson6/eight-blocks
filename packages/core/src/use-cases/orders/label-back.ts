@@ -1,6 +1,7 @@
-import { reversed } from "../../books/entries";
+import { postageWasCarried, reversed } from "../../books/entries";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { cents } from "../../shared/money";
 import { oneByOne } from "../one-by-one";
 import type { By, OrderRecord, Tx } from "../tx";
 
@@ -26,8 +27,25 @@ export async function giveLabelBack(tx: Tx, order: OrderRecord, by: By, now: Dat
   if (open.status === "buying" || !open.labelRef) return true;
   for (const written of await tx.books.entries({ ref: open.id, kinds: ["label"] }))
     await tx.books.write(reversed(written, "label_cancelled"), aboutLabel(order, open.id, now));
+  await backToWhoCarried(tx, order, open.id, now);
   await tx.outbox.add({ kind: "label_back", about: { ref: open.labelRef } });
   return true;
+}
+
+/** The customer had the postage back while the label still counted as used. What is free now belongs to whoever has paid that. */
+async function backToWhoCarried(tx: Tx, order: OrderRecord, boxId: string, now: Date): Promise<void> {
+  const all = await tx.books.entries({
+    orderId: order.id,
+    kinds: ["order_paid", "postage_paid", "refund", "label", "label_cancelled"],
+  });
+  const waits = -all
+    .flatMap((e) => e.lines)
+    .reduce((n, l) => (l.account === "postage_payable" ? n + l.amount : n), 0);
+  const theirs = (await tx.boxes.postageLeft([order.id])).get(order.id) ?? 0;
+  const last = all.findLast((e) => e.kind === "refund");
+  if (waits <= theirs || !last) return;
+  const by = last.lines.some((l) => l.account === "roastery_payable") ? "roastery" : "platform";
+  await tx.books.write(postageWasCarried(cents(waits - theirs), by), aboutLabel(order, boxId, now));
 }
 
 /**

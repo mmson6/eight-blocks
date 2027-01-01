@@ -255,7 +255,8 @@ describe.skipIf(!adminUrl)("a box", () => {
     expect(labels().map((l) => l.cancelled)).toEqual([false, false]);
     await stage.given.clock({ days: 2 });
     expect(labels().map((l) => l.cancelled)).toEqual([true, false]);
-    expect((await stage.books(over.number)).our_bank ?? 0).toBe(0);
+    // The shop had carried the label with the refund, so the shop has it back.
+    expect(await stage.books(over.number)).toEqual({});
   });
 
   describe("that the mail has measured", () => {
@@ -395,6 +396,8 @@ describe.skipIf(!adminUrl)("a box", () => {
       expect(refunds.reduce((n, r) => n + r.amountCents, 0)).toBe(
         money.totalCents + (shipInstead?.cents ?? 0),
       );
+      // No label had used the second postage, so it waits nowhere anymore.
+      expect((await stage.books(number)).postage_payable).toBeUndefined();
     });
 
     it("was brought all the same: the last scan was where the customer lives", async () => {

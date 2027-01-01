@@ -5,6 +5,7 @@ import { BANK_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
+import { Refused } from "../../shared/refused";
 import { pointsWithRefund } from "../points/book";
 import type { By, GivenSoFar, OrderItem, OrderRecord, Tx } from "../tx";
 import { settleStops } from "./held";
@@ -102,6 +103,23 @@ export async function whatIsLeft(tx: Tx, order: OrderRecord): Promise<Left> {
   };
 }
 
+/** How much of this postage has bought a label. Asked before it is written down that it goes back. */
+export async function spentOf(tx: Tx, orderId: string, postage: Cents): Promise<Cents> {
+  const left = (await tx.boxes.postageLeft([orderId])).get(orderId) ?? 0;
+  return cents(Math.max(0, postage - left));
+}
+
+/** The customer's bank has the payment of this order, or is about to decide. From here it would be paid twice. */
+export const isWithTheBank = (tx: Tx, order: Pick<OrderRecord, "checkoutId">): Promise<boolean> =>
+  tx.ourDisputes.isWithBank(order.checkoutId);
+export async function notWithTheBank(tx: Tx, order: Pick<OrderRecord, "checkoutId">): Promise<void> {
+  if (await isWithTheBank(tx, order)) throw new Refused("with_the_bank");
+}
+
+/** Nobody has begun to make it, so the shop is not paid for it, whoever was at fault. */
+export const isNotMade = ({ status }: Pick<OrderRecord, "status">): boolean =>
+  status === "placed" || status === "scheduled";
+
 /**
  * Writes down that money goes back: the row in `refund`, the books, and the message to the worker that sends it to
  * Stripe. Nothing is asked of Stripe here. A new bag has no payment of its own, so its money comes from the first order.
@@ -110,10 +128,16 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
   const { now } = o;
   // Nobody has paid a test order.
   if (o.order.isTest) return { refundIds: [], amount: cents(0) };
+  await notWithTheBank(tx, o.order);
   const { paid, before, here, inAll } = await whatIsLeft(tx, o.order);
   const coffee = cents(Math.min(o.coffee ?? here, here));
-  // A new bag that goes wrong too: whoever was at fault for the first one still is.
-  const undoesSale = o.order.newBag ? o.order.newBag.on === "roastery" : o.undoesSale;
+  const { newBag } = o.order;
+  const isReleased = o.order.releasedAt !== null;
+  // A new bag that never left: whoever was at fault for the first one still is. One that left and went wrong too has a fault of its own, and the
+  // first sale is undone only if both were the shop's.
+  const undoesSale = newBag
+    ? newBag.on === "roastery" && (!isReleased || o.undoesSale)
+    : o.undoesSale || isNotMade(o.order);
   // Once nothing of it was good. Somebody who still gets a bag of it by mail has paid the postage for that one.
   const postageToo = o.postageToo && coffee === inAll;
   const today = localTime(now, paid.shop.timeZone).day;
@@ -121,8 +145,8 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
   // Somebody did not want the new bag after all. Its money still belongs to the report that brought it, though nobody decided anew.
   const reportId = o.reportId ?? o.order.newBag?.reportId ?? null;
   const look = o.reportId || !reportId ? (o.look ?? 1) : 0;
-  // What is not made is not paid for.
-  if (o.order.newBag && o.order.releasedAt === null) {
+  // What is not made is not paid for, and neither is a new bag that the shop got wrong.
+  if (newBag && !isReleased) {
     const of = cents(bagsOf(o.order) - (await tx.refunds.givenForNewBag(o.order.id)));
     await unmake(tx, o.order, now, { part: coffee, of });
   }
@@ -150,6 +174,7 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
     const pointsWorth = await pointsWithRefund(tx, paid, { coffee, before: before.coffee }, now);
     // Our discount and points never pay a coffee in full: a card has to pay at least fifty cents.
     if (parts.amount > 0) {
+      const postageSpent = await spentOf(tx, paid.id, parts.shipping);
       const { id } = await tx.refunds.add({
         orderId: paid.id,
         parts,
@@ -173,18 +198,24 @@ export async function giveMoneyBack(tx: Tx, o: MoneyBack): Promise<GivenBack> {
           pointsWorth,
           taxFiledBy: paid.taxFiledBy,
           undone: fees && { commission: fees.commission, cardFee: fees.cardFee },
-          postageIsSpent: await tx.boxes.hasLabel(paid.id),
+          postageSpent,
         }),
         { roasteryId: paid.shop.id, checkoutId: paid.checkoutId, orderId: paid.id, ref: id, at: now },
       );
       await tx.outbox.add({ kind: "refund", about: { refundId: id } });
+      if (newBag && isReleased && o.undoesSale) await takeBackNewBag(tx, o.order, coffee, id, now);
     }
   }
 
-  if (postageToo) {
-    const later = await givePostageBack(tx, paid, { ...o, newBagId: o.order.newBag ? o.order.id : null });
-    amount += later.amount;
-    ids.push(...later.refundIds);
+  const back = { ...o, undoesSale };
+  const later = postageToo
+    ? [await givePostageBack(tx, paid, { ...back, newBagId: newBag ? o.order.id : null })]
+    : [];
+  // Somebody paid to have this very bag in the mail, and nothing of it comes.
+  if (newBag && o.postageToo && coffee === here) later.push(await givePostageBack(tx, o.order, back));
+  for (const l of later) {
+    amount += l.amount;
+    ids.push(...l.refundIds);
   }
   return { refundIds: ids, amount: cents(amount) };
 }
@@ -200,18 +231,22 @@ export async function givePostageBack(
     readonly only?: string;
     /** The new bag whose money it goes back with. */
     readonly newBagId?: string | null;
+    /** The shop was at fault. So it carries what a label has cost already. */
+    readonly undoesSale?: boolean;
   },
 ): Promise<GivenBack> {
+  const undoesSale = o.undoesSale ?? false;
   const ids: string[] = [];
   let amount = 0;
   for (const p of await tx.postage.paidFor(paid.id)) {
     if (p.left <= 0 || (o.only !== undefined && o.only !== p.id)) continue;
     const parts = { coffee: cents(0), ours: cents(0), tax: cents(0), shipping: p.left, amount: p.left };
+    const postageSpent = await spentOf(tx, paid.id, p.left);
     const { id } = await tx.refunds.add({
       orderId: paid.id,
       parts,
       reason: o.reason,
-      undoesSale: false,
+      undoesSale,
       commissionBack: cents(0),
       cardFeeBack: cents(0),
       statementBy: statementDay(o.now, paid.shop.timeZone),
@@ -228,8 +263,8 @@ export async function givePostageBack(
       refundPaid({
         ...parts,
         taxFiledBy: paid.taxFiledBy,
-        undone: null,
-        postageIsSpent: await tx.boxes.hasLabel(paid.id),
+        undone: undoesSale ? { commission: cents(0), cardFee: cents(0) } : null,
+        postageSpent,
       }),
       { roasteryId: paid.shop.id, checkoutId: paid.checkoutId, orderId: paid.id, ref: id, at: o.now },
     );
@@ -252,6 +287,30 @@ async function unmake(
     roasteryId: order.shop.id,
     checkoutId: order.checkoutId,
     orderId: order.id,
+    at: now,
+  });
+}
+
+/**
+ * This new bag left the shop and was wrong too, by the shop's own mistake. It gives back what it got for it: our commission on the first bag, which goes
+ * back with the sale itself now, or the price at which we had bought it.
+ */
+async function takeBackNewBag(
+  tx: Tx,
+  order: OrderRecord,
+  coffee: Cents,
+  refundId: string,
+  now: Date,
+): Promise<void> {
+  if (!order.newBag) return;
+  const got = cents(Math.round(((await tx.orders.gotFor(order.id)) * coffee) / bagsOf(order)));
+  if (got === 0) return;
+  const made = newBag(got, order.newBag.on === "roastery" ? "commission_back" : "its_price");
+  await tx.books.write(reversed(made, "new_bag"), {
+    roasteryId: order.shop.id,
+    checkoutId: order.checkoutId,
+    orderId: order.id,
+    ref: refundId,
     at: now,
   });
 }
@@ -286,7 +345,7 @@ export async function giveAmountBack(
     look: 1,
   });
   await tx.books.write(
-    refundPaid({ ...parts, taxFiledBy: order.taxFiledBy, undone: null, postageIsSpent: false }),
+    refundPaid({ ...parts, taxFiledBy: order.taxFiledBy, undone: null, postageSpent: cents(0) }),
     { roasteryId: order.shop.id, checkoutId: order.checkoutId, orderId: order.id, ref: id, at: now },
   );
   await tx.outbox.add({ kind: "refund", about: { refundId: id } });
@@ -324,21 +383,49 @@ export async function endWithMoneyBack(
     ...(o.reportId ? { reportId: o.reportId } : {}),
     ...(o.look ? { look: o.look } : {}),
   });
-  if (order.newBag && order.releasedAt === null) await unmake(tx, order, o.now);
-  await tx.orders.step(order, {
-    to,
-    event: o.action === "cancel" ? "cancelled" : "refunded",
-    at: o.now,
-    by: o.by,
-    ...(o.note ? { note: o.note } : {}),
-  });
-  await tx.choices.close(order.id, "refund", o.now);
+  await end(tx, order, { ...o, to });
   if (o.action === "cancel") {
     // The $3.00 can be used again, because it was never a first order.
     await tx.checkouts.giveBackDiscountOf(order.id, o.now);
     await tx.orders.putBackOnShelf(order);
   }
   return back;
+}
+
+async function end(
+  tx: Tx,
+  order: OrderRecord,
+  o: {
+    readonly to: OrderStatus;
+    readonly action: "cancel" | "refund";
+    readonly by: By;
+    readonly note?: string;
+    readonly now: Date;
+  },
+): Promise<void> {
+  if (order.newBag && order.releasedAt === null) await unmake(tx, order, o.now);
+  await tx.orders.step(order, {
+    to: o.to,
+    event: o.action === "cancel" ? "cancelled" : "refunded",
+    at: o.now,
+    by: o.by,
+    ...(o.note ? { note: o.note } : {}),
+  });
+  await tx.choices.close(order.id, "refund", o.now);
+}
+
+/**
+ * Their bank has given them the money of this order for good, and somebody has said who carries it. So each bag in it is settled, and what
+ * nobody has in their hands yet is over. `onShop`: the sale is undone. Otherwise the shop is paid as if they had got it.
+ */
+export async function endAtTheBank(tx: Tx, order: OrderRecord, onShop: boolean, now: Date): Promise<void> {
+  await tx.orders.settledWithMoney(openLines(order.items));
+  if (order.status !== "shipped" && !IN_THE_SHOP.includes(order.status)) return;
+  const to = may(order, "refund", "us", now);
+  const by = { kind: "system" } as const;
+  await noBoxGoes(tx, order, by, now);
+  if (!onShop) await tx.orders.release(order.id, now);
+  await end(tx, order, { to, action: "refund", by, note: "dispute", now });
 }
 
 /** "By Sun, Apr 25" on the customer's statement. */

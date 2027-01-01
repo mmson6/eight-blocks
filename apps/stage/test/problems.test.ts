@@ -18,6 +18,7 @@ import {
   type ProblemKind,
   pathOf,
   reportProblem,
+  sayGotIt,
   sendPhoto,
   tickStopStep,
   wasItAllRight,
@@ -136,13 +137,13 @@ describe.skipIf(!adminUrl)("a problem", () => {
     await stage.given.weDecide({ number: bag.number, does: "refund", pays: "roastery" });
     expect((await page(browser, number)).refunds).toMatchObject([{ amountCents: 1982, reason: "problem" }]);
     // The other bag is torn, and its money goes back as well. Both refunds are booked on the first order, and the shop reads beside each report
-    // what that one took.
+    // what that one took. The new bag was wrong as well, so the commission that had come back with it goes, too.
     const fourth = await report(browser, number, "torn_bag", { photos: [await photo(browser, number)] });
     await stage.given.weDecide({ number, does: "refund", pays: "roastery" });
     const theo = await stage.team("theo");
     const { problems } = await theo.call(listShopProblems, { params: { shop: "cedar-and-sons" } });
     const costs = (id: string) => problems.find((p) => p.id === id)?.costCents;
-    expect([costs(third.reportId), costs(fourth.reportId)]).toEqual([1599, 2150]);
+    expect([costs(third.reportId), costs(fourth.reportId)]).toEqual([1599 + 420, 2150]);
   });
 
   it("over $25 a person looks first, and the money includes the postage", async () => {
@@ -329,6 +330,16 @@ describe.skipIf(!adminUrl)("a problem", () => {
     expect(await page(c.browser, number)).toMatchObject({ state: { is: "ready" }, holdUntil: "2027-04-30" });
     expect(await stage.mailsTo(c.email)).toContain("bag_found");
     await c.browser.call(wasItAllRight, { params: { number }, body: { yes: true } });
+  });
+
+  it("they cannot find the bag, and then it is handed over: the shop pays for no other one", async () => {
+    const { browser, email } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await stage.given.until({ number, status: "ready" });
+    await report(browser, number, "not_found");
+    await browser.call(sayGotIt, { params: { number } });
+    await stage.given.clock({ days: 1, minutes: 5 });
+    expect(await page(browser, number)).toMatchObject({ state: { is: "with_them" }, newBags: [] });
   });
 
   it("somebody else took it: a shop that says nothing for a day pays for a new bag", async () => {

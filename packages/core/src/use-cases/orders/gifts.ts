@@ -10,7 +10,7 @@ import type { By, CheckoutRecord, OrderRecord, Tx } from "../tx";
 import { lookLater } from "./address-later";
 import { plainAddress, refuseUnclear } from "./customer";
 import { may } from "./may";
-import { endWithMoneyBack } from "./money-back";
+import { endWithMoneyBack, isWithTheBank } from "./money-back";
 import { moveBags, offersFor } from "./moving";
 
 // Coffee for somebody else (Web 12.9, 12.12; docs/FLOWS.md, situation 38). The giver is the customer: they pay, they get the news,
@@ -144,6 +144,8 @@ export async function giftWaits(tx: Tx, order: OrderRecord, now: Date): Promise<
 }
 
 async function endUnanswered(tx: Tx, order: OrderRecord, now: Date): Promise<void> {
+  // The roast closes all the same. What becomes of the money, the giver's bank says.
+  if (await isWithTheBank(tx, order)) return;
   await endWithMoneyBack(tx, order, {
     action: "cancel",
     actor: "us",

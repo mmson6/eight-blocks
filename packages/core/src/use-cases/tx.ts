@@ -593,6 +593,8 @@ export interface Orders {
   /** The money of an order is released once. */
   release(orderId: string, at: Date): Promise<boolean>;
   takeBackRelease(orderId: string): Promise<void>;
+  /** What the shop has got, or gets with its next payout, for an order that has left. */
+  gotFor(orderId: string): Promise<Cents>;
   tasteAnswer(o: {
     readonly order: OrderRecord;
     readonly item: OrderItem;
@@ -866,8 +868,6 @@ export interface Boxes {
   last(orderId: string): Promise<BoxRecord | null>;
   /** We ask the mail for the money. Twice for one box is once. */
   claim(boxId: string, claim: CarrierClaim): Promise<void>;
-  /** A label was bought for this order and not given back. */
-  hasLabel(orderId: string): Promise<boolean>;
   /** What the customer paid for postage and no label has used yet. */
   postageLeft(orderIds: readonly string[]): Promise<ReadonlyMap<string, Cents>>;
   /** The label service knows the box by this number. If two asked at once, the first number counts: it is the answer. */

@@ -12,6 +12,7 @@ import {
   getOurDay,
   getOurMenu,
   getPayment,
+  getShopOrder,
   joinCustomers,
   listAnswers,
   listLetters,
@@ -190,6 +191,12 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     await jamie.call(refundByHand, { params: { number: b ?? "" }, body });
     const over = await jamie.call(getPayment, { params: { number: b ?? "" } });
     expect(over.orders[1]).toMatchObject({ state: { is: "refunded" } });
+    // What they did not like is not the shop's business.
+    const theo = await stage.team("theo");
+    const { history } = await theo.call(getShopOrder, {
+      params: { shop: "cedar-and-sons", number: b ?? "" },
+    });
+    expect(history.map((h) => h.note)).not.toContain("taste");
   });
 
   it("knows one customer, signs them out, stops the account and lets it go again", async () => {

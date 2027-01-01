@@ -164,8 +164,12 @@ describe.skipIf(!adminUrl)("an order", () => {
     await stage.given.until({ number, status: "label" });
     const mike = await stage.us();
     const why = "shop_mistake" as const;
-    const { amountCents } = await mike.call(lookAtHandRefund, { params: { number }, body: { why } });
-    await mike.call(refundByHand, { params: { number }, body: { why, amountCents } });
+    const owed = async () => (await stage.books(number)).roastery_payable ?? 0;
+    const before = await owed();
+    const look = await mike.call(lookAtHandRefund, { params: { number }, body: { why } });
+    await mike.call(refundByHand, { params: { number }, body: { why, amountCents: look.amountCents } });
+    // What the sheet had said of the shop is what it pays, its label with it.
+    expect((await owed()) - before).toBe(look.payoutCents);
     await stage.given.clock({ minutes: 60 });
     // The news about its way comes after the last one.
     for (const what of ["scanned", "delivered", "moving"] as const) await stage.given.box({ number, what });

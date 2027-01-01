@@ -17,6 +17,7 @@ import {
   bagsOf,
   endWithMoneyBack,
   giveMoneyBack,
+  notWithTheBank,
   openBags,
   openLines,
   priceOfBags,
@@ -81,7 +82,13 @@ export async function moneyForCoffee(
     coffee,
     { postageToo, before },
   );
-  const later = postageToo ? (await tx.postage.paidFor(paid.id)).reduce((n, p) => n + p.left, 0) : 0;
+  // Somebody can also have paid to have this very new bag in the mail (`giveMoneyBack`).
+  const withPostage = [
+    ...(postageToo ? [paid.id] : []),
+    ...(postageBackToo && order.newBag && coffee === here ? [order.id] : []),
+  ];
+  let later = 0;
+  for (const id of withPostage) for (const p of await tx.postage.paidFor(id)) later += p.left;
   return { coffee, postageToo, amount: cents(parts.amount + later) };
 }
 
@@ -160,6 +167,7 @@ export async function makeNewBag(
   },
 ): Promise<NewBagMade> {
   const { order, plan, now } = o;
+  await notWithTheBank(tx, order);
   const { paid } = await whatIsLeft(tx, order);
   const price = cents(plan.items.reduce((n, i) => n + i.item.price * i.bags, 0));
   // The part of our commission that belongs to these bags.

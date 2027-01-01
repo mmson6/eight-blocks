@@ -8,7 +8,7 @@ import { SYSTEM, type Who } from "../../shared/who";
 import { openDaysOf } from "../menu";
 import { oneByOne } from "../one-by-one";
 import { may } from "../orders/may";
-import { givePostageBack } from "../orders/money-back";
+import { givePostageBack, isWithTheBank } from "../orders/money-back";
 import type { Member } from "../orders/shop";
 import { sayInTalk } from "../talk";
 import type { By, OrderRecord, Tx } from "../tx";
@@ -90,6 +90,9 @@ async function afterTheAnswer(
   if (reportNow(report).is !== "asks_shop") return;
   // While we asked they have got their money or another bag on another page.
   if (isSettled(order, o.affected)) return tx.problems.close(report.id, "no_answer", now);
+  // Or somebody has found it: it was handed over, or they say that they have it.
+  if (report.kind === "not_found" && order.status === "fulfilled")
+    return tx.problems.close(report.id, "turned_up", now);
 
   if (answer === "still_here") {
     await backOnTheShelf(tx, order, now);
@@ -104,8 +107,8 @@ async function afterTheAnswer(
     await mail("bag_found");
     return;
   }
-  if (answer === "was_here") {
-    // "It was them, I remember." Two people say two things, so one of us asks once more.
+  if (answer === "was_here" || (await isWithTheBank(tx, order))) {
+    // "It was them, I remember." Two people say two things, so one of us asks once more. The same if their bank has the money already.
     await tx.problems.decide(report.id, { status: "open", by: null, costOn: null, answer: null, at: now });
     await mail("report_got");
     return;

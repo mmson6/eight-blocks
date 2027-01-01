@@ -780,26 +780,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         body: { cause: "The bags were sealed wet." },
       });
 
-    const banks = await ask(mike, listDisputes, {});
-    if (isFine(banks))
-      for (const d of banks.body.disputes) {
-        const params = { id: d.id };
-        if (d.state.is === "open" && dice.chance(0.5))
-          await (dice.chance(0.5)
-            ? ask(mike, acceptDispute, { params })
-            : ask(mike, answerDispute, {
-                params,
-                body: { text: "The coffee was handed over at the counter." },
-              }));
-        const order = d.orders[0];
-        if ("carriedBy" in d.state && d.state.carriedBy === null && order)
-          await ask(mike, putDisputeOn, {
-            params,
-            body: dice.chance(0.5)
-              ? { on: "platform" }
-              : { on: "roastery", order: order.number, because: "The wrong coffee." },
-          });
-      }
+    await disputes();
 
     // A card is closed, so somebody of us writes a check.
     const day = await ask(mike, getOurDay, {});
@@ -824,6 +805,29 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         await ask(mike, refundByHand, {
           params,
           body: { why, amountCents: look.body.amountCents, note: "Sorry." },
+        });
+    }
+  }
+
+  async function disputes(): Promise<void> {
+    const banks = await ask(mike, listDisputes, {});
+    if (!isFine(banks)) return;
+    for (const d of banks.body.disputes) {
+      const params = { id: d.id };
+      if (d.state.is === "open" && dice.chance(0.5))
+        await (dice.chance(0.5)
+          ? ask(mike, acceptDispute, { params })
+          : ask(mike, answerDispute, {
+              params,
+              body: { text: "The coffee was handed over at the counter." },
+            }));
+      const order = d.orders[0];
+      if ("carriedBy" in d.state && d.state.carriedBy === null && order)
+        await ask(mike, putDisputeOn, {
+          params,
+          body: dice.chance(0.5)
+            ? { on: "platform" }
+            : { on: "roastery", order: order.number, because: "The wrong coffee." },
         });
     }
   }
@@ -866,7 +870,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     }
   }
 
-  /** Every bank says what it thinks, and nobody goes to one anymore. */
+  /** Every bank says what it thinks, we say who carries it, and nobody goes to one anymore. */
   async function lastWordOfTheBanks(): Promise<void> {
     const open = await db
       .selectFrom("bank_dispute")
@@ -878,6 +882,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       else stage.outside.payments.bankDecides(d.stripe_dispute_id, dice.of("won" as const, "lost" as const));
     }
     await stage.settle();
+    await disputes();
   }
 
   const cafes = await gatherCafes(stage, { dice, ask, isFine, note });

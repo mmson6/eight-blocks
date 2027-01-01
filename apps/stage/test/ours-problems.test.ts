@@ -298,7 +298,10 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
 
     // The bank has this money. By hand it would go back twice.
     const twice = await jamie.ask(lookAtHandRefund, { params: { number }, body: { why: "other" } });
-    expect(twice).toMatchObject({ code: "too_late", details: { why: "with_the_bank" } });
+    expect(twice.code).toBe("with_the_bank");
+    // And no rule gives it to them, whatever they tell us about the bag.
+    await stage.given.report({ number, kind: "missing_bag", wants: "refund" });
+    expect((await jamie.call(listOurProblems, { query: {} })).problems).toMatchObject([{ number }]);
 
     const text = "Rae Lind picked the coffee up herself on April 21. We told her by email.";
     await jamie.call(answerDispute, { params, body: { text } });

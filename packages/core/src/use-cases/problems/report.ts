@@ -17,7 +17,7 @@ import { oneByOne } from "../one-by-one";
 import { ring } from "../orders/arrivals";
 import { withoutTheMissing } from "../orders/choose";
 import { byCustomer } from "../orders/customer";
-import { giveAmountBack } from "../orders/money-back";
+import { giveAmountBack, isWithTheBank } from "../orders/money-back";
 import { eveningOf, isShopsDelay } from "../orders/moving";
 import { shopAnswersBy } from "../orders/promises";
 import { startTalk } from "../talk";
@@ -254,7 +254,9 @@ export const makeReportProblem =
       if (seen.tasteRefundOn && decision.next === "no") answers.before = seen.tasteRefundOn;
       const wants: Remedy = wish.wants ?? HANDLING[kind].remedies[0] ?? "answer";
       const by = byCustomer(who);
-      return THEN[decision.next]({
+      // Their bank has the money already, or is about to decide. What the rule would give, they would have twice.
+      const next = gives(decision.next) && (await isWithTheBank(tx, order)) ? "person" : decision.next;
+      return THEN[next]({
         ...{ tx, order, kind, wish, wants, answers, affected, before, photos, money, by, now },
         pays: decision.pays,
         isForBatch: decision.checkBatch,
@@ -321,6 +323,10 @@ async function solve(it: Told, reportId: string, wants: SolvedWith): Promise<voi
   await mail(it, done.with === "new_bag" ? "problem_solved" : "refund", reportId);
 }
 const wanted = (it: Told): SolvedWith => (it.wants === "refund" ? "refund" : "new_bag");
+
+/** After these something goes back without a person. When somebody could get hurt, we call in any case. */
+const gives = (next: ReturnType<typeof decideProblem>["next"]): boolean =>
+  next === "solve" || next === "try" || next === "check";
 
 /** What the rule can say, and what happens then. */
 const THEN: Readonly<
@@ -406,11 +412,12 @@ async function weCall(it: Told): Promise<Reported> {
   const stop = { shop: order.shop, kind: "safety", by: "rule", actor: null, message, now } as const;
   const stops = affected.item ? await stopBag(tx, affected.item, stop) : [];
   await tx.outbox.add({ kind: "alarm", about: { what: "safety", reportId } });
-  if (money.coffee > 0) {
+  const isPaidBack = money.coffee > 0 && !(await isWithTheBank(tx, order));
+  if (isPaidBack) {
     await give(it, reportId, "refund");
     await answeredByReport(tx, order.id, stops, now);
   }
-  await mail(it, money.coffee > 0 ? "refund" : "report_got", reportId);
+  await mail(it, isPaidBack ? "refund" : "report_got", reportId);
   await tellShop(it, reportId);
   return { reportId, next: "calling" };
 }

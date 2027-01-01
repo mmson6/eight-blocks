@@ -181,7 +181,7 @@ async function postageBack(tx: Tx, order: OrderRecord, now: Date): Promise<void>
     look: 1,
   });
   await tx.books.write(
-    refundPaid({ ...parts, taxFiledBy: order.taxFiledBy, undone: null, postageIsSpent: false }),
+    refundPaid({ ...parts, taxFiledBy: order.taxFiledBy, undone: null, postageSpent: cents(0) }),
     {
       roasteryId: order.shop.id,
       checkoutId: order.checkoutId,
