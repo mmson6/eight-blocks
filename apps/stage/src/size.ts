@@ -74,6 +74,7 @@ const ASKS: Readonly<Record<string, string>> = {
   listPayments: "?q=Person%2012",
   listShopOrders: "?q=Person%2012",
   whatItKeeps: "?grams=340&cents=2200",
+  getLedger: `?month=${await one("select to_char(max(x.placed_at), 'YYYY-MM') from orders x")}`,
 };
 const WORDS: Readonly<Record<string, string>> = {
   shop: "blue-door",
@@ -129,7 +130,9 @@ for (const call of CALLS) {
     return { status: answer.statusCode, ms: performance.now() - at };
   };
   const first = path.includes(":") ? null : await ask();
-  if (first?.status !== 200 && first?.status !== 500) notAsked.push(call.id);
+  // Nobody may be turned away here. Otherwise a broken sign-in would read as "fast enough".
+  if (first?.status === 401 || first?.status === 403) tooSlow.push(`   shut      ${call.id}`);
+  else if (first?.status !== 200 && first?.status !== 500) notAsked.push(call.id);
   // The first time the database reads from its disk. A page of ours that is slow only then is not slow.
   else took(call.id, first.ms > MOST_MS.page ? (await ask()).ms : first.ms, MOST_MS.page);
 }
