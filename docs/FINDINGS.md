@@ -30,3 +30,4 @@ At most 30. They are repaired once a month, or when somebody works on the same f
 - A conversation that stays open on the website goes on naming the hour that is over, because only `state.is` is compared (`apps/web/src/orders/talk.tsx`)
 - “It turned up” after a no and a second look: our page says “Answered, nothing given” where one of us had said no (`Decided` in `apps/web/src/ours/problem.tsx`)
 - Nothing uses the answer of `tx.problems.get(id)` in `makeCloseQuietReports`, and nothing writes `waits_for_customer` anymore (`busy.test.ts`, the check in the database)
+- Another bag that went out by mail, got lost, and whose money went back: the shop reads that it costs the label, and not the bag as well (`gotNewBag` asks whether it arrived, `packages/adapters/src/postgres/report-now.ts`)
