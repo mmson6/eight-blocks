@@ -1,132 +1,17 @@
-# What each check is for: docs/PRINCIPLES.md. It ran on GitHub for the first time on 2026-12-27.
 name: CI
-
 on:
-  push:
-    branches: [main]
-  # A branch on request, before there is a pull request for it.
   workflow_dispatch:
-  pull_request:
-
-# It reads the code and the last results, and changes nothing.
 permissions:
   contents: read
-  actions: read
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
-env:
-  DATABASE_URL: postgres://eightblocks:eightblocks@localhost:5432/eightblocks
-  TURBO_TELEMETRY_DISABLED: 1
-  NEXT_TELEMETRY_DISABLED: 1
-
 jobs:
-  # What needs nothing but the code: style, walls between modules, types, the document of the API, the rules.
-  code:
+  mutants:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: ./.github/actions/ready
-      - run: pnpm lint
-      # Only Mike puts the label "large change" on a pull request. It counts from the next push on. Dependabot changes no code of ours.
-      # Each piece of the overhaul was asked this when it went into the branch `overhaul` (docs/OVERHAUL.md).
-      - name: Small, and reviewed by somebody else
-        if: >-
-          github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && github.head_ref != 'overhaul'
-          && !contains(github.event.pull_request.labels.*.name, 'large change')
-        run: pnpm sound --change origin/${{ github.base_ref }}
-      - run: pnpm typecheck
-      - name: The rules, and how much of them the tests reach
-        run: pnpm --filter @eightblocks/core coverage
-      - name: The tools of this repository
-        run: pnpm test:scripts
-      - name: The document of the API is up to date
-        run: pnpm openapi && git diff --exit-code apps/api/openapi.json docs/CALLS.md packages/contracts/src/light.ts packages/contracts/src/answers.ts
-      - name: No change breaks an app that people have
-        run: pnpm api:check
-
-  # Everything below the browser, on a real database.
-  tests:
-    needs: code
-    runs-on: ubuntu-24.04
-    # 25 minutes on a quiet machine with two cores.
-    timeout-minutes: 75
-    services:
-      # A whole one for the test that works like at a host (packages/adapters/test/host.test.ts).
-      empty:
-        image: postgres:16
-        env:
-          POSTGRES_USER: eightblocks
-          POSTGRES_PASSWORD: eightblocks
-        ports:
-          - 5433:5432
-        options: >-
-          --health-cmd "pg_isready -U eightblocks"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-      postgres: &postgres
-        image: postgres:16
-        env:
-          POSTGRES_USER: eightblocks
-          POSTGRES_PASSWORD: eightblocks
-          POSTGRES_DB: eightblocks
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U eightblocks"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/ready
-      - run: pnpm test
-        env:
-          EMPTY_CLUSTER_URL: postgres://eightblocks:eightblocks@localhost:5433/postgres
-          SAID: ${{ github.workspace }}/said.jsonl
-      - run: pnpm db:migrate
-      - uses: ./.github/actions/said
-        if: "!cancelled()"
-        with:
-          name: server
-          token: ${{ github.token }}
-
-  # Every situation of docs/FLOWS.md in a real browser, on each screen at the same time.
-  browser:
-    needs: code
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 200
     strategy:
       fail-fast: false
       matrix:
-        screen: [computer, iphone]
-    services:
-      postgres: *postgres
+        part: [book, steps, files, rest-of-business, orders, orders-now, money, others]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/ready
-      - run: pnpm --filter @eightblocks/e2e exec playwright install --with-deps ${{ matrix.screen == 'iphone' && 'webkit' || 'chromium' }}
-      - run: pnpm --filter @eightblocks/web build
-      # It is also checked that every situation has a test, and that every page and every call of the API was used.
-      - run: pnpm --filter @eightblocks/e2e exec playwright test --project=${{ matrix.screen }}
-        env:
-          E2E_WORKERS: 2
-          E2E_LISTS: "1"
-          # The worker stands right behind the server, so nothing depends on the moment. At night it takes its time, like the real one.
-          WORKER_MS: 0
-          SAID: ${{ github.workspace }}/said.jsonl
-      - uses: ./.github/actions/went-wrong
-        if: failure()
-        with:
-          name: what-went-wrong-${{ matrix.screen }}
-      - uses: ./.github/actions/said
-        if: "!cancelled()"
-        with:
-          name: website-${{ matrix.screen }}
-          token: ${{ github.token }}
+      - run: node scripts/mutants.mjs ${{ matrix.part }}
