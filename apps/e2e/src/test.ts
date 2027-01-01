@@ -32,6 +32,8 @@ export class Given {
     private readonly api: string,
     /** Everything in an email has to be there. */
     private readonly look: (mail: SentMail) => Promise<void>,
+    /** What a page has asked for is answered. */
+    private readonly isQuiet: () => Promise<unknown>,
   ) {}
 
   async ask<T = Record<string, unknown>>(what: string, body: Body = {}): Promise<T> {
@@ -56,7 +58,9 @@ export class Given {
   async down(on: boolean, as: "gone" | "away" | "broken" | "nonsense" = "away"): Promise<void> {
     await fetch(`${this.api}/test/down`, { method: "POST", body: JSON.stringify({ on, as }) });
   }
-  clock(o: { to?: string; minutes?: number; days?: number }) {
+  /** No hour goes by while somebody waits for an answer. Otherwise a tap that took a moment too long would count days later. */
+  async clock(o: { to?: string; minutes?: number; days?: number }) {
+    await this.isQuiet();
     return this.ask("clock", o);
   }
   /** Everything that went to this address, the newest first. */
@@ -253,10 +257,16 @@ export const test = base.extend<World & { fresh: undefined }, { stand: Stand }>(
     },
     { auto: true },
   ],
-  given: async ({ stand, playwright }, use) => {
+  given: async ({ stand, playwright, context }, use) => {
     // Some mail programs look at every link before anybody has pressed one. It has our address and none of our cookies.
     const program = await playwright.request.newContext({ baseURL: stand.url });
-    await use(new Given(stand.api, (mail) => leadsSomewhere(program, mail)));
+    await use(
+      new Given(
+        stand.api,
+        (mail) => leadsSomewhere(program, mail),
+        () => Promise.all(context.pages().map(quiet)),
+      ),
+    );
     await program.dispose();
   },
   small: async ({ isMobile }, use) => use(Boolean(isMobile)),

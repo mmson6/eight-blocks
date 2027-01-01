@@ -43,6 +43,8 @@ export async function startControl(
 ) {
   let stage: Stage = await openStage(options);
   let down: keyof typeof DOWN | null = null;
+  /** So many wishes of a test are being made. Each comes in many steps, and the worker sees none of them before the last one. */
+  let giving = 0;
   const closing = new Set<Promise<void>>();
   /** Which calls of the API somebody used since this process started, for the list of all calls. */
   const called = new Set<string>();
@@ -57,6 +59,8 @@ export async function startControl(
     noteMails();
     down = null;
     stage = await openStage({ ...options, empty });
+    // A new world has never had a job, so all of them are due. They are over before somebody looks at it, or changes something.
+    await stage.settle();
     const done = old.close().finally(() => closing.delete(done));
     closing.add(done);
     return stage;
@@ -130,7 +134,15 @@ export async function startControl(
       const wish = await read(request);
       // Nobody presses a button at the very beginning of a minute. There a second more or less would decide which minute a page shows.
       if (what === "clock" && wish.to) wish.to = new Date(Date.parse(String(wish.to)) + 20_000).toISOString();
-      return send(response, 200, await make.call(stage.given, wish));
+      giving++;
+      try {
+        await stage.atRest();
+        const given = await make.call(stage.given, wish);
+        if (!options.workerMs) await stage.settle();
+        return send(response, 200, given);
+      } finally {
+        giving--;
+      }
     }
     if (url.pathname.startsWith("/files/demo/")) {
       // The bags without a background lie in a folder of their own.
@@ -196,7 +208,9 @@ export async function startControl(
 
   await new Promise<void>((ready) => server.listen(options.port, "127.0.0.1", ready));
   // Jobs that are due although nobody pressed anything.
-  const tick = setInterval(() => void stage.settle().catch(() => undefined), options.workerMs || 1000);
+  const tick = setInterval(() => {
+    if (giving === 0) void stage.settle().catch(() => undefined);
+  }, options.workerMs || 1000);
   return {
     async close() {
       clearInterval(tick);

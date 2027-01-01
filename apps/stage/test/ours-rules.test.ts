@@ -135,9 +135,9 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
       expect((await mike.ask(changeFeePlan, change({ ...dear, first: 2300 }))).details.why).toBe(
         "one_is_coming",
       );
-      const planOf = async () => {
+      const planOf = async (email: string) => {
         const { number } = await stage.given.order({
-          email: `x${Math.random()}@example.com`,
+          email,
           lines: [{ coffee: GUJI }],
         });
         const row = await stage.world.db
@@ -147,9 +147,9 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
           .executeTakeFirstOrThrow();
         return (row.fee_snapshot as { rateBps: number }).rateBps;
       };
-      expect(await planOf()).toBe(2000);
+      expect(await planOf("early@example.com")).toBe(2000);
       await stage.given.clock({ to: "2027-05-15T15:00:00Z" });
-      expect(await planOf()).toBe(2200);
+      expect(await planOf("late@example.com")).toBe(2200);
       expect((await log()).at(-1)).toMatchObject([
         "plan_changed",
         { first: 2200, from: "2027-05-15", told: 4 },

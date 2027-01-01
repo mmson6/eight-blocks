@@ -318,7 +318,14 @@ const testOf = <Id extends string>(
       { scope: "worker", timeout: 90_000 },
     ],
     baseURL: async ({ stand }, use) => use(stand.url),
-    given: async ({ stand }, use) => use(new Given(stand.api, async () => undefined)),
+    given: async ({ stand, page }, use) =>
+      use(
+        new Given(
+          stand.api,
+          async () => undefined,
+          () => quiet(page),
+        ),
+      ),
     phone: async ({ page, given, stand, os }, use) => use(new Phone<Id>(page, given, stand.url, os, list)),
     fresh: [
       async ({ stand, context, page, given, os, isNew, look, text }, use, info) => {
