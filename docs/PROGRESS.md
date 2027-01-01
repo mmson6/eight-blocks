@@ -20,32 +20,18 @@ Not there:
 - **Anything with a real company behind it.** Stripe, EasyPost, Resend, Shopify, Square, Google and Apple were never called from here. Each adapter follows their documents and is tested with their own examples.
 - **Docker, Fly.io, Neon.** The `Dockerfile`, the two `fly.*.toml` and the workflow for a release were written by their documents and never ran there. The tests ran on GitHub for the first time on 2026-12-27, also in Safari's engine.
 
-## Paused here, December 31, 2026
+## What comes next
 
-Everything is on the branch `mobile-next`, and nothing in it is half done.
+The overhaul (`OVERHAUL.md`), and no features until it is done. After it comes what a roastery still misses here when it closes its own website (`PRODUCT.md`, “Who it is for”), goods for sale first. What the pause note of December 31 listed stands in the overhaul, except for the iPhone and iPad builds at GitHub, which come after it.
 
-**Checked on this version:** the tests that need no server and no browser, the types, and `pnpm lint`.
-
-**Not run yet since the code was made simpler that day:** the whole of `apps/stage`, and all browser tests. On the code from before, every test over HTTP that is left had passed. Both apps were built and ran in simulated Android phones at GitHub, a little earlier. One step of the app for customers failed there, because the phone swallowed the first tap. `walk.mjs` tries it twice now, and that has not run again. Nothing of this version ran on a simulated iPhone or iPad.
-
-**Next, in this order:**
-
-1. Run everything once: `apps/stage`, the browser tests of both apps, and the website on its three screens.
-2. One place for what is true about an order. It is begun on the branch `begun/order-situation`: `packages/core/src/orders/situation.ts` names twenty situations. The server writes the one that is true on every order that it sends, as `is`. Each page, list and widget then has one text for each of them, in a `Record`, so a new one does not compile until all of them know what to say. Begin with `order-words.ts` of the website and `star.ts` and `brief.ts` of the app.
-3. Three places that it has to put right. They were found by reading, and nobody has tried them. When a roast is stopped and we have not written to anybody yet, the list of orders and the first page still say that the bag is ready, while its own page says that it stays in the shop. In the same hours the list says “Please do not drink it” about a box that is on its way, and its page does not. And the widget never says it.
-4. Limits for long and tangled functions and for long files, in `biome.json`.
-5. What tablets ask every ten seconds and what the clock does every minute, measured with many orders.
-6. The iPhone and iPad builds at GitHub, four a month at most.
-7. One review by the rules in `CLAUDE.md`, one look at its repairs, and then the hand-over.
-
-**Waits for Mike:** the longer set of rules from December 31, with its four questions. Nothing of it is in the code before his yes.
+How long tablets and the clock need with many orders was measured on that day, with 1,000,000 orders and 90,000 of them in one shop. What a tablet asks every ten seconds takes 0.1 seconds. What the clock asks every minute takes less than that, and about ten milliseconds more for each order whose lock screen changes.
 
 ## How to go on
 
 1. Read `CLAUDE.md`. Its rules are short, and the tests hold most of them.
 2. `pnpm demo` shows the whole product with a clock that can be moved. Its desk is `/test/demo`.
-3. A change starts with its situation in `FLOWS.md` and a test that fails. Then the rule in `packages/core`, the use case, the SQL in `packages/adapters/src/postgres/stores`, the call in `packages/contracts`, the page.
-4. Before a commit: `pnpm lint && pnpm typecheck && pnpm test`, `pnpm openapi` if a call changed, `pnpm --filter @eightblocks/adapters schema` after a migration, and the browser test of the situation on one screen.
+3. A change starts with its situation in `FLOWS.md` and the home of its rule (`CLAUDE.md`). Then the rule in `packages/core`, the use case, the SQL in `packages/adapters/src/postgres/stores`, the call in `packages/contracts`, the words, the page.
+4. Before a commit: `pnpm lint && pnpm typecheck && pnpm test`, `pnpm openapi` if a call changed, `pnpm --filter @eightblocks/adapters schema` after a migration, the browser test of the situation on one screen, and `pnpm sound --change`.
 5. Before a release: all three screens, `pnpm e2e`. The run fails if a situation, a page, an email or a call has no test.
 
 ## Where things are

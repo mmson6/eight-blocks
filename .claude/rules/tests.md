@@ -1,0 +1,58 @@
+---
+paths:
+  - "**/*.test.ts"
+  - "**/*.test.tsx"
+  - "**/*.spec.ts"
+  - "apps/stage/**"
+  - "apps/e2e/**"
+---
+
+# Tests
+
+## In the browser: everything, once
+
+A full run compares five lists with what its tests have touched, and fails if something is missing (`apps/e2e/src/lists.ts`):
+
+1. Every situation of `docs/FLOWS.md`
+2. Every page of the website and every screen of both apps
+3. Every email that the code can send
+4. Every call of the API
+5. Every test. One that touches nothing that no other one touches has to say in a line what only it shows, or it goes: `annotation: { type: "only here", description: "two windows pay at the same moment" }`
+
+- A new page or screen goes onto its list (`apps/e2e/lists`) in the same change.
+- One test walks through a situation from its first page to its last. It does not begin anew for each state on the way.
+- It finds things by their name and role, as a person does. It compares a whole sentence only if that is a warning about safety or an amount.
+- Amounts, dates and who-may-what are proven below, not by clicking.
+- Every change runs on a computer and an iPhone, and the apps that it touches. Android, Firefox and Safari on a computer run every night. Before a release all of them run.
+
+## Below the browser: three questions
+
+One "no", and the test is not written. If it exists, it is deleted.
+
+1. Would it fail for something that costs somebody money, safety, data or a main job?
+2. Is it the only test that would fail for it? A browser test counts.
+3. Would it still pass if the code were written anew with the same behavior?
+
+| Level | For | Not for |
+| --- | --- | --- |
+| `packages/core` | Every rule and every situation: one table with its amounts, days and states | How a page says it |
+| `apps/stage`, over HTTP with a real database | What only a database can break: who may, all or nothing, two at once, a job that runs again | Every case of a rule once more |
+| The busy month (`busy.test.ts`) | What nobody thought of. A new thing that can happen becomes something the crowd does, and what must be true stands at the end | One story |
+| Checks that walk by themselves (`doors.test.ts`) | Every call as a stranger | |
+
+Nobody tests what the compiler, a constraint in the database or a library already guarantees, that a function was called, or what needs two unlikely things at the same moment.
+
+## Adding, changing, taking away
+
+- A row in a table that is there comes before a new case, and a new case before a new file.
+- A repaired bug brings at most one test.
+- When a behavior is proven further down, the tests above it go in the same pull request, if the five lists stay full. It says which test still holds the behavior.
+- Coverage and planted faults (`pnpm --filter @eightblocks/core faults`) are read, and nobody writes a test only to raise them.
+- A test that fails now and then is repaired within a week or deleted.
+
+## A change that nobody should see
+
+Cleaning up must not change what people read. Two ways to prove it, and neither leaves anything behind:
+
+- **Words:** keep the old function beside the new one, and ask both about 200,000 made-up orders (`madeUpOrder`). It takes seconds.
+- **Pages:** `pnpm said before` runs the browser tests and writes down what every page, screen, email and notice says. `pnpm said after` does it again and shows each difference.

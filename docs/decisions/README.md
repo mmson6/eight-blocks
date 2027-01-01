@@ -50,3 +50,4 @@ One page for each choice that is hard to undo: what, why, what else we looked at
 | [0044](0044-a-bag-that-nobody-can-make.md) | A bag that nobody can make is in no roast until its customer has chosen |
 | [0045](0045-what-an-order-goes-on-without.md) | After the money for one bag no list counts it anymore |
 | [0046](0046-a-ready-bag-is-taken-away-at-once.md) | A ready bag that was sold is set aside at once, also in an order that still waits |
+| [0047](0047-one-home-everything-seen-once-and-reviews-that-end.md) | Each thing has one home, everything is seen once in a browser, and a review ends |

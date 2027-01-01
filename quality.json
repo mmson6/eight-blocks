@@ -1,0 +1,23 @@
+{
+  "oneChange": {
+    "productLines": 400,
+    "testLines": 60
+  },
+  "twoReviewers": [
+    "apps/api/src/door.ts",
+    "db/",
+    "packages/adapters/src/auth/",
+    "packages/adapters/src/postgres/roles.ts",
+    "packages/adapters/src/services/stripe",
+    "packages/core/src/books/",
+    "packages/core/src/orders/transitions.ts",
+    "packages/core/src/pricing/",
+    "packages/core/src/use-cases/account/",
+    "packages/core/src/use-cases/care/tidy.ts",
+    "packages/core/src/use-cases/money/",
+    "packages/core/src/use-cases/orders/money-back.ts",
+    "packages/core/src/use-cases/problems/",
+    "packages/core/src/use-cases/wholesale/stopped.ts"
+  ],
+  "lastAudit": null
+}

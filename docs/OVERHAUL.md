@@ -1,0 +1,105 @@
+# The overhaul
+
+Status: begun on January 1, 2027, in step 1. Why: `decisions/0047`. This file goes when its last step is done.
+
+**What it is for** (Mike, December 31): roasteries use Eight Blocks instead of their own Shopify website. What is missing for that comes right after: goods for sale besides coffee, a page with a look of its own, an address of its own, mail to other states, gift cards and codes (`PRODUCT.md`). Nothing that is built goes, wholesale and gifts included.
+
+The product stays as it is: same features, same designs, same rules. Its inside gets one shape. It is done in one go, in small pieces, and the product works after each of them. Until step 8 is done nobody builds a feature and nobody starts another reading of the code. A mistake that somebody finds on the way is noted, and repaired where its new home is made.
+
+## Done means
+
+| What | December 31 | After |
+| --- | --- | --- |
+| Places in pages, emails and notices that read the state of a thing | 822 in 224 files | 0, and the compiler keeps it so |
+| Functions over the limit of the linter (15 for what people see, 25 for the rest) | 539 | 0 |
+| Files over 500 lines | 58 | 0 |
+| Emails that no browser test sends | 21 of 155 | 0 |
+| Browser tests that show nothing of their own | 160 of 593 | 0 |
+| Numbers of a rule typed into a sentence | 187 | 0 |
+| Files that make the database | 84 | 1 |
+| Links between two tables without an index for every row | 125 of 324 | 0, and `schema.test.ts` keeps it so |
+| Pages that take longer than a second with 100,000 orders | 3 of 57, and the emails in the morning | 0, and `pnpm size` keeps it so |
+| Minutes for the tests below the browser, on two cores | 18 | under 10 |
+
+There is no goal for the number of lines. What counts is that a repair touches one place. Half of the 169 changes before the overhaul touched 13 files or more of the product code.
+
+## How each piece goes in
+
+1. Make it by the rules of `CLAUDE.md`, in a copy of the repository of its own, on a branch that begins at `overhaul`. The limit of 400 lines counts here, too.
+2. `pnpm lint && pnpm typecheck && pnpm test && pnpm sound --change origin/overhaul`, and the browser tests of what it touches.
+3. Old and new side by side, then `pnpm said after`: nothing that people read has changed, except what the pull request names.
+4. One reviewer, two where `quality.json` says so. Repairs, one second look.
+5. A pull request into `overhaul`. Everything runs on GitHub, which costs nothing as long as the repository is public. When it is green, the session that leads puts it in, and the next piece begins from there.
+
+**After each step** there is a pull request from `overhaul` into `main`, and everything runs once more. Mike looks at the demo and merges it. Nobody else changes `main`.
+
+**When the same mistake comes up twice,** the rule is not clear. Write it anew, and make the piece once more by it. Do not repair the pieces by hand.
+
+## 1. One starting point
+
+- [x] The tag `before-overhaul`. The branch `overhaul` begins at `mobile-next`, and these rules go onto it.
+- [ ] It goes into `main` once everything on GitHub is green. None of it has ever been through CI. Then the branches `mobile-next`, `mobile-app` and `pictures/*` are deleted, and `begun/order-situation` after step 4.
+- [ ] Mike protects `main` on GitHub: nothing goes in without a pull request and green checks. In a public repository that is free.
+- [x] The indexes that were missing go in (`0085_every_link_has_an_index.sql`, with its test). They were found on December 31: every table was filled, and the 3,275 different questions of the server tests were asked again.
+- [ ] Every change runs on a computer and an iPhone. Android, Firefox and Safari on a computer run each night on which something has changed.
+
+## 2. A judge that knows every word
+
+- [ ] **Side by side.** The old code that says something stays beside the new one until its step is over. Both are asked about 200,000 made-up things in every mixture, and each sentence that differs shows. The same number makes the same thing again. What draws and decides at once is drawn to text first. Tried on December 31 with the headline of an order: it took seven seconds and noticed all twelve planted faults. The browser tests about orders noticed four of them.
+- [ ] **Along the way.** `pnpm said before` and `pnpm said after`: the browser tests write down what every page, screen, email, notice and lock screen says, and the second run shows each difference. This proves that the parts are joined as before. The worker stands right behind the server in these runs (`WORKER_MS=0`), and a look waits until it has nothing left to do, so nothing depends on the moment. Ids and the code for the counter are masked.
+- [ ] Every email is on the list of what a browser test must have touched again. 21 have had no test there since December 31.
+- [ ] Two runs of the same code show no difference. A test that depends on the speed of the machine is repaired.
+- [ ] The judge is judged: thirty small faults are planted, one after the other, and each one shows.
+
+## 3. The list of situations
+
+- [ ] For each kind of thing below: its situations, the facts that each of them carries, and who reads it. It begins with what the website, the apps, the emails and the notices decide today. Where they differ, `FLOWS.md` is right. What `FLOWS.md` does not answer goes to Mike, all of it in one list.
+- [ ] No situation takes for granted that an order belongs to a roast. After the overhaul one can hold only a mug.
+- [ ] A rehearsal with one kind, on every surface, by somebody who has only these rules. The result is thrown away. What was unclear is written into the rules.
+
+## 4. Orders
+
+The largest one, and where most mistakes were. It sets the pattern, so nothing else runs beside it. The four findings in `FINDINGS.md` are repaired here.
+
+- [ ] `orderNow` in `packages/core/src/orders`, and its table. Facts and the time in, one situation with its facts out. The branch `begun/order-situation` has the first version with twenty situations, without the facts. It goes when this is in.
+- [ ] The state of an order is sealed in `packages/contracts`. `Sealed` is a type of `core`: `orderNow` reads it, and the server closes it with `seal` when it answers. `contracts` and `words` may take types from `@eightblocks/core/live` from now on, and `check-boundaries.mjs` knows that. The compiler then lists every place that has to change. It does not see a state that somebody turns into text, so the reviewer looks for that. A small example was tried on December 31.
+- [ ] What the database hands to emails and notices (`packages/backend/src/mail`) is sealed the same way. They run on the server, and would otherwise see the plain state.
+- [ ] The words, typed by situation, for the customer, the shop and us.
+- [ ] The website, the two apps, emails, notices, the lock screen, widgets and the wallet only put it in its place. What they worked out by themselves is deleted, with its tests.
+
+## 5. Everything else that has a state
+
+The same for each. Up to four run side by side.
+
+- [ ] Roasts and coffees
+- [ ] Shops, pages in the list, claims and licenses
+- [ ] Problems, refunds, payouts, disputes and conversations
+- [ ] Boxes and labels
+- [ ] Regular orders
+- [ ] Cafés and offices: accounts, orders, invoices
+- [ ] Who on a team may do what: the server sends it (`can`), no screen asks for a role
+
+## 6. Below
+
+- [ ] One file makes the database, and each table stands there with its constraints, indexes and policies. `schema.ts` and `TABLES.md` come out the same as before. Tried on December 31 with `pg_dump`: it makes the same database, only two triggers are written in another form.
+- [ ] **One row for each customer.** No table says who a customer is: 22 files work it out from an account or an email, in five ways, and no index helps. `customer` gets one row for each, with the email, and the account if there is one. `checkout`, `roastery_follow`, `email_follow` and `customer_roastery_link` point to it, and a guest who signs in is joined in one place. Tried on December 31 with made-up orders: the same answers as before. With 1,000,000 orders the News page (13.2) takes 0.04 seconds instead of an error, the emails in the morning five seconds.
+- [ ] `notify_request` goes into `waitlist`, `phone_alert` into `roastery_alert`. Each pair keeps the same thing twice.
+- [ ] Questions that no index can help are asked in another way. The list of payments (10.2) takes the newest thirty before it looks anything up. The books ask for a month by its first and its last day, not by its name (`to_char`). What counts something for each shop (10.7, 10.29) counts once for all of them.
+- [ ] Two limits go that nobody notices today. A sum of money over $21,474,836 is refused, because about 45 of them are forced into 32 bits (`sum(…)::int`), and our page about quality (10.24) stops there. A list of more than 65,535 ids is refused, too, because `in (…)` sends each one by itself (the payouts of one shop). A list that can grow goes as one array.
+- [ ] `pnpm size`, each night: a database with 100,000 orders and something in every table, each page opened once, each timed job run once. A page that takes longer than a second fails, and so does a job that takes longer than ten. `db/measure` goes into it.
+- [ ] The page of a shop is cut into the parts that an owner would name (picture, story, coffees, hours), and one function makes the address of every page. So a shop can later move its parts and have an address of its own.
+- [ ] Each sentence takes its numbers from the rule. Then `scripts/check-sentences.mjs` goes.
+- [ ] What nobody uses goes: exports, options, and whatever only served versions of the apps that nobody has.
+- [ ] The functions and files that are still too long are cut by what they are about. Then both limits of the linter are switched on.
+
+## 7. Tests and documents
+
+- [ ] In the browser: every test that only repeats others goes into another one or says what only it shows. Then the run fails for it.
+- [ ] Below: the three questions of `.claude/rules/tests.md`, file by file. At least 90% of the faults planted in the code for money are still noticed.
+- [ ] `WORDS.md` and `API.md` go: the words stand in `packages/words`, the calls in `CALLS.md`. `BUILD_PLAN.md` and `PROGRESS.md` become one page. `ARCHITECTURE.md` and `PRINCIPLES.md` say how it is now, in half the lines.
+
+## 8. One audit, and the rules take over
+
+- [ ] One reviewer for each journey follows it through the code, from the first tap to the books, by `REVIEW.md`: finding and buying, picking up, a box, something is wrong, unsafe coffee, regular orders, gifts, joining, a day in the shop, a tablet without a signal, the numbers of an owner, cafés, money and payouts, signing in and accounts, our own pages. Important findings are repaired and looked at once.
+- [ ] `lastAudit` in `quality.json` gets the commit, and `pnpm sound` says SOUND. Mike walks through the demo.
+- [ ] This file goes, and with it the branch `overhaul` and the line in `ci.yml` that knows it.

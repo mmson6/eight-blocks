@@ -11,7 +11,9 @@ Eight Blocks never touches the coffee. Each roastery roasts, packs, and hands ov
 ## Who it is for
 
 - **Customers:** people who buy whole-bean coffee and want it fresh from a roaster nearby.
-- **Roasteries:** small independent roasters. Some have no online store; about half of Chicagoland roasters already run their own Shopify store. For those, Eight Blocks is one more sales channel, not a replacement. It is also the place where they see what the whole business kept, from every place they sell. That is the reason to open it on a day without an order.
+- **Roasteries:** small independent roasters. Some have no online store; about half of Chicagoland roasters already run their own Shopify store. **The goal is that they use Eight Blocks instead of it** (Mike, December 31, 2026). Big ones may keep both. It is also the place where they see what the whole business kept, from every place they sell. That is the reason to open it on a day without an order.
+
+**What a roastery still misses here when it closes its own website,** in the order in which it comes: goods for sale besides coffee (a mug, a shirt), a page with a look of its own, a web address of its own, mail to other states, then gift cards and discount codes of its own. Every new feature is measured by this goal.
 
 ## Principles
 
@@ -250,7 +252,7 @@ Every situation and its pages are in `FLOWS.md`, every message and timed job in 
 ### Coffees and other goods (2026-12-23, details in `OWNERS.md`)
 
 - A coffee needs four things to go on sale: a name, a taste, a price, and a roast day or bags that are ready. Two more only when they apply: the ingredients if something was added, the certificate if it says organic. Everything else is optional.
-- Coffee sets are one product made of others. Mugs and other things can be shown on the page and are paid at the shop's counter. We do not sell them **(proposed)**. This keeps “no equipment for sale” true.
+- Coffee sets are one product made of others. Mugs and other things can be shown on the page and are paid at the shop's counter, until they can be sold here (“Who it is for”).
 - A price change counts for new orders. A coffee that was ever sold can be archived, not deleted.
 - A roast that moves: the customer takes the new day or the money. No answer means yes the first time, and the money back the second time. For orders by internet that is the law (`FLOWS.md`, part 1).
 - Staff can mark a coffee as sold out and add ready bags. Prices, photos and roast days are for the owner and managers **(proposed)**.
@@ -281,7 +283,7 @@ Every situation and its pages are in `FLOWS.md`, every message and timed job in 
 
 ### Other
 
-- No equipment or consumables for sale. A roastery may show mugs and other things on its page; people pay for them at its counter.
+- No equipment or consumables of our own. A roastery's goods are its own: today it shows them on its page, and people pay for them at its counter.
 - Roastery terms include an anti-circumvention clause (no inserts steering our customers to the roastery's own site; no off-platform marketing to contacts gained through us). Wording needs a lawyer.
 - Only roasteries with a licensed commercial facility.
 - Next to every coffee stand the name, address and phone number of the seller, and “Report a concern”, which also has a phone number.

@@ -26,8 +26,17 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: ./.github/actions/ready
       - run: pnpm lint
+      # Only Mike puts the label "large change" on a pull request. It counts from the next push on. Dependabot changes no code of ours.
+      # Each piece of the overhaul was asked this when it went into the branch `overhaul` (docs/OVERHAUL.md).
+      - name: Small, and reviewed by somebody else
+        if: >-
+          github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && github.head_ref != 'overhaul'
+          && !contains(github.event.pull_request.labels.*.name, 'large change')
+        run: pnpm sound --change origin/${{ github.base_ref }}
       - run: pnpm typecheck
       - name: The rules, and how much of them the tests reach
         run: pnpm --filter @eightblocks/core coverage
