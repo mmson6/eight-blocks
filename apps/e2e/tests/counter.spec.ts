@@ -12,11 +12,16 @@ const counter = (page: Page) => page.getByRole("region", { name: "At the counter
 
 test("“I am here” rings in the shop, somebody has seen it, and hands it over", {
   tag: ["@s113", "@s114"],
-}, async ({ page, given, stand, see, browser }) => {
+}, async ({ page, given, stand, see, browser, browserName }) => {
   const { number } = await given.order(dana);
   await given.until(number, "ready");
   await given.clock({ to: WEDNESDAY });
   const shop = await browser.newPage({ baseURL: stand.url });
+  // The machines of GitHub have no speaker. Only Firefox waits until there is one.
+  if (browserName === "firefox")
+    await shop.addInitScript(() => {
+      Object.defineProperty(AudioContext.prototype, "state", { get: () => "running" });
+    });
   await given.signedIn(shop.context(), stand.url, TEAM.jamie);
   await shop.goto(DOOR);
   await shop.getByRole("button", { name: "Click here, so that it can ring" }).click();
@@ -317,8 +322,19 @@ test("closed early today, and noon on another day", { tag: "@s117" }, async ({ p
   await expect(page.getByText("Blue Door says: “The power is out. See you tomorrow!”")).toBeVisible();
 
   await workAs(page, given, stand.url, "ana", "/days/other");
+  // What is set for that day already comes late, and what she has chosen in the meantime stays.
+  await page.route(
+    "**/other-days/2027-04-25",
+    async (route) => {
+      await expect(page.getByRole("button", { name: "Close on Sunday" })).toBeVisible();
+      await route.fallback();
+    },
+    { times: 1 },
+  );
   await page.getByLabel("Which day?").fill("2027-04-25");
+  const set = page.waitForResponse("**/other-days/2027-04-25");
   await page.getByRole("radio", { name: /Closed all day/ }).check();
+  await set;
   await press(page, "Close on Sunday");
   await expect(title(page)).toHaveText("Roast days");
   await open(page, "Change Sun, Apr 25");

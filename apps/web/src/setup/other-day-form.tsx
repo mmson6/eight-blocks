@@ -23,6 +23,12 @@ import { useCall, Wrong } from "../browser/use-call";
 
 type Look = AnswerOf<typeof lookAtOtherDay>;
 type What = "closes" | "opens" | "closed" | "note";
+interface Chosen {
+  readonly what?: What;
+  readonly opens?: number | null;
+  readonly closes?: number | null;
+  readonly note?: string;
+}
 
 const DAY_MINUTES = 24 * 60;
 /** So many days ahead the server takes it. Further away are the days off. */
@@ -33,6 +39,7 @@ const everyQuarter = (from: number, until: number) =>
     label: w.clock(at),
   }));
 
+const hourIn = (text: string): number | null => (text === "" ? null : Number(text));
 const whatOf = (now: Look["now"]): What =>
   !now
     ? "closes"
@@ -64,34 +71,35 @@ export function OtherDayForm({
 }) {
   const router = useRouter();
   const [day, setDay] = useState(first);
-  const [look, setLook] = useState<Look | null>(null);
-  const [what, setWhat] = useState<What>("closes");
-  const [opens, setOpens] = useState<number | null>(null);
-  const [closes, setCloses] = useState<number | null>(null);
-  const [note, setNote] = useState("");
+  const [answer, setAnswer] = useState<(Look & { readonly day: string }) | null>(null);
+  /** What somebody has chosen for this day. The rest is as it stands there already, and the answer that says so may come later. */
+  const [chosen, setChosen] = useState<Chosen>({});
   const { busy, wrong, setWrong, run } = useCall();
   const known = /^\d{4}-\d\d-\d\d$/.test(day);
   useEffect(() => {
-    if (!known) return setLook(null);
+    if (!known) return;
     let over = false;
     askApi(lookAtOtherDay, { params: { shop, day } })
-      .then((a) => {
-        if (over) return;
-        setLook(a);
-        setWhat(whatOf(a.now));
-        setOpens(a.now?.opens ?? null);
-        setCloses(a.now?.closes ?? null);
-        setNote(a.now?.note ?? "");
-      })
-      .catch(() => !over && setLook(null));
+      .then((a) => !over && setAnswer({ ...a, day }))
+      .catch(() => undefined);
     return () => {
       over = true;
     };
   }, [known, day, shop]);
 
+  const look = answer?.day === day ? answer : null;
+  const now = look?.now ?? null;
+  const { what = whatOf(now), opens = now?.opens ?? null, closes = now?.closes ?? null } = chosen;
+  const note = chosen.note ?? now?.note ?? "";
+  const choose = (more: Chosen) => {
+    setChosen((was) => ({ ...was, ...more }));
+    setWrong("");
+  };
   const usualOpens = look?.usual[0]?.opens ?? null;
   const usualCloses = look?.usual.at(-1)?.closes ?? null;
   const isUsuallyClosed = look !== null && look.usual.length === 0;
+  const usually = (at: number | null): string =>
+    look === null ? "" : at === null ? "Usually closed on this day" : `Usually at ${w.clock(at)}`;
   // On a day on which the shop is closed anyway, both hours have to be said.
   const asksOpens = what === "opens" || (isUsuallyClosed && what === "closes");
   const asksCloses = what === "closes" || (isUsuallyClosed && what === "opens");
@@ -174,6 +182,7 @@ export function OtherDayForm({
             value={day}
             onChange={(e) => {
               setDay(e.target.value);
+              setChosen({});
               setWrong("");
             }}
           />
@@ -182,25 +191,20 @@ export function OtherDayForm({
           name="what"
           legend={`What is different ${on}?`}
           value={what}
-          onChange={(v) => {
-            setWhat(v);
-            setWrong("");
-          }}
+          onChange={(v) => choose({ what: v })}
           options={[
             {
               value: "closes",
               title: "It closes at another hour",
-              detail:
-                usualCloses === null ? "Usually closed on this day" : `Usually at ${w.clock(usualCloses)}`,
+              detail: usually(usualCloses),
             },
             {
               value: "opens",
               title: "It opens at another hour",
-              detail:
-                usualOpens === null ? "Usually closed on this day" : `Usually at ${w.clock(usualOpens)}`,
+              detail: usually(usualOpens),
             },
             // Nobody closes a door that is closed anyway.
-            ...(isUsuallyClosed && !look.now ? [] : [{ value: "closed" as const, title: "Closed all day" }]),
+            ...(isUsuallyClosed && !now ? [] : [{ value: "closed" as const, title: "Closed all day" }]),
             { value: "note", title: "The same hours, with a sentence", detail: "“Please use the side door”" },
           ]}
         />
@@ -208,7 +212,7 @@ export function OtherDayForm({
           <Select
             label="It opens at"
             value={opens === null ? "" : String(opens)}
-            onChange={(e) => setOpens(e.target.value === "" ? null : Number(e.target.value))}
+            onChange={(e) => choose({ opens: hourIn(e.target.value) })}
             options={[{ value: "", label: "Choose" }, ...everyQuarter(5 * 60, DAY_MINUTES - 60)]}
           />
         ) : null}
@@ -216,7 +220,7 @@ export function OtherDayForm({
           <Select
             label="It closes at"
             value={closes === null ? "" : String(closes)}
-            onChange={(e) => setCloses(e.target.value === "" ? null : Number(e.target.value))}
+            onChange={(e) => choose({ closes: hourIn(e.target.value) })}
             options={[{ value: "", label: "Choose" }, ...everyQuarter(6 * 60, DAY_MINUTES - 15)]}
           />
         ) : null}
@@ -226,12 +230,9 @@ export function OtherDayForm({
           maxLength={200}
           placeholder="The power is out. See you tomorrow!"
           value={note}
-          onChange={(e) => {
-            setNote(e.target.value);
-            setWrong("");
-          }}
+          onChange={(e) => choose({ note: e.target.value })}
         />
-        {look?.now ? (
+        {now ? (
           <Note live={false} title={`Something is set for ${on.replace(/^on /, "")} already`}>
             <div className="note__act">
               <Button look="second" small busy={busy} onClick={remove}>
