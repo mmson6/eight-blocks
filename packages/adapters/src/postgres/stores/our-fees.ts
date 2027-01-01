@@ -88,8 +88,16 @@ export function ourFeeStore(trx: Scoped): OurFees {
           .execute();
       }),
 
-    remove: (planId) =>
+    remove: (planId, instead) =>
       asSystem(trx, async () => {
+        if (instead) {
+          for (const table of ["roastery_agreement", "roastery_fee_assignment"] as const)
+            await trx
+              .updateTable(table)
+              .set({ fee_plan_id: instead })
+              .where("fee_plan_id", "=", planId)
+              .execute();
+        }
         // The rules first: the database looks at their plan before it lets them go.
         await trx.deleteFrom("fee_rule").where("fee_plan_id", "=", planId).execute();
         await trx.deleteFrom("fee_plan").where("id", "=", planId).execute();

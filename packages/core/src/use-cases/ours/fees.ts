@@ -62,7 +62,8 @@ export interface OurFees {
   }): Promise<{ readonly id: string }>;
   rename(family: string, name: string): Promise<void>;
   setRates(planId: string, rates: Rates): Promise<void>;
-  remove(planId: string): Promise<void>;
+  /** `instead`: what a shop has from now on that has signed for this one. */
+  remove(planId: string, instead?: string): Promise<void>;
   /** Those that sell, and those that have signed and will. */
   shops(): Promise<readonly ShopWithFees[]>;
   agreements(): Promise<readonly AgreementVersion[]>;
@@ -279,7 +280,7 @@ export function makeOurFees({ unit, clock, files }: OurFeesDeps) {
         const coming = mine.find((p) => p.startsAt !== null && p.startsAt > now);
         if (!coming?.startsAt) throw new Refused("changed_meanwhile");
         const told = await tell(tx, family, coming.startsAt, "fees_stay");
-        await tx.ourFees.remove(coming.id);
+        await tx.ourFees.remove(coming.id, versionOn(mine, family, now).id);
         await write(tx, us, "plan", family, "plan_changed", {
           before: { ...ratesOf(coming) },
           after: { takenBack: true, told },

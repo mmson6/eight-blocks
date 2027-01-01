@@ -162,12 +162,14 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
       const body = { name: "Early partner", rates: { ...standard, first: 2200 }, from: null };
       await mike.call(changeFeePlan, { params, body });
       expect(await mailTo(ANA, "fee_changes")).toHaveLength(1);
+      // Ben joins now. What he signs is the one that comes.
+      await stage.given.almostOpen({ listing: HALSTED, email: BEN, name: "Ben Cole" });
       expect(await mike.call(takeFeeBack, { params, body: { because: "Too early for that" } })).toEqual({
-        told: 3,
+        told: 4,
       });
       expect((await mailTo(ANA, "fees_stay"))[0]?.subject).toBe("Your fees stay as they are");
       const low = { ...body, rates: { ...standard, first: 1500 } };
-      expect(await mike.call(changeFeePlan, { params, body: low })).toEqual({ from: "2027-04-15", told: 3 });
+      expect(await mike.call(changeFeePlan, { params, body: low })).toEqual({ from: "2027-04-15", told: 4 });
       expect((await mailTo(ANA, "fee_changes"))[0]?.subject).toBe("Your fees go down today");
       const tried = await mike.call(tryOrder, { query: { shop: "blue-door", who: "first", cents: 2000 } });
       expect(tried.commissionCents).toBe(300);
