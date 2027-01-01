@@ -1,4 +1,5 @@
 import { makeTx } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   addDays,
   cents,
@@ -59,7 +60,7 @@ async function read(context: MailContext, regularId: string | undefined): Promis
       timeZone,
       today: localTime(context.now, timeZone).day,
       photo: context.photo(coffee.photos[0]?.key ?? null),
-      url: `${context.config.webUrl}/orders/regular/${r.id}`,
+      url: `${context.config.webUrl}${paths.regular(r.id)}`,
     },
   };
 }
@@ -217,7 +218,7 @@ const stopped: WriteMail = async (context, about) => {
     mails.regularStopped(found.mail, {
       because: row.stopped_because ?? "customer",
       onItsWay: await txOf(context).regulars.onItsWay(found.r.id),
-      coffeeUrl: `${context.config.webUrl}/${row.slug}/coffee`,
+      coffeeUrl: `${context.config.webUrl}${paths.coffees(row.slug)}`,
     }),
   );
 };

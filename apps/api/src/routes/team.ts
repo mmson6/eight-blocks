@@ -22,6 +22,7 @@ import {
   setAlerts,
   takeNoticeBack,
 } from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import { type AlertTopic, linkOf, Refused } from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso } from "../views";
@@ -38,7 +39,7 @@ export function teamRoutes(open: Open, app: App) {
   });
   const withAddress = ({ id }: { readonly id: string }) => ({
     id,
-    url: `${app.config.webUrl}/join/${linkOf(app.secrets, { kind: "invite", id })}`,
+    url: `${app.config.webUrl}${paths.join(linkOf(app.secrets, { kind: "invite", id }))}`,
   });
   open(invitePerson, async (call) => withAddress(await app.invite(atWork(call).member, call.body)));
   open(invitePersonAgain, async (call) =>

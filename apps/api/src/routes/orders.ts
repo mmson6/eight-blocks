@@ -33,6 +33,7 @@ import {
   writeAboutOrder,
   writeToUs,
 } from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   boxArrives,
   cents,
@@ -299,7 +300,7 @@ export function orderRoutes(open: Open, app: App) {
       payer: me?.userId ?? null,
       cardToken: body.cardToken,
       total: cents(body.totalCents),
-      returnUrl: `${app.config.webUrl}/orders/${params.number}`,
+      returnUrl: `${app.config.webUrl}${paths.order(params.number)}`,
     });
     if (answer.status === "declined") return { ...answer, because: answer.because as "ask_the_bank" };
     return answer;

@@ -1,5 +1,6 @@
 import type { Database, Scoped } from "@eightblocks/adapters";
 import { withLook } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import { type Alarm, atLocal, type Clock, localTime } from "@eightblocks/core";
 import * as w from "@eightblocks/words";
 import type { Config } from "./config";
@@ -59,7 +60,7 @@ export const makeRingAlarm =
       ].join(":"),
       title: words.title,
       text: words.text,
-      url: `${config.webUrl}/admin${words.path}`,
+      url: `${config.webUrl}${paths.admin()}${words.path}`,
       loud: words.how !== "quiet",
     });
     return null;

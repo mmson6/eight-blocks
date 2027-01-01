@@ -7,6 +7,7 @@ import {
   makeTx,
   shopPeople,
 } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   addDays,
   atLocal,
@@ -39,7 +40,7 @@ const TEAM = ["owner", "manager"] as const;
 const OWNERS = ["owner"] as const;
 
 const page = ({ config }: MailContext, slug: string, to = ""): string =>
-  `${config.webUrl}/roaster/${slug}${to}`;
+  `${config.webUrl}${paths.shop(slug)}${to}`;
 const setupOf = (context: MailContext, id: string): Promise<SetupRecord> =>
   makeTx(context.trx, { kind: "system" }, context.clock, context.secrets).setups.get(id);
 
@@ -110,7 +111,7 @@ const pageIsYours: WriteMail = async (context, about) => {
         asked: rows[0]?.asked ?? 0,
         pageUrl: page(context, listing.slug, "/page"),
         setupUrl: page(context, listing.slug, "/open"),
-        wrongUrl: `${context.config.webUrl}/${listing.market.slug}/roasters/${listing.slug}/wrong`,
+        wrongUrl: `${context.config.webUrl}${paths.wrong(listing.market.slug, listing.slug)}`,
       }),
     },
   ];
@@ -157,8 +158,8 @@ const claimRefused: WriteMail = async (context, about) => {
         says: claim.says,
         note,
         url: note
-          ? `${context.config.webUrl}/claim/${listing.slug}`
-          : `${context.config.webUrl}/${listing.market.slug}/roasters/${listing.slug}`,
+          ? `${context.config.webUrl}${paths.claim(listing.slug)}`
+          : `${context.config.webUrl}${paths.roaster(listing.market.slug, listing.slug)}`,
       }),
     },
   ];
@@ -174,7 +175,7 @@ const claimNeedsLicense: WriteMail = async (context, about) => {
       timeZone: claim.listing.market.timeZone,
       mail: mails.claimNeedsLicense({
         shop: claim.listing.name,
-        url: `${context.config.webUrl}/claim/${claim.listing.slug}/other`,
+        url: `${context.config.webUrl}${paths.claim(claim.listing.slug, "other")}`,
       }),
     },
   ];
@@ -196,7 +197,7 @@ const teamInvite: WriteMail = async (context, about) => {
         shop: i.shop.name,
         by: i.by.name,
         role: i.role,
-        url: `${context.config.webUrl}/join/${linkOf(context.secrets, i)}`,
+        url: `${context.config.webUrl}${paths.join(linkOf(context.secrets, i))}`,
       }),
     },
   ];
@@ -302,7 +303,7 @@ const newOwnerInvite: WriteMail = async (context, about) => {
       mail: mails.newOwnerInvite({
         shop: t.shop.name,
         by: t.by.name,
-        url: `${context.config.webUrl}/join/${linkOf(context.secrets, t)}`,
+        url: `${context.config.webUrl}${paths.join(linkOf(context.secrets, t))}`,
       }),
     },
   ];
@@ -470,7 +471,7 @@ const tellWhoAsked: WriteMail = async (context, about) => {
     discountCents: rule?.amount ?? null,
     timeZone: shop.timeZone,
     today: localTime(now, shop.timeZone).day,
-    url: `${config.webUrl}/${shop.market.slug}/roasters/${shop.slug}`,
+    url: `${config.webUrl}${paths.roaster(shop.market.slug, shop.slug)}`,
   });
   return asked.map((a) => ({
     to: a.email,
@@ -887,7 +888,8 @@ const suggestionAnswered: WriteMail = async (context, about) => {
     .executeTakeFirst();
   if (!s) return [];
   const to = { to: s.email, key: `suggestion_answered:${s.id}`, timeZone: OUR_TIME_ZONE };
-  if (!s.slug) return [{ ...to, mail: mails.suggestionIsNot({ shop: s.name, answer: s.answer ?? "" }) }];
+  if (!s.slug || !s.market)
+    return [{ ...to, mail: mails.suggestionIsNot({ shop: s.name, answer: s.answer ?? "" }) }];
   if (s.status === "draft" || s.status === "removed") return [];
   const { webUrl } = context.config;
   return [
@@ -895,8 +897,8 @@ const suggestionAnswered: WriteMail = async (context, about) => {
       ...to,
       mail: mails.suggestionIsThere({
         shop: s.listed ?? s.name,
-        pageUrl: `${webUrl}/${s.market}/roasters/${s.slug}`,
-        claimUrl: s.roastery_id ? null : `${webUrl}/claim/${s.slug}`,
+        pageUrl: `${webUrl}${paths.roaster(s.market, s.slug)}`,
+        claimUrl: s.roastery_id ? null : `${webUrl}${paths.claim(s.slug)}`,
       }),
     },
   ];
@@ -957,7 +959,7 @@ const shopIsPrepared: WriteMail = async (context, about) => {
   const p = await tx.prepared.get(about.roasteryId ?? "");
   if (!p?.to || stateOfPrepared(p, now) !== "open") return [];
   const t = await loadTypedIn(trx, { clock, secrets }, p.shopId);
-  const url = `${config.webUrl}/prepared/${encodeURIComponent(preparedLink(secrets, p.shopId, p.to))}`;
+  const url = `${config.webUrl}${paths.prepared(encodeURIComponent(preparedLink(secrets, p.shopId, p.to)))}`;
   return [
     {
       to: p.to,

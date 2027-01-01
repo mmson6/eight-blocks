@@ -1,4 +1,5 @@
 import type { OrderForMail } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import { giftOpenUntil, giftWord, placeOf } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
@@ -9,7 +10,7 @@ import { cardName, inMail, namedDay, oneOrder, toCustomer, wentBack } from "./or
 
 /** The page of the friend. The link is signed and names no person. Another letter ends it. */
 export const friendUrl = ({ secrets, config }: MailContext, order: OrderForMail): string =>
-  `${config.webUrl}/gift/${secrets.sign(giftWord(order.id, order.gift?.asked?.letter ?? 0))}`;
+  `${config.webUrl}${paths.giftFor(secrets.sign(giftWord(order.id, order.gift?.asked?.letter ?? 0)))}`;
 
 const waitsForAddress = ({ state }: OrderForMail): boolean => placeOf(state).is === "waits_for_address";
 

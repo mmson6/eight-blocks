@@ -99,7 +99,7 @@ The same for each. Up to four run side by side. Orders show how it looks: `order
 - [x] Questions that no index can help are asked in another way. The list of payments (10.2) takes the newest thirty before it looks anything up. The books ask for a month by its first and its last day, not by its name (`to_char`). What counts something for each shop (10.7, 10.29) counts once for all of them.
 - [x] Two limits go that nobody notices today. A sum of money over $21,474,836 is refused, because about 45 of them are forced into 32 bits (`sum(…)::int`), and our page about quality (10.24) stops there. A list of more than 65,535 ids is refused, too, because `in (…)` sends each one by itself (the payouts of one shop). A list that can grow goes as one array.
 - [x] `pnpm size`, each night: a database with 100,000 orders and something in every table, each page opened once, each timed job run once. A page that takes longer than a second fails, and so does a job that takes longer than ten.
-- [ ] The page of a shop is cut into the parts that an owner would name (picture, story, coffees, hours), and one function makes the address of every page. So a shop can later move its parts and have an address of its own.
+- [x] The page of a shop is cut into the parts that an owner would name (picture, story, coffees, hours), and one function makes the address of every page. So a shop can later move its parts and have an address of its own.
 - [ ] Each sentence takes its numbers from the rule. Then `scripts/check-sentences.mjs` goes.
 - [ ] What nobody uses goes: exports, options, and whatever only served versions of the apps that nobody has.
 - [ ] The functions and files that are still too long are cut by what they are about. Then both limits of the linter are switched on.

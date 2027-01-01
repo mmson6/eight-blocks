@@ -51,7 +51,7 @@ export default async function Page({
     ({ shop } = await ask(finishSquare, { body: { query } }));
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    if (error.code === "sign_in") redirect(paths.signIn(withQuery("/connected/square", query)));
+    if (error.code === "sign_in") redirect(paths.signIn(withQuery(paths.squareConnected, query)));
     const [title, text] = whyNot(error);
     return (
       <BarePage max={560}>

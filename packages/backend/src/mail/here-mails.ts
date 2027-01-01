@@ -1,4 +1,5 @@
 import { makeTx, type OrderForMail } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import { canBeFetched, placeOf, plainDate, SYSTEM, windowsOn } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
@@ -170,7 +171,7 @@ const goOnHere: WriteMail = async (context, about) => {
         what: about.what === "file" ? "file" : "page",
         device: found.kind === "phone" ? "phone" : found.platform === "ios" ? "iPad" : "tablet",
         shop: found.name,
-        url: `${context.config.webUrl}/roaster/${found.slug}${about.to}`,
+        url: `${context.config.webUrl}${paths.shop(found.slug)}${about.to}`,
       }),
     },
   ];

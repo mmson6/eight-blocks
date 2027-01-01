@@ -7,6 +7,7 @@ import {
   type ShopNow,
   type Work,
 } from "@eightblocks/contracts";
+import { paths as onTheWeb } from "@eightblocks/contracts/paths";
 import { hasEnded } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { useAsk } from "@eightblocks/phone/api/query";
@@ -231,7 +232,7 @@ export function FirstRows() {
         strong
         title="See your page"
         sub="As customers see it"
-        to={paths.ours(`/${work.market.slug}/roasters/${shop}`)}
+        to={paths.ours(onTheWeb.roaster(work.market.slug, shop))}
         picture={<Tile icon="store" />}
       />
       {can.owner ? (

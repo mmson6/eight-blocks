@@ -1,4 +1,5 @@
 import { makeTx } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import { localTime, pointsEndOn, SYSTEM, takesPointsAway, worthOf } from "@eightblocks/core";
 import { pointsChange, pointsEnd, pointsStay } from "@eightblocks/emails";
 import { notices } from "@eightblocks/words";
@@ -36,7 +37,7 @@ const pointsEndMail: WriteMail = async (context, { userId, until }) => {
         points: mine.points,
         worthCents: worthOf(mine.points, policy),
         until: end,
-        coffeeUrl: `${context.config.webUrl}/${slug}/coffee`,
+        coffeeUrl: `${context.config.webUrl}${paths.coffees(slug)}`,
       }),
     },
   ];
@@ -62,7 +63,7 @@ const pointsChangeMail: WriteMail = async (context, { userId, startsOn }) => {
         worth: { nowCents: worthOf(have, now), thenCents: worthOf(have, then) },
         forADollar: { now: now.forADollar, later: then.forADollar },
         months: { now: now.months, later: then.months },
-        pointsUrl: `${context.config.webUrl}/account/points`,
+        pointsUrl: `${context.config.webUrl}${paths.points}`,
       }),
     },
   ];
@@ -77,7 +78,7 @@ const pointsStayMail: WriteMail = async (context, { userId, startsOn }) => {
       to: person.email,
       key: `points_stay:${startsOn}`,
       timeZone: person.market.timezone,
-      mail: pointsStay({ startsOn, pointsUrl: `${context.config.webUrl}/account/points` }),
+      mail: pointsStay({ startsOn, pointsUrl: `${context.config.webUrl}${paths.points}` }),
     },
   ];
 };

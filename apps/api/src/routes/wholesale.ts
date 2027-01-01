@@ -1,5 +1,6 @@
 import type { App } from "@eightblocks/backend";
 import * as c from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   accountNow,
   type BillWhole,
@@ -471,7 +472,7 @@ export function wholesaleRoutes(open: Open, app: App) {
     const answer = await bills.pay(signedIn(call).userId, company, number, {
       cardToken: call.body.cardToken,
       total: cents(call.body.totalCents),
-      returnUrl: `${app.config.webUrl}/business/${company}/invoices/${number}`,
+      returnUrl: `${app.config.webUrl}${paths.business(company, `invoices/${number}`)}`,
     });
     return answer.status === "declined"
       ? { status: "declined" as const, because: answer.because as Because }

@@ -6,6 +6,7 @@ import {
   makeSecrets,
   makeSheets,
 } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   FakeAlarm,
   FakeBankFeed,
@@ -89,7 +90,7 @@ export function fakeOutside(o: {
   const salesSystems = fakeSalesSystems();
   salesSystems.shopify.clock = clock;
   salesSystems.square.clock = clock;
-  salesSystems.square.backTo = `${config.webUrl}/connected/square`;
+  salesSystems.square.backTo = `${config.webUrl}${paths.squareConnected}`;
   payouts.onTransfer = (id, amount) => payments.move("transfer", id, -amount);
   return {
     config,

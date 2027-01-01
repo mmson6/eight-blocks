@@ -72,7 +72,7 @@ export default async function SearchPage({ params, searchParams }: Props) {
                   wish={{ about: "search_match", words: typed, market }}
                   button="Tell me"
                   email={me?.email ?? null}
-                  to={`/${market}/told`}
+                  to={paths.told(market)}
                 />
               </div>
             </Stack>

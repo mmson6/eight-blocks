@@ -1,3 +1,4 @@
+import { paths as onTheWeb } from "@eightblocks/contracts/paths";
 import { webPage } from "@eightblocks/phone/api/site";
 import { Box } from "@eightblocks/phone/kit/box";
 import { useBack } from "@eightblocks/phone/kit/go";
@@ -33,7 +34,7 @@ export function CodeScreen() {
         <Loaded of={page}>{() => null}</Loaded>
       </Page>
     );
-  const link = `${webPage(`/roaster/${o.shop.slug}/orders/${o.number}`)}?code=${o.pickup.code}`;
+  const link = `${webPage(onTheWeb.shop(o.shop.slug, `orders/${o.number}`))}?code=${o.pickup.code}`;
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: "#FFFFFF" }}

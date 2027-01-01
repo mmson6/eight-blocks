@@ -31,6 +31,7 @@ import {
   type Waiting,
   whoIsOnShift,
 } from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import { localTime, plainDate, roastedOnOf } from "@eightblocks/core";
 import * as w from "@eightblocks/words";
 import type { Open } from "../open";
@@ -135,7 +136,7 @@ export function floorRoutes(open: Open, app: App) {
 
   open(askForShop, async (call) => {
     const { id, code, until } = await shopDevices.asks(call.body);
-    return { id, code, url: `${app.config.webUrl}/tablet/${code}`, until: iso(until) };
+    return { id, code, url: `${app.config.webUrl}${paths.tablet(code)}`, until: iso(until) };
   });
   open(didTheyLetMeIn, async (call) => ({
     state: await shopDevices.stands(call.params.id, call.body.secret),

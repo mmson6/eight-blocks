@@ -57,7 +57,7 @@ export default async function ShortAddress({ params, searchParams }: Props) {
   const r = await askForPage(
     getRoaster,
     { params: { shop: found.slug }, query: { near: who.place?.slug } },
-    `/${name}`,
+    paths.shopCode(name),
   );
   const { today, slug: market } = r.market;
   const photo = r.photos[0];

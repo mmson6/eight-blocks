@@ -1,5 +1,6 @@
 import type { CoffeePage, RoasterPage } from "@eightblocks/contracts";
 import { weekdayLong } from "@eightblocks/words";
+import { paths } from "../paths";
 
 // What search engines read (ARCHITECTURE.md, "Being found"). Only what also stands on the page.
 
@@ -15,7 +16,7 @@ const Json = ({ data }: { readonly data: unknown }) => (
 
 export function ProductData({ coffee: c }: { readonly coffee: CoffeePage }) {
   if (c.state.is === "gone") return null;
-  const url = `${base}/${c.market.slug}/coffee/${c.shop.slug}/${c.slug}`;
+  const url = `${base}${paths.coffee(c.market.slug, c.shop.slug, c.slug)}`;
   return (
     <Json
       data={{
@@ -52,7 +53,7 @@ export function RoasterData({ roaster: r }: { readonly roaster: RoasterPage }) {
         "@context": "https://schema.org",
         "@type": "LocalBusiness",
         name: r.name,
-        url: `${base}/${r.market.slug}/roasters/${r.slug}`,
+        url: `${base}${paths.roaster(r.market.slug, r.slug)}`,
         ...(r.street
           ? {
               address: {

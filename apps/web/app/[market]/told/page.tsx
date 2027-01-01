@@ -29,7 +29,7 @@ export default async function ToldPage({
     ? await askForPage(
         getRoaster,
         { params: { shop: roaster }, query: { near: place?.slug } },
-        `/${market}/told`,
+        paths.told(market),
       )
     : null;
   const today = page?.market.today ?? "";

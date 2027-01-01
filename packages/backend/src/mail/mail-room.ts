@@ -1,4 +1,5 @@
 import { type Database, noticeHours, type Scoped, withActor, withLook } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   atLocal,
   type Clock,
@@ -195,7 +196,7 @@ export function makeSendMail(deps: SendMailDeps): SendMail {
     if (sentBefore) return;
     if (one.stop && (await isStopped(one.to, one.stop.topic, one.stop.roasteryId ?? null))) return;
     const stopUrl = one.stop
-      ? `${config.webUrl}/stop/${stopToken(secrets, one.to, one.stop.topic, one.stop.roasteryId ?? null)}`
+      ? `${config.webUrl}${paths.stop(stopToken(secrets, one.to, one.stop.topic, one.stop.roasteryId ?? null))}`
       : null;
     const { html, text } = render(stopUrl ? { ...mail, stopUrl } : mail, look);
     // The mail company knows the key too. If we die between its answer and our row, nothing goes out twice.

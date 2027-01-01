@@ -8,7 +8,8 @@
       "react-native": "./src/light.ts",
       "browser": "./src/light.ts",
       "default": "./src/index.ts"
-    }
+    },
+    "./paths": "./src/paths.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",

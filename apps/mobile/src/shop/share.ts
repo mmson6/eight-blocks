@@ -1,4 +1,5 @@
 import { shopStatus } from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import { queries } from "@eightblocks/phone/api/query";
 import { webPage } from "@eightblocks/phone/api/site";
 import { isBrowser, isIphone } from "@eightblocks/phone/look/os";
@@ -13,8 +14,8 @@ function marketNow(): string {
 }
 
 export const coffeePage = (shop: string, coffee: string): string =>
-  webPage(`/${marketNow()}/coffee/${shop}/${coffee}`);
-export const roasterPage = (shop: string): string => webPage(`/${marketNow()}/roasters/${shop}`);
+  webPage(paths.coffee(marketNow(), shop, coffee));
+export const roasterPage = (shop: string): string => webPage(paths.roaster(marketNow(), shop));
 
 /** The panel of the phone, with everybody and every app somebody knows. */
 export async function shareThis(o: { readonly title: string; readonly url: string }): Promise<void> {

@@ -1,4 +1,5 @@
 import { type CoffeeSheet, setCoffeeState } from "@eightblocks/contracts";
+import { paths as onTheWeb } from "@eightblocks/contracts/paths";
 import { isOnPage } from "@eightblocks/core/live";
 import { ask } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
@@ -197,7 +198,7 @@ function About({ coffee: c }: { readonly coffee: CoffeeSheet }) {
             <Row
               title="See it as customers do"
               picture={<Tile icon="info" />}
-              to={paths.ours(`/${work.market.slug}/coffee/${shop}/${c.slug}`)}
+              to={paths.ours(onTheWeb.coffee(work.market.slug, shop, c.slug))}
             />
           </Rows>
           <Counts coffee={c} />
