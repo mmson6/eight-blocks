@@ -40,7 +40,7 @@ There is no goal for the number of lines. What counts is that a repair touches o
 - [x] The branch `overhaul` begins at `mobile-next` (`4bc4bce2`, the last commit before it), and these rules go onto it.
 - [ ] It goes into `main` once everything on GitHub is green. None of it has ever been through CI. Then the branches `mobile-next`, `mobile-app` and `pictures/*` are deleted, and `begun/order-situation` after step 4.
 - [ ] Mike protects `main` on GitHub: nothing goes in without a pull request and green checks. In a public repository that is free.
-- [x] The indexes that were missing go in (`0085_every_link_has_an_index.sql`, with its test). They were found on December 31: every table was filled, and the 3,275 different questions of the server tests were asked again.
+- [x] The indexes that were missing go in (with a test). They were found on December 31: every table was filled, and the 3,275 different questions of the server tests were asked again.
 - [x] Every change runs on a computer and an iPhone. Android, Firefox and Safari on a computer run each night on which something has changed.
 
 ## 2. A judge that knows every word
@@ -92,7 +92,7 @@ The same for each. Up to four run side by side. Orders show how it looks: `order
 
 ## 6. Below
 
-- [ ] One file makes the database, and each table stands there with its constraints, indexes and policies. `schema.ts` and `TABLES.md` come out the same as before. Tried on December 31 with `pg_dump`: it makes the same database, only two triggers are written in another form.
+- [x] One file makes the database, and each table stands there with its constraints, indexes and policies. `schema.ts` and `TABLES.md` come out the same as before. Tried on December 31 with `pg_dump`: it makes the same database, only two triggers are written in another form.
 - [ ] **One row for each customer.** No table says who a customer is: 22 files work it out from an account or an email, in five ways, and no index helps. `customer` gets one row for each, with the email, and the account if there is one. `checkout`, `roastery_follow`, `email_follow` and `customer_roastery_link` point to it, and a guest who signs in is joined in one place. Tried on December 31 with made-up orders: the same answers as before. With 1,000,000 orders the News page (13.2) takes 0.04 seconds instead of an error, the emails in the morning five seconds.
 - [ ] `notify_request` goes into `waitlist`, `phone_alert` into `roastery_alert`. Each pair keeps the same thing twice.
 - [ ] Questions that no index can help are asked in another way. The list of payments (10.2) takes the newest thirty before it looks anything up. The books ask for a month by its first and its last day, not by its name (`to_char`). What counts something for each shop (10.7, 10.29) counts once for all of them.

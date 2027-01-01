@@ -1,6 +1,6 @@
 # Owners: claiming a page and running a shop on it
 
-Written 2026-12-24. The rules live in code and are tested: `packages/core/src/directory/claims.ts` (who gets a page), `packages/core/src/catalog/publish.ts` (what a coffee needs), migration `0007_owner_tools.sql` (what the database refuses). Page numbers are those of the design file “Eight Blocks for roasteries”. Lines marked **(proposed)** wait for the product owner.
+Written 2026-12-24. The rules live in code and are tested: `packages/core/src/directory/claims.ts` (who gets a page), `packages/core/src/catalog/publish.ts` (what a coffee needs), `db/migrations` (what the database refuses). Page numbers are those of the design file “Eight Blocks for roasteries”. Lines marked **(proposed)** wait for the product owner.
 
 ## 1. The states of a page
 
@@ -31,7 +31,7 @@ A claim makes the `roastery` row at once. That is why the numbers work before an
 | Business license | The name and address match the page | A person, one working day |
 
 - A code lives 15 minutes and 5 tries. We never send one to an address that somebody typed, only to one that is already public.
-- The hash of a code cannot be read by anybody but the server. (It could until migration 0007. Six digits can be tried out in seconds once the hash is known.)
+- The hash of a code cannot be read by anybody but the server. Six digits can be tried out in seconds once the hash is known.
 - **A license is asked only from somebody who wants to take orders (proposed).** For the page alone the proof is enough.
 
 ### Somebody already has the page (6.14, 6.22)
@@ -163,7 +163,7 @@ We point out, and do not stop: no photo; a price per gram far from their other c
 | Photos | `product_photo`, with why we turned one away |
 | Set of coffees | `product.kind = set` and `product_set_item` |
 | Mugs and other things | `counter_item`: shown, paid at their counter, never sold here |
-| What it is made of, loss, bag cost | `coffee_made_of`, `coffee_loss`, `bag_cost` (migration 0008, only for the owner's eyes) |
+| What it is made of, loss, bag cost | `coffee_made_of`, `coffee_loss`, `bag_cost` (only for the owner's eyes) |
 
 ### Changing it
 

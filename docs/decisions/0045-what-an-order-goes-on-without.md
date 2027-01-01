@@ -4,7 +4,7 @@ December 2026.
 
 **Why.** “We cannot make your Rwanda”, and Owen takes the money for it. His two Guji still come. But the Rwanda stayed in every list: “3 bags” on the shelf, at the counter and in the list of what was handed over, so somebody looked for a third bag. His own page and the emails named it, too, the shelf at home counted its cups, and we would have asked him how he liked it. The shop read that it receives money for three bags, and its numbers counted three.
 
-**What.** `order_item.quantity` is what is in the order now. When the money for some bags goes back and the order goes on, these bags leave the line, and `left_out_bags` keeps how many they were (`tx.orders.leaveOut`, migration 0075). A line can be empty then, and no list reads empty lines.
+**What.** `order_item.quantity` is what is in the order now. When the money for some bags goes back and the order goes on, these bags leave the line, and `left_out_bags` keeps how many they were (`tx.orders.leaveOut`). A line can be empty then, and no list reads empty lines.
 
 - **`OrderRecord.items`** has only what somebody makes, looks for, hands over or drinks. **`OrderRecord.without`** has the rest. Every page of an order says it in one line: “Rwanda Nyamasheke is not in it anymore. The money went back.”
 - **It happens in one place**, `giveMoneyBack`: for a part of an order, when the sale is undone, and while the shop still has the order. Money for a bag that somebody had in their hands stays `money_back_bags`, and a present from us (“goodwill”) takes no bag out of an order.

@@ -32,7 +32,7 @@ One rule stands above the others: **the customer is helped first, and who pays i
 |  | My refund has not arrived `refund_missing` | We look it up or ask the shop first | an answer | Nobody | No | Never | No | 3.33 |
 |  | My $3 off is missing `discount_missing` | Solved at once | refund | We do | No | 14 days | No | 3.33 |
 
-The database holds the same list (`problem_report.reason`, migration 0008), and a test fails when the two differ.
+The database holds the same list (`problem_report.reason`), and a test fails when the two differ.
 
 **Charged twice** (3.33). A payment here has one key and one charge, so this is a hold of the bank that disappears, or somebody has bought the same twice. The page shows which. If one of us refunds it, the order that is one too many ends, and all of its money goes back, like with any other refund. The other order goes on.
 

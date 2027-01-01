@@ -1,6 +1,6 @@
 # Numbers: what the roastery runs its business with
 
-Written 2026-12-23. Every formula lives in `packages/core/src/business` and is tested. The designs run the same code (bundled), so a number on a page is a number the product would show. Tables: migration `0008_numbers_and_problems.sql`. Page numbers are those of “Eight Blocks for roasteries”.
+Written 2026-12-23. Every formula lives in `packages/core/src/business` and is tested. The designs run the same code (bundled), so a number on a page is a number the product would show. Tables: `db/migrations`. Page numbers are those of “Eight Blocks for roasteries”.
 
 **Why it exists.** An online store tells an owner what was sold on that store. This tells them what the whole business kept, from the counter, their own website, wholesale and Eight Blocks together, what to do about it this week, and what comes next. It also works for a roastery that sells nothing here **(proposed)**.
 
@@ -133,7 +133,7 @@ An owner or manager connects Shopify, Square or a bank on 18.6. For Shopify the 
 - **The bank.** Only what is booked counts, and only what left. We look first whether it is here already: a cost with the same amount, paid up to 3 days after or 7 days before, or a regular cost that was due within a week and costs about the same. Else the owner says once what it was for (17.9), and that counts for everybody with the same name in the line of the bank, back and forth. A check has no name, so each one is asked.
 - **Not a cost** is the bill of a credit card and money that moves to another account. What was bought with the card is the cost, so the card can be connected, too.
 - **How much is in the bank** is the sum of all connected accounts. A card holds nothing. As long as one of them does not say it, we write nothing.
-- **It is read in the name of the person who pressed “Connect”.** If they leave the team, it stops and the owners get an email. Our own code can see that a source exists and whether it answers, and no number of it (`connection`, migration 0038). The keys to the other company lie in a table of their own, closed with a key that is not in the database.
+- **It is read in the name of the person who pressed “Connect”.** If they leave the team, it stops and the owners get an email. Our own code can see that a source exists and whether it answers, and no number of it (`connection`). The keys to the other company lie in a table of their own, closed with a key that is not in the database.
 - **Trouble.** No answer: we ask again every hour, and the page says so. A key ended before its time: we ask for a fresh one and try once more. They do not let us in anymore: one email (5.83), and “Connect again” brings everything since then.
 - **“Disconnect”** gives the key back. What came in stays.
 

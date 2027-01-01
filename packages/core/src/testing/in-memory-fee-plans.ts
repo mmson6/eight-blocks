@@ -54,7 +54,7 @@ export class InMemoryFeePlans implements FeePlanReader {
 }
 
 /**
- * The three plans exactly as db/migrations/0001_init.sql seeds them.
+ * The three plans exactly as a new database has them.
  * Kept here so tests read like the real system. If the seed rows change, change these too;
  * the adapter integration test compares the two.
  */
