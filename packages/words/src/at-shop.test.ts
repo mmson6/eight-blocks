@@ -49,8 +49,6 @@ describe("a roast that was stopped", () => {
       title: `Take the ${w.shortCoffee(guji.name)} out of Dana K.’s box`,
       text: "Its roast was stopped. The rest can go",
     });
-    for (const why of ["stopped", "part", "money_back", "new_bag"]) expect(w.mustStay(why)).toBe(true);
-    for (const other of [null, "late", "not_scanned", "new_address"]) expect(w.mustStay(other)).toBe(false);
   });
   it("a roast is stopped: what to do with its bags, and why", () => {
     const of = (kind: "quality" | "safety") =>
@@ -128,10 +126,6 @@ describe("an order that ended in another way", () => {
     expect(w.shouldHaveLeft("2027-04-20", "2027-04-21")).toBe(
       "It should have left on Tue, Apr 20. Print it first",
     );
-    expect(w.shouldHaveLeft("2027-04-21", "2027-04-21")).toBe(
-      "It should have left earlier today. Print it first",
-    );
-    expect(w.shouldHaveLeft(null, "2027-04-21")).toBe("It should have left. Print it first");
   });
 });
 

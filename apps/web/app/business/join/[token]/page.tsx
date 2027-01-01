@@ -17,7 +17,7 @@ export default async function Page({ params }: { readonly params: Promise<{ toke
   const { me } = await visitor();
   const { company, shop, person } = invite;
   const known = me && shop ? (await ask(listCompanies, {})).companies : [];
-  if (invite.state === "accepted") {
+  if (invite.state.is === "accepted") {
     return (
       <BarePage max={560}>
         <Stack gap={[18, 24]}>

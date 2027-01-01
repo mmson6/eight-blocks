@@ -115,7 +115,7 @@ function Choices({
           )}
         </div>
       </div>
-      {coffee.problem ? (
+      {coffee.state.is !== "for_sale" ? (
         <Text as="p">This coffee cannot be ordered right now.</Text>
       ) : (
         <>

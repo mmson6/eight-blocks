@@ -8,7 +8,7 @@ import { localTime } from "../../shared/local-time";
 import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
 import { shelfNow } from "../../shelf/bag";
 import type { PhoneTopic } from "../account/phones";
-import { canBeBought, forLists, isLastRoastOf, type MenuCoffee, nextRoastOf } from "../menu";
+import { canBeBought, forLists, isLastRoastOf, type MenuCoffee, nextRoastOf, roastsFor } from "../menu";
 import { runsOut } from "../running-out";
 import type { ShelfRecord } from "../shelf";
 import { hearsNews, type NewsRecord, stopCounts } from "../shop/news";
@@ -261,11 +261,9 @@ function roastNews(o: {
   }
   const openAt = new Map<string, Map<string, Open>>();
   for (const c of o.menu) {
-    if (c.saleState !== "on_sale") continue;
     const here = openAt.get(c.shop.id) ?? new Map<string, Open>();
     openAt.set(c.shop.id, here);
-    for (const roast of c.roasts) {
-      if (roast.room !== null && roast.room <= 0) continue;
+    for (const roast of roastsFor(c)) {
       const isLast = isLastRoastOf(c, roast.id, o.today);
       const known = here.get(roast.id);
       if (known) {

@@ -298,7 +298,8 @@ test("a bag from the shelf in an order that still waits for a roast is kept unti
   await workAs(page, given, stand.url, "jamie");
   await expect(page.getByRole("heading", { name: "Take these off the shelf" })).toBeVisible();
   await page.getByRole("button", { name: "Sell it again, Dana K." }).click();
-  await expect(page.getByText(/bag can be bought again/)).toBeVisible();
+  // What it says then stands there only until the list comes anew.
+  await expect(page.getByRole("heading", { name: "Take these off the shelf" })).toBeHidden();
 });
 
 test("closed early today, and noon on another day", { tag: "@s117" }, async ({ page, given, stand, see }) => {

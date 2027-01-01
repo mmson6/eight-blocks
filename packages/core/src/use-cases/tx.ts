@@ -14,6 +14,7 @@ import type { TaxRate } from "../pricing/tax-rate";
 import type { Acquisition, PricingData } from "../pricing/types";
 import type { CarrierClaim } from "../problems/carrier-claim";
 import type { Payer, ProblemKind } from "../problems/handling";
+import type { ReportNow, ReportStatus } from "../problems/report-now";
 import type { EveryWeeks } from "../regular/rhythm";
 import type { Cents } from "../shared/money";
 import type { PlainDate } from "../shared/plain-date";
@@ -63,7 +64,7 @@ import type { OurTerms } from "./ours/terms";
 import type { PointsBook } from "./points/book";
 import type { Invites } from "./points/invites";
 import type { PricedOrder, ShopWish } from "./price-bag";
-import type { NewReport, ReportRecord, ReportStatus } from "./problems/report";
+import type { NewReport, ReportRecord } from "./problems/report";
 import type { ShopAnswer } from "./problems/shop-side";
 import type { AfterStop, NewStop, StopRecord } from "./problems/stops";
 import type { Standings } from "./quality/standings";
@@ -1027,7 +1028,7 @@ export interface Problems {
     kind: ProblemKind,
   ): Promise<{
     readonly id: string;
-    readonly status: ReportStatus;
+    readonly state: ReportNow;
     readonly photos: readonly string[];
   } | null>;
   add(report: NewReport): Promise<{ readonly id: string }>;

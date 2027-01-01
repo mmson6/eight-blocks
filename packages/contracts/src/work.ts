@@ -1,3 +1,4 @@
+import type { LabelNow as LabelInCore, RoastNow as RoastInCore } from "@eightblocks/core/live";
 import { z } from "zod";
 import {
   Cents,
@@ -17,8 +18,10 @@ import {
 import { Standing } from "./customers";
 import { endpoint } from "./endpoint";
 import { OrderNow } from "./order-now";
-import { LeftOut, ProblemKind, ReportStatus, StopReason, TalkLine } from "./orders";
+import { LeftOut, ProblemKind, StopReason, TalkLine } from "./orders";
+import { ReportAtShop } from "./problem-now";
 import { ShopNow } from "./shop-now";
+import { BusinessOrderNow } from "./wholesale";
 
 // The day of a roastery (Web group 7 and 14). Everything here is seen by the team only. Amounts are left out for staff:
 // `money` is null for them.
@@ -199,18 +202,24 @@ export const BusinessBags = z.object({
   lines: z.array(z.object({ name: z.string(), bags: z.number() })),
   grind: z.string(),
   getsThere: z.enum(["delivery", "shipping", "pickup"]),
-  goesOutOn: Day.nullable(),
-  /** It left the shop. */
-  isOut: z.boolean(),
-  /** Coffees in it whose roast was stopped. As long as it is here, all of it stays. */
+  state: BusinessOrderNow,
+  /** Coffees in it whose roast was stopped. */
   stopped: z.array(z.string()),
 });
 export type BusinessBags = z.infer<typeof BusinessBags>;
 
+/** How a roast stands. Each situation is explained in `packages/core/src/orders/roast-now.ts`. */
+export const RoastNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("open"), isToday: z.boolean() }),
+  z.object({ is: z.literal("closing"), takesLong: z.boolean() }),
+  z.object({ is: z.literal("closed"), isOver: z.boolean() }),
+  z.object({ is: z.literal("roasted"), at: Moment }),
+]) satisfies z.ZodType<RoastInCore<string>>;
+
 export const RoastBrief = z.object({
   id: z.string(),
   on: Day,
-  status: z.enum(["open", "closed", "roasted", "cancelled"]),
+  state: RoastNow,
   orderBy: Moment,
   orders: z.number(),
   bags: z.number(),
@@ -328,7 +337,6 @@ export const PackLine = z.object({
 
 export const RoastPlan = RoastBrief.extend({
   pickupFrom: Moment,
-  roastedAt: Moment.nullable(),
   /** Until then the last tap can be taken back, also one that said "Only some of it". */
   undoUntil: Moment.nullable(),
   movedFrom: Day.nullable(),
@@ -344,8 +352,6 @@ export const RoastPlan = RoastBrief.extend({
   usualMore: z.number().nullable(),
   /** "Later tonight": we ask then. */
   askAgainAt: Moment.nullable(),
-  /** Nobody can order for it anymore, and in a minute the regular orders are in it, too. */
-  isClosing: z.boolean(),
   /** Coffees on their page that nobody has put into this roast. */
   addable: z.array(z.object({ id: z.string(), name: z.string(), stepGrams: z.number() })),
   /** One line for each bag to pack. */
@@ -357,7 +363,7 @@ export const RoastPlan = RoastBrief.extend({
   toShip: z.array(z.string()),
   machine: z.object({ largestLb: z.number(), smallestLb: z.number() }).nullable(),
   /** Days with a roast around it. */
-  days: z.array(z.object({ on: Day, status: RoastBrief.shape.status, bags: z.number() })),
+  days: z.array(z.object({ on: Day, state: RoastNow, bags: z.number() })),
   /** Where a batch that failed would go. */
   next: Day.nullable(),
   /** How many of its customers were moved once already. */
@@ -825,9 +831,8 @@ export const ShopOrder = z.object({
   box: z
     .object({
       tracking: z.string().nullable(),
-      labelUrl: z.string().nullable(),
-      /** null: USPS is still making its label. */
-      printedAt: Moment.nullable(),
+      /** false: USPS is still making its label. */
+      hasLabel: z.boolean(),
       news: z.string().nullable(),
       expectedOn: Day.nullable(),
       grams: z.number(),
@@ -847,7 +852,7 @@ export const ShopOrder = z.object({
   /** The next roast with this coffee, for "Move it to the next roast". */
   next: z.object({ on: Day, pickupFrom: Moment }).nullable(),
   totalCents: Cents,
-  problems: z.array(z.object({ id: z.string(), kind: ProblemKind, status: ReportStatus })),
+  problems: z.array(z.object({ id: z.string(), kind: ProblemKind, state: ReportAtShop })),
   talk: z.array(TalkLine),
   isTest: z.boolean(),
   /** They get it every so many weeks. */
@@ -1145,6 +1150,20 @@ export const fromShelf = endpoint({
   answer: Done,
 });
 
+const label = { url: z.string().nullable(), at: Moment };
+/** What whoever packs has to know about a box. Each situation and its facts are explained in `packages/core/src/orders/label-now.ts`. */
+export const LabelNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("to_print") }),
+  z.object({ is: z.literal("late"), leavesOn: Day }),
+  z.object({ is: z.literal("after_all") }),
+  z.object({ is: z.literal("new_address") }),
+  z.object({ is: z.literal("is_made") }),
+  z.object({ is: z.literal("printed"), ...label }),
+  z.object({ is: z.literal("not_scanned"), ...label }),
+  z.object({ is: z.literal("must_stay"), why: WhyItStays, url: z.string().nullable() }),
+]) satisfies z.ZodType<LabelInCore<string>>;
+export type LabelNow = z.infer<typeof LabelNow>;
+
 export const BoxToShip = z.object({
   number: z.string(),
   name: z.string(),
@@ -1160,20 +1179,11 @@ export const BoxToShip = z.object({
   /** If it goes with the next mail. */
   arrives: DayRange.nullable(),
   paidBy: z.enum(["customer", "roastery", "platform"]),
-  status: z.enum(["none", "buying", "label"]),
-  labelUrl: z.string().nullable(),
-  printedAt: Moment.nullable(),
+  state: LabelNow,
   roastedOn: Day.nullable(),
   cameBack: z.boolean(),
   /** A card goes in the box, and nothing with a price. */
   isGift: z.boolean(),
-  /**
-   * late: it should have left before today. after_all: it waited on the shelf, and goes by mail now. new_address: it came back, and has another
-   * label. not_scanned: its label is two days old, and nobody has seen the box. The others: it has a label, and must not go out like this.
-   */
-  hint: z.enum(["late", "after_all", "new_address", "not_scanned", ...WhyItStays.options]).nullable(),
-  /** On this day it should leave, or should have left. */
-  leavesOn: Day.nullable(),
   /** Its label has “Test” on it and costs nothing. */
   isTest: z.boolean(),
 });
@@ -1324,12 +1334,13 @@ export const ShopProblem = z.object({
   coffee: z.string().nullable(),
   color: z.string().nullable().describe("The color of that coffee."),
   roastedOn: Day.nullable(),
+  /** What the shop did about one that it has typed in. */
   solvedWith: z.string().nullable(),
   /** What it cost the shop. null for staff. */
   costCents: Cents.nullable(),
   /** We paid for it. */
   onUs: z.boolean(),
-  status: z.enum(["waits_for_shop", "waits_for_us", "solved", "disagreed", "nothing"]),
+  state: ReportAtShop,
 });
 export type ShopProblem = z.infer<typeof ShopProblem>;
 
@@ -1373,7 +1384,7 @@ export const getShopProblem = endpoint({
   answer: z.object({
     id: z.string(),
     kind: ProblemKind,
-    status: ReportStatus,
+    state: ReportAtShop,
     number: z.string(),
     name: z.string(),
     at: Moment,
@@ -1385,7 +1396,6 @@ export const getShopProblem = endpoint({
     coffee: z.string().nullable(),
     photo: Photo.nullable(),
     bags: z.number(),
-    solvedWith: z.enum(["new_bag", "refund", "nothing"]).nullable(),
     newBag: z
       .object({
         number: z.string(),
@@ -1401,16 +1411,19 @@ export const getShopProblem = endpoint({
     labelCents: Cents.nullable(),
     commissionBackCents: Cents.nullable(),
     paidOn: Day.nullable(),
+    /** It costs the shop something, and the shop has not said yet whether that is right. */
+    mayAnswer: z.boolean(),
+    /** Until then it can say that it was different. null: not anymore. */
     disagreeBy: Day.nullable(),
     agreedAt: Moment.nullable(),
-    disagreedAt: Moment.nullable(),
     disagreedNote: z.string().nullable(),
-    settled: z.object({ at: Moment, right: z.boolean(), text: z.string().nullable() }).nullable(),
-    /** We asked the shop, and it has not answered. */
+    /** What one of us wrote after reading both sides. */
+    settledText: z.string().nullable(),
+    /** Nobody at the shop answered our question until then, so we believed the customer. */
+    silentUntil: Moment.nullable(),
+    /** What helps whoever answers our question. */
     question: z
       .object({
-        answerBy: Moment,
-        answer: z.enum(["mixed_up", "still_here", "was_here", "no_answer"]).nullable(),
         handedOver: z
           .object({
             at: Moment,

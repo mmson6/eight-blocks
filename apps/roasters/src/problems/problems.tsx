@@ -136,11 +136,9 @@ function List({
     onOpen
       ? { onPress: () => onOpen(id), shown: shown === id }
       : { to: id === PATTERN ? paths.pattern : paths.problem(id) };
-  const lines = p.problems.filter((x) => x.status !== "waits_for_shop");
-  const [open, over] = [
-    lines.filter((x) => x.status === "waits_for_us" || x.status === "disagreed"),
-    lines.filter((x) => x.status === "solved" || x.status === "nothing"),
-  ];
+  const lines = p.problems.filter((x) => x.state.is !== "asks_shop");
+  const isOurs = (x: Line) => ["with_us", "we_call", "disagreed"].includes(x.state.is);
+  const [open, over] = [lines.filter(isOurs), lines.filter((x) => !isOurs(x))];
   const section = (title: string, some: readonly Line[]): ReactNode =>
     some.length > 0 ? (
       <Rows title={title} inset={42}>

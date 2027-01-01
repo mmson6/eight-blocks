@@ -58,7 +58,7 @@ describe.skipIf(!adminUrl)("a label that nobody uses", () => {
       await (await stage.team("jamie")).call(cancelLabel, { params: { shop, number } });
       await stage.settle();
       expect(await stage.books(number)).toEqual(before);
-      expect(await box(number)).toMatchObject({ status: "none", paidBy: "customer" });
+      expect(await box(number)).toMatchObject({ state: { is: "to_print" }, paidBy: "customer" });
       await print(number);
       expect(await stage.books(number)).toEqual(once);
     }
@@ -156,6 +156,6 @@ describe.skipIf(!adminUrl)("a label that nobody uses", () => {
     await stage.settle();
     expect(labels()).toMatchObject([{ cancelled: true }]);
     expect(await stage.books(number)).toEqual(before);
-    expect(await box(number)).toMatchObject({ status: "none", paidBy: "customer" });
+    expect(await box(number)).toMatchObject({ state: { is: "to_print" }, paidBy: "customer" });
   });
 });

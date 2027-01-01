@@ -82,13 +82,13 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
     it("has every account with what it usually takes, how it pays, and what it owes", async () => {
       const ana = await stage.team("ana");
       const { accounts, asks } = await ana.call(listBusinessAccounts, { params: shop });
-      expect(accounts.map((a) => [a.name, a.status, a.broughtBy, a.pays, a.payDays, a.owesCents])).toEqual([
+      expect(accounts.map((a) => [a.name, a.state, a.broughtBy, a.owesCents])).toEqual([
         // Whoever waits for an answer stands first.
-        ["Lake Shore Books", "asked", "eightblocks", "here", null, 0],
-        ["Corner Table Cafe", "open", "roastery", "delivery", 30, 5 * 42_600],
-        ["Fullerton Studio", "open", "eightblocks", "here", null, 6293],
-        ["Oak Table Cafe", "open", "roastery", "delivery", 15, 2 * 12_000 + 13_300],
-        ["West Loop Gallery", "open", "eightblocks", "here", null, 0],
+        ["Lake Shore Books", { is: "asked" }, "eightblocks", 0],
+        ["Corner Table Cafe", { is: "open", pays: "delivery", payDays: 30 }, "roastery", 5 * 42_600],
+        ["Fullerton Studio", { is: "open", pays: "here", payDays: null }, "eightblocks", 6293],
+        ["Oak Table Cafe", { is: "open", pays: "delivery", payDays: 15 }, "roastery", 2 * 12_000 + 13_300],
+        ["West Loop Gallery", { is: "open", pays: "here", payDays: null }, "eightblocks", 0],
       ]);
       expect(accounts.map((a) => a.usual)).toEqual([
         [],
@@ -127,16 +127,16 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
     it("lists the invoices with the late ones first", async () => {
       const ana = await stage.team("ana");
       const { bills } = await ana.call(listWholesaleBills, { params: shop });
-      expect(bills.map((b) => [b.company, b.totalCents, b.dueOn, b.status, b.late]).slice(0, 3)).toEqual([
-        ["Corner Table Cafe", 42_600, "2027-04-11", "due", 4],
-        ["Oak Table Cafe", 12_000, "2027-04-17", "on_its_way", 0],
-        ["Corner Table Cafe", 42_600, "2027-04-18", "due", 0],
+      expect(bills.map((b) => [b.company, b.totalCents, b.dueOn, b.state]).slice(0, 3)).toEqual([
+        ["Corner Table Cafe", 42_600, "2027-04-11", { is: "late", days: 4, stopsOrders: false }],
+        ["Oak Table Cafe", 12_000, "2027-04-17", { is: "on_its_way" }],
+        ["Corner Table Cafe", 42_600, "2027-04-18", { is: "due" }],
       ]);
-      expect(bills.map((b) => b.status)).toEqual([
-        "due",
+      expect(bills.map((b) => b.state.is)).toEqual([
+        "late",
         "on_its_way",
         ...Array.from({ length: 6 }, () => "due"),
-        "open",
+        "grows",
         "paid",
       ]);
     });
@@ -179,7 +179,7 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       };
       const now = async () => {
         const plan = await jamie.call(getRoast, { params: { ...shop, on: "2027-04-20" } });
-        return { status: plan.status, first: plan.coffees[0]?.id, its: plan.coffees.find((c) => c.isBlend) };
+        return { is: plan.state.is, first: plan.coffees[0]?.id, its: plan.coffees.find((c) => c.isBlend) };
       };
       const one = { product: blend, number: 1 };
       expect(await tap({ what: "batch_in", ...one, greenLb: 12 })).toBe("done");
@@ -194,7 +194,7 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       expect((await now()).first).toBe(blend);
       const all = { what: "roasted", products: [blend, ...others], on: "2027-04-20" };
       expect(await tap(all)).toBe("done");
-      expect(await now()).toMatchObject({ status: "roasted", its: { roasted: true } });
+      expect(await now()).toMatchObject({ is: "roasted", its: { roasted: true } });
     });
   });
 
@@ -386,7 +386,7 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       const link = /\/business\/join\/([^\s"<)]+)/.exec(bill.text)?.[1] ?? "";
       expect(await stage.browser().call(lookAtCompanyInvite, { params: { token: link } })).toMatchObject({
         company: "Fullerton Studio",
-        state: "open",
+        state: { is: "open" },
       });
     });
 
@@ -434,9 +434,7 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
           company: { name: "Fullerton Studio", email: SAM, phone: null },
           cents: 6293,
           dueOn: "2027-05-01",
-          daysLate: 14,
-          status: "due",
-          stopsOrders: true,
+          state: { is: "late", days: 14, stopsOrders: true },
           cameBack: false,
           shops: [{ name: "Blue Door Roasters", cents: 6293 }],
         },

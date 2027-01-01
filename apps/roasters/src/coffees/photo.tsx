@@ -1,4 +1,5 @@
 import { CoffeeColor, type CoffeeSheet, changeCoffee, setCoffeePhotos } from "@eightblocks/contracts";
+import { isOnPage } from "@eightblocks/core/live";
 import { ask, sendFile } from "@eightblocks/phone/api/ask";
 import { usePress } from "@eightblocks/phone/api/use-press";
 import { Box } from "@eightblocks/phone/kit/box";
@@ -57,7 +58,7 @@ function Look({ coffee: c }: { readonly coffee: CoffeeSheet }) {
   const color = chosen ?? c.colorByTaste;
   const field = fieldOf(color);
   const taken = new Set(
-    (list?.coffees ?? []).filter((x) => x.id !== c.id && x.status === "published").map((x) => x.look.color),
+    (list?.coffees ?? []).filter((x) => x.id !== c.id && isOnPage(x.state)).map((x) => x.look.color),
   );
   const isNew = picture !== null || chosen !== c.color;
   const get = async (from: "camera" | "photos") => {

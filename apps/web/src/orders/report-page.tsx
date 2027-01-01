@@ -1,5 +1,5 @@
 import type { CoffeeCard, Order, Report } from "@eightblocks/contracts";
-import { bagOf } from "@eightblocks/core/live";
+import { bagOf, goesToCard } from "@eightblocks/core/live";
 import { ButtonLink, Inline, Muted, Note, P, Section, Stack, Text, Timeline } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
@@ -33,26 +33,26 @@ interface Props {
   readonly instead?: Instead | null;
 }
 
+type State = Report["state"];
+const PAGES: w.Says<State, [Props], ReactNode> = {
+  tries_tip: (_, props) => <Tip {...props} />,
+  needs_photo: (_, props) => <OnePhoto {...props} />,
+  asks_shop: (now, props) => <SomebodyReadsIt {...props} now={now} />,
+  with_us: (now, props) => <SomebodyReadsIt {...props} now={now} />,
+  we_call: (_, props) => <WeCall {...props} />,
+  // The page of the order asks them.
+  they_choose: () => null,
+  solved: (now, props) =>
+    props.report.newBag ? (
+      <NewBagComes {...props} bag={props.report.newBag} at={now.at} />
+    ) : (
+      <MoneyGoesBack {...props} isMoney={now.given === "refund"} />
+    ),
+  said_no: (now, props) => <SaidNo {...props} mayAskAgain={now.mayAskAgain} />,
+  closed: (_, props) => <IsClosed {...props} />,
+};
 /** What became of a report (Web 3.13, 3.25, 3.26, 3.30). */
-export function ReportPage(props: Props) {
-  const { report: r } = props;
-  switch (r.status) {
-    case "tip_given":
-      return <Tip {...props} />;
-    case "waits_for_photo":
-      return <OnePhoto {...props} />;
-    case "approved":
-      return r.newBag ? <NewBagComes {...props} bag={r.newBag} /> : <MoneyGoesBack {...props} />;
-    case "declined":
-      return <SaidNo {...props} />;
-    case "calling":
-      return <WeCall {...props} />;
-    case "closed":
-      return <IsClosed {...props} />;
-    default:
-      return <SomebodyReadsIt {...props} />;
-  }
-}
+export const ReportPage = (props: Props) => w.say(PAGES, props.report.state, props);
 
 const about = ({ order, report }: Props): string => `${order.number}, ${w.problemInText(report.kind)}`;
 const at = (o: Order, moment: string): string => w.dayAndTime(moment, o.shop.timeZone, o.today);
@@ -84,7 +84,11 @@ const OnePhoto = (props: Props) => (
   </Page>
 );
 
-function NewBagComes({ bag: n, ...props }: Props & { readonly bag: NonNullable<Report["newBag"]> }) {
+function NewBagComes({
+  bag: n,
+  at: decidedAt,
+  ...props
+}: Props & { readonly bag: NonNullable<Report["newBag"]>; readonly at: string | null }) {
   const { order: o, report: r } = props;
   const roast = n.roastOn ? w.day(n.roastOn, o.today) : null;
   const isPickup = o.get === "pickup";
@@ -107,7 +111,7 @@ function NewBagComes({ bag: n, ...props }: Props & { readonly bag: NonNullable<R
           { name: "Reported", detail: at(o, r.at), state: "done" },
           {
             name: "Approved",
-            detail: r.byItself || !r.decidedAt ? "Right away" : at(o, r.decidedAt),
+            detail: decidedAt ? at(o, decidedAt) : "Right away",
             state: "done",
           },
           {
@@ -151,12 +155,16 @@ function theBag(r: Report): string {
   if (mayTurnUp(r)) return " If the box still turns up, it is yours.";
   return r.kind === "shop_closed" || r.kind === "not_ready" ? "" : " There is nothing to send back.";
 }
-function MoneyGoesBack(props: Props) {
+function MoneyGoesBack({ isMoney, ...props }: Props & { readonly isMoney: boolean }) {
   const { order: o, report: r, instead } = props;
   return (
     <Stack gap={[40, 64]}>
       <Page>
-        {r.amountCents > 0 ? (
+        {r.refund && !goesToCard(r.refund.state) ? (
+          <Top small={about(props)} title="Your card is closed">
+            {w.whereRefundIs(r.refund, o.shop.timeZone, o.today)}
+          </Top>
+        ) : isMoney ? (
           <Top small={about(props)} title={`${w.usd(r.amountCents)} is on its way back`}>
             {`${w.sentence(w.toCard(o.payment.card))}, in 5 to 10 days.${theBag(r)}`}
           </Top>
@@ -177,7 +185,7 @@ function MoneyGoesBack(props: Props) {
   );
 }
 
-function SaidNo(props: Props) {
+function SaidNo({ mayAskAgain, ...props }: Props & { readonly mayAskAgain: boolean }) {
   const { order: o, report: r, instead } = props;
   const { before } = r.answers;
   const another = instead?.coffees[0];
@@ -198,13 +206,13 @@ function SaidNo(props: Props) {
       ) : null}
       <Buttons>
         <Back {...props} />
-        {r.mayAskAgain ? (
+        {mayAskAgain ? (
           <ButtonLink to={paths.order(o.number, `report/${r.id}/again`)} look="second" full="phone">
             Ask us to look again
           </ButtonLink>
         ) : null}
       </Buttons>
-      {r.mayAskAgain ? null : <Muted as="p">A person looked at it twice. This answer is final.</Muted>}
+      {mayAskAgain ? null : <Muted as="p">A person looked at it twice. This answer is final.</Muted>}
     </Page>
   );
 }
@@ -271,18 +279,20 @@ function IsClosed(props: Props) {
 }
 
 /** One of us reads it, or the shop has to answer first. */
-function SomebodyReadsIt(props: Props) {
+function SomebodyReadsIt({
+  now,
+  ...props
+}: Props & { readonly now: Extract<State, { is: "asks_shop" | "with_us" }> }) {
   const { order: o, report: r } = props;
   const shop = w.shortShop(o.shop.name);
-  const isAtShop = r.status === "waits_for_shop";
-  const by = isAtShop ? r.shopAnswersBy : r.answerBy;
-  const until = by && at(o, by);
+  const isAtShop = now.is === "asks_shop";
+  const until = at(o, now.answerBy);
   const [title, text] = isAtShop
     ? [
         `We asked ${shop}`,
-        `They have until ${until ?? "tomorrow"} to answer. If they do not, you get ${w.newBags(r.bags)}.`,
+        `They have until ${until} to answer. If they do not, you get ${w.newBags(r.bags)}.`,
       ]
-    : r.status === "second_look"
+    : now.isSecond
       ? [
           "We look at it again",
           "Somebody reads all of it again, with what you added. We email you the answer.",
@@ -301,7 +311,7 @@ function SomebodyReadsIt(props: Props) {
           { name: "You told us", detail: at(o, r.at), state: "done" },
           {
             name: isAtShop ? `${shop} looks for it` : mayTurnUp(r) ? "We ask USPS" : "We read it",
-            detail: until ? `Until ${until}` : "Today",
+            detail: `Until ${until}`,
             state: "next",
           },
           {

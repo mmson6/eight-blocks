@@ -201,10 +201,10 @@ export function todayPages(base: WorkBase) {
             },
           ];
         });
-        const roasts = await roastRows(trx, at.shopId, today, 3);
+        const roasts = await roastRows(trx, at.shopId, { now, today, most: 3 });
         const first = roasts[0];
         const ofToday = first?.roast_on === today ? first : null;
-        const after = roasts.find((r) => r.roast_on > today && r.status !== "roasted");
+        const after = roasts.find((r) => r.roast_on > today && r.state.is !== "roasted");
         const yesterday = new Date(now.getTime() - 24 * 3_600_000);
         const questions = await asSystem(trx, () =>
           trx

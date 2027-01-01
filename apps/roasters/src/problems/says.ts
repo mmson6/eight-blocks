@@ -1,4 +1,5 @@
 import type { AnswerOf, getQuality } from "@eightblocks/contracts";
+import { givenFrom, isCostKnown } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { Problem } from "./one";
 
@@ -6,10 +7,12 @@ type Quality = AnswerOf<typeof getQuality>;
 
 /** Whose mistake it was, and what it costs. Staff reads the first half only. */
 export function costLine(
-  p: Pick<Problem, "pays" | "costCents" | "labelCents" | "commissionBackCents" | "solvedWith" | "paidOn">,
+  p: Pick<Problem, "pays" | "costCents" | "labelCents" | "commissionBackCents" | "state" | "paidOn">,
   today: string,
 ): { readonly title: string; readonly sub?: string } | null {
-  if (!p.pays) return null;
+  const { state } = p;
+  if (state.is === "nothing") return { title: "It costs you nothing" };
+  if (!p.pays || !isCostKnown(state)) return null;
   if (p.pays !== "roastery") return { title: "It costs you nothing", sub: w.WHOSE_MISTAKE[p.pays] };
   if (p.costCents === null) return { title: w.WHOSE_MISTAKE.roastery };
   const more = [
@@ -17,7 +20,7 @@ export function costLine(
     p.paidOn && (p.costCents > 0 || p.labelCents) ? `From your payout on ${w.day(p.paidOn, today)}.` : null,
   ].filter(Boolean);
   const title =
-    p.solvedWith === "new_bag"
+    givenFrom(state) === "new_bag"
       ? p.labelCents
         ? `It costs you the bag and a ${w.usd(p.labelCents)} label`
         : "It costs you the new bag, nothing else"

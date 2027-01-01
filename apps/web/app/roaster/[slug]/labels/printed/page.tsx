@@ -1,4 +1,5 @@
 import { listBoxes } from "@eightblocks/contracts";
+import { needsLabel } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
@@ -21,9 +22,9 @@ export default async function Page({ params, searchParams }: ShopParams & { read
     word(searchParams, "now"),
     word(searchParams, "collect"),
   ]);
-  const boxes = page.boxes.filter((b) => b.status !== "none");
+  const boxes = page.boxes.filter((b) => !needsLabel(b.state));
   if (boxes.length === 0) redirect(paths.shop(slug, "labels"));
-  const waits = boxes.some((b) => b.status === "buying");
+  const waits = boxes.some((b) => b.state.is === "is_made");
   return (
     <ShopPage
       work={work}

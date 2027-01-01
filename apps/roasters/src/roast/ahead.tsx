@@ -153,7 +153,7 @@ export function AheadPane({ plan }: { readonly plan: RoastPlan }) {
 
 /** What can be done with a roast that is still ahead, and the way to all the others. */
 export function AheadRows({ plan }: { readonly plan: RoastPlan }) {
-  const { shop, work, can } = useShop();
+  const { shop, can } = useShop();
   const { busy, wrong, run } = usePersonPress();
   const early = () =>
     run(
@@ -164,29 +164,26 @@ export function AheadRows({ plan }: { readonly plan: RoastPlan }) {
       },
       (error) => (error.code === "too_late" ? "That roast is closed already." : null),
     );
-  const isTomorrow = plan.on > work.today;
   return (
     <>
       <Wrong>{wrong}</Wrong>
       <Rows inset={62}>
-        {isTomorrow ? (
-          <Row
-            title="Roast it today"
-            sub="Orders close now. Regular orders come along"
-            picture={<Tile icon="flame" />}
-            busy={busy}
-            onPress={() =>
-              askUser({
-                title: `Roast the coffee of ${w.longDay(plan.on)} today?`,
-                text: `Nobody can order for ${w.longDay(plan.on)} anymore. People still pick up on the day that we told them, and you can put the bags on the shelf earlier.`,
-                buttons: [
-                  { name: "Not now", kind: "cancel" },
-                  { name: "Close orders and roast", run: () => void early() },
-                ],
-              })
-            }
-          />
-        ) : null}
+        <Row
+          title="Roast it today"
+          sub="Orders close now. Regular orders come along"
+          picture={<Tile icon="flame" />}
+          busy={busy}
+          onPress={() =>
+            askUser({
+              title: `Roast the coffee of ${w.longDay(plan.on)} today?`,
+              text: `Nobody can order for ${w.longDay(plan.on)} anymore. People still pick up on the day that we told them, and you can put the bags on the shelf earlier.`,
+              buttons: [
+                { name: "Not now", kind: "cancel" },
+                { name: "Close orders and roast", run: () => void early() },
+              ],
+            })
+          }
+        />
         {can.manager ? (
           <Row title="Move it, or call it off" picture={<Tile icon="undo" />} to={paths.moveRoast(plan.on)} />
         ) : null}

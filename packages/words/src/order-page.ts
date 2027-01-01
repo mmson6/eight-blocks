@@ -1,5 +1,7 @@
-import { dayAt, monthDay, usd, withDot } from "./base";
+import { goesToCard, type RefundNow } from "@eightblocks/core/live";
+import { day, dayAt, monthDay, usd, withDot } from "./base";
 import { friendOf } from "./orders";
+import { type Says, say } from "./says";
 
 // What the page of an order says on the website and in the app alike.
 
@@ -26,19 +28,33 @@ export const untoldDanger = (o: {
 export const cardOf = (card: string | null): string => card ?? "your card";
 export const toCard = (card: string | null): string => `to ${cardOf(card)}`;
 
-interface ClosedCard {
-  readonly status?: string;
+interface RefundInWords {
+  readonly state: RefundNow<string>;
   readonly amountCents: number;
-  /** How one of us paid it instead. */
-  readonly otherWay: { readonly at: string; readonly how: string } | null;
 }
-/** A refund that the bank sent back, because the card is closed, and how it still gets to them. */
-export const refundCameBack = (r: ClosedCard, timeZone: string): string =>
-  r.otherWay
-    ? `The card is closed, so we paid ${usd(r.amountCents)} another way on ${monthDay(dayAt(r.otherWay.at, timeZone))}: ${withDot(r.otherWay.how)}`
-    : `The card is closed, so ${usd(r.amountCents)} came back to us. It is still yours: answer our email and tell us how you want it.`;
-/** All of them, a sentence or two for each. */
+const REFUND: Says<RefundNow<string>, [cents: string, timeZone: string, today: string], string> = {
+  waiting: (_, cents) => `${cents}, we are sending it`,
+  on_its_way: ({ by }, cents, _, today) =>
+    `${cents}, your bank has it. On your statement by ${day(by, today)}`,
+  there: ({ by }, cents, _, today) => `${cents}, your bank has it. On your statement by ${day(by, today)}`,
+  came_back: (_, cents) =>
+    `The card is closed, so ${cents} came back to us. It is still yours: answer our email and tell us how you want it.`,
+  paid_otherwise: ({ at, how }, cents, timeZone) =>
+    `The card is closed, so we paid ${cents} another way on ${monthDay(dayAt(at, timeZone))}: ${withDot(how)}`,
+};
+/** Where the money of a refund is. */
+export const whereRefundIs = (r: RefundInWords, timeZone: string, today: string): string =>
+  say(REFUND, r.state, usd(r.amountCents), timeZone, today);
+/** The refunds that came back because the card is closed, and how the money still gets to them. */
 export const closedCard = (o: {
-  readonly refunds: readonly ClosedCard[];
+  readonly refunds: readonly RefundInWords[];
   readonly shop: { readonly timeZone: string };
-}): string[] => o.refunds.filter((r) => r.status === "failed").map((r) => refundCameBack(r, o.shop.timeZone));
+  readonly today: string;
+}): string[] =>
+  o.refunds.filter((r) => !goesToCard(r.state)).map((r) => whereRefundIs(r, o.shop.timeZone, o.today));
+
+/** What goes back to the card, or is there already. `last` null: nothing does. */
+export function backOnCard<R extends RefundInWords>(refunds: readonly R[]) {
+  const all = refunds.flatMap((r) => (goesToCard(r.state) ? [{ ...r, state: r.state }] : []));
+  return { cents: all.reduce((n, r) => n + r.amountCents, 0), last: all.at(-1) ?? null, all };
+}

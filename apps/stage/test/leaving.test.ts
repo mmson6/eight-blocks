@@ -178,7 +178,9 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
     });
     stage.outside.payments.finish("pi_1", "paid");
     await stage.settle();
-    expect(await browser.call(getCheckout, { params: { id: one.id } })).toMatchObject({ status: "paid" });
+    expect(await browser.call(getCheckout, { params: { id: one.id } })).toMatchObject({
+      state: { is: "paid" },
+    });
     expect((await leave(browser)).status).toBe(200);
     expect(await ordersNow()).toHaveLength(1);
   });

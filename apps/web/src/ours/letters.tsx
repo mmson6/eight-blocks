@@ -10,12 +10,11 @@ export const letterPath = (l: Pick<Letter, "kind" | "id">): string =>
 /** "EB-1042, waiting 35 min", "About their page, waiting 2 hours" */
 function underLetter(l: Letter, now: Date): string {
   const about = { talk: l.number, listing: "about their page", concern: "a concern about the shop" }[l.kind];
-  const waits = l.answerBy
-    ? new Date(l.answerBy) < now
-      ? `waiting ${w.howLong(l.at, now)}, that is too long`
-      : `waiting ${w.howLong(l.at, now)}`
-    : null;
-  return w.sentence([about, waits ?? (l.status === "open" ? null : "answered")].filter(Boolean).join(", "));
+  const stands =
+    l.state.is === "open"
+      ? `waiting ${w.howLong(l.at, now)}${l.state.isLate ? ", that is too long" : ""}`
+      : "answered";
+  return w.sentence([about, stands].filter(Boolean).join(", "));
 }
 
 /** What people wrote, the one that waits longest first (Web 10.21). */

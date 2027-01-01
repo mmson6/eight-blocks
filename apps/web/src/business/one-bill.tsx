@@ -68,31 +68,37 @@ export function BillOfBusiness({
 }) {
   const [shop] = b.shops;
   const their = shop ? w.shortShop(shop.name) : "the roaster";
-  const mayPay = b.payHere && b.payment !== null && (b.status === "open" || b.status === "due");
+  const { state } = b;
+  const isPaid = state.is === "paid";
+  const due = `due ${w.day(b.dueOn, today)}`;
   return (
     <Split
       width={380}
       gap={[28, 56]}
       side={
-        mayPay && b.payment ? (
+        b.payment ? (
           <PayBill company={company} bill={b} payment={b.payment} />
-        ) : !b.payHere && b.status !== "paid" ? (
+        ) : !b.payHere && !isPaid && state.is !== "nothing_left" ? (
           <Panel>
             <Stack gap={12}>
               <SmallTitle as="h2">You pay {their}</SmallTitle>
               <P>{b.howToPay ?? `Pay it the way you always have. ${their} says here when it is there.`}</P>
               {shop?.address ? <Muted size={15}>{shop.address}</Muted> : null}
-              {b.status === "due" ? <SentIt company={company} number={b.number} shop={their} /> : null}
+              {state.is === "due" || state.is === "late" ? (
+                <SentIt company={company} number={b.number} shop={their} />
+              ) : null}
             </Stack>
           </Panel>
         ) : (
           <Panel>
             <Stack gap={8}>
-              <SmallTitle as="h2">{b.status === "paid" ? "Nothing to do" : "On its way"}</SmallTitle>
+              <SmallTitle as="h2">{state.is === "on_its_way" ? "On its way" : "Nothing to do"}</SmallTitle>
               <Muted as="p">
-                {b.status === "paid"
-                  ? `${w.usd(b.totalCents)} arrived${b.paidWith ? ` ${w.PAID_WITH[b.paidWith]}` : ""}. Thank you.`
-                  : "A bank transfer takes about four workdays."}
+                {isPaid
+                  ? `${w.usd(b.totalCents)} arrived ${w.PAID_WITH[state.with]}. Thank you.`
+                  : state.is === "on_its_way"
+                    ? "A bank transfer takes about four workdays."
+                    : w.NOTHING_LEFT}
               </Muted>
             </Stack>
           </Panel>
@@ -100,13 +106,13 @@ export function BillOfBusiness({
       }
     >
       <Stack gap={[20, 26]}>
-        {b.status === "paid" && b.paidAt ? (
+        {isPaid ? (
           <Note
             kind="calm"
-            title={`Paid ${w.day(w.dayAt(b.paidAt, b.timeZone), today)}${b.paidWith ? ` ${w.PAID_WITH[b.paidWith]}` : ""}`}
+            title={`Paid ${w.day(w.dayAt(state.at, b.timeZone), today)} ${w.PAID_WITH[state.with]}`}
             live={false}
           />
-        ) : b.status === "on_its_way" ? (
+        ) : state.is === "on_its_way" ? (
           <Note kind="info" icon="clock" title="On its way" live={false}>
             <span>
               {b.payHere
@@ -114,18 +120,18 @@ export function BillOfBusiness({
                 : `You said that it is paid. ${their} looks at its bank and says here when it is there.`}
             </span>
           </Note>
-        ) : b.late > 0 ? (
-          <Note kind="bad" title={`${w.count(b.late, "day")} late`} live={false}>
+        ) : state.is === "late" ? (
+          <Note kind="bad" title={w.lateSays(state)} live={false}>
             <span>
               It was due {w.day(b.dueOn, today)}.
               {b.payHere ? " Two weeks after that day, new orders wait until it is paid." : ""}
             </span>
           </Note>
-        ) : (
+        ) : state.is === "nothing_left" ? null : (
           <Muted as="p" size={16}>
-            {b.status === "open"
-              ? `It still grows this month, and is due ${w.day(b.dueOn, today)}. You can pay what is on it now, and whatever comes later stands on the next one.`
-              : `Due ${w.day(b.dueOn, today)}`}
+            {state.is === "grows"
+              ? `It still grows this month, and is ${due}. You can pay what is on it now, and whatever comes later stands on the next one.`
+              : w.sentence(due)}
           </Muted>
         )}
         <BillLines bill={b} today={today} withShop={b.shops.length > 1} />

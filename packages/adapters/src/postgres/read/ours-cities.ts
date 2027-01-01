@@ -95,8 +95,10 @@ export function makeOursCityPages({ database, clock, secrets }: OursPageDeps) {
             return {
               slug: city.slug,
               name: city.name,
-              status: city.status,
-              isAnnounced: city.isAnnounced,
+              state:
+                city.status === "planned"
+                  ? { is: city.status, isAnnounced: city.isAnnounced }
+                  : { is: city.status },
               timeZone: city.timeZone,
               center: city.center,
               shipsTo: [...city.shipsTo],

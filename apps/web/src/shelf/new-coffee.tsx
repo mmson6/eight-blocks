@@ -87,7 +87,7 @@ export function NewCoffee({
     if (price.trim() !== "" && !cents) return setWrong("Write the price like 21.00.");
     if (name.trim() === "") return setWrong("Give it a name.");
     void run(async () => {
-      const { id, status } = await askApi(addCoffee, {
+      const { id, isOnPage } = await askApi(addCoffee, {
         params: { shop },
         body: {
           name: name.trim(),
@@ -110,7 +110,7 @@ export function NewCoffee({
         },
       });
       // Whatever is still needed stands on its page.
-      router.push(paths.shop(shop, publish && status === "published" ? "coffees" : `coffees/${id}`));
+      router.push(paths.shop(shop, isOnPage ? "coffees" : `coffees/${id}`));
       router.refresh();
     });
   };
@@ -131,7 +131,7 @@ export function NewCoffee({
     on ? null : ["A roast day", "Coffee without a date is never sold here."],
     photo ? null : ["A photo", "You can sell without one. But it is the first thing people look at."],
   ].filter((m) => m !== null) as [string, string | null][];
-  const copyable = coffees.filter((c) => c.kind === "coffee" && c.status !== "archived");
+  const copyable = coffees.filter((c) => c.kind === "coffee" && c.state.is !== "archived");
   return (
     <Split
       width={320}

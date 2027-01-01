@@ -156,17 +156,15 @@ describe.skipIf(!adminUrl)("regular orders", () => {
       address: { street: "2718 W Palmer St" },
       eachCents: 4750,
       card: { brand: "visa", last4: "6411" },
-      state: "active",
+      state: { is: "goes_on" },
       turns: [
         {
           day: "2027-04-30",
           on: "2027-04-30",
-          state: "planned",
-          changeUntil: "2027-04-29T23:00:00.000Z",
-          totalCents: null,
+          state: { is: "planned", until: "2027-04-29T23:00:00.000Z" },
         },
-        { day: "2027-05-14", state: "planned", changeUntil: null },
-        { day: "2027-05-28", state: "planned" },
+        { day: "2027-05-14", state: { is: "planned", until: null } },
+        { day: "2027-05-28", state: { is: "planned" } },
       ],
     });
     // The card and the address are kept, because the next ones need them.
@@ -190,7 +188,12 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     const { email, browser } = await stage.customer();
     const { id } = await begin(browser, { every: 4 });
     expect((await mail(email, "regular_started")).text).toContain("Fri, May 14 and Fri, Jun 11");
-    const turns = async () => (await page(browser, id)).turns.map((t) => [t.day, t.on, t.changeUntil]);
+    const turns = async () =>
+      (await page(browser, id)).turns.map((t) => [
+        t.day,
+        t.on,
+        "until" in t.state ? t.state.until : undefined,
+      ]);
     expect((await turns())[0]).toEqual(["2027-05-14", "2027-05-14", null]);
     // The plan of the shop grows by a day every morning, and after that the turn finds its roast.
     const morning = async (day: string) => {
@@ -244,7 +247,9 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     expect(soon.text).toContain("$48.13 on Thursday evening.");
     expect(soon.text).toContain("We charge Visa ending 6411 on Thu, Apr 29 at 6:00 pm.");
     expect(payments.setAsideNow.map((p) => p.amount)).toEqual([4813]);
-    expect((await page(browser, id)).turns[0]).toMatchObject({ state: "set_aside", totalCents: 4813 });
+    expect((await page(browser, id)).turns[0]).toMatchObject({
+      state: { is: "set_aside", totalCents: 4813 },
+    });
     // The shop sees no order yet, and nothing has moved in the books.
     expect(await orders(email)).toHaveLength(1);
 
@@ -276,7 +281,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     const skip = (day: string) => browser.call(skipTurn, { params: { id, day } });
     const keep = (day: string) => browser.call(keepTurn, { params: { id, day } });
     await skip("2027-05-28");
-    expect((await page(browser, id)).turns.map((t) => [t.day, t.state])).toEqual([
+    expect((await page(browser, id)).turns.map((t) => [t.day, t.state.is])).toEqual([
       ["2027-04-30", "planned"],
       ["2027-05-14", "planned"],
       ["2027-05-28", "skipped"],
@@ -285,16 +290,19 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     await skip("2027-04-30");
     await stage.settle();
     expect(stage.outside.payments.setAsideNow).toHaveLength(0);
-    expect((await page(browser, id)).turns.map((t) => [t.day, t.state])).toEqual([
+    expect((await page(browser, id)).turns.map((t) => [t.day, t.state.is])).toEqual([
       ["2027-04-30", "skipped"],
       ["2027-05-14", "planned"],
       ["2027-05-28", "skipped"],
     ]);
     await keep("2027-04-30");
     await stage.settle();
-    expect((await page(browser, id)).turns[0]).toMatchObject({ day: "2027-04-30", state: "planned" });
+    expect((await page(browser, id)).turns[0]).toMatchObject({ day: "2027-04-30", state: { is: "planned" } });
     await stage.given.clock({ minutes: 2 });
-    expect((await page(browser, id)).turns[0]).toMatchObject({ day: "2027-04-30", state: "set_aside" });
+    expect((await page(browser, id)).turns[0]).toMatchObject({
+      day: "2027-04-30",
+      state: { is: "set_aside" },
+    });
     expect((await stage.mailsTo(email)).filter((m) => m === "regular_soon")).toHaveLength(2);
     await at(CLOSE);
     // It is an order now, so there is nothing to bring back.
@@ -304,7 +312,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     await at("2027-05-12T13:01:00Z");
     await at("2027-05-13T23:01:00Z");
     expect(await orders(email)).toHaveLength(3);
-    expect((await page(browser, id)).turns.map((t) => [t.day, t.state]).slice(0, 2)).toEqual([
+    expect((await page(browser, id)).turns.map((t) => [t.day, t.state.is]).slice(0, 2)).toEqual([
       ["2027-05-28", "skipped"],
       ["2027-06-11", "planned"],
     ]);
@@ -317,7 +325,9 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     const no = await mail(email, "regular_no_card");
     expect(no.text).toContain("Your bank said no to $48.13.");
     expect(no.text).toContain("until Thu, Apr 29, 6:00 pm");
-    expect((await page(browser, id)).turns[0]).toMatchObject({ state: "card_failed", totalCents: 4813 });
+    expect((await page(browser, id)).turns[0]).toMatchObject({
+      state: { is: "card_failed", totalCents: 4813 },
+    });
     const kept = await browser.call(keepCard, { body: { cardToken: `card_${OTHER}` } });
     expect(kept).toMatchObject({ status: "kept", cardId: `pm_${OTHER}` });
     expect(await browser.call(payRegularWith, { params: { id }, body: { cardId: `pm_${OTHER}` } })).toEqual({
@@ -325,7 +335,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     });
     expect(await page(browser, id)).toMatchObject({
       card: { last4: "4242" },
-      turns: [{ state: "set_aside" }, {}, {}],
+      turns: [{ state: { is: "set_aside" } }, {}, {}],
     });
     await at(CLOSE);
     expect(await orders(email)).toHaveLength(2);
@@ -355,14 +365,13 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     ]);
     expect((await mail(email, "regular_skipped")).subject).toBe("Colombia Pink Bourbon waits for a card");
     expect(await page(browser, id)).toMatchObject({
-      state: "paused",
-      paused: { because: "card" },
+      state: { is: "waits_for_card" },
       turns: [],
     });
     await browser.call(keepCard, { body: { cardToken: `card_${OTHER}` } });
     await browser.call(payRegularWith, { params: { id }, body: { cardId: `pm_${OTHER}` } });
     expect(await page(browser, id)).toMatchObject({
-      state: "active",
+      state: { is: "goes_on" },
       turns: [{ day: "2027-05-14" }, {}, {}],
     });
   });
@@ -415,6 +424,10 @@ describe.skipIf(!adminUrl)("regular orders", () => {
   it("takes a higher price only after it was said once", async () => {
     const { email, browser } = await stage.customer();
     const { id, v } = await begin(browser);
+    const amount = async () => {
+      const state = (await page(browser, id)).turns[0]?.state;
+      return state && "totalCents" in state ? state.totalCents : null;
+    };
     const price = (cents: number) =>
       stage.world.db
         .updateTable("product_variant")
@@ -424,16 +437,16 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     await price(2300);
     await at(TELL);
     expect((await mail(email, "regular_soon")).text).toContain("From the next one on it is $51.50 plus tax");
-    expect((await page(browser, id)).turns[0]?.totalCents).toBe(4813);
+    expect(await amount()).toBe(4813);
     await at(CLOSE);
     await at("2027-05-12T13:01:00Z");
-    expect((await page(browser, id)).turns[0]?.totalCents).toBeGreaterThan(5150);
+    expect(await amount()).toBeGreaterThan(5150);
     expect((await mail(email, "regular_soon")).text).not.toContain("From the next one on");
     // A lower one counts at once.
     await at("2027-05-13T23:01:00Z");
     await price(1900);
     await at("2027-05-26T13:01:00Z");
-    expect((await page(browser, id)).turns[0]?.totalCents).toBeLessThan(4813);
+    expect(await amount()).toBeLessThan(4813);
   });
 
   it("pauses, goes on by itself, and stops with one more tap", async () => {
@@ -441,8 +454,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     const { id } = await begin(browser);
     await browser.call(pauseRegular, { params: { id }, body: { weeks: 4 } });
     expect(await page(browser, id)).toMatchObject({
-      state: "paused",
-      paused: { because: "customer", until: "2027-05-28" },
+      state: { is: "paused", until: "2027-05-28" },
       turns: [],
     });
     await at("2027-05-20T18:00:00Z");
@@ -452,13 +464,13 @@ describe.skipIf(!adminUrl)("regular orders", () => {
       "It goes on with the roast on Fri, May 28.",
     );
     expect(await page(browser, id)).toMatchObject({
-      state: "active",
+      state: { is: "goes_on" },
       turns: [{ day: "2027-05-28" }, {}, {}],
     });
 
     await browser.call(pauseRegular, { params: { id }, body: { weeks: null } });
     await at("2027-07-01T18:00:00Z");
-    expect((await page(browser, id)).state).toBe("paused");
+    expect((await page(browser, id)).state.is).toBe("paused");
     await browser.call(resumeRegular, { params: { id } });
     expect((await page(browser, id)).turns[0]?.day).toBe("2027-07-09");
 
@@ -494,7 +506,9 @@ describe.skipIf(!adminUrl)("regular orders", () => {
 
     // The shop takes a break. Its days are no promise then, and the page says until when.
     await stage.given.pause({ shop: "cedar-and-sons", until: "2027-05-30", why: "vacation" });
-    expect(await page(browser, id)).toMatchObject({ notNow: "shop_away", backOn: "2027-05-30" });
+    expect(await page(browser, id)).toMatchObject({
+      state: { is: "shop_is_away", until: "2027-05-30" },
+    });
     await stage.given.change({
       table: "roastery",
       where: { slug: "cedar-and-sons" },
@@ -506,9 +520,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     await at("2027-05-26T13:01:00Z");
     expect((await mail(email, "regular_waits")).subject).toBe("Colombia Pink Bourbon is over");
     expect(await page(browser, id)).toMatchObject({
-      state: "paused",
-      paused: { because: "coffee_gone" },
-      notNow: "gone",
+      state: { is: "coffee_is_over", waits: true },
     });
     const { coffees } = await browser.call(getRegularChoices, { params: { id } });
     expect(coffees.map((c) => c.name)).not.toContain("Colombia Pink Bourbon");
@@ -523,7 +535,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     };
     const { eachCents } = await browser.call(lookAtRegularChange, { params: { id }, body });
     await browser.call(changeRegular, { params: { id }, body: { ...body, eachCents } });
-    expect((await page(browser, id)).state).toBe("active");
+    expect((await page(browser, id)).state.is).toBe("goes_on");
   });
 
   it("the shop stops mailing: a regular box waits for a word, and does not become a bag at the counter", async () => {
@@ -537,8 +549,8 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     await at(TELL);
     await theo.call(savePlace, { ...there, body: { ships: false } });
     expect(await page(browser, id)).toMatchObject({
-      notNow: "way_gone",
-      turns: [{ state: "set_aside" }, {}, {}],
+      state: { is: "way_is_over", waits: false, yours: "2027-04-30" },
+      turns: [{ state: { is: "set_aside" } }, {}, {}],
     });
     await at(CLOSE);
     expect((await orders(email)).map((o) => [o.roast_date, o.total])).toEqual([
@@ -553,13 +565,11 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     expect(waits.text).toContain("Pick it up instead");
     expect(stage.outside.payments.setAsideNow).toHaveLength(0);
     expect(await page(browser, id)).toMatchObject({
-      state: "paused",
-      paused: { because: "way_gone" },
-      notNow: "way_gone",
+      state: { is: "way_is_over", waits: true },
       turns: [],
     });
     expect((await browser.call(listRegularOrders, {})).regular).toMatchObject([
-      { get: "shipping", notNow: "way_gone", next: null },
+      { get: "shipping", state: { is: "way_is_over" }, next: null },
     ]);
     expect((await theo.call(getPlace, there)).regular).toEqual({ pickup: 0, shipping: 0 });
     await at("2027-05-13T23:01:00Z");
@@ -579,10 +589,9 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     expect(eachCents).toBe(4200);
     await browser.call(changeRegular, { params: { id }, body: { ...body, eachCents } });
     expect(await page(browser, id)).toMatchObject({
-      state: "active",
+      state: { is: "goes_on" },
       get: "pickup",
-      notNow: null,
-      turns: [{ day: "2027-05-28", state: "planned" }, {}, {}],
+      turns: [{ day: "2027-05-28", state: { is: "planned" } }, {}, {}],
     });
   });
 
@@ -591,12 +600,14 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     const { id } = await begin(browser);
     const list = async () => (await browser.call(listRegularOrders, {})).regular[0];
     await at(TELL);
-    expect((await page(browser, id)).turns[0]).toMatchObject({ day: "2027-04-30", state: "set_aside" });
+    expect((await page(browser, id)).turns[0]).toMatchObject({
+      day: "2027-04-30",
+      state: { is: "set_aside" },
+    });
     await stage.given.pause({ shop: "cedar-and-sons", until: "2027-05-20", why: "vacation" });
     expect(await list()).toMatchObject({
-      notNow: "shop_away",
-      backOn: "2027-05-20",
-      next: { on: "2027-05-28", state: "planned" },
+      state: { is: "shop_is_away", until: "2027-05-20" },
+      next: { on: "2027-05-28", state: { is: "planned" } },
     });
     await at(CLOSE);
     expect((await orders(email)).map((o) => o.roast_date)).toEqual(["2027-04-16"]);
@@ -615,7 +626,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
 
     // Their last day is Saturday, May 15. Two more turns close before that, and no other day is promised.
     const before = await page(browser, id);
-    expect(before.lastDay).toBe("2027-05-15");
+    expect(before.state).toEqual({ is: "shop_leaves", lastDay: "2027-05-15" });
     expect(before.turns.map((t) => t.day)).toEqual(["2027-04-30", "2027-05-14"]);
     // Nobody begins a new one there, not even from a page that was open before.
     const coffee = { shop: "cedar-and-sons", coffee: "colombia-pink-bourbon" };
@@ -652,7 +663,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
 
     await at("2027-05-16T15:00:00Z");
     expect((await mail(email, "regular_stopped")).text).toContain("does not sell here anymore");
-    expect(await page(browser, id)).toMatchObject({ state: "stopped", lastDay: "2027-05-15", turns: [] });
+    expect(await page(browser, id)).toMatchObject({ state: { is: "stopped", shop: "has_left" }, turns: [] });
   }, 60_000);
 
   it("keeps its place in a roast that fills up", async () => {
@@ -709,7 +720,7 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     const { id, started } = await begin(browser);
     const regular = { id, everyWeeks: 2 };
     expect(await browser.call(getCheckout, { params: { id: started.checkoutId } })).toMatchObject({
-      status: "paid",
+      state: { is: "paid" },
       regular,
     });
     const [{ number } = { number: "" }] = await orders(email);
@@ -858,7 +869,10 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     await stage.given.clock({ minutes: 20 });
     expect(await stage.mailsTo(email)).toHaveLength(heard);
     expect(stage.outside.payments.setAsideNow).toHaveLength(1);
-    expect((await page(browser, id)).turns[0]).toMatchObject({ state: "set_aside", on: "2027-04-30" });
+    expect((await page(browser, id)).turns[0]).toMatchObject({
+      state: { is: "set_aside" },
+      on: "2027-04-30",
+    });
     await at(CLOSE);
     expect(await orders(email)).toHaveLength(2);
   });
@@ -868,10 +882,10 @@ describe.skipIf(!adminUrl)("regular orders", () => {
     const { id } = await begin(browser);
     await stage.given.silent({ who: "payments", on: true });
     await at(TELL);
-    expect((await page(browser, id)).turns[0]?.state).toBe("planned");
+    expect((await page(browser, id)).turns[0]?.state.is).toBe("planned");
     await stage.given.silent({ who: "payments", on: false });
     await stage.given.clock({ minutes: 6 });
-    expect((await page(browser, id)).turns[0]?.state).toBe("set_aside");
+    expect((await page(browser, id)).turns[0]?.state.is).toBe("set_aside");
     expect(stage.outside.payments.setAsideNow).toHaveLength(1);
     // Silent again when orders close: a few minutes later is still in time.
     await stage.given.silent({ who: "payments", on: true });

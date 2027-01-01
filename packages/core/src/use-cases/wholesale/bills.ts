@@ -8,6 +8,7 @@ import { monthOf, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { billFees, daysLate, dueOn, mayRemindAgain, remindNow, stopsOrders } from "../../wholesale/bill";
+import { mayLeave, UNDO_OUT_MINUTES } from "../../wholesale/order-now";
 import { oneByOne } from "../one-by-one";
 import { hasWaited, type Member, type TapTime, tappedAt } from "../orders/shop";
 import type { Tx } from "../tx";
@@ -35,14 +36,7 @@ export type BillAnswer =
 /** Somebody went to their bank and never came back. */
 const HALF_PAID_MINUTES = 30;
 
-/** For so long "It went out" can be taken back, and until then no email about it leaves. */
-export const UNDO_OUT_MINUTES = 10;
 const later = (at: Date, minutes: number): Date => new Date(at.getTime() + minutes * 60_000);
-
-/** Its day has come, or somebody has said that all of it is roasted: the evening before, for example. */
-export const isRoasted = (order: Pick<WholesaleOrder, "roastOn" | "lines">, today: PlainDate): boolean =>
-  (order.roastOn !== null && order.roastOn <= today) ||
-  (order.lines.length > 0 && order.lines.every((l) => l.roasted));
 
 /** The bill for something that goes out today. */
 async function billFor(tx: Tx, account: WholesaleAccount, today: PlainDate, at: Date): Promise<string> {
@@ -177,7 +171,7 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
           const order = isLate ? asItLeft(known) : known;
           if (order.status !== "placed" && order === known) throw new Refused("too_late", { number });
           // It leaves after its roast, and never before.
-          if (!isRoasted(order, today)) throw new Refused("too_late", { why: "not_roasted", number });
+          if (!mayLeave(order, today)) throw new Refused("too_late", { why: "not_roasted", number });
           if (!isLate && (await stoppedIn(tx, order)).length > 0)
             throw new Refused("too_late", { why: "batch_stopped", number });
           const account = await tx.wholesale.account({ id: order.accountId });

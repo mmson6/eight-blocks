@@ -8,8 +8,10 @@ import type {
   Waiting,
   WorkLine,
 } from "@eightblocks/contracts";
+import { coffeeNow, isOnPage, roastNow } from "@eightblocks/core/live";
 import { NO_COLOR } from "@eightblocks/phone/look/colors";
-import { byServer } from "../shop/server-clock";
+import * as w from "@eightblocks/words";
+import { byServer, serverNow } from "../shop/server-clock";
 import type { KeptTap, Tap } from "./queue";
 import { UNDO_MS } from "./undo-time";
 
@@ -100,7 +102,7 @@ export function closingAfter(closing: Today["closing"], taps: readonly KeptTap[]
 }
 
 /** A coffee on the shelf: somebody has said "sold out" here, or how many ready bags there are. */
-export function coffeeAfter<C extends Pick<CoffeeLine, "id" | "saleState" | "without" | "sizes">>(
+export function coffeeAfter<C extends Pick<CoffeeLine, "id" | "state" | "next" | "after" | "sizes">>(
   coffee: C,
   taps: readonly KeptTap[],
 ): C {
@@ -119,7 +121,17 @@ export function coffeeAfter<C extends Pick<CoffeeLine, "id" | "saleState" | "wit
               : s,
           ),
         };
-    } else if (tap.coffee === c.id) c = tap.on ? { ...c, without: tap.on } : { ...c, saleState: "sold_out" };
+    } else if (tap.coffee === c.id && isOnPage(c.state))
+      c = {
+        ...c,
+        state: coffeeNow({
+          status: "published",
+          saleState: tap.on ? "on_sale" : "sold_out",
+          parts: [],
+          without: tap.on === null ? null : { on: tap.on, part: null },
+          roasts: [c.next?.on, c.after].filter((on) => on != null),
+        }),
+      };
   return c;
 }
 
@@ -184,11 +196,15 @@ const withGray = (plan: RoastPlan): RoastPlan =>
     ? { ...plan, coffees: plan.coffees.map((c) => (c.isBlend ? { ...c, look: NO_LOOK } : c)) }
     : plan;
 
-/** The plan of a day with everything that was tapped here: batches, bags, and "Everything is roasted". */
-export function planAfter(came: RoastPlan, taps: readonly KeptTap[]): RoastPlan {
+/**
+ * The plan of a day with everything that was tapped here: batches, bags, and "Everything is roasted". It stands as it does by now, because without a
+ * signal nobody tells this device that orders for it are closed.
+ */
+export function planAfter(came: RoastPlan, taps: readonly KeptTap[], timeZone: string): RoastPlan {
   const plan = withGray(came);
-  if (taps.length === 0) return plan;
-  let { roastedAt, status, undoUntil } = plan;
+  const { state } = plan;
+  let { undoUntil } = plan;
+  let roastedAt = state.is === "roasted" ? state.at : null;
   let whole: { readonly at: string; readonly products: readonly string[] | null } | null = null;
   let isTakenBack = false;
   for (const t of some(taps, "roasted", "undo_roasted")) {
@@ -196,7 +212,7 @@ export function planAfter(came: RoastPlan, taps: readonly KeptTap[]): RoastPlan 
     isTakenBack = t.tap.what === "undo_roasted";
     whole = t.tap.what === "roasted" ? { at: at(t), products: t.tap.products } : null;
     undoUntil = whole ? new Date(byServer(t.at) + UNDO_MS).toISOString() : null;
-    if (isTakenBack) [roastedAt, status] = [null, "closed"];
+    if (isTakenBack) roastedAt = null;
   }
   const isRoasted = (id: string) =>
     whole !== null && (whole.products === null || whole.products.includes(id));
@@ -205,12 +221,21 @@ export function planAfter(came: RoastPlan, taps: readonly KeptTap[]): RoastPlan 
     done: [...batchesAfter(c, plan.id, taps)],
     roasted: (c.roasted && !isTakenBack) || isRoasted(c.id),
   }));
-  if (whole && coffees.every((c) => c.roasted || c.bags === 0)) [roastedAt, status] = [whole.at, "roasted"];
+  if (whole && coffees.every((c) => c.roasted || c.bags === 0)) roastedAt = whole.at;
+  const now = new Date(serverNow());
+  const here = roastNow({
+    on: plan.on,
+    today: w.dayAt(now, timeZone),
+    orderBy: new Date(plan.orderBy),
+    now,
+    isClosed: state.is === "closed" || state.is === "roasted",
+    roastedAt,
+  });
   return {
     ...plan,
     coffees,
-    roastedAt,
-    status,
+    // Only our server knows whether the regular orders are in it, and whether they take long.
+    state: here.is === "closing" ? { ...here, takesLong: state.is === "closing" && state.takesLong } : here,
     undoUntil,
     bagsToPack: [...bagsAfter(plan.bagsToPack, taps)],
   };

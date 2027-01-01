@@ -1,3 +1,4 @@
+import type { ReportAtShop, ReportNow } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import { whyYou } from "./gifts";
 import type { OrderInMail } from "./orders";
@@ -13,26 +14,25 @@ export function reportGot(
   d: {
     readonly kind: string;
     readonly url: string;
-    readonly second: boolean;
-    /** The shop has to answer first, until then. */
-    readonly shopUntil: string | null;
-    /** Somebody could get ill. */
-    readonly isCalled: boolean;
+    readonly state: ReportNow;
     readonly bags: number;
   },
 ): Mail {
+  const { state } = d;
+  const told = `You told us about ${o.number}: ${w.problemInText(d.kind)}.`;
   return {
     subject: "We have your report",
     blocks: [
       { title: "We are on it." },
       {
-        text: d.isCalled
-          ? `You told us about ${o.number}: ${w.problemInText(d.kind)}. Please do not drink any more of it. A person calls you today.`
-          : d.second
-            ? `You asked us to look again at ${o.number}: ${w.problemInText(d.kind)}. A person reads all of it once more and answers within 2 working days.`
-            : d.shopUntil
-              ? `You told us about ${o.number}: ${w.problemInText(d.kind)}. We asked ${o.shop}, and they have until ${w.dayAndTime(d.shopUntil, o.timeZone, o.today)} to answer. If they do not, you get ${w.newBags(d.bags)} or your money back.`
-              : `You told us about ${o.number}: ${w.problemInText(d.kind)}. A person answers within ${w.workingHours(o.promises.answerHours)}, Monday to Friday, 9:00 am to 5:00 pm.`,
+        text:
+          state.is === "we_call"
+            ? `${told} Please do not drink any more of it. A person calls you today.`
+            : state.is === "asks_shop"
+              ? `${told} We asked ${o.shop}, and they have until ${w.dayAndTime(state.answerBy.toISOString(), o.timeZone, o.today)} to answer. If they do not, you get ${w.newBags(d.bags)} or your money back.`
+              : state.is === "with_us" && state.isSecond
+                ? `You asked us to look again at ${o.number}: ${w.problemInText(d.kind)}. A person reads all of it once more and answers within 2 working days.`
+                : `${told} A person answers within ${w.workingHours(o.promises.answerHours)}, Monday to Friday, 9:00 am to 5:00 pm.`,
       },
       { button: "See the report", to: d.url, quiet: true },
     ],
@@ -463,11 +463,11 @@ export function shopProblem(
     readonly newBag: { readonly number: string; readonly roastOn: string | null } | null;
     readonly refundCents: number | null;
     readonly shopPays: boolean;
-    readonly waits: boolean;
-    /** One of us calls the customer. */
-    readonly isCalled: boolean;
-    /** The door was closed, or nothing was ready, and the customer has not said yet what they want. Until then nothing is taken from the shop. */
-    readonly asks: { readonly ships: boolean } | null;
+    readonly state: ReportAtShop;
+    /** It costs the shop something, so it can disagree. */
+    readonly mayAnswer: boolean;
+    /** They can have it mailed instead. */
+    readonly ships: boolean;
     /** They have it mailed now, because they came for nothing. */
     readonly isMailed: boolean;
     readonly silent: boolean;
@@ -490,18 +490,19 @@ export function shopProblem(
       : d.isMailed
         ? `${who} has it mailed now.`
         : null;
-  const isDecided = solved !== null && d.shopPays && !d.waits && !d.asks;
-  const cost = d.waits
-    ? "One of us is reading it and answers today."
-    : d.asks
-      ? `They came for nothing, so they choose now: ${w.moreDays(o.promises.closedDays)}${d.asks.ships ? ", a box, or the money. A box or the money" : " or the money. The money"} comes out of your next payout.`
-      : solved === null
-        ? d.isCalled
-          ? `We call ${who} today, too.`
-          : `We answered ${who}, and gave nothing back. It costs you nothing.`
-        : d.shopPays
-          ? `${solved} ${d.isMailed ? "The postage" : "It"} comes out of your next payout${d.silent ? `, because nobody answered us in ${w.count(o.promises.shopHours, "hour")}` : ""}.`
-          : `${solved} We pay for it. You are not charged.`;
+  const isDecided = solved !== null && d.mayAnswer;
+  const cost =
+    d.state.is === "with_us" || d.state.is === "asks_shop"
+      ? "One of us is reading it and answers today."
+      : d.state.is === "they_choose"
+        ? `They came for nothing, so they choose now: ${w.moreDays(o.promises.closedDays)}${d.ships ? ", a box, or the money. A box or the money" : " or the money. The money"} comes out of your next payout.`
+        : solved === null
+          ? d.state.is === "we_call"
+            ? `We call ${who} today, too.`
+            : `We answered ${who}, and gave nothing back. It costs you nothing.`
+          : d.shopPays
+            ? `${solved} ${d.isMailed ? "The postage" : "It"} comes out of your next payout${d.silent ? `, because nobody answered us in ${w.count(o.promises.shopHours, "hour")}` : ""}.`
+            : `${solved} We pay for it. You are not charged.`;
   const [stop] = d.stopped;
   return {
     subject: stop ? `Take the ${stopped(d.stopped)} off the shelf now` : `${what} (${o.number})`,

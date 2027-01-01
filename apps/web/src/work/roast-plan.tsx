@@ -1,4 +1,5 @@
 import type { CoffeeAtWork, PlanCoffee, RoastPlan, Work } from "@eightblocks/contracts";
+import { canBeRoasted } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Figure,
@@ -63,15 +64,12 @@ export const planTitle = (plan: RoastPlan, today: string) => {
   );
 };
 export const planSub = (plan: RoastPlan, work: Work): string =>
-  `${w.longDay(plan.on).replace(/, (\w{3})\w* /, ", $1 ")}. Orders ${plan.status === "open" ? "close" : "closed"} ${w.dayAndTime(plan.orderBy, work.timeZone, work.today).replace(/, \w{3} \d+,/, ",")}`;
+  `${w.longDay(plan.on).replace(/, (\w{3})\w* /, ", $1 ")}. Orders ${plan.state.is === "open" ? "close" : "closed"} ${w.dayAndTime(plan.orderBy, work.timeZone, work.today).replace(/, \w{3} \d+,/, ",")}`;
 
 interface Props {
   readonly work: Work;
   readonly plan: RoastPlan;
 }
-/** Closed a day early, or roasted on the evening before: the bags carry the day of the tap. */
-const mayRoast = (plan: RoastPlan, work: Work): boolean =>
-  plan.status !== "roasted" && (plan.on <= work.today || plan.status === "closed");
 const somebodyWaits = (plan: RoastPlan): boolean => plan.orders + plan.businesses.length > 0;
 const bagsOf = (rows: readonly { readonly bags: number }[]): number => rows.reduce((n, r) => n + r.bags, 0);
 
@@ -98,9 +96,9 @@ export function RoastPlanPage({
         gap={[28, 56]}
         side={
           <Stack gap={16}>
-            {mayRoast(plan, work) ? <ItIsRoasted work={work} plan={plan} ask={ask} /> : null}
-            {work.can.manager && plan.status === "open" && !plan.isClosing && plan.on > work.today ? (
-              <ADayEarly work={work} plan={plan} />
+            {canBeRoasted(plan.state) ? <ItIsRoasted work={work} plan={plan} ask={ask} /> : null}
+            {work.can.manager && plan.state.is === "open" ? (
+              <BeforeTheyClose work={work} plan={plan} isToday={plan.state.isToday} />
             ) : null}
             <WhereItComesFrom work={work} plan={plan} />
           </Stack>
@@ -124,13 +122,13 @@ function WhatHappened({ work, plan, hear }: Props & { readonly hear: number }) {
           <span>Everybody in it knows the new day.</span>
         </Note>
       ) : null}
-      {plan.isClosing ? (
+      {plan.state.is === "closing" ? (
         <Note title="Orders for it are closed">
           <span>In a minute the plan is complete, with the regular orders in it.</span>
         </Note>
       ) : null}
-      {plan.status === "roasted" && plan.roastedAt ? (
-        <Note title={`Roasted at ${w.time(plan.roastedAt, work.timeZone)}`}>
+      {plan.state.is === "roasted" ? (
+        <Note title={`Roasted at ${w.time(plan.state.at, work.timeZone)}`}>
           {plan.undoUntil ? (
             <>
               <span>{whoHears(hear, w.time(plan.undoUntil, work.timeZone))}</span>
@@ -143,7 +141,7 @@ function WhatHappened({ work, plan, hear }: Props & { readonly hear: number }) {
           )}
         </Note>
       ) : null}
-      {plan.status !== "roasted" && plan.undoUntil ? (
+      {plan.state.is !== "roasted" && plan.undoUntil ? (
         <Note title={`${w.list(some)} ${some.length === 1 ? "is" : "are"} roasted`}>
           <span>
             Whoever has all of their coffee hears it at {w.time(plan.undoUntil, work.timeZone)}. Until then
@@ -203,12 +201,13 @@ function ItIsRoasted({ work, plan, ask }: Props & { readonly ask: boolean }) {
   );
 }
 
-const ADayEarly = ({ work, plan }: Props) => (
+const BeforeTheyClose = ({ work, plan, isToday }: Props & { readonly isToday: boolean }) => (
   <Panel as="section">
     <Stack gap={12}>
-      <SmallTitle as="h2">A day early?</SmallTitle>
+      <SmallTitle as="h2">{isToday ? "Before orders close?" : "A day early?"}</SmallTitle>
       <P size={15}>
-        {soFar(plan)} Before a holiday or a repair you can close the orders now and roast it today.
+        {soFar(plan)} {isToday ? "You" : "Before a holiday or a repair you"} can close the orders now and
+        roast it today.
       </P>
       <RoastItToday shop={work.slug} plan={plan} />
     </Stack>
@@ -217,7 +216,7 @@ const ADayEarly = ({ work, plan }: Props) => (
 
 function WhereItComesFrom({ work, plan }: Props) {
   const mayMove =
-    work.can.manager && plan.status !== "roasted" && !mayRoast(plan, work) && somebodyWaits(plan);
+    work.can.manager && plan.state.is !== "roasted" && !canBeRoasted(plan.state) && somebodyWaits(plan);
   return (
     <Stack gap={6}>
       <SmallTitle as="h2">Where the amounts come from</SmallTitle>
@@ -244,7 +243,7 @@ function WhereItComesFrom({ work, plan }: Props) {
 
 function WhatToRoast({ work, plan }: Props) {
   const to = (page: string) => paths.shop(work.slug, page);
-  const isDone = plan.status === "roasted";
+  const isDone = plan.state.is === "roasted";
   const guessed = isDone ? [] : plan.coffees.filter((c) => !c.lossKnown).map((c) => c.name);
   return (
     <Stack gap={[12, 16]}>
@@ -444,7 +443,7 @@ function RoastCard({
           {w.pounds(c.grams)} roasted
           {c.batches && c.batches.extraGrams > 200 ? `, ${w.pounds(c.batches.extraGrams)} left over` : ""}
         </Muted>
-        {(plan.on <= work.today || plan.status === "closed") && !c.isBlend ? (
+        {plan.state.is !== "open" && !c.isBlend ? (
           <ButtonLink
             look="second"
             small

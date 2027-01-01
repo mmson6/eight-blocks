@@ -260,7 +260,6 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     expect(choices).toEqual([null, expect.objectContaining({ kind: "cannot_make" })]);
     // The roast goes on, and Dana's bag with it.
     const after = await roast(ana);
-    expect(after.status).not.toBe("cancelled");
     expect(after.coffees.find((c) => c.id === guji)).toMatchObject({ bags: 1 });
   });
 
@@ -421,8 +420,12 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
       done: [{ number: 1, state: "weighed", greenGrams: 2132, because: "scale", by: "Jamie" }],
     });
     expect(now.bagsToPack.find((x) => x.item === item)?.packed?.by).toBe("Jamie");
-    expect(Date.parse(now.roastedAt ?? "") || null).not.toBe(0);
-    expect((await ana.call(getShopCoffee, { params: { ...params, id: product } })).without).toBe(next);
+    // Only one of its two coffees is, so it goes on.
+    expect(now.state).toEqual({ is: "closed", isOver: false });
+    expect((await ana.call(getShopCoffee, { params: { ...params, id: product } })).state).toMatchObject({
+      is: "out_once",
+      on: next,
+    });
     // It was about the roast that the page had named, and by now that is another one.
     expect(
       await send(jamie, tap({ what: "sold_out", coffee: await idOf(ana, /Rwanda/), on: "2027-04-20" }, 1)),

@@ -34,7 +34,7 @@ import {
   undoGotIt,
   type WaitingTap,
 } from "@eightblocks/contracts";
-import { addDays, atLocal, localTime } from "@eightblocks/core";
+import { addDays, atLocal, isOnSale, localTime } from "@eightblocks/core";
 import type { AtWork, Crowd, Person } from "./crowd";
 import type { StageForTest } from "./harness";
 
@@ -235,19 +235,17 @@ export function makeCounterCrowd(
           }),
         );
       // One tap closes its orders, and the regular ones come along.
-      if (w.isOwner && p.status === "open" && p.on === day(1) && dice.chance(0.3))
+      if (w.isOwner && p.state.is === "open" && p.on === day(1) && dice.chance(0.3))
         todo.push(() => ask(w.browser, roastEarly, { params: { ...shop, id: p.id } }));
     }
     if (dice.chance(0.3)) {
       const coffees = await ask(w.browser, listShopCoffees, { params: shop });
       const c = isFine(coffees)
-        ? dice.one(
-            coffees.body.coffees.filter((x) => x.kind === "coffee" && x.saleState === "on_sale" && x.next),
-          )
+        ? dice.one(coffees.body.coffees.filter((x) => x.kind === "coffee" && isOnSale(x.state) && x.next))
         : undefined;
       if (c) {
         const params = { ...shop, id: c.id };
-        todo.push(() => ask(w.browser, c.without ? backForRoast : soldOutOnce, { params }));
+        todo.push(() => ask(w.browser, c.state.is === "out_once" ? backForRoast : soldOutOnce, { params }));
       }
     }
     if (dice.chance(0.15)) {

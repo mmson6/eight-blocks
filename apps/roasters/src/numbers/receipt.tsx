@@ -180,11 +180,11 @@ function Form({
         style={{ width: "100%", height: 190, borderRadius: 20 }}
       />
     ) : null;
-  if (r.status !== "waiting" || !can.manager)
+  if (r.state.is !== "waiting" || !can.manager)
     return (
       <Page {...frame}>
         {small}
-        <T k="h1">{r.status === "not_a_cost" ? "No cost of the shop." : (r.paidTo ?? "A receipt")}</T>
+        <T k="h1">{r.state.is === "not_a_cost" ? "No cost of the shop." : (r.paidTo ?? "A receipt")}</T>
         <T k="body" tone="soft">
           {[r.cents === null ? null : w.usd(r.cents), w.longDay(r.paidOn ?? r.on)].filter(Boolean).join(", ")}
         </T>

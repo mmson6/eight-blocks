@@ -1,3 +1,4 @@
+import type { BusinessOrderNow as InCore, InvoiceNow } from "@eightblocks/core/live";
 import {
   clock,
   count,
@@ -15,8 +16,10 @@ import {
   weekdayLong,
   weekdayShort,
 } from "./base";
+import { type Says, say } from "./says";
 
 type Day = string;
+type BusinessOrderNow = InCore<string>;
 
 // Businesses that buy 5 lb bags (Web 13.4 to 13.14, docs/WHOLESALE.md).
 
@@ -130,24 +133,33 @@ export const ratesSay = (r: {
 /** "April 2027", "April 2027, so far", "Delivery of Apr 2" */
 export function billName(b: {
   readonly month: string | null;
-  readonly status: string;
+  readonly state: { readonly is: InvoiceNow["is"] };
   readonly issuedOn: Day | null;
 }): string {
   if (b.month === null) return b.issuedOn ? `Delivery of ${monthDay(b.issuedOn)}` : "One delivery";
   const name = `${monthName(`${b.month}-01`, "0000-01-01")}`;
-  return b.status === "open" ? `${name}, so far` : name;
+  return b.state.is === "grows" ? `${name}, so far` : name;
 }
+export const lateSays = (now: { readonly days: number }): string => `${count(now.days, "day")} late`;
 /** What stands beside a bill. */
-export function billState(b: { readonly status: string; readonly late: number }): string {
-  if (b.status === "paid") return "Paid";
-  if (b.status === "on_its_way") return "Transfer on its way";
-  return b.late > 0 ? `${count(b.late, "day")} late` : "Open";
-}
-export const PAID_WITH: Readonly<Record<string, string>> = {
+export const BILL: Says<InvoiceNow<unknown>, [], string> = {
+  grows: () => "Open",
+  due: () => "Open",
+  late: lateSays,
+  on_its_way: () => "Transfer on its way",
+  paid: () => "Paid",
+  nothing_left: () => "Nothing to pay",
+};
+/** The same for the roaster. `payHere` false: the money goes to it, and only the business says that it is on its way. */
+export const billForShop = (b: { readonly state: InvoiceNow<unknown>; readonly payHere: boolean }): string =>
+  b.state.is === "on_its_way" && !b.payHere ? "They sent it" : say(BILL, b.state);
+/** On an invoice from which everything was taken off. */
+export const NOTHING_LEFT = "Everything on it was taken off, so nothing is owed.";
+export const PAID_WITH = {
   card: "by card",
   bank: "by bank transfer",
   outside: "to the roaster",
-};
+} as const;
 /** "0.8%, $5 at most" */
 export const bankFeeSays = (b: { readonly rateBps: number; readonly mostCents: number }): string =>
   `${percentShort(b.rateBps)}, $${b.mostCents / 100} at most`;
@@ -161,7 +173,6 @@ export const WENT_OUT: Readonly<Record<"delivery" | "shipping" | "pickup", strin
 
 /** Why an order ended, when nobody wrote words of their own. */
 const ENDED: Readonly<Record<string, string>> = {
-  no_answer: "The roaster did not answer in time.",
   no_roast: "There is no roast for it.",
   shop_away: "The roaster takes a break.",
   sold_out: "The coffee is sold out.",
@@ -250,43 +261,40 @@ export function missingNow(o: {
   return says.length > 0 ? says.join(" ") : null;
 }
 
+/** What the words about an order need besides its situation. */
+interface OnItsWay {
+  readonly getsThere: string;
+  readonly timeZone: string;
+  readonly today: Day;
+}
+type OrderSays = Says<BusinessOrderNow, [OnItsWay], string>;
+const BOTH = {
+  was_due: (now: { readonly on: Day }, o: OnItsWay) => `Was due ${day(now.on, o.today)}`,
+  went_out: (now: { readonly at: string }, o: OnItsWay) =>
+    wentOutSays(o.getsThere, now.at, o.timeZone, o.today),
+  called_off: () => "Called off",
+};
 /** What stands beside an order, for the company. */
-export function businessOrderState(o: {
-  readonly status: string;
-  readonly kind: string;
-  readonly getsThere: string;
-  readonly goesOutOn: Day | null;
-  readonly outAt: string | null;
-  readonly timeZone: string;
-  readonly today: Day;
-}): string {
-  if (o.status === "asked") return "Waits for their yes";
-  if (o.status === "declined") return "They said no";
-  if (o.status === "cancelled") return "Called off";
-  if (o.status === "out" && o.outAt) return wentOutSays(o.getsThere, o.outAt, o.timeZone, o.today);
-  if (!o.goesOutOn) return "Ordered";
-  // Nobody at the roaster has said that it left. Maybe it did.
-  if (o.goesOutOn < o.today) return `Was due ${day(o.goesOutOn, o.today)}`;
-  return sentence(leavesSays(o.getsThere, o.goesOutOn, o.today));
-}
-
+export const BUSINESS_ORDER: OrderSays = {
+  ...BOTH,
+  asked: () => "Waits for their yes",
+  without_roast: () => "Ordered",
+  goes_out: (now, o) => sentence(leavesSays(o.getsThere, now.on, o.today)),
+  // They hear that from us, and until then nothing of it stands here.
+  stays_in_shop: () => "Ordered",
+  declined: () => "They said no",
+  no_answer: () => "They did not answer in time",
+};
 /** The same for the roaster: "Goes out Fri, Apr 23", "Delivered Fri, Apr 9". */
-export function shopOrderState(o: {
-  readonly status: string;
-  readonly getsThere: string;
-  readonly goesOutOn: Day | null;
-  readonly outAt: string | null;
-  readonly timeZone: string;
-  readonly today: Day;
-}): string {
-  if (o.status === "asked") return "Waits for your answer";
-  if (o.status === "declined") return "You said no";
-  if (o.status === "cancelled") return "Called off";
-  if (o.status === "out" && o.outAt) return wentOutSays(o.getsThere, o.outAt, o.timeZone, o.today);
-  if (!o.goesOutOn) return "Waits for a roast";
-  if (o.goesOutOn < o.today) return `Was due ${day(o.goesOutOn, o.today)}`;
-  return `${o.getsThere === "pickup" ? "Ready" : "Goes out"} ${day(o.goesOutOn, o.today)}`;
-}
+export const SHOP_ORDER: OrderSays = {
+  ...BOTH,
+  asked: () => "Waits for your answer",
+  without_roast: () => "Waits for a roast",
+  goes_out: (now, o) => `${o.getsThere === "pickup" ? "Ready" : "Goes out"} ${day(now.on, o.today)}`,
+  stays_in_shop: () => "Keep it here",
+  declined: () => "You said no",
+  no_answer: () => "You did not answer in time",
+};
 /** How bags for a business get there, for the roaster. */
 export const GETS_THERE: Readonly<Record<string, string>> = {
   delivery: "You bring it",

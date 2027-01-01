@@ -12,7 +12,7 @@ const line = (called: string, person = called) =>
 const roast = {
   id: "r1",
   on: "2027-04-20",
-  status: "closed",
+  state: { is: "closed", isOver: false },
   orderBy: "2027-04-19T23:00:00Z",
   orders: 11,
   bags: 14,
@@ -25,7 +25,7 @@ const next = {
   ...roast,
   id: "r2",
   on: "2027-04-22",
-  status: "open",
+  state: { is: "open", isToday: false },
   orderBy: "2027-04-21T23:00:00Z",
   bags: 2,
 } as const;
@@ -49,8 +49,7 @@ const coffee = (name: string, color: string, count: number, each: number) => ({
 });
 const plan = {
   on: "2027-04-20",
-  status: "closed",
-  roastedAt: null,
+  state: { is: "closed", isOver: false },
   minutes: 150,
   bagsToPack: [],
   coffees: [coffee("Honduras Marcala", "honey", 4, 4.9), coffee("Ethiopia Guji Hambela", "peach", 2, 4.7)],
@@ -118,7 +117,7 @@ describe("the widgets of a team", () => {
     const bag = (packed: boolean) => ({ packed: packed ? { at: "", by: null } : null });
     const done = {
       ...plan,
-      roastedAt: NOW.toISOString(),
+      state: { is: "roasted", at: NOW.toISOString() },
       bagsToPack: [bag(true), bag(false)],
     } as unknown as RoastPlan;
     expect(first(facts({ plan: done }))?.roast).toMatchObject({

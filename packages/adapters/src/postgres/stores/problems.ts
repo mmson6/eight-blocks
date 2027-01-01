@@ -1,39 +1,21 @@
 import {
   localTime,
   NotFound,
-  type Payer,
-  type ProblemKind,
   type Problems,
   plainDate,
   REPORTS_COUNT_DAYS,
   type Remedy,
-  type ReportRecord,
+  reportNow,
   type StopRecord,
   type Stops,
 } from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
 import { heldBackIn, STOP_COUNTS } from "../open-matters";
+import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
 import { tellLockScreens } from "./lock-screens";
-
-const reportRecord = (r: Selectable<DB["problem_report"]>): ReportRecord => ({
-  id: r.id,
-  orderId: r.order_id,
-  kind: r.reason as ProblemKind,
-  itemId: r.order_item_id,
-  bags: r.bags,
-  wants: r.wants as Remedy,
-  status: r.status,
-  answers: r.answers as unknown as Record<string, string>,
-  costOn: r.cost_on as Payer | "carrier" | null,
-  decidedAt: r.decided_at,
-  secondLookAt: r.second_look_at,
-  shopAgreedAt: r.roastery_agreed_at,
-  shopDisagreedAt: r.roastery_disagreed_at,
-  createdAt: r.created_at,
-});
 
 const BEANS = ["old_date", "burnt_or_stale", "bad_smell_or_mold", "foreign_object"];
 
@@ -70,14 +52,19 @@ export function problemStore(trx: Scoped): Problems {
       asSystem(trx, async () => {
         const r = await trx
           .selectFrom("problem_report")
-          .select(["id", "status", "photo_keys"])
+          .select(["id", "photo_keys"])
           .where("order_id", "=", orderId)
           .where(sql<boolean>`order_item_id is not distinct from ${itemId}::uuid`)
           .where("reason", "=", kind)
           .where("status", "not in", ["approved", "declined", "closed"])
           .forNoKeyUpdate()
           .executeTakeFirst();
-        return r ? { id: r.id, status: r.status, photos: r.photo_keys } : null;
+        if (!r) return null;
+        return {
+          id: r.id,
+          state: reportNow((await reportFacts(trx, [r.id]))(r.id)),
+          photos: r.photo_keys,
+        };
       }),
 
     add: (r) =>
@@ -142,16 +129,24 @@ export function problemStore(trx: Scoped): Problems {
         .where("id", "=", id)
         .executeTakeFirst();
       if (!seen) throw new NotFound("report");
-      return asSystem(trx, async () =>
-        reportRecord(
-          await trx
-            .selectFrom("problem_report")
-            .selectAll()
-            .where("id", "=", id)
-            .forNoKeyUpdate()
-            .executeTakeFirstOrThrow(),
-        ),
-      );
+      return asSystem(trx, async () => {
+        const r = await trx
+          .selectFrom("problem_report")
+          .select(["order_id", "reason", "order_item_id", "bags", "wants", "answers"])
+          .where("id", "=", id)
+          .forNoKeyUpdate()
+          .executeTakeFirstOrThrow();
+        return {
+          ...(await reportFacts(trx, [id]))(id),
+          id,
+          orderId: r.order_id,
+          kind: r.reason,
+          itemId: r.order_item_id,
+          bags: r.bags,
+          wants: r.wants,
+          answers: r.answers as unknown as Record<string, string>,
+        };
+      });
     },
 
     decide: (id, d) =>
@@ -224,7 +219,7 @@ export function problemStore(trx: Scoped): Problems {
         const rows = await trx
           .selectFrom("problem_report")
           .select("id")
-          .where("status", "in", ["tip_given", "waits_for_photo", "waits_for_customer"])
+          .where("status", "in", ["tip_given", "waits_for_photo"])
           .where("created_at", "<", since)
           .limit(200)
           .execute();

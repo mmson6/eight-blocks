@@ -1,6 +1,7 @@
 import { CHOICES, whenSilent } from "../../orders/choices";
 import { firstNewsAt } from "../../orders/first-news";
 import { holdUntil } from "../../orders/hold";
+import { canBeRoasted, roastNow } from "../../orders/roast-now";
 import { UNDO_MINUTES, UNDO_READY_MINUTES } from "../../orders/transitions";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
@@ -105,8 +106,16 @@ export const makeRoasted =
       const now = clock.now();
       const at = tappedAt(now, when);
       const { roast, orders } = await ordersIn(tx, m, roastId);
-      if (roast.status === "roasted" || roast.status === "cancelled") throw new Refused("changed_meanwhile");
       const zone = (orders[0]?.shop ?? (await tx.roasts.shopOf(roastId))).timeZone;
+      const state = roastNow({
+        on: roast.roastOn,
+        today: localTime(now, zone).day,
+        orderBy: roast.orderBy,
+        now,
+        isClosed: roast.status === "closed",
+        roastedAt: roast.roastedAt,
+      });
+      if (roast.status === "cancelled" || !canBeRoasted(state)) throw new Refused("changed_meanwhile");
       const today = when.on ?? localTime(at, zone).day;
       const [oldest, newest] = [addDays(localTime(now, zone).day, -3), localTime(now, zone).day];
       if (today < oldest || today > newest) throw new Refused("invalid_request", { field: "on" });

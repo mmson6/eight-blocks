@@ -124,7 +124,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
 
     await stage.given.clock({ to: "2027-04-20T15:20:00Z" });
     const today = await jamie.call(getToday, { params });
-    expect(today.roast).toMatchObject({ on: "2027-04-20", status: "closed", orders: 2, batches: 2 });
+    expect(today.roast).toMatchObject({ on: "2027-04-20", state: { is: "closed" }, orders: 2, batches: 2 });
 
     const plan = await jamie.call(getRoast, { params: { shop, on: "2027-04-20" } });
     expect(plan.pack.map((p) => [p.name, p.coffee, p.get])).toEqual([
@@ -159,7 +159,11 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect((await jamie.ask(undoRoasted, { params: { shop, id: plan.id } })).code).toBe("too_late");
 
     const after = await jamie.call(getRoast, { params: { shop, on: "2027-04-20" } });
-    expect(after).toMatchObject({ status: "roasted", toSetAside: [dana.number], toShip: [box.number] });
+    expect(after).toMatchObject({
+      state: { is: "roasted" },
+      toSetAside: [dana.number],
+      toShip: [box.number],
+    });
     expect(await jamie.call(markReady, { params, body: { numbers: [dana.number, box.number] } })).toEqual({
       ready: [dana.number],
       not: [box.number],
@@ -194,18 +198,23 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect((await jamie.call(getStickers, { params, query: { order: number } })).stickers).toHaveLength(1);
 
     const [first] = (await jamie.call(listBoxes, { params })).boxes;
-    expect(first).toMatchObject({ number, status: "none", ounces: 14, cents: 550, paidBy: "customer" });
+    expect(first).toMatchObject({
+      number,
+      state: { is: "to_print" },
+      ounces: 14,
+      cents: 550,
+      paidBy: "customer",
+    });
     await jamie.call(printLabels, { params, body: { boxes: [{ number, grams: 450 }] } });
     await stage.settle();
     const [printed] = (await jamie.call(listBoxes, { params })).boxes;
-    expect(printed).toMatchObject({ status: "label", grams: 450 });
-    expect(printed?.labelUrl).toBeTruthy();
+    expect(printed).toMatchObject({ state: { is: "printed", url: expect.any(String) }, grams: 450 });
     // Wednesday, because today is Tuesday.
     expect(await jamie.call(askToCollect, { params })).toEqual({ on: "2027-04-21", boxes: 1 });
     expect(await jamie.call(askToCollect, { params })).toEqual({ on: "2027-04-21", boxes: 1 });
     expect((await jamie.call(listBoxes, { params })).collect).toEqual({ on: "2027-04-21", boxes: 1 });
     await jamie.call(cancelLabel, { params: { shop, number } });
-    expect((await jamie.call(listBoxes, { params })).boxes[0]).toMatchObject({ status: "none" });
+    expect((await jamie.call(listBoxes, { params })).boxes[0]).toMatchObject({ state: { is: "to_print" } });
   });
 
   it("only one coffee is done: the other goes into the next roast", async () => {
@@ -227,7 +236,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     await stage.settle();
     expect(await stage.mailsTo("lee@example.com")).toContain("roast_moved");
     const again = await jamie.call(getRoast, { params: { shop, on: "2027-04-20" } });
-    expect(again.status).toBe("roasted");
+    expect(again.state.is).toBe("roasted");
     // A whole roast can only be moved by whoever leads the shop.
     const next = await jamie.call(getRoast, { params: { shop, on: "2027-04-22" } });
     const move = { params: { shop, id: next.id }, body: { on: "2027-04-23", reason: "repair" as const } };
@@ -454,17 +463,19 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     await ana.call(roastTestOrder, { params: { shop, number } });
     expect((await ana.call(getShopOrder, { params: { shop, number } })).can).toContain("print_label");
     const its = async () => (await ana.call(listBoxes, { params })).boxes.find((b) => b.number === number);
-    expect(await its()).toMatchObject({ isTest: true, cents: 0, status: "none" });
+    expect(await its()).toMatchObject({ isTest: true, cents: 0, state: { is: "to_print" } });
     await ana.call(printLabels, { params, body: { boxes: [{ number }] } });
     await stage.settle();
-    expect(await its()).toMatchObject({ status: "label", labelUrl: "http://localhost:3000/test-label.png" });
+    expect(await its()).toMatchObject({
+      state: { is: "printed", url: "http://localhost:3000/test-label.png" },
+    });
     expect(stage.outside.labels.bought).toEqual([]);
     expect(await stage.books(number)).toEqual({});
     // Nobody asks the mail for it, and it goes with its order.
     await stage.given.clock({ days: 1 });
     await ana.call(cancelLabel, { params: { shop, number } });
     await stage.settle();
-    expect(await its()).toMatchObject({ status: "none" });
+    expect(await its()).toMatchObject({ state: { is: "to_print" } });
     await ana.call(removeTestOrder, { params: { shop, number } });
     expect(await its()).toBeUndefined();
   });
@@ -528,12 +539,12 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     const list = await theo.call(listShopProblems, { params: at });
     expect(list).toMatchObject({
       orders: 1,
-      problems: [{ kind: "missing_bag", solvedWith: "new_bag", status: "solved", onUs: false }],
+      problems: [{ kind: "missing_bag", state: { is: "solved", given: "new_bag" }, onUs: false }],
     });
     const one = await theo.call(getShopProblem, { params: { ...at, id: report.reportId } });
     expect(one).toMatchObject({
       pays: "roastery",
-      solvedWith: "new_bag",
+      state: { is: "solved", given: "new_bag" },
       newBag: { mayTakeFromShelf: true },
       commissionBackCents: 420,
       disagreeBy: "2027-05-01",
@@ -555,7 +566,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
       params: { ...at, id: report.reportId },
       body: { note: "We packed two bags." },
     });
-    expect((await theo.call(listShopProblems, { params: at })).problems[0]?.status).toBe("disagreed");
+    expect((await theo.call(listShopProblems, { params: at })).problems[0]?.state.is).toBe("disagreed");
     await theo.call(agreeWithProblem, { params: { ...at, id: report.reportId } });
 
     // Somebody whose name sounds the same picks up on that day, and somebody else with another one.
@@ -572,7 +583,8 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     });
     expect((await theo.call(getWork, { params: at })).waiting).toBe(1);
     const question = await theo.call(getShopProblem, { params: { ...at, id: asked.reportId } });
-    expect(question.question).toMatchObject({ answer: null, handedOver: { by: "Theo", proof: "name" } });
+    expect(question.state.is).toBe("asks_shop");
+    expect(question.question).toMatchObject({ handedOver: { by: "Theo", proof: "name" } });
     expect(question.question?.sameName).toEqual([
       { name: "Dayna W.", at: expect.any(String), isSame: false },
     ]);
@@ -643,7 +655,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
       state: { is: "never_had_it", instead: "new_bag", because: "never_left" },
       asks: null,
       newBags: [`${number}-B`],
-      problems: [{ kind: "damaged_box", status: "approved" }],
+      problems: [{ kind: "damaged_box", state: { is: "solved" } }],
     });
     // The shop keeps the money for the first bags, and we buy the new ones at its full price.
     expect(await stage.books(number)).toEqual({

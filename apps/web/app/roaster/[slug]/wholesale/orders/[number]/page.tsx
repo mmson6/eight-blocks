@@ -27,7 +27,7 @@ export default async function Page({ params }: Props) {
     <ShopPage
       work={work}
       on="Wholesale"
-      back={work.can.manager && order.status === "asked" ? "wholesale" : "wholesale/week"}
+      back={work.can.manager && order.state.is === "asked" ? "wholesale" : "wholesale/week"}
       title={order.company.name}
       sub={`Order ${order.number}`}
     >

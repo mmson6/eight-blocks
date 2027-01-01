@@ -3,6 +3,7 @@
 import {
   answerBusinessAccount,
   type BusinessAccountPage,
+  type CertificateNow,
   changeBusinessAccount,
   closeBusinessAccount,
   typeWholesaleOrder,
@@ -116,20 +117,32 @@ export function AnswerAccount({
   );
 }
 
+const holds = (now: { readonly until: string }): string =>
+  `They sell it on, and you hold their certificate. It counts until ${w.monthDayYear(now.until)}.`;
+const CERTIFICATE: w.Says<CertificateNow, [], string> = {
+  waits: () => "They sell it on. Until you hold their resale certificate, sales tax is added.",
+  counts: holds,
+  ends_soon: (now) => `${holds(now)} We have asked them for a new one.`,
+  ran_out: () => "Their certificate is older than three years. Until you have a new one, sales tax is added.",
+};
+
 /** How they pay, the certificate that the shop holds, and a note only for the shop. */
 export function ChangeAccount({
   shop,
   account: a,
+  terms: now,
   rate,
 }: {
   readonly shop: string;
   readonly account: BusinessAccountPage;
+  /** How they pay until now. */
+  readonly terms: Extract<BusinessAccountPage["state"], { is: "open" }>;
   /** What we take of them, in words. */
   readonly rate: string;
 }) {
   const router = useRouter();
   const { busy, wrong, setWrong, run } = useCall();
-  const [terms, setTerms] = useState<TermsTyped>({ pays: a.pays, days: String(a.payDays ?? 30) });
+  const [terms, setTerms] = useState<TermsTyped>({ pays: now.pays, days: String(now.payDays ?? 30) });
   const [from, setFrom] = useState(a.certificate.from ?? "");
   const [note, setNote] = useState(a.note ?? "");
   const [isSaved, setSaved] = useState(false);
@@ -186,12 +199,7 @@ export function ChangeAccount({
                 </Note>
               ) : (
                 <Muted as="p">
-                  {c.counts && c.until
-                    ? `They sell it on, and you hold their certificate. It counts until ${w.monthDayYear(c.until)}.${c.state === "ends_soon" ? " We have asked them for a new one." : ""}`
-                    : c.from
-                      ? "Their certificate is older than three years. Until you have a new one, sales tax is added."
-                      : "They sell it on. Until you hold their resale certificate, sales tax is added."}{" "}
-                  {c.url ? <Inline to={c.url}>Open it</Inline> : null}
+                  {w.say(CERTIFICATE, c.state)} {c.url ? <Inline to={c.url}>Open it</Inline> : null}
                 </Muted>
               )}
               <Field

@@ -27,8 +27,8 @@ import { useShop } from "../shop/shop";
 import { useTap } from "../taps/use-tap";
 import { useRoast, useUnit } from "./day";
 import {
-  type CoffeeNow,
-  coffeeNow,
+  type BatchesNow,
+  batchesNow,
   gramsOf,
   inRoasterNow,
   lbOf,
@@ -45,9 +45,9 @@ import {
 
 const two = (lb: number): number => Math.round(lb * 100) / 100;
 /** "Batch 3 of 4" */
-export const batchWord = (now: CoffeeNow, number: number): string =>
+export const batchWord = (now: BatchesNow, number: number): string =>
   now.of > 1 ? `Batch ${number} of ${now.of}` : "One batch";
-const colorOf = (now: CoffeeNow) => fieldOf(now.coffee.look.color);
+const colorOf = (now: BatchesNow) => fieldOf(now.coffee.look.color);
 
 /** One batch, by its address: first its green coffee, then what came out (4.4, 4.17). */
 export function WeighPage({
@@ -70,7 +70,7 @@ export function WeighPage({
         </Loaded>
       </Pane>
     );
-  const now = coffeeNow(found);
+  const now = batchesNow(found);
   const number = Math.max(1, Number(batch) || 1);
   return <OneBatch key={`${id} ${number}`} plan={plan} now={now} number={number} onDone={leave} />;
 }
@@ -82,7 +82,7 @@ function OneBatch({
   onDone,
 }: {
   readonly plan: RoastPlan;
-  readonly now: CoffeeNow;
+  readonly now: BatchesNow;
   readonly number: number;
   readonly onDone: () => void;
 }) {
@@ -162,7 +162,7 @@ function GreenIn({
   onDone,
 }: {
   readonly plan: RoastPlan;
-  readonly now: CoffeeNow;
+  readonly now: BatchesNow;
   readonly number: number;
   readonly then: string | null;
   /** It stands there by itself, and the next one takes its place. */
@@ -365,7 +365,7 @@ function InRoaster({
   unit,
 }: {
   readonly plan: RoastPlan;
-  readonly now: CoffeeNow;
+  readonly now: BatchesNow;
   readonly batch: BatchAtWork;
   readonly unit: Unit;
 }) {
@@ -412,7 +412,7 @@ function CameOut({
   onDone,
 }: {
   readonly plan: RoastPlan;
-  readonly now: CoffeeNow;
+  readonly now: BatchesNow;
   readonly batch: BatchAtWork;
   readonly onDone: () => void;
 }) {
@@ -672,7 +672,7 @@ function Weighed({
   onAgain,
 }: {
   readonly plan: RoastPlan;
-  readonly now: CoffeeNow;
+  readonly now: BatchesNow;
   readonly batch: BatchAtWork;
   readonly onAgain: () => void;
 }) {

@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Change your regular order", robots: 
 export default async function Page({ params }: { readonly params: Promise<{ id: string }> }) {
   const { id } = await params;
   const order = await askForPage(getRegularOrder, { params: { id } }, paths.regular(id, "change"));
-  if (order.state === "stopped") redirect(paths.regular(id));
+  if (order.state.is === "stopped") redirect(paths.regular(id));
   const [choices, { addresses }] = await Promise.all([
     ask(getRegularChoices, { params: { id } }),
     ask(listAddresses, {}),

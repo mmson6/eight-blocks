@@ -1,3 +1,4 @@
+import { canBeRoasted } from "@eightblocks/core/live";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../src/frames/shop";
@@ -17,7 +18,7 @@ export default async function Page({ params, searchParams }: RoastParams & { rea
     roastFor(slug, on),
     word(searchParams, "do"),
   ]);
-  const waits = plan.status !== "roasted" && plan.on <= work.today;
+  const waits = canBeRoasted(plan.state);
   if (asked === "some" && waits) redirect(paths.shop(slug, `roasts/${on}/some`));
   if (asked === "move" && waits) redirect(paths.shop(slug, `roasts/${on}/move`));
   return (

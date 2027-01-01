@@ -1,3 +1,4 @@
+import { isOnPage } from "@eightblocks/core/live";
 import { ButtonLink, Icon, Inline } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -17,8 +18,8 @@ export default async function Page({ params, searchParams }: ShopParams & { read
   const [show, add] = await Promise.all([word(searchParams, "show"), word(searchParams, "add")]);
   const [work, shelf] = await Promise.all([workFor(slug, "coffees"), shelfOf(slug)]);
   const lead = work.can.manager;
-  const on = shelf.coffees.filter((c) => c.status === "published").length;
-  const drafts = shelf.coffees.filter((c) => c.status === "draft").length;
+  const on = shelf.coffees.filter((c) => isOnPage(c.state)).length;
+  const drafts = shelf.coffees.filter((c) => c.state.is === "draft").length;
   return (
     <ShopPage
       work={work}

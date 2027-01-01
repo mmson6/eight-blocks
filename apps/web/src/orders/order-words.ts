@@ -280,8 +280,8 @@ const held = (o: Order): string =>
   `${w.shortShop(o.shop.name)} held it for ${w.count(o.promises.holdDays, "day")}`;
 
 function moneyBack(o: Order, state: string, title: string): Star {
-  const back = o.refunds.filter((r) => r.status !== "failed").reduce((n, r) => n + r.amountCents, 0);
-  return plain({ state, title: back > 0 ? `${w.usd(back)} is on its way back` : title, text: "" });
+  const { cents } = w.backOnCard(o.refunds);
+  return plain({ state, title: cents > 0 ? `${w.usd(cents)} is on its way back` : title, text: "" });
 }
 
 export const stepsOf = (o: Order): readonly w.OrderStep[] => w.orderSteps(o, "We email you");

@@ -147,7 +147,7 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     const number = await order({ ship: [shop] });
     await roasted();
     const whole = await box(number);
-    expect(whole).toMatchObject({ stays: [], hint: null });
+    expect(whole).toMatchObject({ stays: [], state: { is: "to_print" } });
     const stopId = await smoke();
     const rest = await box(number);
     expect(rest).toMatchObject({ stays: ["Rwanda Nyamasheke"], coffees: "Ethiopia Guji Hambela, 12 oz × 2" });
@@ -189,8 +189,13 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     const keep = async () => (await today()).keepBack.map((l) => [l.number, l.why]).sort();
     const why = { [both]: "part", [only]: "stopped" };
     expect(await keep()).toEqual([both, only].sort().map((n) => [n, why[n]]));
-    expect(await box(both)).toMatchObject({ hint: "part", stays: ["Rwanda Nyamasheke"] });
-    expect(await box(only)).toMatchObject({ hint: "stopped", status: "label" });
+    expect(await box(both)).toMatchObject({
+      state: { is: "must_stay", why: "part" },
+      stays: ["Rwanda Nyamasheke"],
+    });
+    expect(await box(only)).toMatchObject({
+      state: { is: "must_stay", why: "stopped", url: expect.any(String) },
+    });
     const stop = await ana.call(getShopStop, { params: { shop, id: stopId } });
     expect(stop.boxes).toEqual(
       [both, only].sort().map((number) => ({ number, name: "Owen L.", why: why[number] })),
@@ -210,7 +215,7 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     await ana.call(printLabels, { params, body: { boxes: [{ number: both }] } });
     await stage.settle();
     expect(await keep()).toEqual([]);
-    expect(await box(both)).toMatchObject({ hint: null, stays: ["Rwanda Nyamasheke"] });
+    expect(await box(both)).toMatchObject({ state: { is: "printed" }, stays: ["Rwanda Nyamasheke"] });
   });
 
   it("“I have one on the shelf” is no way out when that one is from the same roast", async () => {
@@ -249,7 +254,7 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     expect(await owen.browser.call(addressWasRight, { params: { number } })).toEqual({ right: true });
     await owen.browser.call(answerChoice, { params: { number }, body: { option: "ship" } });
     await stage.settle();
-    expect(await box(number)).toMatchObject({ hint: "new_address", status: "none", stays: [] });
+    expect(await box(number)).toMatchObject({ state: { is: "new_address" }, stays: [] });
     expect((await today()).toShip.map((l) => l.number)).toEqual([number]);
     expect((await plan()).toShip).toEqual([number]);
     // "Print the new label" stands on its page, and works once.

@@ -20,13 +20,6 @@ export function ourProblemStore(trx: Scoped): OurProblems {
   return {
     carriedByShop: (reportId) =>
       asSystem(trx, async () => {
-        const report = await trx
-          .selectFrom("problem_report")
-          .select("shop_settled_at")
-          .where("id", "=", reportId)
-          .forNoKeyUpdate()
-          .executeTakeFirst();
-        if (!report) throw new NotFound("report");
         const refunds = await trx
           .selectFrom("refund")
           .select(["id", "order_id"])
@@ -41,7 +34,6 @@ export function ourProblemStore(trx: Scoped): OurProblems {
           where o.replaces_report_id = ${reportId} and o.new_bag_on = 'roastery'
             and o.status not in ('cancelled', 'refunded')`.execute(trx);
         return {
-          isSettled: report.shop_settled_at !== null,
           refunds: refunds.map((r) => ({ id: r.id, orderId: r.order_id })),
           newBags: rows.map((b) => ({ orderId: b.orderId, price: cents(b.price), got: cents(b.got) })),
         };

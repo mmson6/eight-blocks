@@ -44,7 +44,6 @@ export function AnswerAsk({
   const [bags, setBags] = useState<Readonly<Record<string, number>>>(
     Object.fromEntries(o.lines.map((l) => [l.rowId, l.bags])),
   );
-  const isNew = o.company.status !== "open";
   const inRoast = o.list.filter(
     (c) => o.lines.some((l) => l.rowId === c.rowId) || c.roasts.some((r) => r.on === o.roastOn),
   );
@@ -81,7 +80,7 @@ export function AnswerAsk({
     <Note kind="look" title={`Yes or no: ${what}`} live={false}>
       <span>
         {o.roastOn ? `It would be in the roast of ${w.day(o.roastOn, o.today)}. ` : ""}
-        {o.kind === "event" && isNew ? "They are new here, and your yes opens an account for them. " : ""}
+        {o.opensAccount ? "They are new here, and your yes opens an account for them. " : ""}
         {o.kind === "sample" ? "It costs them nothing, and you put it into the roast yourself. " : ""}
         {o.openUntil ? `Orders for it close ${w.dayAndTime(o.openUntil, o.timeZone, o.today)}.` : ""}
       </span>

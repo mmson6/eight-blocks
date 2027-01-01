@@ -24,8 +24,8 @@ export function CheckingPayment({
   const look = useCallback(async () => {
     try {
       const c = await askApi(getCheckout, { params: { id } });
-      if (c.status === "paid") router.refresh();
-      else if (c.status !== "open" || !c.paying) setNow("not_paid");
+      if (c.state.is === "paid") router.refresh();
+      else if (c.state.is !== "paying") setNow("not_paid");
     } catch (error) {
       // Without a connection we ask again. Everything else is a real answer.
       if (error instanceof ApiError && error.code === "not_found") setNow("not_paid");

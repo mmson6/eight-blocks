@@ -81,8 +81,8 @@ const NOT_FOR_YOU = "For whoever works there";
 function roastAt(f: Facts, head: Omit<Head, "title" | "opens">, on: string, opens: string): RoastSays {
   const { today: t, plan } = f;
   if (!t) return { ...head, ...NO_ROAST, opens, title: "Roast", big: "–", unit: "", line: NOT_FOR_YOU };
-  const roast = t.roast && t.roast.on === on && t.roast.status !== "cancelled" ? t.roast : null;
-  if (roast && (plan?.roastedAt || roast.status === "roasted")) {
+  const roast = t.roast?.on === on ? t.roast : null;
+  if (roast && (plan ?? roast).state.is === "roasted") {
     const left = (plan?.bagsToPack ?? []).filter((b) => !b.packed).length;
     return {
       ...head,
@@ -131,7 +131,7 @@ function roastAt(f: Facts, head: Omit<Head, "title" | "opens">, on: string, open
     unit: bags(next.bags),
     line: isNow
       ? "Open the app for the amounts"
-      : Date.parse(next.orderBy) > Date.parse(t.now)
+      : next.state.is === "open"
         ? `Orders close ${w.deadline(next.orderBy, f.work.timeZone, on)}`
         : "Orders are closed",
     few: [String(next.bags), bags(next.bags)],

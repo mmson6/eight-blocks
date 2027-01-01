@@ -116,14 +116,14 @@ function About({ order: o }: { readonly order: ShopOrder }) {
         ) : null}
       </Rows>
       {o.problems
-        .filter((p) => !["closed", "declined"].includes(p.status))
+        .filter((p) => p.state.is !== "nothing")
         .map((p) => (
           <Rows key={p.id} inset={62}>
             <Row
               strong
               title={w.PROBLEMS_AT_SHOP[p.kind] ?? w.problem(p.kind)}
-              sub={w.problemAtShop(p.status)}
-              picture={<Tile icon="warning" shade={p.status === "waits_for_shop" ? "amber" : "gray"} />}
+              sub={w.problemAtShop(p.state)}
+              picture={<Tile icon="warning" shade={p.state.is === "asks_shop" ? "amber" : "gray"} />}
               to={paths.problem(p.id)}
             />
           </Rows>

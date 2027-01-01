@@ -68,7 +68,7 @@ import {
   undoHandOver,
   undoRoasted,
 } from "@eightblocks/contracts";
-import { addDays, localTime, placeOf } from "@eightblocks/core";
+import { addDays, localTime, needsUs, placeOf, regularIsOn } from "@eightblocks/core";
 import { makeAround } from "./around";
 import { gatherCafes } from "./cafes";
 import { makeCounterCrowd } from "./counter-crowd";
@@ -318,7 +318,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     }
     const after = await ask(p.browser, getCheckout, { params });
     if (!isFine(after)) return;
-    if (after.body.status !== "paid") {
+    if (after.body.state.is !== "paid") {
       p.unsure.add(params.id);
       return;
     }
@@ -334,7 +334,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         p.unsure.delete(id);
         continue;
       }
-      if (seen.body.status === "open") {
+      if (["open", "paying"].includes(seen.body.state.is)) {
         // Another card, while the window of their bank is still open somewhere.
         if (dice.chance(0.3))
           await ask(p.browser, pay, {
@@ -344,7 +344,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         continue;
       }
       p.unsure.delete(id);
-      if (seen.body.status === "paid") for (const o of seen.body.orders) p.numbers.add(o.number);
+      if (seen.body.state.is === "paid") for (const o of seen.body.orders) p.numbers.add(o.number);
     }
   }
 
@@ -390,7 +390,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     const report = dice.one(o.problems);
     if (report && dice.chance(0.2)) {
       const at = { params: { number, id: report.id } };
-      if (report.status === "declined")
+      if (report.state.is === "said_no")
         await ask(p.browser, lookAgain, {
           ...at,
           body: { note: "Please look at it once more.", photos: [] },
@@ -460,11 +460,11 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     await dice.of<() => Promise<unknown>>(
       async () =>
         turn &&
-        ask(p.browser, turn.state === "skipped" ? keepTurn : skipTurn, {
+        ask(p.browser, turn.state.is === "skipped" ? keepTurn : skipTurn, {
           params: { ...params, day: turn.day },
         }),
       async () =>
-        one.paused
+        !regularIsOn(one.state)
           ? ask(p.browser, resumeRegular, { params })
           : ask(p.browser, pauseRegular, { params, body: { weeks: dice.of(4 as const, 8 as const, null) } }),
       async () => dice.chance(0.2) && ask(p.browser, stopRegular, { params }),
@@ -746,12 +746,12 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     if (!isFine(seen)) return;
     for (const p of dice.some(seen.body.problems, 6)) {
       const params = { id: p.id };
-      if (p.stand === "disagreed")
+      if (p.state.is === "disagreed")
         await ask(mike, settleDisagreement, {
           params,
           body: { shopWasRight: dice.chance(0.5), text: "We have read both sides." },
         });
-      if (["decide", "second_look", "call"].includes(p.stand)) {
+      if (needsUs(p.state)) {
         const page = await ask(mike, getOurProblem, { params });
         if (!isFine(page)) continue;
         const { could } = page.body;
@@ -784,7 +784,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     if (isFine(banks))
       for (const d of banks.body.disputes) {
         const params = { id: d.id };
-        if (d.status === "open" && dice.chance(0.5))
+        if (d.state.is === "open" && dice.chance(0.5))
           await (dice.chance(0.5)
             ? ask(mike, acceptDispute, { params })
             : ask(mike, answerDispute, {
@@ -792,7 +792,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
                 body: { text: "The coffee was handed over at the counter." },
               }));
         const order = d.orders[0];
-        if (["lost", "accepted"].includes(d.status) && d.costOn === null && order)
+        if ("carriedBy" in d.state && d.state.carriedBy === null && order)
           await ask(mike, putDisputeOn, {
             params,
             body: dice.chance(0.5)

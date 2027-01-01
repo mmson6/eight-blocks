@@ -67,7 +67,7 @@ export function OtherHoursSheet() {
   const look = useAsk(lookAtOtherDay, { params: { shop, day: plainDate(day) } }, { fresh: 10 });
   const { plan } = useRoast("next");
   /** The door is closed, and still somebody wanted to roast on this day (rule 7). */
-  const roast = plan?.days.find((d) => d.on === day && ["open", "closed"].includes(d.status)) ?? null;
+  const roast = plan?.days.find((d) => d.on === day && d.state.is !== "roasted") ?? null;
   const isToday = day === work.today;
   const word = isToday ? "today" : w.when(day, work.today);
   const hours = look.data?.usual ?? [];

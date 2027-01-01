@@ -155,7 +155,7 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     const { offPage } = await ana.call(stopRoastDay, { params: { shop, id: thursday?.id ?? "" } });
     expect(offPage).toEqual(["House Espresso", "Brazil Cerrado"]);
     const { coffees } = await ana.call(listShopCoffees, { params });
-    expect(coffees.filter((c) => c.status === "draft").map((c) => c.missing)).toEqual([
+    expect(coffees.filter((c) => c.state.is === "draft").map((c) => c.missing)).toEqual([
       ["roast_day"],
       ["roast_day"],
     ]);
@@ -326,7 +326,7 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
       params,
       body: { hours: place.hours, note: "Ring the bell.", freeFromCents: null },
     });
-    expect(await now()).toMatchObject({ id, status: "closed" });
+    expect(await now()).toMatchObject({ id, state: { is: "closed" } });
   });
 
   it("nothing can move into a roast that is done", async () => {

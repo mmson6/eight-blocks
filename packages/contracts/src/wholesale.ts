@@ -1,3 +1,10 @@
+import type {
+  AccountNow as AccountInCore,
+  CertificateNow as CertificateInCore,
+  InvoiceNow as InvoiceInCore,
+  BusinessOrderNow as OrderInCore,
+  BusinessRegularNow as RegularInCore,
+} from "@eightblocks/core/live";
 import { z } from "zod";
 import { AddressInput, DeclineReason } from "./buying";
 import { Cents, Day, Done, EveryWeeks, Grind, Moment } from "./common";
@@ -12,13 +19,74 @@ export const GetsThere = z.enum(["delivery", "shipping", "pickup"]);
 export type GetsThere = z.infer<typeof GetsThere>;
 export const Pays = z.enum(["here", "month", "delivery"]);
 export type Pays = z.infer<typeof Pays>;
-const AccountStatus = z.enum(["asked", "open", "declined", "closed"]);
-/** `waits`: for the paper, or for the roaster's look at it. `ends_soon`: within 30 days, and no newer one has come. */
-const CertificateState = z.enum(["waits", "counts", "ends_soon", "ran_out"]);
 const OrderKind = z.enum(["order", "regular", "event", "sample"]);
-const OrderStatus = z.enum(["asked", "placed", "out", "cancelled", "declined"]);
-const BillStatus = z.enum(["open", "due", "on_its_way", "paid"]);
-export type BillStatus = z.infer<typeof BillStatus>;
+
+// How each of these stands, as the server has decided it. The situations and their facts are explained in `packages/core/src/wholesale` and in
+// `shared/certificate.ts` beside it. The compiler compares the two.
+
+export const AccountNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("asked") }),
+  z.object({ is: z.literal("open"), pays: Pays, payDays: z.number().nullable() }),
+  z.object({ is: z.literal("declined") }),
+  z.object({ is: z.literal("closed") }),
+]) satisfies z.ZodType<AccountInCore>;
+export type AccountNow = z.infer<typeof AccountNow>;
+
+export const CertificateNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("waits") }),
+  z.object({ is: z.literal("counts"), until: Day }),
+  z.object({ is: z.literal("ends_soon"), until: Day }),
+  z.object({ is: z.literal("ran_out"), until: Day }),
+]) satisfies z.ZodType<CertificateInCore>;
+export type CertificateNow = z.infer<typeof CertificateNow>;
+
+export const BusinessOrderNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("asked"), withAccount: z.boolean() }),
+  z.object({ is: z.literal("without_roast") }),
+  z.object({
+    is: z.literal("goes_out"),
+    on: Day,
+    isToday: z.boolean(),
+    roast: z.enum(["open", "closed", "today", "over"]),
+  }),
+  z.object({ is: z.literal("was_due"), on: Day }),
+  z.object({ is: z.literal("stays_in_shop") }),
+  z.object({ is: z.literal("went_out"), at: Moment, undoUntil: Moment.nullable() }),
+  z.object({ is: z.literal("declined"), because: z.string().nullable() }),
+  z.object({ is: z.literal("no_answer") }),
+  z.object({
+    is: z.literal("called_off"),
+    by: z.enum(["company", "roastery", "clock"]),
+    because: z.string().nullable(),
+  }),
+]) satisfies z.ZodType<OrderInCore<string>>;
+export type BusinessOrderNow = z.infer<typeof BusinessOrderNow>;
+
+export const BusinessRegularNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("paused"), until: Day.nullable() }),
+  z.object({ is: z.literal("coffee_is_over") }),
+  z.object({
+    is: z.literal("next_is_planned"),
+    number: z.string(),
+    roastOn: Day,
+    goesOutOn: Day,
+    getsThere: GetsThere,
+    changeUntil: Moment.nullable(),
+  }),
+  z.object({ is: z.literal("looks_for_a_roast") }),
+  z.object({ is: z.literal("shop_leaves") }),
+]) satisfies z.ZodType<RegularInCore<string>>;
+export type BusinessRegularNow = z.infer<typeof BusinessRegularNow>;
+
+export const InvoiceNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("grows") }),
+  z.object({ is: z.literal("due") }),
+  z.object({ is: z.literal("late"), days: z.number(), stopsOrders: z.boolean() }),
+  z.object({ is: z.literal("on_its_way") }),
+  z.object({ is: z.literal("paid"), at: Moment, with: z.enum(["card", "bank", "outside"]) }),
+  z.object({ is: z.literal("nothing_left") }),
+]) satisfies z.ZodType<InvoiceInCore<string>>;
+export type InvoiceNow = z.infer<typeof InvoiceNow>;
 
 const Bags = z.number().int().min(0).max(200);
 const Wanted = z.object({ rowId: z.uuid(), bags: Bags });
@@ -44,7 +112,7 @@ const BagLine = z.object({
 export const BusinessOrder = z.object({
   number: z.string(),
   kind: OrderKind,
-  status: OrderStatus,
+  state: BusinessOrderNow,
   lines: z.array(BagLine),
   coffeeCents: Cents,
   taxCents: Cents,
@@ -58,14 +126,6 @@ export const BusinessOrder = z.object({
   event: z.object({ on: Day, people: z.number().nullable() }).nullable(),
   words: z.string().nullable(),
   tracking: z.string().nullable(),
-  outAt: Moment.nullable(),
-  ended: z
-    .object({
-      by: z.enum(["company", "roastery", "clock"]),
-      /** Words of the roaster, or one of ours: "no_answer", "no_roast", "sold_out", "shop_away". */
-      because: z.string().nullable(),
-    })
-    .nullable(),
   createdAt: Moment,
 });
 export type BusinessOrder = z.infer<typeof BusinessOrder>;
@@ -172,11 +232,9 @@ export const getCompany = endpoint({
     accounts: z.array(
       z.object({
         shop: Shop,
-        status: AccountStatus,
-        pays: Pays,
-        payDays: z.number().nullable(),
-        /** What counts at this roaster. */
-        certificate: z.object({ until: Day.nullable(), counts: z.boolean(), state: CertificateState }),
+        state: AccountNow,
+        /** The one that lies with this roaster. */
+        certificate: CertificateNow,
       }),
     ),
     /** The number of a bill of ours that is late by two weeks: nothing new until it is paid. */
@@ -242,7 +300,7 @@ export const lookAtCompanyInvite = endpoint({
     /** The roaster that asks, or the colleague. */
     shop: z.string().nullable(),
     person: z.string().nullable(),
-    state: z.enum(["open", "accepted"]),
+    state: z.object({ is: z.enum(["open", "accepted"]) }),
   }),
 });
 export const acceptCompanyInvite = endpoint({
@@ -277,7 +335,8 @@ export const listSuppliers = endpoint({
         way: GetsThere.nullable(),
         deliversMiles: z.number().nullable(),
         miles: z.number().nullable(),
-        status: AccountStatus.nullable(),
+        /** null: they have never asked there. */
+        state: AccountNow.nullable(),
         samples: z.boolean(),
         coffees: z.array(z.object({ rowId: z.string(), name: z.string(), priceCents: Cents })),
       }),
@@ -377,7 +436,7 @@ export const getBusinessOrder = endpoint({
     today: Day,
     bill: z.string().nullable(),
     credits: z.array(z.object({ coffeeCents: Cents, taxCents: Cents, because: z.string() })),
-    /** Bags in it that nobody should serve. */
+    /** It has left, and nobody should serve these bags. */
     stopped: z.array(StoppedInOrder),
     takenOut: z.array(TakenOut),
     mayCancel: z.boolean(),
@@ -480,7 +539,7 @@ const RegularLine = z.object({
   name: z.string(),
   bags: z.number(),
   /** `sold_out`: it comes back by itself. `over`: it does not. */
-  state: z.enum(["here", "sold_out", "over"]),
+  state: z.object({ is: z.enum(["here", "sold_out", "over"]) }),
 });
 const RegularBusiness = z.object({
   id: z.string(),
@@ -489,11 +548,9 @@ const RegularBusiness = z.object({
   /** The day of the week of its rhythm. */
   weekday: z.number(),
   lines: z.array(RegularLine),
-  paused: z.object({ until: Day.nullable() }).nullable(),
-  /** The turn that comes next. Null while it is paused, or while its roast is not planned yet. */
-  next: BusinessOrder.nullable(),
-  /** Orders for the roast of the next one are open, so it can be changed or skipped. */
-  mayChangeNext: z.boolean(),
+  state: BusinessRegularNow,
+  /** Orders for this roast have closed, so its bags come, also if somebody pauses or stops it now. */
+  stillComes: Day.nullable(),
   /** The roaster stops selling here after this day, and the regular order ends with it. */
   sellsUntil: Day.nullable(),
 });
@@ -563,16 +620,12 @@ const BillLine = z.object({
   number: z.string(),
   /** "2027-04": the month it collects. Null: one delivery. */
   month: z.string().nullable(),
-  status: BillStatus,
+  state: InvoiceNow,
   issuedOn: Day.nullable(),
   dueOn: Day,
-  /** So many days late. */
-  late: z.number(),
   coffeeCents: Cents,
   taxCents: Cents,
   totalCents: Cents,
-  paidAt: Moment.nullable(),
-  paidWith: z.enum(["card", "bank", "outside"]).nullable(),
 });
 const BillItem = z.object({
   order: z.string(),
@@ -604,6 +657,7 @@ export const listBusinessBills = endpoint({
         shops: z.array(z.string()),
         /** False: it is paid to the roaster. */
         payHere: z.boolean(),
+        mayPay: z.boolean(),
       }),
     ),
     bank: BankFee,
@@ -625,6 +679,7 @@ export const getBusinessBill = endpoint({
     payHere: z.boolean(),
     /** The roaster's own words. */
     howToPay: z.string().nullable(),
+    /** null: nothing on it can be paid here now. */
     payment: z.object({ browserKey: z.string(), scriptUrl: z.string() }).nullable(),
     bank: BankFee,
     timeZone: z.string(),
@@ -671,9 +726,7 @@ const Company = z.object({
 });
 const Usual = z.array(z.object({ pounds: z.number(), everyWeeks: EveryWeeks }));
 const Rates = z.object({ firstBps: z.number(), laterBps: z.number(), firstMonths: z.number() });
-const ShopOrder = BusinessOrder.extend({
-  company: Company.extend({ accountId: z.string(), status: AccountStatus.nullable() }),
-});
+const ShopOrder = BusinessOrder.extend({ company: Company.extend({ accountId: z.string() }) });
 export type ShopBusinessOrder = z.infer<typeof ShopOrder>;
 const Offer = z.object({
   takesNew: z.boolean(),
@@ -699,10 +752,8 @@ export const listBusinessAccounts = endpoint({
     accounts: z.array(
       Company.extend({
         id: z.string(),
-        status: AccountStatus,
+        state: AccountNow,
         broughtBy: z.enum(["roastery", "eightblocks"]),
-        pays: Pays,
-        payDays: z.number().nullable(),
         usual: Usual,
         owesCents: Cents,
         /** They sent a certificate that nobody here has looked at. */
@@ -754,15 +805,13 @@ export const getBusinessAccount = endpoint({
   answer: z.object({
     id: z.string(),
     today: Day,
-    status: AccountStatus,
+    state: AccountNow,
     broughtBy: z.enum(["roastery", "eightblocks"]),
     /** What we take of its coffee today, and from this day on. */
     rate: z.object({
       nowBps: z.number(),
       later: z.object({ from: Day, bps: z.number() }).nullable(),
     }),
-    pays: Pays,
-    payDays: z.number().nullable(),
     company: Company.extend({
       address: CompanyAddress,
       deliverNote: z.string().nullable(),
@@ -778,9 +827,8 @@ export const getBusinessAccount = endpoint({
     askedAt: Moment,
     certificate: z.object({
       from: Day.nullable(),
-      until: Day.nullable(),
-      counts: z.boolean(),
-      state: CertificateState,
+      state: CertificateNow,
+      /** They have sent one that nobody here has looked at. */
       isNew: z.boolean(),
       /** Opens for a short while. */
       url: z.string().nullable(),
@@ -962,8 +1010,8 @@ export const getWholesaleOrder = endpoint({
     /** Bags in it from a stopped roast. As long as it is here, all of it stays. */
     stopped: z.array(StoppedInOrder),
     takenOut: z.array(TakenOut),
-    mayGoOut: z.boolean(),
-    undoUntil: Moment.nullable(),
+    /** They are new here, and a yes to what they ask for opens an account for them. */
+    opensAccount: z.boolean(),
     list: z.array(OnList),
   }),
 });

@@ -261,8 +261,7 @@ describe.skipIf(!adminUrl)("a word in the morning", () => {
       body: { yes: false, report, note: "The money has not arrived yet." },
     });
     expect(await browser.call(getTalk, { params: { number } })).toMatchObject({
-      status: "open",
-      wasAllRight: false,
+      state: { is: "open" },
       lines: [
         { author: "customer", body: "#not_really" },
         { author: "customer", body: "The money has not arrived yet." },

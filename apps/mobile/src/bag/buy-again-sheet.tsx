@@ -79,7 +79,7 @@ function Again({ coffee: c, last }: { readonly coffee: CoffeePage; readonly last
   const sums = useOneCoffee(asWish(pick), c.shop.id, get);
   const { today } = c.market;
   const toggle = (what: "size" | "grind" | "get") => () => setOpen(open === what ? null : what);
-  if (c.problem) return <NotNow coffee={c} last={last} />;
+  if (c.state.is !== "for_sale") return <NotNow coffee={c} why={c.state.is} last={last} />;
   return (
     <Sheet title={last ? "Buy again" : "Buy it"} footer={<Ways coffee={c} pick={pick} get={get} />}>
       <Which coffee={c} pick={pick} last={last} today={today} />
@@ -286,21 +286,30 @@ function Ways({
   );
 }
 
-const WHY: Readonly<Record<NonNullable<CoffeePage["problem"]>, string>> = {
+type Why = Exclude<CoffeePage["state"]["is"], "for_sale">;
+const WHY: Readonly<Record<Why, string>> = {
   gone: "It is not on the menu anymore.",
   sold_out: "It is sold out right now.",
   season_over: "Its season is over.",
   shop_away: "They take a break right now.",
 };
 /** It cannot be bought today. Its page says when, and what is like it. */
-function NotNow({ coffee: c, last }: { readonly coffee: CoffeePage; readonly last: Last | null }) {
+function NotNow({
+  coffee: c,
+  why,
+  last,
+}: {
+  readonly coffee: CoffeePage;
+  readonly why: Why;
+  readonly last: Last | null;
+}) {
   const goInstead = useGoInstead();
   const pick = picked(c, {});
   return (
     <Sheet title="Buy again">
       <Which coffee={c} pick={pick} last={last} today={c.market.today} />
       <T k="body" tone="soft">
-        {c.problem ? WHY[c.problem] : ""}
+        {WHY[why]}
       </T>
       <Button onPress={() => goInstead(paths.coffee(c.shop.slug, c.slug))}>See what is like it</Button>
     </Sheet>

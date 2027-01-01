@@ -3,6 +3,7 @@ import {
   type CoffeeColor,
   cents,
   colorOf,
+  goneFrom,
   grouped,
   localTime,
   type MenuCoffee,
@@ -102,7 +103,15 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
       : await trx
           .selectFrom("product_set_item as i")
           .innerJoin("product as p", "p.id", "i.product_id")
-          .select(["i.set_id", "i.grams", "p.id", "p.slug", "p.name", "p.status", "p.sale_state"])
+          .select([
+            "i.set_id",
+            "i.grams",
+            "p.id",
+            "p.slug",
+            "p.name",
+            "p.status",
+            "p.sale_state as saleState",
+          ])
           .where("i.set_id", "in", sets)
           .orderBy("i.sort_order")
           .execute();
@@ -139,12 +148,7 @@ export async function loadMenu(trx: Scoped, now: Date, filter: MenuFilter): Prom
       kind: c.kind,
       shop,
       status: c.status,
-      // A set can be had as long as all of its coffees can.
-      saleState:
-        c.sale_state === "on_sale" &&
-        inside.some((p) => p.status !== "published" || p.sale_state !== "on_sale")
-          ? "sold_out"
-          : c.sale_state,
+      saleState: c.sale_state === "on_sale" && goneFrom(inside) ? "sold_out" : c.sale_state,
       parts: inside.map((p) => ({ coffeeId: p.id, slug: p.slug, name: p.name, grams: p.grams })),
       taste: c.flavor_family,
       roastLevel: c.roast_level,

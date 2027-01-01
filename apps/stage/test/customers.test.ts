@@ -343,7 +343,7 @@ describe.skipIf(!adminUrl)("a shop and its customers", () => {
     const page = await visitor.call(getRoaster, { params: { shop }, query: {} });
     expect(page.ready.length + page.fromRoasts.length).toBeGreaterThan(2);
     const coffee = await visitor.call(getCoffee, { params: { shop, coffee: GUJI }, query: {} });
-    expect(coffee).toMatchObject({ problem: null });
+    expect(coffee).toMatchObject({ state: { is: "for_sale" } });
     expect(coffee.more.length).toBeGreaterThan(0);
 
     // The last thirty days are good again.

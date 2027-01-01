@@ -202,7 +202,7 @@ function Check({
   ];
   const save = (publish: boolean) =>
     run(async () => {
-      const { id, status } = await ask(addCoffee, {
+      const { id, isOnPage } = await ask(addCoffee, {
         params: { shop },
         body: {
           name: name.trim(),
@@ -227,7 +227,7 @@ function Check({
       onSaved();
       await renewCoffees();
       feel.done();
-      say(status === "published" ? `${name.trim()} is on sale.` : `${name.trim()} is a draft.`);
+      say(isOnPage ? `${name.trim()} is on sale.` : `${name.trim()} is a draft.`);
       instead(paths.coffee(id));
     });
   const n = listed(label);

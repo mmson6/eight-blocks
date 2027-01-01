@@ -1,4 +1,5 @@
 import { getReport } from "@eightblocks/contracts";
+import { mayAskIfRight } from "@eightblocks/core/live";
 import type { Metadata } from "next";
 import { RightForm } from "../../../../../../src/orders/right-form";
 import { paths } from "../../../../../../src/paths";
@@ -23,7 +24,7 @@ export default async function Page({
     { params: { number: order.number, id } },
     paths.order(number, here),
   );
-  if (report.status !== "approved" && report.status !== "closed") return backToOrder(number);
+  if (!mayAskIfRight(report.state)) return backToOrder(number);
   const answer = await word(searchParams, "answer");
   return (
     <main id="main">

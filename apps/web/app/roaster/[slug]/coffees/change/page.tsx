@@ -13,7 +13,7 @@ export default async function Page({ params, searchParams }: ShopParams & { read
   const ids = (await word(searchParams, "ids"))?.split(",") ?? [];
   const [work, shelf] = await Promise.all([workFor(slug, "coffees/change"), shelfOf(slug, "coffees/change")]);
   only(work.can.manager);
-  const coffees = shelf.coffees.filter((c) => c.status !== "archived");
+  const coffees = shelf.coffees.filter((c) => c.state.is !== "archived");
   return (
     <ShopPage
       work={work}
