@@ -27,6 +27,8 @@ async function wordsOf(page: Page, quiet: Quiet): Promise<string> {
 /** One look at a page: its words as they are drawn, and the names of what can be pressed. */
 export async function writePage(page: Page, quiet: Quiet): Promise<void> {
   if (!process.env.SAID || page.isClosed() || page.url() === "about:blank") return;
+  // Whether the finger still rests on a chart, and its words stand there, is chance.
+  await page.mouse.move(0, 0);
   const says = await wordsOf(page, quiet);
   const key = here();
   const look = (looks.get(key) ?? 0) + 1;

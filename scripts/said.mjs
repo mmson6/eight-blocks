@@ -45,7 +45,7 @@ const MASKS = [
   [/(\/tablet\/|\btype )[A-Z\d]{3} ?[A-Z\d]{3}\b/g, "$1CODE"],
   [/\beightblocks-\d{4}\b/g, "eightblocks-CODE"],
   [/“\d{4}”/g, "“CODE”"],
-  [/^\d{4}$/gm, "CODE"],
+  [/^\d{4}(?=\\?$)/gm, "CODE"],
   [/\bending (\d{4}|CODE)\b/g, "ending 0000"],
   // A clock that runs while the page is looked at.
   [/\b\d+:\d\d (left|until)\b/g, "0:00 $1"],
