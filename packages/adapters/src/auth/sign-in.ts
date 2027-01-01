@@ -254,11 +254,11 @@ export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
         refreshTokenExpiresAt: "refresh_token_expires_at",
         ...times,
       },
-      // Only a confirmed address comes in (`validateUserInfo`), so it is the same person as the one with the code.
+      // Only a confirmed address comes in (`validateUserInfo`), so it is the same person as the one with the code. No provider is "trusted": with that
+      // word the library would take an address that nobody has confirmed.
       // Whoever is signed in may also connect one with another address ("Connect" in the account).
       accountLinking: {
         enabled: true,
-        trustedProviders: ["google", "apple"],
         allowDifferentEmails: true,
       },
     },

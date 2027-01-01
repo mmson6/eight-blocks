@@ -142,6 +142,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 25 | A bag was wrong, and the new one was wrong or got lost, too | Both wrong by the shop: the whole sale is undone, with the commission that it had got back. The mail lost the second: the shop keeps its money. Before, it paid in the second case, and kept our commission twice in the first |
 | 26 | Stripe does not take a payout or a refund | We try every twelve hours until it does, and the phone of one of us rings once a day. Before, it was given up after 15 hours, and no button could send it |
 | 27 | A roast is stopped, and nobody had pressed “All roasted” for it | Its bags stay in the shop, and a bag that somebody took home before is warned of like every other one. We take the day on which it was planned. Before, such a bag was in no list, and nobody was told not to drink it |
+| 28 | Somebody is put on the list of our people, or comes back to it, and has a passkey in the account already | It goes, and they are signed out. They sign in with a code and make a new one for our pages. The old one could be from somebody else who had read their mail |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 

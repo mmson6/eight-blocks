@@ -44,6 +44,15 @@ export function ourStaffStore(trx: Scoped): OurStaff {
     can: r.can,
     passkeySince: r.passkey_since,
   });
+  const forgetPasskeys = (email: string): Promise<void> =>
+    asSystem(trx, async () => {
+      const theirs = sql`(select id from auth_user where lower(email) = ${email.toLowerCase()}
+        union all select passkey_of from our_staff where email = ${email} and passkey_of is not null)`;
+      await sql`delete from auth_passkey where user_id in ${theirs}`.execute(trx);
+      await sql`delete from auth_session where user_id in ${theirs}`.execute(trx);
+      const none = { passkey_since: null, passkey_of: null };
+      await trx.updateTable("our_staff").set(none).where("email", "=", email).execute();
+    });
   return {
     get: (email) =>
       asSystem(trx, async () => {
@@ -53,15 +62,13 @@ export function ourStaffStore(trx: Scoped): OurStaff {
     all: () => asSystem(trx, async () => (await rows().orderBy("added_at").execute()).map(toMember)),
     add: (o) =>
       asSystem(trx, async () => {
+        // A key from before does not count, so nobody can have put one there and waited. And the same device makes a new one only once it is gone.
+        await forgetPasskeys(o.email);
         const who = { name: o.name, can: o.can, added_by: o.by, added_at: o.at };
         await trx
           .insertInto("our_staff")
           .values({ email: o.email, ...who })
-          .onConflict((c) =>
-            c
-              .column("email")
-              .doUpdateSet({ ...who, removed_at: null, passkey_since: null, passkey_of: null }),
-          )
+          .onConflict((c) => c.column("email").doUpdateSet({ ...who, removed_at: null }))
           .execute();
       }),
     change: (email, o) =>
@@ -87,15 +94,7 @@ export function ourStaffStore(trx: Scoped): OurStaff {
           .executeTakeFirst();
         return r !== undefined;
       }),
-    forgetPasskeys: (email) =>
-      asSystem(trx, async () => {
-        const theirs = sql`(select id from auth_user where lower(email) = ${email.toLowerCase()}
-          union all select passkey_of from our_staff where email = ${email} and passkey_of is not null)`;
-        await sql`delete from auth_passkey where user_id in ${theirs}`.execute(trx);
-        await sql`delete from auth_session where user_id in ${theirs}`.execute(trx);
-        const none = { passkey_since: null, passkey_of: null };
-        await trx.updateTable("our_staff").set(none).where("email", "=", email).execute();
-      }),
+    forgetPasskeys,
   };
 }
 

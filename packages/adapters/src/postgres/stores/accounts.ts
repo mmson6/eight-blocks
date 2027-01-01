@@ -95,7 +95,6 @@ export function accountStore(trx: Scoped): Accounts {
         .executeTakeFirst();
       return c
         ? {
-            id: c.id,
             userId: c.user_id,
             from: c.old_email,
             to: c.new_email,

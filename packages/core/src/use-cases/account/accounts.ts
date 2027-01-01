@@ -39,7 +39,6 @@ export interface TasteAnswers {
 
 /** Whoever took the place of an email address, and until when the old one can take it back (Web 5.44). */
 export interface EmailChange {
-  readonly id: string;
   readonly userId: string;
   readonly from: string;
   readonly to: string;
