@@ -166,6 +166,7 @@ describe.skipIf(!adminUrl)("keeping the place in order", () => {
 
     await stage.given.clock({ to: "2027-05-17T10:00:00Z" });
     expect(await count("checkout", sql`status <> 'paid'`)).toBe(0);
+    expect(await stage.whoKnows("gone@example.com")).toEqual([]);
     expect(await count("orders", sql`status = 'draft'`)).toBe(0);
     expect(await count("trouble")).toBe(0);
     expect(await count("call_count")).toBe(0);

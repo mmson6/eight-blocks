@@ -39,3 +39,5 @@ At most 30. They are repaired once a month, or when somebody works on the same f
 - “It turned up” after a no and a second look: our page says “Answered, nothing given” where one of us had said no (`Decided` in `apps/web/src/ours/problem.tsx`)
 - Nothing uses the answer of `tx.problems.get(id)` in `makeCloseQuietReports`, and nothing writes `waits_for_customer` anymore (`busy.test.ts`, the check in the database)
 - Another bag that went out by mail, got lost, and whose money went back: the shop reads that it costs the label, and not the bag as well (`gotNewBag` asks whether it arrived, `packages/adapters/src/postgres/report-now.ts`)
+- A guest types the address of another customer of the same shop and corrects it: the right address gets that other person's link to the shop along, for good (`changeEmail` in `packages/adapters/src/postgres/stores/guests.ts`)
+- Somebody takes the change of their email back: the guest orders of the other address stay in the account (`account_is_a_customer`)

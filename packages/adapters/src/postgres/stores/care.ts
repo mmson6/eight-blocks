@@ -9,7 +9,7 @@ import {
 } from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
 import type { Scoped } from "../actor";
-import { dropLonely, knownCustomer } from "../customer";
+import { dropLonely, IS_LONELY, knownCustomer } from "../customer";
 import { REPORT_IS_OPEN } from "../open-matters";
 import { asSystem } from "../roles";
 import { forgetCheckouts } from "./forget";
@@ -263,6 +263,8 @@ export function tidyStore(trx: Scoped): Tidying {
         sql`delete from checkout c where c.id in ${old} and not exists (select 1 from orders o where o.checkout_id = c.id)`,
       );
     },
+    guests_without_a_trace: (before) =>
+      run(sql`delete from customer k where k.created_at < ${before} and ${IS_LONELY}`),
     stopped_regulars: (before) =>
       run(sql`delete from subscription where status = 'stopped' and stopped_at < ${before}`),
     codes: (before) =>
