@@ -1,4 +1,5 @@
 import { expect, test } from "../src/app";
+import { only } from "../src/lists";
 import { DANA } from "../src/test";
 
 // Help, a person behind it, and the policies (App 8.24 to 8.31 and 8.38).
@@ -31,7 +32,9 @@ test("a question has an answer, and if not, a person", async ({ phone, given }) 
   await expect(phone.text("Thank you!")).toBeVisible();
 });
 
-test("somebody without an account writes, too", async ({ phone }) => {
+test("somebody without an account writes, too", {
+  annotation: only("a message of somebody who is not signed in"),
+}, async ({ phone }) => {
   await phone.open("/contact");
   await phone.type("Your message", "Do you ship to Wisconsin?");
   await phone.press("Send");

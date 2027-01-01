@@ -1,4 +1,5 @@
 import { expect, test } from "../src/app";
+import { only } from "../src/lists";
 
 // A coffee for somebody else (App 8.10, 8.11).
 
@@ -21,7 +22,9 @@ test("a gift: the friend says where it goes", async ({ phone, given }) => {
   await given.mail("min@example.com", "gift_ask");
 });
 
-test("a surprise: they know the address", async ({ phone }) => {
+test("a surprise: they know the address", {
+  annotation: only("a gift whose giver types the address is paid"),
+}, async ({ phone }) => {
   await phone.signIn();
   await phone.open("/gift?shop=blue-door&coffee=ethiopia-guji-hambela");
   await expect(phone.title("Send a gift")).toBeVisible();
@@ -41,9 +44,9 @@ test("a surprise: they know the address", async ({ phone }) => {
   await expect(phone.title("You are in the next roast.")).toBeVisible();
 });
 
-test("USPS asks about the address of a gift: back to where it was typed, and it never becomes their own", async ({
-  phone,
-}) => {
+test("USPS asks about the address of a gift: back to where it was typed, and it never becomes their own", {
+  annotation: only("the address of a friend does not stand in their own order"),
+}, async ({ phone }) => {
   // A guest, with a coffee for themselves in the bag that comes in a box.
   await phone.open("/coffee/cedar-and-sons/colombia-pink-bourbon");
   await phone.press(/^Add, /);

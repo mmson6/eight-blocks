@@ -1,4 +1,5 @@
 import { expect, test } from "../src/app";
+import { only } from "../src/lists";
 
 // Finding a coffee (App 3.1 to 3.36, 10.7).
 
@@ -100,7 +101,9 @@ test("a roastery: its dates, its shop and how to get there", async ({ phone }) =
   await expect(phone.text("Thank you. We have it.")).toBeVisible();
 });
 
-test("somebody without an account follows a roaster, and signs in on the way", async ({ phone }) => {
+test("somebody without an account follows a roaster, and signs in on the way", {
+  annotation: only("what somebody pressed before they signed in"),
+}, async ({ phone }) => {
   await phone.open("/roaster/blue-door");
   await phone.press("Follow");
   await expect(phone.title("Sign in or join")).toBeVisible();

@@ -1,5 +1,6 @@
 import type { Phone } from "../src/app";
 import { expect, STOPS, test } from "../src/app";
+import { only } from "../src/lists";
 
 // When something does not work (App 10.1 to 10.9).
 
@@ -40,10 +41,9 @@ test("the shop needs a signal, and comes back with it", async ({ phone }) => {
   await expect(phone.text("Roasting tomorrow")).toBeVisible();
 });
 
-test("nothing is on the phone yet, and there is no signal: it says so, and goes on by itself", async ({
-  phone,
-  given,
-}) => {
+test("nothing is on the phone yet, and there is no signal: it says so, and goes on by itself", {
+  annotation: only("the first start without a signal"),
+}, async ({ phone, given }) => {
   await phone.signIn();
   const { number } = await given.order({ lines: [{ coffee: GUJI }] });
   await given.until(number, "ready");
@@ -114,14 +114,18 @@ test("this version is too old", async ({ phone }) => {
   await phone.see("10.5");
 });
 
-test("an address that is nowhere", async ({ phone }) => {
+test("an address that is nowhere", { annotation: only("a link that leads to nothing in the app") }, async ({
+  phone,
+}) => {
   await phone.open("/something/else");
   await expect(phone.text("This is not here anymore.")).toBeVisible();
   await phone.open("/order/EB-9999");
   await expect(phone.text(/Sign in to see this|This is not here anymore/)).toBeVisible();
 });
 
-test("a sentence for everybody, and no new orders for a moment", async ({ phone, given }) => {
+test("a sentence for everybody, and no new orders for a moment", {
+  annotation: only("our sentence above every page of the app, and the switch that stops orders"),
+}, async ({ phone, given }) => {
   const words = "USPS is two days late this week because of the snow.";
   const set = (key: string, to: object) => given.ask("change", { table: "switch", where: { key }, set: to });
   await set("banner", { enabled: true, value: words });

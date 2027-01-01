@@ -1,4 +1,5 @@
 import { codeIn, expect, test } from "../src/app";
+import { only } from "../src/lists";
 import { DANA } from "../src/test";
 
 // The account (App 8.1 to 8.23 and 8.32 to 8.36).
@@ -173,7 +174,9 @@ test("settings: the look, brewing, ways to sign in, privacy and a copy", async (
   await given.mail(DANA, "copy_of_data");
 });
 
-test("the phone asks who it is before anybody sees the app", async ({ phone }) => {
+test("the phone asks who it is before anybody sees the app", {
+  annotation: only("the lock of the app, also over a question that stood open"),
+}, async ({ phone }) => {
   await phone.signIn();
   await phone.open("/sign-in-ways");
   await phone.page.getByRole("switch", { name: /^Ask for .* to open$/ }).click();

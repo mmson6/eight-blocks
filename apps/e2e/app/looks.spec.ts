@@ -1,4 +1,5 @@
 import { expect, test } from "../src/app";
+import { only } from "../src/lists";
 import { DANA, type Given } from "../src/test";
 
 // At night, in the largest letters that the settings of a phone offer to everybody (App, group 11), and on the smallest phone with the
@@ -28,7 +29,9 @@ for (const { name, use, ...more } of LOOKS)
     test.beforeEach(async ({ given }) => {
       if (isLong) await makeLong(given);
     });
-    test("everything that is for sale", async ({ phone }) => {
+    test("everything that is for sale", {
+      annotation: only("pages for sale at night, in large letters and on a small phone"),
+    }, async ({ phone }) => {
       test.slow();
       for (const address of [
         "/",
@@ -62,7 +65,9 @@ for (const { name, use, ...more } of LOOKS)
       await phone.isSound();
     });
 
-    test("everything that belongs to somebody", async ({ phone, given }) => {
+    test("everything that belongs to somebody", {
+      annotation: only("pages of a customer at night, in large letters and on a small phone"),
+    }, async ({ phone, given }) => {
       test.slow();
       await phone.signIn({ email: DANA, name: isLong ? LONG : "Dana Kim" });
       const old = await given.order({ lines: [{ coffee: "blue-door/honduras-marcala" }] });

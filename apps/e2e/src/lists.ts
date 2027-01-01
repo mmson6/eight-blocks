@@ -29,6 +29,9 @@ function note(what: What, ...lines: readonly string[]): void {
   mkdirSync(folder, { recursive: true });
   appendFileSync(file(what), lines.map((l) => `${l}\n`).join(""));
 }
+/** A test that goes only where others have been says what only it shows. */
+export const only = (shows: string) => ({ type: "only here", description: shows });
+
 const nameOf = (): string => test.info().titlePath.join(", ");
 /** This test has been there: a page, a situation, a call, an email. */
 export function touch(what: What, ...things: readonly string[]): void {

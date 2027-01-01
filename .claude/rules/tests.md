@@ -17,7 +17,7 @@ A full run compares five lists with what its tests have touched, and fails if so
 2. Every page of the website and every screen of both apps
 3. Every email that the code can send
 4. Every call of the API
-5. Every test. One that touches nothing that no other one touches has to say in a line what only it shows, or it goes: `annotation: { type: "only here", description: "two windows pay at the same moment" }`
+5. Every test. One that touches nothing that no other one touches has to say in a line what only it shows, or it goes: `annotation: only("two windows pay at the same moment")`
 
 - A new page or screen goes onto its list (`apps/e2e/lists`) in the same change.
 - One test walks through a situation from its first page to its last. It does not begin anew for each state on the way.
