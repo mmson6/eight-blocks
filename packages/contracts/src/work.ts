@@ -1,3 +1,4 @@
+import type { RoastNow as RoastInCore } from "@eightblocks/core/live";
 import { z } from "zod";
 import {
   Cents,
@@ -207,10 +208,18 @@ export const BusinessBags = z.object({
 });
 export type BusinessBags = z.infer<typeof BusinessBags>;
 
+/** How a roast stands. Each situation is explained in `packages/core/src/orders/roast-now.ts`. */
+export const RoastNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("open"), isToday: z.boolean() }),
+  z.object({ is: z.literal("closing"), takesLong: z.boolean() }),
+  z.object({ is: z.literal("closed"), isOver: z.boolean() }),
+  z.object({ is: z.literal("roasted"), at: Moment }),
+]) satisfies z.ZodType<RoastInCore<string>>;
+
 export const RoastBrief = z.object({
   id: z.string(),
   on: Day,
-  status: z.enum(["open", "closed", "roasted", "cancelled"]),
+  state: RoastNow,
   orderBy: Moment,
   orders: z.number(),
   bags: z.number(),
@@ -328,7 +337,6 @@ export const PackLine = z.object({
 
 export const RoastPlan = RoastBrief.extend({
   pickupFrom: Moment,
-  roastedAt: Moment.nullable(),
   /** Until then the last tap can be taken back, also one that said "Only some of it". */
   undoUntil: Moment.nullable(),
   movedFrom: Day.nullable(),
@@ -344,8 +352,6 @@ export const RoastPlan = RoastBrief.extend({
   usualMore: z.number().nullable(),
   /** "Later tonight": we ask then. */
   askAgainAt: Moment.nullable(),
-  /** Nobody can order for it anymore, and in a minute the regular orders are in it, too. */
-  isClosing: z.boolean(),
   /** Coffees on their page that nobody has put into this roast. */
   addable: z.array(z.object({ id: z.string(), name: z.string(), stepGrams: z.number() })),
   /** One line for each bag to pack. */
@@ -357,7 +363,7 @@ export const RoastPlan = RoastBrief.extend({
   toShip: z.array(z.string()),
   machine: z.object({ largestLb: z.number(), smallestLb: z.number() }).nullable(),
   /** Days with a roast around it. */
-  days: z.array(z.object({ on: Day, status: RoastBrief.shape.status, bags: z.number() })),
+  days: z.array(z.object({ on: Day, state: RoastNow, bags: z.number() })),
   /** Where a batch that failed would go. */
   next: Day.nullable(),
   /** How many of its customers were moved once already. */

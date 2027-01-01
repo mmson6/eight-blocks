@@ -26,3 +26,8 @@ At most 30. They are repaired once a month, or when somebody works on the same f
 - The app for roasteries, the page about the break after the last day of a shop: a manager gets the button “What comes next”, and its page opens only for the owner (`settings/pause.tsx`; Today asks `mayEnd` first)
 - The page on which an owner says goodbye works out by the date whether the last day is over (`today > leaving.lastOrderOn` in `apps/web/src/team/leave-form.tsx`), and the server knows it (`hasEnded`)
 - Our page of a shop: `held` says once more what `state` says, and only who and when is new in it (`getOurShop`)
+- “Change several” promises “On sale” for a set whose coffee is gone. After the change it is still “Sold out until … is back” (`apps/api/src/routes/shelf.ts`)
+- A tablet that stays open without a signal keeps “Orders are open” until the next answer or tap (`apps/roasters/src/roast/day.ts` works it out anew only then)
+- While people still order on the day of a roast, Today lists “Say that everything is roasted”, and the sheet behind it says “The next roast is today” (`apps/roasters/src/today/matters.ts`)
+- On its own day the app asks “Roast the coffee of Friday, April 30 today?” (`apps/roasters/src/roast/ahead.tsx`)
+- `next.on` and `after` stand beside the state of a coffee, which has `next` already. With `after` in it, too, `STEPS`, `WAYS` and `coffeeAfter` would read only the state

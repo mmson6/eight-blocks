@@ -179,7 +179,7 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       };
       const now = async () => {
         const plan = await jamie.call(getRoast, { params: { ...shop, on: "2027-04-20" } });
-        return { status: plan.status, first: plan.coffees[0]?.id, its: plan.coffees.find((c) => c.isBlend) };
+        return { is: plan.state.is, first: plan.coffees[0]?.id, its: plan.coffees.find((c) => c.isBlend) };
       };
       const one = { product: blend, number: 1 };
       expect(await tap({ what: "batch_in", ...one, greenLb: 12 })).toBe("done");
@@ -194,7 +194,7 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       expect((await now()).first).toBe(blend);
       const all = { what: "roasted", products: [blend, ...others], on: "2027-04-20" };
       expect(await tap(all)).toBe("done");
-      expect(await now()).toMatchObject({ status: "roasted", its: { roasted: true } });
+      expect(await now()).toMatchObject({ is: "roasted", its: { roasted: true } });
     });
   });
 

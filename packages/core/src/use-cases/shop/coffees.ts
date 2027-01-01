@@ -155,7 +155,8 @@ export interface ShopToolDeps {
 }
 export interface CoffeeState {
   readonly id: string;
-  readonly status: CoffeeRecord["status"];
+  /** Customers see it. */
+  readonly isOnPage: boolean;
   readonly missing: readonly Missing[];
   readonly warnings: readonly Warning[];
 }
@@ -194,12 +195,10 @@ async function settle(tx: Tx, m: Member, id: string, at: Date): Promise<CoffeeSt
   const c = all.find((x) => x.id === id);
   if (!c) throw new NotFound("coffee");
   const look = lookAtCoffee(c, all);
-  let { status } = c;
-  if (status === "published" && look.missing.length > 0) {
-    await tx.catalog.change(id, { status: "draft" }, m.userId, at);
-    status = "draft";
-  }
-  return { id, status, ...look };
+  const isComplete = look.missing.length === 0;
+  const isOnPage = c.status === "published" && isComplete;
+  if (c.status === "published" && !isComplete) await tx.catalog.change(id, { status: "draft" }, m.userId, at);
+  return { id, isOnPage, ...look };
 }
 
 export const DEFAULT_GRINDS: readonly Grind[] = ["whole_bean", "drip", "espresso", "french_press"];
@@ -297,12 +296,12 @@ export async function publish(tx: Tx, m: Member, id: string, at: Date): Promise<
     {
       status: "published",
       saleState: "on_sale",
-      ...(state.status === "published" ? {} : { publishedAt: at }),
+      ...(state.isOnPage ? {} : { publishedAt: at }),
     },
     m.userId,
     at,
   );
-  return { ...state, status: "published" };
+  return { ...state, isOnPage: true };
 }
 
 /** "Save" (Web 8.2). */
@@ -557,7 +556,10 @@ async function changeOne(tx: Tx, m: Member, c: CoffeeRecord, change: ManyChange,
     case "days":
       return tx.catalog.setDays(c.id, change.days);
     case "on_sale":
-      return tx.catalog.change(c.id, { saleState: change.on ? "on_sale" : "sold_out" }, m.userId, now);
+      await tx.catalog.change(c.id, { saleState: change.on ? "on_sale" : "sold_out" }, m.userId, now);
+      // "Only for this roast" is over, too.
+      if (change.on) await tx.hands.putBack(c.id, null);
+      return;
     case "grinds":
       for (const s of c.sizes) await tx.catalog.saveSize(c.id, { ...s, grinds: change.grinds });
   }

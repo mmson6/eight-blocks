@@ -61,7 +61,7 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     await stage.given.clock(morningOf(TUE));
     expect(await roasted(TUE)).toEqual({ orders: 1 });
     // Everything of Tuesday is done, although one of its orders waits for Thursday.
-    expect(await planOf(TUE)).toMatchObject({ status: "roasted", toSetAside: [dana.number] });
+    expect(await planOf(TUE)).toMatchObject({ state: { is: "roasted" }, toSetAside: [dana.number] });
     expect(await daysOfBags()).toEqual([TUE, null]);
     expect((await planOf(TUE)).bagsToPack.map((b) => [b.name, b.waitsFor])).toContainEqual([
       expect.stringMatching(/^Dana K/),
@@ -110,7 +110,7 @@ describe.skipIf(!adminUrl)("an order with bags from two roasts", () => {
     await roasted(TUE);
     await ana.call(undoRoasted, { params: await params(TUE) });
     expect(await daysOfBags()).toEqual([null, null]);
-    expect(await planOf(TUE)).toMatchObject({ status: "closed" });
+    expect(await planOf(TUE)).toMatchObject({ state: { is: "closed" } });
     await roasted(TUE);
 
     await stage.given.clock(morningOf(THU));

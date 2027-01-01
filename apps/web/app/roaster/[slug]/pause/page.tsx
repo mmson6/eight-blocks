@@ -21,7 +21,7 @@ export default async function Page({ params }: ShopParams) {
   if (state.is !== "open" && state.is !== "paused") redirect(paths.shop(slug));
   const isAway = state.is === "paused";
   const today = await askForPage(getToday, { params: { shop: slug } }, paths.shop(slug, "pause"));
-  const next = today.roast?.status === "roasted" ? today.next : (today.roast ?? today.next);
+  const next = today.roast?.state.is === "roasted" ? today.next : (today.roast ?? today.next);
   return (
     <ShopPage work={work} on="Today" back="" title={isAway ? "Change your break" : "Pause new orders"}>
       <Split

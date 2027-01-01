@@ -1,15 +1,10 @@
-import { monthDay, weekdayShort } from "./base";
+import type { CoffeeNow } from "@eightblocks/core/live";
+import { monthDay, shortCoffee, weekdayShort } from "./base";
+import { type Says, say } from "./says";
 
 // The coffees of a shop, for whoever works there. The website and the app for roasteries say the same (docs/WORDS.md, part 8).
 
 export type CoffeeNeed = "name" | "taste" | "price" | "roast_day" | "ingredients" | "organic_certificate";
-interface CoffeeStands {
-  readonly status: "draft" | "published" | "archived";
-  readonly saleState: "on_sale" | "sold_out" | "season_over";
-  readonly missing: readonly CoffeeNeed[];
-  readonly greenEndsOn?: string | null;
-  readonly without?: string | null;
-}
 
 /** What a coffee still needs before it can go on sale (docs/WORDS.md, part 8). */
 export const COFFEE_NEEDS: Readonly<Record<CoffeeNeed, string>> = {
@@ -57,19 +52,31 @@ export interface CoffeeStand {
   readonly words: string;
   readonly tone?: "good" | "look" | "bad";
 }
-/** How a coffee stands, for its team. */
-export function standOfCoffee(c: CoffeeStands): CoffeeStand {
-  if (c.status === "archived") return { words: "Archived" };
-  if (c.status === "draft") {
-    const [first] = c.missing;
-    return { words: first ? `Draft, ${COFFEE_NEEDS_SHORT[first]}` : "Draft, ready to publish" };
-  }
-  if (c.saleState === "sold_out") return { words: "Sold out", tone: "look" };
-  if (c.saleState === "season_over") return { words: "Season over" };
-  if (c.without) return { words: `Sold out for ${monthDay(c.without)}`, tone: "look" };
-  if (c.greenEndsOn) return { words: `Green ends ${monthDay(c.greenEndsOn)}`, tone: "look" };
-  return { words: "On sale", tone: "good" };
+interface OnShelf {
+  readonly missing: readonly CoffeeNeed[];
+  readonly greenEndsOn?: string | null;
 }
+const STANDS: Says<CoffeeNow, [OnShelf], CoffeeStand> = {
+  draft: (_, { missing: [first] }) => ({
+    words: first ? `Draft, ${COFFEE_NEEDS_SHORT[first]}` : "Draft, ready to publish",
+  }),
+  archived: () => ({ words: "Archived" }),
+  on_sale: ({ next }, { greenEndsOn }) =>
+    next === null
+      ? { words: "On sale, no roast planned" }
+      : greenEndsOn
+        ? { words: `Green ends ${monthDay(greenEndsOn)}`, tone: "look" }
+        : { words: "On sale", tone: "good" },
+  out_once: ({ on }) => ({ words: `Sold out for ${monthDay(on)}`, tone: "look" }),
+  sold_out: ({ part }) => ({
+    words: part ? `Sold out until ${shortCoffee(part)} is back` : "Sold out",
+    tone: "look",
+  }),
+  season_over: () => ({ words: "Season over" }),
+};
+/** How a coffee stands, for its team. */
+export const standOfCoffee = (c: OnShelf & { readonly state: CoffeeNow }): CoffeeStand =>
+  say(STANDS, c.state, c);
 
 /** "Tue", "Tue, Thu": the week starts on Monday. */
 export const daysShort = (days: readonly number[]): string =>

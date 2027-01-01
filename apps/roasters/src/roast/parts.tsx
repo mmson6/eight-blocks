@@ -16,14 +16,14 @@ import { useShape } from "../kit/shape";
 import { paths } from "../paths";
 import { useNowField } from "../today/big";
 import { chooseDay, useSort, useUnit } from "./day";
-import { batchCount, type CoffeeNow, coffeeNow, forAll, greenIn, inPounds, toWeigh } from "./plan";
+import { type BatchesNow, batchCount, batchesNow, forAll, greenIn, inPounds, toWeigh } from "./plan";
 
 const SHOWN = 4;
 /** The next days with a roast, as tiles. */
 export function Days({ plan, today }: { readonly plan: RoastPlan; readonly today: string }) {
   const { c } = useLook();
   const from = plan.on < today ? plan.on : today;
-  const ahead = plan.days.filter((d) => d.on >= from && d.status !== "cancelled");
+  const ahead = plan.days.filter((d) => d.on >= from);
   const at = Math.max(0, ahead.findIndex((d) => d.on === plan.on) - (SHOWN - 1));
   return (
     <Box row gap={8} role="radiogroup" aria-label="Roast days">
@@ -100,7 +100,7 @@ export function Total({ plan }: { readonly plan: RoastPlan }) {
 
 /** From nine on a number says it faster than so many rings (rule 23). */
 const RINGS = 9;
-export function Rings({ now, size = 26 }: { readonly now: CoffeeNow; readonly size?: number }) {
+export function Rings({ now, size = 26 }: { readonly now: BatchesNow; readonly size?: number }) {
   if (now.of < RINGS) return <Batches all={now.states} size={size} />;
   const done = now.states.filter((s) => s === "done").length;
   return <T w={600}>{`${done} of ${now.of} batches done`}</T>;
@@ -121,7 +121,7 @@ export function PlanCard({
   const { c: look, large } = useLook();
   const [unit] = useUnit();
   const isPhone = useShape() === "phone";
-  const now = coffeeNow(c);
+  const now = batchesNow(c);
   const round = byOs(22, 18);
   const size = isPhone ? 27 : 22;
   return (
@@ -193,7 +193,7 @@ function Handle({ plan, coffee }: { readonly plan: RoastPlan; readonly coffee: C
     sort(rest).catch(() => say("That did not work. Please try again."));
   };
   /** Before the first one that is not done yet. */
-  const next = plan.coffees.findIndex((x) => !coffeeNow(x).isDone);
+  const next = plan.coffees.findIndex((x) => !batchesNow(x).isDone);
   const items = [
     ...(at > next && next >= 0 ? [{ name: "Roast it next", icon: "flame" as const, run: move(next) }] : []),
     ...(at > 0 ? [{ name: "One up", icon: "up" as const, run: move(at - 1) }] : []),

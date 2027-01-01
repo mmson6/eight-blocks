@@ -40,7 +40,7 @@ export function RoastDaysPage() {
   const go = useGo();
   const plan = useAsk(getRoast, { params: { shop, on: "next" } }, { keep: true, fresh: 30 });
   const days = useAsk(getRoastDays, { params: { shop } }, { keep: true, fresh: 60, when: can.manager });
-  const roasts = plan.data?.days.filter((d) => d.status !== "cancelled") ?? [];
+  const roasts = plan.data?.days ?? [];
   const bagsOn = new Map(roasts.map((d) => [d.on, d]));
   const off = (on: string) => days.data?.daysOff.some((o) => o.from <= on && on <= o.until) ?? false;
   const open = (on: string) => {
@@ -109,9 +109,9 @@ export function RoastDaysPage() {
           strong
           title={w.weekdayLong(new Date(`${d.on}T12:00:00Z`).getUTCDay())}
           sub={
-            d.status === "roasted"
+            d.state.is === "roasted"
               ? "Roasted"
-              : `${d.bags === 0 ? "No order yet" : `${w.count(d.bags, "bag")} so far`}${d.status === "closed" ? ". Orders are closed" : ""}`
+              : `${d.bags === 0 ? "No order yet" : `${w.count(d.bags, "bag")} so far`}${d.state.is === "open" ? "" : ". Orders are closed"}`
           }
           picture={
             <Box w={44} at="center">

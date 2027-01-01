@@ -1,6 +1,7 @@
 "use client";
 
 import { type AnswerOf, type CoffeeLine, type CoffeeSheet, lookAtSet, saveSet } from "@eightblocks/contracts";
+import { isOnPage } from "@eightblocks/core/live";
 import {
   Amount,
   Button,
@@ -79,7 +80,7 @@ export function SetForm({
     if (atMost === false)
       return setWrong("The most sets in one roast is a number such as 20. Without a limit, leave it empty.");
     void run(async () => {
-      const { status } = await askApi(saveSet, {
+      const { isOnPage: isPublished } = await askApi(saveSet, {
         params: { shop },
         body: {
           id: set?.id,
@@ -90,7 +91,7 @@ export function SetForm({
           publish,
         },
       });
-      if (publish && status !== "published") {
+      if (publish && !isPublished) {
         setWrong("It is saved as a draft. These coffees share no roast day, so the set would have no date.");
         router.refresh();
         return;
@@ -99,6 +100,7 @@ export function SetForm({
       router.refresh();
     });
   };
+  const isPublic = set !== null && isOnPage(set.state);
   // Sets that are packed already, and what is in them.
   const packed = set?.sizes.reduce((n, s) => n + (s.ready?.bags ?? 0), 0) ?? 0;
   const inside = (all: readonly string[], each: number) => [...all].sort().join() + each;
@@ -109,7 +111,7 @@ export function SetForm({
         set.set.map((s) => s.coffee),
         set.set[0]?.grams ?? 0,
       );
-  const free = coffees.filter((c) => c.kind === "coffee" && c.status === "published" && !ids.includes(c.id));
+  const free = coffees.filter((c) => c.kind === "coffee" && isOnPage(c.state) && !ids.includes(c.id));
   const together = look && ids.length > 1;
   return (
     <Split
@@ -237,9 +239,9 @@ export function SetForm({
         <Wrong>{wrong}</Wrong>
         <Row gap={12} wrap>
           <Button full="phone" busy={busy} onClick={() => save(true)}>
-            {set?.status === "published" ? "Save" : "Put it on sale"}
+            {isPublic ? "Save" : "Put it on sale"}
           </Button>
-          {set?.status === "published" ? null : (
+          {isPublic ? null : (
             <Button look="second" full="phone" busy={busy} onClick={() => save(false)}>
               Save as a draft
             </Button>

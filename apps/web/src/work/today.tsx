@@ -501,7 +501,7 @@ const HELD: w.Says<ShopNow, [Work], ReactNode> = {
 export const Held = ({ work }: { readonly work: Work }) => w.say(HELD, work.state, work);
 
 function RoastNow({ work, roast: r }: { readonly work: Work; readonly roast: NonNullable<Today["roast"]> }) {
-  const done = r.status === "roasted";
+  const done = r.state.is === "roasted";
   return (
     <Panel as="section">
       <Stack gap={14}>
@@ -559,7 +559,7 @@ function NextRoast({ work, next }: { readonly work: Work; readonly next: NonNull
             : next.bags === 0
               ? `${w.pounds(next.grams)} so far. `
               : `${w.count(next.bags, "bag")} so far, ${w.pounds(next.grams)}. `}
-          {next.status === "open" ? "Orders close " : "Orders closed "}
+          {next.state.is === "open" ? "Orders close " : "Orders closed "}
           <strong>{w.dayAndTime(next.orderBy, work.timeZone, work.today)}</strong>.
         </Text>
         <Row gap={20}>

@@ -8,7 +8,7 @@ import { type SharedPicture, sharedPicture } from "../../../src/shop/shared-pict
 async function whatFor([kind, market, first, second]: readonly string[]): Promise<SharedPicture | null> {
   if (kind === "coffee" && first && second) {
     const c = await ask(getCoffee, { params: { shop: first, coffee: second }, query: {} });
-    if (c.problem === "gone") return null;
+    if (c.state.is === "gone") return null;
     return {
       photo: c.photos[0]?.url ?? null,
       title: c.name,

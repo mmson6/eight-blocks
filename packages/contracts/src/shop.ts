@@ -1,3 +1,4 @@
+import type { SaleNow as SaleInCore } from "@eightblocks/core/live";
 import { z } from "zod";
 import {
   Cents,
@@ -216,6 +217,14 @@ export const Seller = z.object({
 /** Nobody should drink a coffee of this roast day. It stands at the top of the page for thirty days, for bags from the counter, too. */
 export const Warning = z.object({ id: z.string(), coffee: z.string(), roastedOn: Day });
 
+const SaleNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("for_sale") }),
+  z.object({ is: z.literal("sold_out") }),
+  z.object({ is: z.literal("season_over") }),
+  z.object({ is: z.literal("shop_away"), backOn: Day.nullable() }),
+  z.object({ is: z.literal("gone") }),
+]) satisfies z.ZodType<SaleInCore>;
+
 export const getCoffee = endpoint({
   id: "getCoffee",
   method: "GET",
@@ -236,8 +245,6 @@ export const getCoffee = endpoint({
       pickup: z.boolean(),
       ships: z.boolean(),
       shipsTo: z.array(z.string()),
-      open: z.boolean(),
-      backOn: Day.nullable(),
     }),
     taste: Taste.nullable(),
     roastLevel: z.enum(["light", "medium", "dark"]).nullable(),
@@ -258,8 +265,8 @@ export const getCoffee = endpoint({
     /** What is in a set. Empty for a coffee. */
     set: z.array(z.object({ slug: z.string(), name: z.string(), grams: z.number() })),
     sizes: z.array(CoffeeSize),
-    /** Why it cannot be bought. null: it can. */
-    problem: z.enum(["gone", "sold_out", "season_over", "shop_away"]).nullable(),
+    /** Whether it can be bought (`packages/core/src/catalog/coffee-now.ts`). */
+    state: SaleNow,
     ready: z
       .object({
         roastedOn: Day,

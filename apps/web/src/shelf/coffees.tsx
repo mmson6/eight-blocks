@@ -1,6 +1,7 @@
 "use client";
 
 import { type CoffeeLine, sortCoffees } from "@eightblocks/contracts";
+import { isOnPage, isOnSale } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -28,16 +29,13 @@ import { paths } from "../paths";
 import { ReadyBags } from "./ready-bags";
 import { daysShort, mainSize, SHOWN, type Shown, standOf } from "./shelf-words";
 
-const fits = (c: CoffeeLine, show: Shown): boolean =>
-  show === "all"
-    ? c.status !== "archived"
-    : show === "archived"
-      ? c.status === "archived"
-      : show === "drafts"
-        ? c.status === "draft"
-        : show === "ready"
-          ? c.sizes.some((s) => s.ready)
-          : c.status === "published" && c.saleState === "on_sale";
+const FITS: Readonly<Record<Shown, (c: CoffeeLine) => boolean>> = {
+  all: (c) => c.state.is !== "archived",
+  on_sale: (c) => isOnSale(c.state),
+  ready: (c) => c.sizes.some((s) => s.ready),
+  drafts: (c) => c.state.is === "draft",
+  archived: (c) => c.state.is === "archived",
+};
 
 const readyWords = (c: CoffeeLine): string =>
   c.sizes
@@ -73,7 +71,7 @@ export function Coffees({
   const router = useRouter();
   const [chosen, setChosen] = useState<readonly string[]>([]);
   const [sorting, setSorting] = useState(false);
-  const lines = coffees.filter((c) => fits(c, show));
+  const lines = coffees.filter(FITS[show]);
   const to = (c: CoffeeLine) =>
     leads
       ? paths.shop(shop, c.kind === "set" ? `coffees/sets/${c.id}` : `coffees/${c.id}`)
@@ -89,8 +87,8 @@ export function Coffees({
     return (
       <SortCoffees
         shop={shop}
-        coffees={coffees.filter((c) => c.status === "published")}
-        others={coffees.filter((c) => c.status !== "published").map((c) => c.id)}
+        coffees={coffees.filter((c) => isOnPage(c.state))}
+        others={coffees.filter((c) => !isOnPage(c.state)).map((c) => c.id)}
         onDone={() => {
           setSorting(false);
           router.refresh();
@@ -122,7 +120,7 @@ export function Coffees({
       <Row between wrap gap={14}>
         <nav aria-label="Which coffees" className="chips">
           {SHOWN.map(([key, name]) => {
-            const n = coffees.filter((c) => fits(c, key)).length;
+            const n = coffees.filter(FITS[key]).length;
             return (
               <Link
                 key={key}

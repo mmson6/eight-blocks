@@ -60,7 +60,12 @@ export function roastPages(base: WorkBase) {
       read(at, async (trx, now) => {
         const shop = await asSystem(trx, () => shopOf(trx, now, at.shopId));
         const today = localTime(now, shop.timeZone).day;
-        const around = await roastRows(trx, at.shopId, on === "next" ? today : addDays(on, -8), 60);
+        const around = await roastRows(trx, at.shopId, {
+          now,
+          today,
+          ...(on === "next" ? {} : { from: addDays(on, -8) }),
+          most: 60,
+        });
         const r = on === "next" ? around[0] : around.find((x) => x.roast_on === on);
         if (!r) throw new NotFound("roast");
         const brief = await briefOf(trx, now, at.shopId, r);
@@ -117,7 +122,11 @@ export function roastPages(base: WorkBase) {
         const said = inIt.flatMap((l) =>
           l.order.items.flatMap((i) => (i.roastId === r.id ? (i.saidRoastedAt ?? []) : [])),
         );
-        const saidAt = Math.max(0, r.roasted_at?.getTime() ?? 0, ...said.map((x) => x.getTime()));
+        const saidAt = Math.max(
+          0,
+          r.state.is === "roasted" ? r.state.at.getTime() : 0,
+          ...said.map((x) => x.getTime()),
+        );
         const undoUntil = new Date(saidAt + UNDO_MINUTES * 60_000);
         const later = around.filter((x) => x.roast_on > r.roast_on);
         const shown = around.filter((x) => x.roast_on >= today || x.id === r.id).slice(0, 8);
@@ -151,7 +160,7 @@ export function roastPages(base: WorkBase) {
               batches: batchesNow(c, bench.batches.get(c.id) ?? []),
               // What only cafés get has no order here that could say it.
               // What only their own website or their shelf gets is roasted when the whole roast is.
-              roasted: c.roasted || (c.bags === 0 && r.status === "roasted"),
+              roasted: c.roasted || (c.bags === 0 && r.state.is === "roasted"),
               done: bench.batches.get(c.id) ?? [],
               range: bench.ranges.get(c.id) ?? null,
               without: bench.without.has(c.id),
@@ -181,9 +190,8 @@ export function roastPages(base: WorkBase) {
           plan,
           batches,
           minutes: batches && bench.batchesAnHour ? Math.round((batches / bench.batchesAnHour) * 60) : null,
-          usualMore: r.status === "open" ? await asSystem(trx, () => usualMore(trx, r.id, now)) : null,
+          usualMore: r.state.is === "open" ? await asSystem(trx, () => usualMore(trx, r.id, now)) : null,
           askAgainAt: r.ask_again_at && r.ask_again_at > now ? r.ask_again_at : null,
-          isClosing: r.status === "open" && r.cutoff_at <= now,
           bagsToPack: bags.flatMap((b): BagOnBench[] => {
             const line = byId.get(b.orderId);
             return line
@@ -206,7 +214,6 @@ export function roastPages(base: WorkBase) {
             .map((c) => ({ id: c.id, name: c.name, stepGrams: smallestBag(c) })),
           today,
           pickupFrom: r.pickup_from,
-          roastedAt: r.roasted_at,
           undoUntil: undoUntil > now ? undoUntil : null,
           movedFrom: r.moved_from,
           pack: inIt.flatMap((l) =>
@@ -225,7 +232,7 @@ export function roastPages(base: WorkBase) {
           days: shown.map((x) => ({
             id: x.id,
             on: x.roast_on,
-            status: x.status,
+            state: x.state,
             bags: bagsOn.get(x.id) ?? 0,
           })),
           next: later[0]?.roast_on ?? null,

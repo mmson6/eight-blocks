@@ -14,7 +14,7 @@ import { useNow } from "../kit/clock";
 import { Num } from "../kit/parts";
 import { useScale, useShape } from "../kit/shape";
 import { useUnit } from "../roast/day";
-import { phaseOf } from "../roast/plan";
+import { isBegun, phaseOf } from "../roast/plan";
 import { serverNow } from "../shop/pulse";
 import { useShop } from "../shop/shop";
 import { useTablet } from "../shop/tablet";
@@ -197,9 +197,9 @@ function BesideTheRoaster({ isOnlyThat }: { readonly isOnlyThat: boolean }) {
     { params: { shop, on: work.today } },
     { keep: true, fresh: 15, when: isRoastDay },
   );
-  const plan = data && isRoastDay ? planAfter(data, taps) : null;
-  const isRunning = plan?.coffees.some((c) => c.done.length > 0) ?? false;
-  const next = plan && phaseOf(plan) === "now" && (isOnlyThat || isRunning) ? nextWeight(plan, unit) : null;
+  const plan = data && isRoastDay ? planAfter(data, taps, work.timeZone) : null;
+  const isNow = plan && phaseOf(plan) === "now" && (isOnlyThat || isBegun(plan));
+  const next = isNow ? nextWeight(plan, unit) : null;
   return next ? <NextShown next={next} /> : <ClockShown />;
 }
 
@@ -214,8 +214,8 @@ interface Count {
 }
 /** What waits, for whoever walks by. */
 function countsOf(t: Today, shelf: Count, unpacked: number, today: string): readonly Count[] {
-  const roast = t.roast?.on === today && t.roast.status !== "cancelled" ? t.roast : null;
-  const isAhead = roast !== null && roast.status !== "roasted" && roast.bags > 0;
+  const roast = t.roast?.on === today ? t.roast : null;
+  const isAhead = roast !== null && roast.state.is !== "roasted" && roast.bags > 0;
   return [
     shelf,
     {

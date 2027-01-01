@@ -26,7 +26,7 @@ a new bag for one that went wrong: an order of its own, the same steps, nothing 
 | `change` | Customer, us | Before the order-by time. A bag that is ready now: until the shop has set it aside | Nothing, unless pickup becomes shipping (postage is charged) or back (postage returns) | 5.45 “Order changed” | 3.18 | 5.30 |
 | `cancel` | Customer, us | Before the order-by time. A bag that is ready now: until the shop has set it aside **(proposed)** | Full refund at once. Points used come back. The $3.00 can be used again. We lose the card fee | 5.16 “Order cancelled” | 3.9 | 5.19, 5.20 |
 | `close_roast` | The clock | At the order-by time | Nothing | 5.35 “Before a roast” to the roastery | 7.1, 7.3 |  |
-| `roast` | Roastery | “All roasted”, or only some coffees | Nothing | 5.3 “Just roasted” | 7.5, 7.17, 3.40 | 5.5 |
+| `roast` | Roastery | “All roasted”, or only some coffees, once orders for it are closed (`canBeRoasted`) **(proposed)**. Whoever wants to begin before closes them first (7.30) | Nothing | 5.3 “Just roasted” | 7.5, 7.17, 3.40 | 5.5 |
 | `undo_roast` | Roastery | 10 minutes after “All roasted” | Nothing. The message waits those 10 minutes, so nobody hears a mistake | none | 7.5 |  |
 | `move_roast` | Roastery, us | Before roasting | Nothing. The customer may take a refund instead. No answer means yes, once. When it moves again, no answer means the money back | 5.38 “Roast moved” | 3.19 | 5.31 |
 | `cannot_make` | Roastery, us | Before roasting | The shop says why, and the customer reads it (`order_choice.shop_says`). Customer chooses: next roast, similar coffee (we pay a difference), refund. No answer by the set time means refund | 5.17 “The roaster cannot make it” | 7.9, 3.15 | 5.22 |
@@ -766,7 +766,7 @@ One coffee or several, with what stays on each bag.
 A set of coffees, or mugs and filters.
 
 - **Website:** 8.21 A coffee set → 8.22 Mugs and other things
-- **Rule:** Sets are coffee from one roast day. Mugs are shown on the page and in the “ready” email, and sold at the counter. We take nothing on them.
+- **Rule:** Sets are coffee from one roast day. As long as one of its coffees is gone, a set is sold out, and its shop reads which one it waits for (`coffeeNow`) **(proposed)**. Mugs are shown on the page and in the “ready” email, and sold at the counter. We take nothing on them.
 
 #### 64. Roasts on other days
 
@@ -1153,7 +1153,7 @@ The money went back, another bag comes for it, or nobody came in fourteen days.
 
 - **Website:** 7.30 Roast it a day early → 8.11 Sold out → 7.5 After roasting
 - **Shop app:** 4.11 The next roast → 5.3 Sold out → 4.6 All roasted?
-- **Rule:** A day early closes the orders now, and the regular orders of that day come along. “Sold out for one roast” comes back by itself. If “All roasted” is pressed after midnight, the page asks for the day, because it stands on every bag.
+- **Rule:** A day early closes the orders now, and the regular orders of that day come along. “Sold out for one roast” comes back by itself, as soon as orders for that roast are closed (`coffeeNow`) **(proposed)**. If “All roasted” is pressed after midnight, the page asks for the day, because it stands on every bag.
 
 #### 125. A tablet that belongs to the shop
 

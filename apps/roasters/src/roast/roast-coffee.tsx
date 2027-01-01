@@ -20,8 +20,8 @@ import { paths } from "../paths";
 import { useTap } from "../taps/use-tap";
 import { useRoast, useUnit } from "./day";
 import {
-  type CoffeeNow,
-  coffeeNow,
+  type BatchesNow,
+  batchesNow,
   inPounds,
   lbOf,
   lossSays,
@@ -98,7 +98,7 @@ function OneCoffee({ plan, coffee: c }: { readonly plan: RoastPlan; readonly cof
   const shape = useShape();
   const [unit] = useUnit();
   useStaysOn(nextWeight(plan, unit));
-  const now = coffeeNow(c);
+  const now = batchesNow(c);
   const isNow = phaseOf(plan) === "now";
   const gets = whoGets(plan, c);
   const [inside] = now.inRoaster;
@@ -119,7 +119,7 @@ function OneCoffee({ plan, coffee: c }: { readonly plan: RoastPlan; readonly cof
         </Box>
       }
       right={
-        plan.status === "roasted" || c.isBlend ? undefined : (
+        plan.state.is === "roasted" || c.isBlend ? undefined : (
           <Button kind="soft" small narrow to={paths.amounts(plan.on, c.id)}>
             Change
           </Button>
@@ -248,7 +248,7 @@ function BatchLine({
   isLocked,
 }: {
   readonly plan: RoastPlan;
-  readonly now: CoffeeNow;
+  readonly now: BatchesNow;
   readonly number: number;
   readonly isLocked: boolean;
 }) {
@@ -319,7 +319,7 @@ function BatchLine({
 }
 
 /** Whoever does not weigh ticks a batch off, one after the other. */
-function CheckedOff({ plan, now }: { readonly plan: RoastPlan; readonly now: CoffeeNow }) {
+function CheckedOff({ plan, now }: { readonly plan: RoastPlan; readonly now: BatchesNow }) {
   const { busy, wrong, run } = useTap();
   const [next] = now.waits;
   if (!next || phaseOf(plan) !== "now") return null;

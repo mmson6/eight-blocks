@@ -1,7 +1,7 @@
 import type { RoastPlan } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 import { groupsOf, ownOf } from "../roast/packing";
-import { coffeeNow, greenIn, inPounds, toWeigh } from "../roast/plan";
+import { batchesNow, greenIn, inPounds, toWeigh } from "../roast/plan";
 import { paperPage, safe } from "./html";
 import { type Paper, print } from "./printer";
 
@@ -15,7 +15,7 @@ table { width: 100%; border-collapse: collapse; margin-top: .18in } td, th { tex
 
 export function roastPaper(plan: RoastPlan): Paper {
   const rows = plan.coffees.flatMap((c) => {
-    const now = coffeeNow(c);
+    const now = batchesNow(c);
     return Array.from({ length: Math.max(1, now.of) }, (_, i) => {
       const done = c.done.find((b) => b.number === i + 1);
       const mix =

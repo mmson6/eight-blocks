@@ -335,7 +335,7 @@ function ToRoast() {
   const { work } = useShop();
   const isOn = useChosen();
   const { day } = useWork();
-  const none = nextToRoast(day.data?.next ?? null, { ...work, now: day.data?.now ?? "" });
+  const none = nextToRoast(day.data?.next ?? null, work);
   const { of, lines, more, isComing } = usePages("to_roast");
   const days = [...new Set(lines.map((l) => l.roastOn ?? ""))].sort();
   return (
