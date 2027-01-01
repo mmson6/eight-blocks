@@ -154,6 +154,7 @@ export * from "./problems/proof";
 export * from "./problems/tips";
 export * from "./quality/how-it-goes";
 export * from "./quality/scorecard";
+export { regularIsOn } from "./regular/regular-now";
 export * from "./regular/rhythm";
 export * from "./shared/certificate";
 export type { Clock } from "./shared/clock";
@@ -322,9 +323,8 @@ export {
   type QuoteCommissionResult,
 } from "./use-cases/quote-commission";
 export * from "./use-cases/regular/book";
-export { sizeOf, whyNot } from "./use-cases/regular/terms";
+export { type StandsNow, standsNow } from "./use-cases/regular/stands-now";
 export {
-  type ComingTurn,
   makeTheirRegulars,
   type RegularWish,
 } from "./use-cases/regular/theirs";

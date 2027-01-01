@@ -119,6 +119,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 2 | Nobody should drink a bag, and at the same time we have asked its customer something else | The warning goes first, everywhere, and the question waits behind it |
 | 3 | A card was refused, and the customer begins anew | The $3.00 and the points are free again at once. Before, they were held for thirty minutes, and whoever came back in that time paid $3.00 more |
 | 4 | How far ahead can we announce a change of our fees, the agreement, our terms or the points? | 90 days at most. So long we know who had our letter, and whoever had it has to hear it if the change does not come |
+| 5 | A regular order has a card that did not work, and its coffee is over, too. Or somebody has paused it, and the coffee is over since then | In the first case the page asks for another coffee and not for another card, which would bring nothing. In the second it says “Paused”, and we write when it goes on |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 

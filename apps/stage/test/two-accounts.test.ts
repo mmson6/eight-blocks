@@ -75,8 +75,7 @@ describe.skipIf(!adminUrl)("two accounts of one person", () => {
     expect((await old.browser.call(whoAmI, {})).me).toBeNull();
     expect(await dana.browser.call(getRegularOrder, { params: { id } })).toMatchObject({
       coffee: { slug: PINK },
-      state: "paused",
-      paused: { because: "card" },
+      state: { is: "waits_for_card" },
     });
     expect(await stage.mailsTo(dana.email)).toContain("regular_waits");
     expect(await stage.mailsTo(old.email)).not.toContain("regular_waits");
@@ -90,7 +89,9 @@ describe.skipIf(!adminUrl)("two accounts of one person", () => {
     const id = await begin(old.browser, PINK, "4242424242424242");
     expect((await join(dana.email, old.email)).status).toBe(200);
     await stage.settle();
-    expect(await dana.browser.call(getRegularOrder, { params: { id } })).toMatchObject({ state: "active" });
+    expect(await dana.browser.call(getRegularOrder, { params: { id } })).toMatchObject({
+      state: { is: "goes_on" },
+    });
     expect((await dana.browser.call(listCards, {})).cards.map((c) => c.last4)).toEqual(["4242"]);
     await stage.given.clock({ to: TELL });
     expect(held()).toHaveLength(1);

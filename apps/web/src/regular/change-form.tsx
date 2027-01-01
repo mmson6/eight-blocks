@@ -10,6 +10,7 @@ import {
   type RegularWish,
   type SavedAddress,
 } from "@eightblocks/contracts";
+import { changesFrom } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -123,7 +124,7 @@ export function ChangeRegular({
   }
   const known = each?.for === key ? each.cents : null;
   const change = (c: Partial<RegularWish>) => setWish((was) => ({ ...was, ...c }));
-  const next = o.turns.find((t) => t.state !== "skipped" && !w.isAwayOn(o, t));
+  const next = changesFrom(o.turns);
 
   const save = () => {
     if (known === null) return;

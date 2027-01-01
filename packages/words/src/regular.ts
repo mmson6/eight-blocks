@@ -1,3 +1,4 @@
+import { type RegularNow, regularIsOn } from "@eightblocks/core/live";
 import { day, dayAt, inZone, list, sentence, time, usd, weekdayName } from "./base";
 
 // The same coffee again and again (Web 12.6 and 12.7, 5.49 to 5.51).
@@ -57,68 +58,29 @@ export function partOfDay(at: string, timeZone: string): string {
 }
 
 /** "Every two weeks, paused" */
-export const regularState = (o: {
-  readonly everyWeeks: number;
-  readonly status: "active" | "paused" | "stopped";
-}): string => `${sentence(everyWeeks(o.everyWeeks))}${o.status === "active" ? "" : `, ${o.status}`}`;
+export const regularState = (o: { readonly everyWeeks: number; readonly state: RegularNow }): string =>
+  `${sentence(everyWeeks(o.everyWeeks))}${regularIsOn(o.state) ? "" : o.state.is === "stopped" ? ", stopped" : ", paused"}`;
+
+type Get = "pickup" | "shipping";
+type In<Is extends RegularNow["is"]> = Extract<RegularNow, { readonly is: Is }>;
 
 /** "Thu, Apr 29, 6:00 pm" */
 export const until = (at: string, timeZone: string, today?: string): string =>
   `${day(dayAt(at, timeZone), today)}, ${time(at, timeZone)}`;
 
-type Get = "pickup" | "shipping";
-/** Why the coffee cannot be had now, and until when. */
-interface Break {
-  readonly notNow: "gone" | "way_gone" | "sold_out" | "shop_away" | null;
-  readonly backOn: string | null;
-  /** How they have it. */
-  readonly get: Get;
-}
-/** It does not come back by itself, so nothing comes before somebody changes it. */
-const isOver = (o: Pick<Break, "notNow">): boolean => o.notNow === "gone" || o.notNow === "way_gone";
-interface ATurn {
-  readonly on: string;
-  readonly state: string;
-  /** Orders for its roast close. null: nobody knows the roast yet. */
-  readonly changeUntil: string | null;
-}
-type BreakThere = Break & { readonly timeZone: string };
-/**
- * Nothing comes from this roast, because they are not back when its orders close. As long as nobody knows the roast, the day on which they are back is
- * too early. If the money was set aside before they went away, it is enough that they are back for the roast (`canComeOn` in packages/core).
- */
-export const isAwayOn = (o: BreakThere, t: ATurn): boolean =>
-  o.notNow === "shop_away" &&
-  o.backOn !== null &&
-  (t.state === "set_aside" || t.changeUntil === null
-    ? t.on <= o.backOn
-    : dayAt(t.changeUntil, o.timeZone) < o.backOn);
-/** Its money is set aside, so it has its place and comes, also if the coffee is sold out or over since then. Not if the shop is away. */
-const hasItsPlace = (o: BreakThere, t: ATurn): boolean =>
-  t.state === "set_aside" && (o.notNow !== "shop_away" || !(o.backOn === null || isAwayOn(o, t)));
-/** The one that comes next, as far as anybody knows. */
-export const comesNext = <T extends ATurn>(o: BreakThere & { readonly turns: readonly T[] }): T | undefined =>
-  o.turns.find((t) => t.state !== "skipped" && (hasItsPlace(o, t) || (!isOver(o) && !isAwayOn(o, t))));
-/** Sold out, or over, and still one comes: "Yours for Fri, Apr 30 still comes." */
-export const stillComes = (
-  o: BreakThere & { readonly turns: readonly ATurn[]; readonly today: string },
-): string => {
-  const t = o.turns.find((x) => hasItsPlace(o, x));
-  return t ? `Yours for ${day(t.on, o.today)} still comes. ` : "";
-};
-/** Below the day of a roast, as long as nobody knows whether it comes. null: nothing speaks against it. */
-export const onlyIf = (o: BreakThere, t: ATurn): string | null =>
-  hasItsPlace(o, t)
-    ? null
-    : isOver(o)
-      ? o.notNow === "gone"
-        ? "Only with another coffee"
-        : `Only if ${o.get === "shipping" ? "you pick it up" : "it is mailed"}`
-      : o.notNow === "sold_out"
-        ? "If they have it by then"
-        : o.notNow === "shop_away" && o.backOn === null
-          ? "If they are back by then"
-          : null;
+/** Below the day of a roast. What can be done until an hour, each page says in its own words. */
+export const DAY_OF_REGULAR = {
+  skipped: () => "Skipped",
+  away: () => "They are away",
+  if_they_are_back: () => "If they are back by then",
+  if_they_have_it: () => "If they have it by then",
+  with_another_coffee: () => "Only with another coffee",
+  in_another_way: (_: unknown, o: { readonly get: Get }) =>
+    `Only if ${o.get === "shipping" ? "you pick it up" : "it is mailed"}`,
+} as const;
+/** Sold out, or over, and still one comes: "Yours for Fri, Apr 30 still comes. " */
+export const stillComes = (yours: string | null, today: string): string =>
+  yours ? `Yours for ${day(yours, today)} still comes. ` : "";
 /** The shop does not ship anymore, or nobody can pick up there: what is so, what they can do, and what stands on the button. */
 export const wayIsOver = (
   shop: string,
@@ -141,37 +103,31 @@ export const regularsStop = (get: Get, n: number): string => {
     : `${who} ${n === 1 ? "picks" : "pick"} up coffee regularly. We ask them before the next one: it comes by mail, or it waits.`;
 };
 /** What it has waited for is there again. Whoever has not looked for a while decides. */
-export const isBack = (
-  o: Break & { readonly paused: { readonly because: string } | null },
-  shop: string,
-): readonly [title: string, text: string] | null => {
-  if (isOver(o)) return null;
-  const text = "Nothing is charged until you turn it on.";
-  if (o.paused?.because === "coffee_gone") return [`${shop} has this coffee again`, text];
-  if (o.paused?.because !== "way_gone") return null;
-  return [o.get === "shipping" ? `${shop} mails coffee again` : `You can pick up at ${shop} again`, text];
-};
+export const isBack = (again: "coffee" | "way", shop: string, get: Get): readonly [string, string] => [
+  again === "coffee"
+    ? `${shop} has this coffee again`
+    : get === "shipping"
+      ? `${shop} mails coffee again`
+      : `You can pick up at ${shop} again`,
+  "Nothing is charged until you turn it on.",
+];
 /** The coffee does not come back, and nothing more is charged for it, also before the regular order waits by itself. `yours`: `stillComes`. */
 export const coffeeIsOver = (shop: string, yours = ""): string =>
   `${shop} does not have it anymore. ${yours}Nothing ${yours ? "more " : ""}is charged. Pick another one, and it goes on.`;
 export const soldOutSays = (shop: string, yours = ""): string =>
   `${yours}When ${shop} roasts it again, it goes on by itself.`;
 /** It has stopped. `again`: how to begin once more, as long as the shop does not leave. */
-export const stoppedSays = (
-  shop: string,
-  o: { readonly lastDay: string | null; readonly today: string },
-  again: string,
-): string =>
-  o.lastDay === null
-    ? `Nothing more is charged. ${again}`
-    : o.lastDay < o.today
-      ? `${shop} does not sell here anymore. Nothing more is charged.`
-      : "Nothing more is charged.";
+export const stoppedSays = (now: In<"stopped">, shop: string, again: string): string =>
+  ({
+    stays: `Nothing more is charged. ${again}`,
+    leaves: "Nothing more is charged.",
+    has_left: `${shop} does not sell here anymore. Nothing more is charged.`,
+  })[now.shop];
 /** They leave, and we know the day. Whoever counts on this coffee reads it before that. */
 export const sellsUntil = (shop: string, lastDay: string, today: string): readonly [string, string] => [
   `${shop} sells here until ${day(lastDay, today)}`,
   "After that this stops by itself, and nothing more is charged.",
 ];
 /** "Cedar & Sons takes a break until Fri, Jun 4" */
-export const awaySays = (shop: string, o: Break & { readonly today: string }): string =>
-  `${shop} takes a break${o.backOn && o.backOn > o.today ? ` until ${day(o.backOn, o.today)}` : ""}`;
+export const awaySays = (now: In<"shop_is_away">, shop: string, today: string): string =>
+  `${shop} takes a break${now.until ? ` until ${day(now.until, today)}` : ""}`;

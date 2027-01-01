@@ -6,11 +6,14 @@ import {
   type listCards,
   pauseRegular,
   payRegularWith,
+  type RegularNow,
   type RegularOrderPage,
   resumeRegular,
   skipTurn,
   stopRegular,
+  type TurnNow,
 } from "@eightblocks/contracts";
+import { comesNext, regularIsOn } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -43,6 +46,56 @@ const TOO_LATE = "Orders for this roast have closed, so this one is on its way t
 const nameOf = (c: { readonly brand: string; readonly last4: string }): string =>
   `${w.sentence(c.brand)} ending ${c.last4}`;
 
+const shopOf = (o: RegularOrderPage): string => w.shortShop(o.coffee.shop.name);
+const until = (o: RegularOrderPage, at: string): string => w.until(at, o.timeZone, o.today);
+
+/** Below each of the next days. */
+const DAY: w.Says<TurnNow, [RegularOrderPage], React.ReactNode> = {
+  ...w.DAY_OF_REGULAR,
+  planned: (now, o) => (now.until ? `Change until ${until(o, now.until)}` : undefined),
+  set_aside: (now, o) => `Change until ${until(o, now.until)}`,
+  card_failed: (now, o) => (
+    <span className="t--error">
+      {nameOf(o.card)} did not work. Use another one until {until(o, now.until)}
+    </span>
+  ),
+};
+
+/** Why nothing comes now, if nothing does. */
+const STANDS: w.Says<RegularNow, [RegularOrderPage], readonly [title: string, text: string] | null> = {
+  stopped: (now, o) => [
+    "It has stopped",
+    w.stoppedSays(now, shopOf(o), "You can start it again on the page of the coffee."),
+  ],
+  paused: (now, o) =>
+    now.until
+      ? [
+          `Paused until ${w.day(now.until, o.today)}`,
+          "Nothing is charged before that. We write to you when it goes on.",
+        ]
+      : ["Paused until you turn it on", "Nothing is charged before that."],
+  waits_for_card: () => [
+    "It waits for a card that works",
+    "Nothing is charged, and nothing comes, until you pick one.",
+  ],
+  can_go_on: (now, o) => w.isBack(now.again, shopOf(o), o.get),
+  coffee_is_over: (now, o) => [
+    `${shopOf(o)} does not have this coffee anymore`,
+    `${w.stillComes(now.yours, o.today)}Nothing is charged${now.yours ? " after that" : ""}. Pick another one, and it goes on.`,
+  ],
+  way_is_over: (now, o) => {
+    const { title, text } = w.wayIsOver(shopOf(o), o.get, w.stillComes(now.yours, o.today));
+    return [title, text];
+  },
+  sold_out: (now, o) => ["Sold out right now", w.soldOutSays(shopOf(o), w.stillComes(now.yours, o.today))],
+  shop_is_away: (now, o) => [
+    w.awaySays(now, shopOf(o), o.today),
+    "When they are back, it goes on by itself.",
+  ],
+  shop_leaves: (now, o) => w.sellsUntil(shopOf(o), now.lastDay, o.today),
+  goes_on: () => null,
+};
+
 /** One regular order (Web 12.7): the next days, the card, and every way to change or end it. No call, no email. */
 export function RegularOrder({
   order: o,
@@ -62,11 +115,12 @@ export function RegularOrder({
   const { busy, wrong, run } = useCall();
   const [sheet, setSheet] = useState<LookAt | null>(look);
   const [pressed, setPressed] = useState("");
-  const { today, timeZone: zone, id } = o;
-  const shop = w.shortShop(o.coffee.shop.name);
-  const next = w.comesNext(o);
+  const { today, id, state } = o;
+  const isStopped = state.is === "stopped";
+  const stands = w.say(STANDS, state, o);
+  const next = comesNext(o.turns);
+  const setAside = next?.state.is === "set_aside" ? w.usd(next.state.totalCents) : null;
   const toCoffee = paths.coffee(o.coffee.market, o.coffee.shop.slug, o.coffee.slug);
-  const until = (t: Turn) => (t.changeUntil ? w.until(t.changeUntil, zone, today) : null);
 
   const close = () => {
     setSheet(null);
@@ -86,6 +140,26 @@ export function RegularOrder({
   };
   const skip = (t: Turn) => act(() => askApi(skipTurn, { params: { id, day: t.day } }), t.day);
 
+  const helps =
+    state.is === "paused" || state.is === "can_go_on" ? (
+      <Button
+        look="second"
+        small
+        busy={busy && pressed === "on"}
+        onClick={() => act(() => askApi(resumeRegular, { params: { id } }), "on")}
+      >
+        Turn it on now
+      </Button>
+    ) : state.is === "waits_for_card" ? (
+      <Button look="second" small onClick={() => setSheet("card")}>
+        Use another card
+      </Button>
+    ) : state.is === "coffee_is_over" || state.is === "way_is_over" ? (
+      <ButtonLink look="second" small to={paths.regular(id, "change")}>
+        {state.is === "coffee_is_over" ? "Pick another coffee" : w.wayIsOver("", o.get).button}
+      </ButtonLink>
+    ) : null;
+
   return (
     <Stack gap={[24, 30]}>
       <Stack gap={6}>
@@ -96,52 +170,18 @@ export function RegularOrder({
         </Muted>
       </Stack>
 
-      <HowItStands order={o} shop={shop}>
-        {o.paused?.because === "customer" || w.isBack(o, shop) ? (
-          <Button
-            look="second"
-            small
-            busy={busy && pressed === "on"}
-            onClick={() => act(() => askApi(resumeRegular, { params: { id } }), "on")}
-          >
-            Turn it on now
-          </Button>
-        ) : o.paused?.because === "card" ? (
-          <Button look="second" small onClick={() => setSheet("card")}>
-            Use another card
-          </Button>
-        ) : o.notNow === "gone" && o.state !== "stopped" ? (
-          <ButtonLink look="second" small to={paths.regular(id, "change")}>
-            Pick another coffee
-          </ButtonLink>
-        ) : o.notNow === "way_gone" && o.state !== "stopped" ? (
-          <ButtonLink look="second" small to={paths.regular(id, "change")}>
-            {w.wayIsOver(shop, o.get).button}
-          </ButtonLink>
-        ) : null}
-      </HowItStands>
+      {stands ? (
+        <Note kind="look" title={stands[0]} live={false}>
+          <span>{stands[1]}</span>
+          {helps ? <div style={{ paddingTop: 8 }}>{helps}</div> : null}
+        </Note>
+      ) : null}
 
       {o.turns.length > 0 ? (
         <Lines label="The next ones">
           {o.turns.map((t) => (
-            <Line
-              key={t.day}
-              title={w.day(t.on, today)}
-              sub={
-                t.state === "skipped" ? (
-                  "Skipped"
-                ) : w.isAwayOn(o, t) ? (
-                  "They are away"
-                ) : t.state === "card_failed" ? (
-                  <span className="t--error">
-                    {nameOf(o.card)} did not work. Use another one until {until(t)}
-                  </span>
-                ) : (
-                  (w.onlyIf(o, t) ?? (until(t) ? `Change until ${until(t)}` : undefined))
-                )
-              }
-            >
-              {t.state === "skipped" ? (
+            <Line key={t.day} title={w.day(t.on, today)} sub={w.say(DAY, t.state, o)}>
+              {t.state.is === "skipped" ? (
                 <Button
                   look="second"
                   small
@@ -151,7 +191,7 @@ export function RegularOrder({
                 >
                   Undo
                 </Button>
-              ) : w.isAwayOn(o, t) ? null : (
+              ) : t.state.is === "away" ? null : (
                 <Button
                   look="second"
                   small
@@ -167,13 +207,13 @@ export function RegularOrder({
         </Lines>
       ) : null}
 
-      {o.state === "stopped" ? null : (
+      {isStopped ? null : (
         <Lines label="Paying and getting it">
           <Line
             title={nameOf(o.card)}
             sub={
-              next?.changeUntil
-                ? `Next charge: ${next.totalCents === null ? `${w.usd(o.eachCents)} plus tax` : w.usd(next.totalCents)}, ${until(next)}`
+              next?.state.until
+                ? `Next charge: ${"totalCents" in next.state ? w.usd(next.state.totalCents) : `${w.usd(o.eachCents)} plus tax`}, ${until(o, next.state.until)}`
                 : `${w.usd(o.eachCents)} plus tax each time`
             }
           >
@@ -197,7 +237,7 @@ export function RegularOrder({
       )}
       {sheet === null ? <Wrong>{wrong}</Wrong> : null}
 
-      {o.state === "stopped" ? (
+      {isStopped ? (
         <div>
           <ButtonLink look="second" to={toCoffee}>
             See the coffee
@@ -208,7 +248,7 @@ export function RegularOrder({
           <ButtonLink look="second" full to={paths.regular(id, "change")}>
             Change coffee, grind, or how often
           </ButtonLink>
-          {o.state === "active" ? (
+          {regularIsOn(state) ? (
             <Button look="second" full onClick={() => setSheet("pause")}>
               Pause it
             </Button>
@@ -230,8 +270,7 @@ export function RegularOrder({
       {sheet === "skip" && next ? (
         <Sheet title={`Skip ${w.day(next.on, today)}?`} onClose={close}>
           <P>
-            Nothing is charged for this roast.{" "}
-            {next.totalCents === null ? "" : `Your bank lets the ${w.usd(next.totalCents)} go. `}
+            Nothing is charged for this roast. {setAside ? `Your bank lets the ${setAside} go. ` : ""}
             The one after it comes as planned.
           </P>
           <Wrong>{wrong}</Wrong>
@@ -245,7 +284,7 @@ export function RegularOrder({
           </Stack>
         </Sheet>
       ) : null}
-      {sheet === "pause" && o.state === "active" ? (
+      {sheet === "pause" && regularIsOn(state) ? (
         <PauseSheet
           order={o}
           busy={busy}
@@ -254,11 +293,11 @@ export function RegularOrder({
           onPause={(weeks) => act(() => askApi(pauseRegular, { params: { id }, body: { weeks } }))}
         />
       ) : null}
-      {sheet === "stop" && o.state !== "stopped" ? (
+      {sheet === "stop" && !isStopped ? (
         <Sheet title="Stop it for good?" onClose={close}>
           <P>
             Nothing more is charged after this.
-            {next?.totalCents ? ` Your bank lets the ${w.usd(next.totalCents)} go.` : ""}
+            {setAside ? ` Your bank lets the ${setAside} go.` : ""}
             {o.onItsWay ? ` Your order ${o.onItsWay} still comes.` : ""}
           </P>
           <Wrong>{wrong}</Wrong>
@@ -277,64 +316,16 @@ export function RegularOrder({
           </Stack>
         </Sheet>
       ) : null}
-      {sheet === "card" && o.state !== "stopped" ? (
+      {sheet === "card" && !isStopped ? (
         <CardSheet
           order={o}
           cards={cards}
           payment={payment}
-          failed={next?.state === "card_failed" || o.paused?.because === "card"}
+          failed={next?.state.is === "card_failed" || state.is === "waits_for_card"}
           onClose={close}
         />
       ) : null}
     </Stack>
-  );
-}
-
-/** Why nothing comes now, if nothing does. */
-function HowItStands({
-  order: o,
-  shop,
-  children,
-}: {
-  readonly order: RegularOrderPage;
-  readonly shop: string;
-  readonly children: React.ReactNode;
-}) {
-  const until = o.paused?.until ? w.day(o.paused.until, o.today) : null;
-  const yours = w.stillComes(o);
-  const back = w.isBack(o, shop);
-  const way = w.wayIsOver(shop, o.get, yours);
-  const says: readonly [string, string] | null =
-    o.state === "stopped"
-      ? ["It has stopped", w.stoppedSays(shop, o, "You can start it again on the page of the coffee.")]
-      : o.paused?.because === "customer"
-        ? until
-          ? [`Paused until ${until}`, "Nothing is charged before that. We write to you when it goes on."]
-          : ["Paused until you turn it on", "Nothing is charged before that."]
-        : o.paused?.because === "card"
-          ? ["It waits for a card that works", "Nothing is charged, and nothing comes, until you pick one."]
-          : back
-            ? back
-            : o.notNow === "gone"
-              ? [
-                  `${shop} does not have this coffee anymore`,
-                  `${yours}Nothing is charged${yours ? " after that" : ""}. Pick another one, and it goes on.`,
-                ]
-              : o.notNow === "way_gone"
-                ? [way.title, way.text]
-                : o.notNow === "sold_out"
-                  ? ["Sold out right now", w.soldOutSays(shop, yours)]
-                  : o.notNow === "shop_away"
-                    ? [w.awaySays(shop, o), "When they are back, it goes on by itself."]
-                    : o.lastDay
-                      ? w.sellsUntil(shop, o.lastDay, o.today)
-                      : null;
-  if (!says) return null;
-  return (
-    <Note kind="look" title={says[0]} live={false}>
-      <span>{says[1]}</span>
-      {children ? <div style={{ paddingTop: 8 }}>{children}</div> : null}
-    </Note>
   );
 }
 

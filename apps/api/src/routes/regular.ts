@@ -24,7 +24,7 @@ import {
   type RegularWish,
 } from "@eightblocks/core";
 import type { Open } from "../open";
-import { iso, isoOrNull, lookOf, photoOf } from "../views";
+import { iso, lookOf, photoOf, sent } from "../views";
 import { signedIn } from "./account";
 
 /** Regular orders (Web 12.6 and 12.7). */
@@ -80,21 +80,15 @@ export function regularRoutes(open: Open, app: App) {
     const all = await regulars.list(signedIn(call).userId);
     return {
       today: todayAt(all[0]?.coffee.shop.timeZone ?? OUR_TIME_ZONE),
-      regular: all.map(({ regular: r, coffee, next, why }) => ({
+      regular: all.map(({ regular: r, coffee, now }) => ({
         id: r.id,
         coffee: coffeeIn(coffee),
         quantity: r.quantity,
         everyWeeks: r.everyWeeks,
         get: r.get,
-        paused: r.paused,
-        next: next && {
-          on: next.on,
-          state: next.state,
-          changeUntil: isoOrNull(next.changeUntil),
-          timeZone: coffee.shop.timeZone,
-        },
-        notNow: why,
-        backOn: why === "shop_away" ? coffee.shop.pausedUntil : null,
+        timeZone: coffee.shop.timeZone,
+        state: now.state,
+        next: sent(now.next),
       })),
     };
   });
@@ -103,10 +97,8 @@ export function regularRoutes(open: Open, app: App) {
       regular: r,
       coffee,
       address,
-      why,
+      now,
       pauses,
-      turns,
-      lastDay,
       onItsWay,
     } = await regulars.page(signedIn(call).userId, call.params.id);
     return {
@@ -125,18 +117,8 @@ export function regularRoutes(open: Open, app: App) {
       shippingCents: r.agreed.shipping,
       eachCents: r.agreed.unit * r.quantity + r.agreed.shipping,
       card: r.card,
-      state: r.status,
-      paused: r.paused,
-      notNow: why,
-      backOn: why === "shop_away" ? coffee.shop.pausedUntil : null,
-      lastDay,
-      turns: turns.map((t) => ({
-        day: t.plannedOn,
-        on: t.on,
-        state: t.state,
-        changeUntil: isoOrNull(t.changeUntil),
-        totalCents: t.total,
-      })),
+      state: now.state,
+      turns: now.turns.map((t) => ({ day: t.plannedOn, on: t.on, state: sent(t.state) })),
       pauses,
       onItsWay,
     };

@@ -1,4 +1,5 @@
 import { type AnswerOf, listOrders, listRegularOrders, type OrderBrief } from "@eightblocks/contracts";
+import { regularIsOn } from "@eightblocks/core/live";
 import { type LongList, useAsk, useAskPages } from "@eightblocks/phone/api/query";
 import { Box } from "@eightblocks/phone/kit/box";
 import { Button } from "@eightblocks/phone/kit/button";
@@ -95,7 +96,7 @@ function All({
             icon="repeat"
             sign="brown"
             title={w.shortCoffee(r.coffee.name)}
-            sub={w.sentence(r.paused ? "paused" : w.everyWeeks(r.everyWeeks))}
+            sub={regularIsOn(r.state) ? w.sentence(w.everyWeeks(r.everyWeeks)) : "Paused"}
             to={paths.regular(r.id)}
           />
         ))}

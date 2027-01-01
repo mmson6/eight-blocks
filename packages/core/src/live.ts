@@ -38,6 +38,7 @@ export {
   NEW_CUSTOMER_COST,
   type OurShare,
 } from "./quality/how-it-goes";
+export { changesFrom, comesNext, type RegularNow, regularIsOn, type TurnNow } from "./regular/regular-now";
 export { atLocal, localTime } from "./shared/local-time";
 export { patternOf, saidBy } from "./shared/mistake";
 export { cents } from "./shared/money";
