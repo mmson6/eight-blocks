@@ -799,6 +799,4 @@ async function writeEvent(
     .execute();
 }
 
-/** Today at this shop. */
-const todayAt = (now: Date, timeZone: string): PlainDate => localTime(now, timeZone).day;
 export type { OrderStatus };
