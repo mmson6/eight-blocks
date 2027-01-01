@@ -54,7 +54,7 @@ There is no goal for the number of lines. What counts is that a repair touches o
 
 ## 3. The list of situations
 
-- [ ] For each kind of thing below: its situations, the facts that each of them carries, and who reads it. It begins with what the website, the apps, the emails and the notices decide today. Where they differ, `FLOWS.md` is right. What `FLOWS.md` does not answer goes to Mike, all of it in one list.
+- [x] For each kind of thing below: its situations, the facts that each of them carries, and who reads it. It begins with what the website, the apps, the emails and the notices decide today. Where they differ, `FLOWS.md` is right. What `FLOWS.md` does not answer goes to Mike, all of it in one list.
 - [x] No situation takes for granted that an order belongs to a roast. After the overhaul one can hold only a mug.
 - [x] A rehearsal with one kind, on every surface, by somebody who has only these rules. The result is thrown away. What was unclear is written into the rules. Done on January 1 with conversations: the one thing that had to be settled was what `state` looks like when one word is enough (step 5). Its code was right, so it is not thrown away but brought into the new form.
 
@@ -83,9 +83,9 @@ The same for each. Up to four run side by side. Orders show how it looks: `order
 - **A mistake on the way** is repaired if the state decides it, and named in the pull request. Any other goes to `FINDINGS.md`.
 - **No contract has a field `status`.** Only the answer to a press on “Pay” and the health of a server keep theirs.
 
-- [ ] Roasts and coffees
-- [ ] Shops, pages in the list, claims and licenses
-- [ ] Problems, refunds, payouts, disputes and conversations
+- [x] Roasts and coffees
+- [x] Shops, pages in the list, claims and licenses
+- [x] Problems, refunds, payouts, disputes and conversations
 - [x] Boxes and labels
 - [x] Regular orders
 - [x] Cafés and offices: accounts, orders, invoices

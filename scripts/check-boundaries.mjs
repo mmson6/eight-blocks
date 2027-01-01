@@ -99,6 +99,13 @@ const FORBIDDEN_CODE = {
     { pattern: /\bprocess\.env\b/, why: "core does not read the environment" },
   ],
   "packages/core/src/use-cases": [ONE_AFTER_THE_OTHER],
+  "packages/contracts": [
+    {
+      // What a press on "Pay" came to, and the health of a server, keep theirs.
+      pattern: /\bstatus: (?!z\.literal\(|z\.enum\(\["ok")(?=z\.|[A-Z])/,
+      why: "sends what is written down; send where it stands right now (`state`, from its function in core)",
+    },
+  ],
   "packages/adapters/src/postgres": [ONE_AFTER_THE_OTHER],
 };
 
