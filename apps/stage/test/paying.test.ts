@@ -171,7 +171,9 @@ describe.skipIf(!adminUrl)("paying once", () => {
     expect(letter?.subject).toBe("Your order did not go through");
     expect(letter?.text).toContain(`your bank said no to $${(first.total / 100).toFixed(2)}`);
 
+    // They begin anew in another browser, and what was taken off the first time still is.
     const second = await lost();
+    expect(second.total).toBe(first.total);
     expect((await press(second.id, second.total, GOOD)).body).toMatchObject({ status: "paid" });
     await stage.given.clock({ minutes: 20 });
     // The first letter stays the only one.

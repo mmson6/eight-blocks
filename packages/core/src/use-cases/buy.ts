@@ -436,7 +436,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
         bag = await price(tx, now, wish, seen);
       }
       await tx.checkouts.writeDrafts(checkoutId, bag.orders, wishAsItIsNow(wish, bag), addressHash);
-      await tx.checkouts.setPayment(checkoutId, { paying: null });
+      await nobodyPays(tx, checkoutId, now);
       return { status: "changed", why: changed ?? "total", bag };
     });
     if ("status" in looked) return looked;
@@ -455,7 +455,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
       })
       .catch(async (error: unknown) => {
         // No card was asked, so they can press again at once.
-        await unit.run(SYSTEM, (tx) => tx.checkouts.setPayment(checkoutId, { paying: null }));
+        await unit.run(SYSTEM, (tx) => nobodyPays(tx, checkoutId, clock.now()));
         throw error;
       });
     const { status } = await unit.run(SYSTEM, async (tx) => {
@@ -477,16 +477,23 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
       await unit.run(SYSTEM, async (tx) => {
         // Their news can be faster than their answer.
         if ((await tx.checkouts.get(checkoutId)).status !== "open") return;
-        await tx.checkouts.setPayment(checkoutId, {
-          declines,
-          paying:
-            state.status === "declined"
-              ? null
-              : { since: clock.now(), bankAsks: state.status === "bank_asks" },
-        });
+        const now = clock.now();
+        const paying = { since: now, bankAsks: state.status === "bank_asks" };
+        await tx.checkouts.setPayment(checkoutId, { declines, paying });
+        if (state.status === "declined") await nobodyPays(tx, checkoutId, now);
       });
     return answerTo(state, declines, settlePayment);
   };
+}
+
+/**
+ * No card is being charged for it anymore. The $3.00 and the points are free for another window, or for whoever begins anew. The next press on
+ * "Pay" takes them again.
+ */
+async function nobodyPays(tx: Tx, checkoutId: string, now: Date): Promise<void> {
+  await tx.checkouts.giveBackDiscounts(checkoutId, now);
+  await tx.points.hold(checkoutId, 0);
+  await tx.checkouts.setPayment(checkoutId, { paying: null });
 }
 
 const isSamePress = (a: Paying, b: Paying | null): boolean =>
@@ -567,7 +574,7 @@ export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps
       await unit.run(SYSTEM, async (tx) => {
         const { status, paymentId: known, paying } = await tx.checkouts.get(checkoutId);
         if (status !== "open" || known !== paymentId || !paying?.bankAsks) return;
-        await tx.checkouts.setPayment(checkoutId, { paying: null });
+        await nobodyPays(tx, checkoutId, clock.now());
         await sayItLater(tx, checkoutId, clock.now());
       });
     }
@@ -682,7 +689,7 @@ export function makeFollowPayments({
       return unit.run(SYSTEM, async (tx) => {
         const checkout = await tx.checkouts.get(id);
         if (checkout.status !== "open" || !checkout.paying || checkout.paying.since >= before) return 0;
-        await tx.checkouts.setPayment(id, { paying: null });
+        await nobodyPays(tx, id, clock.now());
         if (paymentId) await sayItLater(tx, id, clock.now());
         return 1;
       });
