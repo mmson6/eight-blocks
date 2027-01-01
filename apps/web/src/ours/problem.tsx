@@ -1,4 +1,5 @@
 import type { OurProblem } from "@eightblocks/contracts";
+import { givenFrom, needsUs } from "@eightblocks/core/live";
 import {
   Facts,
   Inline,
@@ -38,7 +39,6 @@ const ABOUT_THE_ROAST: readonly OurProblem["kind"][] = [
 /** One problem that a person decides, or did (Web 10.6). */
 export function ProblemPage({ problem: p }: { readonly problem: OurProblem }) {
   const at = (moment: string) => w.lately(moment, p.timeZone, p.today);
-  const needsUs = p.stand === "decide" || p.stand === "second_look" || p.stand === "call";
   const onlyStop = p.stops.length === 1 ? p.stops[0] : undefined;
   return (
     <Split width={320} gap={[28, 40]} side={<Person problem={p} />}>
@@ -65,7 +65,7 @@ export function ProblemPage({ problem: p }: { readonly problem: OurProblem }) {
             </Stack>
           </Note>
         ) : null}
-        {p.stand === "call" && p.phone ? (
+        {p.state.is === "we_call" && p.phone ? (
           <Note kind="bad" title={`Call ${w.firstName(p.customer.name) || "them"} now`} live={false}>
             <a className="link" href={`tel:${p.phone}`}>
               {w.phoneNumber(p.phone)}
@@ -109,7 +109,7 @@ export function ProblemPage({ problem: p }: { readonly problem: OurProblem }) {
             )}
           </Stack>
         ) : null}
-        {needsUs ? <Decide key={p.stand} problem={p} /> : null}
+        {needsUs(p.state) ? <Decide key={`${p.state.is}:${p.second?.at}`} problem={p} /> : null}
         {p.coffee?.roastedOn && p.stops.length === 0 && ABOUT_THE_ROAST.includes(p.kind) ? (
           <StopRoast problem={p} />
         ) : null}
@@ -202,12 +202,13 @@ function Decided({ problem: p }: { readonly problem: OurProblem }) {
   const d = p.decided;
   if (!d) return null;
   const by = d.by === "rule" ? "The rule" : d.by === "customer" ? "The customer chose" : d.by;
+  const given = givenFrom(p.state);
   const what =
-    d.with === "new_bag"
+    given === "new_bag"
       ? `A new bag${d.newBag ? `, ${d.newBag}` : ""}`
-      : d.with === "refund"
+      : given === "refund"
         ? `${w.usd(d.cents)} went back`
-        : p.stand === "no"
+        : p.state.is === "said_no"
           ? "We said no"
           : "Answered, nothing given";
   return (
@@ -217,7 +218,7 @@ function Decided({ problem: p }: { readonly problem: OurProblem }) {
         rows={[
           ["Result", what],
           ["Decided by", `${by}, ${w.latelyInText(d.at, p.timeZone, p.today)}`],
-          d.with !== "nothing" && d.pays !== null && ["Who paid", w.PAYERS[d.pays]],
+          given !== "nothing" && d.pays !== null && ["Who paid", w.PAYERS[d.pays]],
         ]}
       />
       {d.answer ? (

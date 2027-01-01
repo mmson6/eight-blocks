@@ -2,9 +2,10 @@ import {
   addDays,
   allowedActions,
   type Clock,
-  DISAGREE_DAYS,
+  disagreeUntil,
   localTime,
   type MenuCoffee,
+  mayShopAnswer,
   NotFound,
   nameFits,
   nextRoastOf,
@@ -12,7 +13,7 @@ import {
   type ProblemKind,
   payoutDay,
   plainDate,
-  type ReportStatus,
+  reportAtShop,
   type Secrets,
   whatIsTold,
 } from "@eightblocks/core";
@@ -21,6 +22,7 @@ import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu, loadShops } from "../menu";
 import { boxesThatStay } from "../open-matters";
+import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import { counterNameOf, loadOrders, nameAtShop, partsFrom } from "../stores/orders";
 import { mustWorkAt } from "../stores/shops";
@@ -79,8 +81,6 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
         "r.created_at",
         "r.cost_on",
         "r.closed_because",
-        "r.roastery_disagreed_at",
-        "r.shop_settled_at",
         "o.id as order_id",
         "o.number",
         "o.pickup_name",
@@ -192,6 +192,10 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
           const coffees =
             ids.length > 0 ? await loadMenu(trx, now, { productIds: ids, everything: true }) : [];
           const colorOf = (id: string | null) => coffees.find((c) => c.id === id)?.color ?? null;
+          const factsOf = await reportFacts(
+            trx,
+            rows.map((r) => r.id),
+          );
           const problems = rows.map((r) => ({
             id: r.id,
             place: "eightblocks" as const,
@@ -201,18 +205,10 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             coffee: r.name_snapshot,
             color: colorOf(r.product_id),
             roastedOn: r.roasted_on,
-            solvedWith: r.new_bag_id ? "new_bag" : r.status === "approved" ? "refund" : null,
+            solvedWith: null,
             cost: costs.get(r.id) ?? 0,
             onUs: r.cost_on === "platform" || r.cost_on === "carrier",
-            status: (r.status === "waits_for_shop"
-              ? "waits_for_shop"
-              : r.status === "declined" || r.status === "closed"
-                ? "nothing"
-                : r.status !== "approved"
-                  ? "waits_for_us"
-                  : r.roastery_disagreed_at && !r.shop_settled_at
-                    ? "disagreed"
-                    : "solved") as "waits_for_shop" | "waits_for_us" | "solved" | "disagreed" | "nothing",
+            state: reportAtShop(factsOf(r.id)),
           }));
           const typed = own
             .filter((p) => p.happened_on >= since)
@@ -225,10 +221,10 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
               coffee: p.name,
               color: colorOf(p.product_id),
               roastedOn: p.roasted_on,
-              solvedWith: p.solved_with as string | null,
+              solvedWith: p.solved_with,
               cost: p.cost_cents,
               onUs: false,
-              status: "solved" as const,
+              state: { is: "solved", given: "nothing" } as const,
             }));
           const all = [...problems, ...typed].sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
           const paidByUs = await trx
@@ -280,7 +276,6 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
               "o.hides_name",
               "o.ship_to",
               "o.fulfilled_at",
-              "q.answer_by as shop_answer_by",
               "q.answer as shop_answer",
             ])
             .where("r.id", "=", id)
@@ -304,7 +299,8 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
 
           const newBag = await newBagFor(trx, now, id);
           const refund = await refundFor(trx, id);
-          const isDecided = ["approved", "declined", "closed"].includes(r.status);
+          const facts = (await reportFacts(trx, [id]))(id);
+          const state = reportAtShop(facts);
           const isOnShop = r.cost_on === "roastery";
           const costs = await costsOf(trx, [
             { cost_on: r.cost_on, order_id: r.order_id, id, new_bag_id: newBag?.id ?? null },
@@ -315,7 +311,7 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             today: localTime(now, zone).day,
             id: r.id,
             kind: r.reason as ProblemKind,
-            status: r.status as ReportStatus,
+            state,
             name: nameAtShop(r),
             at: r.created_at,
             note: r.note,
@@ -325,11 +321,6 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             coffees,
             coffee,
             bags: r.bags,
-            solvedWith: (newBag ? "new_bag" : refund > 0 ? "refund" : isDecided ? "nothing" : null) as
-              | "new_bag"
-              | "refund"
-              | "nothing"
-              | null,
             newBag,
             refund: refund || null,
             pays: r.cost_on,
@@ -337,25 +328,22 @@ export function makeWorkProblemPages({ database, clock }: ProblemPageDeps) {
             label: newBag ? await costOnShop(trx, [newBag.id], ["label", "label_cancelled"]) : 0,
             commissionBack: newBag && isOnShop ? -(await costOnShop(trx, [newBag.id], ["new_bag"])) : 0,
             paidOn: decidedOn && payoutDay(decidedOn),
-            disagreeBy:
-              isOnShop && decidedOn && !r.roastery_disagreed_at ? addDays(decidedOn, DISAGREE_DAYS) : null,
-            agreedAt: r.roastery_agreed_at,
-            disagreedAt: r.roastery_disagreed_at,
+            mayAnswer: mayShopAnswer(state, facts),
+            disagreeBy: disagreeUntil(facts),
+            agreedAt: facts.agreedAt,
             disagreedNote: r.roastery_disagrees_note,
-            settled: r.shop_settled_at
-              ? { at: r.shop_settled_at, right: r.shop_was_right ?? false, text: r.shop_settled_text }
-              : null,
-            question: r.shop_answer_by
-              ? {
-                  answerBy: r.shop_answer_by,
-                  answer: r.shop_answer,
-                  handedOver: await handedOver(trx, order.id),
-                  sameName: r.fulfilled_at
-                    ? await sameNames(trx, { shop: at.shopId, order: order.id, zone }, r, r.fulfilled_at)
-                    : [],
-                  nextRoast: (coffee && nextRoastOf(coffee)?.roastOn) ?? null,
-                }
-              : null,
+            settledText: r.shop_settled_text,
+            silentUntil: r.shop_answer === "no_answer" ? facts.shopAnswersBy : null,
+            question:
+              state.is === "asks_shop"
+                ? {
+                    handedOver: await handedOver(trx, order.id),
+                    sameName: r.fulfilled_at
+                      ? await sameNames(trx, { shop: at.shopId, order: order.id, zone }, r, r.fulfilled_at)
+                      : [],
+                    nextRoast: (coffee && nextRoastOf(coffee)?.roastOn) ?? null,
+                  }
+                : null,
           };
         }),
       ),

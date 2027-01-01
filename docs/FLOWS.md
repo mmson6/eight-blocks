@@ -204,6 +204,25 @@ A report with a missing photo, or without an answer to our question, is closed a
 
 A report over $25, or a third one in 90 days, waits for a person before money moves **(proposed)**. All 23 kinds, with what happens first, are in `PROBLEMS.md` and in `packages/core/src/problems/handling.ts`.
 
+### How a report stands
+
+`packages/core/src/problems/report-now.ts` says it, in three ways: for whoever told us (`reportNow`), for the shop (`reportAtShop`), and for us (`reportForUs`). Nobody tells a customer that the shop does not agree, and a shop hears nothing of a tip or of a missing photo.
+
+| It is | When | The customer | The shop |
+| --- | --- | --- | --- |
+| `tries_tip` | Taste: they try a tip first | “Did our tip help?” on the order **(proposed)** | Nothing |
+| `needs_photo` | We cannot decide without one | “We still need a photo” | Nothing |
+| `asks_shop` | Only the shop can know it | Until when it has to answer | The question |
+| `with_us` | One of us reads it, or reads it again | By when we answer | “We look at it” |
+| `we_call` | Somebody could get hurt | “We call you today” | “We look at it”. If the money went back already, it can disagree from then on **(proposed)** |
+| `they_choose` | The door was closed or nothing was ready, and they have not chosen | The page of the order asks them | “The customer chooses”. Until then it has nothing to agree to **(proposed)** |
+| `solved` | They have a new bag, the money, or (`nothing`) an answer, a box or more days | What comes. Without money: “Sorted” | What it costs |
+| `said_no` | We refund nothing | They can ask once more | Nothing to pay |
+| `closed` | It turned up, nothing was wrong, or nobody went on with it | “This one is closed” | Nothing to pay, and nothing to agree to **(proposed)** |
+| `disagreed`, `settled` | The shop did not agree, and then one of us has read both sides | As before | “A person reads both sides”, and then who was right |
+
+“It turned up” closes every report that is not decided, also while we read it a second time **(proposed)**.
+
 ### When somebody writes to us
 
 `talkNow` says how a conversation stands, for the page of an order, for “Write to us” without one, and for our own list (10.21).

@@ -1,4 +1,5 @@
 import type { UnitOfWork } from "../ports/unit-of-work";
+import { mayAskIfRight, reportNow } from "../problems/report-now";
 import type { TalkNow } from "../problems/talk-now";
 import type { Clock } from "../shared/clock";
 import { NotFound, Refused } from "../shared/refused";
@@ -198,9 +199,7 @@ async function talkOfReport(
 ): Promise<string> {
   const order = await tx.orders.get({ number });
   const report = await tx.problems.get(reportId);
-  if (report.orderId !== order.id || (report.status !== "approved" && report.status !== "closed")) {
-    throw new NotFound("report");
-  }
+  if (report.orderId !== order.id || !mayAskIfRight(reportNow(report))) throw new NotFound("report");
   const known = await tx.talks.ofReport(reportId);
   if (known) return known.id;
   const { id } = await tx.talks.start({

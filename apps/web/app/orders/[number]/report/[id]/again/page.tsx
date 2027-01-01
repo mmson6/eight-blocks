@@ -22,7 +22,8 @@ export default async function Page({ params }: { readonly params: Promise<{ numb
     { params: { number: order.number, id } },
     paths.order(number, here),
   );
-  if (!report.mayAskAgain) redirect(paths.order(number, `report/${id}`));
+  const { state } = report;
+  if (state.is !== "said_no" || !state.mayAskAgain) redirect(paths.order(number, `report/${id}`));
   const zone = order.shop.timeZone;
   const said =
     report.answer ??
@@ -40,7 +41,7 @@ export default async function Page({ params }: { readonly params: Promise<{ numb
           <Stack gap={4}>
             <Text strong>
               Our first answer
-              {report.decidedAt ? `, ${w.day(w.dayAt(report.decidedAt, zone), order.today)}` : ""}
+              {state.at ? `, ${w.day(w.dayAt(state.at, zone), order.today)}` : ""}
             </Text>
             <Muted size={16}>{said}</Muted>
           </Stack>

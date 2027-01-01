@@ -185,7 +185,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
       holdUntil: choice.holdUntil,
     },
     refunds: page.refunds.map(refundView),
-    problems: page.problems.map((p) => ({ ...p, at: iso(p.at) })),
+    problems: page.problems.map((p) => ({ ...p, state: sent(p.state), at: iso(p.at) })),
     newBags: [...page.newBags],
     replaces: page.replaces,
     regular: page.regular,
@@ -364,9 +364,7 @@ export function orderRoutes(open: Open, app: App) {
     return {
       ...r,
       at: iso(r.at),
-      decidedAt: isoOrNull(r.decidedAt),
-      answerBy: isoOrNull(r.answerBy),
-      shopAnswersBy: isoOrNull(r.shopAnswersBy),
+      state: sent(r.state),
       newBag: r.newBag && sent(r.newBag),
       refund: r.refund && refundView(r.refund),
     };

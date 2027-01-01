@@ -1,5 +1,5 @@
 import { getPayment, type Payment, type PaymentOrder } from "@eightblocks/contracts";
-import { placeOf } from "@eightblocks/core/live";
+import { isReportOpen, placeOf } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Facts,
@@ -76,8 +76,6 @@ export default async function Page({ params }: Params) {
   );
 }
 
-const OVER: readonly string[] = ["tip_given", "approved", "declined", "closed"];
-
 /** "EB-1042-A" → "A" */
 const letter = (number: string): string => number.split("-")[2] ?? number;
 
@@ -128,7 +126,7 @@ function Sums({ payment: p }: { readonly payment: Payment }) {
 
 function Order({ order: o, today }: { readonly order: PaymentOrder; readonly today: string }) {
   const next = w.whatIsNext(o, today);
-  const open = o.reports.filter((r) => !OVER.includes(r.status));
+  const open = o.reports.filter((r) => isReportOpen(r.state));
   return (
     <Stack gap={12} as="section">
       <Row between wrap gap={12}>

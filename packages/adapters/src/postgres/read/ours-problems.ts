@@ -11,6 +11,7 @@ import {
   moneyFor,
   type NewBagPlan,
   NotFound,
+  needsUs,
   newBagFor,
   type OrderRecord,
   OUR_TIME_ZONE,
@@ -18,8 +19,8 @@ import {
   type PlainDate,
   type ProblemKind,
   REPORTS_COUNT_DAYS,
-  type ReportStatus,
   reportAndOrder,
+  reportForUs,
   type Secrets,
   type Standing,
   type Stands,
@@ -30,6 +31,7 @@ import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
 import { loadMenu } from "../menu";
+import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import { makeTx } from "../unit";
 
@@ -41,16 +43,6 @@ export interface OursPageDeps {
   readonly secrets: Secrets;
 }
 
-export type ProblemStand =
-  | "call"
-  | "decide"
-  | "second_look"
-  | "disagreed"
-  | "waits_for_shop"
-  | "waits_for_customer"
-  | "solved"
-  | "no"
-  | "closed";
 type Payer = "roastery" | "platform" | "carrier" | "customer" | "nobody";
 
 const DAY = 86_400_000;
@@ -61,22 +53,23 @@ export const PROBLEM_PLAN_BPS = 150;
 export const RATE_FROM = 20;
 const MONTH = 30;
 
-const STAND = sql`case
-  when x.status = 'calling' then 'call'
-  when x.status = 'second_look' then 'second_look'
-  when x.status = 'open' then 'decide'
-  when x.roastery_disagreed_at is not null and x.shop_settled_at is null then 'disagreed'
-  when x.status = 'waits_for_shop' then 'waits_for_shop'
-  when x.status in ('waits_for_photo', 'waits_for_customer') then 'waits_for_customer'
-  when x.status = 'approved' then 'solved'
-  when x.status = 'declined' then 'no'
-  else 'closed' end`;
+/**
+ * Whose turn it is, for a list that is sorted by it: first ours, then the shop's, then the customer's. null: nobody's. `reportForUs` in packages/core says the
+ * same about one. `x` is the report.
+ */
+const TURN = sql`case
+  when x.status = 'calling' then 1
+  when x.status = 'second_look' then 2
+  when x.status = 'open' then 3
+  when x.status = 'approved' and x.roastery_disagreed_at is not null and x.shop_settled_at is null then 4
+  when x.status = 'waits_for_shop' then 5
+  when x.status = 'waits_for_photo' then 6 end`;
 /** A tip that somebody tries first is not a problem yet. */
 const LINES = sql`(
   select x.id, x.reason as kind, o.number, r.slug, r.name as shop,
     coalesce(nullif(u.name, ''), o.pickup_name, o.ship_to ->> 'recipient', '') as name,
     coalesce(x.second_look_at, x.created_at) as at, x.wants, x.amount_cents as cents, x.cost_on as pays,
-    ${STAND} as stand, x.decided_at, x.roastery_disagreed_at,
+    ${TURN} as turn, x.decided_at,
     (select count(*)::int from problem_report y join orders yo on yo.id = y.order_id
        join checkout yc on yc.id = yo.checkout_id
      where y.reason = x.reason and y.created_at <= x.created_at and y.status <> 'tip_given'
@@ -96,12 +89,8 @@ interface LineRow {
   readonly wants: "new_bag" | "refund" | "ship_again" | "more_days" | "answer";
   readonly cents: number;
   readonly pays: Payer | null;
-  readonly stand: ProblemStand;
   readonly nth: number;
 }
-const OPEN = sql`('call', 'decide', 'second_look', 'disagreed', 'waits_for_shop', 'waits_for_customer')`;
-const TURN = sql`array_position(array['call', 'second_look', 'decide', 'disagreed', 'waits_for_shop', 'waits_for_customer'], p.stand)`;
-
 export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps) {
   const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
     withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
@@ -163,15 +152,15 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
         const rows = await rowsOf(
           trx,
           o.show === "open"
-            ? sql<LineRow>`select p.* from ${LINES} p where p.stand in ${OPEN}
-                order by ${TURN}, p.at offset ${o.from} limit ${PER_PAGE + 1}`
-            : sql<LineRow>`select p.* from ${LINES} p where p.stand not in ${OPEN}
+            ? sql<LineRow>`select p.* from ${LINES} p where p.turn is not null
+                order by p.turn, p.at offset ${o.from} limit ${PER_PAGE + 1}`
+            : sql<LineRow>`select p.* from ${LINES} p where p.turn is null
                 order by coalesce(p.decided_at, p.at) desc offset ${o.from} limit ${PER_PAGE + 1}`,
         );
         const counts = await oneOf(
           trx,
           sql<{ open: number; disputes: number; boxes: number }>`
-            select (select count(*)::int from ${LINES} p where p.stand in ${OPEN}) as open,
+            select (select count(*)::int from ${LINES} p where p.turn is not null) as open,
               (select count(*)::int from bank_dispute where status = 'open' and answered_at is null) as disputes,
               (select count(*)::int from carrier_claim where sent_at is null
                  and can_send_from <= ${today} and send_until >= ${today}) as boxes`,
@@ -202,6 +191,11 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
               and (s.kind = 'safety' or s.stopped_at > ${new Date(at.getTime() - MONTH * DAY)})
             order by (s.kind = 'safety' and s.told_at is null) desc, s.stopped_at desc`,
         );
+        const shown = rows.slice(0, PER_PAGE);
+        const factsOf = await reportFacts(
+          trx,
+          shown.map((r) => r.id),
+        );
         return {
           now: at,
           today,
@@ -211,7 +205,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
             autoUpTo: rules?.auto_approve_cents ?? 0,
             personFromReports: rules?.person_from_reports ?? 0,
           },
-          problems: rows.slice(0, PER_PAGE),
+          problems: shown.map((r) => ({ ...r, state: reportForUs(factsOf(r.id)) })),
           more: rows.length > PER_PAGE,
           stops,
         };
@@ -276,9 +270,11 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
         const [coffee] = affected.item
           ? await loadMenu(trx, at, { productIds: [affected.item.productId], everything: true })
           : [];
-        const isOpen = ["open", "second_look", "calling", "waits_for_customer"].includes(row.status);
+        const state = reportForUs((await reportFacts(trx, [id]))(id));
+        const isOpen = needsUs(state);
         const hasGiven = await tx.problems.hasGiven(id, row.second_look_at ? 2 : 1);
         const could = isOpen && !hasGiven ? await whatCouldHappen(tx, order, affected, kind, at) : null;
+        const outcome = await outcomeOf(trx, id);
         const stops = affected.item?.roastedOn
           ? await rowsOf(
               trx,
@@ -291,8 +287,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
         return {
           id,
           kind,
-          status: row.status as ReportStatus,
-          stand: line.stand,
+          state,
           now: at,
           today: localTime(at, zone).day,
           timeZone: zone,
@@ -348,7 +343,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
             refund: could?.refund ?? null,
             newBag: could?.newBag ?? null,
             /** Money that went back before anybody of us had read it. */
-            given: isOpen && hasGiven ? (await outcomeOf(trx, id)).cents : 0,
+            given: isOpen && hasGiven ? outcome.cents : 0,
             pays: h.pays === "roastery" ? ("roastery" as const) : ("platform" as const),
             canBeShop: h.roasterySees === "all",
           },
@@ -359,7 +354,8 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
                   at: row.decided_at,
                   answer: row.answer,
                   pays: row.cost_on,
-                  ...(await outcomeOf(trx, id)),
+                  cents: outcome.cents,
+                  newBag: outcome.newBag,
                 }
               : null,
           disagreement: row.roastery_disagreed_at && {

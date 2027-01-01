@@ -2,8 +2,8 @@ import { z } from "zod";
 import { Cents, Day, Done, EveryWeeks, Grind, HowToGet, Moment } from "./common";
 import { endpoint } from "./endpoint";
 import { OrderNow } from "./order-now";
-import { LeftOut, ProblemKind, ReportStatus, TalkLine } from "./orders";
-import { TalkNow } from "./problem-now";
+import { LeftOut, ProblemKind, TalkLine } from "./orders";
+import { ReportForUs, TalkNow } from "./problem-now";
 
 // Our own pages, the day (Web 10.1 to 10.4, 10.18, 10.20, 10.21, 10.26). `us`: whoever answers customers. `us_everything`:
 // whoever may also move money and change rules.
@@ -219,7 +219,7 @@ export const PaymentOrder = z.object({
   refundedCents: Cents,
   /** What could still go back to the card. */
   leftCents: Cents,
-  reports: z.array(z.object({ id: z.string(), kind: ProblemKind, status: ReportStatus })),
+  reports: z.array(z.object({ id: z.string(), kind: ProblemKind, state: ReportForUs })),
 });
 export type PaymentOrder = z.infer<typeof PaymentOrder>;
 

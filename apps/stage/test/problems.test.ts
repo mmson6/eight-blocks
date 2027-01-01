@@ -103,7 +103,10 @@ describe.skipIf(!adminUrl)("a problem", () => {
     expect(second).toEqual({ reportId: first.reportId, next: "solved" });
 
     const done = await browser.call(getReport, { params: { number, id: second.reportId } });
-    expect(done).toMatchObject({ status: "approved", byItself: true, newBag: { roastOn: "2027-04-23" } });
+    expect(done).toMatchObject({
+      state: { is: "solved", given: "new_bag", at: null },
+      newBag: { roastOn: "2027-04-23" },
+    });
     const bag = await page(browser, done.newBag?.number ?? "");
     expect(bag).toMatchObject({
       replaces: number,
@@ -140,9 +143,8 @@ describe.skipIf(!adminUrl)("a problem", () => {
     expect(answer.next).toBe("person");
     expect(await stage.mailsTo(email)).toContain("report_got");
     expect(await browser.call(getReport, { params: { number, id: answer.reportId } })).toMatchObject({
-      status: "open",
+      state: { is: "with_us", answerBy: expect.any(String), isSecond: false },
       amountCents: 4513,
-      answerBy: expect.any(String),
     });
     await stage.given.weDecide({ number, does: "refund" });
     expect(await page(browser, number)).toMatchObject({
@@ -259,7 +261,10 @@ describe.skipIf(!adminUrl)("a problem", () => {
     const c = await stage.customer();
     const { number } = await stage.given.order({ email: c.email, lines: [{ coffee: GUJI }] });
     await stage.given.until({ number, status: "ready" });
-    expect((await report(c.browser, number, "shop_closed")).next).toBe("choose");
+    const { reportId: id, next } = await report(c.browser, number, "shop_closed");
+    expect(next).toBe("choose");
+    const stands = async () => (await c.browser.call(getReport, { params: { number, id } })).state;
+    expect(await stands()).toEqual({ is: "they_choose" });
     expect(await page(c.browser, number)).toMatchObject({
       holdUntil: "2027-04-28",
       choice: { kind: "shop_closed", options: ["pick_up", "ship", "refund"], holdUntil: "2027-04-30" },
@@ -278,6 +283,8 @@ describe.skipIf(!adminUrl)("a problem", () => {
         },
       },
     });
+    // A box is no money, and no page may say that some is on its way.
+    expect(await stands()).toMatchObject({ is: "solved", given: "nothing" });
     await stage.given.until({ number, status: "shipped" });
     expect(await page(c.browser, number)).toMatchObject({ state: { is: "on_its_way" }, get: "shipping" });
     // The label is the shop's: it was closed during its own hours.

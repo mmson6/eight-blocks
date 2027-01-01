@@ -80,7 +80,7 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
       rules: { autoUpToCents: 2500, personFromReports: 3 },
     });
     expect(page.problems).toMatchObject([
-      { kind: "missing_bag", number, nth: 1, wants: "refund", stand: "decide", pays: "roastery" },
+      { kind: "missing_bag", number, nth: 1, wants: "refund", state: { is: "with_us" }, pays: "roastery" },
     ]);
     const params = { id: page.problems[0]?.id ?? "" };
     const one = await jamie.call(getOurProblem, { params });
@@ -114,11 +114,10 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     expect((await decide()).code).toBe("changed_meanwhile");
     expect(await stage.mailsTo("rae@example.com")).toContain("refund");
     expect(await jamie.call(getOurProblem, { params })).toMatchObject({
-      stand: "solved",
+      state: { is: "solved", given: "refund" },
       decided: {
         by: "jamie@eightblocks.example",
         pays: "roastery",
-        with: "refund",
         cents: one.could.refundCents,
       },
     });
@@ -145,8 +144,8 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     });
     const jamie = await stage.us("jamie");
     const params = { id: reportId };
-    const { stand, could } = await jamie.call(getOurProblem, { params });
-    expect(stand).toBe("call");
+    const { state, could } = await jamie.call(getOurProblem, { params });
+    expect(state.is).toBe("we_call");
     expect(could).toMatchObject({ refundCents: null, newBag: null });
     expect(could.givenCents).toBeGreaterThan(0);
     // A "no" as well: "We cannot refund this one" would be wrong now.
@@ -164,9 +163,9 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
       body: { does: "answered", pays: "roastery", answer: "We have called you. Please throw it away." },
     });
     await stage.settle();
-    expect((await jamie.call(getOurProblem, { params })).decided).toMatchObject({
-      with: "refund",
-      cents: could.givenCents,
+    expect(await jamie.call(getOurProblem, { params })).toMatchObject({
+      state: { is: "solved", given: "refund" },
+      decided: { cents: could.givenCents },
     });
     expect((await browser.call(getOrder, { params: { number } })).refunds).toHaveLength(1);
   });
@@ -227,7 +226,7 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     await theo.call(disagreeWithProblem, { params: at, body: { note: "We packed two. Here is our list." } });
     const jamie = await stage.us("jamie");
     const [line] = (await jamie.call(listOurProblems, { query: {} })).problems;
-    expect(line).toMatchObject({ id: reportId, stand: "disagreed", pays: "roastery" });
+    expect(line).toMatchObject({ id: reportId, state: { is: "disagreed" }, pays: "roastery" });
     const { backCents } = await jamie.call(settleDisagreement, {
       params: { id: reportId },
       body: { shopWasRight: true, text: "The list shows both bags." },
@@ -242,7 +241,7 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     expect(again.code).toBe("changed_meanwhile");
     expect(await theo.call(getShopProblem, { params: at })).toMatchObject({
       pays: "platform",
-      settled: { text: "The list shows both bags." },
+      settledText: "The list shows both bags.",
     });
     const mail = (await stage.given.mails({ to: "theo@cedarandsons.example" })).find(
       (m) => m.template === "both_sides_read",
@@ -387,7 +386,7 @@ describe.skipIf(!adminUrl)("our own pages, problems", () => {
     });
     const jamie = await stage.us("jamie");
     const page = await jamie.call(listOurProblems, { query: {} });
-    expect(page.problems[0]).toMatchObject({ kind: "foreign_object", stand: "call" });
+    expect(page.problems[0]).toMatchObject({ kind: "foreign_object", state: { is: "we_call" } });
     expect(page.stops.map((s) => [s.kind, s.isTold, s.people])).toEqual([["safety", false, 2]]);
     const params = { id: page.stops[0]?.id ?? "" };
     const see = () => jamie.call(getOurStop, { params });

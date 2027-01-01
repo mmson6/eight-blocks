@@ -8,6 +8,7 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { REPORT_IS_OPEN } from "../open-matters";
 import { asSystem } from "../roles";
 import { forgetCheckouts, forgetMails } from "./forget";
 
@@ -18,7 +19,7 @@ const ON_THE_WAY: readonly string[] = ["placed", "scheduled", "roasted", "ready"
 const isNotOver = (moneyBackSince: Date) => sql`o.status <> 'draft' and (
   o.status = any (${[...ON_THE_WAY]})
   or exists (select 1 from problem_report p
-             where p.order_id = o.id and p.status not in ('tip_given', 'approved', 'declined', 'closed'))
+             where p.order_id = o.id and p.status in ${REPORT_IS_OPEN})
   or exists (select 1 from bank_dispute d where d.checkout_id = o.checkout_id and d.status in ('open', 'sent'))
   or exists (select 1 from refund f where f.order_id = o.id
              and (f.status = 'waiting' or f.created_at > ${moneyBackSince}

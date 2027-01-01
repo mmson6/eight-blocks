@@ -1,8 +1,9 @@
-import { labelledAt, loadMenu, makeTx, type OrderForMail } from "@eightblocks/adapters";
+import { labelledAt, loadMenu, makeTx, type OrderForMail, reportFacts } from "@eightblocks/adapters";
 import {
   boughtAs,
   isBehind,
   isInTheShop,
+  isReportOpen,
   localTime,
   type MenuCoffee,
   moneyForCoffee,
@@ -12,6 +13,7 @@ import {
   openLines,
   placeOf,
   priceOfBags,
+  reportNow,
   SYSTEM,
   stayedThere,
   stoppedItems,
@@ -24,15 +26,17 @@ import { cardName, forCustomer, inMail, lastBack, linkTo, oneOrder, toCustomer }
 
 type About = Readonly<Record<string, string>>;
 
-const reportOf = ({ trx }: MailContext, id: string | undefined) =>
-  trx
+async function reportOf({ trx }: MailContext, id: string | undefined) {
+  const r = await trx
     .selectFrom("problem_report as r")
     .leftJoin("shop_question as q", "q.problem_report_id", "r.id")
     .leftJoin("order_item as i", "i.id", "r.order_item_id")
     .selectAll("r")
-    .select(["q.answer_by as shop_answer_by", "q.note as shop_note", "i.name_snapshot as coffee"])
+    .select(["q.note as shop_note", "i.name_snapshot as coffee"])
     .where("r.id", "=", id ?? "")
     .executeTakeFirst();
+  return r && { ...r, state: reportNow((await reportFacts(trx, [r.id]))(r.id)) };
+}
 
 /** A box came back to the shop, and the shop says that the bags in it are damaged (`makeBoxDamaged`). The customer has told us nothing. */
 const cameBackDamaged = (r: Awaited<ReturnType<typeof reportOf>>, o: Pick<OrderForMail, "userId">): boolean =>
@@ -188,21 +192,18 @@ const refundMail: WriteMail = async (context, about) => {
   ];
 };
 
-const DECIDED: readonly string[] = ["approved", "declined", "closed"];
 const reportGot = toCustomer(
   (about) => `report_got:${about.reportId}:${about.look ?? "1"}`,
   (context, about) => async (o, raw) => {
     const r = await reportOf(context, about.reportId);
-    const shopUntil = r?.status === "waits_for_shop" ? r.shop_answer_by : null;
     // This letter has waited for a day, and by now it is decided. What was decided has a letter of its own.
-    if (!r || DECIDED.includes(r.status) || (shopUntil && shopUntil <= context.now)) return null;
+    if (!r || !isReportOpen(r.state) || (r.state.is === "asks_shop" && r.state.answerBy <= context.now))
+      return null;
     return mails.reportGot(o, {
       kind: r.reason,
       url: await linkTo(context, raw, `/report/${r.id}`),
-      second: about.look === "2",
-      isCalled: r.status === "calling",
+      state: r.state,
       bags: r.bags,
-      shopUntil: shopUntil?.toISOString() ?? null,
     });
   },
   { atOnce: true },
@@ -319,7 +320,7 @@ const saidNo = toCustomer(
   (about) => `said_no:${about.reportId}:${about.at ?? ""}`,
   (context, about) => async (o, raw) => {
     const r = await reportOf(context, about.reportId);
-    if (r?.status !== "declined") return null;
+    if (r?.state.is !== "said_no") return null;
     const answers = r.answers as unknown as Record<string, string>;
     return {
       mail: mails.saidNo(o, {
@@ -328,7 +329,7 @@ const saidNo = toCustomer(
         answer: r.answer,
         tasteRefundOn: answers.before ?? null,
         suggest: r.reason === "not_my_taste" ? await suggestFor(context, raw, answers.off) : null,
-        againUrl: r.second_look_at ? null : await linkTo(context, raw, `/report/${r.id}/again`),
+        againUrl: r.state.mayAskAgain ? await linkTo(context, raw, `/report/${r.id}/again`) : null,
       }),
       app: answered(raw, r.id),
     };

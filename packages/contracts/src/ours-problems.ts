@@ -2,26 +2,13 @@ import { z } from "zod";
 import { Cents, Day, Done, HowToGet, Moment, Photo } from "./common";
 import { Standing, Stands } from "./customers";
 import { endpoint } from "./endpoint";
-import { ProblemKind, ReportStatus, StopReason } from "./orders";
+import { ProblemKind, StopReason } from "./orders";
+import { ReportForUs } from "./problem-now";
 
 // Our own pages, problems (Web 10.5, 10.6, 10.24, 10.25, 10.27): what the rule left to a person, the banks, a roast that
 // nobody should drink, and boxes that the mail lost.
 
 const Payer = z.enum(["roastery", "platform", "carrier", "customer", "nobody"]);
-
-/** Whose turn it is, or how it ended. */
-export const ProblemStand = z.enum([
-  "call",
-  "decide",
-  "second_look",
-  "disagreed",
-  "waits_for_shop",
-  "waits_for_customer",
-  "solved",
-  "no",
-  "closed",
-]);
-export type ProblemStand = z.infer<typeof ProblemStand>;
 
 const ProblemLine = z.object({
   id: z.string(),
@@ -34,7 +21,7 @@ const ProblemLine = z.object({
   nth: z.number(),
   wants: z.enum(["new_bag", "refund", "ship_again", "more_days", "answer"]),
   cents: Cents,
-  stand: ProblemStand,
+  state: ReportForUs,
   pays: Payer.nullable(),
 });
 export type OurProblemLine = z.infer<typeof ProblemLine>;
@@ -90,8 +77,7 @@ export const getOurProblem = endpoint({
   answer: z.object({
     id: z.string(),
     kind: ProblemKind,
-    status: ReportStatus,
-    stand: ProblemStand,
+    state: ReportForUs,
     now: Moment,
     today: Day,
     timeZone: z.string(),
@@ -169,7 +155,6 @@ export const getOurProblem = endpoint({
         at: Moment,
         answer: z.string().nullable(),
         pays: Payer.nullable(),
-        with: z.enum(["new_bag", "refund", "nothing"]),
         cents: Cents,
         newBag: z.string().nullable(),
       })

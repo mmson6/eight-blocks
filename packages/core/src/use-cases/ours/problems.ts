@@ -89,7 +89,7 @@ export const makeSettleDisagreement =
       const now = clock.now();
       const text = lineOf(o.text, "text");
       const { report, order } = await reportAndOrder(tx, reportId);
-      if (!report.shopDisagreedAt) throw new Refused("too_late", { why: "nobody_disagreed" });
+      if (!report.disagreedAt) throw new Refused("too_late", { why: "nobody_disagreed" });
       if ((await tx.ourProblems.carriedByShop(reportId)).isSettled) throw new Refused("changed_meanwhile");
       const back = o.shopWasRight ? await carryInstead(tx, order, reportId, now) : (0 as Cents);
       await tx.ourProblems.settle(reportId, {

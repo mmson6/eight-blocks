@@ -389,17 +389,15 @@ function Notes({ order: o }: { readonly order: Order }) {
 }
 
 const openReports = (o: Order) =>
-  o.problems.filter((p) => !["approved", "closed", "declined"].includes(p.status));
+  o.problems.flatMap((p) => {
+    const says = w.openReport(p.state);
+    return says ? [{ ...p, says }] : [];
+  });
 
-/** What they told us, and nobody has decided yet. Also after the money went back: "A person calls you today" stays true. */
+/** What they told us, and nobody has decided yet. */
 const OpenReports = ({ order: o }: { readonly order: Order }) =>
   openReports(o).map((p) => (
-    <Note
-      key={p.id}
-      title={p.status === "waits_for_photo" ? "We still need a photo" : "We are looking at your report"}
-      icon="mail"
-      live={false}
-    >
+    <Note key={p.id} title={p.says} icon="mail" live={false}>
       <Inline to={paths.order(o.number, `report/${p.id}`)}>{w.problem(p.kind)}</Inline>
     </Note>
   ));

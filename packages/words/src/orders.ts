@@ -1,4 +1,4 @@
-import { neverLeft, type OrderNow, type TalkNow } from "@eightblocks/core/live";
+import { neverLeft, type OrderNow, type ReportNow, type TalkNow } from "@eightblocks/core/live";
 import {
   day,
   dayAndTime,
@@ -77,16 +77,6 @@ export const PROBLEMS_AT_SHOP: Readonly<Record<string, string>> = {
   foreign_object: "Something in the bag",
   felt_ill: "Somebody felt ill",
 };
-/** Where a problem stands, on the page of its order. */
-export const problemAtShop = (status: string): string =>
-  status === "waits_for_shop"
-    ? "This waits for your answer"
-    : status === "approved"
-      ? "The customer has an answer already"
-      : status === "closed" || status === "declined"
-        ? "Nothing to pay"
-        : "We look at it, and you have nothing to do now";
-
 /** What a tip says (Web 3.30, App 5.40). `best` is its first good day, already written out. */
 export const tip = (
   key: string,
@@ -143,6 +133,24 @@ export function talkLine(body: string, shop: string): string {
 }
 
 type TalkInWords = { readonly timeZone: string; readonly today: string };
+const LOOKS_AT_IT = () => "We are looking at your report";
+const OPEN_REPORT: Says<ReportNow<string>, [], string | null> = {
+  tries_tip: () => "Did our tip help?",
+  needs_photo: () => "We still need a photo",
+  asks_shop: LOOKS_AT_IT,
+  with_us: LOOKS_AT_IT,
+  we_call: LOOKS_AT_IT,
+  they_choose: () => null,
+  solved: () => null,
+  said_no: () => null,
+  closed: () => null,
+};
+/**
+ * What the page of an order says about a report, over the link to it. null: it has its answer. Also after the money went back: “A person calls you today”
+ * stays true.
+ */
+export const openReport = (now: ReportNow<string>): string | null => say(OPEN_REPORT, now);
+
 const UNDER_TALK: Says<TalkNow<string>, [TalkInWords], string> = {
   open: ({ answerBy, isLate }, t) =>
     isLate

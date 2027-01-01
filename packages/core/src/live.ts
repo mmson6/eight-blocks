@@ -29,6 +29,17 @@ export {
   waitsForThem,
 } from "./orders/order-now";
 export { UNDO_READY_MINUTES } from "./orders/transitions";
+export {
+  type Given,
+  givenFrom,
+  isCostKnown,
+  isReportOpen,
+  mayAskIfRight,
+  needsUs,
+  type ReportAtShop,
+  type ReportForUs,
+  type ReportNow,
+} from "./problems/report-now";
 export { isTalkNews, isTalkOver, type TalkNow } from "./problems/talk-now";
 export {
   AGAIN_WITHIN_DAYS,

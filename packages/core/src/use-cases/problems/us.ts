@@ -1,4 +1,5 @@
 import { HANDLING, type Payer } from "../../problems/handling";
+import { needsUs, reportNow } from "../../problems/report-now";
 import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { By } from "../tx";
@@ -19,9 +20,8 @@ export const makeDecideReport =
     unit.run(SYSTEM, async (tx) => {
       const now = clock.now();
       const { report, order, affected } = await reportAndOrder(tx, reportId);
-      if (!["open", "second_look", "calling", "waits_for_customer"].includes(report.status)) {
-        throw new Refused("changed_meanwhile", { status: report.status });
-      }
+      const state = reportNow(report);
+      if (!needsUs(state)) throw new Refused("changed_meanwhile", { is: state.is });
       const answer = o.answer?.trim() || null;
       if (o.does === "no" && !answer) throw new Refused("invalid_request", { field: "answer" });
       // The page offers only what fits the kind: a question about the card is not solved with coffee.

@@ -2,7 +2,6 @@ import {
   addDays,
   addressForGiver,
   allowedActions,
-  answerBy,
   arrivesAt,
   bestDays,
   boughtAs,
@@ -42,8 +41,8 @@ import {
   plainDate,
   postageShown,
   priceOfBags,
-  type ReportStatus,
-  SECOND_LOOK_HOURS,
+  type ReportNow,
+  reportNow,
   type Secrets,
   stayedThere,
   stoppedItems,
@@ -59,6 +58,7 @@ import type { Database } from "../database";
 import { loadMenu } from "../menu";
 import { labelledAt, NEW_BAG_STATE, STOP_COUNTS } from "../open-matters";
 import { oneNow, ordersNow } from "../order-now";
+import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import { loadOrders, setAsideOf } from "../stores/orders";
 import { talksNow } from "../talk-now";
@@ -143,7 +143,7 @@ export interface OrderOnPage {
   readonly problems: readonly {
     readonly id: string;
     readonly kind: ProblemKind;
-    readonly status: ReportStatus;
+    readonly state: ReportNow;
     readonly at: Date;
     readonly itemName: string | null;
   }[];
@@ -550,11 +550,15 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .executeTakeFirst();
   const reports = await trx
     .selectFrom("problem_report")
-    .select(["id", "reason", "status", "created_at", "order_item_id"])
+    .select(["id", "reason", "created_at", "order_item_id"])
     .where("order_id", "=", id)
     .where("closed_because", "is distinct from", "nothing_wrong")
     .orderBy("created_at", "desc")
     .execute();
+  const factsOf = await reportFacts(
+    trx,
+    reports.map((r) => r.id),
+  );
   const stops = await trx
     .selectFrom("batch_stop_order as b")
     .innerJoin("batch_stop as s", "s.id", "b.batch_stop_id")
@@ -686,7 +690,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     problems: reports.map((r) => ({
       id: r.id,
       kind: r.reason as ProblemKind,
-      status: r.status,
+      state: reportNow(factsOf(r.id)),
       at: r.created_at,
       itemName: [...order.items, ...order.gone].find((i) => i.id === r.order_item_id)?.name ?? null,
     })),
@@ -791,11 +795,10 @@ async function choiceOnPage(tx: Tx, order: OrderRecord, c: OpenChoice, today: Pl
 async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Date) {
   const r = await trx
     .selectFrom("problem_report as r")
-    .leftJoin("shop_question as q", "q.problem_report_id", "r.id")
     .selectAll("r")
-    .select(["q.answer_by as shop_answer_by", "q.answer as shop_answer"])
     .where("r.id", "=", id)
     .executeTakeFirstOrThrow();
+  const state = reportNow((await reportFacts(trx, [id]))(id));
   const last = await trx
     .selectFrom("orders")
     .select("id")
@@ -803,7 +806,9 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
     .orderBy("created_at", "desc")
     .limit(1)
     .executeTakeFirst();
-  const [bag] = last ? await loadOrders(trx, now, [last.id]) : [];
+  // They can have taken the money instead of it.
+  const isComing = state.is === "solved" && state.given === "new_bag";
+  const [bag] = last && isComing ? await loadOrders(trx, now, [last.id]) : [];
   const paidId = order.newBag?.forOrderId ?? order.id;
   const refund = (await refundsOf(trx, [paidId], { reportId: id })).at(-1) ?? null;
   const item = [...order.items, ...order.gone].find((i) => i.id === r.order_item_id) ?? null;
@@ -811,13 +816,11 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
   const off = answers.off as keyof typeof TASTE_INSTEAD | undefined;
   const suggest: FlavorFamily | null =
     r.reason === "not_my_taste" && off && off in TASTE_INSTEAD ? (TASTE_INSTEAD[off][0] ?? null) : null;
-  const waits = r.status === "open" || r.status === "second_look";
   const zone = order.shop.timeZone;
-  const asked = r.status === "second_look" && r.second_look_at ? r.second_look_at : r.created_at;
   return {
     id: r.id,
     kind: r.reason as ProblemKind,
-    status: r.status,
+    state,
     at: r.created_at,
     bags: r.bags,
     itemId: r.order_item_id,
@@ -825,16 +828,8 @@ async function reportOnPage(trx: Scoped, order: OrderRecord, id: string, now: Da
     wants: r.wants,
     note: r.note,
     answers,
-    decidedAt: r.decided_at,
-    byItself: r.decided_by === "rule",
     answer: r.answer,
     amountCents: refund?.amountCents ?? r.amount_cents,
-    answerBy: waits
-      ? answerBy(asked, zone, r.status === "second_look" ? SECOND_LOOK_HOURS : order.shop.market.answerHours)
-      : null,
-    shopAnswersBy: r.status === "waits_for_shop" ? r.shop_answer_by : null,
-    shopAnswer: r.shop_answer,
-    mayAskAgain: r.status === "declined" && r.second_look_at === null,
     newBag: bag
       ? {
           number: bag.number,

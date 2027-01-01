@@ -145,7 +145,7 @@ export function oursDayRoutes(open: Open, app: App) {
         },
         refundedCents: x.refunded,
         leftCents: x.left,
-        reports: x.reports,
+        reports: x.reports.map((r) => ({ ...r, state: sent(r.state) })),
       })),
     };
   });

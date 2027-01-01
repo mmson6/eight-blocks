@@ -17,7 +17,7 @@ import {
 } from "./common";
 import { endpoint } from "./endpoint";
 import { OrderNow } from "./order-now";
-import { TalkNow } from "./problem-now";
+import { ReportNow, TalkNow } from "./problem-now";
 
 // An order after it is paid (Web group 3). A page shows what stands here and never works out by itself what is possible:
 // `allowed` holds the steps this person may take right now.
@@ -61,19 +61,6 @@ export const ProblemKind = z.enum([
 export type ProblemKind = z.infer<typeof ProblemKind>;
 /** Why a report stopped a whole roast by itself. */
 export const StopReason = z.enum(["something_in_it", "felt_ill", "mold"]);
-
-export const ReportStatus = z.enum([
-  "tip_given",
-  "waits_for_photo",
-  "waits_for_customer",
-  "waits_for_shop",
-  "calling",
-  "open",
-  "approved",
-  "declined",
-  "second_look",
-  "closed",
-]);
 
 export const Address = z.object({
   recipient: z.string(),
@@ -242,7 +229,7 @@ export const Order = z.object({
     z.object({
       id: z.string(),
       kind: ProblemKind,
-      status: ReportStatus,
+      state: ReportNow,
       at: Moment,
       itemName: z.string().nullable(),
     }),
@@ -516,7 +503,7 @@ export const reportProblem = endpoint({
 export const Report = z.object({
   id: z.string(),
   kind: ProblemKind,
-  status: ReportStatus,
+  state: ReportNow,
   at: Moment,
   bags: z.number(),
   itemId: z.string().nullable(),
@@ -524,19 +511,10 @@ export const Report = z.object({
   wants: z.string(),
   note: z.string().nullable(),
   answers: z.record(z.string(), z.string()),
-  decidedAt: Moment.nullable(),
-  /** By a rule, in the same minute. */
-  byItself: z.boolean(),
   /** What one of us wrote. */
   answer: z.string().nullable(),
   /** What comes back, or came back. */
   amountCents: Cents,
-  /** One of us answers until then. */
-  answerBy: Moment.nullable(),
-  /** The shop was asked, and has until then. */
-  shopAnswersBy: Moment.nullable(),
-  shopAnswer: z.enum(["mixed_up", "still_here", "was_here", "no_answer"]).nullable(),
-  mayAskAgain: z.boolean(),
   newBag: z
     .object({
       number: z.string(),

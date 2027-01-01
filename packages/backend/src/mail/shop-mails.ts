@@ -4,6 +4,7 @@ import {
   type OrderForMail,
   ownStoreStore,
   planned,
+  reportFacts,
   shopPeople,
   whoHears,
 } from "@eightblocks/adapters";
@@ -14,10 +15,13 @@ import {
   GOALS,
   KEEP_AFTER_HOLD_DAYS,
   localTime,
+  mayShopAnswer,
   OFTEN_WRONG,
   type PlainDate,
   payoutDay,
   placeOf,
+  reportAtShop,
+  reportNow,
   type StoreDifference,
   SYSTEM,
   scorecardOf,
@@ -141,10 +145,11 @@ const shopProblem: WriteMail = async (context, about) => {
     .orderBy("created_at", "desc")
     .limit(1)
     .executeTakeFirst();
-  const asked = last && offersOf(last.options).reportId === r.id ? last : null;
+  const facts = (await reportFacts(trx, [r.id]))(r.id);
+  const state = reportAtShop(facts);
   const isUnsafe = UNSAFE.includes(r.reason);
   // It turned up in the meantime, or they took it back. Then there is nothing to hear.
-  if (r.status === "closed" && !isUnsafe && !bag && !back?.cents) return [];
+  if (reportNow(facts).is === "closed" && !isUnsafe && !bag && !back?.cents) return [];
   const stops = isUnsafe && r.product_id && r.roasted_on ? await stopsOf(context, order.id, r) : [];
   // Nobody can say that they do not want to hear this.
   const people = isUnsafe
@@ -162,10 +167,10 @@ const shopProblem: WriteMail = async (context, about) => {
       newBag: bag ? { number: bag.number, roastOn: bag.roast_date } : null,
       refundCents: Number(back?.cents ?? 0) || null,
       shopPays: r.cost_on === "roastery",
-      waits: r.status === "open" || r.status === "waits_for_shop",
-      isCalled: r.status === "calling",
-      asks: asked && !asked.chosen ? { ships: order.shipCents !== null } : null,
-      isMailed: asked?.chosen === "ship",
+      state,
+      mayAnswer: mayShopAnswer(state, facts),
+      ships: order.shipCents !== null,
+      isMailed: last?.chosen === "ship" && offersOf(last.options).reportId === r.id,
       silent: about.silent === "yes",
       batch: about.batch === "yes" && !isUnsafe,
       stopped: stops.map((s) => ({

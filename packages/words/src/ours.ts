@@ -1,4 +1,4 @@
-import { bagOf, type OrderNow, type OrderPlace, placeOf } from "@eightblocks/core/live";
+import { bagOf, type OrderNow, type OrderPlace, placeOf, type ReportForUs } from "@eightblocks/core/live";
 import {
   count,
   day,
@@ -577,17 +577,26 @@ const WANTS: Readonly<Record<string, string>> = {
 export const asksFor = (o: { readonly wants: string; readonly cents: number }): string =>
   `${WANTS[o.wants] ?? o.wants}${o.wants === "refund" && o.cents > 0 ? ` ${usd(o.cents)}` : ""}`;
 
-export const PROBLEM_STANDS: Readonly<Record<string, string>> = {
-  call: "Call them",
-  decide: "Decide",
-  second_look: "Look again",
-  disagreed: "The shop disagrees",
-  waits_for_shop: "The shop answers",
-  waits_for_customer: "The customer answers",
-  solved: "Solved",
-  no: "We said no",
-  closed: "Over",
+const PROBLEM_NOW: Says<ReportForUs<string>, [], string> = {
+  tries_tip: () => "They try a tip",
+  needs_photo: () => "The customer answers",
+  asks_shop: () => "The shop answers",
+  with_us: ({ isSecond }) => (isSecond ? "Look again" : "Decide"),
+  we_call: () => "Call them",
+  they_choose: () => "The customer chooses",
+  solved: () => "Solved",
+  disagreed: () => "The shop disagrees",
+  said_no: () => "We said no",
+  closed: () => "Over",
 };
+/** Whose turn it is, or how it ended. Once they have something for it, that is who paid. */
+export const whoseTurn = (p: {
+  readonly state: ReportForUs<string>;
+  readonly pays: string | null;
+}): string =>
+  p.state.is === "solved" && p.state.given !== "nothing" && p.pays
+    ? `${PAYERS[p.pays]} paid`
+    : say(PROBLEM_NOW, p.state);
 
 /** Why the rule left it to a person. */
 export const WHY_PERSON: Readonly<Record<string, string>> = {

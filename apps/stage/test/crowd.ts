@@ -68,7 +68,7 @@ import {
   undoHandOver,
   undoRoasted,
 } from "@eightblocks/contracts";
-import { addDays, localTime, placeOf } from "@eightblocks/core";
+import { addDays, localTime, needsUs, placeOf } from "@eightblocks/core";
 import { makeAround } from "./around";
 import { gatherCafes } from "./cafes";
 import { makeCounterCrowd } from "./counter-crowd";
@@ -390,7 +390,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     const report = dice.one(o.problems);
     if (report && dice.chance(0.2)) {
       const at = { params: { number, id: report.id } };
-      if (report.status === "declined")
+      if (report.state.is === "said_no")
         await ask(p.browser, lookAgain, {
           ...at,
           body: { note: "Please look at it once more.", photos: [] },
@@ -746,12 +746,12 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     if (!isFine(seen)) return;
     for (const p of dice.some(seen.body.problems, 6)) {
       const params = { id: p.id };
-      if (p.stand === "disagreed")
+      if (p.state.is === "disagreed")
         await ask(mike, settleDisagreement, {
           params,
           body: { shopWasRight: dice.chance(0.5), text: "We have read both sides." },
         });
-      if (["decide", "second_look", "call"].includes(p.stand)) {
+      if (needsUs(p.state)) {
         const page = await ask(mike, getOurProblem, { params });
         if (!isFine(page)) continue;
         const { could } = page.body;

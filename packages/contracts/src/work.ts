@@ -17,7 +17,8 @@ import {
 import { Standing } from "./customers";
 import { endpoint } from "./endpoint";
 import { OrderNow } from "./order-now";
-import { LeftOut, ProblemKind, ReportStatus, StopReason, TalkLine } from "./orders";
+import { LeftOut, ProblemKind, StopReason, TalkLine } from "./orders";
+import { ReportAtShop } from "./problem-now";
 
 // The day of a roastery (Web group 7 and 14). Everything here is seen by the team only. Amounts are left out for staff:
 // `money` is null for them.
@@ -865,7 +866,7 @@ export const ShopOrder = z.object({
   /** The next roast with this coffee, for "Move it to the next roast". */
   next: z.object({ on: Day, pickupFrom: Moment }).nullable(),
   totalCents: Cents,
-  problems: z.array(z.object({ id: z.string(), kind: ProblemKind, status: ReportStatus })),
+  problems: z.array(z.object({ id: z.string(), kind: ProblemKind, state: ReportAtShop })),
   talk: z.array(TalkLine),
   isTest: z.boolean(),
   /** They get it every so many weeks. */
@@ -1342,12 +1343,13 @@ export const ShopProblem = z.object({
   coffee: z.string().nullable(),
   color: z.string().nullable().describe("The color of that coffee."),
   roastedOn: Day.nullable(),
+  /** What the shop did about one that it has typed in. */
   solvedWith: z.string().nullable(),
   /** What it cost the shop. null for staff. */
   costCents: Cents.nullable(),
   /** We paid for it. */
   onUs: z.boolean(),
-  status: z.enum(["waits_for_shop", "waits_for_us", "solved", "disagreed", "nothing"]),
+  state: ReportAtShop,
 });
 export type ShopProblem = z.infer<typeof ShopProblem>;
 
@@ -1391,7 +1393,7 @@ export const getShopProblem = endpoint({
   answer: z.object({
     id: z.string(),
     kind: ProblemKind,
-    status: ReportStatus,
+    state: ReportAtShop,
     number: z.string(),
     name: z.string(),
     at: Moment,
@@ -1403,7 +1405,6 @@ export const getShopProblem = endpoint({
     coffee: z.string().nullable(),
     photo: Photo.nullable(),
     bags: z.number(),
-    solvedWith: z.enum(["new_bag", "refund", "nothing"]).nullable(),
     newBag: z
       .object({
         number: z.string(),
@@ -1419,16 +1420,19 @@ export const getShopProblem = endpoint({
     labelCents: Cents.nullable(),
     commissionBackCents: Cents.nullable(),
     paidOn: Day.nullable(),
+    /** It costs the shop something, and the shop has not said yet whether that is right. */
+    mayAnswer: z.boolean(),
+    /** Until then it can say that it was different. null: not anymore. */
     disagreeBy: Day.nullable(),
     agreedAt: Moment.nullable(),
-    disagreedAt: Moment.nullable(),
     disagreedNote: z.string().nullable(),
-    settled: z.object({ at: Moment, right: z.boolean(), text: z.string().nullable() }).nullable(),
-    /** We asked the shop, and it has not answered. */
+    /** What one of us wrote after reading both sides. */
+    settledText: z.string().nullable(),
+    /** Nobody at the shop answered our question until then, so we believed the customer. */
+    silentUntil: Moment.nullable(),
+    /** What helps whoever answers our question. */
     question: z
       .object({
-        answerBy: Moment,
-        answer: z.enum(["mixed_up", "still_here", "was_here", "no_answer"]).nullable(),
         handedOver: z
           .object({
             at: Moment,

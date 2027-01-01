@@ -13,7 +13,8 @@ import {
   type ProblemKind,
   payoutDay,
   REPORTS_COUNT_DAYS,
-  type ReportStatus,
+  type ReportForUs,
+  reportForUs,
   type Secrets,
   STOP_LATE_DAYS,
   type TalkNow,
@@ -24,7 +25,8 @@ import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
 import type { Database } from "../database";
-import { NOT_OVER } from "../open-matters";
+import { REPORT_IS_OPEN } from "../open-matters";
+import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
 import { isAbout } from "../stopped";
 import { US } from "../stores/mistakes";
@@ -115,7 +117,7 @@ const PAYMENTS = sql`(
          coalesce(nullif(u.name, ''), min(coalesce(o.pickup_name, o.ship_to ->> 'recipient')), '') as name,
          array_agg(distinct r.name) as shops, array_agg(distinct r.slug) as slugs, array_agg(o.number) as numbers,
          case
-           when bool_or(exists (select 1 from problem_report p where p.order_id = o.id and p.status in ${NOT_OVER}))
+           when bool_or(exists (select 1 from problem_report p where p.order_id = o.id and p.status in ${REPORT_IS_OPEN}))
              then 'problem'
            when bool_or(o.status = 'placed') then 'new'
            when bool_or(o.status in ('scheduled', 'roasted')) then 'roasting'
@@ -154,7 +156,7 @@ interface PaymentOrder {
   readonly newBagFor: string | null;
   readonly shipTo: string | null;
   readonly name: string;
-  readonly reports: { readonly id: string; readonly kind: ProblemKind; readonly status: ReportStatus }[];
+  readonly reports: { readonly id: string; readonly kind: ProblemKind; readonly state: ReportForUs }[];
 }
 
 const PER_PAGE = 30;
@@ -567,7 +569,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           .execute();
         const reports = await trx
           .selectFrom("problem_report")
-          .select(["id", "order_id", "reason", "status"])
+          .select(["id", "order_id", "reason"])
           .where(
             "order_id",
             "in",
@@ -575,6 +577,10 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           )
           .orderBy("created_at")
           .execute();
+        const factsOf = await reportFacts(
+          trx,
+          reports.map((r) => r.id),
+        );
         const orders: PaymentOrder[] = [];
         for (const row of ids) {
           const o = await tx.orders.get({ id: row.id });
@@ -603,7 +609,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             name: o.gift?.to || o.pickupName || ship?.recipient || "",
             reports: reports
               .filter((r) => r.order_id === o.id)
-              .map((r) => ({ id: r.id, kind: r.reason, status: r.status })),
+              .map((r) => ({ id: r.id, kind: r.reason, state: reportForUs(factsOf(r.id)) })),
           });
         }
         const zone = orders[0]?.order.shop.timeZone ?? OUR_TIME_ZONE;

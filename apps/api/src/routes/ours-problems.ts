@@ -24,7 +24,7 @@ import {
 } from "@eightblocks/contracts";
 import { plainDate } from "@eightblocks/core";
 import type { Open } from "../open";
-import { iso, isoOrNull, photoOf } from "../views";
+import { iso, isoOrNull, photoOf, sent } from "../views";
 import { oneOfUs } from "./ours-day";
 
 /** Problems, banks, stopped roasts and lost boxes, for us (Web 10.5, 10.6, 10.24, 10.25, 10.27). */
@@ -53,7 +53,7 @@ export function oursProblemRoutes(open: Open, app: App) {
         nth: x.nth,
         wants: x.wants,
         cents: x.cents,
-        stand: x.stand,
+        state: sent(x.state),
         pays: x.pays,
       })),
       more: p.more,
@@ -65,6 +65,7 @@ export function oursProblemRoutes(open: Open, app: App) {
     const { onMenu, could, customer, decided, ...p } = await pages.one(params.id);
     return {
       ...p,
+      state: sent(p.state),
       now: iso(p.now),
       coffee: p.coffee && { ...p.coffee, photo: photoOf(app, onMenu) },
       first: { ...p.first, photos: await pictures(p.first.photos), at: iso(p.first.at) },
