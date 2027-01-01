@@ -76,13 +76,20 @@ export interface UnitDeps {
 const COLLIDED: readonly unknown[] = ["40P01", "40001", "23505", "23P01", "23503"];
 const collided = (error: unknown): boolean =>
   error instanceof Error && "code" in error && COLLIDED.includes(error.code);
-/** Whoever this is for has no account anymore (`…_person` in the database). */
-const isGone = (error: unknown): boolean =>
-  error instanceof Error &&
-  "constraint" in error &&
-  String(error.constraint).endsWith("_person") &&
-  "detail" in error &&
-  String(error.detail).includes("is not present");
+/** Whoever this is for has no account anymore (`…_person` in the database), and with it their row in `customer` is gone (`customerOf`). */
+const isGone = (error: unknown): boolean => {
+  if (!(error instanceof Error)) return false;
+  const {
+    constraint = "",
+    column,
+    detail = "",
+  } = error as { constraint?: string; column?: string; detail?: string };
+  return (
+    (constraint.endsWith("_person") && detail.includes("is not present")) ||
+    constraint === "checkout_has_somebody" ||
+    column === "customer_id"
+  );
+};
 const MOST_TRIES = 5;
 /** Not both at the same moment again. */
 const aWhile = (tried: number) => new Promise((done) => setTimeout(done, Math.random() * 30 * tried));
@@ -96,7 +103,7 @@ export function makePostgresUnit({ database, clock, secrets }: UnitDeps): UnitOf
           return await withActor(database, who, (trx) => work(makeTx(trx, who, clock, secrets)));
         } catch (error) {
           if (isGone(error) && tried > 1) throw new Refused("sign_in", {}, { cause: error });
-          if (!collided(error) || tried === MOST_TRIES) throw error;
+          if (!(collided(error) || isGone(error)) || tried === MOST_TRIES) throw error;
           await aWhile(tried);
         }
       }

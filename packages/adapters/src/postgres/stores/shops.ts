@@ -1,6 +1,7 @@
 import { localTime, NotFound, promisedOn, type Shops, type TestOrders, type Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { customerOf } from "../customer";
 import { asSystem } from "../roles";
 import { freeCode } from "./pickup-code";
 
@@ -162,7 +163,14 @@ export function testOrderStore(trx: Scoped, who: Who, secrets: { code(length: nu
           .executeTakeFirst();
         const c = await trx
           .insertInto("checkout")
-          .values({ user_id: by, status: "paid", total_cents: 0, created_at: at, paid_at: at })
+          .values({
+            customer_id: customerOf(by),
+            user_id: by,
+            status: "paid",
+            total_cents: 0,
+            created_at: at,
+            paid_at: at,
+          })
           .returning(["id", "number"])
           .executeTakeFirstOrThrow();
         const get = shop.pickup || !shop.ships ? ("pickup" as const) : ("shipping" as const);
