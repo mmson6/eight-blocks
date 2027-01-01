@@ -12,7 +12,7 @@ import {
 import { type RawBuilder, sql } from "kysely";
 import type { Scoped } from "../actor";
 import { ourAnswerHours } from "../cities";
-import { DISPUTE_IS_OPEN } from "../open-matters";
+import { DISPUTE_IS_OPEN, SHOP_DISAGREES } from "../open-matters";
 import { US } from "../stores/mistakes";
 import { makeTx } from "../unit";
 import { type OursPageDeps, oursBase, PROMISES } from "./ours-base";
@@ -20,9 +20,6 @@ import { ON_BILLS } from "./ours-businesses";
 import { customerPages } from "./ours-customers";
 import { letterPages } from "./ours-letters";
 import { paymentPages } from "./ours-payments";
-
-// What our own pages show of the day (Web 10.1 to 10.4, 10.20, 10.21, 10.26). It reads everything except the numbers of an
-// owner: the database gives us no right to those.
 
 // What our own pages show of the day (Web 10.1 to 10.4, 10.20, 10.21, 10.26). It reads everything except the numbers of an
 // owner: the database gives us no right to those.
@@ -220,7 +217,7 @@ export function makeOursDayPages(deps: OursPageDeps) {
         sql`select x.id as ref, r.name, o.number, x.reason as what, x.amount_cents as cents,
               x.roastery_disagreed_at as since, r.timezone as "timeZone"
             from problem_report x join orders o on o.id = x.order_id join roastery r on r.id = o.roastery_id
-            where x.status = 'approved' and x.roastery_disagreed_at is not null and x.shop_settled_at is null order by x.roastery_disagreed_at`,
+            where ${SHOP_DISAGREES} order by x.roastery_disagreed_at`,
       )),
       ...(await some(
         "boxes",
@@ -276,8 +273,7 @@ export function makeOursDayPages(deps: OursPageDeps) {
           }>`
             select
               (select count(*) from problem_report where status in ${WITH_US})::int
-                + (select count(*) from problem_report
-                   where status = 'approved' and roastery_disagreed_at is not null and shop_settled_at is null)::int
+                + (select count(*) from problem_report x where ${SHOP_DISAGREES})::int
                 + (select count(*) from bank_dispute d where ${DISPUTE_IS_OPEN})::int as problems,
               (select count(*) from support_thread where status = 'open')::int
                 + (select count(*) from listing_report where handled_at is null and kind <> 'remove_my_page')::int

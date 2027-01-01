@@ -12,6 +12,7 @@ import {
   atLocal,
   isDearer,
   isInTheShop,
+  LEADS,
   localTime,
   placeOf,
   plainDate,
@@ -28,8 +29,6 @@ import type { MailContext, Outgoing, WriteMail } from "./mail-room";
 import { shopUrl, theirs } from "./order-mails";
 
 // What shops hear by itself besides their orders (`use-cases/telling/shops`).
-
-const LEADS = ["owner", "manager"] as const;
 
 const shopOf = ({ trx }: MailContext, id: string | undefined) =>
   trx

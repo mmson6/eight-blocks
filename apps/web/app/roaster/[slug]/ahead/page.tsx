@@ -66,7 +66,7 @@ export default async function Page({ params }: ShopParams) {
       tab="ahead"
       title={p.title}
       sub={`${w.monthDay(p.from)} to ${w.monthDay(p.until)}, ${p.until.slice(0, 4)}. Everything here is worked out again each night.`}
-      actions={<CalendarButton shop={slug} />}
+      actions={work.can.manager ? <CalendarButton shop={slug} /> : null}
     >
       <Stack gap={[36, 64]}>
         {hasStrip ? (

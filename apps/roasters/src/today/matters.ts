@@ -489,16 +489,17 @@ function hoursOf(o: {
     const batches = roast.batches ?? 0;
     // How many is known with the plan, which comes a moment later. Until then no number stands here that changes right away.
     const hear = plan ? heads(whoHears(plan, plan.coffees)) : null;
-    hours.push(
-      {
-        key: "roast",
-        at: stage.is === "roast" ? now : "Then",
-        title: batches ? `Roast ${w.count(batches, "batch", "batches")}` : "Roast",
-        ...(plan?.coffees[0] ? { sub: `${w.shortCoffee(plan.coffees[0].name)} first` } : {}),
-        isNow: stage.is === "roast",
-        to: paths.roast,
-      },
-      {
+    hours.push({
+      key: "roast",
+      at: stage.is === "roast" ? now : "Then",
+      title: batches ? `Roast ${w.count(batches, "batch", "batches")}` : "Roast",
+      ...(plan?.coffees[0] ? { sub: `${w.shortCoffee(plan.coffees[0].name)} first` } : {}),
+      isNow: stage.is === "roast",
+      to: paths.roast,
+    });
+    // While people still order for it there is nothing to say yet.
+    if ((plan ?? roast).state.is !== "open")
+      hours.push({
         key: "say",
         at: "Then",
         title: "Say that everything is roasted",
@@ -508,8 +509,7 @@ function hoursOf(o: {
             }
           : {}),
         to: paths.allRoasted(roast.on),
-      },
-    );
+      });
   }
   for (const b of t.forBusinesses)
     hours.push({

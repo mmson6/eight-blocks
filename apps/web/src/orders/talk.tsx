@@ -51,9 +51,7 @@ export function OrderTalk({ order: o, first }: { readonly order: Order; readonly
   const load = useCallback(async () => {
     try {
       const next = await askApi(getTalk, { params: { number: o.number } });
-      setTalk((now) =>
-        now && now.lines.length === next.lines.length && now.state.is === next.state.is ? now : next,
-      );
+      setTalk((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
     } catch (error) {
       // No conversation yet, or no signal. The next look finds out.
       if (!(error instanceof ApiError)) throw error;

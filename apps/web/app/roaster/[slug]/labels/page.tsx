@@ -34,9 +34,9 @@ export default async function Page({ params }: ShopParams) {
           : undefined
       }
       actions={
-        printed > 0 ? (
+        printed > 0 || page.labelsWaitSince !== null ? (
           <ButtonLink look="second" small to={paths.shop(slug, "labels/printed")}>
-            {w.count(printed, "label")} printed
+            {printed > 0 ? `${w.count(printed, "label")} printed` : "Labels that are being made"}
           </ButtonLink>
         ) : null
       }

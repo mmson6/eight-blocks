@@ -413,7 +413,7 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/roaster/:shop/numbers/readers` | `listReaders` | Managers, owners | Who else may read the numbers, to send them a link. |  |
 | `POST /v1/roaster/:shop/numbers/share` | `shareNumbers` | Managers, owners | An email with a link to a week, a month or a year. It holds no amount. **Once.** |  |
 | `GET /v1/roaster/:shop/numbers/ahead` | `getAhead` | Owners, managers, accountant | Ten weeks on one page: bags, green, the bank, and fixed days. |  |
-| `POST /v1/roaster/:shop/numbers/calendar` | `makeCalendar` | Owners, managers, accountant | An address for a calendar program. A new one ends the one before. |  |
+| `POST /v1/roaster/:shop/numbers/calendar` | `makeCalendar` | Managers, owners | An address for a calendar program. A new one ends the one before. |  |
 | `GET /v1/roaster/:shop/numbers/ahead/roasting` | `getRoasting` | Owners, managers, accountant | How many bags to expect, and what to roast next. |  |
 | `POST /v1/roaster/:shop/numbers/events/effect` | `tryEvent` | Managers, owners | What an event changes, before it is saved. |  |
 | `POST /v1/roaster/:shop/numbers/events` | `saveEvent` | Managers, owners | Something only the shop knows: a market, a holiday, a new café. With an id it is changed. |  |

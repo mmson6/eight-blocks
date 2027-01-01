@@ -135,6 +135,10 @@ describe.skipIf(!adminUrl)("a problem", () => {
     expect(third.next).toBe("person");
     await stage.given.weDecide({ number: bag.number, does: "refund", pays: "roastery" });
     expect((await page(browser, number)).refunds).toMatchObject([{ amountCents: 1982, reason: "problem" }]);
+    // The money is booked on the first order, and the shop reads what it took from it beside the report about the second.
+    const theo = await stage.team("theo");
+    const { problems } = await theo.call(listShopProblems, { params: { shop: "cedar-and-sons" } });
+    expect(problems.find((p) => p.id === third.reportId)?.costCents).toBeGreaterThan(0);
   });
 
   it("over $25 a person looks first, and the money includes the postage", async () => {

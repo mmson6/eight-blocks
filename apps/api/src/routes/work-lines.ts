@@ -5,7 +5,7 @@ import { type Address, isOwnTest, nameForShop, personOf, roastedOnOf } from "@ei
 import * as w from "@eightblocks/words";
 import { iso, isoOrNull, lookOf, sent } from "../views";
 
-// An order, a bag and a roast as the pages of the shop get them, and the door of a shop.
+// An order and its bags as the pages of the shop get them.
 
 export const townOf = (to: Address | null): string | null => (to ? `${to.city}, ${to.region}` : null);
 

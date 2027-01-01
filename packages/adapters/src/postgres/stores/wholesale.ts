@@ -9,7 +9,7 @@ import { billRows } from "./wholesale-bills";
 import { companyRows } from "./wholesale-companies";
 import { offerRows } from "./wholesale-offers";
 import { businessOrderRows } from "./wholesale-orders";
-import { only, wholesaleRows } from "./wholesale-rows";
+import { hold, only } from "./wholesale-rows";
 
 // Businesses that buy 5 lb bags (docs/WHOLESALE.md). Only the server writes and reads here, after it has asked who that is.
 
@@ -32,12 +32,11 @@ const accountFrom = (a: Selectable<WholesaleAccountTable>): WholesaleAccount => 
 });
 
 export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
-  const { hold } = wholesaleRows(trx);
   return {
     ...companyRows(trx),
     ...offerRows(trx),
-    ...businessOrderRows(trx, now),
-    ...billRows(trx, now),
+    ...businessOrderRows(trx),
+    ...billRows(trx),
     settings: (marketId) =>
       asSystem(trx, async () => {
         const m = await trx
@@ -108,7 +107,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
           "id" in ref
             ? all.where("id", "=", ref.id)
             : all.where("roastery_id", "=", ref.shopId).where("company_id", "=", ref.companyId);
-        const row = await hold(() => query.executeTakeFirst());
+        const row = await hold(trx, () => query.executeTakeFirst());
         return row ? accountFrom(row) : null;
       }),
 

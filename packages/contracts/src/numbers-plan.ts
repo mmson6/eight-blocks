@@ -316,7 +316,7 @@ export const makeCalendar = endpoint({
   id: "makeCalendar",
   method: "POST",
   path: "/v1/roaster/:shop/numbers/calendar",
-  door: "numbers",
+  door: "manager",
   what: "An address for a calendar program. A new one ends the one before.",
   params: shop,
   answer: z.object({ token: z.string() }),
