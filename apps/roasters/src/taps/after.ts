@@ -28,6 +28,8 @@ const at = (t: KeptTap): string => new Date(byServer(t.at)).toISOString();
 export type LineHere = WorkLine & {
   /** Tapped here. `isSent`: every other device knows it, too. */
   readonly here?: { readonly what: "handed" | "ready"; readonly at: string; readonly isSent: boolean };
+  /** In a few seconds this device asks them what they want instead. */
+  readonly isAsked?: true;
 };
 
 const NOBODY: ReadonlySet<string> = new Set();
@@ -37,7 +39,7 @@ export function linesAfter(
   taps: readonly KeptTap[],
   asked: ReadonlySet<string> = NOBODY,
 ): readonly LineHere[] {
-  const lines = asked.size === 0 ? all : all.map((l) => (asked.has(l.number) ? { ...l, asks: true } : l));
+  const lines: readonly LineHere[] = all.map((l) => (asked.has(l.number) ? { ...l, isAsked: true } : l));
   if (taps.length === 0) return lines;
   const last = lastSaid(taps);
   return lines.map((line) => {

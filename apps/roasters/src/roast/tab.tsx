@@ -7,7 +7,6 @@ import { Loaded } from "@eightblocks/phone/kit/loaded";
 import { Page } from "@eightblocks/phone/kit/page";
 import { Row, Rows } from "@eightblocks/phone/kit/rows";
 import { useHoldsStill } from "@eightblocks/phone/kit/still";
-import { T } from "@eightblocks/phone/kit/text";
 import { byOs } from "@eightblocks/phone/look/os";
 import * as w from "@eightblocks/words";
 import { useIsFocused } from "expo-router";

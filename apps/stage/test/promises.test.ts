@@ -95,7 +95,7 @@ describe.skipIf(!adminUrl)("promises of a shop", () => {
       body: { products: null, on: "2027-04-20" },
     });
     expect(await jamie.call(getRoast, { params: { shop, on: "2027-04-20" } })).toMatchObject({
-      status: "roasted",
+      state: { is: "roasted" },
     });
     expect(
       await stage.rows(
