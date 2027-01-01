@@ -224,6 +224,10 @@ describe.skipIf(!adminUrl)("our own pages, the rules", () => {
       expect((await mailTo(ANA, "fees_stay"))[0]?.text).toContain(
         "still counts: new orders end after May 17",
       );
+      // She can still stay, so she hears of the next one, too, and not only the others.
+      await mike.call(changeFeePlan, { params, body });
+      expect((await mailTo(ANA, "fee_changes"))[0]?.text).toContain("only for you if you stay");
+      await mike.call(takeFeeBack, back);
       await ana.call(takeNoticeBack, { params: { shop: "blue-door" } });
 
       const low = { ...body, rates: { ...standard, first: 1500 } };

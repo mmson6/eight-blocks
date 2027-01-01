@@ -118,11 +118,8 @@ export function ourFeeStore(trx: Scoped): OurFees {
           timezone: string;
           sells: boolean;
           signed: string | null;
-          leaves: boolean;
         }>`
-          select r.id, r.timezone, r.status in ('active', 'paused') as sells, g.family as signed,
-                 exists (select 1 from roastery_notice n
-                         where n.roastery_id = r.id and n.withdrawn_at is null) as leaves
+          select r.id, r.timezone, r.status in ('active', 'paused') as sells, g.family as signed
           from roastery r
           left join lateral (
             select p.family from signature_that_counts(r.id) x join fee_plan p on p.id = x.fee_plan_id) g on true
@@ -133,7 +130,6 @@ export function ourFeeStore(trx: Scoped): OurFees {
           timeZone: r.timezone,
           sells: r.sells,
           signed: r.sells ? null : r.signed,
-          leaves: r.leaves,
         }));
       }),
 

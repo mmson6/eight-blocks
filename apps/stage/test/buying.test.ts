@@ -349,7 +349,7 @@ describe.skipIf(!adminUrl)("buying", () => {
     // Their bank asks whether it is them, and nobody answers it.
     await browser.call(pay, {
       params: { id: started.checkoutId },
-      body: { cardToken: "card_4000002760003184", totalCents: started.bag.totalCents },
+      body: { cardToken: "card_4000003800000446", totalCents: started.bag.totalCents },
     });
     const during = await be.browser().call(lookAtBag, { body: { ...danasBag(), email: who.email } });
     expect(during.discountCents).toBe(0);

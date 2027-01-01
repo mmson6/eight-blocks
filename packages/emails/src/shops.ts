@@ -215,6 +215,8 @@ export function feeChanges(d: {
   readonly calculatorUrl: string;
   /** null: the shop has signed and not opened yet. */
   readonly noticeUrl: string | null;
+  /** A notice is running. It keeps today's rates until its last order, and hears of the change in case it stays. */
+  readonly leaves: boolean;
 }): Mail {
   const last = w.monthDay(d.lastDay);
   const title = d.goesDown
@@ -236,9 +238,11 @@ export function feeChanges(d: {
         ? []
         : [
             {
-              small: d.noticeUrl
-                ? `Not for you? [Give notice](${d.noticeUrl}) before ${w.monthDay(d.firstDay)}, and today’s rate stays until your last order.`
-                : "Not for you? You have not opened yet, so you owe us nothing. Answer this email, and we take your shop back.",
+              small: d.leaves
+                ? "You have given notice, so this is only for you if you stay."
+                : d.noticeUrl
+                  ? `Not for you? [Give notice](${d.noticeUrl}) before ${w.monthDay(d.firstDay)}, and today’s rate stays until your last order.`
+                  : "Not for you? You have not opened yet, so you owe us nothing. Answer this email, and we take your shop back.",
             },
           ]),
     ],
@@ -253,37 +257,25 @@ export function feesStay(d: {
   /** Another change is on its way already. */
   readonly anotherComes: boolean;
 }): Mail {
-  const wrote = `We wrote to you that your fees change on ${w.monthDay(d.firstDay)}. They do not.`;
-  // Whoever leaves keeps the rates of the day on which they said so.
-  if (d.anotherComes && !d.leaves)
-    return {
-      subject: "That change of your fees does not come",
-      blocks: [
-        { title: "That change does not come." },
-        { text: `${wrote} Another one comes instead, and it has a letter of its own.` },
-      ],
-    };
-  const subject = "Your fees stay as they are";
-  if (!d.leaves)
-    return {
-      subject,
-      blocks: [
-        { title: "Nothing changes after all." },
-        { text: `${wrote} What you pay today goes on, and you do not have to do anything.` },
-      ],
-    };
-  const { lastDay, url } = d.leaves;
-  const counts = url
+  const { anotherComes, leaves } = d;
+  const subject = anotherComes ? "That change of your fees does not come" : "Your fees stay as they are";
+  const title = anotherComes || leaves ? subject : "Nothing changes after all";
+  const then = anotherComes
+    ? " Another one comes instead, and it has a letter of its own."
+    : leaves
+      ? ""
+      : " What you pay today goes on, and you do not have to do anything.";
+  const whose = leaves?.url
     ? "But you have given notice, and that still counts"
     : "The notice that we gave you still counts";
+  const back = leaves?.url ? " You can take it back until that day." : "";
   return {
     subject,
     blocks: [
-      { title: `${subject}.` },
-      {
-        text: `${wrote} ${counts}: new orders end after ${w.monthDay(lastDay)}.${url ? " You can take it back until that day." : ""}`,
-      },
-      ...(url ? [{ button: "Take it back", to: url }] : []),
+      { title: `${title}.` },
+      { text: `We wrote to you that your fees change on ${w.monthDay(d.firstDay)}. They do not.${then}` },
+      ...(leaves ? [{ text: `${whose}: new orders end after ${w.monthDay(leaves.lastDay)}.${back}` }] : []),
+      ...(leaves?.url ? [{ button: "Take it back", to: leaves.url }] : []),
     ],
   };
 }

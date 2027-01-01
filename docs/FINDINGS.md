@@ -15,6 +15,6 @@ Nothing goes to a customer while something stands here. All four were shown on a
 
 At most 30. They are repaired once a month, or when somebody works on the same file anyway. A new one takes the place of the least useful.
 
-- A shop that has given notice is not told of a higher fee. If it stays after all, it pays that fee without having had a letter about it (`tell` in `packages/core/src/use-cases/ours/fees.ts`)
+- Somebody begins anew while the bank still works on their first payment, and that one goes through after all: the $3.00 and the points are used twice (`closeOne` in `packages/core/src/use-cases/close-checkout.ts`)
 - A change is announced and taken back in the same night: a phone has shown the notice already, and nobody says there that it does not come (`hadLetter` asks for emails only)
 - `pnpm said` masks the last digits of a card and codes of four signs, so a wrong one does not show (`plain` in `scripts/said.mjs`)

@@ -7,7 +7,10 @@ import * as web from "../apps/web/src/orders/order-words";
 import { Order, OrderBrief } from "../packages/contracts/src/index";
 import { differences, madeUp } from "./made-up";
 
-const before = (file: string) => import(path.join(os.tmpdir(), "said/code", file));
+const before = (file: string) =>
+  import(
+    path.join(os.tmpdir(), "said", path.basename(path.resolve(import.meta.dirname, "..")), "code", file)
+  );
 
 /** Each answer that is not the same, with the number of the order that brings it out. */
 function same<T>(
