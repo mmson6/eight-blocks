@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest";
 import { nextOnShelf, nextToRoast } from "./when-empty";
 
 const clock = { timeZone: "America/Chicago", today: "2027-04-20", now: "2027-04-20T14:00:00Z" };
-const next = { on: "2027-04-22", pickupFrom: "2027-04-23T15:00:00Z", orderBy: "2027-04-21T23:00:00Z" };
+const next = {
+  on: "2027-04-22",
+  pickupFrom: "2027-04-23T15:00:00Z",
+  orderBy: "2027-04-21T23:00:00Z",
+  state: { is: "open", isToday: false },
+} as const;
 const bag = (get: "pickup" | "shipping") => ({ get }) as never;
 
 describe("an empty list", () => {
@@ -25,7 +30,7 @@ describe("an empty list", () => {
       title: "No order for Thursday yet.",
       text: expect.stringMatching(/^Orders close tomorrow at 6:00\spm\.$/),
     });
-    expect(nextToRoast({ ...next, orderBy: "2027-04-20T13:00:00Z" }, clock).title).toBe(
+    expect(nextToRoast({ ...next, state: { is: "closed", isOver: false } }, clock).title).toBe(
       "Nobody waits for a roast.",
     );
     expect(nextToRoast(null, clock).title).toBe("Nobody waits for a roast.");

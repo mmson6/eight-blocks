@@ -1,4 +1,4 @@
-import type { RoastPlan } from "@eightblocks/contracts";
+import type { RoastBrief, RoastPlan } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
 
 // An empty list says what comes next, and when. Otherwise somebody at the counter does not know whether nothing is there, or nothing works.
@@ -10,7 +10,7 @@ interface Clock {
   readonly now: string;
 }
 /** "today at 6:00 pm", "tomorrow at 10:00 am", "on Wednesday at 10:00 am" */
-const moment = (at: string, { timeZone, today }: Clock): string =>
+const moment = (at: string, { timeZone, today }: Omit<Clock, "now">): string =>
   `${w.onWhen(w.dayAt(at, timeZone), today)} at ${w.time(at, timeZone)}`;
 const LATER = "Everybody who orders for pickup stands here as soon as their bags are ready.";
 
@@ -27,11 +27,10 @@ export function nextOnShelf(
 
 /** The list of what waits for a roast: a title, and what stands below it. */
 export function nextToRoast(
-  next: { readonly on: string; readonly orderBy: string } | null,
-  clock: Clock,
+  next: Pick<RoastBrief, "on" | "orderBy" | "state"> | null,
+  clock: Omit<Clock, "now">,
 ): { readonly title: string; readonly text: string } {
-  const isOpen = next !== null && Date.parse(next.orderBy) > Date.parse(clock.now);
-  return isOpen
+  return next?.state.is === "open"
     ? {
         title: `No order for ${w.when(next.on, clock.today)} yet.`,
         text: `Orders close ${moment(next.orderBy, clock)}.`,

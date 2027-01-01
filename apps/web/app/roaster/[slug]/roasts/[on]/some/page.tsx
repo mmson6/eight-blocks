@@ -1,3 +1,4 @@
+import { canBeRoasted } from "@eightblocks/core/live";
 import { Muted, Panel, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -14,7 +15,7 @@ export const metadata: Metadata = { title: "What came out of the roaster?" };
 export default async function Page({ params }: RoastParams) {
   const { slug, on } = await params;
   const [work, plan] = await Promise.all([workFor(slug, `roasts/${on}/some`), roastFor(slug, on, "some")]);
-  if (plan.status === "roasted" || plan.orders === 0) redirect(paths.shop(slug, `roasts/${on}`));
+  if (!canBeRoasted(plan.state) || plan.orders === 0) redirect(paths.shop(slug, `roasts/${on}`));
   return (
     <ShopPage
       work={work}

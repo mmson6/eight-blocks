@@ -2,7 +2,7 @@ import type { BatchAtWork, CoffeeAtWork, RoastPlan } from "@eightblocks/contract
 import { describe, expect, it } from "vitest";
 import {
   batchCount,
-  coffeeNow,
+  batchesNow,
   greenIn,
   leftOver,
   lossSays,
@@ -62,7 +62,8 @@ const guji = coffee({
   greenGrams: 9.4 * LB,
   batches: { count: 2, eachGrams: 4.7 * LB, extraGrams: 0 },
 });
-const plan = (...coffees: CoffeeAtWork[]) => ({ status: "closed", coffees }) as unknown as RoastPlan;
+const plan = (...coffees: CoffeeAtWork[]) =>
+  ({ state: { is: "closed", isOver: false }, coffees }) as unknown as RoastPlan;
 
 describe("which batch is next", () => {
   it("the first one that nobody has weighed, and what comes after it", () => {
@@ -70,7 +71,7 @@ describe("which batch is next", () => {
     const next = nextBatch(plan(some, guji));
     expect(next?.number).toBe(4);
     expect(next?.then).toBe("Then Guji Hambela, 2 × 4.7.");
-    expect(coffeeNow(some).states).toEqual(["done", "done", "in", "waits"]);
+    expect(batchesNow(some).states).toEqual(["done", "done", "in", "waits"]);
     expect(batchCount(plan(some, guji))).toEqual({ done: 2, of: 6 });
   });
   it("two of the same coffee", () => {
@@ -78,10 +79,10 @@ describe("which batch is next", () => {
   });
   it("without the size of their roaster what is left is one batch", () => {
     const unknown = coffee({ batches: null, done: [batch(1, "weighed", { greenGrams: 10 * LB })] });
-    const now = coffeeNow(unknown);
+    const now = batchesNow(unknown);
     expect(now.of).toBe(2);
     expect(toWeigh(now.each, "lb")).toBe("9.6");
-    const all = coffeeNow(coffee({ batches: null, done: [batch(1, "weighed", { greenGrams: 19.5 * LB })] }));
+    const all = batchesNow(coffee({ batches: null, done: [batch(1, "weighed", { greenGrams: 19.5 * LB })] }));
     expect(all.isDone).toBe(true);
   });
   it("one more than planned counts, too", () => {
@@ -89,8 +90,8 @@ describe("which batch is next", () => {
       batches: { count: 1, eachGrams: 4.9 * LB, extraGrams: 0 },
       done: [batch(1, "checked"), batch(2, "in_work")],
     });
-    expect(coffeeNow(more).of).toBe(2);
-    expect(coffeeNow(more).isDone).toBe(false);
+    expect(batchesNow(more).of).toBe(2);
+    expect(batchesNow(more).isDone).toBe(false);
   });
   it("green coffee in all: what is weighed as it was, and what is missing as it is planned now", () => {
     // Two of 4.9 lb are in. Then somebody wants less, and one of 6 lb is left.
@@ -109,7 +110,7 @@ describe("which batch is next", () => {
   });
   it("everything is roasted, whatever was weighed", () => {
     expect(nextBatch(plan(coffee({ roasted: true })))).toBeNull();
-    expect(coffeeNow(coffee({ roasted: true })).isDone).toBe(true);
+    expect(batchesNow(coffee({ roasted: true })).isDone).toBe(true);
   });
 });
 

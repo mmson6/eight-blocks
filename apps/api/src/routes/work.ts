@@ -164,7 +164,7 @@ const lineOf =
 const briefView = (r: RoastOnPage): RoastBrief => ({
   id: r.id,
   on: r.on,
-  status: r.status,
+  state: sent(r.state),
   orderBy: iso(r.orderBy),
   orders: r.orders,
   bags: r.bags,
@@ -327,7 +327,6 @@ export function workRoutes(open: Open, app: App) {
     return {
       ...briefView(r),
       pickupFrom: iso(r.pickupFrom),
-      roastedAt: isoOrNull(r.roastedAt),
       undoUntil: isoOrNull(r.undoUntil),
       movedFrom: r.movedFrom,
       coffees: r.plan.map(({ coffee, done, range, ...c }) => ({
@@ -369,7 +368,6 @@ export function workRoutes(open: Open, app: App) {
       minutes: r.minutes,
       usualMore: r.usualMore,
       askAgainAt: isoOrNull(r.askAgainAt),
-      isClosing: r.isClosing,
       pack: r.pack.map((p) => ({
         number: p.order.number,
         name: nameOn(p.order),
@@ -387,7 +385,7 @@ export function workRoutes(open: Open, app: App) {
       toSetAside: r.toSetAside,
       toShip: r.toShip,
       machine: r.machine,
-      days: r.days.map(({ on: day, status, bags }) => ({ on: day, status, bags })),
+      days: r.days.map(({ on: day, state, bags }) => ({ on: day, state: sent(state), bags })),
       next: r.next,
       movedBefore: r.movedBefore,
     };

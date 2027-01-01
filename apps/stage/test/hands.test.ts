@@ -260,7 +260,6 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
     expect(choices).toEqual([null, expect.objectContaining({ kind: "cannot_make" })]);
     // The roast goes on, and Dana's bag with it.
     const after = await roast(ana);
-    expect(after.status).not.toBe("cancelled");
     expect(after.coffees.find((c) => c.id === guji)).toMatchObject({ bags: 1 });
   });
 
@@ -421,7 +420,7 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
       done: [{ number: 1, state: "weighed", greenGrams: 2132, because: "scale", by: "Jamie" }],
     });
     expect(now.bagsToPack.find((x) => x.item === item)?.packed?.by).toBe("Jamie");
-    expect(Date.parse(now.roastedAt ?? "") || null).not.toBe(0);
+    expect(now.state.is).toBe("roasted");
     expect((await ana.call(getShopCoffee, { params: { ...params, id: product } })).state).toMatchObject({
       is: "out_once",
       on: next,

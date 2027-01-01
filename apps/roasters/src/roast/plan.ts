@@ -24,7 +24,7 @@ export const weighed = (grams: number, unit: Unit): string =>
 /** "16.5 lb": without zeros that say nothing. */
 export const inPounds = (grams: number): string => `${Number(lbOf(grams).toFixed(2))} lb`;
 
-export interface CoffeeNow {
+export interface BatchesNow {
   readonly coffee: CoffeeAtWork;
   /** So many batches there are, also those that were not planned. */
   readonly of: number;
@@ -39,7 +39,7 @@ export interface CoffeeNow {
 
 /** Less than this is a scale that is not exact, and no batch. */
 const NOTHING = 0.06;
-export function coffeeNow(c: CoffeeAtWork): CoffeeNow {
+export function batchesNow(c: CoffeeAtWork): BatchesNow {
   const last = Math.max(0, ...c.done.map((b) => b.number));
   const went = c.done.reduce((n, b) => n + (b.greenGrams ?? c.batches?.eachGrams ?? 0), 0);
   const missing = Math.max(0, c.greenGrams - went);
@@ -64,14 +64,14 @@ export function coffeeNow(c: CoffeeAtWork): CoffeeNow {
 }
 
 export interface NextBatch {
-  readonly now: CoffeeNow;
+  readonly now: BatchesNow;
   readonly number: number;
   /** "Then Guji, 2 × 4.7." */
   readonly then: string | null;
 }
 /** The first one in the order of the shop that nobody has weighed. */
 export function nextBatch(plan: RoastPlan, unit: Unit = "lb"): NextBatch | null {
-  const all = plan.coffees.map(coffeeNow);
+  const all = plan.coffees.map(batchesNow);
   const at = all.findIndex((n) => n.waits.length > 0);
   const now = all[at];
   const number = now?.waits[0];
@@ -87,10 +87,10 @@ export function nextBatch(plan: RoastPlan, unit: Unit = "lb"): NextBatch | null 
 }
 /** Everything that is in the roaster now, over all coffees. */
 export const inRoasterNow = (plan: RoastPlan) =>
-  plan.coffees.map(coffeeNow).flatMap((now) => now.inRoaster.map((batch) => ({ now, batch })));
+  plan.coffees.map(batchesNow).flatMap((now) => now.inRoaster.map((batch) => ({ now, batch })));
 
 export function batchCount(plan: RoastPlan): { readonly done: number; readonly of: number } {
-  const all = plan.coffees.map(coffeeNow);
+  const all = plan.coffees.map(batchesNow);
   return {
     done: all.reduce((n, c) => n + c.states.filter((s) => s === "done").length, 0),
     of: all.reduce((n, c) => n + c.of, 0),
@@ -103,7 +103,7 @@ export const isAllDone = (plan: RoastPlan): boolean => {
 };
 /** A roaster has a smallest batch, so more can go in than was ordered. What is weighed counts as it was, because the amounts may have changed since. */
 export const greenIn = (plan: RoastPlan): number =>
-  plan.coffees.map(coffeeNow).reduce((n, { coffee: c, waits, each }) => {
+  plan.coffees.map(batchesNow).reduce((n, { coffee: c, waits, each }) => {
     if (!c.batches) return n + c.greenGrams;
     const went = c.done.reduce((sum, b) => sum + (b.greenGrams ?? each), 0);
     return n + went + (c.roasted ? 0 : waits.length * each);
@@ -119,16 +119,20 @@ export const leftOver = (plan: Pick<RoastPlan, "coffees">) =>
       : [],
   );
 
-/** ahead: people still order for it. now: it can be roasted. roasted: it is. off: it does not take place. */
-export type Phase = "ahead" | "now" | "roasted" | "off";
-export const phaseOf = (plan: RoastPlan): Phase =>
-  plan.status === "roasted"
-    ? "roasted"
-    : plan.status === "cancelled"
-      ? "off"
-      : plan.status === "open" && !plan.isClosing
-        ? "ahead"
-        : "now";
+/** What the tab shows. ahead: people still order for it. now: what is to be roasted. */
+export type Phase = "ahead" | "now" | "roasted";
+const PHASES: Readonly<Record<RoastPlan["state"]["is"], Phase>> = {
+  open: "ahead",
+  closing: "now",
+  closed: "now",
+  roasted: "roasted",
+};
+export const phaseOf = (plan: RoastPlan): Phase => PHASES[plan.state.is];
+/** While it is "closing". */
+export const JUST_CLOSED = "Orders have just closed. In a minute the regular orders are in it, too.";
+/** A batch of it is weighed or ticked. */
+export const isBegun = (plan: Pick<RoastPlan, "coffees">): boolean =>
+  plan.coffees.some((c) => c.done.length > 0);
 
 export interface LossSays {
   readonly bps: number | null;
@@ -184,7 +188,7 @@ const LEAST_GRAMS = 15;
 export function shortOf(
   c: CoffeeAtWork,
 ): { readonly outGrams: number; readonly missingGrams: number } | null {
-  const now = coffeeNow(c);
+  const now = batchesNow(c);
   if (now.waits.length > 0 || now.inRoaster.length > 0 || c.done.some((b) => b.state !== "weighed"))
     return null;
   const outGrams = c.done

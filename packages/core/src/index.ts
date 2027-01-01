@@ -68,6 +68,7 @@ export { type OrderPlan, type Overdue, overdue } from "./orders/overdue";
 export * from "./orders/packing";
 export { readyWhenOpen } from "./orders/ready-when-open";
 export * from "./orders/roast-days";
+export { canBeRoasted, type RoastNow, roastNow } from "./orders/roast-now";
 export * from "./orders/transitions";
 export * from "./points/invite";
 export * from "./points/points";

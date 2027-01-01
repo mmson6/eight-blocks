@@ -19,10 +19,13 @@ export const chooseDay = (on: string | null): void => chosen.set({ on, at: serve
 
 /** One roast with everything that was tapped on this device. */
 export function useRoast(on: string) {
-  const { shop } = useShop();
+  const { shop, work } = useShop();
   const { taps } = useWork();
   const of = useAsk(getRoast, { params: { shop, on } }, { keep: true, fresh: 15 });
-  const plan = useMemo(() => (of.data ? planAfter(of.data, taps) : undefined), [of.data, taps]);
+  const plan = useMemo(
+    () => (of.data ? planAfter(of.data, taps, work.today) : undefined),
+    [of.data, taps, work.today],
+  );
   return { of, plan };
 }
 /** The roast that the tab shows: the chosen one, or what is to be roasted now, or the next one. "/roast?on=2027-04-22" chooses. */

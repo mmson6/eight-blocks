@@ -8,9 +8,9 @@ import type {
   Waiting,
   WorkLine,
 } from "@eightblocks/contracts";
-import { coffeeNow, isOnPage } from "@eightblocks/core/live";
+import { coffeeNow, isOnPage, roastNow } from "@eightblocks/core/live";
 import { NO_COLOR } from "@eightblocks/phone/look/colors";
-import { byServer } from "../shop/server-clock";
+import { byServer, serverNow } from "../shop/server-clock";
 import type { KeptTap, Tap } from "./queue";
 import { UNDO_MS } from "./undo-time";
 
@@ -193,11 +193,14 @@ const withGray = (plan: RoastPlan): RoastPlan =>
     ? { ...plan, coffees: plan.coffees.map((c) => (c.isBlend ? { ...c, look: NO_LOOK } : c)) }
     : plan;
 
-/** The plan of a day with everything that was tapped here: batches, bags, and "Everything is roasted". */
-export function planAfter(came: RoastPlan, taps: readonly KeptTap[]): RoastPlan {
+/**
+ * The plan of a day with everything that was tapped here: batches, bags, and "Everything is roasted". It stands as it does by now, because without a
+ * signal nobody tells this device that orders for it are closed.
+ */
+export function planAfter(came: RoastPlan, taps: readonly KeptTap[], today: string): RoastPlan {
   const plan = withGray(came);
-  if (taps.length === 0) return plan;
-  let { roastedAt, status, undoUntil } = plan;
+  let { undoUntil } = plan;
+  let roastedAt = plan.state.is === "roasted" ? plan.state.at : null;
   let whole: { readonly at: string; readonly products: readonly string[] | null } | null = null;
   let isTakenBack = false;
   for (const t of some(taps, "roasted", "undo_roasted")) {
@@ -205,7 +208,7 @@ export function planAfter(came: RoastPlan, taps: readonly KeptTap[]): RoastPlan 
     isTakenBack = t.tap.what === "undo_roasted";
     whole = t.tap.what === "roasted" ? { at: at(t), products: t.tap.products } : null;
     undoUntil = whole ? new Date(byServer(t.at) + UNDO_MS).toISOString() : null;
-    if (isTakenBack) [roastedAt, status] = [null, "closed"];
+    if (isTakenBack) roastedAt = null;
   }
   const isRoasted = (id: string) =>
     whole !== null && (whole.products === null || whole.products.includes(id));
@@ -214,12 +217,20 @@ export function planAfter(came: RoastPlan, taps: readonly KeptTap[]): RoastPlan 
     done: [...batchesAfter(c, plan.id, taps)],
     roasted: (c.roasted && !isTakenBack) || isRoasted(c.id),
   }));
-  if (whole && coffees.every((c) => c.roasted || c.bags === 0)) [roastedAt, status] = [whole.at, "roasted"];
+  if (whole && coffees.every((c) => c.roasted || c.bags === 0)) roastedAt = whole.at;
+  const now = new Date(serverNow()).toISOString();
   return {
     ...plan,
     coffees,
-    roastedAt,
-    status,
+    state: roastNow({
+      on: plan.on,
+      today,
+      orderBy: plan.orderBy,
+      now,
+      // Only our server knows that the regular orders are still missing.
+      isClosed: plan.state.is === "closed" || (plan.state.is !== "closing" && plan.orderBy <= now),
+      roastedAt,
+    }),
     undoUntil,
     bagsToPack: [...bagsAfter(plan.bagsToPack, taps)],
   };

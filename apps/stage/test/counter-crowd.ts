@@ -235,7 +235,7 @@ export function makeCounterCrowd(
           }),
         );
       // One tap closes its orders, and the regular ones come along.
-      if (w.isOwner && p.status === "open" && p.on === day(1) && dice.chance(0.3))
+      if (w.isOwner && p.state.is === "open" && p.on === day(1) && dice.chance(0.3))
         todo.push(() => ask(w.browser, roastEarly, { params: { ...shop, id: p.id } }));
     }
     if (dice.chance(0.3)) {

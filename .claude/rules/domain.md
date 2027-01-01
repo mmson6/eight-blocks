@@ -36,6 +36,8 @@ Neither a screen nor an admin page decides any of these by itself. Whether a sho
 | New fee | `firstDayOf` |
 | The fees a shop reads before it signs | `planToOffer` |
 | When the coffee at home runs out | `whenGone` |
+| Whether a coffee can be bought, and how it stands for its shop | `saleNow` and `coffeeNow` |
+| Whether a roast can be called roasted | `roastNow` and `canBeRoasted` |
 | The order of coffees in a list | `inOrder` |
 | The three things of a week | `threeThings` |
 | Time of a promised answer | `answerBy` |

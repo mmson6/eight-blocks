@@ -326,7 +326,7 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
       params,
       body: { hours: place.hours, note: "Ring the bell.", freeFromCents: null },
     });
-    expect(await now()).toMatchObject({ id, status: "closed" });
+    expect(await now()).toMatchObject({ id, state: { is: "closed" } });
   });
 
   it("nothing can move into a roast that is done", async () => {

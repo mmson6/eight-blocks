@@ -44,9 +44,7 @@ export function PausePage() {
 function usePaidBags(): string | null {
   const { shop, work } = useShop();
   const plan = useAsk(getRoast, { params: { shop, on: "next" } }, { keep: true, fresh: 60 });
-  const some = (plan.data?.days ?? [])
-    .filter((d) => d.bags > 0 && (d.status === "open" || d.status === "closed"))
-    .slice(0, 3);
+  const some = (plan.data?.days ?? []).filter((d) => d.bags > 0 && d.state.is !== "roasted").slice(0, 3);
   if (some.length === 0) return null;
   return w.list(some.map((d) => `${w.count(d.bags, "bag")} ${w.onWhen(d.on, work.today)}`));
 }

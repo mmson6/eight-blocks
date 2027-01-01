@@ -124,7 +124,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
 
     await stage.given.clock({ to: "2027-04-20T15:20:00Z" });
     const today = await jamie.call(getToday, { params });
-    expect(today.roast).toMatchObject({ on: "2027-04-20", status: "closed", orders: 2, batches: 2 });
+    expect(today.roast).toMatchObject({ on: "2027-04-20", state: { is: "closed" }, orders: 2, batches: 2 });
 
     const plan = await jamie.call(getRoast, { params: { shop, on: "2027-04-20" } });
     expect(plan.pack.map((p) => [p.name, p.coffee, p.get])).toEqual([
@@ -159,7 +159,11 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     expect((await jamie.ask(undoRoasted, { params: { shop, id: plan.id } })).code).toBe("too_late");
 
     const after = await jamie.call(getRoast, { params: { shop, on: "2027-04-20" } });
-    expect(after).toMatchObject({ status: "roasted", toSetAside: [dana.number], toShip: [box.number] });
+    expect(after).toMatchObject({
+      state: { is: "roasted" },
+      toSetAside: [dana.number],
+      toShip: [box.number],
+    });
     expect(await jamie.call(markReady, { params, body: { numbers: [dana.number, box.number] } })).toEqual({
       ready: [dana.number],
       not: [box.number],
@@ -227,7 +231,7 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     await stage.settle();
     expect(await stage.mailsTo("lee@example.com")).toContain("roast_moved");
     const again = await jamie.call(getRoast, { params: { shop, on: "2027-04-20" } });
-    expect(again.status).toBe("roasted");
+    expect(again.state.is).toBe("roasted");
     // A whole roast can only be moved by whoever leads the shop.
     const next = await jamie.call(getRoast, { params: { shop, on: "2027-04-22" } });
     const move = { params: { shop, id: next.id }, body: { on: "2027-04-23", reason: "repair" as const } };

@@ -110,7 +110,6 @@ export function placeRoutes(open: Open, app: App) {
     return {
       id: look.roast.id,
       from: look.roast.on,
-      orderBy: iso(look.roast.orderBy),
       orders: look.roast.orders,
       bags: look.roast.bags,
       boxes: look.roast.boxes,

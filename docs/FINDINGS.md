@@ -19,3 +19,4 @@ At most 30. They are repaired once a month, or when somebody works on the same f
 - The first page of the website says “Roasted” with a day that is still to come about a gift that waits for an address (`apps/web/app/page.tsx`)
 - The giver of a gift reads “do not drink it” on the first page and in the bar of the app, and “tell Min” in the list (`app/page.tsx`, `live-words.ts`)
 - A bag that nobody came for: the page of the shop says “you are paid”, and below it “Probably with the payout on …” (`apps/web/src/work/order.tsx`)
+- Our server still takes “All roasted” while people order for that roast, for example a tap that waited in the app. Its regular orders then lose this turn (`makeRoasted` in `packages/core/src/use-cases/orders/shop.ts`). The website and the app no longer offer it (`canBeRoasted`)

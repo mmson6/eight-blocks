@@ -15,6 +15,8 @@ import {
   type OrderStatus,
   type PlainDate,
   type ProblemKind,
+  type RoastNow,
+  roastNow,
   type Secrets,
   type TeamCan,
   type Who,
@@ -87,7 +89,7 @@ export interface LineOnPage {
 export interface RoastOnPage {
   readonly id: string;
   readonly on: PlainDate;
-  readonly status: "open" | "closed" | "roasted" | "cancelled";
+  readonly state: RoastNow;
   readonly orderBy: Date;
   readonly orders: number;
   readonly bags: number;
@@ -280,7 +282,7 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
     trx: Scoped,
     now: Date,
     shopId: string,
-    r: { id: string; roast_on: PlainDate; status: RoastOnPage["status"]; cutoff_at: Date },
+    r: { id: string; roast_on: PlainDate; state: RoastNow; cutoff_at: Date },
   ): Promise<RoastOnPage & { readonly plan: PlannedCoffee[]; readonly machine: Machine | null }> {
     const { coffees, machine } = await planned(trx, now, shopId, r.id);
     const orders = await asSystem(trx, () =>
@@ -297,7 +299,7 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
     return {
       id: r.id,
       on: r.roast_on,
-      status: r.status,
+      state: r.state,
       orderBy: r.cutoff_at,
       orders: Number(orders.n),
       bags: coffees.reduce((n, c) => n + c.bags, 0),
@@ -310,8 +312,13 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
     };
   }
 
-  const roastRows = (trx: Scoped, shopId: string, from: PlainDate, count: number) =>
-    trx
+  /** The roasts from this day on, and how each of them stands. */
+  async function roastRows(
+    trx: Scoped,
+    shopId: string,
+    o: { readonly now: Date; readonly today: PlainDate; readonly from?: PlainDate; readonly most: number },
+  ) {
+    const rows = await trx
       .selectFrom("roast")
       .select([
         "id",
@@ -324,11 +331,23 @@ export function makeWorkBase({ database, clock, secrets }: WorkPageDeps) {
         "ask_again_at",
       ])
       .where("roastery_id", "=", shopId)
-      .where("roast_on", ">=", from)
+      .where("roast_on", ">=", o.from ?? o.today)
       .where("status", "!=", "cancelled")
       .orderBy("roast_on")
-      .limit(count)
+      .limit(o.most)
       .execute();
+    return rows.map(({ status, roasted_at, ...r }) => ({
+      ...r,
+      state: roastNow({
+        on: r.roast_on,
+        today: o.today,
+        orderBy: r.cutoff_at,
+        now: o.now,
+        isClosed: status === "closed",
+        roastedAt: roasted_at,
+      }),
+    }));
+  }
   return { database, clock, secrets, read, shopOf, lines, idsOf, businessBags, briefOf, roastRows };
 }
 

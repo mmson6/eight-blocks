@@ -37,6 +37,7 @@ export {
   placeOf,
   waitsForThem,
 } from "./orders/order-now";
+export { canBeRoasted, type RoastNow, roastNow } from "./orders/roast-now";
 export { UNDO_READY_MINUTES } from "./orders/transitions";
 export {
   AGAIN_WITHIN_DAYS,

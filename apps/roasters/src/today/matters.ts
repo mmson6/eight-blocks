@@ -7,7 +7,7 @@ import type { Shade } from "../kit/parts";
 import { heads } from "../orders/people";
 import { paths } from "../paths";
 import { asksAbout } from "../problems/says";
-import { greenIn, toWeigh } from "../roast/plan";
+import { greenIn, isBegun, toWeigh } from "../roast/plan";
 import { whoHears } from "../roast/who-hears";
 import { isHanded, type LineHere } from "../taps/after";
 
@@ -165,8 +165,9 @@ export function dayOf(o: {
   const lateRoast = t.late.filter((l) => l.what === "roast");
   const lateReady = t.late.filter((l) => l.what === "ready" && waiting.some((x) => x.number === l.number));
   const lateBoxes = t.late.filter((l) => l.what === "box");
-  const roast = t.roast && t.roast.on === work.today && t.roast.status !== "cancelled" ? t.roast : null;
-  const isRoasted = plan ? plan.roastedAt !== null : roast?.status === "roasted";
+  const roast = t.roast?.on === work.today ? t.roast : null;
+  const state = (plan ?? roast)?.state ?? null;
+  const isRoasted = state?.is === "roasted";
   const toPack = plan?.bagsToPack ?? [];
   // Many shops never tick a bag. What stands on the shelf, or is gone, was packed.
   const isOut = new Set(
@@ -202,7 +203,7 @@ export function dayOf(o: {
         left: unpacked,
         of: toPack.length,
         people: heads(toPack),
-        at: plan?.roastedAt ?? null,
+        at: state?.is === "roasted" ? state.at : null,
       };
     if (due.length > 0) {
       const by =
@@ -418,7 +419,7 @@ export function roastStage(
     pounds: tenths(green || roast.grams),
     sub: [batches, minutes ? roughly(minutes) : null].filter(Boolean).join(", "),
     coffees,
-    isBegun: plan?.coffees.some((c) => c.done.length > 0) ?? false,
+    isBegun: plan !== null && isBegun(plan),
   };
 }
 
