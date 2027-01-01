@@ -248,7 +248,7 @@ export function feeChanges(d: {
 /** 5.27 once more: what we had written about does not happen. */
 export function feesStay(d: {
   readonly firstDay: string;
-  /** They have given notice, maybe because of it, and it still counts. `url`: where they take it back. */
+  /** A notice still counts, and maybe they gave it because of this. `url`: where they take it back. null: it is one of ours. */
   readonly leaves: { readonly lastDay: string; readonly url: string | null } | null;
   /** Another change is on its way already. */
   readonly anotherComes: boolean;
@@ -273,12 +273,15 @@ export function feesStay(d: {
       ],
     };
   const { lastDay, url } = d.leaves;
+  const counts = url
+    ? "But you have given notice, and that still counts"
+    : "The notice that we gave you still counts";
   return {
     subject,
     blocks: [
       { title: `${subject}.` },
       {
-        text: `${wrote} But you have given notice, and that still counts: new orders end after ${w.monthDay(lastDay)}.${url ? " You can take it back until that day." : ""}`,
+        text: `${wrote} ${counts}: new orders end after ${w.monthDay(lastDay)}.${url ? " You can take it back until that day." : ""}`,
       },
       ...(url ? [{ button: "Take it back", to: url }] : []),
     ],

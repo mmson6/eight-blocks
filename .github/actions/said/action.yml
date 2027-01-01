@@ -19,12 +19,12 @@ runs:
       env:
         GH_TOKEN: ${{ inputs.token }}
         NAME: said-${{ inputs.name }}
-        # The overhaul is compared with its own last push.
+        # The overhaul is compared with its own last push. A branch of the same name in somebody else's copy does not count.
         WHERE: ${{ github.head_ref == 'overhaul' && 'overhaul' || github.base_ref || 'main' }}
       run: |
         last=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NAME&per_page=50" \
-          --jq "[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == \"$WHERE\" and .workflow_run.id != $GITHUB_RUN_ID)][0].workflow_run | select(. != null) | \"\(.id) \(.head_sha)\"")
+          --jq "[.artifacts[] | select((.expired | not) and .workflow_run.head_branch == \"$WHERE\" and .workflow_run.head_repository_id == .workflow_run.repository_id and .workflow_run.id != $GITHUB_RUN_ID)][0].workflow_run | select(. != null) | \"\(.id) \(.head_sha)\"" || true)
         if [ -z "$last" ]; then echo "$WHERE has no recording yet."; exit 0; fi
-        gh run download "${last% *}" --name "$NAME" --dir before
+        gh run download "${last% *}" --name "$NAME" --dir before || exit 0
         echo "Compared with ${last#* } on $WHERE:"
         node scripts/said.mjs --compare before/said.jsonl said.jsonl || true

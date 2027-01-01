@@ -109,8 +109,9 @@ export class Phone<Id extends string = ScreenId> {
       this.ahead += 60_000;
       await this.tellTime();
     }
-    // Closing goes through the history of the browser. That would win over a page that opens in the same moment.
-    if (["Close", "Back", "Done"].includes(this.last.name)) await this.page.waitForTimeout(400);
+    // A press can close what is open, and closing goes through the history of the browser. That would win over a page that opens in the same moment.
+    const closes = this.last.at + 400 - Date.now();
+    if (closes > 0) await this.page.waitForTimeout(closes);
     await this.page.goto(address).catch((error: unknown) => {
       // The app was just on its way to another page by itself.
       if (!/ERR_ABORTED/.test(String(error))) throw error;
