@@ -1,4 +1,5 @@
 import type { BusinessOrderNow as InCore, InvoiceNow } from "@eightblocks/core/live";
+import { BAG_LB } from "@eightblocks/core/live";
 import {
   clock,
   count,
@@ -23,11 +24,9 @@ type BusinessOrderNow = InCore<string>;
 
 // Businesses that buy 5 lb bags (Web 13.4 to 13.14, docs/WHOLESALE.md).
 
-/** One bag has five pounds. The rule itself is `BAG_LB` in core, and a test compares both. */
-export const POUNDS_OF_A_BAG = 5;
-export const inPounds = (bags: number): string => `${bags * POUNDS_OF_A_BAG} lb`;
+export const inPounds = (bags: number): string => `${bags * BAG_LB} lb`;
 /** "5 lb × 2": what stands on a list when somebody has to pack it. */
-export const bagsOf = (bags: number): string => `${POUNDS_OF_A_BAG} lb × ${bags}`;
+export const bagsOf = (bags: number): string => `${BAG_LB} lb × ${bags}`;
 /** "25 lb House Espresso, 10 lb Brazil Cerrado" */
 export const poundsList = (lines: readonly { readonly name: string; readonly bags: number }[]): string =>
   lines.map((l) => `${inPounds(l.bags)} ${l.name}`).join(", ");

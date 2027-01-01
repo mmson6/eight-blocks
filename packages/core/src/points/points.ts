@@ -104,8 +104,6 @@ export function pointsEndOn(lastOrder: Date, policy: Pick<PointsPolicy, "months"
   end.setUTCDate(Math.min(day, lastDay));
   return end;
 }
-/** We write so many days before. */
-export const POINTS_WARN_DAYS = 30;
 
 /** Worse for somebody who has some: they hear it 30 days before (docs/FLOWS.md, part 7). Better counts at once. */
 export function takesPointsAway(now: PointsPolicy, next: PointsPolicy): boolean {

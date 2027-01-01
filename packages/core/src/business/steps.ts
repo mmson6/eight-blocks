@@ -1,3 +1,4 @@
+import { NOT_NOW_DAYS } from "../shared/limits";
 import type { Cents } from "../shared/money";
 import { addDays, daysBetween, type PlainDate } from "../shared/plain-date";
 
@@ -53,8 +54,6 @@ export interface StepAnswer {
 
 /** A thing with a date is worth reading about three weeks ahead, not earlier. */
 const LOOK_AHEAD_DAYS = 21;
-/** "Not now" keeps a thing away for four weeks. */
-const NOT_NOW_DAYS = 28;
 /** Done: a new green order needs two weeks at least, and a tip needs eight weeks to show what it did. */
 const DONE_DAYS = { dated: 14, tip: 56 } as const;
 

@@ -1,3 +1,4 @@
+import { SEASON_NOTICE_DAYS } from "../shared/limits";
 import { type Cents, cents } from "../shared/money";
 import { addDays, type PlainDate } from "../shared/plain-date";
 import type { Book } from "./book";
@@ -131,8 +132,6 @@ export interface StepFacts {
 const SMALL = 600;
 /** A coffee whose green ends soon is no coffee to push. */
 const ENDS_SOON_DAYS = 28;
-/** A date of the season is said so long before (Web 16.13). */
-const SEASON_NOTICE_DAYS = 14;
 
 /** One rule looks for one kind of step. A new one is a function of its own in RULES. */
 type Rule = (book: Book, f: StepFacts) => readonly FoundStep[];

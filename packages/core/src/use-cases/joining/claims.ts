@@ -4,6 +4,7 @@ import type { Secrets } from "../../ports/secrets";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { WebPages } from "../../ports/web-pages";
 import type { Clock } from "../../shared/clock";
+import { CLAIM_CODE_MINUTES } from "../../shared/limits";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { oneByOne } from "../one-by-one";
@@ -134,7 +135,6 @@ interface ClaimDeps {
 }
 
 export const CLAIM_CODE_DIGITS = 6;
-export const CLAIM_CODE_MINUTES = 15;
 export const CLAIM_CODE_TRIES = 5;
 /** Codes and calls in one day: to one page, however many people ask, and for one person, however many pages. */
 const MOST_SENDS = { listing: 3, person: 5 } as const;

@@ -1,4 +1,5 @@
 import {
+  ASK_AFTER_DAYS,
   addDays,
   addressForGiver,
   allowedActions,
@@ -178,9 +179,6 @@ export interface OrderOnPage {
   readonly friend: { readonly since: Date; readonly email: string | null } | null;
   readonly counterName: { readonly says: string | null } | null;
 }
-
-/** After this many days we ask "Would you buy it again?". */
-const ASK_AFTER_DAYS = 7;
 
 export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
   /** Runs for the person who asks, with the same functions a use case has. */

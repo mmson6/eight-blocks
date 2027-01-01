@@ -1,3 +1,4 @@
+import { RECEIPT_DAYS } from "../shared/limits";
 import { addDays, type PlainDate } from "../shared/plain-date";
 
 /**
@@ -13,9 +14,6 @@ export interface FoodPaper {
   /** The last day of the license. Of a receipt: the last day of the license it renews. Null: it names none. */
   readonly validUntil: PlainDate | null;
 }
-
-/** So much longer an old license counts here once its renewal is paid **(proposed)**. */
-export const RECEIPT_DAYS = 30;
 
 /**
  * What `missingToOpen` and `mayTakeOrders` want to know about the license.

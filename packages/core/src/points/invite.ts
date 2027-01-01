@@ -2,8 +2,6 @@
 
 /** So many friends in twelve months bring points to one person. After that only the friend gets them. */
 export const FRIENDS_A_YEAR = 20;
-/** So long a browser remembers whose link was opened. */
-export const INVITE_KEPT_DAYS = 30;
 
 const LONGEST = 20;
 

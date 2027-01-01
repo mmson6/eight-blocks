@@ -107,9 +107,6 @@ export const HANDLING: Readonly<Record<ProblemKind, Handling>> = {
   discount_missing: row("payment", "solve", ["refund"], "platform", "no", { roasterySees: "nothing" }),
 };
 
-/** Reports of one customer count together for so long. */
-export const REPORTS_COUNT_DAYS = 90;
-
 export interface ProblemRules {
   /** So many days after they got it somebody can report a problem, as the city promised on the day of the order. */
   readonly reportDays: number;

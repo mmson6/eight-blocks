@@ -1,6 +1,7 @@
 import { newBag, refundPaid, reversed } from "../../books/entries";
 import type { OrderStatus } from "../../orders/transitions";
 import { feesBackFor, refundFor } from "../../pricing/refund";
+import { BANK_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
@@ -9,9 +10,6 @@ import type { By, GivenSoFar, OrderItem, OrderRecord, Tx } from "../tx";
 import { settleStops } from "./held";
 import { noBoxGoes } from "./label-back";
 import { may } from "./may";
-
-/** Banks need 5 to 10 days. We tell the customer the last of them. */
-export const BANK_DAYS = 10;
 
 export type RefundReason =
   | "cancelled"

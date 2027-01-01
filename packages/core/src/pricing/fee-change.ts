@@ -1,11 +1,9 @@
+import { NOTICE_DAYS } from "../shared/limits";
 import { addDays, type PlainDate } from "../shared/plain-date";
 import { isDearer } from "./commission";
 import type { FeePlan } from "./types";
 
 export { isDearer };
-
-/** Between our letter and the first day of a higher fee or a new agreement (Web 5.27, 6.7, 10.13). */
-export const NOTICE_DAYS = 30;
 
 /**
  * The first day on which a shop may be on the next plan. A cheaper one can start today. A dearer one

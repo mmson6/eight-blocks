@@ -1,3 +1,4 @@
+import { DISAGREE_DAYS } from "../shared/limits";
 import { localTime } from "../shared/local-time";
 import { addDays, type PlainDate } from "../shared/plain-date";
 import { answerBy, SECOND_LOOK_HOURS } from "./answer-by";
@@ -165,8 +166,6 @@ export const givenFrom = (r: ReportForUs<unknown> | ReportAtShop<unknown>): Give
 export const isCostKnown = (r: ReportAtShop<unknown>): boolean =>
   "given" in r && (r.is !== "we_call" || r.given !== "nothing");
 
-/** So long after the decision a shop can say that it was different. */
-export const DISAGREE_DAYS = 14;
 /** The last day on which the shop can say that it was different. null: it costs the shop nothing, or it has said so already. */
 export const disagreeUntil = (r: ReportFacts): PlainDate | null =>
   r.pays === "roastery" && !r.disagreedAt

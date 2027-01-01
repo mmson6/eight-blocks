@@ -1,10 +1,11 @@
+import { SECOND_LOOK_DAYS } from "../shared/limits";
 import { atLocal, localTime } from "../shared/local-time";
 import { addDays, nextWorkday, type PlainDate } from "../shared/plain-date";
 
-/** "Ask us to look again": somebody else reads all of it, within two working days (Web 3.16). */
-export const SECOND_LOOK_HOURS = 16;
 const OPENS = 9 * 60;
 const CLOSES = 17 * 60;
+/** "Ask us to look again": within two working days, as hours of a working day. */
+export const SECOND_LOOK_HOURS = (SECOND_LOOK_DAYS * (CLOSES - OPENS)) / 60;
 
 /**
  * "A person answers within 4 working hours, Monday to Friday, 9 to 5" (Web 11.2, 3.26, App 5.27): until when we promised an

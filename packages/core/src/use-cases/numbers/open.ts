@@ -29,6 +29,7 @@ import {
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { taxRateOn } from "../../pricing/tax-rate";
 import type { Clock } from "../../shared/clock";
+import { PLAN_WEEKS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
 import { type FilesEvery, type Period, periodBefore, periodOf } from "../../shared/period";
@@ -58,9 +59,6 @@ export interface NumbersFor {
   readonly who: Who;
   readonly shopId: string;
 }
-
-/** How far the plan for the bank and the calendar of a shop go: ten weeks on one page. */
-export const PLAN_WEEKS = 10;
 
 export interface SalesTaxNow extends Period {
   readonly dueOn: PlainDate;

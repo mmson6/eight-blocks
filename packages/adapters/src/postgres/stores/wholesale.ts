@@ -1,8 +1,8 @@
 import {
   addDays,
   type BillPart,
-  CERTIFICATE_MONTHS,
   CERTIFICATE_WARNING_DAYS,
+  CERTIFICATE_YEARS,
   type Company,
   type CompanyInvite,
   cents,
@@ -1285,7 +1285,7 @@ export function wholesaleStore(trx: Scoped, now: () => Date): WholesaleBook {
               join company c on c.id = a.company_id
               join roastery r on r.id = a.roastery_id
               cross join lateral (
-                select (a.certificate_from + make_interval(months => ${CERTIFICATE_MONTHS}::int))::date as ends_on,
+                select (a.certificate_from + make_interval(years => ${CERTIFICATE_YEARS}::int))::date as ends_on,
                        (${at}::timestamptz at time zone r.timezone)::date as today) d
               where a.status = 'open' and c.sells_it_on and a.told_end_of is distinct from a.certificate_from
                 and d.today < d.ends_on and d.today >= d.ends_on - ${CERTIFICATE_WARNING_DAYS}::int

@@ -1,5 +1,5 @@
 import { type BoxState, type OrderNow, orderNow } from "../../orders/order-now";
-import { KEEP_AFTER_HOLD_DAYS } from "../../orders/transitions";
+import { KEEP_AFTER_HOLD_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import type { OrderRecord } from "../tx";

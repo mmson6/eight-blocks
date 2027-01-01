@@ -1,12 +1,12 @@
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { certificateNow } from "../../shared/certificate";
 import type { Clock } from "../../shared/clock";
+import { BAG_LB } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
 import { addDays, mondayOf, type PlainDate } from "../../shared/plain-date";
 import { NotFound } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
-import { BAG_LB } from "../../wholesale/bags";
 import { byNeed, type InvoiceNow, invoiceNow, mayRemindAgain } from "../../wholesale/bill";
 import { goesOutOn } from "../../wholesale/on-its-way";
 import { businessRegularNow } from "../../wholesale/regular-now";

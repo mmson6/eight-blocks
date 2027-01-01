@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { NOTICE_DAYS } from "../shared/limits";
 import { plainDate } from "../shared/plain-date";
-import { firstDayOf, isDearer, NOTICE_DAYS } from "./fee-change";
+import { firstDayOf, isDearer } from "./fee-change";
 import type { FeePlan } from "./types";
 
 const plan = (code: string, first: number, repeat: number, own = 0): FeePlan => ({

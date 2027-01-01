@@ -4,6 +4,7 @@ import type { Secrets } from "../../ports/secrets";
 import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { TAKE_EMAIL_BACK_DAYS } from "../../shared/limits";
 import { ChangedMeanwhile, NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import type { Tx } from "../tx";
@@ -20,8 +21,6 @@ export interface MeDeps {
 }
 
 const DAY = 86_400_000;
-/** So long the old address can say "that was not me" (Web 5.44). */
-export const TAKE_EMAIL_BACK_DAYS = 7;
 /** So long the button "No, sign everyone out" works (Web 5.25). */
 const SIGN_OUT_LINK_DAYS = 30;
 const MOST_ADDRESSES = 20;

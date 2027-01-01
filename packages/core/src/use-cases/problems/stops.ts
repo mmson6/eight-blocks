@@ -1,5 +1,6 @@
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { CHOOSE_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
@@ -37,12 +38,6 @@ export interface StopRecord {
   readonly chooseBy: PlainDate | null;
   readonly reopenedAt: Date | null;
 }
-
-/** So long people can choose. After a safety stop the money goes back on the next day. */
-const CHOOSE_DAYS: Readonly<Record<StopKind, number>> = { quality: 7, safety: 1 };
-
-/** So long the warning stands at the top of the shop's page (docs/PROBLEMS.md, part 4). */
-export const WARNING_DAYS = 30;
 
 /** What was told, or the reason while nobody has told anything. */
 export const whatIsTold = (s: {

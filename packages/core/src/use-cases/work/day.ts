@@ -2,6 +2,7 @@ import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { BACK_AT_MINUTES } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
+import { REMIND_PAUSED_AFTER_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
@@ -23,9 +24,6 @@ export interface WorkDeps {
   readonly clock: Clock;
 }
 const asMember = (m: Member): Who => ({ kind: "user", userId: m.userId });
-
-/** A pause without a last day: after so many days we ask once whether it is meant. */
-export const REMIND_PAUSED_AFTER_DAYS = 3;
 
 export interface PauseWish {
   /** The first day on which orders are on again. null: until they turn it on. */

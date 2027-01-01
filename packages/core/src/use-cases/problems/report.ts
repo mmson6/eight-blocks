@@ -6,6 +6,7 @@ import { decideProblem, HANDLING, type Payer, type ProblemKind, type Remedy } fr
 import { type ReportFacts, type ReportNow, type ReportStatus, reportNow } from "../../problems/report-now";
 import { OFF, type Off, type Tip, tipsFor } from "../../problems/tips";
 import type { Clock } from "../../shared/clock";
+import { REPORT_WAITS_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
 import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
@@ -634,9 +635,6 @@ export async function reportAndOrder(
   if (report.itemId && !item) throw new NotFound("order line");
   return { report, order, affected: { item, bags: report.bags } };
 }
-
-/** What stays with a report that nobody answered. */
-export const REPORT_WAITS_DAYS = 7;
 
 /** No photo, or no answer to our question, for a week: closed. It can be told again until the days for it are over. */
 export const makeCloseQuietReports =

@@ -1,10 +1,10 @@
 import { leadsElsewhere } from "../shared/leads-elsewhere";
+import { NEWS_IN_30_DAYS } from "../shared/limits";
 import { addDays, type PlainDate } from "../shared/plain-date";
 
 // A few words of a shop to everybody who follows it (Web 13.2). Two in thirty days, so people keep reading them, and at eight in
 // the morning, so nobody gets two messages a day.
 
-export const NEWS_IN_30_DAYS = 2;
 export const LONGEST_NEWS = 400;
 export type NewsAbout = "new_coffee" | "just_roasted" | "closed_days";
 

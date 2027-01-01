@@ -1,6 +1,7 @@
 import type { Secrets } from "../../ports/secrets";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { PREPARED_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import type { PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
@@ -16,9 +17,6 @@ import type { OurAct, Us } from "./log";
 // We visit a roastery, type its shop in at the counter, and send its owner one button (Web 10.23, 5.56, 6.20). Everything is
 // a draft on a copy of the page, so nothing of it is public before the owner says so. We never sign for anybody, and their
 // bank and their numbers do not open for us (docs/OWNERS.md, "We visited").
-
-/** So long the button in our email works. After that we delete what we typed. */
-export const PREPARED_DAYS = 14;
 
 /** What the owner looks through, line by line. */
 export const PREPARED_LINES = ["page", "coffees", "roast_days", "ways", "license", "fees"] as const;

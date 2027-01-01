@@ -2,13 +2,14 @@ import { disputeMoved, invoicePaid, invoiceTakenBack } from "../../books/entries
 import type { DisputeState, PaymentGateway } from "../../ports/payment-gateway";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { UNDO_OUT_MINUTES } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { applyRate, type Cents, cents } from "../../shared/money";
 import { monthOf, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { billFees, daysLate, dueOn, mayRemindAgain, remindNow, stopsOrders } from "../../wholesale/bill";
-import { mayLeave, UNDO_OUT_MINUTES } from "../../wholesale/order-now";
+import { mayLeave } from "../../wholesale/order-now";
 import { oneByOne } from "../one-by-one";
 import { hasWaited, type Member, type TapTime, tappedAt } from "../orders/shop";
 import type { Tx } from "../tx";

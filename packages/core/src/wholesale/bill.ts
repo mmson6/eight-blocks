@@ -1,3 +1,4 @@
+import { REMIND_AGAIN_DAYS, REMIND_LATE_DAYS, STOP_LATE_DAYS } from "../shared/limits";
 import { applyRate, type Cents, cents, shareOut } from "../shared/money";
 import { addDays, addMonths, daysBetween, firstOfMonth, monthOf, type PlainDate } from "../shared/plain-date";
 import type { Pays } from "./terms";
@@ -43,10 +44,6 @@ export function byNeed(today: PlainDate): (a: InList, b: InList) => number {
   };
 }
 
-/** We remind by ourselves three days after the due day, and once more a week later. */
-export const REMIND_LATE_DAYS = [3, 10] as const;
-/** The roaster can send one more itself, but not every day. */
-export const REMIND_AGAIN_DAYS = 3;
 export const mayRemindAgain = (remindedOn: PlainDate | null, today: PlainDate): boolean =>
   remindedOn === null || daysBetween(remindedOn, today) >= REMIND_AGAIN_DAYS;
 /** Does a reminder of our own go out today? `sent`: how many of them went out. */
@@ -55,8 +52,6 @@ export const remindNow = (late: number, sent: number): boolean => {
   return after !== undefined && late >= after;
 };
 
-/** A bill of ours that is so late: nothing new can be ordered until it is paid, and one of us calls. */
-export const STOP_LATE_DAYS = 14;
 export const stopsOrders = (late: number): boolean => late >= STOP_LATE_DAYS;
 
 /** What is true about an invoice, for whoever owes it, for a roaster and for us. */

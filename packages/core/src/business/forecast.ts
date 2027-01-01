@@ -1,3 +1,4 @@
+import { MIN_WEEKS } from "../shared/limits";
 /**
  * How many bags to expect. Plain on purpose, so an owner can check it by hand:
  * the average of the last eight weeks, where recent weeks count more, times the season.
@@ -28,7 +29,6 @@ export interface Forecast {
 }
 
 export const WINDOW = 8;
-export const MIN_WEEKS = 4;
 const EIGHT_OF_TEN = 1.28;
 const SMALLEST_SPREAD = 0.08;
 

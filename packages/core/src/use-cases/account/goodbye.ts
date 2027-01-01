@@ -2,6 +2,7 @@ import type { SavedCards } from "../../ports/saved-cards";
 import type { Secrets } from "../../ports/secrets";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { COPY_DAYS, FORGET_AFTER_DAYS } from "../../shared/limits";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { LetPaymentGo } from "../buy";
@@ -15,10 +16,6 @@ import type { LeftBecause } from "./accounts";
 // A copy of one's data, and leaving (Web 4.3, 4.7, 5.23; docs/JOBS_AND_MESSAGES.md, part 5).
 
 const DAY = 86_400_000;
-/** The link in the email with a copy of the data. */
-const COPY_DAYS = 7;
-/** An order can still be reported so long after it is over. Then nobody needs its name anymore. */
-export const FORGET_AFTER_DAYS = 14;
 
 export interface GoodbyeDeps {
   readonly unit: UnitOfWork<Tx>;

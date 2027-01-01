@@ -1,6 +1,7 @@
 import { type OrderForMail, ordersForMail, whoHears } from "@eightblocks/adapters";
 import { paths } from "@eightblocks/contracts/paths";
 import {
+  FIND_LINK_HOURS,
   isBehind,
   isUnderWay,
   leftLate,
@@ -619,8 +620,6 @@ const friendPicksUp: WriteMail = async (context, about) => {
     },
   ];
 };
-
-const FIND_LINK_HOURS = 24;
 
 const findOrder: WriteMail = async (context, about) => {
   const to = about.to ?? "";

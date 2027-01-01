@@ -1,8 +1,9 @@
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { isDearer, planOn, versionOn } from "../../pricing/commission";
-import { firstDayOf, NOTICE_DAYS } from "../../pricing/fee-change";
+import { firstDayOf } from "../../pricing/fee-change";
 import type { FeePlan, PricingData } from "../../pricing/types";
 import type { Clock } from "../../shared/clock";
+import { NOTICE_DAYS } from "../../shared/limits";
 import { atLocal, localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
