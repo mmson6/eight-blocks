@@ -252,13 +252,8 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
           const { rows } = await sql<{ n: number }>`
             with asked as (select distinct unnest(${some}::text[])::citext as email),
             made as (
-              insert into customer_roastery_link (roastery_id, user_id, email, source, first_touch_at)
-              select ${shopId}, u.id, case when u.id is null then a.email end, 'roastery_list', ${now()}
-              from asked a left join auth_user u on u.email = a.email::text
-              where not exists (
-                select 1 from customer_roastery_link l
-                where l.roastery_id = ${shopId}
-                  and (l.email = a.email or (u.id is not null and l.user_id = u.id)))
+              insert into customer_roastery_link (roastery_id, customer_id, source, first_touch_at)
+              select ${shopId}, customer_of(a.email), 'roastery_list', ${now()} from asked a
               on conflict do nothing returning 1)
             select count(*)::int as n from made`.execute(trx);
           added += rows[0]?.n ?? 0;

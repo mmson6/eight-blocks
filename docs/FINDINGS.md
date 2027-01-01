@@ -45,3 +45,5 @@ At most 30. They are repaired once a month, or when somebody works on the same f
 - While every label is still being made, “Ship today” has no link to the page that waits, prints and cancels (`apps/web/app/roaster/[slug]/labels/page.tsx`)
 - A shop is away without a date, and the card of a regular order has failed: the page says only “If they are back by then”, and not that another card would help (`regular-now.ts`)
 - `stopsOrders`, `byNeed` and `stoppedIn` work out once more what the state of an invoice and of an order says (`packages/core/src/wholesale/bill.ts`, `use-cases/wholesale/sheet.ts`, `stopped.ts`)
+- A guest types the address of another customer of the same shop and corrects it: the right address gets that other person's link to the shop along, for good (`changeEmail` in `packages/adapters/src/postgres/stores/guests.ts`)
+- Somebody takes the change of their email back: the guest orders of the other address stay in the account (`account_is_a_customer`)

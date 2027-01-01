@@ -432,7 +432,8 @@ describe.skipIf(!adminUrl)("a busy month", () => {
              || coalesce(' other way ' || f.other_way_at::date, ''), ', ') from refund f where f.order_id = o.id) as refunds,
           (select string_agg(x.status, ', ') from bank_dispute x where x.checkout_id = c.id) as disputes,
           (select max(e.occurred_at) from order_event e where e.order_id = o.id) as last
-        from account_deletion d left join checkout c on c.guest_email = d.email left join orders o on o.checkout_id = c.id
+        from account_deletion d left join customer k on k.email = d.email
+          left join checkout c on c.customer_id = k.id and c.user_id is null left join orders o on o.checkout_id = c.id
         where d.done_at is null`,
     );
     const words = [

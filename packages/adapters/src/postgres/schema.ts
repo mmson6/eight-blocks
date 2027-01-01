@@ -392,8 +392,8 @@ export interface CarrierPickupTable {
 
 export interface CheckoutTable {
   id: Generated<string>;
+  customer_id: string | null;
   user_id: string | null;
-  guest_email: string | null;
   status: Generated<"open" | "paid" | "failed" | "expired">;
   stripe_payment_intent_id: string | null;
   card_fingerprint: string | null;
@@ -539,6 +539,13 @@ export interface CounterItemTable {
   created_at: Generated<Date>;
 }
 
+export interface CustomerTable {
+  id: Generated<string>;
+  email: string;
+  user_id: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface CustomerProfileTable {
   user_id: string;
   display_name: string | null;
@@ -548,10 +555,8 @@ export interface CustomerProfileTable {
 }
 
 export interface CustomerRoasteryLinkTable {
-  id: Generated<string>;
   roastery_id: string;
-  user_id: string | null;
-  email: string | null;
+  customer_id: string;
   source: "roastery_qr" | "roastery_link" | "roastery_list" | "platform";
   first_touch_at: Generated<Date>;
   locked_at: Date | null;
@@ -604,7 +609,7 @@ export interface EmailChangeTable {
 
 export interface EmailFollowTable {
   roastery_id: string;
-  email: string;
+  customer_id: string;
   created_at: Generated<Date>;
 }
 
@@ -1179,14 +1184,6 @@ export interface NoticeTable {
   created_at: Date;
 }
 
-export interface NotifyRequestTable {
-  id: Generated<string>;
-  listing_id: string;
-  email: string;
-  created_at: Generated<Date>;
-  notified_at: Date | null;
-}
-
 export interface NumbersSettingTable {
   roastery_id: string;
   started_at: Generated<Date>;
@@ -1347,6 +1344,7 @@ export interface OrdersTable {
   points_earned: Generated<number>;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
+  customer_id: string | null;
   user_id: string | null;
   part: Generated<number>;
   roast_id: string | null;
@@ -1496,24 +1494,6 @@ export interface PayoutTable {
   stripe_account_id: string | null;
   sent_at: Date | null;
   tries: Generated<number>;
-}
-
-export interface PhoneAlertTable {
-  roastery_id: string;
-  user_id: string;
-  topic:
-    | "here"
-    | "sold"
-    | "question"
-    | "forgotten"
-    | "next_roast"
-    | "new_order"
-    | "happened"
-    | "week"
-    | "money"
-    | "payout";
-  enabled: boolean;
-  updated_at: Date;
 }
 
 export interface PickupWindowTable {
@@ -2171,7 +2151,17 @@ export interface RoasteryAlertTable {
     | "tax_date"
     | "regular_quiet"
     | "green_price"
-    | "season_dates";
+    | "season_dates"
+    | "here"
+    | "sold"
+    | "question"
+    | "forgotten"
+    | "next_roast"
+    | "new_order"
+    | "happened"
+    | "week"
+    | "money"
+    | "payout";
   enabled: boolean;
   updated_at: Generated<Date>;
 }
@@ -2187,7 +2177,7 @@ export interface RoasteryFeeAssignmentTable {
 }
 
 export interface RoasteryFollowTable {
-  user_id: string;
+  customer_id: string;
   roastery_id: string;
   roast_days: Generated<boolean>;
   new_coffee: Generated<boolean>;
@@ -2707,7 +2697,15 @@ export interface UploadTable {
 
 export interface WaitlistTable {
   id: Generated<string>;
-  kind: "product_back" | "roastery_back" | "area_opens" | "region_ships" | "search_match" | "home_roaster";
+  kind:
+    | "listing_opens"
+    | "product_back"
+    | "roastery_back"
+    | "area_opens"
+    | "region_ships"
+    | "search_match"
+    | "home_roaster";
+  listing_id: string | null;
   product_id: string | null;
   roastery_id: string | null;
   query: string | null;
@@ -2996,6 +2994,7 @@ export interface DB {
   connection: ConnectionTable;
   connection_key: ConnectionKeyTable;
   counter_item: CounterItemTable;
+  customer: CustomerTable;
   customer_profile: CustomerProfileTable;
   customer_roastery_link: CustomerRoasteryLinkTable;
   details_check: DetailsCheckTable;
@@ -3043,7 +3042,6 @@ export interface DB {
   month_note: MonthNoteTable;
   neighborhood: NeighborhoodTable;
   notice: NoticeTable;
-  notify_request: NotifyRequestTable;
   numbers_setting: NumbersSettingTable;
   on_vacation: OnVacationTable;
   opening_check: OpeningCheckTable;
@@ -3063,7 +3061,6 @@ export interface DB {
   page_change: PageChangeTable;
   payee_memory: PayeeMemoryTable;
   payout: PayoutTable;
-  phone_alert: PhoneAlertTable;
   pickup_window: PickupWindowTable;
   place_rate: PlaceRateTable;
   plan_event: PlanEventTable;

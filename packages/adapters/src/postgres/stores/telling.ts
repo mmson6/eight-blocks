@@ -18,10 +18,9 @@ import { asSystem } from "../roles";
  */
 const BOUGHT = sql`(
   select o.id, o.roastery_id, o.status, o.is_test, o.fulfilled_at, o.replaces_order_id,
-         o.replaces_report_id, o.is_gift, lower(coalesce(u.email, c.guest_email)) as email
+         o.replaces_report_id, o.is_gift, o.customer_id, lower(k.email::text) as email
   from orders o
-  join checkout c on c.id = o.checkout_id
-  left join auth_user u on u.id = c.user_id
+  left join customer k on k.id = o.customer_id
   where o.status not in ('draft', 'cancelled')
 )`;
 
@@ -50,37 +49,34 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
       return new Map(rows.map((r) => [r.id, r.days]));
     },
 
-    followers: (marketId) =>
+    followers: (marketId, shopId) =>
       rowsOf(sql`
         with f as (
-          select lower(u.email) as email, x.roastery_id, x.created_at, x.roast_days, x.new_coffee
-          from roastery_follow x join auth_user u on u.id = x.user_id
+          select x.customer_id, x.roastery_id, x.created_at, x.roast_days, x.new_coffee from roastery_follow x
           union all
           -- Without an account it was "Hear before each roast" and nothing else (Web 1.12).
-          select lower(e.email::text), e.roastery_id, e.created_at, true, false
-          from email_follow e
-          where not exists (select 1 from roastery_follow x join auth_user u on u.id = x.user_id
-                            where u.email = e.email::text and x.roastery_id = e.roastery_id)
+          select e.customer_id, e.roastery_id, e.created_at, true, false from email_follow e
+          where not exists (select 1 from roastery_follow x
+                            where x.customer_id = e.customer_id and x.roastery_id = e.roastery_id)
         )
-        select f.email, f.roastery_id as "shopId", f.created_at as since,
+        select lower(k.email::text) as email, f.roastery_id as "shopId", f.created_at as since,
           f.roast_days as "roastDays", f.new_coffee as "newCoffee",
           array(select distinct v.product_id from ${BOUGHT} b
                 join order_item i on i.order_id = b.id join product_variant v on v.id = i.product_variant_id
-                where b.email = f.email and b.roastery_id = f.roastery_id and not b.is_test and i.quantity > 0) as bought,
+                where b.customer_id = f.customer_id and b.roastery_id = f.roastery_id and not b.is_test and i.quantity > 0) as bought,
           -- Asked of the bags: one order can have some from two roasts.
           array(select distinct i.roast_id from ${BOUGHT} b join order_item i on i.order_id = b.id
-                where b.email = f.email and b.roastery_id = f.roastery_id and i.roast_id is not null
+                where b.customer_id = f.customer_id and b.roastery_id = f.roastery_id and i.roast_id is not null
                 union
                 -- A regular order becomes one when orders close, and the letter of the day before has said so.
                 select t.roast_id from subscription_turn t join subscription s on s.id = t.subscription_id
-                join auth_user su on su.id = s.user_id
-                where lower(su.email) = f.email and s.roastery_id = f.roastery_id and t.roast_id is not null
+                where s.user_id = k.user_id and s.roastery_id = f.roastery_id and t.roast_id is not null
                   and t.status in ('planned', 'set_aside', 'card_failed')) as "inRoasts"
-        from f join roastery r on r.id = f.roastery_id
-        where r.market_id = ${marketId} and r.takes_orders
+        from f join customer k on k.id = f.customer_id join roastery r on r.id = f.roastery_id
+        where r.market_id = ${marketId} and r.takes_orders ${shopId ? sql`and r.id = ${shopId}` : sql``}
           -- "Your coffee is late. You choose", and on the next morning "Blue Door roasts tomorrow": first the one, then the other.
           and not exists (select 1 from ${BOUGHT} o
-                          where o.email = f.email and o.roastery_id = f.roastery_id and ${SOMETHING_IS_OPEN})
+                          where o.customer_id = f.customer_id and o.roastery_id = f.roastery_id and ${SOMETHING_IS_OPEN})
         order by f.created_at`),
 
     newCoffees: async (marketId, since) => {
@@ -110,9 +106,9 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
     opened: (marketId, from, until) =>
       rowsOf(sql`
         select r.id as "shopId",
-          array(select lower(n.email::text) from notify_request n join listing l on l.id = n.listing_id
+          array(select lower(n.email::text) from waitlist n join listing l on l.id = n.listing_id
                 where l.roastery_id = r.id
-                union select lower(u.email) from roastery_follow x join auth_user u on u.id = x.user_id
+                union select lower(k.email::text) from roastery_follow x join customer k on k.id = x.customer_id
                 where x.roastery_id = r.id
                 union select b.email from ${BOUGHT} b where b.roastery_id = r.id and b.email is not null) as known
         from roastery r
@@ -130,7 +126,8 @@ export function tellingStore(trx: Scoped, now: () => Date): Telling {
         join auth_user u on u.id = m.user_id
         cross join lateral (
           select array(
-            select r.market_id from roastery_follow f join roastery r on r.id = f.roastery_id where f.user_id = u.id
+            select r.market_id from roastery_follow f join roastery r on r.id = f.roastery_id
+            where f.customer_id = (select k.id from customer k where k.user_id = u.id)
             union select r.market_id from orders o join roastery r on r.id = o.roastery_id
             where o.user_id = u.id and o.status <> 'draft') as markets
         ) x

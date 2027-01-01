@@ -52,7 +52,7 @@ On a real installation ([`docs/DEPLOY.md`](docs/DEPLOY.md)): `pnpm release stagi
 ```
 apps/      api, worker, web, mobile (the app for customers), roasters (the app for roasteries), stage (the API with fakes, and its tests), e2e (Playwright)
 packages/  core, adapters, backend, contracts, emails, words, ui, phone (what both apps need), testing
-db/        migrations, and data for measuring how fast it is
+db/        the database
 docs/      what it does, by which rules, and why
 assets/    pictures and papers of the samples
 data/      the list of roasteries that the directory begins with, not compared with their websites yet

@@ -17,6 +17,8 @@ export const KEEP_DAYS = {
   /** Licenses, agreements and yearly answers of a shop that left. */
   papers_of_shops: 3 * YEAR,
   checkouts_nobody_paid: 30 * DAY,
+  /** The address of a guest of whom nothing else is here anymore: no payment, and no shop that they follow. */
+  guests_without_a_trace: 1 * DAY,
   /** With the words somebody said yes to. */
   stopped_regulars: 3 * YEAR,
   codes: 0,

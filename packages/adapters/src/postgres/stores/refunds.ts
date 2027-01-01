@@ -55,14 +55,14 @@ export function refundStore(trx: Scoped): Refunds {
         const r = await trx
           .selectFrom("refund")
           .select([
-            sql<number>`coalesce(sum(coffee_cents), 0)::int`.as("coffee"),
-            sql<number>`coalesce(sum(coffee_cents) filter (where new_bag_id is null), 0)::int`.as("itself"),
-            sql<number>`coalesce(sum(ours_cents), 0)::int`.as("ours"),
-            sql<number>`coalesce(sum(tax_cents), 0)::int`.as("tax"),
-            sql<number>`coalesce(sum(shipping_cents), 0)::int`.as("postage"),
-            sql<number>`coalesce(sum(coffee_cents) filter (where undoes_sale), 0)::int`.as("undone"),
-            sql<number>`coalesce(sum(fee_back_cents), 0)::int`.as("commission"),
-            sql<number>`coalesce(sum(card_fee_back_cents), 0)::int`.as("cardFee"),
+            sql<number>`coalesce(sum(coffee_cents), 0)`.as("coffee"),
+            sql<number>`coalesce(sum(coffee_cents) filter (where new_bag_id is null), 0)`.as("itself"),
+            sql<number>`coalesce(sum(ours_cents), 0)`.as("ours"),
+            sql<number>`coalesce(sum(tax_cents), 0)`.as("tax"),
+            sql<number>`coalesce(sum(shipping_cents), 0)`.as("postage"),
+            sql<number>`coalesce(sum(coffee_cents) filter (where undoes_sale), 0)`.as("undone"),
+            sql<number>`coalesce(sum(fee_back_cents), 0)`.as("commission"),
+            sql<number>`coalesce(sum(card_fee_back_cents), 0)`.as("cardFee"),
           ])
           .where("order_id", "=", orderId)
           .where("postage_payment_id", "is", null)
@@ -81,7 +81,7 @@ export function refundStore(trx: Scoped): Refunds {
       asSystem(trx, async () => {
         const r = await trx
           .selectFrom("refund")
-          .select(sql<number>`coalesce(sum(coffee_cents), 0)::int`.as("coffee"))
+          .select(sql<number>`coalesce(sum(coffee_cents), 0)`.as("coffee"))
           .where("new_bag_id", "=", orderId)
           .executeTakeFirstOrThrow();
         return cents(r.coffee);
@@ -280,7 +280,7 @@ export function postageStore(trx: Scoped): PostagePayments {
             "p.amount_cents",
             e
               .selectFrom("refund as f")
-              .select(sql<number>`coalesce(sum(f.shipping_cents), 0)::int`.as("back"))
+              .select(sql<number>`coalesce(sum(f.shipping_cents), 0)`.as("back"))
               .whereRef("f.postage_payment_id", "=", "p.id")
               .as("back"),
           ])

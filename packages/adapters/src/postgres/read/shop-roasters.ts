@@ -18,6 +18,7 @@ import {
   type Who,
 } from "@eightblocks/core";
 import type { Scoped } from "../actor";
+import { customerOf } from "../customer";
 import { listingHours, loadMenu, loadShops, minutesOf } from "../menu";
 import { asSystem } from "../roles";
 import { day, inPublic, iso, type Market, plain, type ShopBase, warningsOf } from "./shop-base";
@@ -208,7 +209,7 @@ export function roasterPages(base: ShopBase) {
         .selectFrom("roastery_follow")
         .select("roastery_id")
         .where("roastery_id", "=", shop.id)
-        .where("user_id", "=", userId)
+        .where("customer_id", "=", customerOf(userId))
         .executeTakeFirst()) !== undefined;
     return {
       kind: "shop" as "shop" | "listing",

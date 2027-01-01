@@ -25,7 +25,7 @@ import { type OursPageDeps, PROMISES } from "./ours-day";
 /** An order that somebody paid for. A new bag for a broken one is none, and neither is a test. */
 const ORDERS = sql`(
   select o.id, o.roastery_id, o.fulfillment, o.ship_to ->> 'postalCode' as postal_code, o.subtotal_cents,
-         c.paid_at, coalesce(c.user_id, lower(c.guest_email::text)) as person, r.market_id
+         c.paid_at, o.customer_id as person, r.market_id
   from orders o join checkout c on c.id = o.checkout_id join roastery r on r.id = o.roastery_id
   where not o.is_test and o.replaces_order_id is null and o.status not in ('draft', 'cancelled') and c.paid_at is not null
 )`;
@@ -58,7 +58,7 @@ export function makeOursNumberPages({ database, clock }: OursPageDeps) {
               with all_orders as materialized (select x.person, x.paid_at, x.subtotal_cents from ${ORDERS} x where ${here}),
               first as (select person, min(paid_at) as at from all_orders group by person)
               select date_trunc('week', a.paid_at at time zone ${OUR_TIME_ZONE})::date::text as week, count(*)::int as orders,
-                sum(a.subtotal_cents)::int as coffee,
+                sum(a.subtotal_cents) as coffee,
                 count(distinct a.person) filter (where a.paid_at = f.at)::int as people
               from all_orders a join first f on f.person = a.person
               where a.paid_at >= ${midnight(shown[0]?.from ?? today)} group by 1`,

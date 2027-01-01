@@ -149,7 +149,7 @@ async function withAdmin(adminUrl: string, run: (client: pg.Client) => Promise<u
 /**
  * Creates (once per cluster) a login shaped like the API's production login: it owns nothing
  * and may only switch into eb_app, eb_system or eb_numbers. The one thing it holds all the time is
- * eb_auth, the tables of the sign-in library (migration 0009). Call it after the migrations have run,
+ * eb_auth, the tables of the sign-in library. Call it after the migrations have run,
  * because those create the group roles.
  * Returns the connection string for `databaseUrl` as that login.
  */

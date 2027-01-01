@@ -164,8 +164,8 @@ export class GivenDirectory extends GivenUs {
     await this.deps.world.run(event("outbound_click", o.website ?? 0));
     await this.deps.world.run(event("nearby_roastery_click", o.nearby ?? 0));
     await this.deps.world.run(sql`
-      insert into notify_request (listing_id, email, created_at)
-      select l.id, 'wants' || n || '@example.com', ${now} from listing l, generate_series(1, ${o.asked ?? 0}::int) n
+      insert into waitlist (kind, listing_id, email, created_at)
+      select 'listing_opens', l.id, 'wants' || n || '@example.com', ${now} from listing l, generate_series(1, ${o.asked ?? 0}::int) n
       where l.slug = ${o.listing}`);
     return {};
   }

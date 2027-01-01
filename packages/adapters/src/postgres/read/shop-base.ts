@@ -21,6 +21,7 @@ import {
 } from "@eightblocks/core";
 import { type Scoped, withLook } from "../actor";
 import { makeCityMenu } from "../city-menu";
+import { customerOf } from "../customer";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
 import { shoppingStore } from "../stores/shopping";
@@ -266,7 +267,7 @@ export function makeShopBase({ database: db, clock, secrets, fileUrl, keepMenuSe
     const followed = await trx
       .selectFrom("roastery_follow")
       .select("roastery_id")
-      .where("user_id", "=", userId)
+      .where("customer_id", "=", customerOf(userId))
       .execute();
     const bought = await trx
       .selectFrom("orders")

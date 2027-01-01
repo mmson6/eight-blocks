@@ -109,14 +109,14 @@ Database tests read `DATABASE_URL`, create a temporary database each, and skip w
 
 ## Data model
 
-Defined in `db/migrations`, 189 tables. `TABLES.md` lists every column and is made from them. The core of it:
+`db/migrations/0001_the_database.sql` makes all of it: 209 tables by subject, each with its constraints, indexes, rights and policies, and with the reason wherever one is not plain. `TABLES.md` lists every column and is made from it. The core of it:
 
 ```
 listing ──0..1── roastery ──< product ──< product_variant
    │                │
    │                ├──< roast_schedule, pickup_window, roastery_member
    │                └──< roastery_fee_assignment >── fee_plan ──< fee_rule
-   ├──< listing_photo, notify_request, listing_claim
+   ├──< listing_photo, waitlist, listing_claim
    └── neighborhood
 
 checkout ──< orders ──< order_item
@@ -136,11 +136,7 @@ Key points:
 - **Snapshots.** The fee rule and promo rule that applied are copied onto the order. Later rule changes never alter past settlements. The rates of a plan that a shop has are never edited either: a new rate is a new plan with a first day (FLOWS.md, part 7).
 - **Auth tables** are owned by Better Auth. Our tables reference its user id as text.
 
-### Added on 2026-12-23 and 24
-
-Migration 0005 gives every page of version 1.0 its place: license, agreement, notice, staff invites, days off, photos, roasts and their limits, own-store lines, customer choices, shipments, reports, refunds, bank disputes, concerns, payouts and transfers, saved addresses, following, message settings, waitlists, questions and answers, outbox, idempotency keys, change log and switches, and the small ones that a list of every button brought up: `carrier_pickup` (USPS collects), `email_follow` (hearing before each roast without an account), `account_deletion`, `account_stop`, `email_change`, `our_staff`. `agreement_version` keeps each text of the agreement with its first day, and `email_off` who said “Stop these emails”: a fingerprint of the address, so it holds without an account and after one is deleted. `postage_payment` holds the small second payment when a pickup is shipped after all or a box goes out again. Migration 0006 does the same for the app and version 1.1: devices, taste, shelf, brews, regular orders, gifts (also one whose address the friend types later, `orders.waits_for_address`), news to followers, invites. One checkout may now hold two orders of one roastery (`order.part`), for "two trips". Wholesale is left out on purpose. What each step does is in `FLOWS.md`.
-
-Migration 0007 is the owner's side, 0008 the problems and the numbers:
+The owner's side, the problems and the numbers:
 
 ```
 listing ──< listing_claim, access_request, page_change, listing_report
@@ -168,70 +164,6 @@ the numbers (closed to eb_system)
   tax                sales_tax_rule, sales_tax_rate (both ours), tax_filing, tax_aside, tax_year
   the review         weekly_review ──< review_step, month_note
 ```
-
-### Added while building (migrations 0009 to 0084)
-
-| Migration | What it brought |
-| --- | --- |
-| 0009 sign in | The tables of the sign-in library with a role of their own (`eb_auth`), and `job` |
-| 0010 to 0012 buying, after buying, a shop's day | Order numbers, `upload` for photos before anything is sent, who pays the next label, who picked a bag up |
-| 0013, 0014 tools and money of a shop | What we do when their own store is silent. `posting.payout_id`: each line of the books says which payout paid it, so the coffee and its tax can leave separately. `listing_suggestion` |
-| 0015, 0016 the numbers | `business_file`, and the moment from which one of us may look |
-| 0017 leaving | A payment stays in the books when its customer is gone |
-| 0018 the morning | `told`: what somebody has heard, by a fingerprint of the address, so nobody hears a thing twice |
-| 0019 our books and theirs | `stripe_day`, and `journal_entry.ref`: what every movement of money is called at Stripe, so both lists can be compared line by line each night |
-| 0020 to 0022 care | `trouble`, `listing_day`, `call_count`, and functions that throw old papers away without anybody of us reading them |
-| 0023 to 0030 our own pages | A session knows when a passkey proved it (`auth_session.with_passkey_at`), and our doors open for 12 hours after it. Ready answers, both sides of a problem, `prepared_shop` as a copy that is not public, a new fee as a new row of the same `fee_plan.family` with a first day, letters about our terms, `OUR_PATHS` |
-| 0031 to 0036 versions 1.1 and 1.2 for customers | Points held by an open checkout, turns of a regular order, `shop_standing`, one opinion for each person and coffee, `invite_use`, gifts, `market.announced_at` |
-| 0037 wholesale | Fourteen tables of its own (part 5b below) |
-| 0038 connections | `connection`, and its keys in a table of their own that only `eb_system` can open, `bank_line` |
-| 0039 one word | `outbox.trace` and `message_sent.trace`: the word that a tap, its messages and its emails share |
-| 0040 an invite stays | `staff_invite.taken_back_at`: an invite that was taken back still counts for the limit of a day, and its link says that it has ended |
-| 0041 the owner of the tables | The login that owns the tables may work as `eb_system`, also where it is no superuser |
-| 0042 two tables less | `outbound_click_daily` and `wholesale_invoice`, which nothing ever filled |
-| 0043 did it go out | `wholesale_order.asked_out_at`: the shop was asked once whether a promised delivery went out, and from then on that turn holds up no other |
-| 0044 our mistakes | `mistake`: one row for each fault of our own programs, however often it comes, without whom it hit |
-| 0045 postage paid twice | A pickup may be mailed after all, become a pickup again and be mailed once more. The index that refused the second payment after the card was charged is gone |
-| 0046 refunds that came back | When the bank sent a refund back, and who paid it how (`refund.other_way_how`). It counts as given in `refund_within_payment` and in the numbers of the owner |
-| 0047 what is paid stands still | `checkout.paying_since` and `bank_asks`, `wholesale_bill.paying_since`: somebody pays it right now, and their bank has not answered yet. Until then nothing in it changes. `wholesale_bill.payment_try` counts how often an invoice was owed anew, and each time has one payment |
-| 0048 two bags of one stop | The first bag and the one that came instead can both be of a roast that is stopped. The index that allowed one new bag for each payment and stop refused the second |
-| 0049 part of a new bag | `refund.new_bag_id`: whose bags the money is for, when they came in place of others. `refund.look` 0: its new bag did not come. So a new order with two coffees can be given back in two parts, and never more than its own bags |
-| 0050 somebody is really forgotten | A customer goes out of `order_event` when they leave, and no address stays in `message_sent`. Somebody of a shop always stands in `order_event` |
-| 0051 a bag is settled once | `order_item.instead_of_id` and `money_back_bags`: what its customer has got for each bag, another one or money. `batch_stop_order.choice` “settled”: they had it before the roast was stopped |
-| 0052 a day without its roast | `roast.off_because`: why a planned roast does not happen. The plan of a shop fills a day again that was only closed for a while, and never one that the shop called off or moved |
-| 0053 whose a conversation is | A conversation about an order belongs to whoever has the order (`checkout_propagate_user_id`): from a guest to an account, from a mistyped address to the right one, from one account to another, and it stays when a stranger takes their address away |
-| 0054 nobody who is gone | A row about a person points at their account (`…_person`). The database refuses one for an account that is gone, and an account does not go while there is one. So nothing that another window wrote in the same moment is left behind |
-| 0055 signed again | Whoever buys a roastery, or comes back with one, signs the same version of the agreement once more. `signature_that_counts`: the one of the present owner |
-| 0056 what a box measures | A label wants length, width and height since July 12, 2026. `shop_box`: what the boxes of a shop measure, for each weight. `shipment` keeps what stood on its label, and when we last heard of it (`heard_at`) |
-| 0057 what the mail measured | USPS weighs and measures again, and takes the difference. `postage_correction`: one row for each of its bills. A shop whose labels are often wrong gets a word from us |
-| 0058 two boxes | A label was called off and used all the same, beside the one that counts: nothing comes back for it, so it stands in the books again (`used_anyway_at`), and the history of the order says so (`second_box`) |
-| 0059 a certificate ends | The day of the resale certificate of which a café and its roaster heard that it runs out (`wholesale_account.told_end_of`), so they hear it once for each certificate |
-| 0060 nothing that nobody reads | Fifteen columns go that no program ever read, among them where a visitor came from and whether somebody takes milk. `packages/adapters/test/columns.test.ts` finds the next one |
-| 0061 a set is no roast | A stop is for one coffee and one day. A set holds several, so each coffee in it is stopped by itself, and the database refuses a stop of the set |
-| 0062 how a coffee looks | `product.color` and a picture of the bag without its background (`product_photo.cut_key`). In the app every coffee stands on a field of its own color (decision 0030) |
-| 0063 the app makes mistakes too | What stops in an app on a phone is told by the app itself, and heard like a mistake in a browser |
-| 0064 the shelf and the phone | The shelf counts nothing at night: `shelf_bag` keeps what was in a bag on one morning, and the rest is worked out when somebody looks. `device`: a phone that shows our notices ends with its sign-in. `notice`: what we told somebody there |
-| 0065 somebody is at the counter | `arrival`: “I am here”, one ring for each person at each shop, gone with the day. `other_day`: other hours on one day. `orders.ready_by` and `roast.ask_again_at`: a new time for a late bag. `friend_pickup`: the page of somebody who picks up. `live_order`: the order on a lock screen (decision 0038) |
-| 0066 the team and its devices | The second app. `shop_device`: a tablet that is on the team without being a person. `its_me`: ten minutes of more at that tablet. `phone_alert`, `on_vacation`, `device_day`: who hears what, and when not. `web_link`: a page of the website opened from the app. `shop_note`: what happened in the shop (decision 0039) |
-| 0067 lists for several hands | `packed_bag`: one tick for each bag, seen on every device. `batch_in_work`: a batch between its two weights. `roast_order`, `roast_without`: the order in which a shop roasts, and a coffee that is sold out for one roast. A weight or a receipt can be corrected, and what it was before stays (decision 0040) |
-| 0068 widgets of the team | What the widget of each phone was told the last time, and when. An iPhone lets our server wake an app two or three times an hour |
-| 0069 a blend for one café | `cafe_batch`: a blend that only one café gets has no page here, and is roasted and weighed all the same |
-| 0070 a shop for trying | One made-up shop for the people at Apple and Google who try the apps, in a city that nobody else sees. Its orders are test orders for every number (decision 0041) |
-| 0071 amounts change in the middle | `roast_began`: how much of a coffee the plan wanted when its first batch went in. What is weighed or roasted stays, and only the rest is divided anew |
-| 0072 a pickup in a wallet | `wallet_card`, `wallet_phone`: a pickup as a card at Apple and Google. What stands on it is made anew from the order each time (decision 0042) |
-| 0073 a switch for the lock screen | The order on the lock screen has a switch of its own. It names a shop and a person |
-| 0074 two roasts in one order | `order_item.said_roasted_at`: an undo takes back what the last tap has said, and not the bag of two days ago |
-| 0075 what an order goes on without | `order_item.quantity` is what is in the order now, `left_out_bags` what it goes on without. Lists, stickers and the numbers of the shop count what somebody gets |
-| 0076 what a bill gives back | Something comes off a bill that is paid already. The next one gives back its tax and our commission too, also when it has none itself |
-| 0077 a bag from the shelf goes in the mail | A step more, “expired” to “roasted”: a bag that nobody came for waits for a box |
-| 0078 a roast waits for the door | `roast.pickup_was`: the door is closed on that day, so the roast is ready at the next hour at which somebody can come. The planned hour stays written down |
-| 0079 a report that nobody finished | A report without its photo ends after a week, without a word to a shop that never heard of it |
-| 0080 a stopped roast at a café | `wholesale_order.roasted_on`: the day that stands on the bags, which finds them when a roast is stopped. `taken_out`: what a stop took out of an order |
-| 0081 another way to get it | A regular order waits when the shop ends the way it came, and its owner reads why |
-| 0082 a break with another end | `roastery.pause_changed_at`: a break can get another end without ending first |
-| 0083 the bank of a former owner | A roastery is sold in the middle of a week: one payout for each period and each bank |
-| 0084 one payout, also without a bank | A shop that has no bank yet gets one payout for each period, too, and never two |
-| 0085 an index for every link | 125 of 324 links between tables had no index that knows every row. Writing an order takes 0.08 ms longer with them |
 
 **What was promised on the day of the order stays.** `orders.city_rules` keeps how long a bag is held, when a box is late, until when a problem can be reported and how long a shop has to answer. If the city changes a number, the next order has it.
 
@@ -374,7 +306,7 @@ Why the day before, and what else we looked at: `decisions/0019`.
 
 ### 5b. Businesses that buy 5 lb bags (version 1.2)
 
-The rules are in `WHOLESALE.md`. It has its own tables (`company`, `wholesale_*`, migration 0037), its own part of the API and its own use cases (`use-cases/wholesale`), because almost nothing of an order in the shop fits: nobody pays before the roast, one invoice collects many orders, and the buyer is several people. What it shares are the roasts, the coffees, the tax (`orderTax`), the ledger, the payouts and the messages.
+The rules are in `WHOLESALE.md`. It has its own tables (`company`, `wholesale_*`), its own part of the API and its own use cases (`use-cases/wholesale`), because almost nothing of an order in the shop fits: nobody pays before the roast, one invoice collects many orders, and the buyer is several people. What it shares are the roasts, the coffees, the tax (`orderTax`), the ledger, the payouts and the messages.
 
 1. `placeBusinessOrder` makes one `wholesale_order` for each roaster and roast (`planOrders`). A first one is `asked`, every other one `placed`.
 2. `wholesaleWentOut` moves it to `out`, freezes our share, and puts it on a `wholesale_bill`: ours for the month (`roastery_id` empty) or one of the roaster.
@@ -397,7 +329,7 @@ A roastery member starts a job with a store address or a CSV. The Shopify adapte
 - **Taste** (`catalog/taste.ts`). A shop picks one of three tastes for each coffee. On an import `tasteFromWords` reads it from the shop's own words and asks when they do not decide (8.5). “Close in taste” (`closeInTaste`) is the same taste, decaf only for decaf, then shared tasting notes, the same country, the same roast, the closest price. For the swap on 3.15 only coffees of the same roastery whose roast is open. What somebody likes (App 8.8) is `likes`: the answer counts like three bags, a bag once, twice after “would buy again”, against its taste after “not for me”.
 - **Search** (`catalog/search.ts`, `GET /search`). A city has some hundred coffees at most. The server searches the list it holds for the home page, without a search service. Beginnings are enough while somebody types, accents do not matter, and from five letters on one may be wrong. Recent searches stay on the device.
 - **What a listing brings**: the page tells the server about a view, and about each click on their website, on the way there, and on a roaster nearby (`listing_event`), and nothing about where the visitor came from. Bots do not run it, so they are not counted. The link leads straight to the roastery's site and carries `utm_source=eightblocks` (`sent-by-us.ts`), so the owner sees us in their own numbers, too.
-- `notify_request` rows are emailed when the listing becomes `orderable`.
+- A row of `waitlist` for a listing is emailed when the listing becomes `orderable`.
 - A monthly job emails each listed roastery its views, outbound clicks, and notify requests.
 
 ### 9. Notifications
@@ -511,7 +443,7 @@ Rules that keep this true:
 
 Row-level security (RLS) means the database itself decides which rows a query may see or change. If application code forgets a filter, the database still returns only what the actor is allowed.
 
-- Three group roles, defined in `0003_row_level_security.sql` and `0008_numbers_and_problems.sql`. `eb_app` acts for a visitor, a customer, or a roastery team member. `eb_system` is our own trusted code: checkout, payment webhooks, the worker, admin tools. `eb_numbers` is the nightly job that prepares an owner's review: it reads amounts and dates and no name, address or email.
+- Three group roles. `eb_app` acts for a visitor, a customer, or a roastery team member. `eb_system` is our own trusted code: checkout, payment webhooks, the worker, admin tools. `eb_numbers` is the nightly job that prepares an owner's review: it reads amounts and dates and no name, address or email.
 - **`eb_system` has no right on any table that holds an owner's numbers.** So no admin page and no support tool can show them by mistake. A test compares the list of tables with the list of rights.
 - One of us can look at one roastery's numbers as the actor `support`, only while an owner's permission runs (`support_access`, until that evening; the database refuses more than a day), and can change nothing.
 - The API logs in as a role that owns nothing and inherits nothing. Every unit of work goes through `withActor(db, actor, work)` in `packages/adapters/src/postgres/actor.ts` (or `withLook`, which can change nothing), which opens a transaction, switches to one of the three roles, and states who the actor is. A query outside it fails with "permission denied".
@@ -523,7 +455,7 @@ Row-level security (RLS) means the database itself decides which rows a query ma
 
 What each actor can do is spelled out as tests in `packages/adapters/test`: `rls`, `situations`, `owner-tools` and `numbers`.
 
-- A fourth role, `eb_auth`, owns nothing either and sees only the tables of the sign-in library (migration 0009). The library opens its own connections and cannot switch roles, so the login holds this one all the time.
+- A fourth role, `eb_auth`, owns nothing either and sees only the tables of the sign-in library. The library opens its own connections and cannot switch roles, so the login holds this one all the time.
 
 Production setup, once, by the database owner, after the first migration (`DEPLOY.md`):
 
@@ -575,26 +507,11 @@ Design choices:
 - The API is stateless, so more instances can be added. Slow or external work (email, labels, imports, payouts) goes through the outbox and the worker, never inside a request. One small exception, and why, stands in `JOBS_AND_MESSAGES.md`: the message to a quiet regular (15.8).
 - Every list endpoint is paginated by key (`created_at`, `id`), never by offset.
 - Each query names its own filter. RLS is the second lock, not the first.
-- Every link between two tables has an index that knows every row (`schema.test.ts`), because PostgreSQL follows each of them when a row goes. So has every question that the product asks often: found on 2026-12-31 with every table full and all questions of the server tests (`0085`).
-- `orders.user_id` is a copy of `checkout.user_id`, kept true by two triggers. It lets "my orders" and the orders policy use an index directly.
+- Every link between two tables has an index that knows every row (`schema.test.ts`), because PostgreSQL follows each of them when a row goes. So has every question that the product asks often: found on 2026-12-31 with every table full and all questions of the server tests.
+- `customer` has one row for each person, with an account or without one. `orders.customer_id` and `orders.user_id` are copies from `checkout`, kept true by two triggers. They let "my orders", "has bought here before" and the orders policy use an index directly.
 - In policies, actor lookups are written `(select f())` and membership as `= any (array)`, so they run once per query and can use indexes.
 
-Measured again on 2026-12-24, after the last change of that day. One machine, warm cache, no concurrent load: 3 markets, 2,000 roasteries, 120,000 sizes, 400,000 checkouts, 600,000 orders, and two years of an owner's numbers for every roastery (730,000 costs, 1.2 million orders from their own stores, 624,000 typed totals). Row-level security on, median of five, planning included:
-
-| Query | Time |
-| --- | --- |
-| Customer: my last 20 orders, with no filter of its own | 1.8 ms |
-| Customer: my last 20 orders, filtered | 1.0 ms |
-| Roastery staff: last 50 orders, with no filter of its own | 2.2 ms |
-| Roastery staff: open orders of the shop | 1.1 ms |
-| Visitor: one roastery's published coffees and sizes | 4.5 ms |
-| Owner: the amounts of one week's orders | 5.3 ms |
-| Owner: a quarter for the sales tax sheet | 5.6 ms |
-| Owner: costs of a year by kind | 2.5 ms |
-| Owner: a year of orders from their own store, by week | 3.0 ms |
-| Nightly job: one shop, one week | 2.4 ms |
-
-The same queries take up to twice as long from one run to the next on this machine, so read them as “a few milliseconds”, not as exact values. The data and the queries are in `db/measure/`. Listings on the map and by name were measured on 2026-11-12 (0.3 and 2.1 ms, execution only) and have not changed.
+**`pnpm size` keeps it so, each night on GitHub.** It fills a database with 100,000 orders in 30 shops, asks every call that reads and needs no address of its own (150 of them), and runs every timed job once. A page that takes longer than a second fails, and so does a job that takes longer than ten. On January 1, 2027, on two small cores that had other work, too: the file with the customers of a shop took 0.9 seconds, everything else less than 0.4, and the payouts of a week 3.2. `ORDERS=1000000 SHOPS=100 pnpm size` asks the same of a larger one.
 
 Whole calls, measured on 2026-12-26 on this machine with two years of an owner's numbers, from the request to the answer:
 

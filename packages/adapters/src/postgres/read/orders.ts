@@ -762,7 +762,7 @@ function onceMore(order: OrderRecord, menu: readonly MenuCoffee[]): Wish[] {
 /** What went back for the bags of a stopped roast. */
 async function givenAfterStop(trx: Scoped, orderId: string, stoppedAt: Date): Promise<Cents> {
   const { rows } = await sql<{ cents: number }>`
-    select coalesce(sum(f.amount_cents), 0)::int as cents from refund f
+    select coalesce(sum(f.amount_cents), 0) as cents from refund f
     where (f.new_bag_id = ${orderId} or (f.new_bag_id is null and f.order_id = ${orderId}))
       and f.reason in ('batch_stopped', 'problem') and f.created_at >= ${stoppedAt}`.execute(trx);
   return cents(rows[0]?.cents ?? 0);

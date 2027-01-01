@@ -13,6 +13,7 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { customerOf } from "../customer";
 import { loadShops } from "../menu";
 import { openRoastsAhead } from "../roasts-ahead";
 import { asSystem } from "../roles";
@@ -291,6 +292,7 @@ export function sampleShopStore(trx: Scoped, secrets: { code(length: number): st
           const cart = await trx
             .insertInto("checkout")
             .values({
+              customer_id: customerOf(userId),
               user_id: userId,
               status: "paid",
               total_cents: 0,

@@ -274,6 +274,15 @@ describe.skipIf(!adminUrl)("postgres adapters", () => {
     ]);
   });
 
+  // PostgreSQL takes 65,535 values in one question. The orders of one payout can be more.
+  it("a question with 70,000 ids gets its answer", async () => {
+    const ids = Array.from(
+      { length: 70_000 },
+      (_, i) => `00000000-0000-4000-8000-${`${i}`.padStart(12, "0")}`,
+    );
+    expect(await db.selectFrom("orders").select("id").where("id", "in", ids).execute()).toEqual([]);
+  });
+
   it("pingDatabase is true for a live database", async () => {
     expect(await pingDatabase(db)).toBe(true);
   });

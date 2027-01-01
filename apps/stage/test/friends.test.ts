@@ -288,7 +288,8 @@ describe.skipIf(!adminUrl)("coffee notes and friends", () => {
       });
       await stage.world.run(sql`
         insert into invite_use (checkout_id, code, for_friend, for_sender, made_at, sender_got_at, friend_got_at)
-        select id, ${word}, 150, 150, created_at, created_at, created_at from checkout where guest_email like 'past%'`);
+        select c.id, ${word}, 150, 150, c.created_at, c.created_at, c.created_at
+        from checkout c join customer k on k.id = c.customer_id where k.email like 'past%'`);
       const min = await stage.customer("Min Park");
       const { number } = await stage.given.order({
         email: min.email,

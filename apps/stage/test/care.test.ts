@@ -166,6 +166,7 @@ describe.skipIf(!adminUrl)("keeping the place in order", () => {
 
     await stage.given.clock({ to: "2027-05-17T10:00:00Z" });
     expect(await count("checkout", sql`status <> 'paid'`)).toBe(0);
+    expect(await stage.whoKnows("gone@example.com")).toEqual([]);
     expect(await count("orders", sql`status = 'draft'`)).toBe(0);
     expect(await count("trouble")).toBe(0);
     expect(await count("call_count")).toBe(0);
@@ -184,8 +185,8 @@ describe.skipIf(!adminUrl)("keeping the place in order", () => {
     const order = async () =>
       (
         await rows(sql<{ email: string | null; name: string | null; total: number }>`
-          select c.guest_email as email, o.pickup_name as name, o.total_cents as total
-          from orders o join checkout c on c.id = o.checkout_id where o.number = ${number}`)
+          select k.email, o.pickup_name as name, o.total_cents as total
+          from orders o left join customer k on k.id = o.customer_id where o.number = ${number}`)
       )[0];
     expect(await order()).toMatchObject({ email: "dana@example.com", name: "Dana Kim" });
     await stage.given.clock({ to: "2034-04-20T10:00:00Z" });

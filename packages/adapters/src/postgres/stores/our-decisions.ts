@@ -29,7 +29,7 @@ export function ourProblemStore(trx: Scoped): OurProblems {
           .execute();
         const { rows } = await sql<{ orderId: string; price: number; got: number }>`
           select o.id as "orderId", coalesce(t.amount_cents, 0) as got,
-            (select sum(i.unit_price_cents * i.quantity)::int from order_item i where i.order_id = o.id) as price
+            (select sum(i.unit_price_cents * i.quantity) from order_item i where i.order_id = o.id) as price
           from orders o left join order_transfer t on t.order_id = o.id
           where o.replaces_report_id = ${reportId} and o.new_bag_on = 'roastery'
             and o.status not in ('cancelled', 'refunded')`.execute(trx);
@@ -150,6 +150,7 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
           .selectFrom("bank_dispute as d")
           .innerJoin("checkout as c", "c.id", "d.checkout_id")
           .leftJoin("auth_user as u", "u.id", "c.user_id")
+          .leftJoin("customer as k", "k.id", "c.customer_id")
           .select([
             "d.reason",
             "d.created_at as disputed_at",
@@ -159,9 +160,8 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
             "c.total_cents",
             "c.card_brand",
             "c.card_last4",
-            "c.guest_email",
             "u.name",
-            "u.email",
+            "k.email",
           ])
           .where("d.id", "=", disputeId)
           .executeTakeFirst();
@@ -171,7 +171,7 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
             array(select i.quantity + i.left_out_bags || ' ' || i.name_snapshot || ', ' || i.size_snapshot || ', ' || replace(i.grind, '_', ' ')
                   from order_item i where i.order_id = o.id order by i.id) as bags,
             coalesce((select sum(f.amount_cents) from refund f
-                      where f.order_id = o.id and (f.status <> 'failed' or f.other_way_at is not null)), 0)::int as refunded,
+                      where f.order_id = o.id and (f.status <> 'failed' or f.other_way_at is not null)), 0) as refunded,
             (select concat_ws(', ', l.street, l.city) from listing l where l.roastery_id = r.id limit 1) as "pickupAt",
             h.occurred_at as "handedOverAt", h.proof as "handedOverHow",
             (select nullif(u.name, '') from auth_user u where u.id = h.actor_user_id) as "handedOverBy",
@@ -234,7 +234,7 @@ export function ourDisputeStore(trx: Scoped): OurDisputes {
           card: c.card_last4 ? `${c.card_brand ?? "card"} ${c.card_last4}` : null,
           customer: {
             name: c.name || (rows.find((o) => o.person)?.person ?? null),
-            email: c.email ?? c.guest_email,
+            email: c.email,
           },
           reason: c.reason,
           orders,

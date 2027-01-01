@@ -49,7 +49,7 @@ export interface FeeQuote {
   readonly rateBps: number;
 }
 
-/** A roastery with no current assignment is on the plan with this name (see 0001_init.sql). */
+/** A roastery with no current assignment is on the plan with this name. */
 export const DEFAULT_FEE_PLAN_CODE = "standard";
 
 export class PricingConfigError extends Error {

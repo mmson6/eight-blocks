@@ -29,7 +29,7 @@ export function makeOursBusinessPages({ database, clock }: OursPageDeps) {
           const since = addDays(today, -30);
           // What was taken off an invoice later counts on that day, as in the numbers of the shops (`app_wholesale_out`).
           const { rows: month } = await sql<{ coffee: number; fee: number; orders: number }>`
-            select coalesce(sum(coffee), 0)::int as coffee, coalesce(sum(fee), 0)::int as fee, sum(orders)::int as orders
+            select coalesce(sum(coffee), 0) as coffee, coalesce(sum(fee), 0) as fee, sum(orders) as orders
             from (select coffee_cents as coffee, fee_cents as fee, 1 as orders
                     from wholesale_order where status = 'out' and kind <> 'sample' and out_at >= ${since}::date
                   union all
@@ -51,7 +51,7 @@ export function makeOursBusinessPages({ database, clock }: OursPageDeps) {
               -- Its money moved back once. The books name the invoice.
               exists (select 1 from journal_entry j where j.kind = 'dispute' and j.memo = b.number) as came_back,
               (select coalesce(jsonb_agg(jsonb_build_object('name', x.name, 'cents', x.cents) order by x.name), '[]')
-               from (select r.name, sum(l.cents)::int as cents from ${ON_BILLS} l join roastery r on r.id = l.roastery_id
+               from (select r.name, sum(l.cents) as cents from ${ON_BILLS} l join roastery r on r.id = l.roastery_id
                      where l.bill_id = b.id group by r.name) x) as shops
             from wholesale_bill b join company c on c.id = b.company_id join market m on m.id = c.market_id
             where b.roastery_id is null and b.status in ('due', 'on_its_way')

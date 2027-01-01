@@ -90,12 +90,13 @@ export function ourCustomerStore(trx: Scoped, secrets: Pick<Secrets, "fingerprin
       asSystem(trx, async () => {
         if (id.startsWith("guest-")) {
           const c = await trx
-            .selectFrom("checkout")
-            .select("guest_email")
-            .where("id", "=", id.slice("guest-".length))
-            .where("user_id", "is", null)
+            .selectFrom("checkout as c")
+            .innerJoin("customer as k", "k.id", "c.customer_id")
+            .select("k.email")
+            .where("c.id", "=", id.slice("guest-".length))
+            .where("c.user_id", "is", null)
             .executeTakeFirst();
-          return c?.guest_email ? { userId: null, email: c.guest_email.toLowerCase() } : null;
+          return c ? { userId: null, email: c.email.toLowerCase() } : null;
         }
         const u = await trx
           .selectFrom("auth_user")

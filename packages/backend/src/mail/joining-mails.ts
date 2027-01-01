@@ -94,7 +94,7 @@ const pageIsYours: WriteMail = async (context, about) => {
     select (select count(*)::int from listing_event e where e.listing_id = ${listing.id}::uuid and e.kind = 'view'
               and e.occurred_at >= ${atLocal(plainDate(`${lastMonth.slice(0, 7)}-01`), 0, zone)}
               and e.occurred_at < ${atLocal(addDays(lastMonth, 1), 0, zone)}) as seen,
-           (select count(*)::int from notify_request n where n.listing_id = ${listing.id}::uuid) as asked`.execute(
+           (select count(*)::int from waitlist n where n.listing_id = ${listing.id}::uuid) as asked`.execute(
     context.trx,
   );
   return [
@@ -408,7 +408,7 @@ const shopIsOpen: WriteMail = async (context, about) => {
   const menu = await loadMenu(trx, now, { roasteryIds: [s.id] });
   const [first] = menu.flatMap((c) => c.roasts).sort((a, b) => a.orderBy.getTime() - b.orderBy.getTime());
   const { rows } = await sql<{ told: number; until: Date | null }>`
-    select (select count(*)::int from notify_request n join listing l on l.id = n.listing_id
+    select (select count(*)::int from waitlist n join listing l on l.id = n.listing_id
               where l.roastery_id = ${s.id}::uuid) as told,
            (select a.ends_at from roastery_fee_assignment a where a.roastery_id = ${s.id}::uuid
               order by a.starts_at desc limit 1) as until`.execute(trx);
@@ -439,7 +439,7 @@ const tellWhoAsked: WriteMail = async (context, about) => {
   const shop = (await loadShops(trx, now, [id])).get(id);
   if (!shop?.takesOrders) return [];
   const asked = await trx
-    .selectFrom("notify_request as n")
+    .selectFrom("waitlist as n")
     .innerJoin("listing as l", "l.id", "n.listing_id")
     .select(["n.id", "n.email"])
     .where("l.roastery_id", "=", id)
@@ -451,7 +451,7 @@ const tellWhoAsked: WriteMail = async (context, about) => {
   if (asked.length === 0) return [];
   await note((w) =>
     w
-      .updateTable("notify_request")
+      .updateTable("waitlist")
       .set({ notified_at: now })
       .where(
         "id",
@@ -658,7 +658,7 @@ const payoutRow = (context: MailContext, id: string | undefined) =>
            p.period_start::text as "from", p.period_end::text as "until", p.arrives_on::text as arrives, p.tries,
            p.failure_note as note, coalesce(o.orders, 0)::int as orders, coalesce(o.coffee, 0)::int as coffee,
            coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees,
-           (select coalesce(sum(-l.amount_cents), 0)::int from posting l join journal_entry j on j.id = l.journal_entry_id
+           (select coalesce(sum(-l.amount_cents), 0) from posting l join journal_entry j on j.id = l.journal_entry_id
             where l.payout_id = p.id and ${IS_INVOICE}) as businesses
     from payout p
     join roastery r on r.id = p.roastery_id

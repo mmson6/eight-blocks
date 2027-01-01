@@ -439,7 +439,7 @@ async function usualMore(trx: Scoped, roastId: string, now: Date): Promise<numbe
         and extract(dow from r.roast_on) = extract(dow from me.roast_on)
       order by r.roast_on desc limit ${USUAL_ROASTS})
     select (select count(*)::int from before) as roasts,
-      coalesce((select sum(i.quantity)::int from before b join order_item i on i.roast_id = b.id join orders o on o.id = i.order_id, me
+      coalesce((select sum(i.quantity) from before b join order_item i on i.roast_id = b.id join orders o on o.id = i.order_id, me
         where o.status not in ('draft', 'cancelled', 'refunded') and ${STANDS}
           and o.placed_at > b.cutoff_at - (me.cutoff_at - ${now}::timestamptz) and o.placed_at <= b.cutoff_at
           and not exists (select 1 from subscription_turn t where t.order_id = o.id)), 0) as bags`.execute(

@@ -75,7 +75,7 @@ export function makeShopWords({ unit, clock, secrets }: NewsDeps) {
   const coffeesOf = async (tx: Tx, shopId: string): Promise<MenuCoffee[]> =>
     (await tx.shopping.menuOf(shopId)).filter(canBeBought);
   async function readersOf(tx: Tx, shopId: string, marketId: string): Promise<number> {
-    const followers = (await tx.telling.followers(marketId)).filter((f) => f.shopId === shopId);
+    const followers = await tx.telling.followers(marketId, shopId);
     const hashOf = (email: string) => secrets.fingerprint(email.toLowerCase());
     const stops = await tx.telling.stops([...new Set(followers.map((f) => hashOf(f.email)))]);
     const isStopped = (email: string, topic: string) =>

@@ -37,7 +37,7 @@ describe.skipIf(!adminUrl)("row-level security", () => {
     // Fixtures are written by the table owner, the way migrations and seeds are.
     const owner = new pg.Client({ connectionString: temp.url });
     await owner.connect();
-    await accountsFor(owner, ANA, BEN, OLA, SAM, YUN, "user_gus", "friend", "new_hire");
+    await accountsFor(owner, ANA, BEN, OLA, SAM, YUN, "user_gus", "friend", "new_hire", "user_moves");
     const one = async (text: string, values: unknown[] = []) =>
       (await owner.query(text, values)).rows[0].id as string;
     try {
@@ -85,7 +85,8 @@ describe.skipIf(!adminUrl)("row-level security", () => {
 
       const checkout = (userId: string | null, email: string | null) =>
         one(
-          "insert into checkout (user_id, guest_email, status, total_cents, card_fingerprint) values ($1,$2,'paid',2200,'fp_secret') returning id",
+          `insert into checkout (user_id, customer_id, status, total_cents, card_fingerprint)
+           values ($1, coalesce((select id from customer where user_id = $1), customer_of($2::citext)), 'paid', 2200, 'fp_secret') returning id`,
           [userId, email],
         );
       id.anaCheckout = await checkout(ANA, null);
@@ -245,14 +246,14 @@ describe.skipIf(!adminUrl)("row-level security", () => {
     it("can ask to be told when a listed roaster joins, but cannot read who else asked", async () => {
       await rows(
         visitor,
-        sql`insert into notify_request (listing_id, email) values (${id.listing}, 'me@example.com')`,
+        sql`insert into waitlist (kind, listing_id, email) values ('listing_opens', ${id.listing}, 'me@example.com')`,
       );
-      await expect(rows(visitor, sql`select email from notify_request`)).rejects.toThrow(/permission denied/);
+      await expect(rows(visitor, sql`select email from waitlist`)).rejects.toThrow(/permission denied/);
       // And not for a listing that has been removed.
       await expect(
         rows(
           visitor,
-          sql`insert into notify_request (listing_id, email) values (${id.removedListing}, 'me@example.com')`,
+          sql`insert into waitlist (kind, listing_id, email) values ('listing_opens', ${id.removedListing}, 'me@example.com')`,
         ),
       ).rejects.toThrow(/row-level security/);
     });
@@ -501,5 +502,39 @@ describe.skipIf(!adminUrl)("row-level security", () => {
       );
       await expect(rows(system, sql`delete from audit_log`)).rejects.toThrow(/permission denied/);
     });
+  });
+
+  // Last, because it adds an order.
+  it("an account takes over the address of a guest: the first touch counts, and we write to the new address", async () => {
+    const [said] = await rows(
+      system,
+      sql<{ waits: string }>`
+        with guest as (select customer_of('home@example.com') as id),
+          paid as (
+            insert into checkout (customer_id, status, total_cents) select id, 'paid', 2200 from guest returning id),
+          ordered as (
+            insert into orders (checkout_id, roastery_id, number, fulfillment, subtotal_cents, total_cents,
+                                acquisition, order_seq, fee_bps, fee_cents, fee_snapshot, status, placed_at)
+            select id, ${id.x}, 'T-HOME', 'pickup', 2200, 2200, 'roastery', 'first', 0, 0, '{}', 'placed', now() from paid
+            returning id)
+        insert into support_thread (email, order_id, about) select 'home@example.com', id, 'order' from ordered
+        returning status as waits`,
+    );
+    expect(said?.waits).toBe("open");
+    await rows(
+      system,
+      sql`insert into customer_roastery_link (roastery_id, customer_id, source, first_touch_at)
+          select ${id.x}, id, case when user_id is null then 'roastery_qr' else 'platform' end,
+                 case when user_id is null then date '2027-04-01' else date '2027-04-02' end
+          from customer where email = 'home@example.com' or user_id = 'user_moves'`,
+    );
+    await rows(system, sql`update auth_user set email = 'home@example.com' where id = 'user_moves'`);
+    expect(
+      await rows(
+        system,
+        sql`select k.user_id, l.source, t.email::text from customer k join customer_roastery_link l on l.customer_id = k.id
+            join orders o on o.customer_id = k.id join support_thread t on t.order_id = o.id where k.email = 'home@example.com'`,
+      ),
+    ).toEqual([{ user_id: "user_moves", source: "roastery_qr", email: "home@example.com" }]);
   });
 });

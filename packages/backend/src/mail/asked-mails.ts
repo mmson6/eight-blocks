@@ -8,7 +8,7 @@ const tellMeWhenMail: WriteMail = async ({ trx, config, secrets }, about) => {
   const listing = await trx
     .selectFrom("listing as l")
     .innerJoin("market as m", "m.id", "l.market_id")
-    .innerJoin("notify_request as n", "n.listing_id", "l.id")
+    .innerJoin("waitlist as n", "n.listing_id", "l.id")
     .where("l.slug", "=", about.listing ?? "")
     .where("n.email", "=", to)
     .where("n.notified_at", "is", null)

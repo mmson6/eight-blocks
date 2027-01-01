@@ -9,6 +9,7 @@ import {
 } from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
 import type { Scoped } from "../actor";
+import { dropLonely, IS_LONELY, knownCustomer } from "../customer";
 import { REPORT_IS_OPEN } from "../open-matters";
 import { asSystem } from "../roles";
 import { forgetCheckouts } from "./forget";
@@ -262,6 +263,8 @@ export function tidyStore(trx: Scoped): Tidying {
         sql`delete from checkout c where c.id in ${old} and not exists (select 1 from orders o where o.checkout_id = c.id)`,
       );
     },
+    guests_without_a_trace: (before) =>
+      run(sql`delete from customer k where k.created_at < ${before} and ${IS_LONELY}`),
     stopped_regulars: (before) =>
       run(sql`delete from subscription where status = 'stopped' and stopped_at < ${before}`),
     codes: (before) =>
@@ -271,16 +274,8 @@ export function tidyStore(trx: Scoped): Tidying {
         sql`update listing_claim set code_hash = null where code_hash is not null and code_expires_at < ${before}`,
         sql`delete from order_access_token where expires_at < ${before}`,
       ),
-    told_when: (before) =>
-      run(
-        sql`delete from waitlist where notified_at < ${before}`,
-        sql`delete from notify_request where notified_at < ${before}`,
-      ),
-    tell_me_when: (before) =>
-      run(
-        sql`delete from waitlist where created_at < ${before}`,
-        sql`delete from notify_request where created_at < ${before}`,
-      ),
+    told_when: (before) => run(sql`delete from waitlist where notified_at < ${before}`),
+    tell_me_when: (before) => run(sql`delete from waitlist where created_at < ${before}`),
     shop_news: (before) => run(sql`delete from announcement where sent_at < ${before}`),
     call_keys: (before) =>
       run(sql`delete from idempotency_key where request_hash <> '' and created_at < ${before}`),
@@ -399,28 +394,38 @@ export function tidyStore(trx: Scoped): Tidying {
 
     followsByEmail: () =>
       asSystem(trx, async () => {
-        const rows = await trx.selectFrom("email_follow").select(["email", "roastery_id"]).execute();
+        const rows = await trx
+          .selectFrom("email_follow as f")
+          .innerJoin("customer as k", "k.id", "f.customer_id")
+          .select(["k.email", "f.roastery_id"])
+          .execute();
         return rows.map((r) => ({ email: r.email, shopId: r.roastery_id }));
       }),
 
     dropFollows: (some) =>
       asSystem(trx, async () => {
         for (const f of some) {
-          await trx
+          const gone = await trx
             .deleteFrom("email_follow")
-            .where("email", "=", f.email)
+            .where("customer_id", "=", knownCustomer({ userId: null, email: f.email }))
             .where("roastery_id", "=", f.shopId)
+            .returning("customer_id")
             .execute();
+          await dropLonely(
+            trx,
+            gone.map((g) => g.customer_id),
+          );
         }
       }),
 
     moveFollows: () =>
       asSystem(trx, async () => {
         const { rows } = await run(
-          sql`insert into roastery_follow (user_id, roastery_id, new_coffee, created_at)
-              select u.id, e.roastery_id, false, e.created_at from email_follow e join auth_user u on lower(u.email) = lower(e.email::text)
+          sql`insert into roastery_follow (customer_id, roastery_id, new_coffee, created_at)
+              select e.customer_id, e.roastery_id, false, e.created_at from email_follow e
+              join customer k on k.id = e.customer_id and k.user_id is not null
               on conflict do nothing`,
-          sql`delete from email_follow e where exists (select 1 from auth_user u where lower(u.email) = lower(e.email::text))
+          sql`delete from email_follow e where exists (select 1 from customer k where k.id = e.customer_id and k.user_id is not null)
                  or exists (select 1 from roastery r where r.id = e.roastery_id and r.status = 'offboarded')`,
         );
         return rows;

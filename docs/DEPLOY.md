@@ -206,6 +206,8 @@ Where somebody comes back to: Google `/v1/auth/callback/google`, Apple `/v1/auth
 
 **What is green on `main` goes to staging by itself** (`.github/workflows/release.yml`, once `RELEASES` is `on`). The real site changes only when somebody presses “Run workflow” there and picks `production`, or runs `pnpm release production`.
 
+`db/migrations/0001_the_database.sql` is changed in place until the first server has run it. After that it stays as it is, and every change is a new file.
+
 The order is always the same: the database, the API with the worker, the website, and then a look whether all of it answers. It works because a migration only adds. The old API goes on with the new tables, and the old website with the new API (`PRINCIPLES.md`, part 8).
 
 **Back** takes a minute. The database stays as it is, the code goes back:

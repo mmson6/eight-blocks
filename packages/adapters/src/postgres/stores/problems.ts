@@ -11,6 +11,7 @@ import {
 } from "@eightblocks/core";
 import { type Selectable, sql } from "kysely";
 import type { Scoped } from "../actor";
+import { knownCustomer } from "../customer";
 import { heldBackIn, STOP_COUNTS } from "../open-matters";
 import { reportFacts } from "../report-now";
 import { asSystem } from "../roles";
@@ -26,9 +27,7 @@ export function problemStore(trx: Scoped): Problems {
         const since = new Date(at.getTime() - REPORTS_COUNT_DAYS * 86_400_000);
         const { rows } = await sql<{ mine: number; roast: number; taste: Date | null }>`
           with theirs as (
-            select o.id from orders o join checkout c on c.id = o.checkout_id
-            where (${person.userId}::text is not null and c.user_id = ${person.userId})
-               or (${person.email}::text is not null and lower(c.guest_email) = lower(${person.email})))
+            select o.id from orders o where o.customer_id = ${knownCustomer(person)})
           select
             (select count(*)::int from problem_report r
               where r.order_id in (select id from theirs) and r.created_at >= ${since}
@@ -407,9 +406,9 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
         const stayed = sql<boolean>`${alsoRefunded} and i.quantity = 0 and i.left_out_bags > 0
           and exists (select 1 from refund f where f.order_id = o.id and f.reason = 'batch_stopped')`;
         const { rows } = await sql<{ orderId: string; bags: number; open: number }>`
-          select o.id as "orderId", sum(case when i.quantity > 0 then i.quantity else i.left_out_bags end)::int as bags,
+          select o.id as "orderId", sum(case when i.quantity > 0 then i.quantity else i.left_out_bags end) as bags,
             sum(greatest(0, i.quantity - i.money_back_bags - coalesce(
-              (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0)))::int as open
+              (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0))) as open
           from order_item i join product_variant v on v.id = i.product_variant_id join orders o on o.id = i.order_id
           where i.roasted_on = ${roastedOn} and (i.quantity > 0 or (${stayed})) and not o.is_test and ${isOf(productId)}
             and (o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped', 'fulfilled', 'expired')
@@ -431,9 +430,9 @@ export function stopStore(trx: Scoped, now: () => Date): Stops {
     notCounted: () =>
       asSystem(trx, async () => {
         const { rows } = await sql<{ stopId: string; orderId: string; bags: number; open: number }>`
-          select s.id as "stopId", o.id as "orderId", sum(i.quantity)::int as bags,
+          select s.id as "stopId", o.id as "orderId", sum(i.quantity) as bags,
             sum(greatest(0, i.quantity - i.money_back_bags - coalesce(
-              (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0)))::int as open
+              (select sum(n.quantity) from order_item n where n.instead_of_id = i.id), 0))) as open
           from batch_stop s
           join order_item i on i.roasted_on = s.roasted_on and i.quantity > 0
           join product_variant v on v.id = i.product_variant_id

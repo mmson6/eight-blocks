@@ -1,6 +1,7 @@
 import { type ArrivalRecord, type Arrivals, isFor, KEEP_AFTER_HOLD_DAYS, NotFound } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { knownCustomer } from "../customer";
 import { asSystem } from "../roles";
 import { tabletsAtTheCounter, teamPhones } from "../team-phones";
 import { tellLockScreens } from "./lock-screens";
@@ -167,11 +168,10 @@ export function arrivalStore(trx: Scoped, now: () => Date): Arrivals {
     bagsOf: ({ id, shop, person }) =>
       asSystem(trx, async () => {
         const { rows } = await sql<{ id: string; number: string }>`
-          select o.id, o.number from orders o join checkout c on c.id = o.checkout_id left join auth_user u on u.id = c.user_id
+          select o.id, o.number from orders o
           where o.roastery_id = ${shop.id} and o.fulfillment = 'pickup'
             and (o.id = ${id}
-                 or o.user_id = ${person.userId}
-                 or lower(coalesce(c.guest_email, u.email)) = ${person.email?.toLowerCase() ?? null})
+                 or o.customer_id = ${knownCustomer(person)})
             and (o.status = 'ready'
                  or (o.status = 'placed' and o.change_until is null and not o.waits_for_address)
                  or (o.status = 'expired' and o.hold_until >= current_date - ${KEEP_AFTER_HOLD_DAYS + 2}::int))

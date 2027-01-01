@@ -175,7 +175,7 @@ const signInByLink = (whose: SignInEvents["whoseLink"]) =>
 
 /**
  * Signing in with a code by email, Google, Apple or a passkey (docs/FLOWS.md, situations 3 and 4). There are no
- * passwords. The library keeps its own tables (migration 0009) and reaches them with its own connections.
+ * passwords. The library keeps its own tables and reaches them with its own connections.
  */
 export function makeSignIn(settings: SignInSettings, events: SignInEvents) {
   const pool = openPool({

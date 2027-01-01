@@ -105,7 +105,7 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
     async hours(shopId, from, until, timeZone) {
       const { rows } = await sql<{ weekday: number; hour: number; bags: number }>`
         select extract(dow from o.sold_at at time zone ${timeZone})::int as weekday,
-               extract(hour from o.sold_at at time zone ${timeZone})::int as hour, sum(greatest(l.quantity, 0))::int as bags
+               extract(hour from o.sold_at at time zone ${timeZone})::int as hour, sum(greatest(l.quantity, 0)) as bags
         from imported_order o join imported_order_line l on l.imported_order_id = o.id
         where o.roastery_id = ${shopId} and o.place = 'counter' and l.what = 'coffee'
           and (o.sold_at at time zone ${timeZone})::date between ${from} and ${until}
@@ -169,7 +169,7 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
         coffee: number;
         tax: number;
       }>`
-        select month, filed_by, sum(coffee)::int as coffee, sum(tax)::int as tax from (
+        select month, filed_by, sum(coffee) as coffee, sum(tax) as tax from (
           select to_char(a.ordered_on, 'YYYY-MM') as month, a.tax_filed_by as filed_by, a.subtotal_cents as coffee, a.tax_cents as tax
           from app_order_amounts(${shopId}, ${from}, ${until}, 'paid') a
           union all
@@ -221,7 +221,7 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
         if (roasts.length === 0) return [];
         const ids = roasts.map((r) => r.id);
         const { rows: ordered } = await sql<{ roast_id: string; coffee: string; grams: number }>`
-          select i.roast_id, part.coffee, sum(part.grams * i.quantity)::int as grams
+          select i.roast_id, part.coffee, sum(part.grams * i.quantity) as grams
           from order_item i
           join orders o on o.id = i.order_id
           join product_variant v on v.id = i.product_variant_id
@@ -230,7 +230,7 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
             union all
             select m ->> 'productId', (m ->> 'grams')::int from jsonb_array_elements(coalesce(i.made_of, '[]')) m
           ) part
-          where i.roast_id in (${sql.join(ids)}) and o.status not in ('draft', 'cancelled', 'refunded') and not o.is_test
+          where i.roast_id = any (${ids}::uuid[]) and o.status not in ('draft', 'cancelled', 'refunded') and not o.is_test
           group by 1, 2`.execute(trx);
         const extra = await trx
           .selectFrom("roast_extra_line")
@@ -238,9 +238,9 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
           .where("roast_id", "in", ids)
           .execute();
         const { rows: business } = await sql<{ roast_id: string; coffee: string; grams: number }>`
-          select o.roast_id, l.product_id::text as coffee, sum(l.bags * l.grams)::int as grams
+          select o.roast_id, l.product_id::text as coffee, sum(l.bags * l.grams) as grams
           from wholesale_order_line l join wholesale_order o on o.id = l.order_id
-          where o.roast_id in (${sql.join(ids)}) and o.status in ('placed', 'out') and l.product_id is not null
+          where o.roast_id = any (${ids}::uuid[]) and o.status in ('placed', 'out') and l.product_id is not null
           group by 1, 2`.execute(trx);
         const days = await trx
           .selectFrom("product_roast_day as d")
@@ -1194,7 +1194,7 @@ export function numberStore(trx: Scoped, who: Who, now: () => Date): Numbers {
       }>`
         select c.name, c.email::text, c.may_write, min((o.sold_at at time zone ${timeZone})::date) as first_on,
                max((o.sold_at at time zone ${timeZone})::date) as last_on,
-               count(o.id) filter (where o.amount_cents > 0)::int as orders, coalesce(sum(o.amount_cents), 0)::int as cents
+               count(o.id) filter (where o.amount_cents > 0)::int as orders, coalesce(sum(o.amount_cents), 0) as cents
         from own_customer c left join imported_order o on o.own_customer_id = c.id
         where c.roastery_id = ${shopId}
         group by c.id order by max(o.sold_at) desc nulls last, c.email`.execute(trx);

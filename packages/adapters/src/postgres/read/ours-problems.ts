@@ -73,9 +73,8 @@ const LINES = sql`(
     coalesce(x.second_look_at, x.created_at) as at, x.wants, x.amount_cents as cents, x.cost_on as pays,
     ${TURN} as turn, x.decided_at,
     (select count(*)::int from problem_report y join orders yo on yo.id = y.order_id
-       join checkout yc on yc.id = yo.checkout_id
      where y.reason = x.reason and y.created_at <= x.created_at and y.status <> 'tip_given'
-       and (yc.user_id = c.user_id or yc.guest_email = c.guest_email)) as nth
+       and yo.customer_id = o.customer_id) as nth
   from problem_report x join orders o on o.id = x.order_id join roastery r on r.id = o.roastery_id
   join checkout c on c.id = o.checkout_id left join auth_user u on u.id = c.user_id
   where x.status <> 'tip_given' and not o.is_test
@@ -114,7 +113,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
     );
     const back = await oneOf(
       trx,
-      sql<{ cents: number }>`select coalesce(sum(amount_cents), 0)::int as cents from refund
+      sql<{ cents: number }>`select coalesce(sum(amount_cents), 0) as cents from refund
         where problem_report_id = ${reportId}`,
     );
     return {
@@ -227,6 +226,7 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           .innerJoin("orders as o", "o.id", "x.order_id")
           .innerJoin("checkout as c", "c.id", "o.checkout_id")
           .leftJoin("auth_user as u", "u.id", "c.user_id")
+          .leftJoin("customer as k", "k.id", "c.customer_id")
           .leftJoin("shop_question as q", "q.problem_report_id", "x.id")
           .innerJoin("roastery as s", "s.id", "o.roastery_id")
           .innerJoin("market as m", "m.id", "s.market_id")
@@ -234,8 +234,8 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
           .select([
             "c.id as checkout_id",
             "c.user_id",
-            "c.guest_email",
-            "u.email",
+            "c.customer_id",
+            "k.email",
             "q.answer as shop_answer",
             "q.note as shop_note",
             "q.answered_at as shop_answered_at",
@@ -249,14 +249,14 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
         const zone = order.shop.timeZone;
         const kind = row.reason as ProblemKind;
         const h = HANDLING[kind];
-        const email = (row.email ?? row.guest_email ?? "").toLowerCase();
-        const isTheirs = sql`(c.user_id = ${row.user_id} or lower(c.guest_email::text) = ${email})`;
+        const email = (row.email ?? "").toLowerCase();
+        const isTheirs = sql`c.customer_id = ${row.customer_id}`;
         const sums = await oneOf(
           trx,
           sql<{ orders: number; spent: number; last90: number }>`
             select count(distinct c.id)::int as orders,
               coalesce(sum(o.total_cents - coalesce((select sum(f.amount_cents) from refund f
-                where f.order_id = o.id), 0)), 0)::int as spent,
+                where f.order_id = o.id), 0)), 0) as spent,
               (select count(*)::int from problem_report y join orders yo on yo.id = y.order_id
                  join checkout c on c.id = yo.checkout_id
                where ${isTheirs} and y.status <> 'tip_given' and y.created_at > ${new Date(at.getTime() - REPORTS_COUNT_DAYS * DAY)}) as last90
@@ -431,15 +431,15 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
                             where f.problem_report_id = x.id), 0)
                 + coalesce((select sum(i.unit_price_cents * i.quantity) from orders b
                               join order_item i on i.order_id = b.id
-                            where b.replaces_report_id = x.id and b.status not in ('cancelled', 'refunded')), 0))::int as cents
+                            where b.replaces_report_id = x.id and b.status not in ('cancelled', 'refunded')), 0)) as cents
             from problem_report x join orders o on o.id = x.order_id
             where ${problems} and not o.is_test group by 1, 2`,
         );
         const sums = await oneOf(
           trx,
           sql<{ sold: number; since: Date | null; carrier: number }>`
-            select coalesce(sum(o.subtotal_cents), 0)::int as sold, min(o.placed_at) as since,
-              (select coalesce(sum(paid_cents), 0)::int from carrier_claim) as carrier
+            select coalesce(sum(o.subtotal_cents), 0) as sold, min(o.placed_at) as since,
+              (select coalesce(sum(paid_cents), 0) from carrier_claim) as carrier
             from orders o where ${real}`,
         );
         const shops = await rowsOf(
@@ -588,12 +588,12 @@ export function makeOursProblemPages({ database, clock, secrets }: OursPageDeps)
             settled: number;
             back: number;
           }>`
-            select count(*)::int as people, coalesce(sum(b.bags), 0)::int as bags,
+            select count(*)::int as people, coalesce(sum(b.bags), 0) as bags,
               (count(*) filter (where b.choice = 'new_bag'))::int as "newBag",
               (count(*) filter (where b.choice = 'refund'))::int as refund,
               (count(*) filter (where b.choice = 'settled'))::int as settled,
               coalesce(sum((select sum(f.amount_cents) from refund f where f.order_id = b.order_id
-                            and f.reason in ('batch_stopped', 'problem') and f.created_at >= ${s.stopped_at})), 0)::int as back
+                            and f.reason in ('batch_stopped', 'problem') and f.created_at >= ${s.stopped_at})), 0) as back
             from batch_stop_order b where b.batch_stop_id = ${id}`,
         );
         return {

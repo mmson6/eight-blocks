@@ -3,6 +3,7 @@ export * from "./auth/sign-in";
 export { type Actor, type Scoped, withActor, withLook } from "./postgres/actor";
 export { type CallCounter, makeCallCounter } from "./postgres/call-counter";
 export { noticeHours, ourAnswerHours } from "./postgres/cities";
+export { customerAt } from "./postgres/customer";
 export { type CreateDatabaseOptions, createDatabase, type Database, pingDatabase } from "./postgres/database";
 export { makePostgresFeePlanReader } from "./postgres/fee-plan-reader";
 export { firstOfUs, lostPasskey } from "./postgres/first-of-us";

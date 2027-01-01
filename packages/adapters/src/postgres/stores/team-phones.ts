@@ -75,7 +75,7 @@ export function teamPhoneStore(trx: Scoped): TeamPhones {
         );
         if (rows.length === 0) return;
         await trx
-          .insertInto("phone_alert")
+          .insertInto("roastery_alert")
           .values(rows)
           .onConflict((c) =>
             c

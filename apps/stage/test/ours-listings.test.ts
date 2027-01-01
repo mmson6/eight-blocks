@@ -487,8 +487,8 @@ describe.skipIf(!adminUrl)("our own pages, the directory", () => {
     await seen(slug, "outbound_click", "10.0.0.1");
     await seen(slug, "nearby_roastery_click", "10.0.0.2");
     await stage.world.run(
-      sql`insert into notify_request (listing_id, email, created_at)
-          select id, 'ola@example.com', '2027-04-20T15:00:00Z' from listing where slug = ${slug}`,
+      sql`insert into waitlist (kind, listing_id, email, created_at)
+          select 'listing_opens', id, 'ola@example.com', '2027-04-20T15:00:00Z' from listing where slug = ${slug}`,
     );
     const jamie = await stage.us("jamie");
     const { listings } = await jamie.call(getListingActivity, { query: {} });

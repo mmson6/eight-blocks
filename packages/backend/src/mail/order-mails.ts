@@ -329,8 +329,8 @@ const refundsFor = (orderId: string) =>
 /** What has gone back for it, all in all, and the points that came back with it. */
 export async function wentBack({ trx }: MailContext, orderId: string) {
   const { rows } = await sql<{ cents: number; points: number }>`
-    select coalesce(sum(f.amount_cents), 0)::int as cents,
-      (select coalesce(sum(l.delta), 0)::int from points_ledger l where l.reason = 'give_back'
+    select coalesce(sum(f.amount_cents), 0) as cents,
+      (select coalesce(sum(l.delta), 0) from points_ledger l where l.reason = 'give_back'
          and exists (select 1 from refund f where l.order_id = f.order_id and l.created_at = f.created_at and ${refundsFor(orderId)})) as points
     from refund f where ${refundsFor(orderId)}`.execute(trx);
   return rows[0] ?? { cents: 0, points: 0 };
@@ -343,8 +343,8 @@ export async function lastBack({ trx }: MailContext, orderId: string, reportId: 
       select f.id, f.created_at from refund f
       where ${refundsFor(orderId)} and (${reportId}::uuid is null or f.problem_report_id = ${reportId}::uuid)
       order by f.created_at desc, f.id limit 1)
-    select last.id, last.created_at as at, sum(f.amount_cents)::int as cents,
-      (select coalesce(sum(l.delta), 0)::int from points_ledger l
+    select last.id, last.created_at as at, sum(f.amount_cents) as cents,
+      (select coalesce(sum(l.delta), 0) from points_ledger l
        where l.reason = 'give_back' and l.created_at = last.created_at and l.order_id = min(f.order_id::text)::uuid) as points
     from last join refund f on f.created_at = last.created_at and ${refundsFor(orderId)}
     group by last.id, last.created_at`.execute(trx);
@@ -625,10 +625,10 @@ const findOrder: WriteMail = async (context, about) => {
   const to = about.to ?? "";
   const rows = await context.trx
     .selectFrom("checkout as c")
-    .leftJoin("auth_user as u", "u.id", "c.user_id")
+    .innerJoin("customer as k", "k.id", "c.customer_id")
     .select(["c.id", "c.number"])
     .where("c.status", "=", "paid")
-    .where((e) => e.or([e("c.guest_email", "=", to), e("u.email", "=", to)]))
+    .where("k.email", "=", to)
     .orderBy("c.paid_at", "desc")
     .limit(5)
     .execute();
@@ -660,22 +660,17 @@ const notPaid: WriteMail = async ({ trx, config }, about) => {
   const checkouts = () =>
     trx
       .selectFrom("checkout as c")
-      .leftJoin("auth_user as u", "u.id", "c.user_id")
-      .select((e) => [
-        "c.status",
-        "c.total_cents",
-        "c.created_at",
-        e.fn.coalesce("u.email", "c.guest_email").as("to"),
-      ]);
+      .innerJoin("customer as k", "k.id", "c.customer_id")
+      .select(["c.status", "c.total_cents", "c.created_at", "k.email as to"]);
   const c = await checkouts()
     .where("c.id", "=", about.checkoutId ?? "")
     .executeTakeFirst();
-  if (!c?.to || c.status === "paid") return [];
+  if (!c || c.status === "paid") return [];
   const { to } = c;
   const paidSince = await checkouts()
     .where("c.status", "=", "paid")
     .where("c.created_at", ">", c.created_at)
-    .where((e) => e.or([e("c.guest_email", "=", to), e("u.email", "=", to)]))
+    .where("k.email", "=", to)
     .limit(1)
     .executeTakeFirst();
   if (paidSince) return [];

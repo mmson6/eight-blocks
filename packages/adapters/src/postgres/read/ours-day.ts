@@ -25,6 +25,7 @@ import {
 import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { ourAnswerHours } from "../cities";
+import { knownCustomer } from "../customer";
 import type { Database } from "../database";
 import { DISPUTE_IS_OPEN, REPORT_IS_OPEN } from "../open-matters";
 import { reportFacts } from "../report-now";
@@ -111,29 +112,33 @@ export const PROMISES = sql`(
   where o.status not in ('draft', 'cancelled') and not o.is_test
 )`;
 
-/** Payments as one line each, with what they need most. */
+/** Payments as one line each, with what they need most. What belongs to one is put together only for those that are asked for. */
 const PAYMENTS = sql`(
-  select c.id, 'EB-' || c.number as number, c.paid_at, c.total_cents, c.card_last4, c.user_id,
-         lower(coalesce(u.email, c.guest_email::text)) as email,
-         coalesce(nullif(u.name, ''), min(coalesce(o.pickup_name, o.ship_to ->> 'recipient')), '') as name,
-         array_agg(distinct r.name) as shops, array_agg(distinct r.slug) as slugs, array_agg(o.number) as numbers,
-         case
-           when bool_or(exists (select 1 from problem_report p where p.order_id = o.id and p.status in ${REPORT_IS_OPEN}))
-             then 'problem'
-           when bool_or(o.status = 'placed') then 'new'
-           when bool_or(o.status in ('scheduled', 'roasted')) then 'roasting'
-           when bool_or(o.status = 'ready') then 'ready'
-           when bool_or(o.status = 'shipped') then 'shipped'
-           when bool_or(o.status in ('fulfilled', 'expired')) then 'done'
-           when bool_or(o.status = 'refunded') then 'refunded'
-           else 'cancelled' end as state
+  select c.id, 'EB-' || c.number as number, c.paid_at, c.total_cents, c.card_last4, c.user_id, c.customer_id,
+         lower(k.email::text) as email, coalesce(nullif(u.name, ''), x.name, '') as name, x.shops, x.slugs, x.numbers, x.state
   from checkout c
-  join orders o on o.checkout_id = c.id and o.status <> 'draft' and not o.is_test
-  join roastery r on r.id = o.roastery_id
+  cross join lateral (
+    select min(coalesce(o.pickup_name, o.ship_to ->> 'recipient')) as name,
+           array_agg(distinct r.name) as shops, array_agg(distinct r.slug) as slugs, array_agg(o.number) as numbers,
+           case
+             when bool_or(exists (select 1 from problem_report p where p.order_id = o.id and p.status in ${REPORT_IS_OPEN}))
+               then 'problem'
+             when bool_or(o.status = 'placed') then 'new'
+             when bool_or(o.status in ('scheduled', 'roasted')) then 'roasting'
+             when bool_or(o.status = 'ready') then 'ready'
+             when bool_or(o.status = 'shipped') then 'shipped'
+             when bool_or(o.status in ('fulfilled', 'expired')) then 'done'
+             when bool_or(o.status = 'refunded') then 'refunded'
+             else 'cancelled' end as state
+    from orders o join roastery r on r.id = o.roastery_id
+    where o.checkout_id = c.id and o.status <> 'draft' and not o.is_test
+    having count(*) > 0) x
   left join auth_user u on u.id = c.user_id
-  where c.status = 'paid'
-  group by c.id, u.id
+  left join customer k on k.id = c.customer_id
+  where c.status = 'paid' and c.paid_at is not null
 )`;
+/** Payments with a problem that is not over. */
+const WITH_A_PROBLEM = sql`(select o.checkout_id from problem_report x join orders o on o.id = x.order_id where x.status in ${REPORT_IS_OPEN})`;
 interface PaymentRow {
   readonly id: string;
   readonly number: string;
@@ -244,7 +249,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
       // Money of a customer that lies with us.
       ...(await some(
         "refund_back",
-        sql`select 'EB-' || c.number as ref, 'EB-' || c.number as number, sum(f.amount_cents)::int as cents,
+        sql`select 'EB-' || c.number as ref, 'EB-' || c.number as number, sum(f.amount_cents) as cents,
               min(f.came_back_at) as since
             from refund f join orders o on o.id = f.order_id join checkout c on c.id = o.checkout_id
             where f.status = 'failed' and f.other_way_at is null group by c.number order by since`,
@@ -254,9 +259,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         sql`select x.id as ref, r.name, o.number, x.reason as what, x.amount_cents as cents,
               coalesce(x.second_look_at, x.created_at) as since, r.timezone as "timeZone",
               (select count(*)::int from problem_report y join orders yo on yo.id = y.order_id
-                 join checkout yc on yc.id = yo.checkout_id, checkout c
-               where c.id = o.checkout_id and y.reason = x.reason and y.created_at <= x.created_at
-                 and (yc.user_id = c.user_id or yc.guest_email = c.guest_email)) as count
+               where yo.customer_id = o.customer_id and y.reason = x.reason and y.created_at <= x.created_at) as count
             from problem_report x join orders o on o.id = x.order_id join roastery r on r.id = o.roastery_id
             where x.status in ('open', 'second_look') order by since`,
       )),
@@ -264,7 +267,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         "unpaid_invoice",
         sql`select b.number as ref, b.number, c.name, m.timezone as "timeZone",
               (b.due_on::timestamp at time zone m.timezone) as since,
-              (select sum(l.cents)::int from ${ON_BILLS} l where l.bill_id = b.id) as cents
+              (select sum(l.cents) from ${ON_BILLS} l where l.bill_id = b.id) as cents
             from ${unpaidInvoices(today)} b join company c on c.id = b.company_id join market m on m.id = c.market_id
             order by b.due_on`,
       )),
@@ -331,7 +334,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
       )),
       ...(await some(
         "boxes",
-        sql`select 'boxes' as ref, count(*)::int as count, sum(worth_cents)::int as cents,
+        sql`select 'boxes' as ref, count(*)::int as count, sum(worth_cents) as cents,
               (min(send_until))::timestamp at time zone ${zone} as until
             from carrier_claim where sent_at is null and can_send_from <= ${today} and send_until >= ${today}
             having count(*) > 0`,
@@ -418,9 +421,9 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           sql<{ today: number; week: number; coffee: number; shops: number; fees: number }>`
             select count(*) filter (where placed_at >= ${midnight})::int as today,
               count(*)::int as week,
-              coalesce(sum(subtotal_cents), 0)::int as coffee,
+              coalesce(sum(subtotal_cents), 0) as coffee,
               count(distinct roastery_id)::int as shops,
-              coalesce(sum(fee_cents), 0)::int as fees
+              coalesce(sum(fee_cents), 0) as fees
             from orders
             where placed_at > ${weekAgo} and not is_test and status not in ('draft', 'cancelled')
               and replaces_order_id is null`,
@@ -453,7 +456,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           trx,
           sql<{ ready: number; cents: number }>`
             select count(*) filter (where cents > 0)::int as ready,
-                   coalesce(sum(cents) filter (where cents > 0), 0)::int as cents
+                   coalesce(sum(cents) filter (where cents > 0), 0) as cents
             from (select a.roastery_id, sum(p.amount_cents) * -1 as cents
                   from posting p join journal_entry j on j.id = p.journal_entry_id
                   join account a on a.id = p.account_id
@@ -500,20 +503,31 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
           .execute();
         const q = o.q?.trim() ?? "";
         const digits = q.replace(/\D/g, "");
+        // Everybody who could be meant first, in one pass. What is shown of them decides then.
         const found = q
-          ? sql`(p.number ilike ${like(q)} or p.name ilike ${like(q)} or p.email like ${like(q.toLowerCase())}
+          ? sql`p.id in (
+                select o.checkout_id from orders o where o.number ilike ${like(q)} or o.pickup_name ilike ${like(q)}
+                  or o.ship_to ->> 'recipient' ilike ${like(q)}
+                union select c.id from checkout c left join customer k on k.id = c.customer_id
+                left join auth_user u on u.id = c.user_id
+                where k.email::text ilike ${like(q)} or u.name ilike ${like(q)} or 'EB-' || c.number ilike ${like(q)}
+                  or (${digits.length === 4} and c.card_last4 = ${digits}))
+              and (p.number ilike ${like(q)} or p.name ilike ${like(q)} or p.email like ${like(q.toLowerCase())}
                  or exists (select 1 from unnest(p.numbers) n where n ilike ${like(q)})
-                 or (${digits.length === 4} and p.card_last4 = ${digits})
-                 or (${digits.length >= 3 && digits === q} and p.number = ${`EB-${digits}`}))`
+                 or (${digits.length === 4} and p.card_last4 = ${digits}))`
           : sql`true`;
+        const asked = sql`${found} and (${o.shop ?? null}::text is null or ${o.shop ?? null} = any (p.slugs))
+              and (${o.state ?? null}::text is null or p.state = ${o.state ?? null})`;
+        const most = o.from + PER_PAGE + 1;
         const rows = await rowsOf(
           trx,
           sql<PaymentRow>`
-            select * from ${PAYMENTS} p
-            where ${found} and (${o.shop ?? null}::text is null or ${o.shop ?? null} = any (p.slugs))
-              and (${o.state ?? null}::text is null or p.state = ${o.state ?? null})
-            order by (p.state = 'problem') desc, p.paid_at desc, p.id
-            offset ${o.from} limit ${PER_PAGE + 1}`,
+            select * from (
+              (select p.*, 1 as part from ${PAYMENTS} p where p.id in ${WITH_A_PROBLEM} and ${asked})
+              union all
+              (select p.*, 2 from ${PAYMENTS} p where p.id not in ${WITH_A_PROBLEM} and ${asked}
+               order by p.paid_at desc, p.id limit ${most})
+            ) p order by p.part, p.paid_at desc, p.id offset ${o.from} limit ${PER_PAGE + 1}`,
         );
         return { shops, payments: rows.slice(0, PER_PAGE).map(paymentLine), more: rows.length > PER_PAGE };
       }),
@@ -528,7 +542,8 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
               .selectFrom("checkout as c")
               .leftJoin("auth_user as u", "u.id", "c.user_id")
               .selectAll("c")
-              .select(["u.name as user_name", "u.email as user_email"])
+              .leftJoin("customer as k", "k.id", "c.customer_id")
+              .select(["u.name as user_name", "k.email"])
               .where("c.number", "=", Number(n))
               .where("c.status", "=", "paid")
               .executeTakeFirst()
@@ -645,7 +660,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             from message_sent m join orders o on o.id = m.order_id
             where o.checkout_id = ${c.id} and m.channel = 'email' order by m.created_at, m.id`,
         );
-        const email = (c.user_email ?? c.guest_email ?? "").toLowerCase();
+        const email = (c.email ?? "").toLowerCase();
         const numberOf = (orderId: string) =>
           orders.find((o) => o.order.id === orderId)?.order.number ?? null;
         const history = [
@@ -787,19 +802,31 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
             orders: number;
             last: Date | null;
           }>`
-            select max(p.user_id) as user_id, (array_agg(p.id order by p.paid_at desc))[1] as guest,
-              coalesce((array_agg(p.name order by (p.user_id is null), p.paid_at desc))[1], '') as name,
-              p.email, count(*)::int as orders, max(p.paid_at) as last
-            from ${PAYMENTS} p
-            where p.email is not null and (${words} = '' or p.name ilike ${like(words)}
-              or p.email like ${like(words.toLowerCase())}
-              or exists (select 1 from unnest(p.numbers) n where n ilike ${like(words)}))
-            group by p.email
-            union all
-            select u.id, null, u.name, lower(u.email), 0, null from auth_user u
-            where ${words} <> '' and (u.name ilike ${like(words)} or lower(u.email) like ${like(words.toLowerCase())})
-              and not exists (select 1 from checkout c where c.status = 'paid'
-                and (c.user_id = u.id or lower(c.guest_email::text) = lower(u.email)))
+            with paid as (
+              select c.id, c.customer_id, c.paid_at from checkout c
+              where c.status = 'paid' and c.customer_id is not null
+                and exists (select 1 from orders o where o.checkout_id = c.id and o.status <> 'draft' and not o.is_test)
+            ),
+            who as (${
+              words
+                ? sql`
+                select k.id from customer k left join auth_user u on u.id = k.user_id
+                where k.email::text ilike ${like(words)} or u.name ilike ${like(words)}
+                union select o.customer_id from orders o where o.number ilike ${like(words)} or o.pickup_name ilike ${like(words)}
+                  or o.ship_to ->> 'recipient' ilike ${like(words)}`
+                : sql`select customer_id as id from paid group by 1 order by max(paid_at) desc limit 40`
+            })
+            select k.user_id, x.guest, coalesce(nullif(u.name, ''), n.name, '') as name, lower(k.email::text) as email,
+              x.orders, x.last
+            from who join customer k on k.id = who.id
+            left join auth_user u on u.id = k.user_id
+            cross join lateral (
+              select count(*)::int as orders, max(p.paid_at) as last, (array_agg(p.id order by p.paid_at desc))[1] as guest
+              from paid p where p.customer_id = k.id) x
+            left join lateral (
+              select coalesce(o.pickup_name, o.ship_to ->> 'recipient') as name from orders o
+              where o.customer_id = k.id and o.status <> 'draft' and not o.is_test order by o.placed_at desc limit 1) n on true
+            where x.orders > 0 or k.user_id is not null
             order by last desc nulls last, email limit 40`,
         );
         const people = rows.map((r) => ({
@@ -826,7 +853,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
               .where("id", "=", person.userId)
               .executeTakeFirstOrThrow()
           : null;
-        const isTheirs = sql`(p.user_id = ${person.userId} or p.email = ${person.email})`;
+        const isTheirs = sql`p.customer_id = ${knownCustomer(person)}`;
         const payments = await rowsOf(
           trx,
           sql<PaymentRow>`select * from ${PAYMENTS} p where ${isTheirs} order by p.paid_at desc limit 20`,
@@ -834,13 +861,13 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
         const sums = await oneOf(
           trx,
           sql<{ n: number; cents: number; first: Date | null }>`
-            select count(*)::int as n, coalesce(sum(total_cents), 0)::int as cents, min(paid_at) as first
+            select count(*)::int as n, coalesce(sum(total_cents), 0) as cents, min(paid_at) as first
             from ${PAYMENTS} p where ${isTheirs}`,
         );
         const back = await oneOf(
           trx,
           sql<{ cents: number }>`
-            select coalesce(sum(f.amount_cents), 0)::int as cents from refund f join orders o on o.id = f.order_id
+            select coalesce(sum(f.amount_cents), 0) as cents from refund f join orders o on o.id = f.order_id
             join ${PAYMENTS} p on p.id = o.checkout_id where ${isTheirs}`,
         );
         const ways = person.userId
@@ -960,7 +987,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
                   trx,
                   sql<{ id: string }>`
                     select o.id from orders o join ${PAYMENTS} p on p.id = o.checkout_id
-                    where (p.user_id = ${row.user_id} or p.email = ${row.email?.toLowerCase() ?? null})
+                    where p.customer_id = ${knownCustomer({ userId: row.user_id, email: row.email })}
                       and o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped')
                     order by o.placed_at desc limit 3`,
                 )
@@ -1029,7 +1056,7 @@ export function makeOursDayPages({ database, clock, secrets }: OursPageDeps) {
     person: { readonly userId: string | null; readonly email: string },
     zone: string,
   ) {
-    const isTheirs = sql`(p.user_id = ${person.userId} or p.email = ${person.email})`;
+    const isTheirs = sql`p.customer_id = ${knownCustomer(person)}`;
     const row = await oneOf(
       trx,
       sql<{ orders: number; first: Date | null; reports: number; refunded: number; stopped: boolean }>`
@@ -1083,12 +1110,12 @@ function lettersWhere(done: boolean | null): RawBuilder<LetterRow> {
         o.number, t.last_line_at as at,
         coalesce((select max(m.created_at) from support_message m where m.thread_id = t.id and m.author = 'customer'),
                  t.created_at) as asked_at,
-        t.status, t.user_id, coalesce(u.email, t.email::text, c.guest_email::text) as email, t.order_id, t.about,
+        t.status, t.user_id, coalesce(u.email, t.email::text, k.email::text) as email, t.order_id, t.about,
         null as listing, null as listing_name, r.slug as shop, r.name as shop_name, null as answer, t.solved_at as done_at
       from support_thread t
       left join auth_user u on u.id = t.user_id
       left join orders o on o.id = t.order_id
-      left join checkout c on c.id = o.checkout_id
+      left join customer k on k.id = o.customer_id
       left join roastery r on r.id = coalesce(t.roastery_id, o.roastery_id)
       union all
       select 'listing', x.id, l.name, x.body, null, x.created_at, x.created_at,
