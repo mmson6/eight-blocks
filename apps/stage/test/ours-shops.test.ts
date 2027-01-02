@@ -221,11 +221,15 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     expect((await stage.mailsTo(ANA)).slice(-3)).toEqual(["fee_changes", "fees_stay", "fee_changes"]);
     // The clock job does not write the same thing a second time.
     await stage.given.clock({ to: at10("2027-04-30") });
+    // It may end sooner than we said, also in the last 30 days, and the letter about it says so.
+    const body = { plan: "standard", from: "2027-05-29", until: "2027-06-30" };
+    await (await stage.us()).call(setShopPlan, { params, body });
     await stage.given.clock({ to: at10("2027-05-28") });
     expect(await planOfOrder("omar@example.com")).toBe("partner");
     await stage.given.clock({ to: at10("2027-05-29") });
     expect(await planOfOrder("kai@example.com")).toBe("standard");
-    expect((await stage.mailsTo(ANA)).filter((t) => t === "fee_changes")).toHaveLength(4);
+    expect((await stage.mailsTo(ANA)).filter((t) => t === "fee_changes")).toHaveLength(5);
+    expect((await mail(ANA, "fee_changes"))?.text).toContain("until Jun 30");
   });
 
   it("whoever gives notice keeps today's fee until the last order", async () => {

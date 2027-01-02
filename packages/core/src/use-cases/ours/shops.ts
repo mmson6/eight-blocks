@@ -1,7 +1,6 @@
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { isDearer, planOn, versionOn } from "../../pricing/commission";
-import { firstDayOf } from "../../pricing/fee-change";
-import type { FeePlan, PricingData } from "../../pricing/types";
+import { firstDayForPlan } from "../../pricing/fee-change";
 import type { Clock } from "../../shared/clock";
 import { NOTICE_DAYS } from "../../shared/limits";
 import { atLocal, localTime } from "../../shared/local-time";
@@ -34,7 +33,6 @@ export interface OurShops {
   addPlan(
     shopId: string,
     o: {
-      readonly id?: string | undefined;
       readonly planId: string;
       readonly from: Date;
       readonly until: Date | null;
@@ -72,28 +70,6 @@ const said = (text: string, field: string): string => {
   return words;
 };
 const sells = (s: SetupRecord): boolean => s.status === "active" || s.status === "paused";
-
-/** The first day for another plan: today, or 30 days after our letter if anything of it costs more than what was said. */
-export function firstDayForPlan(
-  data: PricingData,
-  next: FeePlan,
-  from: PlainDate,
-  today: PlainDate,
-  timeZone: string,
-): PlainDate {
-  const start = atLocal(from, 0, timeZone);
-  // What counts on that day, and whatever cheaper plan was promised for later.
-  const promised = [
-    planOn(data, from === today ? new Date(start.getTime() + 86_399_000) : start),
-    ...data.assignments
-      .filter((a) => a.startsAt > start)
-      .flatMap((a) => data.plans.find((p) => p.id === a.feePlanId) ?? []),
-  ];
-  return promised.reduce<PlainDate>((day, plan) => {
-    const first = firstDayOf(next, plan, today);
-    return first > day ? first : day;
-  }, today);
-}
 
 /** One of us opened a page of numbers. Written down once a day for each page (docs/NUMBERS.md, part 5). */
 export const makeNoteLook =
@@ -174,7 +150,7 @@ export function makeOurShops({ unit, clock }: OurShopsDeps) {
 
     /**
      * Another fee plan, from a day and until a day. A cheaper one can begin today, and what counted before comes back after
-     * it. A dearer one begins 30 days after our letter, which leaves in the same minute.
+     * it. One that costs more than the shop has been told begins 30 days after our letter, which leaves in the same minute.
      */
     setPlan: (
       us: Us,
@@ -194,37 +170,45 @@ export function makeOurShops({ unit, clock }: OurShopsDeps) {
         const until = o.until && atLocal(addDays(o.until, 1), 0, s.timeZone);
         const next = versionOn(data.plans, o.plan, from);
         const before = planOn(data, from);
+        const familyOf = (planId: string) => data.plans.find((p) => p.id === planId)?.family;
+        const isThisOne = (planId: string, startsAt: Date) =>
+          familyOf(planId) === o.plan && startsAt.getTime() === from.getTime();
+        const planned = data.assignments.filter((a) => a.startsAt >= from);
+        // Once more the same: the letter about it is still true.
+        if (
+          planned.length === 1 &&
+          planned.every((a) => isThisOne(a.feePlanId, a.startsAt) && Number(a.endsAt) === Number(until))
+        )
+          return;
+        const firstDay = firstDayForPlan(data, { family: o.plan, from, until }, today);
         if (!sells(s)) {
           // Not open yet: it opens on what it signed, or on something cheaper that we give it.
           const signed = data.plans.find((p) => p.code === s.agreement?.planCode);
           if (signed && isDearer(signed, next)) throw new Refused("too_late", { why: "signed" });
-        } else {
-          const firstDay = firstDayForPlan(data, next, o.from, today, s.timeZone);
-          if (o.from < firstDay) throw new Refused("invalid_request", { why: "notice", firstDay });
-        }
-        const isDear = sells(s) && isDearer(before, next);
+        } else if (o.from < firstDay) throw new Refused("invalid_request", { why: "notice", firstDay });
+        const isDear = sells(s) && firstDay > today;
         // The letter counts from the day on which it leaves.
         const toldAt = isDear ? atLocal(today, 0, s.timeZone) : null;
         const dropped = await tx.ourShops.dropPlansAfter(s.id, from);
-        // The same once more, with another last day for example: it stays the one that our letter was about.
-        const same = dropped.find((d) => d.planId === next.id && d.startsAt.getTime() === from.getTime());
+        // Not more than what an earlier letter says of that day: then that letter counts.
+        const toldBefore = dropped.find((d) => d.startsAt.getTime() === from.getTime())?.toldAt ?? null;
         const announced = await tx.ourShops.addPlan(s.id, {
-          id: same?.id,
           planId: next.id,
           from,
           until,
-          toldAt: same?.toldAt ?? toldAt,
+          toldAt: toldAt ?? toldBefore,
           by: us.email,
         });
         // Whoever had our letter about one of these hears that it does not come. Somebody may have given notice because of it.
-        for (const d of dropped.filter((d) => d !== same))
+        for (const d of dropped.filter((d) => !isThisOne(d.planId, d.startsAt)))
           await tx.outbox.add({
             kind: "email",
             email: "fees_stay",
             about: { roasteryId: s.id, on: localTime(d.startsAt, s.timeZone).day, announced: d.id },
           });
-        if (toldAt) await tx.ourShops.endPlansAt(s.id, from, toldAt);
-        if (sells(s) && (isDear || isDearer(next, before))) {
+        if (toldAt && isDearer(before, next)) await tx.ourShops.endPlansAt(s.id, from, toldAt);
+        // The letter compares both sides of that day, and there is none if nothing is different.
+        if (sells(s)) {
           await tx.outbox.add({
             kind: "email",
             email: "fee_changes",

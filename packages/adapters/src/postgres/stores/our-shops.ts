@@ -42,7 +42,6 @@ export function ourShopStore(trx: Scoped): OurShops {
         const row = await trx
           .insertInto("roastery_fee_assignment")
           .values({
-            ...(o.id ? { id: o.id } : {}),
             roastery_id: shopId,
             fee_plan_id: o.planId,
             starts_at: o.from,

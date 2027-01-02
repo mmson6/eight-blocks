@@ -105,7 +105,7 @@ export {
   rateIn,
   versionOn,
 } from "./pricing/commission";
-export { firstDayOf, isDearer } from "./pricing/fee-change";
+export { firstDayForPlan, firstDayOf, isDearer } from "./pricing/fee-change";
 export { type DiscountRule, firstOrderDiscount } from "./pricing/first-order";
 export { type BroughtRates, FIRST_OF_BROUGHT_BPS, type Kept, keptOf, monthHere } from "./pricing/keep";
 export { lastDayOf, type Offer, type OfferRules, planToOffer } from "./pricing/offer";

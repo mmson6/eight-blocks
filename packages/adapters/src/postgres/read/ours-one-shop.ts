@@ -281,7 +281,7 @@ export async function feesOf(
         repeat: rateIn(p, "platform", "repeat"),
         own: rateIn(p, "roastery", "first"),
         /** The first day on which this shop could have it. */
-        firstDay: s.isOpen ? firstDayForPlan(pricing, p, today, today, s.timeZone) : today,
+        firstDay: s.isOpen ? firstDayForPlan(pricing, { family, from: at, until: null }, today) : today,
       };
     }),
   };
