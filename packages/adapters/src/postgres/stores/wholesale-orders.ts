@@ -258,11 +258,11 @@ export function businessOrderRows(trx: Scoped) {
         };
       }),
 
-    takeRoastedBack: ({ roastId, since }) =>
+    takeRoastedBack: ({ roastId, since, until }) =>
       asSystem(trx, async () => {
         const { rows } = await sql`
           update wholesale_order_line l set roasted_on = null, said_roasted_at = null, made_in = null
-          where l.made_in = ${roastId} and l.said_roasted_at >= ${since}
+          where l.made_in = ${roastId} and l.said_roasted_at between ${since} and ${until}
             and not exists (select 1 from batch_stop s
               where s.product_id = l.product_id and s.roasted_on = l.roasted_on and s.reopened_at is null)
           returning l.id`.execute(trx);

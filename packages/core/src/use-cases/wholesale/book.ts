@@ -393,8 +393,12 @@ export interface WholesaleBook {
     readonly on: PlainDate;
     readonly at: Date;
   }): Promise<{ readonly coffees: readonly string[]; readonly left: number }>;
-  /** Said since then, and taken back. What was stopped meanwhile keeps its day. Returns how many lines. */
-  takeRoastedBack(o: { readonly roastId: string; readonly since: Date }): Promise<number>;
+  /** Said between these two, and taken back. What was stopped meanwhile keeps its day. Returns how many lines. */
+  takeRoastedBack(o: {
+    readonly roastId: string;
+    readonly since: Date;
+    readonly until: Date;
+  }): Promise<number>;
   addOrder(o: NewWholesaleOrder): Promise<{ readonly id: string; readonly number: string }>;
   saveOrder(id: string, change: WholesaleOrderChange): Promise<void>;
 

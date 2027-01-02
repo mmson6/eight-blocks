@@ -151,7 +151,12 @@ describe("a bill", () => {
       m(6108, 92, 611),
     ],
     ["the bill is worth nothing", m(2000, 30, 200), m(0, 0, 0), null],
-    ["a taxed one came off already, and no tax is on the bill", m(15_500, 232, 0), m(3100, -47, 0), m(3008, 45, 0)],
+    [
+      "a taxed one came off already, and no tax is on the bill",
+      m(15_500, 232, 0),
+      m(3100, -47, 0),
+      m(3008, 45, 0),
+    ],
   ])("what comes off the next one: %s", (_, credit, room, part) => {
     expect(whatFits(credit, room)).toEqual(part);
   });

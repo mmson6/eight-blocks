@@ -2,7 +2,7 @@ import { CHOICES, whenSilent } from "../../orders/choices";
 import { firstNewsAt } from "../../orders/first-news";
 import { holdUntil } from "../../orders/hold";
 import { canBeRoasted, roastNow } from "../../orders/roast-now";
-import { type OrderStatus, UNDO_READY_MINUTES } from "../../orders/transitions";
+import { type OrderStatus, takenBackBy, UNDO_READY_MINUTES } from "../../orders/transitions";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { OLDEST_TAP_HOURS, UNDO_MINUTES } from "../../shared/limits";
@@ -56,9 +56,11 @@ export function tappedAt(now: Date, { ago = 0 }: TapTime): Date {
   if (ago > OLDEST_TAP_HOURS * 3600) throw new Refused("too_late", { why: "too_old" });
   return new Date(now.getTime() - Math.max(0, ago) * 1000);
 }
-/** "Undo" counts from when it was pressed. A device that was without a signal for longer finds the money and the points gone. */
-const undoneAt = (now: Date, when: TapTime): Date =>
-  !when.withItsStep && (when.ago ?? 0) > 3600 ? now : tappedAt(now, when);
+/** "Undo" counts from when it was pressed. One that comes an hour after its step finds the money and the points gone. */
+function undoneAt(now: Date, when: TapTime): Date {
+  if (!when.withItsStep && (when.ago ?? 0) > 3600) throw new Refused("too_late");
+  return tappedAt(now, when);
+}
 
 const later = (a: Date, b: Date): Date => (a > b ? a : b);
 const minutesLater = (at: Date, minutes: number): Date => new Date(at.getTime() + minutes * 60_000);
@@ -195,7 +197,8 @@ export const makeUndoRoasted =
       const pressed = undoneAt(now, when);
       const roast = await tx.roasts.get(roastId);
       if (roast.roasteryId !== m.shopId) throw new NotFound("roast");
-      const since = pressed.getTime() - UNDO_MINUTES * 60_000;
+      const { since, until } = takenBackBy(pressed, UNDO_MINUTES);
+      const isBack = (said: Date | null): boolean => said !== null && said >= since && said <= until;
       let back = 0;
       let stopped = false;
       for (const order of await tx.orders.ofRoast(roastId, ["placed", "scheduled", "roasted"])) {
@@ -203,7 +206,7 @@ export const makeUndoRoasted =
         // in these ten minutes: its people have heard that they get a new bag or their money.
         const held = await tx.stops.heldBack(order.id);
         const mine = order.items.filter(
-          (i) => i.roastId === roast.id && (i.saidRoastedAt?.getTime() ?? 0) >= since && !held.includes(i.id),
+          (i) => i.roastId === roast.id && isBack(i.saidRoastedAt) && !held.includes(i.id),
         );
         stopped ||= held.length > 0;
         if (mine.length === 0) continue;
@@ -218,16 +221,12 @@ export const makeUndoRoasted =
       for (const order of await tx.orders.ofRoast(roastId, LEFT_ALREADY)) {
         const held = await tx.stops.heldBack(order.id);
         for (const item of order.items)
-          if (
-            item.roastId === roast.id &&
-            (item.saidRoastedAt?.getTime() ?? 0) >= since &&
-            !held.includes(item.id)
-          )
+          if (item.roastId === roast.id && isBack(item.saidRoastedAt) && !held.includes(item.id))
             await tx.orders.changeItem(item.id, { roastedOn: roast.roastOn, saidRoastedAt: null });
       }
-      back += await tx.wholesale.takeRoastedBack({ roastId, since: new Date(since) });
-      back += await tx.roasts.takeOwnBack({ roastId, since: new Date(since) });
-      if (back === 0 && (stopped || (roast.roastedAt?.getTime() ?? 0) < since)) throw new Refused("too_late");
+      back += await tx.wholesale.takeRoastedBack({ roastId, since, until });
+      back += await tx.roasts.takeOwnBack({ roastId, since, until });
+      if (back === 0 && (stopped || !isBack(roast.roastedAt))) throw new Refused("too_late");
       if (roast.status === "roasted")
         await tx.roasts.set(roast.id, {
           status: roast.orderBy > now ? "open" : "closed",

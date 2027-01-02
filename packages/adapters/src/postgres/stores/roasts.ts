@@ -143,13 +143,14 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
         return rows[0]?.n ?? 0;
       }),
 
-    takeOwnBack: ({ roastId, since }) =>
+    takeOwnBack: ({ roastId, since, until }) =>
       asSystem(trx, async () => {
         const { numUpdatedRows } = await trx
           .updateTable("roast_extra_line")
           .set({ roasted_on: null, said_roasted_at: null })
           .where("roast_id", "=", roastId)
           .where("said_roasted_at", ">=", since)
+          .where("said_roasted_at", "<=", until)
           .executeTakeFirst();
         return Number(numUpdatedRows);
       }),

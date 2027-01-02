@@ -815,7 +815,7 @@ export interface Roasts {
     readonly on: PlainDate;
     readonly at: Date;
   }): Promise<number>;
-  takeOwnBack(o: { readonly roastId: string; readonly since: Date }): Promise<number>;
+  takeOwnBack(o: { readonly roastId: string; readonly since: Date; readonly until: Date }): Promise<number>;
   /**
    * What the shop has typed for itself and is not roasted, and orders of cafés with such a bag, go into another roast. null: into none, and the cafés
    * into the next one that fits (`followRoast`).

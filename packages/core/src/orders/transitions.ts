@@ -375,6 +375,19 @@ const WITHOUT_ADDRESS: readonly OrderAction[] = [
   "refund_part",
 ];
 
+/**
+ * An "Undo" takes back what was done in the minutes before it was pressed. One that waited for a signal leaves alone what somebody did after it. One
+ * minute more, because the step may have been on its way to us when it was pressed.
+ */
+export const takenBackBy = (pressed: Date, minutes: number) => ({
+  since: new Date(pressed.getTime() - minutes * 60_000),
+  until: new Date(pressed.getTime() + 60_000),
+});
+const isTakenBack = (step: Date, pressed: Date, minutes: number): boolean => {
+  const { since, until } = takenBackBy(pressed, minutes);
+  return step >= since && step <= until;
+};
+
 const allows = (rule: Rule, order: OrderState, actor: Actor, now: Date): boolean =>
   (order.waitsForAddress !== true || WITHOUT_ADDRESS.includes(rule.action)) &&
   rule.by.includes(actor) &&
@@ -389,8 +402,7 @@ const allows = (rule: Rule, order: OrderState, actor: Actor, now: Date): boolean
   (rule.withoutAddress === undefined || order.waitsForAddress === true) &&
   (rule.saidSo === undefined || rule.saidSo === (order.saidSo === true)) &&
   (order.neverLeft === true ? rule.neverLeft !== undefined : rule.neverLeft !== "only") &&
-  (rule.undoMinutes === undefined ||
-    now.getTime() - order.statusSince.getTime() <= rule.undoMinutes * 60_000) &&
+  (rule.undoMinutes === undefined || isTakenBack(order.statusSince, now, rule.undoMinutes)) &&
   (rule.withinDays === undefined ||
     now.getTime() - order.statusSince.getTime() <= rule.withinDays * 86_400_000);
 
