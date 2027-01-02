@@ -1,8 +1,10 @@
 "use client";
+import { CODE_MINUTES, CODE_TRIES } from "@eightblocks/core/live";
 
 import { Button, Field, Inline, Muted, Note, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { wentWrong } from "../browser/api";
+import { knowsPasskeys, passkeyWords, showPasskey } from "../browser/passkey";
 import { auth } from "../browser/sign-in";
 import { Wrong } from "../browser/use-call";
 import { paths } from "../paths";
@@ -32,6 +34,21 @@ export function SignIn({
   useEffect(() => {
     if (step === "code") codeField.current?.querySelector("input")?.focus();
   }, [step]);
+  const [hasKeys, setHasKeys] = useState(false);
+  const [keyWrong, setKeyWrong] = useState("");
+  useEffect(() => setHasKeys(knowsPasskeys()), []);
+  /** The device asks by itself which key it shall show. Nobody has to type an email for that. */
+  async function withKey() {
+    setBusy(true);
+    setKeyWrong("");
+    try {
+      await showPasskey();
+      window.location.assign(next);
+    } catch (error) {
+      setKeyWrong(passkeyWords(error) ?? wentWrong(error));
+      setBusy(false);
+    }
+  }
   const sendCode = (event: FormEvent) => {
     event.preventDefault();
     void c.send();
@@ -68,7 +85,8 @@ export function SignIn({
         <Stack gap={10}>
           <ToolTitle>That code no longer works</ToolTitle>
           <P size={17}>
-            A code works for 10 minutes and 5 tries. Ask for a new one and use the newest email.
+            A code works for {CODE_MINUTES} minutes and {CODE_TRIES} tries. Ask for a new one and use the
+            newest email.
           </P>
         </Stack>
         <Button full busy={busy} onClick={() => void c.send()}>
@@ -87,7 +105,9 @@ export function SignIn({
       <form onSubmit={tryCode} noValidate className="stack" style={{ gap: 24 }}>
         <Stack gap={10}>
           <ToolTitle>Check your email</ToolTitle>
-          <P size={17}>We sent 6 numbers to {email.trim()}. They work for 10 minutes.</P>
+          <P size={17}>
+            We sent 6 numbers to {email.trim()}. They work for {CODE_MINUTES} minutes.
+          </P>
         </Stack>
         <div ref={codeField}>
           <Field
@@ -191,6 +211,14 @@ export function SignIn({
           Email me a code
         </Button>
       </form>
+      {hasKeys ? (
+        <div style={{ textAlign: "center" }}>
+          <button type="button" className="link" aria-busy={busy || undefined} onClick={() => void withKey()}>
+            Use a passkey
+          </button>
+          <Wrong>{keyWrong}</Wrong>
+        </div>
+      ) : null}
       <Muted size={14} as="p">
         New here? The same button makes your account. By using it you agree to the{" "}
         <Inline to={paths.terms}>terms</Inline> and the <Inline to={paths.privacy}>privacy page</Inline>. You

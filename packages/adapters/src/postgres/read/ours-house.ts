@@ -1,15 +1,13 @@
 import { type LogKind, localTime, OUR_TIME_ZONE, type OurSwitch } from "@eightblocks/core";
 import { sql } from "kysely";
-import { type Scoped, withLook } from "../actor";
-import { asSystem } from "../roles";
 import { makeTx } from "../unit";
-import type { OursPageDeps } from "./ours-day";
+import { type OursPageDeps, oursBase } from "./ours-base";
 
 // Our own people, what each of us changed, and the switches for a bad day (Web 10.17, 10.22).
 
 const LINES = 40;
 
-/** What a line of the log is about, by the name it has today. Whoever is deleted has none any more. */
+/** What a line of the log is about, by the name it has today. Whoever is deleted has none anymore. */
 const NAMES: Partial<Record<LogKind, (ids: readonly string[]) => ReturnType<typeof sql<Named>>>> = {
   roastery: (ids) => sql`select slug as id, name from roastery where slug = any(${[...ids]})`,
   listing: (ids) => sql`select slug as id, name from listing where slug = any(${[...ids]})`,
@@ -43,8 +41,7 @@ export interface LogRead {
 }
 
 export function makeOursHousePages({ database, clock, secrets }: OursPageDeps) {
-  const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
-    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
+  const { read } = oursBase({ database, clock });
 
   const today = () => ({ today: localTime(clock.now(), OUR_TIME_ZONE).day, timeZone: OUR_TIME_ZONE });
 
@@ -156,6 +153,7 @@ export function makeOursHousePages({ database, clock, secrets }: OursPageDeps) {
           booksDiffer: open[0]?.n ?? 0,
           emailsWait: waiting[0]?.n ?? 0,
           oldestApp: get("min_app_version")?.value ?? "1.0",
+          oldestRoasterApp: get("min_roaster_app_version")?.value ?? "1.0",
           banner: get("banner")?.enabled ? (get("banner")?.value ?? null) : null,
         };
       }),

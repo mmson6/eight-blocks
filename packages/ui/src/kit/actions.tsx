@@ -41,7 +41,7 @@ export function ButtonLink({
   readonly to: string;
   /** For a screen reader, when the words alone do not say enough. */
   readonly label?: string;
-  /** Leaves our site. */
+  /** Leaves our pages: another site, or a file to keep. */
   readonly outside?: boolean;
   readonly scroll?: boolean;
 }) {

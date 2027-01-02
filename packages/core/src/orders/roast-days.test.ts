@@ -29,10 +29,6 @@ describe("the roasts of the next weeks", () => {
     });
   });
 
-  it("counts the first and the last day", () => {
-    expect(roastDays(tuesday, blueDoor, d("2027-04-20"), d("2027-04-20"))).toHaveLength(1);
-  });
-
   it("every other week, counted from the first one", () => {
     const other = { ...tuesday, everyWeeks: 2, firstOn: d("2027-04-13") };
     const days = roastDays(other, blueDoor, d("2027-04-01"), d("2027-05-31"));

@@ -9,6 +9,7 @@ import {
   type RegularBusiness,
   setBusinessRegular,
 } from "@eightblocks/contracts";
+import { STOP_LATE_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -58,20 +59,25 @@ export function RegularForm({
     Object.fromEntries((r?.lines ?? []).map((l) => [l.rowId, l.bags])),
   );
   const [weeks, setWeeks] = useState<Weeks>(r ? (String(r.everyWeeks) as Weeks) : "2");
-  const [first, setFirst] = useState(r?.next?.roastOn ?? "");
+  const [first, setFirst] = useState(r?.state.is === "next_is_planned" ? r.state.roastOn : "");
   const [each, setEach] = useState<PricedSheet | null>(null);
   const [stops, setStops] = useState(false);
   const back = paths.business(company, "regular");
   const coffees = roasters.find((x) => x.shop.id === shopId)?.coffees ?? [];
   const chosen = coffees.filter((c) => (bags[c.rowId] ?? 0) > 0);
-  const lines = chosen.map((c) => ({ rowId: c.rowId, bags: bags[c.rowId] ?? 0 }));
+  // It is in the order, and sold out this week. It stays in it, and comes again by itself.
+  const away = (r?.lines ?? []).filter((l) => l.state.is === "sold_out");
+  const lines = [...chosen, ...away.filter((l) => (bags[l.rowId] ?? 0) > 0)].map((c) => ({
+    rowId: c.rowId,
+    bags: bags[c.rowId] ?? 0,
+  }));
   // Everything in it is roasted on the same day, so only days count that all of them have.
   const days = (chosen[0]?.roasts ?? [])
     .map((x) => x.on)
     .filter((on) => chosen.every((c) => c.roasts.some((x) => x.on === on)));
   const firstOn = days.includes(first) ? first : days[0];
 
-  const wish = JSON.stringify(lines);
+  const wish = JSON.stringify(chosen.map((c) => ({ rowId: c.rowId, bags: bags[c.rowId] ?? 0 })));
   useEffect(() => {
     const now = JSON.parse(wish) as { rowId: string; bags: number }[];
     if (now.length === 0) return setEach(null);
@@ -91,7 +97,12 @@ export function RegularForm({
 
   const save = (event: FormEvent) => {
     event.preventDefault();
-    if (lines.length === 0) return setWrong("Pick at least one bag.");
+    if (chosen.length === 0)
+      return setWrong(
+        lines.length === 0
+          ? "Pick at least one bag."
+          : "What is left in it is sold out now. Pick another coffee, or pause it.",
+      );
     if (!firstOn)
       return setWrong("These coffees are never roasted on the same day. Make two regular orders.");
     const body = { lines, everyWeeks: Number(weeks) as 1 | 2 | 4, firstOn };
@@ -108,8 +119,10 @@ export function RegularForm({
           : error.code === "too_often"
             ? "Ten regular orders are the most. Change one of them instead."
             : error.code === "sold_out"
-              ? "One of these coffees is not on the list any more. Load the page again."
-              : null,
+              ? "One of these coffees is not on the list anymore. Load the page again."
+              : error.code === "unpaid_bill"
+                ? `An invoice is more than ${w.span(STOP_LATE_DAYS)} late. Pay it first.`
+                : null,
     );
   };
   const stop = () =>
@@ -174,6 +187,20 @@ export function RegularForm({
                   />
                 </Line>
               ))}
+              {away.map((l) => (
+                <Line key={l.rowId} title={l.name} sub="Sold out at the moment. It comes again by itself">
+                  <Stepper
+                    label={l.name}
+                    min={0}
+                    max={200}
+                    value={bags[l.rowId] ?? 0}
+                    onChange={(n) => {
+                      setBags({ ...bags, [l.rowId]: n });
+                      setWrong("");
+                    }}
+                  />
+                </Line>
+              ))}
             </Lines>
           </Stack>
           <Stack gap={8}>
@@ -220,9 +247,9 @@ export function RegularForm({
         <Sheet title="Stop this regular order?" onClose={() => setStops(false)} width={460}>
           <Stack gap={16}>
             <Text as="p">
-              {r.next && !r.mayChangeNext && r.next.roastOn
-                ? `The bags of ${w.day(r.next.roastOn, today)} still come, because orders for that roast have closed. After them nothing comes any more.`
-                : "Nothing comes any more. You can start a new one any day."}
+              {r.stillComes
+                ? `The bags of ${w.day(r.stillComes, today)} still come, because orders for that roast have closed. After them nothing comes anymore.`
+                : "Nothing comes anymore. You can start a new one any day."}
             </Text>
             <Wrong>{wrong}</Wrong>
             <Row gap={10} wrap>

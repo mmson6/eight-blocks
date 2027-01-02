@@ -17,6 +17,7 @@ import {
   bagsOf,
   endWithMoneyBack,
   giveMoneyBack,
+  notWithTheBank,
   openBags,
   openLines,
   priceOfBags,
@@ -24,6 +25,8 @@ import {
   type SomeBags,
   whatIsLeft,
 } from "../orders/money-back";
+import { wayOfNewBag } from "../orders/moving";
+import { leaves } from "../price-bag";
 import type { By, OrderItem, OrderRecord, Tx } from "../tx";
 
 // How a problem ends: a new bag, or the money. A report, a stopped batch and a late box all end here, and one of us
@@ -80,7 +83,13 @@ export async function moneyForCoffee(
     coffee,
     { postageToo, before },
   );
-  const later = postageToo ? (await tx.postage.paidFor(paid.id)).reduce((n, p) => n + p.left, 0) : 0;
+  // Somebody can also have paid to have this very new bag in the mail (`giveMoneyBack`).
+  const withPostage = [
+    ...(postageToo ? [paid.id] : []),
+    ...(postageBackToo && order.newBag && coffee === here ? [order.id] : []),
+  ];
+  let later = 0;
+  for (const id of withPostage) for (const p of await tx.postage.paidFor(id)) later += p.left;
   return { coffee, postageToo, amount: cents(parts.amount + later) };
 }
 
@@ -90,6 +99,8 @@ export interface NewBagPlan {
   readonly roast: OpenRoast;
   readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
   readonly leavesOn: PlainDate | null;
+  /** The order with the way that the new bag goes: mostly that of the first one (`wayOfNewBag`). */
+  readonly like: OrderRecord;
 }
 
 /** When a new bag could come. null: not soon enough, so only the money is offered. */
@@ -99,12 +110,15 @@ export const newBagFor = (tx: Tx, order: OrderRecord, a: Affected, now: Date): P
 /** The same for these bags. They come together, when the last of them is roasted. */
 export async function newBagsFor(
   tx: Tx,
-  order: OrderRecord,
+  first: OrderRecord,
   wanted: readonly SomeBags[],
   now: Date,
 ): Promise<NewBagPlan | null> {
+  const order = await wayOfNewBag(tx, first);
   // Nobody has said where it goes.
-  if (order.waitsForAddress) return null;
+  if (!order || order.waitsForAddress) return null;
+  // The shop does not hand coffee over in this way anymore.
+  if (order.fulfillment === "shipping" ? !order.shop.ships : !order.shop.pickup) return null;
   const menu = await tx.shopping.menuOf(order.shop.id);
   const today = localTime(now, order.shop.timeZone).day;
   const items = wanted.flatMap(({ item, bags }) => {
@@ -120,18 +134,16 @@ export async function newBagsFor(
     order.shop,
     boxOf(items.map((i) => ({ grams: i.item.grams, quantity: i.bags }))).grams,
   );
-  const leavesOn = localTime(last.roast.boxesLeaveAt, order.shop.timeZone).day;
+  const mailHolidays = await tx.shopping.mailHolidays(today);
+  const leavesOn = leaves(order.shop, last.roast.boxesLeaveAt, today, { mailHolidays });
   return {
     items,
+    like: order,
     roast: last.roast,
     leavesOn: order.fulfillment === "shipping" ? leavesOn : null,
     arrives:
       order.fulfillment === "shipping"
-        ? arrival(
-            leavesOn,
-            { min: box?.daysMin ?? 2, max: box?.daysMax ?? 4 },
-            await tx.shopping.mailHolidays(leavesOn),
-          )
+        ? arrival(leavesOn, { min: box?.daysMin ?? 2, max: box?.daysMax ?? 4 }, mailHolidays)
         : null,
   };
 }
@@ -153,6 +165,7 @@ export async function makeNewBag(
   },
 ): Promise<NewBagMade> {
   const { order, plan, now } = o;
+  await notWithTheBank(tx, order);
   const { paid } = await whatIsLeft(tx, order);
   const price = cents(plan.items.reduce((n, i) => n + i.item.price * i.bags, 0));
   // The part of our commission that belongs to these bags.
@@ -165,7 +178,7 @@ export async function makeNewBag(
   const number = nextOrderNumber(await tx.orders.numbersIn(order.checkoutId));
   const { id } = await tx.orders.addNewBag({
     for: paid,
-    like: order,
+    like: plan.like,
     number,
     because: o.because,
     on: o.on,
@@ -194,7 +207,7 @@ export async function makeNewBag(
 }
 
 /** Its bag is with us or in their hands, and nothing of it is on the way. */
-const IN_THE_SHOP: readonly OrderRecord["status"][] = ["placed", "roasted", "ready", "expired"];
+const IN_THE_SHOP: readonly OrderRecord["status"][] = ["placed", "scheduled", "roasted", "ready", "expired"];
 
 /**
  * These bags are settled now: they come again in a new order, or somebody did not like them and has the money. If nothing else of the order
@@ -306,16 +319,20 @@ export async function newBagOrMoney(tx: Tx, s: Solution): Promise<Solved> {
 }
 
 /**
- * A box that is three days late is a report too, written by the choice of the customer. So it stands in the shop's list,
- * and we ask the mail for the money.
+ * A box that is three days late is a report too, written by the choice of the customer. So it stands in the shop's list. When we pay, we ask the
+ * mail for the money, and when the shop pays, it hears why.
  */
 export async function reportOfLateBox(
   tx: Tx,
   order: OrderRecord,
-  wants: "new_bag" | "refund",
-  by: By,
-  now: Date,
+  o: {
+    readonly wants: "new_bag" | "refund";
+    readonly pays: "roastery" | "platform";
+    readonly by: By;
+    readonly now: Date;
+  },
 ): Promise<string> {
+  const { wants, pays, by, now } = o;
   const { amount } = await moneyFor(tx, order, { item: null, bags: 1 }, "late");
   const { id } = await tx.problems.add({
     order,
@@ -329,13 +346,15 @@ export async function reportOfLateBox(
     answers: {},
     status: "approved",
     decidedBy: by.kind === "system" ? "rule" : "customer",
-    costOn: "platform",
+    costOn: pays,
     phone: null,
     by,
     at: now,
   });
   await tx.orders.note(order.id, "problem_reported", now, by, "late");
-  await askTheMail(tx, order, "lost", now);
+  if (pays === "platform") await askTheMail(tx, order, "lost", now);
+  else
+    await tx.outbox.add({ kind: "email", email: "shop_problem", about: { orderId: order.id, reportId: id } });
   return id;
 }
 

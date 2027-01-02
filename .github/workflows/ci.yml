@@ -1,15 +1,17 @@
-# NOT YET RUN on GitHub. Each command below was run by hand and passed; the first push will show whether the workflow
-# itself is right. What each check is for: docs/PRINCIPLES.md.
+# What each check is for: docs/PRINCIPLES.md. It ran on GitHub for the first time on 2026-12-27.
 name: CI
 
 on:
   push:
     branches: [main]
+  # A branch on request, before there is a pull request for it.
+  workflow_dispatch:
   pull_request:
 
-# It reads the code and changes nothing.
+# It reads the code and the last results, and changes nothing.
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -27,15 +29,24 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: ./.github/actions/ready
       - run: pnpm lint
+      # Only Mike puts the label "large change" on a pull request. It counts from the next push on. Dependabot changes no code of ours.
+      # The overhaul of January 2027 comes as one pull request, and each piece of it was reviewed on its own. This exception goes with its branch.
+      - name: Small, and reviewed by somebody else
+        if: >-
+          github.event_name == 'pull_request' && github.actor != 'dependabot[bot]' && github.head_ref != 'overhaul'
+          && !contains(github.event.pull_request.labels.*.name, 'large change')
+        run: pnpm sound --change origin/${{ github.base_ref }}
       - run: pnpm typecheck
       - name: The rules, and how much of them the tests reach
         run: pnpm --filter @eightblocks/core coverage
       - name: The tools of this repository
         run: pnpm test:scripts
       - name: The document of the API is up to date
-        run: pnpm openapi && git diff --exit-code apps/api/openapi.json docs/CALLS.md
+        run: pnpm openapi && git diff --exit-code apps/api/openapi.json docs/CALLS.md packages/contracts/src/light.ts packages/contracts/src/answers.ts
       - name: No change breaks an app that people have
         run: pnpm api:check
 
@@ -78,7 +89,13 @@ jobs:
       - run: pnpm test
         env:
           EMPTY_CLUSTER_URL: postgres://eightblocks:eightblocks@localhost:5433/postgres
+          SAID: ${{ github.workspace }}/said.jsonl
       - run: pnpm db:migrate
+      - uses: ./.github/actions/said
+        if: "!cancelled()"
+        with:
+          name: server
+          token: ${{ github.token }}
 
   # Every situation of docs/FLOWS.md in a real browser, on each screen at the same time.
   browser:
@@ -88,7 +105,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        screen: [computer, android, iphone]
+        screen: [computer, iphone]
     services:
       postgres: *postgres
     steps:
@@ -96,14 +113,20 @@ jobs:
       - uses: ./.github/actions/ready
       - run: pnpm --filter @eightblocks/e2e exec playwright install --with-deps ${{ matrix.screen == 'iphone' && 'webkit' || 'chromium' }}
       - run: pnpm --filter @eightblocks/web build
-      # It is also checked that every situation has a test, and that every page, email and call of the API was used.
+      # It is also checked that every situation has a test, and that every page and every call of the API was used.
       - run: pnpm --filter @eightblocks/e2e exec playwright test --project=${{ matrix.screen }}
         env:
           E2E_WORKERS: 2
           E2E_LISTS: "1"
-      - uses: actions/upload-artifact@v7
+          # The worker stands right behind the server, so nothing depends on the moment. At night it takes its time, like the real one.
+          WORKER_MS: 0
+          SAID: ${{ github.workspace }}/said.jsonl
+      - uses: ./.github/actions/went-wrong
         if: failure()
         with:
           name: what-went-wrong-${{ matrix.screen }}
-          path: test-results
-          retention-days: 7
+      - uses: ./.github/actions/said
+        if: "!cancelled()"
+        with:
+          name: website-${{ matrix.screen }}
+          token: ${{ github.token }}

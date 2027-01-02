@@ -5,6 +5,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { BAG_GRAMS } from "../../wholesale/bags";
 import type { Pays } from "../../wholesale/terms";
 import { hasLeft } from "../joining/notice";
+import { isThereFor } from "../menu";
 import type { Tx } from "../tx";
 import type { Company, EndedBy, WholesaleAccount, WholesaleLine, WholesaleOrder } from "./book";
 import {
@@ -72,7 +73,7 @@ export async function endOrder(
   });
 }
 
-/** The roaster says no to a business that asked, or cannot answer any more. */
+/** The roaster says no to a business that asked, or cannot answer anymore. */
 export async function declineAccount(
   tx: Tx,
   account: WholesaleAccount,
@@ -85,7 +86,7 @@ export async function declineAccount(
   await tellCompany(tx, "business_account", { accountId: account.id, ...(said ? { words: said } : {}) });
 }
 
-/** No new orders, and nothing regular any more. What is placed still goes out, and what is owed is still owed. */
+/** No new orders, and nothing regular anymore. What is placed still goes out, and what is owed is still owed. */
 export async function closeAccount(tx: Tx, account: WholesaleAccount, now: Date): Promise<void> {
   await tx.wholesale.saveAccount(account.id, { status: "closed", endedAt: now });
   for (const r of await tx.wholesale.regulars({ companyId: account.companyId })) {
@@ -93,11 +94,11 @@ export async function closeAccount(tx: Tx, account: WholesaleAccount, now: Date)
     await tx.wholesale.saveRegular(r.id, { status: "stopped", pausedUntil: null, stoppedAt: now });
     const { open } = await tx.wholesale.turns(r.id);
     if (open?.openUntil && open.openUntil > now)
-      await endOrder(tx, open, { by: "roastery", because: null, now });
+      await endOrder(tx, open, { by: "roastery", because: "closed", now });
   }
   // An event or a sample that nobody has said yes to.
   for (const order of await tx.wholesale.orders({ accountId: account.id, statuses: ["asked"] }))
-    await endOrder(tx, order, { by: "roastery", because: null, now });
+    await endOrder(tx, order, { by: "roastery", because: "closed", now });
   await tellCompany(tx, "business_account", { accountId: account.id });
 }
 
@@ -133,13 +134,30 @@ export async function openAccount(
     status: "open",
     pays: terms.pays,
     payDays: terms.pays === "delivery" ? terms.payDays : null,
-    rates: { ...offer.rates, firstUntil: addMonths(today, offer.rates.firstMonths) },
-    openedAt: account.openedAt ?? now,
+    // One that is opened again keeps its own. Its first months were over, or go on.
+    ...(account.openedAt
+      ? {}
+      : { rates: { ...offer.rates, firstUntil: addMonths(today, offer.rates.firstMonths) }, openedAt: now }),
     endedAt: null,
   });
   const waiting = await tx.wholesale.orders({ accountId: account.id, statuses: ["asked"] });
   // An event has a yes of its own, because the roaster looks at the day and the bags.
-  for (const order of waiting) if (order.kind !== "event") await placeAsked(tx, order, { now });
+  for (const order of waiting) {
+    if (order.kind === "event") continue;
+    try {
+      await placeAsked(tx, order, { now });
+    } catch (error) {
+      // Its coffee has sold out meanwhile, for example. The yes to the business stays a yes.
+      await endOrder(tx, order, { by: "clock", because: whyNot(error), now });
+      await tellCompany(tx, "business_called_off", { orderId: order.id });
+    }
+  }
+}
+
+/** Why there is no place for it now (`placeAsked`), in the words of an order that ended. Every other mistake goes on. */
+export function whyNot(error: unknown): "shop_away" | "no_roast" | "sold_out" {
+  if (!(error instanceof Refused)) throw error;
+  return error.code === "shop_paused" ? "shop_away" : error.code === "roast_closed" ? "no_roast" : "sold_out";
 }
 
 /**
@@ -153,8 +171,14 @@ export async function placeAsked(
 ): Promise<void> {
   const company = await tx.wholesale.company({ id: order.companyId });
   if (!company) throw new NotFound("company");
-  const [supplier] = await suppliersOf(tx, company, order.shopId);
-  if (!supplier) throw new Refused("shop_paused");
+  const [supplier] = await suppliersOf(tx, company, order.shopId, { alsoAway: true });
+  // On a break it can still be placed for a roast after it, if they are back before orders for that one close.
+  const isThere =
+    supplier &&
+    (order.roastOn && order.openUntil
+      ? isThereFor(supplier.shop, { roastOn: order.roastOn, orderBy: order.openUntil })
+      : supplier.shop.takesOrders);
+  if (!supplier || !isThere) throw new Refused("shop_paused");
   const facts = await factsFor(tx, company, [supplier], o.now);
   const wanted =
     o.bags?.filter((b) => b.bags > 0) ?? order.lines.map((l) => ({ rowId: l.rowId, bags: l.bags }));

@@ -5,7 +5,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { ShopifyKey } from "../../../../../../src/numbers/shopify-key";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Connect your Shopify store" };
 
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Connect your Shopify store" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "review/sources/shopify");
-  only(leads(work));
+  only(work.can.manager);
   const { connected } = await askForPage(
     getSources,
     { params: { shop: slug } },
@@ -40,7 +40,7 @@ export default async function Page({ params }: ShopParams) {
                 anything in your store.
               </Muted>
               <Muted as="p">
-                It is yours. “Disconnect” here, or delete the app in Shopify, and nobody reads any more.
+                It is yours. “Disconnect” here, or delete the app in Shopify, and nobody reads anymore.
               </Muted>
               <Muted as="p">
                 You would rather not? <Inline to={paths.shop(slug, "review/files/new")}>Upload a file</Inline>

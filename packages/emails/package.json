@@ -11,6 +11,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@eightblocks/core": "workspace:*",
     "@eightblocks/words": "workspace:*"
   },
   "devDependencies": {

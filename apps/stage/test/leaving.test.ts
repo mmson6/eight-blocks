@@ -71,7 +71,8 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
   const ordersNow = async () =>
     (
       await sql<{ number: string; status: string; email: string | null }>`
-        select o.number, o.status, c.guest_email as email from orders o join checkout c on c.id = o.checkout_id
+        select o.number, o.status, case when o.user_id is null then k.email end as email
+        from orders o left join customer k on k.id = o.customer_id
         where o.status <> 'draft' and o.pickup_name = 'Dana Quimby' order by o.created_at desc`.execute(
         stage.world.db,
       )
@@ -88,7 +89,7 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
     await stage.given.points({ email, points: 150 });
     await stage.given.clock({ minutes: 1 });
     const one = await begin(browser, { usePoints: true });
-    expect((await press(browser, one, GOOD)).body).toEqual({ status: "paid" });
+    expect((await press(browser, one, GOOD)).body).toMatchObject({ status: "paid" });
     await stage.settle();
     const [order] = await ordersNow();
     expect((await leave(browser)).status).toBe(200);
@@ -178,7 +179,9 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
     });
     stage.outside.payments.finish("pi_1", "paid");
     await stage.settle();
-    expect(await browser.call(getCheckout, { params: { id: one.id } })).toMatchObject({ status: "paid" });
+    expect(await browser.call(getCheckout, { params: { id: one.id } })).toMatchObject({
+      state: { is: "paid" },
+    });
     expect((await leave(browser)).status).toBe(200);
     expect(await ordersNow()).toHaveLength(1);
   });
@@ -187,7 +190,7 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
     const { email, browser } = await stage.customer("Dana Quimby");
     await browser.call(openCardFields, { query: { kept: "1" } });
     const regular = await begin(browser, { everyWeeks: 2 });
-    expect((await press(browser, regular, GOOD)).body).toEqual({ status: "paid" });
+    expect((await press(browser, regular, GOOD)).body).toMatchObject({ status: "paid" });
     await stage.settle();
     expect((await browser.call(listRegularOrders, {})).regular).toHaveLength(1);
     const [first] = await ordersNow();
@@ -315,7 +318,7 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
   it("their bank has to decide about a dispute: we keep what it has to know, and then we forget it", async () => {
     const { email, browser } = await stage.customer("Dana Quimby");
     const one = await begin(browser);
-    expect((await press(browser, one, GOOD)).body).toEqual({ status: "paid" });
+    expect((await press(browser, one, GOOD)).body).toMatchObject({ status: "paid" });
     await stage.settle();
     const number = (await ordersNow())[0]?.number ?? "";
     await stage.given.until({ number, status: "handed_over" });
@@ -343,7 +346,7 @@ describe.skipIf(!adminUrl)("leaving in the middle of something", () => {
     const { email, browser } = await stage.customer("Dana Quimby");
     const one = await begin(browser);
     // This card takes a payment, and never a refund.
-    expect((await press(browser, one, "card_4000000000005126")).body).toEqual({ status: "paid" });
+    expect((await press(browser, one, "card_4000000000005126")).body).toMatchObject({ status: "paid" });
     await stage.settle();
     const [order] = await ordersNow();
     const number = order?.number ?? "";

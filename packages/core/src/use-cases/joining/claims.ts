@@ -4,8 +4,10 @@ import type { Secrets } from "../../ports/secrets";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { WebPages } from "../../ports/web-pages";
 import type { Clock } from "../../shared/clock";
+import { CLAIM_CODE_MINUTES } from "../../shared/limits";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import { payUntilNow } from "../money/payouts";
 import { oneByOne } from "../one-by-one";
 import type { Member } from "../orders/shop";
 import type { PreparedRecord } from "../ours/prepared";
@@ -102,6 +104,8 @@ export interface Claims {
   askOwner(claim: ClaimRecord, answerBy: Date, at: Date): Promise<void>;
   /** The page becomes a shop without orders, and this person its owner. */
   makeShop(claim: ClaimRecord, at: Date): Promise<{ readonly roasteryId: string }>;
+  /** Somebody else says that this shop is theirs, and has sent a proof. Nobody has settled it yet. */
+  isOpenFor(shopId: string): Promise<boolean>;
   callsDue(at: Date): Promise<string[]>;
   /** Claims whose owner did not answer in time, and claims nobody went on with. */
   overdue(at: Date, quietSince: Date): Promise<string[]>;
@@ -134,7 +138,6 @@ interface ClaimDeps {
 }
 
 export const CLAIM_CODE_DIGITS = 6;
-export const CLAIM_CODE_MINUTES = 15;
 export const CLAIM_CODE_TRIES = 5;
 /** Codes and calls in one day: to one page, however many people ask, and for one person, however many pages. */
 const MOST_SENDS = { listing: 3, person: 5 } as const;
@@ -167,9 +170,9 @@ export const makeStartClaim =
         word: `eightblocks-${deps.secrets.code(4)}`,
         at,
       });
-      if (claim.listing.roasteryId && (await tx.team.member(claim.listing.roasteryId, who.userId))) {
-        return seen(claim, "yours");
-      }
+      // Whoever works there can be the one who has bought it.
+      const known = claim.listing.roasteryId && (await tx.team.member(claim.listing.roasteryId, who.userId));
+      if (known && (known.role === "owner" || o.says === "works_there")) return seen(claim, "yours");
       // Whoever works there proves nothing: the owner knows them, or not.
       if (claim.says === "works_there" && claim.listing.roasteryId) return settle(tx, claim, at);
       if (claim.status === "pending" && isTheirAddress(claim)) {
@@ -199,7 +202,10 @@ const seen = (c: ClaimRecord, step: ClaimStep, shopSlug: string | null = null): 
 
 /** Where a claim stands at this moment. */
 export function stepOfClaim(c: ClaimRecord, at: Date): ClaimStep {
-  if (c.status === "approved") return c.says === "owner" ? "yours" : "on_the_team";
+  if (c.status === "approved")
+    return c.says === "owner" && (c.asked?.answer !== "staff" || c.method === "license")
+      ? "yours"
+      : "on_the_team";
   if (c.status === "rejected" || c.status === "expired") return "refused";
   const answer = c.asked?.answer ?? null;
   return nextClaimStep(
@@ -208,17 +214,30 @@ export function stepOfClaim(c: ClaimRecord, at: Date): ClaimStep {
       proofHolds: c.proofHeldAt ? true : null,
       hasOwner: c.listing.roasteryId !== null,
       says: c.says,
-      ownerAnswer: answer === null ? null : answer === "unknown_person" ? "no" : "yes",
+      ownerAnswer: answer === "unknown_person" ? "no" : answer,
       // The days run from the moment the owner was asked.
       daysSinceAsked: c.asked ? Math.max(1, Math.floor((at.getTime() - c.asked.at.getTime()) / DAY)) : 0,
     },
-    {
-      codeMinutes: CLAIM_CODE_MINUTES,
-      maxTries: CLAIM_CODE_TRIES,
-      ownerAnswerDays: c.rules.ownerAnswerDays,
-      protectedDays: 0,
-    },
+    c.rules.ownerAnswerDays,
   );
+}
+
+/**
+ * Somebody has bought a roastery that had left. They open it like the first time, with nothing of whoever had it before: not the team, the tablets, the
+ * bank or the name. One that we have ended stays closed until one of us takes that back.
+ */
+async function beginsAnew(tx: Tx, shopId: string, userId: string, at: Date): Promise<void> {
+  const before = (await tx.team.members(shopId)).filter((m) => m.role === "owner" && m.userId !== userId);
+  await tx.team.onlyFor(shopId, userId, at);
+  await payUntilNow(tx, shopId, at);
+  await tx.team.startOver(shopId, at);
+  if (!(await tx.ourShops.noticeOf(shopId))?.byUs) await tx.ourShops.comeBack(shopId, at);
+  for (const { userId: who } of before)
+    await tx.outbox.add({
+      kind: "email",
+      email: "handed_over_roastery",
+      about: { roasteryId: shopId, userId, before: who, by: "license" },
+    });
 }
 
 /** Does what the next step says. Everything that lets somebody in goes through here. */
@@ -229,8 +248,11 @@ async function settle(tx: Tx, claim: ClaimRecord, at: Date, by = "rule"): Promis
     case "yours": {
       if (roasteryId) {
         // The owner said yes to a second one, or one of us compared the license.
-        if (!(await tx.team.member(roasteryId, claim.userId))) {
-          await tx.team.add(roasteryId, claim.userId, "owner", at);
+        const known = await tx.team.member(roasteryId, claim.userId);
+        const hasLeft = (await tx.setups.get(roasteryId)).status === "offboarded";
+        if (known?.role !== "owner") {
+          if (known) await tx.team.change(roasteryId, claim.userId, { role: "owner" });
+          else await tx.team.add(roasteryId, claim.userId, "owner", at);
           // Whoever had the page before hears it from us, and not from the page.
           await tx.outbox.add({
             kind: "email",
@@ -238,6 +260,7 @@ async function settle(tx: Tx, claim: ClaimRecord, at: Date, by = "rule"): Promis
             about: { roasteryId, userId: claim.userId },
           });
         }
+        if (hasLeft && claim.method === "license") await beginsAnew(tx, roasteryId, claim.userId, at);
       } else {
         // We may have typed it in for them after a visit. Then this proof is as good as the button in our email.
         const typed = await tx.prepared.ofPage(claim.listing.id);

@@ -29,7 +29,7 @@ import { ShopPage } from "../../../../src/frames/shop";
 import { Turn } from "../../../../src/numbers/turn";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../src/server/work";
+import { only, workFor } from "../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Where the money went" };
 
@@ -143,14 +143,14 @@ export default async function Page({
   const { slug } = await params;
   const { month } = await searchParams;
   const work = await workFor(slug, "costs");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(
     getCosts,
     { params: { shop: slug }, query: month && /^\d{4}-\d\d$/.test(month) ? { month } : {} },
     paths.shop(slug, "costs", { month }),
   );
   const name = w.monthName(`${p.month}-01`, work.today);
-  const changes = leads(work);
+  const changes = work.can.manager;
   const to = (page: string, query: Readonly<Record<string, string>> = {}) => paths.shop(slug, page, query);
   const turn = (at: string | null) => (at === null ? null : to("costs", { month: at }));
   const note = difference(p);

@@ -1,4 +1,5 @@
 import type { OurShopPage } from "@eightblocks/contracts";
+import { RECEIPT_DAYS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Facts,
@@ -14,6 +15,8 @@ import {
 } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { paths } from "../../paths";
+import { ShopDevices } from "./devices";
+import { standsInList } from "./list";
 import { AnswerOpening } from "./opening";
 import { Papers } from "./papers";
 import { shopPath } from "./path";
@@ -35,6 +38,9 @@ export function ShopPage({
         <WhatNow page={p} />
         <Papers page={p} />
         <ShopFacts page={p} />
+        {p.state.is === "setting_up" && p.devices.length === 0 ? null : (
+          <ShopDevices slug={p.slug} devices={p.devices} now={p.now} timeZone={p.timeZone} today={p.today} />
+        )}
         {p.opening && p.opening.answer === null ? <AnswerOpening page={p} /> : null}
         <History page={p} />
       </Stack>
@@ -44,7 +50,7 @@ export function ShopPage({
 
 export const shopSub = (p: OurShopPage): string =>
   [
-    p.held ? w.HELD_WHY[p.held.because] : w.SHOP_STATES[p.state],
+    p.held ? w.HELD_WHY[p.held.because] : standsInList(p.inList)[0],
     p.month.orders > 0 ? `${w.count(p.month.orders, "order")} in 30 days` : null,
     p.month.onTimeBps === null ? null : `${w.onTime(p.month.onTimeBps)} on time`,
     p.month.problems > 0 ? w.count(p.month.problems, "problem") : null,
@@ -64,18 +70,18 @@ function WhatNow({ page: p }: { readonly page: OurShopPage }) {
           {day(p.opening.on)}.
         </Note>
       ) : null}
-      {p.opening?.answer === "yes" && p.status === "onboarding" ? (
+      {p.opening?.answer === "yes" && p.state.is === "setting_up" ? (
         <Note kind="calm" title={`Opens ${day(p.opening.on)}`} live={false}>
           We said yes. The clock opens it in the morning.
         </Note>
       ) : null}
-      {p.opening?.answer === "change" && p.status === "onboarding" ? (
+      {p.opening?.answer === "change" && p.state.is === "setting_up" ? (
         <Note kind="info" title="Something has to change first" live={false}>
           We told them: “{p.opening.whatToChange}”
         </Note>
       ) : null}
       {p.held ? (
-        <Note kind="bad" title={`No new orders: ${lower(w.HELD_WHY[p.held.because] ?? "")}`} live={false}>
+        <Note kind="bad" title={`No new orders: ${lower(w.HELD_WHY[p.held.because])}`} live={false}>
           <Stack gap={12}>
             <Text>
               {p.held.because === "us"
@@ -96,14 +102,14 @@ function WhatNow({ page: p }: { readonly page: OurShopPage }) {
           {p.notice.because ? ` “${p.notice.because}”` : ""}
         </Note>
       ) : null}
-      {p.paused && !p.held && p.status === "paused" ? (
-        <Note kind="info" title={`They paused their orders ${at(p.paused.at)}`} live={false}>
-          {p.paused.until ? `Until ${day(p.paused.until)}. ` : "Without a last day. "}
-          {p.paused.note ? `Customers read: “${p.paused.note}”` : ""}
+      {p.state.is === "paused" && p.state.since ? (
+        <Note kind="info" title={`They paused their orders ${at(p.state.since)}`} live={false}>
+          {p.state.until ? `Until ${day(p.state.until)}. ` : "Without a last day. "}
+          {p.state.note ? `Customers read: “${p.state.note}”` : ""}
         </Note>
       ) : null}
-      {p.leftOn ? (
-        <Note kind="info" title={`Left ${day(p.leftOn)}`} live={false}>
+      {p.state.is === "closed" && p.state.on ? (
+        <Note kind="info" title={`Left ${day(p.state.on)}`} live={false}>
           The page shows public facts again. Statements stay open for its owner.
         </Note>
       ) : null}
@@ -190,7 +196,7 @@ function ShopFacts({ page: p }: { readonly page: OurShopPage }) {
               ? `Connected${bank.last4 ? `, ending in ${bank.last4}` : ""}`
               : `${bank.begun ? "Begun, not finished" : "Not connected"}. ${
                   bank.firstOrderOn
-                    ? `First order ${day(bank.firstOrderOn)}, so until ${w.monthDay(plusDays(bank.firstOrderOn, bank.days))}`
+                    ? `First order ${day(bank.firstOrderOn)}, so until ${w.monthDay(w.plusDays(bank.firstOrderOn, bank.days))}`
                     : `They have until ${bank.days} days after the first order`
                 }`,
           ],
@@ -207,8 +213,6 @@ function ShopFacts({ page: p }: { readonly page: OurShopPage }) {
     </Stack>
   );
 }
-const plusDays = (on: string, days: number): string =>
-  new Date(Date.parse(`${on}T00:00:00Z`) + days * 86_400_000).toISOString().slice(0, 10);
 
 const ROLES = { owner: "Owner", manager: "Manager", staff: "Staff", accountant: "Accountant" } as const;
 
@@ -239,7 +243,7 @@ const Side = ({ page: p, mayAll }: { readonly page: OurShopPage; readonly mayAll
         />
         <Muted size={14}>
           One for wholesale alone is not enough: people at home buy here. If the new paper is late, the
-          receipt for the renewal carries the old one 30 days further.
+          receipt for the renewal carries the old one {RECEIPT_DAYS} days further.
         </Muted>
       </Stack>
     </Panel>

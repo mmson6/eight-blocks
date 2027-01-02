@@ -3,7 +3,7 @@ import { whyYou } from "./gifts";
 import type { OrderInMail } from "./orders";
 import type { Mail } from "./render";
 
-/** What the mail says about an address, in one line and in one more (docs/WORDS.md, part 1). */
+/** What the mail says about an address, in one line and in one more. */
 const PROBLEM: Readonly<Record<string, readonly [string, string]>> = {
   unit_missing: [
     "Is the apartment missing?",
@@ -37,9 +37,9 @@ export function addressQuestion(
   },
 ): Mail {
   const [title, why] = PROBLEM[d.says] ?? UNKNOWN;
-  const what =
-    o.gift && !d.giftFrom ? `Your gift for ${o.gift.to}` : `Your ${w.list(o.bags.map((b) => b.name))}`;
-  const goes = o.bags.length === 1 || what.startsWith("Your gift") ? "goes" : "go";
+  const names = w.eachCoffee(o.bags).map((b) => b.name);
+  const what = o.gift && !d.giftFrom ? `Your gift for ${o.gift.to}` : `Your ${w.list(names)}`;
+  const goes = names.length === 1 || what.startsWith("Your gift") ? "goes" : "go";
   const closed = d.giftFrom
     ? `If it is not right, please tell ${d.giftFrom}, who can write to us.`
     : "Please tell us what is right.";

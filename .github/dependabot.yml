@@ -1,4 +1,4 @@
-# NOT YET RUN on GitHub. Once a month one pull request with every small update of our packages, and one for the tools of the workflows. The
+# Once a month one pull request with every small update of our packages, and one for the tools of the workflows. The
 # tests say whether it can go in. Large steps (a new first number) are done by hand, with the notes of the package beside it.
 # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/dependabot-options-reference
 version: 2

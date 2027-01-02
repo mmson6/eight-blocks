@@ -23,7 +23,7 @@ export default async function Page({ params }: { readonly params: Promise<{ link
         <Join link={link} invite={invite} me={me && { name: me.name ?? "", email: me.email }} />
       ) : (
         <Stack gap={10}>
-          <ToolTitle>This link does not work any more</ToolTitle>
+          <ToolTitle>This link does not work anymore</ToolTitle>
           <P size={17}>There may be a newer email from us in your inbox. If not, ask for a new invite.</P>
         </Stack>
       )}

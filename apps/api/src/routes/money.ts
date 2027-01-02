@@ -24,11 +24,11 @@ const lineOf = (p: PayoutOnPage): PayoutLine => ({
   coffeeCents: p.coffee,
   commissionCents: p.commission,
   cardFeesCents: p.cardFees,
+  businessesCents: p.businesses,
   otherCents: p.other,
   cents: p.amount,
-  status: p.status,
+  state: p.state,
   arrivesOn: p.arrivesOn,
-  failed: p.failed,
 });
 
 export function moneyRoutes(open: Open, app: App) {
@@ -47,7 +47,6 @@ export function moneyRoutes(open: Open, app: App) {
         until: p.tax.until,
         cents: p.tax.amount,
         sentOn: p.tax.arrivesOn,
-        status: p.tax.status,
       },
       shopFilesTax: p.shopFilesTax,
       years: p.years,
@@ -65,7 +64,7 @@ export function moneyRoutes(open: Open, app: App) {
         number: o.number,
         on: o.on,
         // An accountant sees amounts and no customers (docs/OWNERS.md, part 6).
-        customer: at.role === "accountant" ? null : w.shortName(o.customer),
+        customer: at.can.staff ? w.shortName(o.customer) : null,
         kind: o.kind,
         coffee: o.coffee,
         coffeeCents: o.price,
@@ -94,6 +93,7 @@ export function moneyRoutes(open: Open, app: App) {
         coffeeCents: m.coffee,
         commissionCents: m.commission,
         cardFeesCents: m.cardFees,
+        businessesCents: m.businesses,
         otherCents: m.other,
         toBankCents: m.toBank,
         taxCollectedCents: m.taxCollected,

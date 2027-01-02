@@ -2,6 +2,7 @@ import {
   type CheckoutRecord,
   type Checkouts,
   type CheckoutWish,
+  canReadAtCounter,
   cents,
   NotFound,
   promisedOn,
@@ -9,11 +10,16 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { customerAt, customerOf } from "../customer";
 import { asSystem } from "../roles";
+import { freeCode } from "./pickup-code";
 
 const UNIQUE_VIOLATION = "23505";
 
-/** Only for `eb_system`: a checkout is written by the server and never by the person who pays. */
+/**
+ * Only for `eb_system`: a checkout is written by the server and never by the person who pays. What `closeOne` needs becomes the system by itself, because a
+ * shop closes one, too: a coffee is sold out for a roast, and the money for a regular order is set aside already.
+ */
 export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
   return {
     async start({ person, currency, wish, at }) {
@@ -21,7 +27,7 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         .insertInto("checkout")
         .values({
           user_id: person.userId,
-          guest_email: person.userId === null ? person.email : null,
+          customer_id: person.userId ? customerOf(person.userId) : person.email && customerAt(person.email),
           currency,
           wish: JSON.stringify(wish),
           created_at: at,
@@ -30,35 +36,33 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         .executeTakeFirstOrThrow();
     },
 
-    async get(id) {
-      const row = await trx
-        .selectFrom("checkout")
-        .selectAll()
-        .where("id", "=", id)
-        .forNoKeyUpdate()
-        .executeTakeFirst();
-      if (!row) throw new NotFound("checkout");
-      const user =
-        row.user_id === null
-          ? null
-          : await trx
-              .selectFrom("auth_user")
-              .select("email")
-              .where("id", "=", row.user_id)
-              .executeTakeFirst();
-      return {
-        id: row.id,
-        status: row.status,
-        person: { userId: row.user_id, email: row.guest_email ?? user?.email ?? null },
-        paymentId: row.stripe_payment_intent_id,
-        paying: row.paying_since && { since: row.paying_since, bankAsks: row.bank_asks },
-        total: cents(row.total_cents),
-        currency: row.currency,
-        declines: row.declines,
-        createdAt: row.created_at,
-        wish: row.wish as unknown as CheckoutWish,
-      } satisfies CheckoutRecord;
-    },
+    get: (id) =>
+      asSystem(trx, async () => {
+        const row = await trx
+          .selectFrom("checkout")
+          .selectAll()
+          .where("id", "=", id)
+          .forNoKeyUpdate()
+          .executeTakeFirst();
+        if (!row) throw new NotFound("checkout");
+        const customer = await trx
+          .selectFrom("customer")
+          .select("email")
+          .where("id", "=", row.customer_id)
+          .executeTakeFirst();
+        return {
+          id: row.id,
+          status: row.status,
+          person: { userId: row.user_id, email: customer?.email ?? null },
+          paymentId: row.stripe_payment_intent_id,
+          paying: row.paying_since && { since: row.paying_since, bankAsks: row.bank_asks },
+          total: cents(row.total_cents),
+          currency: row.currency,
+          declines: row.declines,
+          createdAt: row.created_at,
+          wish: row.wish as unknown as CheckoutWish,
+        } satisfies CheckoutRecord;
+      }),
 
     async writeDrafts(id, orders, wish, addressHash) {
       const drafts = trx
@@ -77,6 +81,16 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         .returning(["number", "user_id"])
         .executeTakeFirstOrThrow();
 
+      const known =
+        (user_id &&
+          (
+            await trx
+              .selectFrom("customer_profile")
+              .select("name_for_counter")
+              .where("user_id", "=", user_id)
+              .executeTakeFirst()
+          )?.name_for_counter) ||
+        null;
       for (const [i, o] of orders.entries()) {
         const letter = orders.length > 1 ? `-${String.fromCharCode(65 + i)}` : "";
         const row = await trx
@@ -91,8 +105,10 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
             roast_id: o.trip.roast?.id ?? null,
             roast_date: o.roastOn,
             change_until: o.trip.changeUntil,
-            pickup_code: secrets.code(4),
+            pickup_code: await freeCode(trx, secrets, o.shop.id),
             pickup_name: wish.name,
+            // They have told us once how the counter reads their name.
+            name_for_counter: canReadAtCounter(wish.name) ? null : known,
             ship_to:
               o.get === "shipping" && wish.address ? JSON.stringify(withoutOverruled(wish.address)) : null,
             shipping_address_hash: o.get === "shipping" ? addressHash : null,
@@ -109,6 +125,7 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
             shipping_cents: o.shipping,
             tax_cents: o.tax,
             tax_rate_bps: o.taxRateBps,
+            postage_is_taxed: o.postageIsTaxed,
             tax_filed_by: o.shop.market.taxFiledBy,
             city_rules: JSON.stringify(promisedOn(o.shop.market)),
             total_cents: o.total,
@@ -230,20 +247,21 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
           .execute();
       }),
 
-    async giveBackDiscounts(id, at) {
-      await trx
-        .updateTable("promo_redemption")
-        .set({ given_back_at: at })
-        .where("given_back_at", "is", null)
-        .where("order_id", "in", trx.selectFrom("orders").select("id").where("checkout_id", "=", id))
-        .execute();
-    },
+    giveBackDiscounts: (id, at) =>
+      asSystem(trx, async () => {
+        await trx
+          .updateTable("promo_redemption")
+          .set({ given_back_at: at })
+          .where("given_back_at", "is", null)
+          .where("order_id", "in", trx.selectFrom("orders").select("id").where("checkout_id", "=", id))
+          .execute();
+      }),
 
     async setPayment(id, change) {
       await trx
         .updateTable("checkout")
         .set({
-          ...(change.paymentId === undefined ? {} : { stripe_payment_intent_id: change.paymentId }),
+          stripe_payment_intent_id: change.paymentId,
           ...(change.card === undefined
             ? {}
             : {
@@ -251,7 +269,7 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
                 card_brand: change.card.brand,
                 card_last4: change.card.last4,
               }),
-          ...(change.declines === undefined ? {} : { declines: change.declines }),
+          declines: change.declines,
           ...(change.paying === undefined
             ? {}
             : { paying_since: change.paying?.since ?? null, bank_asks: change.paying?.bankAsks ?? false }),
@@ -260,18 +278,19 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
         .execute();
     },
 
-    async setStatus(id, status, at) {
-      await trx
-        .updateTable("checkout")
-        .set({
-          status,
-          paying_since: null,
-          bank_asks: false,
-          ...(status === "paid" ? { paid_at: at, wish: null } : {}),
-        })
-        .where("id", "=", id)
-        .execute();
-    },
+    setStatus: (id, status, at) =>
+      asSystem(trx, async () => {
+        await trx
+          .updateTable("checkout")
+          .set({
+            status,
+            paying_since: null,
+            bank_asks: false,
+            ...(status === "paid" ? { paid_at: at, wish: null } : {}),
+          })
+          .where("id", "=", id)
+          .execute();
+      }),
 
     async unfinished({ before, pressed }) {
       const rows = await trx
@@ -340,21 +359,19 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
     async rememberWhoBrought(checkoutId, at) {
       // "platform" is written down too, so a code scanned later does not change who brought this customer.
       await sql`
-        insert into customer_roastery_link (roastery_id, user_id, email, source, first_touch_at, locked_at)
-        select distinct on (o.roastery_id) o.roastery_id, c.user_id, c.guest_email,
+        insert into customer_roastery_link (roastery_id, customer_id, source, first_touch_at, locked_at)
+        select distinct on (o.roastery_id) o.roastery_id, o.customer_id,
                case when o.acquisition = 'platform' then 'platform'
                     else coalesce(c.wish #>> array['cameFrom', o.roastery_id::text], 'roastery_link') end,
                ${at}::timestamptz, ${at}::timestamptz
         from orders o join checkout c on c.id = o.checkout_id
-        where o.checkout_id = ${checkoutId} and not o.is_test
-          and not exists (select 1 from customer_roastery_link l where l.roastery_id = o.roastery_id
-                          and (l.user_id = c.user_id or (l.user_id is null and l.email = c.guest_email)))
+        where o.checkout_id = ${checkoutId} and not o.is_test and o.customer_id is not null
         on conflict do nothing`.execute(trx);
       await sql`
         update customer_roastery_link l set locked_at = ${at}::timestamptz
-        from orders o join checkout c on c.id = o.checkout_id
-        where o.checkout_id = ${checkoutId} and l.roastery_id = o.roastery_id and l.locked_at is null
-          and (l.user_id = c.user_id or (l.user_id is null and l.email = c.guest_email))`.execute(trx);
+        from orders o
+        where o.checkout_id = ${checkoutId} and l.roastery_id = o.roastery_id and l.customer_id = o.customer_id
+          and l.locked_at is null`.execute(trx);
     },
   };
 }

@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
 import { type Words, word } from "../../../../src/server/order";
-import { leads, only, type ShopParams, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Customers" };
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Customers" };
 export default async function Page({ params, searchParams }: ShopParams & { readonly searchParams: Words }) {
   const { slug } = await params;
   const work = await workFor(slug, "customers");
-  only(leads(work));
+  only(work.can.manager);
   const show = CustomersToShow.catch("all").parse(await word(searchParams, "show"));
   const from = Math.max(0, Math.trunc(Number(await word(searchParams, "from")) || 0));
   const list = await askForPage(

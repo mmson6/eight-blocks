@@ -2,6 +2,7 @@ import {
   callForClaim,
   findOrder,
   followByEmail,
+  getWork,
   importFromStore,
   joinWaitlist,
   listCoffees,
@@ -95,6 +96,18 @@ describe.skipIf(!adminUrl)("limits against misuse", () => {
     expect((await look()).code).toBeUndefined();
   });
 
+  it("gives more room to the network of a shop, because everybody in it is one address", async () => {
+    const { person } = await stage.given.signedIn({ email: "jamie@bluedoorroasters.example" });
+    const wifi = "203.0.113.20";
+    const find = (b: Browser) => b.ask(findOrder, { body: { email: "dana@example.com" } });
+    // Somebody of the team works there. The customers beside them are not stopped after five.
+    await (await at(wifi).signIn(person)).call(getWork, { params: { shop: "blue-door" } });
+    expect(await codes(51, () => find(at(wifi)))).toEqual([...passed(50), "too_often"]);
+    // The next day nobody of a shop has been there.
+    await stage.given.clock({ minutes: 25 * 60 });
+    expect(await codes(6, () => find(at(wifi)))).toEqual([...passed(5), "too_often"]);
+  });
+
   it("sends five codes an hour to one inbox, from wherever they are asked, with an account or without", async () => {
     const ask = async (n: number, email: string) => {
       const { statusCode } = await at(`203.0.113.${n}`).raw({
@@ -113,6 +126,9 @@ describe.skipIf(!adminUrl)("limits against misuse", () => {
         (await stage.given.mails({ to: email })).filter((m) => m.template === "sign_in_code"),
       ).toHaveLength(5);
     }
+    // The library has other calls that write to an inbox. They are closed.
+    for (const path of ["/email-otp/request-password-reset", "/forget-password/email-otp", "/update-user"])
+      expect((await stage.browser().auth(path, { email: "dana@example.com" })).status).toBe(404);
   });
 
   it("stops somebody who tries many cards, also over many checkouts", async () => {

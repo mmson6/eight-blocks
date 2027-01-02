@@ -107,9 +107,6 @@ export const HANDLING: Readonly<Record<ProblemKind, Handling>> = {
   discount_missing: row("payment", "solve", ["refund"], "platform", "no", { roasterySees: "nothing" }),
 };
 
-/** Reports of one customer count together for so long. */
-export const REPORTS_COUNT_DAYS = 90;
-
 export interface ProblemRules {
   /** So many days after they got it somebody can report a problem, as the city promised on the day of the order. */
   readonly reportDays: number;
@@ -131,8 +128,8 @@ export interface ProblemNow {
   /** Reports about the same coffee from the same roast, this one included. */
   readonly batchReports: number;
   readonly tasteRefundUsed: boolean;
-  /** Only for a box that is late: the carrier never saw it, so it never left the shop. */
-  readonly neverScanned?: boolean;
+  /** Only for a box that is late: the shop gave it away later than planned, and since then the mail is in time with it. */
+  readonly shopsDelay?: boolean;
   /** The bag it is about was itself a new bag for one that went wrong. */
   readonly secondTime?: boolean;
 }
@@ -149,10 +146,10 @@ export interface ProblemDecision {
 export function decideProblem(now: ProblemNow, rules: ProblemRules): ProblemDecision {
   const h = HANDLING[now.kind];
   const sameBatch = h.group === "beans" && now.batchReports >= rules.batchFromReports;
-  const neverLeft = now.kind === "late" && now.neverScanned === true;
+  const isTheirs = now.kind === "late" && now.shopsDelay === true;
   const base = {
     // One smoky bag can be taste, so we pay. Several from one roast are the roast.
-    pays: sameBatch || neverLeft ? ("roastery" as const) : h.pays,
+    pays: sameBatch || isTheirs ? ("roastery" as const) : h.pays,
     checkBatch: sameBatch || h.stopsBatch,
     stopBatch: h.stopsBatch,
   };

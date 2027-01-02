@@ -1,6 +1,7 @@
 "use client";
 
 import { type CoffeeSheet, changeCoffee, type SizeOfCoffee, setCoffeeState } from "@eightblocks/contracts";
+import { isOnPage, isOnSale } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -25,6 +26,7 @@ import {
   Table,
   Text,
   TextArea,
+  TextLink,
   Toggle,
 } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
@@ -42,6 +44,16 @@ const ROASTS = [
   { value: "medium", label: "Medium" },
   { value: "dark", label: "Dark" },
 ];
+
+/** Below the switch "On sale". */
+const SEEN: Readonly<Record<CoffeeSheet["state"]["is"], string>> = {
+  draft: "A draft. Nobody sees it yet",
+  archived: "Archived",
+  on_sale: "Customers see it now",
+  out_once: "Customers see it now",
+  sold_out: "Sold out",
+  season_over: "Done for the season",
+};
 
 /** What stands in the fields, as words. */
 const fieldsOf = (c: CoffeeSheet) => ({
@@ -168,7 +180,6 @@ export function CoffeeForm({
     const numbers = [
       [now.bestFrom, "“Best from” is a number of days."],
       [now.bestUntil, "“Best until” is a number of days."],
-      [now.maxBags, "The most bags in one roast is a number."],
     ] as const;
     for (const [value, says] of numbers) {
       if (value.trim() !== "" && whole(value) === null) {
@@ -176,9 +187,13 @@ export function CoffeeForm({
         return false;
       }
     }
+    if (w.mostBags(now.maxBags) === false) {
+      setWrong(w.MOST_BAGS_WRONG);
+      return false;
+    }
     const [from, until] = [whole(now.bestFrom), whole(now.bestUntil)];
     if ((from === null) !== (until === null) || (from !== null && until !== null && from >= until)) {
-      setWrong("Say from which day until which day it is at its best, such as 7 and 28.");
+      setWrong(w.BEST_DAYS_WRONG);
       return false;
     }
     if (now.onSaleFrom && now.onSaleUntil && now.onSaleFrom > now.onSaleUntil) {
@@ -197,22 +212,28 @@ export function CoffeeForm({
     return true;
   };
   const press = () =>
-    run(async () => {
-      if (!(await save())) return;
-      setSaved(true);
-      router.refresh();
-    });
-  const onSale = c.status === "published" && c.saleState === "on_sale";
+    run(
+      async () => {
+        if (!(await save())) return;
+        setSaved(true);
+        router.refresh();
+      },
+      (error) => w.numberWrong(error.details),
+    );
+  const onSale = isOnSale(c.state);
   const turn = (on: boolean) =>
-    run(async () => {
-      if (!(await save())) return;
-      await askApi(setCoffeeState, {
-        params: { shop, id: c.id },
-        body: { state: on ? "on_sale" : "sold_out" },
-      });
-      router.refresh();
-    });
-  const missing = c.missing.length > 0 && c.status !== "published";
+    run(
+      async () => {
+        if (!(await save())) return;
+        await askApi(setCoffeeState, {
+          params: { shop, id: c.id },
+          body: { state: on ? "on_sale" : "sold_out" },
+        });
+        router.refresh();
+      },
+      (error) => w.numberWrong(error.details),
+    );
+  const missing = c.missing.length > 0 && !isOnPage(c.state);
   const seesNumbers = c.sizes.some((s) => s.keeps);
   const next = c.allDays.find((d) => now.days.includes(d.id));
   return (
@@ -242,21 +263,18 @@ export function CoffeeForm({
               <Stack gap={6}>
                 <Toggle
                   label="On sale"
-                  sub={
-                    onSale
-                      ? "Customers see it now"
-                      : c.status === "draft"
-                        ? "A draft. Nobody sees it yet"
-                        : c.status === "archived"
-                          ? "Archived"
-                          : c.saleState === "season_over"
-                            ? "Done for the season"
-                            : "Sold out"
-                  }
+                  sub={SEEN[c.state.is]}
                   on={onSale}
                   disabled={busy || missing}
                   onChange={turn}
                 />
+                {onSale && c.next ? (
+                  <TextLink to={paths.shop(shop, `coffees/${c.id}/sold-out`)}>
+                    {c.state.is === "out_once"
+                      ? `Sold out for ${w.monthDay(c.state.on)}`
+                      : "Sold out for one roast only"}
+                  </TextLink>
+                ) : null}
                 <Rule />
                 {c.missing.length > 0 ? (
                   <Stack gap={6} as="ul" className="plain-list">
@@ -286,7 +304,7 @@ export function CoffeeForm({
             <p className="t t--muted" role="status" style={{ textAlign: "center" }}>
               {saved ? "Saved." : ""}
             </p>
-            {isOpen && c.status === "published" ? (
+            {isOpen && isOnPage(c.state) ? (
               <ButtonLink look="second" full to={paths.coffee(market, shop, c.slug)}>
                 See it as a customer
               </ButtonLink>

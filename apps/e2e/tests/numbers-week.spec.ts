@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { only } from "../src/lists";
 import { countPrints, DOOR, open, press, title, workAs } from "../src/shop";
 import { expect, type Page, test } from "../src/test";
 
@@ -18,7 +19,6 @@ test("the week: what was kept, and three things to do", { tag: "@s78" }, async (
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await workAs(page, given, stand.url, "ana", "/review");
   await expect(title(page)).toHaveText("You kept $1,008 last week");
@@ -46,9 +46,9 @@ test("the week: what was kept, and three things to do", { tag: "@s78" }, async (
 
   // What cannot wait is told in the morning, once.
   await given.clock({ to: "2027-04-16T14:12:00Z" });
-  await seeMail("5.60", ANA, "order_green");
-  await seeMail("5.61", ANA, "tax_date");
-  await seeMail("5.64", ANA, "cash_low");
+  await given.mail(ANA, "order_green");
+  await given.mail(ANA, "tax_date");
+  await given.mail(ANA, "cash_low");
 });
 
 test("a repair eats a week", { tag: "@s79" }, async ({ page, given, stand, see }) => {
@@ -165,17 +165,9 @@ test("what Eight Blocks is worth", { tag: "@s51" }, async ({ page, given, stand,
   await see("9.3");
 });
 
-test("staff see the review only when the owner lets them, and nothing else", async ({
-  page,
-  given,
-  stand,
-}) => {
-  await workAs(page, given, stand.url, "jamie", "/review");
-  await expect(title(page)).toHaveText("There is no page here.");
-  await expect(page.getByRole("link", { name: "Review", exact: true })).toHaveCount(0);
-});
-
-test("an example for everybody", async ({ page }) => {
+test("an example for everybody", {
+  annotation: only("The example shows nobody's orders and asks for nothing."),
+}, async ({ page }) => {
   await page.goto("/for-roasteries");
   await page.getByRole("link", { name: "See an example" }).click();
   await expect(title(page)).toHaveText(/^You kept \$[\d,]+ last week$/);

@@ -91,6 +91,8 @@ const wholeDollars = (amount: number): Cents => cents(Math.floor((amount + 50) /
 export function salesTaxSheet(
   input: SalesTaxInput | readonly SalesTaxInput[],
   rules: SalesTaxRules,
+  /** The last day is over, so nothing comes off for filing on time. */
+  isLate = false,
 ): SalesTaxSheet {
   const byRate = new Map<string, { sold: number; resale: number; general: number; rates: SalesTaxInput }>();
   for (const part of Array.isArray(input) ? (input as readonly SalesTaxInput[]) : [input as SalesTaxInput]) {
@@ -119,7 +121,6 @@ export function salesTaxSheet(
   }
   const taxed = cents(sum.sold - sum.resale);
   const tax = cents(sum.generalTax + sum.groceriesTax);
-  const discount = wholeDollars(Math.min(applyRate(tax, rules.onTimeDiscountBps), rules.onTimeDiscountCap));
   return {
     tookIn: cents(sum.sold + tax),
     comesOff: cents(sum.resale + tax),
@@ -128,10 +129,23 @@ export function salesTaxSheet(
     generalTax: cents(sum.generalTax),
     groceries: cents(taxed - sum.general),
     groceriesTax: cents(sum.groceriesTax),
-    discount,
-    toPay: cents(tax - discount),
+    ...toPayFor(tax, rules, isLate),
   };
 }
+
+/** The shop keeps a part of it, if it files until the last day. */
+export function toPayFor(
+  tax: Cents,
+  rules: SalesTaxRules,
+  isLate: boolean,
+): Pick<SalesTaxSheet, "discount" | "toPay"> {
+  const most = Math.min(applyRate(tax, rules.onTimeDiscountBps), rules.onTimeDiscountCap);
+  const discount = isLate ? cents(0) : wholeDollars(most);
+  return { discount, toPay: cents(tax - discount) };
+}
+/** Both kinds of it together. */
+export const taxIn = (sheet: Pick<SalesTaxSheet, "generalTax" | "groceriesTax">): Cents =>
+  cents(sheet.generalTax + sheet.groceriesTax);
 
 /**
  * Who files the tax on orders from Eight Blocks. In Illinois the shops do, until everything sold

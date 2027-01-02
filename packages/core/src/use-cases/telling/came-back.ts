@@ -21,7 +21,7 @@ export const tooManyCameBack = ({ sent, bounced }: MailHealth): boolean =>
 
 /**
  * An email of ours did not arrive: the note stands at the order, so somebody can say it at the counter (Web 7.8, 10.3).
- * Whoever calls it spam gets nothing any more that they could switch off themselves. News about an order still go out.
+ * Whoever calls it spam gets nothing anymore that they could switch off themselves. News about an order still go out.
  */
 export const makeMailCameBack =
   ({ unit, clock, secrets }: TellingDeps & { readonly secrets: Pick<Secrets, "fingerprint"> }) =>

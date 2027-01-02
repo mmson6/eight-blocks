@@ -1,7 +1,9 @@
 import { Muted, Panel, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../../src/frames/shop";
+import { paths } from "../../../../../../src/paths";
 import { type ShopOrderParams, shopOrderFor } from "../../../../../../src/server/shop-order";
 import { workFor } from "../../../../../../src/server/work";
 import { WriteToCustomer } from "../../../../../../src/work/write";
@@ -15,13 +17,17 @@ export default async function Page({ params }: ShopOrderParams) {
     workFor(slug, `orders/${number}/message`),
     shopOrderFor(slug, number, "message"),
   ]);
-  const first = w.firstName(order.name);
+  // The owner lets only some of the staff write to customers (5.49).
+  if (!work.can.write) redirect(paths.shop(slug, `orders/${number}`));
+  // It goes to whoever paid, also when somebody else gets the coffee.
+  const to = order.gift ? order.customer.name : order.name;
+  const first = w.firstName(to);
   return (
     <ShopPage
       work={work}
       on="Orders"
       back={`orders/${order.number}`}
-      title={`Message ${w.shortName(order.name)}`}
+      title={`Message ${w.shortName(to)}`}
       sub={`About ${order.number}`}
     >
       <Split

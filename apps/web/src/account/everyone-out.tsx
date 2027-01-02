@@ -31,7 +31,9 @@ export function EveryoneOut({ token }: { readonly token: string }) {
     <>
       <Stack gap={10}>
         <ToolTitle>Sign everyone out?</ToolTitle>
-        <P size={17}>On every phone and computer, also on yours. Your orders go on as they are.</P>
+        <P size={17}>
+          On every phone and computer, also on yours. Your passkeys go as well. Your orders go on as they are.
+        </P>
       </Stack>
       <Wrong>{wrong}</Wrong>
       <Stack gap={10}>

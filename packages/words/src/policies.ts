@@ -1,4 +1,12 @@
-import { count, daysLong, list, sentence, stateName } from "./base";
+import {
+  COPY_DAYS,
+  FORGET_AFTER_DAYS,
+  KEEP_AFTER_HOLD_DAYS,
+  KEEP_RECEIPTS_YEARS,
+  NOTICE_DAYS,
+  STOP_LATE_DAYS,
+} from "@eightblocks/core/live";
+import { BANK_TAKES, count, daysLong, list, sentence, span, stateName } from "./base";
 import { GIFT_DAYS_IN_WORDS } from "./gifts";
 import { moreDays, type Promises, workingHours } from "./help";
 
@@ -51,13 +59,13 @@ export const refunds = (p: Promises): readonly (readonly [what: string, get: str
   ["You do not like the taste", "Refund of the bag, once per customer"],
   [
     `Not picked up within ${count(p.holdDays, "day")}`,
-    "No refund. It is yours for 7 more days: come by, or we ship it once at your cost",
+    `No refund. It is yours for ${KEEP_AFTER_HOLD_DAYS} more days: come by, or we ship it once at your cost`,
   ],
 ];
 export const REFUNDS_FIRST =
   "Coffee is food roasted for you, so we do not take it back. When something goes wrong we fix it first and work out whose fault it was later.";
 export const refundsLast = (p: Promises): string =>
-  `Report a problem from your order page within ${count(p.reportDays, "day")} of getting your coffee. If it could make someone ill, there is no deadline. Money back is what you paid for that bag, tax included. If nothing in the box was good, the postage comes back too. It goes to the card you paid with, in 5 to 10 days.`;
+  `Report a problem from your order page within ${count(p.reportDays, "day")} of getting your coffee. If it could make someone ill, there is no deadline. Money back is what you paid for that bag, tax included. If nothing in the box was good, the postage comes back too. It goes to the card you paid with, in ${BANK_TAKES}.`;
 
 export const terms = (p: Promises): readonly PolicyPart[] => [
   {
@@ -85,7 +93,7 @@ export const terms = (p: Promises): readonly PolicyPart[] => [
     title: "Points, and bringing a friend",
     text: [
       "With an account your coffee brings points. The page “Your points” says how many, what one is worth, and when they end. They take money off coffee here. They are no money: they cannot be sold, passed on or paid out. When your money goes back for a bag, its points go back too.",
-      "If they become worth less, or end sooner, we write to you 30 days before.",
+      `If they become worth less, or end sooner, we write to you ${NOTICE_DAYS} days before.`,
       "If somebody who has never ordered here comes through your link and has their first coffee, you both get points. How many stands on the page with your link. Points that somebody got by inviting themselves go back.",
     ],
   },
@@ -101,7 +109,7 @@ export const terms = (p: Promises): readonly PolicyPart[] => [
     title: "Cafés and offices",
     text: [
       "Whoever opens an account for a business says that they may order and pay for it. A roastery looks at a new business once and may say no. After that an order counts when you place it, and you can change it or call it off until orders for its roast close.",
-      "What goes out stands on an invoice. If the invoice comes from us, it is due on the first of the next month, for all roasteries together. If it comes from a roastery, you pay the roastery, and its days count. When an invoice of ours is two weeks late, new orders wait until it is paid.",
+      `What goes out stands on an invoice. If the invoice comes from us, it is due on the first of the next month, for all roasteries together. If it comes from a roastery, you pay the roastery, and its days count. When an invoice of ours is ${span(STOP_LATE_DAYS)} late, new orders wait until it is paid.`,
       "If something is wrong with a delivery, tell the roastery. It takes the money off your invoice. The refunds on the page “Refunds” are for people who buy for themselves.",
       "If you say that you sell the coffee on, the resale certificate you send has to be true. Without one, sales tax is on your invoice.",
     ],
@@ -143,7 +151,7 @@ export const terms = (p: Promises): readonly PolicyPart[] => [
   {
     title: "If we change these terms",
     text: [
-      "We write to everybody with an account 30 days before, and say what is different. What you ordered before keeps the old terms.",
+      `We write to everybody with an account ${NOTICE_DAYS} days before, and say what is different. What you ordered before keeps the old terms.`,
     ],
   },
 ];
@@ -177,6 +185,8 @@ export const PRIVACY: readonly PolicyPart[] = [
     title: "What roasteries see",
     text: [
       "Your name and your order. They see your address only when they ship to you. They do not see your email unless you were their customer first.",
+      "If you press “I am here”: that you are at their counter. We send no position, and in the evening it is gone.",
+      "If you send a friend: nothing about the friend. Whoever has the link that you gave them sees your name, your bag and the code, until it is picked up.",
     ],
   },
   {
@@ -207,6 +217,24 @@ export const PRIVACY: readonly PolicyPart[] = [
     ],
   },
   {
+    title: "If you use our app",
+    text: [
+      "Your phone keeps your orders with their codes, your shelf and your guides, so that a pickup works without a signal. When you sign out, they go.",
+      "If you let it show notices, Apple or Google brings them to your phone. For that we keep the address that your phone has there. The same way an order comes onto your lock screen, and into our widgets.",
+      "If you save a passkey, your phone keeps the key, or Apple or Google for all your devices. We only get its other half. It opens nothing, and it says nothing about your face or your finger.",
+      "What the camera reads, the code on a card or the name on a bag, it reads on the phone. That picture never leaves it. A photo of a problem comes to us only when you send it.",
+      "On an Android phone a part made by Google does the reading. It tells Google how well that went and on what kind of phone, and nothing of the picture.",
+      "If you let the app ask for your face or your finger, your phone looks at it by itself. We only hear yes or no. We never see or keep a picture of your face or finger, and no numbers made from it.",
+      "When the app starts, it asks Expo, the company that builds it for us, whether there is a small repair for it. Expo sees a number for this one copy of the app, and not who you are.",
+    ],
+  },
+  {
+    title: "If you put an order into your wallet",
+    text: [
+      "The card says your name, the roastery, the day and the code. On an iPhone it lies on your phone, and we keep the address at which it hears that something has changed. On an Android phone Google keeps the card for you. You can throw it away at any time.",
+    ],
+  },
+  {
     title: "If a roastery knows you already",
     text: [
       "It can give us the emails of its own customers, so that it pays us nothing for their orders. We use that list for nothing else, and we write to you for the roastery only if you told it that it may.",
@@ -227,6 +255,8 @@ export const PRIVACY: readonly PolicyPart[] = [
       "Your costs, your sales elsewhere and your taxes are closed to us. We see them only while you let us look, and you see what we opened.",
       "If you connect your store, your register or your bank, we read there once an hour what you have allowed, and change nothing. You sign in on their page, so your password never reaches us, and what your bank shows comes through Stripe. You can stop it at any time. What came in stays yours.",
       "Stripe checks who you are and pays you. When you send a photo of a bag or of a receipt, a computer at Anthropic reads it for us, and nothing counts before you say that it is right.",
+      "If you work there: beside what somebody taps stands their name, so that the team knows who has handed out a bag. It stays there as long as the order. Whoever deletes their account stands there as “somebody who has left”.",
+      "A phone or a tablet with our app for roasteries keeps the open orders, so that the shop goes on without a signal. It forgets them after three days without us, and at once when somebody signs it out.",
     ],
   },
   {
@@ -251,6 +281,10 @@ export const PRIVACY: readonly PolicyPart[] = [
       ["Emails that we sent", "90 days"],
       ["What you wrote to us, and our answers", "2 years"],
       ["Photos of a problem", "1 year after it is solved. 7 years if it was about food safety"],
+      ["What we told you in the app", "90 days"],
+      ["The phone that shows our notices", "Until you sign out there, or 60 days without the app"],
+      ["That you stood at a counter", "1 day. Then only how many people came"],
+      ["An order in your wallet, and the phone that has it", "30 days after it is over"],
       ["When and where you signed in", "While it lasts, and 90 days more"],
       ["The code made from a card and an address", "2 years"],
       ["Who opened a page of a roastery", "13 months, without saying who"],
@@ -270,20 +304,20 @@ export const PRIVACY: readonly PolicyPart[] = [
       ["For cafés and offices: orders and invoices", "7 years after the last one, because of tax law"],
       ["For cafés and offices: an account that never got a bag", "2 years"],
       ["For roasteries: license, agreement, yearly answers", "While you sell here, and 3 years more"],
-      ["For roasteries: receipts", "7 years, or until you delete them"],
+      ["For roasteries: receipts", `${KEEP_RECEIPTS_YEARS} years, or until you delete them`],
       ["For roasteries: the list of your own customers", "While you sell here, or until you delete it"],
     ],
   },
   {
     title: "See it, change it, take it along",
     text: [
-      "You see and change your details in your account. Ask there for a copy of everything, too. It comes by email, usually within an hour, and the link works for 7 days.",
+      `You see and change your details in your account. Ask there for a copy of everything, too. It comes by email, usually within an hour, and the link works for ${COPY_DAYS} days.`,
     ],
   },
   {
     title: "Deleting",
     text: [
-      "Delete your account and we remove your details. If an order is still on its way, its name and address go 14 days after it arrives. Order amounts stay in our books without your name, because tax law requires it.",
+      `Delete your account and we remove your details. If an order is still on its way, its name and address go ${FORGET_AFTER_DAYS} days after it arrives. Order amounts stay in our books without your name, because tax law requires it.`,
     ],
   },
   {
@@ -295,7 +329,7 @@ export const PRIVACY: readonly PolicyPart[] = [
   {
     title: "If we change this page",
     text: [
-      "We write to you 30 days before. If we ever want to use what we already have for something new, we ask you first.",
+      `We write to you ${NOTICE_DAYS} days before. If we ever want to use what we already have for something new, we ask you first.`,
     ],
   },
 ];
@@ -310,7 +344,7 @@ export const shippingAndPickup = (p: Promises, states: readonly string[]): reado
   {
     title: "If you miss it",
     text: [
-      `After ${count(p.holdDays, "day")} there is no refund. The roastery keeps the bag for 7 more days: come by, or have it shipped to you once if you pay the postage.`,
+      `After ${count(p.holdDays, "day")} there is no refund. The roastery keeps the bag for ${KEEP_AFTER_HOLD_DAYS} more days: come by, or have it shipped to you once if you pay the postage.`,
     ],
   },
   {

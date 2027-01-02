@@ -1,13 +1,12 @@
 import { z } from "zod";
 import { Cents, Day, Done } from "./common";
 import { endpoint } from "./endpoint";
-import { CostKind } from "./numbers-pages";
+import { byId, shop } from "./fields";
+import { CostKind } from "./numbers";
 
 // The shop system, the register and the bank of a roaster hand in their numbers by themselves (Web 18.6, 17.9). Changed by owner
 // and manager, seen by everybody who may see the numbers.
 
-const shop = z.object({ shop: z.string().max(80) });
-const byId = shop.extend({ id: z.uuid() });
 const places = z
   .array(z.enum(["counter", "website"]))
   .min(1)
@@ -160,7 +159,7 @@ export const forgetCustomer = endpoint({
   method: "POST",
   path: "/v1/roaster/:shop/numbers/own-customers/forget",
   door: "manager",
-  what: "Name and address go at once. The sums stay, and nobody can say any more whose they were.",
+  what: "Name and address go at once. The sums stay, and nobody can say anymore whose they were.",
   params: shop,
   body: person,
   answer: Done,

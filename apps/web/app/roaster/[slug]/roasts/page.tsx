@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";
 import { ask } from "../../../../src/server/api";
-import { type ShopParams, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Roast plan" };
 
@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "Roast plan" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "roasts");
+  only(work.can.staff);
   let on: string | null = null;
   try {
     on = (await ask(getRoast, { params: { shop: slug, on: "next" } })).on;

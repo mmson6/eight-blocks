@@ -1,4 +1,4 @@
-import { daysOfRhythm, giveUpOn, roastFor, tellAt } from "../../regular/rhythm";
+import { daysOfRhythm, giveUpOn, knownUntil, roastFor, tellAt } from "../../regular/rhythm";
 import { localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { closeOne } from "../close-checkout";
@@ -36,6 +36,20 @@ export async function askAnew(tx: Tx, turn: Turn, now: Date): Promise<void> {
   });
 }
 
+/** They changed an address that a regular order goes to. What we have said for the next one was for the old one, so we say it anew. */
+export async function askAgainFor(
+  tx: Tx,
+  o: { readonly userId: string; readonly addressId: string },
+  now: Date,
+): Promise<void> {
+  for (const id of await tx.regulars.ofPerson(o.userId)) {
+    const r = await tx.regulars.get(id);
+    const turn = r?.addressId === o.addressId && r.get === "shipping" ? await tx.regulars.openTurn(id) : null;
+    if (turn && turn.status !== "planned" && turn.chargeAt && turn.chargeAt > now)
+      await askAnew(tx, turn, now);
+  }
+}
+
 /** It does not happen this time. The next one is planned at once. */
 export async function skipTurn(
   tx: Tx,
@@ -55,18 +69,20 @@ export async function skipTurn(
 }
 
 /**
- * Finds the roast for the next turn, and makes the turn if there is none. A day for which no roast fits any more is skipped,
+ * Finds the roast for the next turn, and makes the turn if there is none. A day for which no roast fits anymore is skipped,
  * and we say so. Days that lie in the past, or that somebody skipped, are passed in silence.
  */
 export async function planNext(tx: Tx, r: RegularOrder, now: Date): Promise<void> {
   if (r.status !== "active") return;
   const coffee = await coffeeOf(tx, r);
   const { timeZone } = coffee.shop;
+  const today = localTime(now, timeZone).day;
   const before = await tx.regulars.lastRoast(r.id);
   const find = (day: PlainDate) =>
     roastFor(day, r.everyWeeks, coffee.roasts, {
       quantity: r.quantity,
       after: before?.roastOn ?? null,
+      until: knownUntil(today),
     });
   const withRoast = (roast: { id: string; roastOn: PlainDate; orderBy: Date } | null) => ({
     roastId: roast?.id ?? null,
@@ -94,7 +110,6 @@ export async function planNext(tx: Tx, r: RegularOrder, now: Date): Promise<void
     await skipTurn(tx, r, open, found.because, now);
   }
 
-  const today = localTime(now, timeZone).day;
   const last = before?.plannedOn ?? addDays(r.anchor, -1);
   const from = last >= today ? addDays(last, 1) : today;
   const days = daysOfRhythm(r.anchor, r.everyWeeks, from, TRIES);

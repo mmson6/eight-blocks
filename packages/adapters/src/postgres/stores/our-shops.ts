@@ -23,16 +23,23 @@ export function ourShopStore(trx: Scoped): OurShops {
 
     dropPlansAfter: (shopId, after) =>
       asSystem(trx, async () => {
-        await trx
+        const gone = await trx
           .deleteFrom("roastery_fee_assignment")
           .where("roastery_id", "=", shopId)
           .where("starts_at", ">=", after)
+          .returning(["id", "fee_plan_id", "starts_at", "told_at"])
           .execute();
+        return gone.map((r) => ({
+          id: r.id,
+          planId: r.fee_plan_id,
+          startsAt: r.starts_at,
+          toldAt: r.told_at,
+        }));
       }),
 
     addPlan: (shopId, o) =>
       asSystem(trx, async () => {
-        await trx
+        const row = await trx
           .insertInto("roastery_fee_assignment")
           .values({
             roastery_id: shopId,
@@ -42,7 +49,9 @@ export function ourShopStore(trx: Scoped): OurShops {
             told_at: o.toldAt,
             set_by: o.by,
           })
-          .execute();
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        return row.id;
       }),
 
     endPlansAt: (shopId, at, toldAt) =>
@@ -110,6 +119,7 @@ export function ourShopStore(trx: Scoped): OurShops {
           .innerJoin("auth_user as u", "u.id", "m.user_id")
           .select("u.email")
           .where("m.roastery_id", "=", shopId)
+          .where("m.role", "!=", "device")
           .orderBy("m.created_at")
           .execute();
         return rows.map((r) => r.email);
@@ -121,7 +131,8 @@ export function ourShopStore(trx: Scoped): OurShops {
           .updateTable("listing")
           .set({
             roastery_id: null,
-            status: "public_info",
+            // What stands on it is what they had typed. Nobody sees it, or takes it, before one of us has compared it.
+            status: "draft",
             verified_on: null,
             verified_by: null,
             updated_at: at,
@@ -175,9 +186,13 @@ export function ourShopStore(trx: Scoped): OurShops {
             removed_because: null,
             updated_at: at,
           })
-          .where("roastery_id", "=", shopId)
+          .where("roastery_id", "=", (e) =>
+            e.selectFrom("roastery").select("id").where("id", "=", shopId).where("status", "=", "offboarded"),
+          )
           .executeTakeFirst();
         if (back.numUpdatedRows === 0n) return false;
+        // They choose a day anew, and we look anew. The yes of the first time opens nothing.
+        await trx.deleteFrom("opening_check").where("roastery_id", "=", shopId).execute();
         await trx
           .updateTable("roastery")
           .set({

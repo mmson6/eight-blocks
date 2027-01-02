@@ -13,7 +13,6 @@ import { useRouter } from "next/navigation";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { toCard } from "./order-words";
 import { nameOf, Top } from "./top";
 
 type MyStop = AnswerOf<typeof getMyStop>;
@@ -41,7 +40,7 @@ export function MyStopPage({
   /** We had said that nobody should drink it, and nothing was wrong. What we promised with it stays. */
   const falseAlarm = safety && s.fineAgain;
   const back = w.usd(s.refundCents);
-  const card = toCard(s.card);
+  const card = w.toCard(s.card);
   const choose = (option: "new_bag" | "refund") =>
     run(
       async (key) => {
@@ -63,38 +62,37 @@ export function MyStopPage({
             : ""
       }`
     : null;
-  const SETTLED = {
-    new_bag: "You asked for a new bag. It is on its way",
-    refund: `${back} goes back ${card}, in 5 to 10 days`,
-    had_money: "You have had it back already, so there is nothing to choose",
-    had_new_bag: "You got a new bag for it already, so there is nothing to choose",
-  };
+  const mine = o.stops.find((x) => x.id === s.id);
+  const bags = mine?.bags ?? 1;
   const money = s.choice
-    ? SETTLED[s.choice]
+    ? w.hasChosenSays(s.choice, { bags, money: `${back} goes back ${card}` })
     : s.chooseBy
       ? `${back} goes back ${card} on ${w.day(s.chooseBy, o.today)}, postage and all, if you choose nothing else`
       : `${back} goes back ${card}`;
-  const rows: Fact[] = falseAlarm
-    ? [
-        ["The bag", "You can drink it, if you still have it"],
-        ["Your money", money],
-      ]
-    : safety
+  const where = w.whereItStayed(o, { stayed: mine?.stayed ?? false });
+  const isOut = safety && !falseAlarm && !where.isInShop;
+  // A set has another name than the coffee in it.
+  const bought = mine?.coffee ?? s.coffee;
+  const inSet = bought === s.coffee ? "" : `It is about the ${s.coffee} in it. `;
+  const rows: Fact[] = [
+    safety ? null : ["Is it safe?", "Yes. It only does not taste the way it should"],
+    [bags === 1 ? "The bag" : "The bags", w.stoppedBag({ ...s, bags }, where)],
+    isOut
       ? [
-          ["Your money", money],
-          ["The bag", "Close it and throw it away. You do not have to bring it back"],
-          ["Already drank some?", <span key="d">{DOCTOR}. Then tell us</span>],
+          where.friend ? "Not feeling well?" : "Already drank some?",
+          <span key="d">{DOCTOR}. Then tell us</span>,
         ]
-      : [
-          ["Is it safe?", "Yes. It only does not taste the way it should"],
-          ["The bag", "Keep it, or give it away. Nothing to send back"],
-          ["Your money", money],
-        ];
+      : null,
+    ["Your money", money],
+  ];
   const open = s.choice === null;
   const first = want === "refund" ? "refund" : "new_bag";
   const buttons = [
     s.newBag
-      ? { option: "new_bag" as const, label: safety ? "Send me a new one instead" : "A new bag" }
+      ? {
+          option: "new_bag" as const,
+          label: w.wantsNew(s.newBag.bags, safety ? (o.gift ? w.friendOf(o.gift) : "me") : null),
+        }
       : null,
     { option: "refund" as const, label: `${back} back` },
   ]
@@ -104,19 +102,13 @@ export function MyStopPage({
     <Stack gap={[24, 36]}>
       <Top
         small={`From ${s.shop.name}, your order ${o.number}`}
-        title={
-          falseAlarm
-            ? `Your ${s.coffee} is fine after all`
-            : safety
-              ? `Please do not drink your ${s.coffee}`
-              : `Your ${s.coffee} did not turn out right`
-        }
+        title={w.stopTitle({ ...s, coffee: bought, bags }, where)}
       >
         {falseAlarm
           ? `We looked into the bags roasted on ${w.day(s.roastedOn, o.today)}, and nothing is wrong with them. Sorry for the scare!`
           : safety
-            ? `The bag roasted on ${w.day(s.roastedOn, o.today)}. ${s.message} Every other coffee is fine.`
-            : `“${s.message}”`}
+            ? `The bag roasted on ${w.day(s.roastedOn, o.today)}. ${inSet}${s.message} Every other coffee is fine.`
+            : `${inSet}“${s.message}”`}
       </Top>
       <Facts rows={rows} sentences />
       {open && bag && !safety ? <Muted as="p">{bag}.</Muted> : null}

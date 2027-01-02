@@ -1,3 +1,5 @@
+import type { CoffeeColor } from "@eightblocks/core";
+
 // The invented shops of the designs. "Today" in every design is Thursday, April 15, 2027. The tests and the
 // development server use them, so a page can be laid beside its design.
 
@@ -20,6 +22,8 @@ export interface SampleCoffee {
   readonly variety?: string;
   readonly grownAt?: string;
   readonly decaf?: boolean;
+  /** The field in the designs of the app, where the shop chose another one than the taste gives. */
+  readonly color?: CoffeeColor;
   readonly best?: readonly [number, number];
   readonly brew?: {
     readonly method: "v60" | "espresso";
@@ -145,6 +149,7 @@ export const BLUE_DOOR: SampleShop = {
     },
     {
       key: "rwanda",
+      color: "rust",
       name: "Rwanda Nyamasheke",
       notes: ["orange", "black tea", "brown sugar"],
       taste: "fruity_bright",
@@ -179,6 +184,7 @@ export const BLUE_DOOR: SampleShop = {
     },
     {
       key: "marcala",
+      color: "straw",
       name: "Honduras Marcala",
       notes: ["honey", "almond", "plum"],
       taste: "chocolate_nutty",
@@ -268,6 +274,7 @@ export const CEDAR: SampleShop = {
     },
     {
       key: "perug",
+      color: "cocoa",
       name: "Peru San Ignacio",
       notes: ["milk chocolate", "pecan", "fig"],
       taste: "chocolate_nutty",
@@ -309,6 +316,7 @@ export const NORTH_BRANCH: SampleShop = {
   coffees: [
     {
       key: "huehue",
+      color: "caramel",
       name: "Guatemala Huehuetenango",
       notes: ["cocoa", "orange", "almond"],
       taste: "chocolate_nutty",
@@ -343,6 +351,7 @@ export const NORTH_BRANCH: SampleShop = {
     },
     {
       key: "chiapas",
+      color: "cinnamon",
       name: "Mexico Chiapas",
       notes: ["walnut", "baker’s chocolate"],
       taste: "bold_dark",

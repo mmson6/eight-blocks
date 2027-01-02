@@ -1,0 +1,36 @@
+# A bag is handed over while nobody can reach our server, and the app is closed. The phone sends it by itself as soon as that works again (rule 34).
+# Without a signal it is the same for the app. A simulated phone reaches the pretend world through its cable, also in airplane mode.
+appId: market.eightblocks.roasters.test
+---
+- runFlow: parts/on-the-shelf.yaml
+- runFlow: parts/ana.yaml
+- tapOn:
+    id: "tab-orders"
+- tapOn: "Dana K\\..*"
+- assertVisible: "Did they say this name\\?"
+- runScript:
+    file: ../../mobile/flows/parts/pretend.js
+    env:
+      DOWN: "yes"
+- tapOn: "Hand over"
+- assertVisible: "Dana has the coffee\\."
+# After two seconds the phone has it, too.
+- runScript:
+    file: ../../mobile/flows/parts/pretend.js
+    env:
+      WAIT: "5000"
+- pressKey: Home
+- killApp
+- runScript:
+    file: ../../mobile/flows/parts/pretend.js
+    env:
+      DOWN: "no"
+- runScript:
+    file: ../../mobile/flows/parts/pretend.js
+    env:
+      WHAT: statusOf
+      NUMBER: ${output.dana}
+      UNTIL: fulfilled
+- assertTrue: ${output.status === "fulfilled"}
+- launchApp
+- assertVisible: "Blue Door.*"

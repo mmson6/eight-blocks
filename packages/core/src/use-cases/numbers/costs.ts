@@ -1,6 +1,6 @@
 import { type CostKind, TREATMENT } from "../../business/costs";
 import { perDay, shopCostsFor } from "../../business/kept";
-import { putAside } from "../../business/tax";
+import { putAside, salesTaxDueOn, taxIn, toPayFor } from "../../business/tax";
 import { putAsideTitle, taxTitle } from "../../business/titles";
 import { whatIf } from "../../business/what-if";
 import { certificateUntil } from "../../shared/certificate";
@@ -19,6 +19,7 @@ import {
 import { NotFound } from "../../shared/refused";
 import type { ExpenseRow, RegularRow } from "./desk";
 import { isShopCost, nextDue, type OpenNumbers, regularNow, type SalesTaxNow } from "./open";
+import { keepsPast } from "./regular-costs";
 import { whatIfBase } from "./review";
 
 // "Costs" and "Tax" (Web 17.1 to 17.8). What left the bank is one thing, what a week cost is another one: these pages
@@ -41,13 +42,17 @@ export function costsPage(at: OpenNumbers, key: string | null = null) {
   const first = months[0] ?? month;
   if (month > monthOf(today) || month < first) throw new NotFound("month");
 
-  const sums = (m: string): Map<Category, number> => {
+  /** `until`: only as far as this day of the month. */
+  const sums = (m: string, until?: string): Map<Category, number> => {
     const by = new Map<Category, number>();
     for (const e of paid) {
-      if (monthOf(e.paidOn) === m) by.set(e.category, (by.get(e.category) ?? 0) + e.amount);
+      if (monthOf(e.paidOn) === m && (!until || e.paidOn.slice(8) <= until))
+        by.set(e.category, (by.get(e.category) ?? 0) + e.amount);
     }
     if (book.firstWeek !== null && lastOfMonth(m) >= book.firstWeek) {
-      const n = m === monthOf(today) ? book.numbers(firstOfMonth(m), addDays(today, -1)) : book.month(m);
+      const day = `${m}-${until}` as PlainDate;
+      const end = m === monthOf(today) ? today : until && day < lastOfMonth(m) ? day : null;
+      const n = end ? book.numbers(firstOfMonth(m), addDays(end, -1)) : book.month(m);
       if (n.fees > 0) by.set("fees", n.fees);
       if (n.postage > 0) by.set("postage_own", n.postage);
     }
@@ -57,15 +62,16 @@ export function costsPage(at: OpenNumbers, key: string | null = null) {
   const before = Array.from({ length: 6 }, (_, i) => monthOf(addMonths(firstOfMonth(month), -1 - i))).filter(
     (m) => m >= first,
   );
-  const past = before.map(sums);
+  const past = before.map((m) => sums(m));
   const usualOf = (c: Category): number | null =>
     past.length < 3 ? null : past.reduce((n, p) => n + (p.get(c) ?? 0), 0) / past.length;
   const kinds = [...now].sort((a, b) => b[1] - a[1]);
   const total = kinds.reduce((n, [, v]) => n + v, 0);
-  const usual =
-    past.length < 3
+  const averageOf = (all: readonly Map<Category, number>[]) =>
+    all.length < 3
       ? null
-      : past.reduce((n, p) => n + [...p.values()].reduce((a, b) => a + b, 0), 0) / past.length;
+      : all.reduce((n, p) => n + [...p.values()].reduce((a, b) => a + b, 0), 0) / all.length;
+  const usual = averageOf(past);
   /** What stands out against a usual month, the largest first. */
   const stands = kinds
     .flatMap(([c, v]) => {
@@ -76,6 +82,8 @@ export function costsPage(at: OpenNumbers, key: string | null = null) {
     .slice(0, 2);
 
   const over = lastOfMonth(month) < today;
+  // A month that goes on is compared with the same days of the months before.
+  const usualSoFar = over ? null : averageOf(before.map((m) => sums(m, today.slice(8))));
   const share = (m: string) => {
     const n = book.month(m);
     if (n.sales <= 0 || n.missing.length > 0) return null;
@@ -107,6 +115,7 @@ export function costsPage(at: OpenNumbers, key: string | null = null) {
     newer: month < monthOf(today) ? monthOf(addMonths(firstOfMonth(month), 1)) : null,
     total: cents(Math.round(total)),
     usual: usual === null ? null : cents(Math.round(usual)),
+    usualSoFar: usualSoFar === null ? null : cents(Math.round(usualSoFar)),
     stands,
     kinds: kinds.map(([category, v]) => {
       const u = usualOf(category);
@@ -300,6 +309,7 @@ export function regularRowPage(at: OpenNumbers, id: string) {
     nextOn: nextDue(r, at.today) ?? r.nextOn,
     startsOn: r.startsOn,
     endedOn: r.endedOn,
+    keepsPast: keepsPast(r, at.today),
   };
 }
 
@@ -307,12 +317,11 @@ export function regularRowPage(at: OpenNumbers, id: string) {
 export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = null) {
   const { desk, today, shop, every, book } = at;
   if (!shop.tax) return { ready: false as const };
-  const tax =
-    from === null
-      ? await at.salesTax()
-      : await at.taxFor(periodAfter(every, { from: addDays(from, -1), until: addDays(from, -1) }));
+  const tax = from === null ? await at.salesTax() : await at.taxFor(at.returnFrom(from));
   if (!tax) return { ready: false as const };
   const next = periodAfter(every, tax);
+  const last = desk.filings.find((f) => f.filedOn !== null && f.until === addDays(tax.from, -1));
+  const late = last && !tax.filed ? (await at.taxFor(at.returnFrom(last.from)))?.filed?.since : null;
   const { rules } = shop.tax;
   const isOver = tax.until < today;
   const running = isOver ? await runningTax(at, next.from) : null;
@@ -334,6 +343,8 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
     every,
     everyIsKnown: desk.setting.salesTaxEvery !== null,
     filed: tax.filed,
+    /** The return before this one is not right anymore. */
+    before: last && late ? { from: last.from, until: last.until, since: late } : null,
     form: {
       name: shop.tax.form,
       site: shop.tax.site,
@@ -344,6 +355,11 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
     state: shop.region,
     town: shop.town,
     sheet: { ...tax.sheet },
+    /** By the day on which it is filed. */
+    toPay: {
+      onTime: toPayFor(taxIn(tax.sheet), rules, false).toPay,
+      late: toPayFor(taxIn(tax.sheet), rules, true).toPay,
+    },
     resale: tax.filed
       ? cents(Math.max(0, tax.sheet.comesOff - tax.sheet.groceriesTax - tax.sheet.generalTax))
       : tax.buyers.resale,
@@ -354,7 +370,7 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
     generalRateBps: general,
     discountBps: rules.onTimeDiscountBps,
     onTime: today <= tax.dueOn,
-    gaps: [...tax.gaps],
+    gaps: tax.gaps.map((g) => ({ place: g.place, days: [...g.days] })),
     buyers: desk.buyers.map((b) => ({
       id: b.id,
       name: b.name,
@@ -380,7 +396,7 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
     marketplaceFrom: shop.tax.marketplaceFrom,
     payout,
     running,
-    next: { from: next.from, until: next.until, dueOn: dueOf(at, next.until) },
+    next: { from: next.from, until: next.until, dueOn: salesTaxDueOn(next.until, rules) },
     aMonth: cents(Math.round(perMonth)),
     earlier: earlier.map((f) => ({
       from: f.from,
@@ -392,15 +408,6 @@ export async function salesTaxPage(at: OpenNumbers, from: PlainDate | null = nul
     })),
   };
 }
-const dueOf = (at: OpenNumbers, until: PlainDate): PlainDate => {
-  const due = plainDate(
-    `${addDays(until, 1).slice(0, 8)}${String(at.shop.tax?.rules.dueDay ?? 20).padStart(2, "0")}`,
-  );
-  let d = due;
-  const off = at.shop.tax?.rules.holidays ?? [];
-  while (new Date(`${d}T00:00:00Z`).getUTCDay() % 6 === 0 || off.includes(d)) d = addDays(d, 1);
-  return d;
-};
 /** What the counter and the website collected since the period began. It is the state's money. */
 async function runningTax(at: OpenNumbers, from: PlainDate) {
   const { book, today } = at;

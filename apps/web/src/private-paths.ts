@@ -17,6 +17,7 @@ export const PRIVATE = [
   "hi",
   "join",
   "orders",
+  "pickup",
   "prepared",
   "receipt",
   "roaster",
@@ -24,8 +25,10 @@ export const PRIVATE = [
   "signin",
   "stop",
   "stopped",
+  "tablet",
 ] as const;
 export const PUBLIC = [
+  ".well-known",
   "business",
   "cities",
   "email-logo.png",

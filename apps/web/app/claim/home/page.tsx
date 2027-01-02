@@ -42,7 +42,7 @@ export default async function Page() {
             wish={{ about: "home_roaster" }}
             button="Tell me"
             email={me?.email ?? null}
-            to={`/${market.slug}/told`}
+            to={paths.told(market.slug)}
           />
         </Stack>
       </Stack>

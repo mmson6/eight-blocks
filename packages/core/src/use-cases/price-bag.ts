@@ -1,6 +1,6 @@
-import { type Arrival, arrival } from "../orders/arrival";
+import { type Arrival, arrival, mailDayFrom } from "../orders/arrival";
 import { type LineNow, lineNow, type Take, type Trip, tripsOf, type Wish } from "../orders/bag";
-import { nextOpenDay } from "../orders/hold";
+import { nextOpenDay, windowsOn } from "../orders/hold";
 import {
   type PaidWithPoints,
   type PointsPolicy,
@@ -11,7 +11,7 @@ import {
 import { type CardRate, cardFees } from "../pricing/card-fee";
 import { commissionCents, commissionFor } from "../pricing/commission";
 import { type DiscountRule, firstOrderDiscount } from "../pricing/first-order";
-import { orderTax } from "../pricing/order-tax";
+import { orderTax, taxesPostage } from "../pricing/order-tax";
 import { boxOf } from "../pricing/parcel";
 import { postageFor } from "../pricing/postage";
 import { type TaxRate, taxRateOn } from "../pricing/tax-rate";
@@ -87,6 +87,7 @@ export interface PricedOrder {
   readonly untilFreeShipping: Cents | null;
   readonly tax: Cents;
   readonly taxRateBps: number;
+  readonly postageIsTaxed: boolean;
   readonly total: Cents;
   readonly acquisition: Acquisition;
   readonly orderSeq: OrderSeq;
@@ -296,36 +297,52 @@ function priceOrder(
         : null,
     tax,
     taxRateBps,
+    postageIsTaxed: taxesPostage({ pickupOffered: shop.pickup }),
     total: cents(coffee - discount - points.cents + shipping + tax),
     cardFee: cents(0),
     grams,
   };
 }
 
-/** The day a box leaves. Bags that are ready go out on the next day on which somebody is in the shop. */
+/**
+ * The day on which a box leaves. `at`: when those of its roast do. null: its bags are in the shop already, and it goes on the next day on which
+ * somebody is there and the mail comes.
+ */
 export function leaves(
   shop: MenuShop,
   at: Date | null,
   today: PlainDate,
-  facts: Pick<PriceFacts, "mailHolidays">,
+  { mailHolidays }: Pick<PriceFacts, "mailHolidays">,
 ): PlainDate {
-  if (at) return localTime(at, shop.timeZone).day;
+  if (at) return mailDayFrom(localTime(at, shop.timeZone).day, mailHolidays);
   const tomorrow = addDays(today, 1);
   const open = openDaysOf(shop);
-  return open.weekdays.length > 0 ? nextOpenDay(tomorrow, open) : nextWorkday(tomorrow, facts.mailHolidays);
+  if (open.weekdays.length === 0) return nextWorkday(tomorrow, mailHolidays);
+  // As far as the break is long. A shop that opens only on Sundays has somebody there for the mail on another day.
+  for (let on = nextOpenDay(tomorrow, open), n = 0; n < 14; n++, on = nextOpenDay(addDays(on, 1), open))
+    if (mailDayFrom(on, mailHolidays) === on) return on;
+  return mailDayFrom(tomorrow, mailHolidays);
 }
 
-/** Now, if the door is open. Otherwise when it opens next. */
+/** So long a shop has to put a ready bag aside after somebody has bought it. */
+export const ASIDE_MINUTES = 60;
+
+/**
+ * When somebody can get a bag that is ready. Now, if the door stays open long enough to put it aside. In the last hour before it closes,
+ * for the day or for a break, it is the next time it opens: we would promise it for an hour in which nobody is there anymore.
+ */
 export function opensNext(shop: MenuShop, now: Date): Date {
   const { day, minutes } = localTime(now, shop.timeZone);
   const open = openDaysOf(shop);
   if (open.weekdays.length === 0) return now;
   for (let on = nextOpenDay(day, open); ; on = nextOpenDay(addDays(on, 1), open)) {
-    const weekdayOf = new Date(`${on}T00:00:00Z`).getUTCDay();
-    const hours = shop.hours.filter((h) => h.weekday === weekdayOf).sort((a, b) => a.opens - b.opens);
-    for (const h of hours) {
+    for (const h of windowsOn(shop, on)) {
       if (on > day || minutes < h.opens) return atLocal(on, h.opens, shop.timeZone);
-      if (minutes < h.closes) return now;
+      if (minutes <= h.closes - ASIDE_MINUTES) return now;
     }
   }
 }
+
+/** A bag that is in the shop already is set aside within the first open hour: one from the shelf, or one that the mail brought back. */
+export const shelfPromise = (shop: MenuShop, since: Date): Date =>
+  new Date(opensNext(shop, since).getTime() + ASIDE_MINUTES * 60_000);

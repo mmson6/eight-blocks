@@ -1,14 +1,13 @@
 import { z } from "zod";
 import { Cents, Day, Done, Moment } from "./common";
 import { endpoint } from "./endpoint";
+import { shop } from "./fields";
+import { PayoutNow } from "./money-now";
 
 // The money of a shop, week by week (Web 9.1, 9.2). Owner, manager and accountant. The accountant reads no names.
 
-const shop = z.object({ shop: z.string().max(80) });
-
 /** Their own customer, a first order we brought, or somebody we brought before. */
 export const BroughtBy = z.enum(["yours", "first", "again"]);
-export const PayoutStatus = z.enum(["planned", "sent", "paid", "failed"]);
 
 export const PayoutLine = z.object({
   id: z.string(),
@@ -18,13 +17,13 @@ export const PayoutLine = z.object({
   coffeeCents: Cents,
   commissionCents: Cents,
   cardFeesCents: Cents,
+  /** What cafés and offices paid here on their invoices, less our part. */
+  businessesCents: Cents,
   /** Labels, new bags, refunds: whatever is not the price of an order and its fees. */
   otherCents: Cents,
   cents: Cents,
-  status: PayoutStatus,
+  state: PayoutNow,
   arrivesOn: Day,
-  /** What the bank said when it sent the money back. */
-  failed: z.string().nullable(),
 });
 export type PayoutLine = z.infer<typeof PayoutLine>;
 
@@ -50,7 +49,7 @@ export const getPayouts = endpoint({
     payouts: z.array(PayoutLine),
     more: z.boolean(),
     /** The newest one with the sales tax we had set aside. */
-    tax: z.object({ from: Day, until: Day, cents: Cents, sentOn: Day, status: PayoutStatus }).nullable(),
+    tax: z.object({ from: Day, until: Day, cents: Cents, sentOn: Day }).nullable(),
     /** While the shop puts its orders here on its own tax form. */
     shopFilesTax: z.boolean(),
     years: z.array(z.number()),
@@ -117,6 +116,7 @@ export const getPayoutYear = endpoint({
         coffeeCents: Cents,
         commissionCents: Cents,
         cardFeesCents: Cents,
+        businessesCents: Cents,
         otherCents: Cents,
         toBankCents: Cents,
         taxCollectedCents: Cents,

@@ -1,4 +1,6 @@
-import { DOOR, GUJI, open, press, title, workAs } from "../src/shop";
+import { openLink } from "../src/letters";
+import { only } from "../src/lists";
+import { DOOR, GUJI, open, press, TEAM, title, workAs } from "../src/shop";
 import { DANA, expect, type Page, type SentMail, test } from "../src/test";
 
 // Who works at a shop, the page behind an invite, handing it over, leaving, and the question of January
@@ -19,7 +21,6 @@ test("somebody is invited, joins, may do more, and is out", { tag: "@s71" }, asy
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await workAs(page, given, stand.url, "ana", "/team");
   await page.getByLabel("Email", { exact: true }).fill("mia@bluedoorroasters.example");
@@ -30,7 +31,7 @@ test("somebody is invited, joins, may do more, and is out", { tag: "@s71" }, asy
   await expect(page.getByText(/The invite is on its way to sam@example.com/)).toBeVisible();
   await expect(seen(page, /^Invited Apr 15, staff/)).toBeVisible();
   await see("9.4");
-  const invite = behind(await seeMail("5.21", sam.email, "team_invite"));
+  const invite = behind(await given.mail(sam.email, "team_invite"));
 
   // The link was passed on to somebody who is signed in as another person.
   await page.goto(invite);
@@ -51,7 +52,7 @@ test("somebody is invited, joins, may do more, and is out", { tag: "@s71" }, asy
   await press(page, "Join");
   await expect(title(page)).toHaveText("Thursday, Apr 15");
   await expect(page).toHaveURL(new RegExp(`${DOOR}$`));
-  await seeMail("5.74", ANA, "joined_the_team");
+  await given.mail(ANA, "joined_the_team");
   await page.goto(invite);
   await expect(title(page)).toHaveText("This invite was used already");
 
@@ -70,6 +71,26 @@ test("somebody is invited, joins, may do more, and is out", { tag: "@s71" }, asy
   await page.getByRole("dialog").getByRole("button", { name: "Remove Sam" }).click();
   await expect(title(page)).toHaveText("Team");
   await expect(page.getByText("Sam Okafor")).toHaveCount(0);
+});
+
+test("an invite has ended, and whoever has it still wants to come in", { tag: "@s71" }, async ({
+  page,
+  given,
+  stand,
+}) => {
+  await workAs(page, given, stand.url, "ana", "/team");
+  await page.getByLabel("Email", { exact: true }).fill(sam.email);
+  await press(page, "Send an invite");
+  await expect(page.getByText(/The invite is on its way to sam@example.com/)).toBeVisible();
+  const invite = behind(await given.mail(sam.email, "team_invite"));
+  await given.clock({ days: 8 });
+  await page.context().clearCookies();
+  await page.goto(invite);
+  await expect(title(page)).toHaveText("This invite has ended");
+  await press(page, "Ask for a new one");
+  await expect(page.getByText(/Blue Door Roasters knows it now/)).toBeVisible();
+  const asks = await given.mail(ANA, "invite_wanted");
+  expect(asks.text).toContain(sam.email);
 });
 
 test("everybody has their own alerts, and nobody but an owner the team", async ({
@@ -95,6 +116,12 @@ test("everybody has their own alerts, and nobody but an owner the team", async (
   await page.reload();
   await expect(daily).toBeChecked();
   await expect(each).not.toBeChecked();
+  await given.order({ email: DANA, name: "Dana Kim", lines: [{ coffee: GUJI }] });
+  await given.clock({ to: "2027-04-15T23:20:00Z" });
+  const evening = await given.mail(TEAM.mia.email, "orders_of_the_day");
+  expect(evening.subject).toBe("One new order today");
+  await openLink(page, evening, "Change it");
+  await expect(daily).toBeChecked();
 
   // These emails say what the shop gets for an order, so staff is not asked.
   await workAs(page, given, stand.url, "jamie", "/team");
@@ -103,7 +130,9 @@ test("everybody has their own alerts, and nobody but an owner the team", async (
   await expect(daily).toHaveCount(0);
 });
 
-test("an open screen hears a new order", async ({ page, given, stand, small }) => {
+test("an open screen hears a new order", {
+  annotation: only("A new order comes onto the open page."),
+}, async ({ page, given, stand, small }) => {
   await given.order({ email: DANA, name: "Dana Kim", lines: [{ coffee: GUJI }] });
   await page.clock.install();
   await workAs(page, given, stand.url, "ana");
@@ -119,10 +148,9 @@ test("somebody asks to come in, and the owner answers", { tag: "@s53" }, async (
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await given.ask("asks", { listing: "blue-door", email: "rob@example.com", name: "Rob Lane" });
-  const mail = await seeMail("5.54", ANA, "someone_asks");
+  const mail = await given.mail(ANA, "someone_asks");
   await workAs(page, given, stand.url, "ana", "/team");
   await expect(page.getByText("Rob Lane asks to join")).toBeVisible();
   await page.goto(behind(mail));
@@ -136,13 +164,7 @@ test("somebody asks to come in, and the owner answers", { tag: "@s53" }, async (
   await expect(page.getByText("You said yes, as staff.")).toBeVisible();
 });
 
-test("the roastery changes hands after two yeses", { tag: "@s71" }, async ({
-  page,
-  given,
-  stand,
-  see,
-  seeMail,
-}) => {
+test("the roastery changes hands after two yeses", { tag: "@s71" }, async ({ page, given, stand, see }) => {
   const lee = "lee@example.com";
   await workAs(page, given, stand.url, "ana", "/team");
   await open(page, "Hand over the roastery");
@@ -152,7 +174,7 @@ test("the roastery changes hands after two yeses", { tag: "@s71" }, async ({
   await page.getByLabel("Email of the new owner").fill(lee);
   await press(page, "Hand over the roastery");
   await expect(page.getByRole("button", { name: "Yes, hand it over" })).toBeVisible();
-  const asked = await seeMail("5.75", ANA, "hand_over_asked");
+  const asked = await given.mail(ANA, "hand_over_asked");
   expect(await given.mails(lee)).toHaveLength(0);
   await page.goto(behind(asked));
   await see("9.7");
@@ -168,6 +190,15 @@ test("the roastery changes hands after two yeses", { tag: "@s71" }, async ({
   await press(page, "Yes, take it over");
   await expect(page).toHaveURL(new RegExp(`${DOOR}/open/agreement$`));
   await given.mail(lee, "handed_over_roastery");
+  // Who sells from now on comes before the signature.
+  await expect(page.getByText("First say who sells from now on")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Sign/ })).toBeHidden();
+  await open(page, "Your business");
+  await page.getByLabel("Legal business name").fill("Lee Park LLC");
+  await page.getByLabel("Illinois tax account").fill("4417-3300");
+  await press(page, "Save");
+  await page.goto(`${DOOR}/open/agreement`);
+  await expect(page.getByRole("button", { name: /^Sign/ })).toBeVisible();
   expect((await given.mail(ANA, "handed_over_roastery")).text).toContain("Lee Park");
   // The old owner is out, on every page that was still open.
   await page.context().clearCookies();
@@ -201,9 +232,9 @@ test("a shop gives notice, reads every date first, and stays after all", async (
   await expect(page.getByRole("button", { name: "Give notice" })).toBeVisible();
 });
 
-test("in January: is this still right?", { tag: "@s90" }, async ({ page, given, stand, see, seeMail }) => {
+test("in January: is this still right?", { tag: "@s90" }, async ({ page, given, stand, see }) => {
   await given.clock({ to: "2028-01-03T15:01:00Z" });
-  const mail = await seeMail("5.80", ANA, "still_right");
+  const mail = await given.mail(ANA, "still_right");
   await workAs(page, given, stand.url, "mia", "/check");
   await expect(page.getByText("Only an owner can say yes to it.")).toBeVisible();
   await workAs(page, given, stand.url, "ana", "/team");

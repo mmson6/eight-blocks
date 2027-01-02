@@ -14,15 +14,8 @@ export function bpsOf(text: string): number | null {
   if (clean === "" || !/^\d{0,3}(\.\d{0,2})?$/.test(clean) || clean === ".") return null;
   return Math.round(Number(clean) * 100);
 }
-/** "23.4", "23.4 lb" */
-export function poundsOf(text: string): number | null {
-  const clean = text
-    .replace(/lb?s?\.?|\s/gi, "")
-    .replace(/,(?=\d{3}\b)/g, "")
-    .replace(",", ".");
-  if (clean === "" || !/^\d{0,6}(\.\d{0,2})?$/.test(clean) || clean === ".") return null;
-  return Number(clean);
-}
+/** "23.4", "23.4 lb", "10.5 kg" */
+export { poundsOf } from "@eightblocks/words";
 export function wholeOf(text: string): number | null {
   const clean = text.replace(/[,\s]/g, "");
   return /^\d{1,7}$/.test(clean) ? Number(clean) : null;

@@ -127,7 +127,7 @@ export function makeLetters(deps: LetterDeps) {
         const shop = await tx.numbers.shop(o.shopId);
         const payees = await tx.numbers.payees(o.shopId);
         const known = words.paidTo ? payees.get(words.paidTo.toLowerCase()) : undefined;
-        await tx.numbers.addReceipt(
+        const receiptId = await tx.numbers.addReceipt(
           o.shopId,
           {
             fileKey: key,
@@ -138,6 +138,7 @@ export function makeLetters(deps: LetterDeps) {
           },
           now,
         );
+        await tx.numbers.tell("invoice_came", o.shopId, { receiptId }, now);
         return true;
       });
       if (!isNew) await files.remove([key]);

@@ -1,14 +1,14 @@
-import type { OurProblemLine, OurProblems, ProblemStand } from "@eightblocks/contracts";
+import type { OurProblemLine, OurProblems } from "@eightblocks/contracts";
+import { REPORTS_COUNT_DAYS } from "@eightblocks/core/live";
 import { ButtonLink, Inline, Muted, Note, Row, Stack, State, Table } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 
 export type ProblemList = "open" | "disputes" | "closed";
 
-const TONES: Readonly<Partial<Record<ProblemStand, "bad" | "look">>> = {
-  call: "bad",
-  decide: "look",
-  second_look: "look",
+const TONES: Readonly<Partial<Record<OurProblemLine["state"]["is"], "bad" | "look">>> = {
+  we_call: "bad",
+  with_us: "look",
   disagreed: "look",
 };
 export const problemPath = (id: string): string => paths.admin(`problems/${id}`);
@@ -76,8 +76,8 @@ export function ProblemTable({ page }: { readonly page: OurProblems }) {
         { name: <span className="sr-only">Open</span> },
       ]}
       rows={page.problems.map((p) => {
-        const tone = TONES[p.stand];
-        const button = p.stand === "decide" || p.stand === "second_look" ? "Decide" : "Open";
+        const tone = TONES[p.state.is];
+        const button = p.state.is === "with_us" ? "Decide" : "Open";
         const open = (
           <ButtonLink
             key="o"
@@ -89,11 +89,7 @@ export function ProblemTable({ page }: { readonly page: OurProblems }) {
             {button}
           </ButtonLink>
         );
-        // When it is over, the answer to "whose turn" is who paid.
-        const stand =
-          p.stand === "solved" && p.pays
-            ? `${w.PAYERS[p.pays]} paid`
-            : (w.PROBLEM_STANDS[p.stand] ?? p.stand);
+        const turn = w.whoseTurn(p);
         return {
           key: p.id,
           cells: [
@@ -103,13 +99,13 @@ export function ProblemTable({ page }: { readonly page: OurProblems }) {
             w.shortShop(p.shop.name),
             w.asksFor(p),
             <State key="s" {...(tone ? { tone } : {})}>
-              {stand}
+              {turn}
             </State>,
             open,
           ],
           phone: {
             title: whatOf(p),
-            sub: `${p.name || "No name"} at ${w.shortShop(p.shop.name)}, ${w.asksFor(p).toLowerCase()}, ${stand.toLowerCase()}`,
+            sub: `${p.name || "No name"} at ${w.shortShop(p.shop.name)}, ${w.asksFor(p).toLowerCase()}, ${turn.toLowerCase()}`,
             action: open,
           },
         };
@@ -120,7 +116,7 @@ export function ProblemTable({ page }: { readonly page: OurProblems }) {
 
 export const TheRule = ({ page: { rules } }: { readonly page: OurProblems }) => (
   <Muted size={14}>
-    Up to {w.price(rules.autoUpToCents)} the rule decides by itself. From {rules.personFromReports} reports in
-    90 days on, a person looks.
+    Up to {w.price(rules.autoUpToCents)} the rule decides by itself. From {rules.personFromReports} reports in{" "}
+    {REPORTS_COUNT_DAYS} days on, a person looks.
   </Muted>
 );

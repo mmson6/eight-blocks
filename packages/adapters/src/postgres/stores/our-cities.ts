@@ -105,7 +105,7 @@ export function ourCityStore(trx: Scoped): OurCities {
         await trx
           .updateTable("market")
           .set({
-            ...(o.name === undefined ? {} : { name: o.name }),
+            name: o.name,
             ...(o.center === undefined
               ? {}
               : {
@@ -115,9 +115,9 @@ export function ourCityStore(trx: Scoped): OurCities {
                 }),
             ...(o.at === undefined ? {} : { center_lat: o.at.lat, center_lng: o.at.lng }),
             ...(o.shipsTo === undefined ? {} : { shipping_regions: [...o.shipsTo] }),
-            ...(o.taxFiledBy === undefined ? {} : { tax_filed_by: o.taxFiledBy }),
-            ...(o.status === undefined ? {} : { status: o.status }),
-            ...(o.announcedAt === undefined ? {} : { announced_at: o.announcedAt }),
+            tax_filed_by: o.taxFiledBy,
+            status: o.status,
+            announced_at: o.announcedAt,
           })
           .where("id", "=", id)
           .execute();
@@ -232,6 +232,16 @@ export function ourCityStore(trx: Scoped): OurCities {
           .execute();
       }),
 
+    dropRate: (o) =>
+      asSystem(trx, async () => {
+        await trx
+          .deleteFrom("sales_tax_rate")
+          .where("region", "=", o.region)
+          .where("town", "=", o.town)
+          .where("valid_from", "=", o.validFrom)
+          .execute();
+      }),
+
     checked: (o) =>
       asSystem(trx, async () => {
         await trx
@@ -266,12 +276,12 @@ export function ourTermsStore(trx: Scoped): OurTerms {
       asSystem(trx, async () => {
         const row = await trx
           .selectFrom("terms_change")
-          .select(["starts_on", "changes"])
+          .select(["id", "starts_on", "changes"])
           .where("starts_on", ">", on)
           .orderBy("starts_on")
           .limit(1)
           .executeTakeFirst();
-        return row ? { startsOn: plainDate(row.starts_on), changes: row.changes } : null;
+        return row ? { id: row.id, startsOn: plainDate(row.starts_on), changes: row.changes } : null;
       }),
     lastBegun: (on) =>
       asSystem(trx, async () => {
@@ -286,21 +296,23 @@ export function ourTermsStore(trx: Scoped): OurTerms {
       }),
     add: (o) =>
       asSystem(trx, async () => {
-        await trx
+        const row = await trx
           .insertInto("terms_change")
           .values({ starts_on: o.startsOn, changes: [...o.changes], told_at: o.at, added_by: o.by })
-          .execute();
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        return row.id;
       }),
     remove: (startsOn) =>
       asSystem(trx, async () => {
         await trx.deleteFrom("terms_change").where("starts_on", "=", startsOn).execute();
       }),
-    tellEverybody: (email, startsOn, at) =>
+    tellEverybody: (email, what, at) =>
       asSystem(trx, async () => {
         const done = await sql`
           insert into outbox (kind, payload, available_at)
           select 'email', jsonb_build_object('email', ${email}::text, 'about',
-                   jsonb_build_object('userId', u.id, 'startsOn', ${startsOn}::text)), ${at}
+                   jsonb_build_object('userId', u.id, 'startsOn', ${what.startsOn}::text, 'announced', ${what.id}::text)), ${at}
           from auth_user u`.execute(trx);
         return Number(done.numAffectedRows ?? 0);
       }),

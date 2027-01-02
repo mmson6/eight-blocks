@@ -1,3 +1,4 @@
+import { SCORE_DAYS } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { Mail } from "./render";
 
@@ -12,6 +13,8 @@ export function ordersPaused(d: {
   readonly today: string;
   readonly open: number;
   readonly again: boolean;
+  /** It was on, and ends on another day now. */
+  readonly changed: boolean;
   readonly url: string;
 }): Mail {
   const when =
@@ -21,7 +24,24 @@ export function ordersPaused(d: {
   const waiting =
     d.open === 0
       ? "Nothing is left to roast."
-      : `The ${w.count(d.open, "order")} you already have still ${d.open === 1 ? "needs" : "need"} roasting.`;
+      : d.open === 1
+        ? "The order you already have still needs roasting."
+        : `The ${d.open} orders you already have still need roasting.`;
+  if (d.changed)
+    return {
+      subject: d.until ? `Your break ends on ${w.day(d.until, d.today)} now` : "Your break has no end now",
+      blocks: [
+        { title: "Your break has another end." },
+        {
+          text: `${
+            d.until
+              ? `We turn orders on again on ${w.day(d.until, d.today)} at 8:00 am.`
+              : "New orders stay paused until you turn them on."
+          } You paused ${d.shop} ${when}. ${waiting}`,
+        },
+        { button: "Open my page", to: d.url },
+      ],
+    };
   return {
     subject: d.again ? "Your orders are still paused" : "New orders are paused",
     blocks: [
@@ -96,7 +116,7 @@ export function ordersOfTheDay(d: {
             (o) =>
               [
                 w.shortName(o.name),
-                `${w.count(o.bags, "bag")} ${o.roastOn ? `for ${w.weekdayName(o.roastOn)}’s roast` : "from your shelf"}, ${o.get === "pickup" ? "pickup" : "by mail"}`,
+                `${w.count(o.bags, "bag")} ${o.roastOn ? `for ${w.roastOf(o.roastOn, d.today)}` : "from your shelf"}, ${o.get === "pickup" ? "pickup" : "by mail"}`,
               ] as const,
           ),
           ...(n > shown.length ? [["And", w.count(n - shown.length, "more order")] as const] : []),
@@ -196,36 +216,34 @@ export function feeChanges(d: {
   readonly calculatorUrl: string;
   /** null: the shop has signed and not opened yet. */
   readonly noticeUrl: string | null;
+  /** A notice is running. It keeps today's rates until its last order, and hears of the change in case it stays. */
+  readonly leaves: boolean;
 }): Mail {
   const last = w.monthDay(d.lastDay);
   const title = d.goesDown
-    ? `Your fees go down ${d.firstDay === d.today ? "today" : `on ${w.monthDay(d.firstDay)}`}`
+    ? `Your fees ${d.firstDay < d.today ? "went" : "go"} down ${d.firstDay === d.today ? "today" : `on ${w.monthDay(d.firstDay)}`}`
     : {
         trial: `Your free trial ends on ${last}`,
         partner: `Your time as an early partner ends on ${last}`,
         other: `Your fees change on ${w.monthDay(d.firstDay)}`,
       }[d.plan];
-  const first = `${w.percent(d.rates.first)} on a customer’s first order${
-    d.after
-      ? ` that we bring until ${w.monthDay(d.after.lastDay)}, then ${w.percent(d.after.first)}`
-      : " that we bring"
-  }`;
-  const own = d.rates.own === 0 ? "nothing" : w.percent(d.rates.own);
   return {
     subject: title,
     blocks: [
       { title: `${title}.` },
       {
-        text: `From ${w.monthDay(d.firstDay)}: ${first}, ${w.percent(d.rates.repeat)} on repeat orders, and ${own} on your own customers. Orders before that day keep today’s rate.`,
+        text: `From ${w.monthDay(d.firstDay)}: ${w.feesSay(d.rates, d.after)}. Orders before that day keep the rate of their day.`,
       },
       { button: "See what you would keep", to: d.calculatorUrl, quiet: true },
       ...(d.goesDown
         ? []
         : [
             {
-              small: d.noticeUrl
-                ? `Not for you? [Give notice](${d.noticeUrl}) before ${w.monthDay(d.firstDay)}, and today’s rate stays until your last order.`
-                : "Not for you? You have not opened yet, so you owe us nothing. Answer this email, and we take your shop back.",
+              small: d.leaves
+                ? "You have given notice, so this is only for you if you stay."
+                : d.noticeUrl
+                  ? `Not for you? [Give notice](${d.noticeUrl}) before ${w.monthDay(d.firstDay)}, and today’s rate stays until your last order.`
+                  : "Not for you? You have not opened yet, so you owe us nothing. Answer this email, and we take your shop back.",
             },
           ]),
     ],
@@ -233,15 +251,35 @@ export function feeChanges(d: {
 }
 
 /** 5.27 once more: what we had written about does not happen. */
-export const feesStay = (d: { readonly firstDay: string }): Mail => ({
-  subject: "Your fees stay as they are",
-  blocks: [
-    { title: "Nothing changes after all." },
-    {
-      text: `We wrote to you that your fees change on ${w.monthDay(d.firstDay)}. They do not. What you pay today goes on, and you do not have to do anything.`,
-    },
-  ],
-});
+export function feesStay(d: {
+  readonly firstDay: string;
+  /** A notice still counts, and maybe they gave it because of this. `url`: where they take it back. null: it is one of ours. */
+  readonly leaves: { readonly lastDay: string; readonly url: string | null } | null;
+  /** Another change is on its way already. */
+  readonly anotherComes: boolean;
+}): Mail {
+  const { anotherComes, leaves } = d;
+  const subject = anotherComes ? "That change of your fees does not come" : "Your fees stay as they are";
+  const title = anotherComes || leaves ? subject : "Nothing changes after all";
+  const then = anotherComes
+    ? " Another one comes instead, and it has a letter of its own."
+    : leaves
+      ? ""
+      : " What you pay today goes on, and you do not have to do anything.";
+  const whose = leaves?.url
+    ? "But you have given notice, and that still counts"
+    : "The notice that we gave you still counts";
+  const back = leaves?.url ? " You can take it back until that day." : "";
+  return {
+    subject,
+    blocks: [
+      { title: `${title}.` },
+      { text: `We wrote to you that your fees change on ${w.monthDay(d.firstDay)}. They do not.${then}` },
+      ...(leaves ? [{ text: `${whose}: new orders end after ${w.monthDay(leaves.lastDay)}.${back}` }] : []),
+      ...(leaves?.url ? [{ button: "Take it back", to: leaves.url }] : []),
+    ],
+  };
+}
 
 /** 5.27 with other words: a new agreement, thirty days before it counts. */
 export const agreementChanges = (d: {
@@ -284,20 +322,28 @@ export function cardDispute(d: {
   /** What the bank wants to know: did they get it, or something else. */
   readonly asksIfTheyGotIt: boolean;
   readonly get: "pickup" | "shipping";
+  /** It has not left the shop, so there is nothing that proves anything. */
+  readonly isInShop: boolean;
+  /** All of it went back before the bank asked. */
+  readonly isPaidBack: boolean;
   readonly url: string;
 }): Mail {
-  const proof =
-    d.get === "pickup" ? "the time and the name of the pickup" : "what the mail says about the box";
+  const isPickup = d.get === "pickup";
+  const we = d.isPaidBack
+    ? "All of the money had gone back before, and that is what we show them. You do not need to do anything, and your payout does not change."
+    : d.isInShop
+      ? `It is still with you. We answer the bank. You can ${isPickup ? "hand it over" : "mail it"} like every other one, and your payout does not change.`
+      : `We send them ${isPickup ? "the time and the name of the pickup" : "what the mail says about the box"}. You do not need to do anything, and your payout does not change.`;
   return {
     subject: "A customer disputed a payment with their bank",
     blocks: [
       { title: "A payment is disputed." },
       {
         text: `${
-          d.asksIfTheyGotIt
-            ? `The bank asks for proof that order ${d.number} ${d.get === "pickup" ? "was picked up" : "arrived"}.`
+          d.asksIfTheyGotIt && !d.isPaidBack
+            ? `The bank asks for proof that order ${d.number} ${isPickup ? "was picked up" : "arrived"}.`
             : `The bank asks about the payment for order ${d.number}.`
-        } We send them ${proof}. You do not need to do anything, and your payout does not change.`,
+        } ${we}`,
       },
       { button: "See the order", to: d.url, quiet: true },
     ],
@@ -327,7 +373,7 @@ export function howManyLooked(d: {
   readonly website: number;
   readonly asked: number;
   readonly pageUrl: string;
-  /** Claimed: nobody has to claim it any more. */
+  /** Claimed: nobody has to claim it anymore. */
   readonly next: { readonly label: "Claim it" | "Take orders here"; readonly url: string };
   readonly removeUrl: string;
 }): Mail {
@@ -387,17 +433,17 @@ export function scorecard(d: {
     behind: {
       subject: "Your coffees stand behind the others for now",
       title: "Your coffees stand behind the others for now.",
-      text: "Two months in a row a goal was missed. Everybody can still find and buy your coffees. As soon as the last 30 days meet every goal, they stand where they were, by themselves.",
+      text: `Two months in a row a goal was missed. Everybody can still find and buy your coffees. As soon as the last ${SCORE_DAYS} days meet every goal, they stand where they were, by themselves.`,
     },
     hidden: {
       subject: "New customers do not see your coffees for now",
       title: "New customers do not see your coffees for now.",
-      text: "Three months in a row a goal was missed. Whoever has bought from you or follows you still sees everything, and your own page and your code work as always. As soon as the last 30 days meet every goal, everybody sees them again, by themselves.",
+      text: `Three months in a row a goal was missed. Whoever has bought from you or follows you still sees everything, and your own page and your code work as always. As soon as the last ${SCORE_DAYS} days meet every goal, everybody sees them again, by themselves.`,
     },
     back: {
       subject: "Your coffees stand with the others again",
       title: "Your coffees stand with the others again.",
-      text: "The last 30 days are fine. You have nothing to do.",
+      text: `The last ${SCORE_DAYS} days are fine. You have nothing to do.`,
     },
   }[d.what];
   return {

@@ -1,4 +1,4 @@
-import type { DB } from "@eightblocks/adapters";
+import { customerAt, type DB } from "@eightblocks/adapters";
 import { addDays, atLocal, type PlainDate, plainDate } from "@eightblocks/core";
 import type { Kysely } from "kysely";
 import { PRICES, type SampleKey, type SampleSize } from "./sales";
@@ -112,11 +112,13 @@ export async function writePastOrders(db: Kysely<DB>, shop: Shop): Promise<void>
     const checkout = await db
       .insertInto("checkout")
       .values({
-        guest_email: `${who
-          .toLowerCase()
-          .normalize("NFD")
-          .replace(/[^a-z ]/g, "")
-          .replace(" ", ".")}@mail.example`,
+        customer_id: customerAt(
+          `${who
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[^a-z ]/g, "")
+            .replace(" ", ".")}@mail.example`,
+        ),
         status: "paid",
         total_cents: total,
         created_at: paid,

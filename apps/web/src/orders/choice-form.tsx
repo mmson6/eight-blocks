@@ -1,6 +1,7 @@
 "use client";
 
 import { addressWasRight, answerChoice, type Order } from "@eightblocks/contracts";
+import { ANSWER_HOURS, placeOf } from "@eightblocks/core/live";
 import { Button, Choices, Muted, Note, P, Sheet, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -8,7 +9,7 @@ import { type ReactNode, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { toCard } from "./order-words";
+import { AtTheDoor } from "./counter";
 import { nameOf, Top } from "./top";
 
 type Choice = NonNullable<Order["choice"]>;
@@ -58,7 +59,8 @@ export function MovedButtons({
       {ask ? (
         <Sheet title="Take your money back?" onClose={() => setAsk(false)}>
           <P>
-            {back} goes {toCard(o.payment.card)} today and arrives in 5 to 10 days. The order ends with it.
+            {back} goes {w.toCard(o.payment.card)} today and arrives in {w.BANK_TAKES}. The order ends with
+            it.
           </P>
           <Wrong>{wrong}</Wrong>
           <Stack gap={10}>
@@ -146,6 +148,7 @@ export function ChoiceForm({
       <Top small={nameOf(o)} title={page.title}>
         {page.text}
       </Top>
+      {c.kind === "shop_closed" ? <AtTheDoor order={o} /> : null}
       {unknown ? (
         <Note kind="look" title="USPS does not know this address either">
           Please look at it once more on the next page. Often only the apartment is missing.
@@ -185,175 +188,206 @@ interface ChoicePage {
 }
 
 function pageFor(o: Order, c: Choice): ChoicePage | null {
-  const zone = o.shop.timeZone;
-  const shop = w.shortShop(o.shop.name);
-  const names = w.list(o.items.map((i) => i.name));
-  const bags = o.items.reduce((n, i) => n + i.quantity, 0);
-  const until = w.dayAndTime(c.answerBy, zone, o.today);
-  const back = w.usd(c.refundCents);
-  const card = toCard(o.payment.card);
-  const only = (options: ChoicePage["options"]) =>
-    options.filter((x) => x.value === "address_was_right" || c.options.includes(x.value));
-  const arrive = (many: boolean) =>
-    c.arrives ? `${many ? "arrive" : "arrives"} ${w.days(c.arrives.from, c.arrives.until)}` : "";
-
   switch (c.kind) {
-    case "cannot_make": {
-      const next = c.roastOn
-        ? `Roasts ${w.day(c.roastOn, o.today)}.${
-            o.get === "pickup" && c.pickupFrom
-              ? ` Pick up from ${w.day(w.dayAt(c.pickupFrom, zone), o.today)}.`
-              : c.arrives
-                ? ` ${w.sentence(arrive(false))}.`
-                : ""
-          }`
-        : "";
-      const more = c.swap?.differenceCents ?? 0;
-      return {
-        title: o.roastOn
-          ? `Your ${names} missed ${w.weekdayName(o.roastOn)}’s roast`
-          : `Your ${names} is not there any more`,
-        text: `${c.shopSays ?? "The last places in this roast were taken in the same minute."} We are sorry. Pick what works for you. If we do not hear from you by ${until}, we refund you in full.`,
-        options: only([
-          { value: "next_roast", title: "Wait for the next roast", detail: next },
-          {
-            value: "swap",
-            title: `Swap it for ${c.swap?.name ?? "another coffee"}`,
-            detail: `Same roaster, close in taste. ${
-              more > 0
-                ? `The ${w.usd(more)} difference is on us.`
-                : more < 0
-                  ? `You get ${w.usd(-more)} back.`
-                  : "It costs the same."
-            }`,
-          },
-          { value: "refund", title: `Refund ${back}`, detail: `Back ${card} in 5 to 10 days.` },
-        ]),
-        button: "Confirm",
-        below: "Whatever you pick, we write to you what happens next.",
-      };
-    }
-
-    case "returned": {
-      const where = o.shop.neighborhood ?? shop;
-      const carrier = c.fault === "carrier";
-      const isBack = o.box?.status === "returned";
-      const says = c.note ? `USPS says: ${c.note.replace(/[.]$/, "")}. ` : "";
-      return {
-        title: isBack ? `Your box is back at ${shop}` : "Your box is going back",
-        text: carrier
-          ? `${says}The address was right, so this was USPS and not you. Your coffee is fine.`
-          : `${says}Maybe the apartment number is missing. ${
-              isBack ? `The box is at ${shop}` : `The box is on its way to ${shop}`
-            }, and your coffee is fine.`,
-        options: only([
-          carrier
-            ? {
-                value: "ship",
-                title: "Send it again, free",
-                detail: "To the same address. It leaves the day it is back. We pay the postage",
-              }
-            : {
-                value: "ship",
-                title: `Fix the address and send it again${o.shipInstead ? `, ${w.usd(o.shipInstead.cents)}` : ""}`,
-                detail: "Leaves the day it is back. You pay the postage on the next page",
-              },
-          {
-            value: "pick_up",
-            title: `Pick it up in ${where}, free`,
-            detail: `Within ${w.count(o.promises.holdDays, "day")}. Say your name at the counter`,
-          },
-          ...(carrier
-            ? [
-                {
-                  value: "refund" as const,
-                  title: `${back} back`,
-                  detail: `All of it, postage too. ${w.sentence(card)} in 5 to 10 days`,
-                },
-              ]
-            : [
-                {
-                  value: "address_was_right" as const,
-                  title: "The address was right",
-                  detail:
-                    "Then it was USPS. We ask them now, and we send it again for free, or you get your money back",
-                },
-              ]),
-        ]),
-        button: "Continue",
-        below: isBack
-          ? `No answer by ${w.day(w.dayAt(c.answerBy, zone), o.today)}? Then it waits for you in ${where} for ${w.count(o.promises.holdDays, "day")}.`
-          : `No answer until two days after it is back? Then it waits for you in ${where} for ${w.count(o.promises.holdDays, "day")}.`,
-      };
-    }
-
-    case "shop_closed": {
-      const hold = c.holdUntil ? w.day(c.holdUntil, o.today) : null;
-      return {
-        title: "Closed, or not ready?",
-        text: `Sorry, this is not on you. We told ${shop} right away${
-          hold ? `, and your bag waits longer, until ${hold}` : ""
-        }.`,
-        options: only([
-          {
-            value: "pick_up",
-            title: "I come another day",
-            detail: w.openingHours(o.shop.hours).join("; "),
-          },
-          {
-            value: "ship",
-            title: "Ship it to me, free",
-            detail: `${c.arrives ? `${w.sentence(arrive(false))}. ` : ""}Next you give the address. ${shop} pays the postage`,
-          },
-          {
-            value: "refund",
-            title: "All my money back",
-            detail: `${back} ${card}, in 5 to 10 days`,
-          },
-        ]),
-        button: "Send",
-        below:
-          c.withoutAnswer === "refund"
-            ? `If we do not hear from you by ${until}, your money goes back by itself.`
-            : "You can still change your mind while the bag waits.",
-      };
-    }
-
-    case "late": {
-      const seen = o.box?.newsAt
-        ? `USPS last saw it on ${w.day(w.dayAt(o.box.newsAt, zone), o.today)}${o.box.news ? `: ${o.box.news.replace(/[.]$/, "")}` : ""}. `
-        : "USPS has not told us where it is. ";
-      return {
-        title: `Your box is ${w.daysLong(o.promises.lateDays)} late`,
-        text: `${seen}We are looking for it, and you do not have to wait for that.`,
-        options: only([
-          {
-            value: "refund",
-            title: `${back} back`,
-            detail: `All of it, postage too. ${w.sentence(card)} in 5 to 10 days`,
-          },
-          {
-            value: "new_bag",
-            title: bags === 1 ? "A new bag" : `${w.sentence(w.numberWord(bags))} new bags`,
-            detail: c.roastOn
-              ? `${bags === 1 ? "Roasts" : "Roast"} ${w.day(c.roastOn, o.today)}, ${arrive(bags > 1)}`
-              : "From the next roast",
-          },
-          {
-            value: "wait",
-            title: "Wait a little longer",
-            detail: "Boxes often turn up after a few days. We ask you once more",
-          },
-        ]),
-        button: "Continue",
-        below: `If the first box still turns up, it is yours. Nothing to send back.${
-          c.withoutAnswer === "refund"
-            ? ` If we do not hear from you by ${until}, your money goes back by itself.`
-            : ""
-        }`,
-      };
-    }
+    case "cannot_make":
+      return nobodyCanMakeIt(o, c);
+    case "returned":
+      return itCameBack(o, c);
+    case "shop_closed":
+      return doorWasShut(o, c);
+    case "late":
+      return itDoesNotCome(o, c);
     default:
       return null;
   }
+}
+
+/** Only what the server takes. That the address was right is no choice: then we ask USPS. */
+const only = (c: Choice, options: ChoicePage["options"]): ChoicePage["options"] =>
+  options.filter((x) => x.value === "address_was_right" || c.options.includes(x.value));
+const until = (o: Order, c: Choice): string => w.dayAndTime(c.answerBy, o.shop.timeZone, o.today);
+const arrives = (c: Choice, bags = 1): string =>
+  c.arrives ? `${bags > 1 ? "arrive" : "arrives"} ${w.days(c.arrives.from, c.arrives.until)}` : "";
+const withoutDot = (says: string): string => says.replace(/[.]$/, "");
+
+function nobodyCanMakeIt(o: Order, c: Choice): ChoicePage {
+  const { today } = o;
+  const day = (moment: string) => w.day(w.dayAt(moment, o.shop.timeZone), today);
+  const then =
+    o.get === "pickup" && c.pickupFrom
+      ? ` Pick up from ${day(c.pickupFrom)}.`
+      : c.arrives
+        ? ` ${w.sentence(arrives(c))}.`
+        : "";
+  const next = c.roastOn ? `Roasts ${w.day(c.roastOn, today)}.${then}` : "";
+  const more = c.swap?.differenceCents ?? 0;
+  const costs =
+    more > 0
+      ? `The ${w.usd(more)} difference is on us.`
+      : more < 0
+        ? `You get ${w.usd(-more)} back.`
+        : "It costs the same.";
+  const isLater = o.roastOn && o.roastOn > today;
+  return {
+    title:
+      o.roastOn && !c.isGone
+        ? `Your ${w.list(c.coffees)} ${isLater ? "will miss" : "missed"} ${c.isPart ? "the roast" : w.roastOf(o.roastOn, today)}`
+        : `Your ${w.list(c.coffees)} ${c.coffees.length > 1 ? "are" : "is"} not there anymore`,
+    text: `${c.shopSays ? `${c.shopSays} ` : ""}We are sorry. Pick what works for you. If we do not hear from you by ${until(o, c)}, ${
+      c.isPart
+        ? "you get the money for it back, and the rest of your order comes as planned."
+        : "we refund you in full."
+    }`,
+    options: only(c, [
+      {
+        value: "next_roast",
+        title: "Wait for the next roast",
+        detail: c.isPart ? `${next} The rest of your order waits with it.` : next,
+      },
+      {
+        value: "swap",
+        title: `Swap it for ${c.swap?.name ?? "another coffee"}`,
+        detail: `Same roaster, close in taste. ${costs}`,
+      },
+      {
+        value: "refund",
+        title: `Refund ${w.usd(c.refundCents)}`,
+        detail: `Back ${w.toCard(o.payment.card)} in ${w.BANK_TAKES}.`,
+      },
+    ]),
+    button: "Confirm",
+    below: "Whatever you pick, we write to you what happens next.",
+  };
+}
+
+function itCameBack(o: Order, c: Choice): ChoicePage {
+  const shop = w.shortShop(o.shop.name);
+  const where = o.shop.neighborhood ?? shop;
+  const back = w.usd(c.refundCents);
+  const card = w.toCard(o.payment.card);
+  const hold = w.count(o.promises.holdDays, "day");
+  const isBack = placeOf(o.state).is === "came_back";
+  const says = c.note ? `USPS says: ${withoutDot(c.note)}. ` : "";
+  const pickUp = {
+    value: "pick_up",
+    title: `Pick it up in ${where}, free`,
+    detail: `Within ${hold}. Say your name at the counter`,
+  } as const;
+  const money = { value: "refund", title: `${back} back` } as const;
+  const then =
+    c.withoutAnswer === "refund" ? `${back} goes back ${card}` : `it waits for you in ${where} for ${hold}`;
+  const page = {
+    title: isBack ? `Your box is back at ${shop}` : "Your box is going back",
+    button: "Continue",
+    below: `No answer ${isBack ? `by ${w.day(w.dayAt(c.answerBy, o.shop.timeZone), o.today)}` : `until ${w.daysLong(ANSWER_HOURS / 24)} after it is back`}? Then ${then}.`,
+  };
+  if (c.fault === "carrier")
+    return {
+      ...page,
+      text: `${says}The address was right, so this was USPS and not you. Your coffee is fine.`,
+      options: only(c, [
+        {
+          value: "ship",
+          title: "Send it again, free",
+          detail: "To the same address. It leaves the day it is back. We pay the postage",
+        },
+        pickUp,
+        { ...money, detail: `All of it, postage too. ${w.sentence(card)} in ${w.BANK_TAKES}` },
+      ]),
+    };
+  return {
+    ...page,
+    text: `${says}Maybe the apartment number is missing. The box is ${isBack ? "at" : "on its way to"} ${shop}, and your coffee is fine.`,
+    options: only(c, [
+      {
+        value: "ship",
+        title: `Fix the address and send it again${o.shipInstead ? `, ${w.usd(o.shipInstead.cents)}` : ""}`,
+        detail: "Leaves the day it is back. You pay the postage on the next page",
+      },
+      pickUp,
+      {
+        ...money,
+        detail: `For the coffee, without the postage. ${w.sentence(card)} in ${w.BANK_TAKES}`,
+      },
+      {
+        value: "address_was_right",
+        title: "The address was right",
+        detail:
+          "Then it was USPS. We ask them now, and we send it again for free, or you get your money back",
+      },
+    ]),
+  };
+}
+
+function doorWasShut(o: Order, c: Choice): ChoicePage {
+  const shop = w.shortShop(o.shop.name);
+  const hold = c.holdUntil ? `, and your bag waits longer, until ${w.day(c.holdUntil, o.today)}` : "";
+  return {
+    title: "Closed, or not ready?",
+    text: `Sorry, this is not on you. We told ${shop} right away${hold}.`,
+    options: only(c, [
+      { value: "pick_up", title: "I come another day", detail: w.doorLines(o.shop, o.today).join("; ") },
+      {
+        value: "ship",
+        title: "Ship it to me, free",
+        detail: `${c.arrives ? `${w.sentence(arrives(c))}. ` : ""}Next you give the address. ${shop} pays the postage`,
+      },
+      {
+        value: "refund",
+        title: "All my money back",
+        detail: `${w.usd(c.refundCents)} ${w.toCard(o.payment.card)}, in ${w.BANK_TAKES}`,
+      },
+    ]),
+    button: "Send",
+    below:
+      c.withoutAnswer === "refund"
+        ? `If we do not hear from you by ${until(o, c)}, your money goes back by itself.`
+        : "You can still change your mind while the bag waits.",
+  };
+}
+
+function itDoesNotCome(o: Order, c: Choice): ChoicePage {
+  const { today, box } = o;
+  const bags = w.bagsIn(o.items);
+  const place = placeOf(o.state);
+  const late = place.is === "late_in_the_mail" ? place : { days: o.promises.lateDays, now: null };
+  const seen = box?.newsAt
+    ? `USPS last saw it on ${w.day(w.dayAt(box.newsAt, o.shop.timeZone), today)}${box.news ? `: ${withoutDot(box.news)}` : ""}. `
+    : "USPS has not told us where it is. ";
+  const [title, text] =
+    place.is === "goes_back"
+      ? [
+          `Your box did not get back to ${w.shortShop(o.shop.name)}`,
+          "We count it as lost, and you do not have to wait any longer.",
+        ]
+      : [`Your box is ${w.daysLong(late.days)} late`, w.lateAsk(late.now, today)];
+  const silent =
+    c.withoutAnswer === "refund"
+      ? ` If we do not hear from you by ${until(o, c)}, your money goes back by itself.`
+      : "";
+  return {
+    title: title ?? "",
+    text: `${seen}${text}`,
+    options: only(c, [
+      {
+        value: "refund",
+        title: `${w.usd(c.refundCents)} back`,
+        detail: `All of it, postage too. ${w.sentence(w.toCard(o.payment.card))} in ${w.BANK_TAKES}`,
+      },
+      {
+        value: "new_bag",
+        title: w.sentence(w.newBags(bags)),
+        detail: c.roastOn
+          ? `${bags === 1 ? "Roasts" : "Roast"} ${w.day(c.roastOn, today)}, ${arrives(c, bags)}`
+          : "From the next roast",
+      },
+      {
+        value: "wait",
+        title: "Wait a little longer",
+        detail: "Boxes often turn up after a few days. We ask you once more",
+      },
+    ]),
+    button: "Continue",
+    below: `If the first box still turns up, it is yours. Nothing to send back.${silent}`,
+  };
 }

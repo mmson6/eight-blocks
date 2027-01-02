@@ -1,6 +1,6 @@
 # Numbers: what the roastery runs its business with
 
-Written 2026-12-23. Every formula lives in `packages/core/src/business` and is tested. The designs run the same code (bundled), so a number on a page is a number the product would show. Tables: migration `0008_numbers_and_problems.sql`. Page numbers are those of “Eight Blocks for roasteries”.
+Written 2026-12-23. Every formula lives in `packages/core/src/business` and is tested. The designs run the same code (bundled), so a number on a page is a number the product would show. Tables: `db/migrations`. Page numbers are those of “Eight Blocks for roasteries”.
 
 **Why it exists.** An online store tells an owner what was sold on that store. This tells them what the whole business kept, from the counter, their own website, wholesale and Eight Blocks together, what to do about it this week, and what comes next. It also works for a roastery that sells nothing here **(proposed)**.
 
@@ -109,7 +109,7 @@ If a number is twice or half of the usual, the page asks once before it saves (1
 
 ### What a file means
 
-- A file covers whole weeks, from the Monday of its first order on. A day that a file covers cannot be typed any more. A typed number that reaches over the end of a month is divided by days.
+- A file covers whole weeks, from the Monday of its first order on. A day that a file covers cannot be typed anymore. A typed number that reaches over the end of a month is divided by days.
 - Lines wait in `business_file` until the owner has said what each strange name is. Then they come in, and the lines are gone. A file that nobody finishes is deleted after 30 days.
 - Names are matched by their words, so “Guji Hambela, 12 oz” finds “Ethiopia Guji Hambela”. A name that says nothing is asked once and remembered (`import_memory`).
 - Cancelled and unpaid orders are skipped, gift cards are left out: they are money for later. A refund takes money off and no bag, because the beans are gone.
@@ -133,8 +133,8 @@ An owner or manager connects Shopify, Square or a bank on 18.6. For Shopify the 
 - **The bank.** Only what is booked counts, and only what left. We look first whether it is here already: a cost with the same amount, paid up to 3 days after or 7 days before, or a regular cost that was due within a week and costs about the same. Else the owner says once what it was for (17.9), and that counts for everybody with the same name in the line of the bank, back and forth. A check has no name, so each one is asked.
 - **Not a cost** is the bill of a credit card and money that moves to another account. What was bought with the card is the cost, so the card can be connected, too.
 - **How much is in the bank** is the sum of all connected accounts. A card holds nothing. As long as one of them does not say it, we write nothing.
-- **It is read in the name of the person who pressed “Connect”.** If they leave the team, it stops and the owners get an email. Our own code can see that a source exists and whether it answers, and no number of it (`connection`, migration 0038). The keys to the other company lie in a table of their own, closed with a key that is not in the database.
-- **Trouble.** No answer: we ask again every hour, and the page says so. A key ended before its time: we ask for a fresh one and try once more. They do not let us in any more: one email (5.83), and “Connect again” brings everything since then.
+- **It is read in the name of the person who pressed “Connect”.** If they leave the team, it stops and the owners get an email. Our own code can see that a source exists and whether it answers, and no number of it (`connection`). The keys to the other company lie in a table of their own, closed with a key that is not in the database.
+- **Trouble.** No answer: we ask again every hour, and the page says so. A key ended before its time: we ask for a fresh one and try once more. They do not let us in anymore: one email (5.83), and “Connect again” brings everything since then.
 - **“Disconnect”** gives the key back. What came in stays.
 
 ## 4. The rhythm
@@ -155,9 +155,10 @@ At most one email a week that is not urgent. Everything that can wait, waits for
 
 - The Monday job runs on Monday from 7:00 am on and all of Tuesday, so an hour in which we were down skips no review.
 - A typed number is asked about once when it is twice the average of the last four weeks or more, or half of it or less, and that average is $50 or more (`looksLikeASlip`).
-- A regular cost that changes from a day on ends the old row the day before. So last year keeps its rent.
+- A regular cost with another amount ends the old row the day before the new one begins (`changeRegular`), on 17.4 from its next day on, in the set-up (18.3) from today on. So last year keeps its rent. Only what was typed today is a slip and is written over **(proposed)**. One that is emptied in the set-up had its last day yesterday.
 - A payment for a loan becomes two: the interest is a cost, the rest is not.
-- “I filed it” writes down the payment and keeps the sheet as it was filed. A sale that comes in later changes the next one.
+- “I filed it” writes down the payment and keeps the sheet as it was filed. What comes in later for those days is not on the next sheet either. The page of both names it in dollars and in tax, and says to ask the accountant how the state hears of it **(proposed)**.
+- The sheet names every day without a number at each of their places, also from before they told us anything. A shop that only sells here has a sheet, too. After the last day nothing comes off for filing on time.
 - “Pay when it arrives” is suggested for an order of green only if it lifts the lowest day by $200 or more.
 - “Let us look” ends at 9:00 pm in the time of the shop. With less than an hour left until then it is 24 hours. One of us sees the same pages as the owner, not “Download everything”, and each page we open stands in our log once a day.
 - Staff with the switch for the review read the review as it was written on Monday, not the live numbers. Staff who count green do not see how many pounds the books expect.
@@ -245,7 +246,7 @@ One of us looks each town up at the state's rate finder ([MyTax Illinois](https:
 
 - Our $3.00 and points do not lower the tax while the shop files, because we pay them back to the shop ([86 Ill. Adm. Code 130.2125](https://ilga.gov/commission/jcar/admincode/086/086001300S21250R.html)). A $22 bag carries 33¢, with the discount or without.
 - Once we file, nobody pays us back, and the tax is on what the customer pays.
-- Postage is not taxed when it stands on its own line and people could have picked the coffee up at the same price ([86 Ill. Adm. Code 130.415](https://ilga.gov/ftp/JCAR/AdminCode/086/086001300D04150R.html)). A shop that only ships is taxed on it.
+- Postage is not taxed when it stands on its own line and people could have picked the coffee up at the same price ([86 Ill. Adm. Code 130.415](https://ilga.gov/ftp/JCAR/AdminCode/086/086001300D04150R.html)). A shop that only ships is taxed on it. The order remembers it (`orders.postage_is_taxed`), and it is on the shop's form.
 
 **Not in the sheet:** taxes that are filed with a city, such as Chicago's restaurant tax, 0.5% of what a “place for eating” sells ([City of Chicago](https://chicago.gov/city/en/depts/fin/supp_info/revenue/tax_list/restaurant_tax.html)). Whether it touches beans from a roastery that also serves drinks is a question for the accountant. The page says that it is not in here.
 

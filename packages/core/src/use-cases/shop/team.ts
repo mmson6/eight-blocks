@@ -1,17 +1,19 @@
 import type { Secrets } from "../../ports/secrets";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { INVITE_DAYS } from "../../shared/limits";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import { COUNTER, LEADS, type TeamRole } from "../../team/role";
 import { payUntilNow } from "../money/payouts";
 import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
 import { asPerson } from "./coffees";
+import type { EndedInvite } from "./what-ends";
 
 // Who works at a shop, who may come in, and handing it over (Web 9.4, 9.7, 6.15, 6.22). Only an owner changes any of
 // it, and the database keeps at least one owner at every shop (docs/OWNERS.md, part 6).
 
-export type TeamRole = "owner" | "manager" | "staff" | "accountant";
 export type AlertTopic =
   | "new_order_each"
   | "new_orders_daily"
@@ -27,9 +29,6 @@ export type AlertTopic =
   | "green_price"
   | "season_dates";
 
-const LEADS: readonly TeamRole[] = ["owner", "manager"];
-/** Whoever hands bags over. */
-const COUNTER: readonly TeamRole[] = [...LEADS, "staff"];
 /**
  * Who can hear of what (docs/JOBS_AND_MESSAGES.md, part 3). The pages show these switches to these people, and the emails go to the same
  * ones, so there is no switch without effect. Emails about new orders say what the shop gets for them, so staff are not asked.
@@ -96,6 +95,8 @@ export interface AccessRequest {
 export interface Team {
   /** What this person does here. Everybody may ask about themselves. */
   roleOf(shopId: string, userId: string): Promise<TeamRole | null>;
+  /** May they write to a customer? Owner and manager always, and staff if the owner lets them ("May answer customers"). */
+  mayWrite(shopId: string, userId: string): Promise<boolean>;
   /** Locks the row. Null: not on this team. */
   member(shopId: string, userId: string): Promise<TeamMember | null>;
   members(shopId: string): Promise<(TeamMember & { readonly email: string })[]>;
@@ -113,6 +114,8 @@ export interface Team {
   invites(
     shopId: string,
   ): Promise<{ readonly id: string; readonly email: string; readonly role: TeamRole }[]>;
+  /** Invites of all shops that nobody opened in their week, and that ended a few days ago at most. */
+  endedInvites(now: Date): Promise<readonly EndedInvite[]>;
   /** Everything that was sent to the address of this one. "Send again" a second ago made a newer one. */
   takeInviteBack(shopId: string, id: string, at: Date): Promise<void>;
   welcome(kind: Welcome["kind"], id: string): Promise<Welcome | null>;
@@ -139,6 +142,8 @@ export interface Team {
   ): Promise<{ readonly id: string; readonly from: string; readonly to: string } | null>;
   confirmHandOver(id: string, at: Date): Promise<void>;
   cancelHandOver(id: string, at: Date): Promise<void>;
+  /** Nobody but this owner is left: no team, no tablet, and no invite or hand-over that is still open. */
+  onlyFor(shopId: string, owner: string, at: Date): Promise<void>;
   /** A new owner signs again and connects their own bank. What was earned before goes to the old one. */
   startOver(shopId: string, at: Date): Promise<void>;
   request(shopId: string, id: string): Promise<AccessRequest | null>;
@@ -156,8 +161,6 @@ interface TeamDeps {
 }
 type WithSecrets = TeamDeps & { readonly secrets: Secrets };
 
-/** An invite works for a week (Web 5.21). */
-export const INVITE_DAYS = 7;
 const MOST_INVITES_A_DAY = 20;
 const daysLater = (at: Date, days: number): Date => new Date(at.getTime() + days * 86_400_000);
 
@@ -212,6 +215,8 @@ export interface WelcomeSeen {
   readonly role: TeamRole;
   readonly by: string;
   readonly state: "open" | "used" | "ended";
+  /** Its week is over, and nobody has taken it back: then one press asks for a new one. */
+  readonly mayAsk: boolean;
 }
 
 /** What the page behind the link says before somebody presses (Web 6.15). */
@@ -228,7 +233,24 @@ export const makeLookAtWelcome =
         role: w.role,
         by: w.by.name,
         state: w.state === "used" ? "used" : over ? "ended" : "open",
+        mayAsk: ranOut(w, clock.now()),
       };
+    });
+/** Nobody has used it in its week. One that the shop has taken back is another matter. */
+const ranOut = (w: Welcome, now: Date): boolean =>
+  w.kind === "invite" && w.state === "open" && w.expiresAt <= now;
+
+/** "Ask for a new one" (roasters, rule 67). Whoever has the link may press it, so the owners hear it once a day at most. */
+export const makeAskForInvite =
+  ({ unit, clock, secrets }: WithSecrets) =>
+  (link: string): Promise<void> =>
+    unit.run(SYSTEM, async (tx) => {
+      const now = clock.now();
+      const w = await readWelcome(tx, secrets, link);
+      if (!ranOut(w, now)) throw new Refused("too_late", { why: w.state });
+      const day = now.toISOString().slice(0, 10);
+      if (await tx.once(`invite_wanted:${w.id}:${day}`))
+        await tx.outbox.add({ kind: "email", email: "invite_wanted", about: { inviteId: w.id, day } });
     });
 
 /** Whoever comes in is signed in with the address the invite went to, so a link that was passed on opens nothing. */

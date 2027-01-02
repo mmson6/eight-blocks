@@ -1,6 +1,7 @@
 "use client";
 
 import { type AnswerOf, ApiError, call, type EndpointSpec, type InputOf } from "@eightblocks/contracts";
+import * as w from "@eightblocks/words";
 
 /** Longer than anything takes that we wait for: a photo that is read, forty labels. Then a button must not spin on for ever. */
 const PATIENCE_MS = 75_000;
@@ -29,6 +30,8 @@ export function wentWrong(error: unknown): string {
       return "Somebody was faster. Load the page again to see how it stands.";
     case "sign_in":
       return "Please sign in again.";
+    case "with_the_bank":
+      return w.WITH_THE_BANK;
     case "invalid_request":
       return "Please check what you typed.";
     default:

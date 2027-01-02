@@ -3,10 +3,11 @@ import { Facts, Halves, Inline, Muted, P, Stack, State, Table, TextLink, Title }
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { mayOpen } from "../../../../../src/frames/for-books";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { only, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "How “kept” is worked out" };
 
@@ -25,14 +26,16 @@ export default async function Page({
   const { slug } = await params;
   const { week } = await searchParams;
   const work = await workFor(slug, "review/how");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const query = week && /^\d{4}-\d\d-\d\d$/.test(week) ? { week } : {};
   const h = await askForPage(
     getHow,
     { params: { shop: slug }, query },
     paths.shop(slug, "review/how", { week }),
   );
-  const to = (page: string, words: string) => <Inline to={paths.shop(slug, page)}>{words}</Inline>;
+  const changes = work.can.manager;
+  const to = (page: string, words: string) =>
+    mayOpen(changes ? "all" : "books", page) ? <Inline to={paths.shop(slug, page)}>{words}</Inline> : null;
   const line = (key: string, name: string, cents: number, from: string, right: ReactNode = null) => ({
     key,
     cells: [name, w.whole(cents), from, right],
@@ -118,7 +121,7 @@ export default async function Page({
               "− Card fees and commission",
               h.fees,
               `Exact on Eight Blocks. ${rate(h.rates.counter)} at your counter, ${rate(h.rates.website)} on your website`,
-              to("review/sources", "Change the rates"),
+              to("review/sources", changes ? "Change the rates" : "See the rates"),
             ),
             line(
               "postage",
@@ -127,7 +130,7 @@ export default async function Page({
               h.boxCents + h.freePostageCents > 0
                 ? `From your website: ${cent(h.boxCents)} for each box, ${cent(h.freePostageCents)} when you ship it free`
                 : "What you paid yourself. You typed no box and no free postage",
-              to("review/sources", "Change it"),
+              to("review/sources", changes ? "Change it" : "See it"),
             ),
             line(
               "not_sold",

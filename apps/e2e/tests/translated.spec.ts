@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { expect, type Page, test } from "../src/test";
 
 type Browser = "Chrome" | "Safari";
@@ -46,7 +47,9 @@ const ready = (page: Page) =>
   );
 
 for (const browser of ["Chrome", "Safari"] as const)
-  test(`${browser} translates the page, and the prices on it are still right`, async ({ page }) => {
+  test(`${browser} translates the page, and the prices on it are still right`, {
+    annotation: only("A browser that changes the page under our feet breaks nothing."),
+  }, async ({ page }) => {
     const broke = page.getByRole("heading", { name: "This did not load." });
     await page.goto("/chicago/coffee/blue-door/ethiopia-guji-hambela");
     await ready(page);

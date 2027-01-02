@@ -27,14 +27,14 @@ import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 
 type Doing = "answer" | "accept" | "cost";
-/** Until Stripe has our answer. Seconds, and longer while Stripe is silent. */
-const ON_ITS_WAY = "On its way to the bank";
-const STATUS: Readonly<Record<OurDispute["status"], string>> = {
-  open: "Waits for us",
-  sent: "The bank decides",
-  won: "We won",
-  lost: "We lost",
-  accepted: "We accepted it",
+const STANDS: w.Says<OurDispute["state"], [], string> = {
+  open: () => "Waits for us",
+  // Until Stripe has it. Seconds, and longer while Stripe is silent.
+  answered: () => "On its way to the bank",
+  sent: () => "The bank decides",
+  won: () => "We won",
+  lost: () => "We lost",
+  accepted: () => "We accepted it",
 };
 
 /** One payment that a customer took to the bank (Web 10.5). */
@@ -48,10 +48,8 @@ export function DisputeCard({
   readonly timeZone: string;
 }) {
   const [doing, setDoing] = useState<Doing | null>(null);
-  const isOpen = d.status === "open" && d.answered === null;
-  const isOnItsWay = d.status === "open" && d.answered !== null;
-  const isLost = d.status === "lost" || d.status === "accepted";
-  const by = d.respondBy && w.dayAndTime(d.respondBy, timeZone, today);
+  const open = d.state.is === "open" ? d.state : null;
+  const by = open?.answerBy && w.dayAndTime(open.answerBy, timeZone, today);
   return (
     <Lined as="article">
       <Split
@@ -59,17 +57,17 @@ export function DisputeCard({
         gap={[20, 32]}
         side={
           <Stack gap={10}>
-            {isOpen && d.respondBy ? (
+            {by ? (
               <Button full onClick={() => setDoing("answer")}>
                 Answer the bank
               </Button>
             ) : null}
-            {isOpen ? (
+            {open ? (
               <Button full look="second" onClick={() => setDoing("accept")}>
                 Accept the loss
               </Button>
             ) : null}
-            {isLost && !d.costOn ? (
+            {"carriedBy" in d.state && !d.state.carriedBy ? (
               <Button full look="second" onClick={() => setDoing("cost")}>
                 Who was at fault?
               </Button>
@@ -82,12 +80,10 @@ export function DisputeCard({
             <Title as="h3">
               {d.number}, {w.usd(d.cents)}, “{w.bankReason(d.reason)}”
             </Title>
-            <State {...(isOpen ? { tone: "look" as const } : {})}>
-              {isOnItsWay ? ON_ITS_WAY : STATUS[d.status]}
-            </State>
+            <State {...(open ? { tone: "look" as const } : {})}>{w.say(STANDS, d.state)}</State>
           </Row>
-          {isOnItsWay ? <LookSoon /> : null}
-          {isOpen ? (
+          {d.state.is === "answered" ? <LookSoon /> : null}
+          {open ? (
             <P size={15}>
               The bank took the money back while it looks.{" "}
               {by
@@ -108,7 +104,8 @@ export function DisputeCard({
 type Rows = Parameters<typeof Facts>[0]["rows"];
 function facts(d: OurDispute, today: string): Rows {
   const many = d.orders.length > 1;
-  const isOpen = d.status === "open" && d.answered === null;
+  const isOpen = d.state.is === "open";
+  const carriedBy = "carriedBy" in d.state ? d.state.carriedBy : null;
   const rows = d.orders.flatMap((o): Rows => {
     const name = (words: string) => (many ? `${o.number}: ${words.toLowerCase()}` : words);
     return [
@@ -153,7 +150,7 @@ function facts(d: OurDispute, today: string): Rows {
         Open {d.number}
       </Inline>,
     ],
-    d.costOn !== null && ["Who carries it", d.costOn === "roastery" ? "The roastery" : "We"],
+    carriedBy !== null && ["Who carries it", carriedBy === "roastery" ? "The roastery" : "We"],
   ];
 }
 

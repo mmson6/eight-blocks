@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { CountForm } from "../../../../../../src/numbers/count-form";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Count the shelf" };
 
@@ -15,13 +15,13 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const here = "ahead/green/count";
   const work = await workFor(slug, here);
-  only(work.role !== "accountant");
+  only(work.can.staff);
   const { lots } = await askForPage(getGreenCount, { params: { shop: slug } }, paths.shop(slug, here));
-  const back = leads(work) ? "ahead/green" : "roasts";
+  const back = work.can.manager ? "ahead/green" : "roasts";
   return (
     <ShopPage
       work={work}
-      {...(leads(work) ? { on: "Plan ahead" as const } : { on: "Roast plan" as const })}
+      {...(work.can.manager ? { on: "Plan ahead" as const } : { on: "Roast plan" as const })}
       back={back}
       title="Count what is on the shelf"
     >
@@ -37,7 +37,7 @@ export default async function Page({ params }: ShopParams) {
         </P>
         {lots.length > 0 ? (
           <CountForm shop={slug} lots={lots} back={paths.shop(slug, back)} />
-        ) : leads(work) ? (
+        ) : work.can.manager ? (
           <Row>
             <ButtonLink to={paths.shop(slug, "review/start/beans")}>Put in what your beans cost</ButtonLink>
           </Row>

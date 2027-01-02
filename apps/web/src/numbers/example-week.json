@@ -172,7 +172,7 @@
       "from": "2027-01-01",
       "until": "2027-03-31",
       "cents": 45700,
-      "gaps": 2,
+      "gaps": [{ "place": "counter", "days": 2 }],
       "kind": "sales_tax",
       "about": "2027-01-01",
       "due": "2027-04-20",

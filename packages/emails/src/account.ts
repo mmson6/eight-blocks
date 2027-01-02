@@ -1,3 +1,4 @@
+import { CODE_MINUTES, ITS_ME_MINUTES, TAKE_EMAIL_BACK_DAYS } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { Mail } from "./render";
 
@@ -10,7 +11,7 @@ export function signInCode(code: string): Mail {
       { title: "Your sign-in code" },
       { code: shown },
       {
-        text: "It works for 10 minutes. If you did not ask for it, ignore this email. Nobody can sign in without the code.",
+        text: `It works for ${CODE_MINUTES} minutes. If you did not ask for it, ignore this email. Nobody can sign in without the code.`,
       },
     ],
   };
@@ -25,8 +26,46 @@ export function newEmailCode(code: string): Mail {
       { title: "Use this address from now on" },
       { code: shown },
       {
-        text: "Type it on the page you have open. It works for 10 minutes. If you did not ask for it, ignore this email and nothing changes.",
+        text: `Type it on the page you have open. It works for ${CODE_MINUTES} minutes. If you did not ask for it, ignore this email and nothing changes.`,
       },
+    ],
+  };
+}
+
+/** Somebody at the tablet of a shop has said "It is me", and has no phone there (roasters 12.8). */
+export function isItYou(d: { readonly code: string; readonly device: string; readonly shop: string }): Mail {
+  const shown = `${d.code.slice(0, 3)} ${d.code.slice(3)}`;
+  return {
+    subject: `${shown} is your code for the ${d.device} at ${d.shop}`,
+    blocks: [
+      { title: `Is it you, at ${d.shop}?` },
+      { code: shown },
+      {
+        text: `Type it on the ${d.device}. Then it shows what you can see, for ${w.minutesLong(ITS_ME_MINUTES)}. If you are not there right now, ignore this email and tell your team: somebody has tapped your name.`,
+      },
+    ],
+  };
+}
+
+/** A page that does not open on a device of the shop (roasters 12.17). `what`: a sign-in at another company, or a file with amounts. */
+export function goOnHere(d: {
+  readonly what: "page" | "file";
+  readonly device: string;
+  readonly shop: string;
+  readonly url: string;
+}): Mail {
+  const isFile = d.what === "file";
+  return {
+    subject: isFile ? `Your file from ${d.shop}` : `Go on here, and not on the ${d.device} at ${d.shop}`,
+    blocks: [
+      { title: isFile ? "Your file is here." : "Go on here." },
+      {
+        text: isFile
+          ? `You wanted it on the ${d.device} at ${d.shop}. It has amounts in it, and everybody in the shop uses that ${d.device}.`
+          : `You opened a page on the ${d.device} at ${d.shop}. Its next step wants you to sign in at another company, and there the next person could go on with that sign-in.`,
+      },
+      { button: isFile ? "Get the file" : "Open the page", to: d.url },
+      { text: "If this was not you, tell your team: somebody has tapped your name.", quiet: true },
     ],
   };
 }
@@ -38,7 +77,7 @@ export function emailChanged(d: { readonly to: string; readonly backUrl: string 
     blocks: [
       { title: "Your email changed." },
       {
-        text: `Your account now uses ${d.to}. If this was not you, press the button within 7 days and we change it back.`,
+        text: `Your account now uses ${d.to}. If this was not you, press the button within ${TAKE_EMAIL_BACK_DAYS} days and we change it back.`,
       },
       { button: "Change it back", to: d.backUrl, quiet: true },
     ],
@@ -119,6 +158,34 @@ export function newSignIn(d: {
     ],
   };
 }
+
+/** Like 5.25: whoever did not do it has to hear of it. */
+export const passkeyAdded = (d: {
+  readonly at: string;
+  readonly timeZone: string;
+  readonly today: string;
+  /** "iPhone", "Chrome on a Mac" */
+  readonly name: string;
+  readonly accountUrl: string;
+  readonly endAllUrl: string;
+}): Mail => ({
+  subject: "A new passkey for your account",
+  blocks: [
+    { title: "Was this you?" },
+    {
+      text: "Somebody has saved a passkey for your account. Whoever has that device signs in without a code from now on.",
+    },
+    {
+      facts: [
+        ["When", w.dayAndTime(d.at, d.timeZone, d.today)],
+        ["Made on", d.name],
+      ],
+    },
+    { button: "Yes, it was me", to: d.accountUrl },
+    { button: "No, sign everyone out", to: d.endAllUrl, quiet: true },
+    { small: "The second button removes the passkey, too." },
+  ],
+});
 
 /** 5.27, with other words. 30 days before our terms or our privacy page change, to everybody with an account. */
 export const termsChange = (d: {

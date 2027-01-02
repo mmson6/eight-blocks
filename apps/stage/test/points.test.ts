@@ -136,7 +136,7 @@ describe.skipIf(!adminUrl)("points", () => {
     expect(bag.totalCents).toBe(2100 - 300 - 368 + bag.taxCents);
     // The tax stays on the full price while the shop files it, because we pay the rest to the shop.
     expect(bag.taxCents).toBe(asked.taxCents);
-    expect(await paid(browser, checkoutId, bag.totalCents)).toEqual({ status: "paid" });
+    expect(await paid(browser, checkoutId, bag.totalCents)).toMatchObject({ status: "paid" });
 
     expect(await points(browser)).toMatchObject({ now: 0, coming: 14 });
     const done = await browser.call(getCheckout, { params: { id: checkoutId } });
@@ -173,7 +173,7 @@ describe.skipIf(!adminUrl)("points", () => {
     expect(second.bag.points).toMatchObject({ have: 0, canUse: 0 });
     expect(second.bag.totalCents).toBe(two.bag.totalCents + 368);
     // It is said once. Whoever presses again pays the new total.
-    expect(await paid(browser, two.checkoutId, second.bag.totalCents)).toEqual({ status: "paid" });
+    expect(await paid(browser, two.checkoutId, second.bag.totalCents)).toMatchObject({ status: "paid" });
     // Nobody finished the first one. Then its points are free again.
     expect((await points(browser)).now).toBe(184);
     await stage.given.clock({ minutes: 40 });
@@ -257,6 +257,20 @@ describe.skipIf(!adminUrl)("points", () => {
     expect(after).toMatchObject({ now: 200, coming: 0 });
     expect(after.rows.map((r) => r.what)).toContain("refunded");
     expect((await stage.books(number)).points_liability).toBeUndefined();
+  });
+
+  it("do not come for a bag whose money went back before they had it, whatever one of us wrote as the reason", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: PINK, quantity: 2 }] });
+    const item = (await browser.call(getOrder, { params: { number } })).items[0]?.id ?? "";
+    const mike = await stage.us("mike");
+    const body = { why: "other" as const, bags: [{ item, bags: 1 }] };
+    const { amountCents } = await mike.call(lookAtHandRefund, { params: { number }, body });
+    await mike.call(refundByHand, { params: { number }, body: { ...body, amountCents } });
+    await stage.given.until({ number, status: "handed_over" });
+    await stage.given.clock({ minutes: 11 });
+    // Half of the 39 for $42.00 less $3.00.
+    expect((await points(browser)).now).toBe(19);
   });
 
   it("end a year after the last order, and we write thirty days before", async () => {

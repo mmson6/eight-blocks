@@ -41,8 +41,9 @@ export default async function Page({ params }: CompanyParams) {
             rows={bills.map((b) => {
               const name = w.billName(b);
               const shops = w.list(b.shops.map(w.shortShop));
-              const tone = billTone(b);
-              const pays = b.payHere && (b.status === "open" || b.status === "due");
+              const tone = billTone(b.state);
+              const pays = b.mayPay;
+              const says = w.say(w.BILL, b.state);
               const button = (
                 <ButtonLink
                   key="open"
@@ -63,15 +64,15 @@ export default async function Page({ params }: CompanyParams) {
                   </span>,
                   shops,
                   w.usd(b.totalCents),
-                  w.monthDay(b.dueOn),
+                  w.monthDay(b.dueOn, company.today),
                   <State key="state" {...(tone ? { tone } : {})}>
-                    {w.billState(b)}
+                    {says}
                   </State>,
                   button,
                 ],
                 phone: {
                   title: name,
-                  sub: `${shops}. ${b.status === "paid" ? "Paid" : b.late > 0 ? `${w.count(b.late, "day")} late` : `${w.billState(b)}, due ${w.monthDay(b.dueOn)}`}`,
+                  sub: `${shops}. ${says}${["paid", "late"].includes(b.state.is) ? "" : `, due ${w.monthDay(b.dueOn, company.today)}`}`,
                   value: w.usd(b.totalCents),
                   action: button,
                 },

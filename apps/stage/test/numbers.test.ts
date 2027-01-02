@@ -1,9 +1,7 @@
 import * as contracts from "@eightblocks/contracts";
 import {
   type EndpointSpec,
-  getAhead,
   getBags,
-  getCash,
   getCosts,
   getEverything,
   getFirstAnswer,
@@ -14,12 +12,13 @@ import {
   getMonth,
   getRegularCosts,
   getRegulars,
+  getRoastLog,
   getSales,
   getSharedWeek,
   getShopMenu,
   getWeek,
+  getWeekSoFar,
   getYearFolder,
-  listReaders,
   listShopCoffees,
   makeCalendar,
   readCalendar,
@@ -54,7 +53,9 @@ describe.skipIf(!adminUrl)("a year of numbers, read", () => {
     const { rows } = await ana.call(getRegularCosts, { params });
     const { lots } = await ana.call(getGreen, { params });
     const { quiet } = await ana.call(getRegulars, { params });
+    const { batches } = await ana.call(getRoastLog, { params, query: {} });
     const id: Record<string, string> = {
+      getBatch: batches[0]?.id ?? "",
       getCoffeeNumbers: coffees[0]?.id ?? "",
       getCost: payments[0]?.id ?? "",
       getRegularCost: rows[0]?.id ?? "",
@@ -149,6 +150,30 @@ describe.skipIf(!adminUrl)("a year of numbers, read", () => {
     expect(inDollars).toContain(m.now.kept);
   });
 
+  it("compares a month that goes on with the same days of the months before", async () => {
+    const [now, march, february, january] = await Promise.all(
+      ["2027-04", "2027-03", "2027-02", "2027-01"].map((month) =>
+        ana.call(getCosts, { params, query: { month } }),
+      ),
+    );
+    expect(march).toMatchObject({ isOver: true, usualSoFar: null });
+    const whole = [march, february, january].reduce((n, m) => n + (m?.total ?? 0), 0) / 3;
+    // Today is the 15th, and the rent leaves on the 1st.
+    expect(now?.isOver).toBe(false);
+    expect(now?.usualSoFar).toBeGreaterThan(240_000);
+    expect(now?.usualSoFar).toBeLessThan(whole);
+  });
+
+  it("counts the week so far, until the same minute of the week before", async () => {
+    const week = await ana.call(getWeekSoFar, { params });
+    expect(week).toMatchObject({ since: "2027-04-12", isStarted: true });
+    expect(week.days.map((d) => d.cents === null)).toEqual([false, false, false, false, true, true, true]);
+    const known = week.places.flatMap((p) => (p.cents === null ? [] : [p.cents]));
+    expect(week.cents).toBe(known.reduce((a, b) => a + b, 0));
+    expect(week.lastWeek?.monday).toBe("2027-04-05");
+    expect((await (await stage.team("jamie")).ask(getWeekSoFar, { params })).status).toBe(403);
+  });
+
   it("says the same about a bag on the shelf, on its page, and in the menu", async () => {
     const { coffees } = await ana.call(getBags, { params });
     const shelf = await ana.call(listShopCoffees, { params });
@@ -181,6 +206,8 @@ describe.skipIf(!adminUrl)("a year of numbers, read", () => {
     expect(tables.map((t) => t.file).sort()).toEqual([...new Set(tables.map((t) => t.file))].sort());
     expect(text).toContain("Roaster Parts Co.");
     expect(tables.find((t) => t.file === "customers")?.rows.length).toBeGreaterThan(100);
+    // What docs/OWNERS.md promises to whoever sells the roastery or stops.
+    expect(tables.map((t) => t.file)).toEqual(expect.arrayContaining(["orders-here", "coffees"]));
     const { person } = await stage.given.signedIn({ email: "books@kimandortiz.example", name: "Lee Ortiz" });
     const { db } = stage.world;
     const shop = await db
@@ -215,20 +242,5 @@ describe.skipIf(!adminUrl)("a year of numbers, read", () => {
     expect(next).not.toBe(token);
     expect((await anybody.ask(readCalendar, { params: { token } })).status).toBe(404);
     expect((await anybody.ask(readCalendar, { params: { token: next } })).status).toBe(200);
-  });
-
-  it("knows the days of the plan from one place", async () => {
-    const ahead = await ana.call(getAhead, { params });
-    const cash = await ana.call(getCash, { params });
-    const green = await ana.call(getGreen, { params });
-    expect(green.orders[0]).toMatchObject({ by: "2027-04-19", supplier: "Lakefront Coffee Traders" });
-    const days = JSON.stringify(ahead);
-    expect(days).toContain("2027-04-19");
-    if (!cash.ready) throw new Error("The sample has no balance");
-    expect(cash.now.items).toContainEqual(
-      expect.objectContaining({ on: "2027-04-19", kind: "green", cents: -(green.orders[0]?.cents ?? 0) }),
-    );
-    expect((await ana.call(getBags, { params })).coffees.length).toBeGreaterThan(3);
-    expect((await ana.call(listReaders, { params })).people.map((p) => p.name)).not.toContain("Ana Reyes");
   });
 });

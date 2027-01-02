@@ -1,9 +1,10 @@
+import { isOnPage } from "@eightblocks/core/live";
 import { Muted, Panel, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { type CoffeeParams, coffeeFor } from "../../../../../../src/server/shelf";
-import { leads, only, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 import { standOf } from "../../../../../../src/shelf/shelf-words";
 import { StateForm } from "../../../../../../src/shelf/state-forms";
 
@@ -16,8 +17,8 @@ export default async function Page({ params }: CoffeeParams) {
     workFor(slug, `coffees/${id}/sold-out`),
     coffeeFor(slug, id, "sold-out"),
   ]);
-  const lead = leads(work);
-  only(c.status === "published");
+  const lead = work.can.manager;
+  only(isOnPage(c.state));
   const size = c.sizes.find((s) => s.available);
   return (
     <ShopPage
@@ -45,11 +46,17 @@ export default async function Page({ params }: CoffeeParams) {
                     ? "It stays in its roast. If you cannot make it, open the order and choose “I cannot make this order”."
                     : "They stay in their roast. If you cannot make them, open each order and choose “I cannot make this order”."}
               </Muted>
+              {c.asked > 0 ? (
+                <Muted as="p" size={16}>
+                  {c.asked === 1 ? "One person wants" : `${w.sentence(w.numberWord(c.asked))} people want`} to
+                  hear when it is back.
+                </Muted>
+              ) : null}
             </Stack>
           </Panel>
         }
       >
-        <StateForm shop={slug} coffee={c} leads={lead} />
+        <StateForm shop={slug} coffee={c} leads={lead} today={work.today} />
       </Split>
     </ShopPage>
   );

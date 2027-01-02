@@ -1,4 +1,5 @@
 import { type Database, withLook } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import { type EmailSender, type RegularNote, type Secrets, stopToken } from "@eightblocks/core";
 import { fromTheRoaster, render } from "@eightblocks/emails";
 import type { Config } from "../config";
@@ -51,11 +52,11 @@ export function makeSendRegularNote({
             ? {
                 name: usual.name,
                 quantity: usual.quantity,
-                url: `${config.webUrl}/${coffee.market}/coffee/${coffee.shop}/${coffee.slug}?${query}`,
+                url: `${config.webUrl}${paths.coffee(coffee.market, coffee.shop, coffee.slug)}?${query}`,
               }
             : null,
       }),
-      stopUrl: `${config.webUrl}/stop/${stop}`,
+      stopUrl: `${config.webUrl}${paths.stop(stop)}`,
     };
     const { html, text } = render(mail, { webUrl: config.webUrl, postalAddress: config.postalAddress });
     await mailbox.send(

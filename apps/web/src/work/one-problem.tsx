@@ -1,4 +1,5 @@
 import type { Work } from "@eightblocks/contracts";
+import { givenFrom, isCostKnown, SECOND_LOOK_DAYS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Facts,
@@ -37,7 +38,9 @@ function Said({ work, problem: p }: { readonly work: Work; readonly problem: Pro
       <Stack gap={8} className="grow">
         <strong>
           {w.shortName(p.name)}, {p.number}
-          {p.coffee ? `, ${p.coffee}` : ""}
+          {[p.coffee ?? "", p.coffee ? w.bagsMeant(p.bags, p.items[0]?.quantity ?? 0) : ""]
+            .filter(Boolean)
+            .map((x) => `, ${x}`)}
         </strong>
         {p.note ? <Text>“{p.note}”</Text> : null}
         {p.photos.length > 0 ? (
@@ -70,10 +73,15 @@ export function QuestionPage({
   readonly answer: string | undefined;
 }) {
   const q = p.question;
-  if (!q) return null;
+  if (!q || p.state.is !== "asks_shop") return null;
+  const until = w.dayAndTime(p.state.answerBy, work.timeZone, work.today);
   const first = w.firstName(p.name);
   const given = q.handedOver;
-  const proof = given?.proof ? { name: "by name", code: "by code", qr: "by QR code" }[given.proof] : null;
+  const same = q.sameName.filter((s) => s.isSame);
+  const like = q.sameName.filter((s) => !s.isSame);
+  const proof = given?.proof
+    ? { name: "by name", code: "by code", qr: "by QR code", count: "by the count" }[given.proof]
+    : null;
   return (
     <Split
       width={340}
@@ -81,7 +89,7 @@ export function QuestionPage({
       side={
         <Stack gap={16}>
           <Side title="If you do not answer">
-            {`After ${w.dayAndTime(q.answerBy, work.timeZone, work.today)} we believe the customer. ${first} gets a new bag, and it comes out of your next payout.`}
+            {`After ${until} we believe the customer. ${first} gets a new bag, and it comes out of your next payout.`}
           </Side>
           {p.kind === "given_to_someone_else" ? (
             <Side title="So it does not happen again">
@@ -101,16 +109,20 @@ export function QuestionPage({
               "In your books",
               `Handed over ${[w.dayAndTime(given.at, work.timeZone, work.today), given.by ? `by ${given.by}` : null, proof].filter(Boolean).join(", ")}`,
             ],
-            q.sameName.length > 0 && [
-              `${w.sentence(w.numberWord(q.sameName.length + 1))} named ${first} that day`,
+            same.length > 0 && [
+              `${w.sentence(w.numberWord(same.length + 1))} named ${first} that day`,
               <Stack key="names">
                 {given ? <span>{`${w.shortName(p.name)} at ${w.time(given.at, work.timeZone)}`}</span> : null}
-                {q.sameName.map((s) => (
+                {same.map((s) => (
                   <span key={s.at}>{`${s.name} at ${w.time(s.at, work.timeZone)}`}</span>
                 ))}
               </Stack>,
             ],
-            ["Please answer by", w.dayAndTime(q.answerBy, work.timeZone, work.today)],
+            like.length > 0 && [
+              "A name like it on that day",
+              w.list(like.map((s) => `${s.name} at ${w.time(s.at, work.timeZone)}`)),
+            ],
+            ["Please answer by", until],
           ]}
         />
         <AnswerQuestion
@@ -126,21 +138,15 @@ export function QuestionPage({
   );
 }
 
-const PAYS = {
-  roastery: "Your mistake",
-  platform: "Nobody at your shop did anything wrong. We pay",
-  carrier: "The mail did it. We pay, and ask USPS for the money",
-  customer: "The address was wrong",
-  nobody: "Nothing to pay",
-} as const;
+const PAYS = w.WHOSE_MISTAKE;
 
 /** One report, solved already (Web 7.13). */
 export function ProblemPage({ work, problem: p }: { readonly work: Work; readonly problem: ProblemAnswer }) {
   const to = (page: string) => paths.shop(work.slug, page);
   const first = w.firstName(p.name);
-  const decided = p.status === "approved" || p.status === "closed";
-  const mayAnswer = decided && p.pays === "roastery" && !p.agreedAt && !p.disagreedAt;
-  const lead = work.role === "owner" || work.role === "manager";
+  const { state } = p;
+  const given = givenFrom(state);
+  const lead = work.can.manager;
   const label = p.labelCents ? ` and a ${w.usd(p.labelCents)} label` : "";
   const from = p.paidOn ? `, from your ${w.monthDay(p.paidOn)} payout` : "";
   const cost =
@@ -148,7 +154,7 @@ export function ProblemPage({ work, problem: p }: { readonly work: Work; readonl
       ? null
       : p.pays !== "roastery"
         ? "Nothing"
-        : p.solvedWith === "new_bag"
+        : given === "new_bag"
           ? `The new bag${label}${label ? from : ". Nothing else"}`
           : p.costCents > 0
             ? `${w.usd(p.costCents)}${from}`
@@ -175,23 +181,24 @@ export function ProblemPage({ work, problem: p }: { readonly work: Work; readonl
       }
     >
       <Stack gap={22}>
-        {p.settled ? (
-          <Note kind="calm" title={p.settled.right ? "You were right" : "We looked again"}>
+        {state.is === "settled" ? (
+          <Note kind="calm" title={state.shopWasRight ? "You were right" : "We looked again"}>
             <span>
-              {p.settled.text ??
-                (p.settled.right
+              {p.settledText ??
+                (state.shopWasRight
                   ? "The money goes back with your next payout."
                   : "Our first decision stays. The reasons stand in the email.")}
             </span>
           </Note>
-        ) : p.disagreedAt ? (
+        ) : state.is === "disagreed" ? (
           <Note title="You disagreed">
             <span>
-              “{p.disagreedNote}” A person reads both sides again within 2 working days, and writes to you.
+              {p.disagreedNote ? `${w.withDot(`“${p.disagreedNote}”`)} ` : ""}A person reads both sides again
+              within {SECOND_LOOK_DAYS} working days, and writes to you.
             </span>
           </Note>
         ) : null}
-        {p.solvedWith === "new_bag" && p.newBag ? (
+        {given === "new_bag" && p.newBag ? (
           <Note kind="calm" title="We already solved it for the customer">
             <span>
               {p.newBag.roastOn
@@ -204,7 +211,7 @@ export function ProblemPage({ work, problem: p }: { readonly work: Work; readonl
               </div>
             ) : null}
           </Note>
-        ) : p.solvedWith === "refund" ? (
+        ) : given === "refund" ? (
           <Note kind="calm" title="We already solved it for the customer">
             <span>
               {p.refundCents
@@ -212,24 +219,29 @@ export function ProblemPage({ work, problem: p }: { readonly work: Work; readonl
                 : `${first} got the money back.`}
             </span>
           </Note>
-        ) : p.status === "open" || p.status === "second_look" ? (
+        ) : state.is === "with_us" || state.is === "we_call" ? (
           <Note title="One of us looks at it">
             <span>We write to you when there is something to do.</span>
+          </Note>
+        ) : state.is === "they_choose" ? (
+          <Note title={`${w.problemAtShop(state)}.`}>
+            <span>{w.THEY_CHOOSE}</span>
           </Note>
         ) : null}
         <Said work={work} problem={p} />
         <Facts
           rows={[
-            decided && p.pays && ["Whose mistake", PAYS[p.pays]],
-            decided && cost !== null && ["Cost to you", cost],
+            isCostKnown(state) && p.pays && ["Whose mistake", PAYS[p.pays]],
+            isCostKnown(state) && cost !== null && ["Cost to you", cost],
+            state.is === "nothing" && ["Cost to you", "Nothing"],
             p.commissionBackCents
               ? ["Our commission on it", `${w.usd(p.commissionBackCents)}, comes back to you`]
               : null,
-            mayAnswer && p.disagreeBy ? ["Disagree by", w.day(p.disagreeBy, work.today)] : null,
+            p.mayAnswer && p.disagreeBy ? ["Disagree by", w.day(p.disagreeBy, work.today)] : null,
             p.agreedAt ? ["You agreed", w.dayAndTime(p.agreedAt, work.timeZone, work.today)] : null,
           ]}
         />
-        {mayAnswer ? (
+        {p.mayAnswer ? (
           <Row gap={10} wrap>
             <AgreeButton shop={work.slug} id={p.id} />
             {lead && p.disagreeBy ? (

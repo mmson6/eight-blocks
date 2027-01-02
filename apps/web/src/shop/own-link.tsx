@@ -2,6 +2,7 @@
 
 import { followByEmail, openShopLink } from "@eightblocks/contracts";
 import { Button, Field, Stack, Text } from "@eightblocks/ui";
+import { isEmail } from "@eightblocks/words";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
 import { untilHeard } from "../browser/until-heard";
@@ -24,7 +25,7 @@ export function FollowByEmail({ shop }: { readonly shop: string }) {
   const [wrong, setWrong] = useState("");
   async function send(event: FormEvent) {
     event.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+    if (!isEmail(email.trim())) {
       setWrong("Type your email, like name@example.com.");
       return;
     }

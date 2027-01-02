@@ -26,19 +26,19 @@ a new bag for one that went wrong: an order of its own, the same steps, nothing 
 | `change` | Customer, us | Before the order-by time. A bag that is ready now: until the shop has set it aside | Nothing, unless pickup becomes shipping (postage is charged) or back (postage returns) | 5.45 “Order changed” | 3.18 | 5.30 |
 | `cancel` | Customer, us | Before the order-by time. A bag that is ready now: until the shop has set it aside **(proposed)** | Full refund at once. Points used come back. The $3.00 can be used again. We lose the card fee | 5.16 “Order cancelled” | 3.9 | 5.19, 5.20 |
 | `close_roast` | The clock | At the order-by time | Nothing | 5.35 “Before a roast” to the roastery | 7.1, 7.3 |  |
-| `roast` | Roastery | “All roasted”, or only some coffees | Nothing | 5.3 “Just roasted” | 7.5, 7.17, 3.40 | 5.5 |
+| `roast` | Roastery | “All roasted”, or only some coffees, once orders for it are closed (`canBeRoasted`) **(proposed)**. Whoever wants to begin before closes them first (7.30) | Nothing | 5.3 “Just roasted” | 7.5, 7.17, 3.40 | 5.5 |
 | `undo_roast` | Roastery | 10 minutes after “All roasted” | Nothing. The message waits those 10 minutes, so nobody hears a mistake | none | 7.5 |  |
 | `move_roast` | Roastery, us | Before roasting | Nothing. The customer may take a refund instead. No answer means yes, once. When it moves again, no answer means the money back | 5.38 “Roast moved” | 3.19 | 5.31 |
 | `cannot_make` | Roastery, us | Before roasting | The shop says why, and the customer reads it (`order_choice.shop_says`). Customer chooses: next roast, similar coffee (we pay a difference), refund. No answer by the set time means refund | 5.17 “The roaster cannot make it” | 7.9, 3.15 | 5.22 |
-| `from_shelf` | Roastery, us | Only a new bag for one that went wrong, before its roast. The shop has a good one on the shelf | Nothing. It goes out today instead of waiting for the roast | none, the next one is 5.4 “Ready for pickup” or 5.7 “Shipped” | 7.13 |  |
+| `from_shelf` | Roastery, us | Only a new bag for one that went wrong, before its roast. The shop has a good one on the shelf, and not from a roast that was stopped | Nothing. It goes out today instead of waiting for the roast | none, the next one is 5.4 “Ready for pickup” or 5.7 “Shipped” | 7.13 |  |
 | `mark_ready` | Roastery | Pickup, after roasting. A bag that is ready now skips the roast: the shop sets it aside | Nothing. The 7 days start | 5.4 “Ready for pickup” | 7.1, 3.2 | 5.6 |
 | `extend_hold` | Customer, us | The shop was closed during its own hours, or the bag was not ready | 2 more days on which the shop is open (`holdLonger`), or free shipping, paid by the roastery. Or all the money back (`refund`) | 5.4 “Ready for pickup” again | 3.21 | 5.33 |
-| `hand_over` | Roastery | Pickup, when the name matches. Also if nobody pressed “Ready” before, and up to 7 days after the hold ended | The roastery’s money is released to its next payout, once. Points arrive 10 minutes later, when nobody can undo it any more | 5.5 “Picked up, not you?” | 7.10, 7.18, 3.41 | 5.14 |
+| `hand_over` | Roastery | Pickup, when the name matches. Also if nobody pressed “Ready” before, and up to 7 days after the hold ended | The roastery’s money is released to its next payout, once. Points arrive 10 minutes later, when nobody can undo it anymore | 5.5 “Picked up, not you?” | 7.10, 7.18, 3.41 | 5.14 |
 | `undo_hand_over` | Roastery | 10 minutes after handing over | The release is taken back | 5.4 “Ready for pickup” again, with the words “That was a wrong tap” | 7.18 |  |
 | `found_again` | Us | "That was not me", and then the shop finds the bag on its shelf (14.2) | The release is taken back. 7 days start again | 5.66 “Your bag was found” | 3.35 | 5.27 |
 | `replace` | Us | Every bag of an order is settled, and nothing of it is on its way. They come again in a new one: its roast was stopped, the box came back damaged, or somebody had it in their hands before the shop pressed “Hand over”. Or they did not like it and have the money | The new bag is an order of its own. This one is over, and the shop is paid for it | 5.22 “Problem sorted” | 3.34 | 5.42 |
 | `expire_hold` | The clock | After closing time on the last day (`holdUntil`): the 7th after it was ready, or the next one on which the shop is open. Not while something is open about it (`lastWord`): a question to the customer or to the shop, a report without an answer, a stopped roast. If that had its answer on the last day or later, the bag waits two more open days | No refund. The roastery is paid. For 7 more days the bag waits: come by, or have it shipped once for the postage. Then it belongs to the shop | 5.36 “Last day for pickup” on the last day, then 5.78 “To the roastery: nobody came for a bag” to the roastery | 3.42 | 5.12, 5.13 |
-| `ship_instead` | Customer, us | Until it is picked up, and once within 7 days after the hold | Customer pays the postage: a second, small payment (`postage_payment`) | 5.45 “Order changed” with the postage. 5.12 “To the roastery: new order” to the roastery: a pickup is shipped after all | 3.10, 3.39, 3.42 | 5.11 |
+| `ship_instead` | Customer, us | Until it is picked up, and once within 7 days after the hold | Customer pays the postage: a second, small payment (`postage_payment`). A bag that is on the shelf already is `roasted` again and waits for its box, so nobody reads “Come by” about it | 5.45 “Order changed” with the postage. 5.12 “To the roastery: new order” to the roastery: a pickup is shipped after all | 3.10, 3.39, 3.42 | 5.11 |
 | `scan` | The clock (USPS) | First scan of the box, whatever was pressed before | The roastery’s money is released. Postage goes to the carrier | 5.7 “Shipped” | 3.3 | 5.15 |
 | `return_to_roastery` | The clock (USPS) | Address wrong, or a USPS mistake | Nothing yet. The customer chooses one of the next two | 5.48 “The box came back” | 3.20, 7.20 | 5.32 |
 | `send_again` | Customer, us | The box is back at the shop | Wrong address: customer pays new postage. USPS mistake: we pay, or the customer takes the money back (`refund`) | 5.7 “Shipped”, when it leaves | 3.20, 7.20 | 5.32 |
@@ -55,7 +55,7 @@ Rules for building it:
 4. A roastery's tap made without a signal carries the time of the tap. If the order changed since, the server refuses and the screen says what happened.
 5. The clock steps are jobs that can run late or twice without harm: each asks “is this order still in that state?” first. All of them, and every message with its trigger, are in `JOBS_AND_MESSAGES.md`.
 6. The money of an order is released once, whatever happens later: a bag that is handed over on day 9, or mailed on day 10, was already paid on day 7.
-7. What is left in an order and comes from a stopped roast never leaves the shop: no “Ready”, no “Hand over”, no label (`mayLeaveTheShop`). Its owner chooses on 3.34 instead.
+7. What is left in an order and comes from a stopped roast never leaves the shop: no “Ready”, no “Hand over”, no label (`mayLeaveTheShop`). Its owner chooses on 3.34 instead. If only one of two coffees was stopped, they come for the other one, and the order goes home without the stopped one.
 8. Two people press in the same second: the customer cancels, the shop sets the bag aside. The database takes the first and refuses the second (`order_step_is_possible`). The API answers with the new status, and the screen says what happened.
 
 ### When the shop forgets to press
@@ -64,11 +64,19 @@ A page must not say “Ready on Wednesday, 10:00 am” when nobody knows whether
 
 | When | What happens | Pages |
 | --- | --- | --- |
-| 6:00 pm on the roast day, no “All roasted” | We ask the shop. Three buttons in the email: all roasted, only some, not today. The customer hears nothing yet | 5.79, 7.5, 7.17, 8.19 |
+| 6:00 pm on the roast day, no “All roasted” | We ask the shop. Three buttons in the email: all roasted, only some, not today. The customer hears nothing yet. From midnight on their page says “It is not ready yet”, because “Roasts Tuesday” is not true anymore | 5.79, 7.5, 7.17, 8.19 |
 | The promised hour is over, no “Ready”. For a box: the morning after the day it should have left, no first scan | We ask the shop again. The customer’s page says “It is not ready yet”, so nobody drives there for nothing. We see it on our overview | 3.43, 10.1 |
 | 24 hours later (`market.shop_answer_hours`) | The customer chooses: wait, or all the money back. The roastery gets nothing for that order, and it counts as cancelled by the roastery | 5.38 “Roast moved”, with these two choices |
 
 The customer may still get the bag at the counter at any time: “Hand over” works without “Ready” before it.
+
+**A box on its way back can get lost, too.** Fourteen days after the mail had said that it goes back, it counts as lost **(proposed)** (`LOST_GOING_BACK_DAYS`): the customer chooses again, money, a new bag, or a few more days, and postage for the second way goes back at once. A new bag goes where they wanted the first one to go, and not to the address that USPS could not find (`wayOfNewBag`). If the box is there after all, we ask what now, as if it had just come. The same if the mail brings a box back and has never said so.
+
+**A box that came back makes nobody late.** Its roast was days ago, and the shop has done its part. So while its customer chooses, nobody is asked “Did it leave?”, and nobody gets their money back for a delay. When it waits at the shop after all, it gets a new hour: the first open one, as a bag from the shelf (`shelfPromise`). When it goes out again, its days count from that evening.
+
+**A box says how late it is.** The mail often says nothing for days. Then the page does not repeat a day that is over: “It should have been here on Friday”, then “3 days late” (`lateBox` in `packages/words`). It is late in the lists, in the widget and in what Siri says, too.
+
+**A box that the shop gives away late.** By 10 am on the day after it was to leave, USPS should have scanned it. From then on no page and no letter says the days that we had named, because nobody knows the new ones (`stillArrives`). When it leaves at last, the letter “On its way” says the new day: the one that USPS names, or ours, counted from the day on which it left. And it says who was late, the shop or USPS (`leftLate`). There is one letter for that, not a second one a minute later.
 
 ### When the customer chooses
 
@@ -78,12 +86,14 @@ Six things can happen after paying that the customer decides. `CHOICES` in `pack
 | --- | --- | --- | --- |
 | The roast moved | The new day, or a refund | The new day. **The second time, or for a wait of more than 30 days: a refund** | 3.19 |
 | It cannot be made | Next roast, a similar coffee, or a refund | A refund | 3.15 |
-| The box came back | Sent again, or picked up. If it was a USPS mistake, also a refund | It waits at the shop | 3.20 |
+| The box came back | Sent again, or picked up. If it was a USPS mistake, also a refund. A shop without a counter: sent again, or the money, without the postage if the address was wrong **(proposed)** (`returnOptions`) | It waits at the shop. Without a counter the money goes back | 3.20 |
 | The shop was closed, or the bag was not ready when we had said so | Another day, sent for free, or a refund | Two more days | 3.21 |
 | The shop did not press “Ready” for a day | Wait, or a refund | Wait. Asked once more after 4 days, then a refund **(proposed)** | 3.43, 3.19 |
 | The box is three days late | A refund, a new bag, or wait | Wait. Asked once more after 4 days, then a refund **(proposed)** | 3.37 |
 
 **Saying nothing is a “yes” only once** (`whenSilent`). When the day moves again, the bag is late again or the door is closed again, no answer means that the money goes back. For a shop that needs longer than it said, this is the law for orders by internet ([16 CFR 435.2](https://www.law.cornell.edu/cfr/text/16/435.2), [FTC](https://www.ftc.gov/business-guidance/resources/business-guide-ftcs-mail-internet-or-telephone-order-merchandise-rule)): a first delay of up to 30 days may go on without an answer, a second one never. The customer has until the evening of the old day, and at least 24 hours. The database refuses a second question whose silence is a “yes” (`silence_is_yes_only_once`). “Move a whole roast” (8.19) tells the owner how many of the orders were moved before. Each question and its answer stay with the order, because we have to be able to show them.
+
+While somebody chooses what they want instead of a bag, that bag is in no roast, and the rest of the order goes on ([0044](decisions/0044-a-bag-that-nobody-can-make.md)). The page names the coffee that it is about.
 
 A similar coffee keeps the payment as it was. If it costs more, we pay the difference (`discount_cents`). If it costs less, the customer gets the difference back.
 
@@ -103,24 +113,30 @@ Fourteen of the 23 reports, and every stopped roast, can end with a new bag. It 
 
 | Question | Rule |
 | --- | --- |
-| Who can start it? | The customer, when a report or a late box ends with it. Everybody in a stopped roast. The shop, when a box came back and the bags in it are damaged (7.20): its tap writes the report `damaged_box` |
+| Who can start it? | The customer, when a report or a late box ends with it. Everybody in a stopped roast. The shop, when a box came back and the bags in it are damaged (7.20): its tap writes the report `damaged_box`, and the letter says what happened, because the customer has told us nothing |
 | From which roast? | The next one that still takes orders, also when it is full: the bag limit is for new customers (`roastForNewBag`). If the shop has a good one on the shelf, it says so on 7.13, and it goes out the same day (`from_shelf`) |
 | No roast of it within 14 days, or the coffee is gone | We offer only the money |
+| The shop has given up the way in which it went out: the counter, or its boxes | The same. Nobody can fetch it, or nobody packs it |
+| The mail brought the first one back because the address was wrong, and nobody has named another one | The same **(proposed)**. The mail would not find their door a second time |
 | Who carries it? | The shop's mistake: the shop pays beans, bag and label, and our commission on the first bag goes back to it. Not its mistake: we buy the second bag from it, at its full price, without commission or card fee, and pay the label **(proposed)** (`newBagMoney`). If the shop disagreed and was right (7.15), `new_bag_on` changes and the next payout makes up for it |
 | The customer wants the money after all | “Cancel” until the order-by time. The money comes back from the first order, because it was paid there (`refund.new_bag_id` says for which bag). The postage comes back once no bag of all of them is left |
 | It cannot be made, or it is late too | The same choices as for any order. “Refund” again means the first order |
-| Something is wrong with it too | A person looks, also under $25 (`secondTime`). A third bag would point at the first order as well |
+| Something is wrong with it too | A person looks, also under $25 (`secondTime`). A third bag would point at the first order as well. The first sale is undone if both bags were the shop's mistake, and the commission that had come back with the new bag goes, too. If the mail lost a good new bag, the shop keeps what it has got **(proposed)** |
 | Something else is wrong with the first order, too | **A bag is settled once**: whoever has got money or another bag for it gets nothing more for it, whatever happens to the order it was in (`openBags`, `whatIsLeft`). The box with the other coffee is lost: the money for the other coffee only. The same bag is reported for something else: a person looks |
 | It never leaves the shop, or gets lost, and the money goes back | Then it is over like any order, and nobody is told that a bag waits for them |
-| What about the first bag? | Wrong, torn or too light: keep it. Unsafe: close it and throw it away. Lost and found again: keep it |
+| The first box was only late, and they took a new bag | Nobody waits for it anymore: no “late”, no second question, no second bag. It moves to the older orders. If it comes after all, 5.46 says so, and they can keep it. If it comes back to the shop, it belongs to nobody and stands in that list |
+| The mail had the first box before the shop could keep it | A label was printed, and then the roast was stopped. The first scan tells us. They get a letter at once: “The first box comes all the same”, or once more “Please do not drink it” (`left_all_the_same`). The pages say it until the box is there, so nobody takes it for the new one |
+| What about the first bag? | Wrong, torn or too light: keep it. Unsafe: close it and throw it away. Lost and found again: keep it. Stopped before they had it: it stays in the shop, and the letter says so |
+| The first bag never left the shop | Its order is over all the same, and it says so (`neverLeft`): nowhere “Picked up”, nobody hands it over or takes a hand-over back, the card on the lock screen goes, and the link of a friend ends. The bag stands in the list of those that belong to nobody. Both orders have the same four numbers, so a picture of the first one finds the new bag |
 | Does it count? | Not as an order, a sale to a customer, a first order, points, or a line on the state's form. In the shop's week its beans count, and what the shop gets for it (`app_order_amounts`, `new_bag`) |
+| The new bag does not come either | Cancelled, paid back or stopped: then the first order says that the money went back, and promises no bag anymore (`NEW_BAG_STATE`). If another one follows, that one counts |
 | Pressed twice? | One report makes one new bag (`orders_new_bag_for_report_idx`) |
 
 ## 2. Paying
 
 1. **Bag** (2.1): checked on the server each time it opens. A bag never holds stock.
 2. **Checkout** (2.3): draft orders (`orders.status = 'draft'`), address check, tax (`orderTax`), discount, points. A key is made here and stays for this checkout.
-3. **Pay**: the server checks again: price, stock, order-by time, room in the roast, discount. A difference stops here, and nothing is charged (2.5, 2.6, 1.23). The $3.00 is written down now (`promo_redemption`), before the card is charged, so two open windows cannot both get it. Who changes the bag and starts again closes the first checkout and gets the $3.00 back for the second. A checkout that nobody finishes is closed after 30 minutes.
+3. **Pay**: the server checks again: price, stock, order-by time, room in the roast, discount. A difference stops here, and nothing is charged (2.5, 2.6, 1.23). The $3.00 is written down now (`promo_redemption`), before the card is charged, so two open windows cannot both get it. Who changes the bag and starts again closes the first checkout and gets the $3.00 back for the second. A card that is refused gives the $3.00 and the points back at once, and the next press takes them again **(proposed)**. If the bank had asked a question, its payment is ended first, because the browser could still pay it. A checkout that nobody finishes is closed after 30 minutes.
 4. **Stripe**: a decline (2.4) or a bank question (2.11) keeps the bag as it was. **From the press on “Pay” until the bank has answered, what is in the checkout stands still** (`checkout.paying_since`): nothing is worked out anew under a payment that runs. A second press in that time, from another window, says “We are checking your payment” (2.12). If a bank's question is still open somewhere, the next press ends that payment first. One checkout has one payment at Stripe, however many windows press at once.
 5. **Paid** is only what Stripe says. It can send the same event twice and in another order, and tries for up to three days ([Stripe](https://docs.stripe.com/webhooks)). So an event never carries an answer: each one only makes us ask Stripe how the payment stands now, and what was done already is not done again. The browser may close or lose its signal (2.12); the page asks `GET /checkouts/{id}` until it knows. We ask, too, one minute after a press without an answer. Not paid: the page says so, and the bag is still there.
 6. In one transaction: orders become `placed` and get their `placed_at`, ready bags leave the shelf count, room in the roast is taken (the roast is locked while we count, so two people cannot both get the last place), points used are taken, the ledger is written, the receipt goes to the outbox.
@@ -132,11 +148,11 @@ Fourteen of the 23 reports, and every stopped roast, can end with a new bag. It 
 
 **Postage paid later.** Some choices cost postage after the order was paid: a pickup is shipped after all, a box goes out again. That is a payment of its own (`postage_payment`), because the first one is closed. Nothing happens to the order before Stripe says that it is paid. We carry its card fee of about 46¢ **(proposed)**. If a box becomes a pickup in time, only the postage goes back (`postageBackFor`, reason `became_pickup`).
 
-**A label that nobody used** (`giveLabelBack`). “Cancel this label” (7.12) gives its price back to whoever paid it, to the cent, so the postage of the customer pays for the next label, too. It goes back by itself when the coffee is not roasted yet and no box goes any more, or none to this address: the roast had moved after the label was printed, and now somebody picks it up, types another address, or calls it off. Once it is roasted the box may lie in a mailbox without a scan, so only the shop can say it. After 21 days without a scan it goes back by itself, if the order is over **(proposed)**: USPS gives money back for a label until day 30. If the mail then sees that label all the same, it counts again, and one that was printed instead goes back. If the other box is on its way already, two boxes went: the order follows that one, the first label stays paid, and the history says so (`second_box`).
+**A label that nobody used** (`giveLabelBack`). “Cancel this label” (7.12) gives its price back to whoever paid it, to the cent, so the postage of the customer pays for the next label, too. It goes back by itself when the coffee is not roasted yet and no box goes anymore, or none to this address: the roast had moved after the label was printed, and now somebody picks it up, types another address, or calls it off. Once it is roasted the box may lie in a mailbox without a scan, so only the shop can say it. After 21 days without a scan it goes back by itself, if the order is over **(proposed)**: USPS gives money back for a label until day 30. If the mail then sees that label all the same, it counts again, and one that was printed instead goes back. If the other box is on its way already, two boxes went: the order follows that one, the first label stays paid, and the history says so (`second_box`).
 
 **Who cannot order.** Step 3 also asks whether the shop takes orders (`roastery.takes_orders`) and whether we stopped the account (`account_stop`, by user and by email, 10.20). A stopped account reads “We cannot take an order from this account. Write to us.” What it already paid goes on.
 
-**A test order** (`orders.is_test`, 7.2 and 7.22). The owner goes through the checkout like a customer. The button says “Place the test order, no charge”, and Stripe is not asked. Both sides can walk every step at once, without waiting for the roast day. The database refuses everything that has to do with money for it: transfer, refund, label, points, ledger entry, report (`not_for_a_test_order`). It is in no roast plan and in no number, and it is not a “first order”. Emails go to the owner only. A clock job deletes it after a day.
+**A test order** (`orders.is_test`, 7.2 and 7.22). The owner goes through the checkout like a customer. The button says “Place the test order, no charge”, and Stripe is not asked. Both sides can walk every step at once, without waiting for the roast day. The database refuses everything that has to do with money for it: transfer, refund, points, ledger entry, report (`not_for_a_test_order`). A shop that only sends boxes prints its label, too, so that it knows whether the printer and the paper are right. This label says “Test”, costs nothing, and no carrier ever hears of it (`only_a_test_label`). It is in no roast plan and in no number, and it is not a “first order”. Emails go to the owner only, each with “Test:” in front of its subject. No page and no letter says “Paid” about it. A clock job deletes it after a day.
 
 ## 3. Points (version 1.1)
 
@@ -167,10 +183,10 @@ What a point is worth is ours to pay, so the shop always gets its list price. Al
 | Address typed wrong | Customer: new postage **(proposed)** |
 | Not picked up in 7 days | No refund **(proposed)** |
 | The shop never pressed “Ready” and did not answer for a day | Roastery: it gets nothing for that order **(proposed)** |
-| The box is late and USPS never had it | Roastery |
+| The box is late because the shop gave it to USPS late, and USPS is in time with it since then (`isShopsDelay`) | Roastery **(proposed)** |
 | A similar coffee that costs more, because theirs could not be made | We pay the difference, like a discount |
 | A new bag instead of the money | The same party as for the money. If it is us, the shop gets its full price for the new bag **(proposed)** |
-| Bank dispute | We answer with the pickup or delivery record. How strong it is says `proofOf`: strong with a code or the carrier's word, fair by name if the customer was told and said nothing, else weak. What each way costs says `disputeCosts`: for a $19 order an answer pays off if at least 4 of 10 like it are won, for a bigger one earlier. There is one answer, and no answer by the bank's date means that we lose ([Stripe](https://docs.stripe.com/disputes/responding)). If we lose, the party at fault pays. The fees are ours: $15 for each dispute, and $15 more for answering, which come back when we win ([Stripe](https://support.stripe.com/questions/june-2025-pricing-updates-for-disputes)) |
+| Bank dispute | We answer with the pickup or delivery record. How strong it is says `proofOf`: strong with a code or the carrier's word, fair by name if the customer was told and said nothing, else weak. What each way costs says `disputeCosts`: for a $19 order an answer pays off if at least 4 of 10 like it are won, for a bigger one earlier. There is one answer, and no answer by the bank's date means that we lose ([Stripe](https://docs.stripe.com/disputes/responding)). **As long as a payment lies at a bank, and when it was lost, nothing else gives it back**: a report goes to a person, the clock offers nothing, and a button says why (`isWithTheBank`) **(proposed)**. If we lose, the party at fault pays, and one of us says who that is. With that it is money back like any other, except that we send nothing (`refund.status` `by_their_bank`): the order, the numbers of the shop and its tax sheet know it. What nobody has in their hands yet is over, postage that was paid later goes back from us, and a shop is not paid for what it has not begun to make (`endAtTheBank`) **(proposed)**. Was it only about the postage, the coffee goes on. The fees are ours: $15 for each dispute, and $15 more for answering, which come back when we win ([Stripe](https://support.stripe.com/questions/june-2025-pricing-updates-for-disputes)) |
 
 **What money back includes** (`refundFor` in `packages/core/src/pricing/refund.ts`). What the customer paid for that bag, tax included. The postage too when nothing in the box was good. Our $3.00 and points in it come back to us. When it was the shop's mistake, the shop gives back what it had got for the bag, not the price on the shelf: our commission goes back to it, and we carry the card fee, which Stripe keeps (`feesBackFor`: a $22.00 bag costs it $16.95). Several refunds of one order always add up to what was paid. The database refuses a refund that is bigger than what is left (`refund_within_payment`).
 
@@ -178,7 +194,7 @@ What a point is worth is ours to pay, so the shop always gets its list price. Al
 
 **When a roastery owes us more than it earned.** A payout is never below zero. What is left is taken from the next one, and the statement says so (9.2).
 
-**When a shop leaves** (9.6, 10.8) **(proposed)**. New orders end on the day it named, and paid ones are finished. Its last payout waits two weeks longer than usual, because until then a customer can report a mistake (`market.report_days`). Sales tax that was set aside goes out as always. What comes later, such as a lost bank dispute or a stopped roast, is a bill to the shop, due in 14 days. If nobody pays it, we carry it (`dispute_costs`). The night after its last day whoever waits for it hears it: each regular order ends (“does not sell here any more”, with the money that was set aside), and each business reads that its account is closed. The shop is done, and gets its last email, once every order is out, every invoice of ours to a business is paid, and its money has gone (`finishLeaving`).
+**When a shop leaves** (9.6, 10.8) **(proposed)**. New orders end on the day it named, and paid ones are finished. Its last payout waits two weeks longer than usual, because until then a customer can report a mistake (`market.report_days`). Sales tax that was set aside goes out as always. What comes later, such as a lost bank dispute or a stopped roast, is a bill to the shop, due in 14 days. If nobody pays it, we carry it (`dispute_costs`). The night after its last day whoever waits for it hears it: each regular order ends (“does not sell here anymore”, with the money that was set aside), and each business reads that its account is closed. From the notice on nobody begins a new regular order there. The page of one that goes on names the last day and plans nothing after it, and the letter before the last charge says that it is the last one. The shop is done, and gets its last email, once every order is out, every invoice of ours to a business is paid, and its money has gone (`finishLeaving`).
 
 **Money that nobody takes.** A shop never connects a bank, or a refund finds no card and no answer. The money is not ours. It stays on `roastery_payable` or `owed_to_customers`, we write after 30, 60 and 90 days, and then call. After three years it goes to the state of Illinois, which keeps it for the owner ([765 ILCS 1026/15-201](https://ilga.gov/legislation/ilcs/documents/076510260K15-201.htm)). The accountant confirms when and how.
 
@@ -188,13 +204,54 @@ A report with a missing photo, or without an answer to our question, is closed a
 
 A report over $25, or a third one in 90 days, waits for a person before money moves **(proposed)**. All 23 kinds, with what happens first, are in `PROBLEMS.md` and in `packages/core/src/problems/handling.ts`.
 
+### How a report stands
+
+`packages/core/src/problems/report-now.ts` says it, in three ways: for whoever told us (`reportNow`), for the shop (`reportAtShop`), and for us (`reportForUs`). Nobody tells a customer that the shop does not agree, and a shop hears nothing of a tip or of a missing photo.
+
+| It is | When | The customer | The shop |
+| --- | --- | --- | --- |
+| `tries_tip` | Taste: they try a tip first | “Did our tip help?” on the order **(proposed)** | Nothing |
+| `needs_photo` | We cannot decide without one | “We still need a photo” | Nothing |
+| `asks_shop` | Only the shop can know it | Until when it has to answer | The question |
+| `with_us` | One of us reads it, or reads it again | By when we answer | “We look at it” |
+| `we_call` | Somebody could get hurt | “We call you today” | “We look at it”. If the money went back already, it can disagree from then on **(proposed)** |
+| `they_choose` | The door was closed or nothing was ready, and they have not chosen | The page of the order asks them | “The customer chooses”. Until then it has nothing to agree to **(proposed)** |
+| `solved` | They have a new bag, the money, or (`nothing`) an answer, a box or more days | What comes. Without money: “Sorted” | What it costs |
+| `said_no` | We refund nothing | They can ask once more | Nothing to pay |
+| `closed` | It turned up, nothing was wrong, or nobody went on with it | “This one is closed” | Nothing to pay, and nothing to agree to **(proposed)** |
+| `disagreed`, `settled` | The shop did not agree, and then one of us has read both sides. While we still call the customer, or read it a second time, that comes first: who pays is settled after it | As before | “A person reads both sides”, from the minute in which it disagreed, and then who was right |
+
+“It turned up” closes every report that is not decided, also while we read it a second time **(proposed)**.
+
+### Where the money is
+
+- **A refund** (`refundNow`): we are sending it, the bank has it until the day on the statement, that day is over, it came back because the card is closed, one of us has paid it another way, or their own bank gave it to them and we have sent nothing. As long as we have not sent it, no page says that it went back **(proposed)**. Only the first three go to the card (`goesToCard`), and only they are added up as “on its way back”.
+- **A payout** has one word, and “came back” carries what the bank said.
+- **A payment at the bank** (`disputeNow`): it waits for us, we have answered, the bank decides, won, lost, or accepted. Once one of us has answered, no list asks for it anymore **(proposed)**. If our answer does not get to Stripe, the alarm “A message is stuck” rings.
+
+### When somebody writes to us
+
+`talkNow` says how a conversation stands, for the page of an order, for “Write to us” without one, and for our own list (10.21).
+
+About an order there can be two conversations. **With us:** the shop never reads it, because it may be about the shop. **With the shop:** it begins when the shop writes, the shop reads the answers, and so do we. Each has its own page, which says who reads it.
+
+| It is | When | What the page says |
+| --- | --- | --- |
+| `open` | They wrote last, and wait for us. Also if it had been solved, or if they have said “Not yet” **(proposed)** | By when a person answers. Once that hour is over: that it takes longer **(proposed)** |
+| `answered` | We have answered, or the shop has | The app: “That helped” and “Not yet” |
+| `solved` | What it was about is solved (the shop found the bag), and nobody has said yet how it was. Also if they had said “Not yet” before the shop found it, or “Yes” before we wrote once more **(proposed)** | “Was everything all right in the end?” |
+| `all_right` | They said yes | “Thank you. Good to know.” |
+| `closed` | One of us pressed “Send, and it is settled”. Then nobody is asked how it was **(proposed)** | Nothing. In the apps our last answer stays for a week **(proposed)** |
+
+What somebody writes after `all_right` or `closed` starts a new conversation, except right under the old one in the app (8.38): there it goes on. “Yes” from the letter a week later counts in every one that is not `open` **(proposed)**: while somebody waits for us, a “Yes” would take the question off our list.
+
 ## 5. Settings, not code
 
-Columns of `market` (migrations 0005, 0007, 0008), so changing one is not a release: `pickup_hold_days` 7, `shop_closed_extra_days` 2, `report_days` 14, `ready_sale_days` 7, `parcel_late_days` 3, `auto_approve_cents` 2500, `nearby_miles` 40, `support_answer_hours` 4, `shop_answer_hours` 24, `person_from_reports` 3, `batch_from_reports` 2, `claim_owner_days` 3, `claim_protected_days` 7, `bank_days` 14, `partner_places` 10, `partner_months` 6, `notice_from_hour` 7 and `notice_until_hour` 21, and for businesses `wholesale_first_bps` 1000, `wholesale_later_bps` 500 and `wholesale_first_months` 12. One of us changes them on 10.16, city by city. Cities in one time zone share the hours of their notices. Fees, discounts and points have their own tables with a start date. A few numbers are in code on purpose. A screen, a job and a message all depend on the 10 undo minutes, and on the 7 days in which a bag nobody came for still waits. The law gives the 30 days for a silent delay and the 10 days for the yearly question. We promise the 30 days before a higher fee in the agreement.
+Columns of `market`, so changing one is not a release: `pickup_hold_days` 7, `shop_closed_extra_days` 2, `report_days` 14, `ready_sale_days` 7, `parcel_late_days` 3, `auto_approve_cents` 2500, `nearby_miles` 40, `support_answer_hours` 4, `shop_answer_hours` 24, `person_from_reports` 3, `batch_from_reports` 2, `claim_owner_days` 3, `claim_protected_days` 7, `bank_days` 14, `partner_places` 10, `partner_months` 6, `notice_from_hour` 7 and `notice_until_hour` 21, and for businesses `wholesale_first_bps` 1000, `wholesale_later_bps` 500 and `wholesale_first_months` 12. One of us changes them on 10.16, city by city. Cities in one time zone share the hours of their notices. Fees, discounts and points have their own tables with a start date. A few numbers are in code on purpose. A screen, a job and a message all depend on the 10 undo minutes, and on the 7 days in which a bag nobody came for still waits. The law gives the 30 days for a silent delay and the 10 days for the yearly question. We promise the 30 days before a higher fee in the agreement.
 
 **The shop closes while bags wait** (8.10). Days off, new hours or a new address: whoever has a bag there gets one email, and the hold gets as many days longer as the shop is closed.
 
-**How long a bag waits** (`packages/core/src/orders/hold.ts`). Seven days, days off not counted, and the last one is a day on which the shop is open. Some roasteries open only on Saturdays: there everybody has two chances to come. Pickup never starts on a closed day either, so 8.18 offers only days with hours.
+**How long a bag waits** (`packages/core/src/orders/hold.ts`). Seven days, days off not counted, and the last one is a day on which the shop is open. Some roasteries open only on Saturdays: there everybody has two chances to come. Pickup never starts on a closed day either, so 8.18 offers only days with hours, and a single day that is closed later on moves it (situation 117).
 
 ## 6. When somebody else's service does not answer
 
@@ -229,8 +286,8 @@ Whoever has paid keeps what was said on that day. Nothing gets worse for anybody
 | --- | --- | --- | --- |
 | A fee goes up, or a trial or the time as an early partner ends | The last day of a trial or a partner plan is named on the agreement and kept with the signature (`roastery_agreement`), and we still write 30 days before it. Everything else: 30 days after our letter, not sooner (`firstDayOf`). The database refuses an earlier day, and a trial that is cut short (`fees_rise_with_notice`) | Every shop on the plan: 5.27. Whoever gives notice before that day (9.6) keeps the old rate until the last order: the new row is taken away again | Each order keeps the rate it was sold at |
 | A fee goes down | The same day | The same page, with other words | The same |
-| The rates of a plan (10.13) | A row of rates never changes once a shop has it (`fee_rule_stays`). Other rates are the next version of the plan with a first day (`fee_plan.starts_at`): 30 days after our letters if one of them is higher (`plan_rises_with_notice`), the same moment if they are lower. One version waits at a time. Rates of a plan that nobody ever had change at once | Every shop on the plan, and a shop that has signed for it and is not open yet: 5.27 | Orders keep the rate of their day. Whoever gives notice before the first day keeps the old rates until the last order |
-| A higher fee that we take back before its first day | It does not come (10.13) | Everybody who heard of it: 5.27, with other words | The rates of today |
+| The rates of a plan (10.13) | A row of rates never changes once a shop has it (`fee_rule_stays`). Other rates are the next version of the plan with a first day (`fee_plan.starts_at`): 30 days after our letters if one of them is higher (`plan_rises_with_notice`), the same moment if they are lower. At most 90 days ahead **(proposed)**, and so do our terms, the agreement and the points: so long we know who had the letter (`mayBegin`). One version waits at a time. Rates of a plan that nobody ever had change at once | Every shop on the plan, also one that has given notice, because it can still stay, and a shop that has signed for it and is not open yet: 5.27 | Orders keep the rate of their day. Whoever gives notice before the first day keeps the old rates until the last order |
+| A higher fee that we take back before its first day | It does not come (10.13). Whoever has signed for it pays what the others pay. If one of today's rates is higher than what they have signed, it cannot be taken back **(proposed)** | Everybody who heard of it: 5.27, with other words. Whoever has given notice reads that it still counts, and where they take it back. If another change is on its way by then, it says so | The rates of today |
 | The agreement (10.13) | 30 days after our letter, which says what is different (`agreement_version`). The very first version counts from the day we name. Before its first day, and before anybody has signed it, we can take a new version back | 5.27. The owner signs on 6.7. Without that new orders wait from the first day. When we take it back: 5.27, with other words | Orders from before |
 | We stop working with a shop (10.8) | 30 days after our letter, the same as the other way round (6.7). At once only if somebody could be hurt, or a name or a license was not true: then new orders stop that minute (`held_because`), and the letter follows | The shop, by email. The log keeps why | What people paid for: made until the last day, or given back like a roast that is called off (8.19). The last payout comes as always |
 | Terms and privacy (11.9, 11.10) | 30 days after our letter (10.13, `terms_change`). The texts themselves come with a new version of the website. Until the first day both pages say what will be different | Everybody with an account: 5.27, with other words. When we take it back: 5.27 once more, for whoever had the first letter | An order keeps the terms of its day. For a new use of what we already have we ask first |
@@ -262,7 +319,7 @@ Read on December 24, 2026. Not legal advice: the lawyer reads this table before 
 
 ## 9. Every situation, with its pages
 
-112 situations. The first 100 stand at the start of the design files too: customers and you in the website and the app, owners in the roastery file. Cafés and offices, and numbers that come in by themselves, came with version 1.2.
+135 situations. The first 100 stand at the start of the design files too: customers and you in the website and the app, owners in the roastery file. Cafés and offices, and numbers that come in by themselves, came with version 1.2 of the plan. The counter, the tablets and the phones of a team came with the app for roasteries. Its pages stand behind “Shop app”, and C.1 to C.13 are those of the customer’s app at the counter.
 
 Each one that has pages on the website has at least one browser test. The test says so with a tag, so `playwright test --grep "@s13\b"` runs everything about situation 13, and a full run fails if a situation has no test (`apps/e2e/src/lists.ts`).
 
@@ -325,7 +382,7 @@ A bag that is already roasted.
 
 - **App:** 3.3 Ready now → 3.32 A coffee that is ready now → 3.19 Added → 4.1 Bag → 4.16 One press and a glance → 4.21 Ordered → 5.6 Ready to pick up
 - **Website:** 1.4 Coffee, ready now → 1.22 A coffee that is ready now → 2.1 Bag → 2.3 Checkout → 2.7 Order confirmed → 3.2 Order: ready for pickup
-- **Rule:** A paid bag is taken off the shelf count at that moment. A ready bag leaves the page 7 days after its roast.
+- **Rule:** A paid bag is taken off the shelf count at that moment. A ready bag leaves the page 7 days after its roast. The shop has an hour to put it aside. So in the last hour before the door closes, for the day or for a break, it is promised for the next time it opens (`opensNext`), and no page says “today” anymore.
 
 #### 8. Wants it from the next roast, from two roasters
 
@@ -341,7 +398,7 @@ One coffee is ready today, the other roasts on Tuesday.
 
 - **App:** 4.1 Bag → 4.24 Two dates at one roaster
 - **Website:** 2.1 Bag → 2.8 Two dates at one roaster
-- **Rule:** “One trip” is the default. “Two trips” makes two orders. The $3.00 and the first-order fee count once for both.
+- **Rule:** “One trip” is the default. “Two trips” makes two orders. The $3.00 and the first-order fee count once for both. With one trip the order has the day of the later roast. What happens to one roast is nothing about the bag of the other one ([0043](decisions/0043-one-trip-two-roasts.md)).
 
 #### 10. It cannot be bought right now
 
@@ -365,7 +422,7 @@ Apartment missing, or outside Illinois.
 
 - **App:** 4.14 Add an address → 4.27 Is this address right? → 4.15 We do not ship there yet
 - **Website:** 2.10 Is this address right? → 11.7 We do not ship there yet
-- **Rule:** USPS checks each new address. The customer can overrule it.
+- **Rule:** USPS checks each new address. The customer can overrule it. If the box then comes back, the new postage is theirs, and the page has said so.
 
 #### 13. Paying goes wrong
 
@@ -397,7 +454,7 @@ Until the roaster’s order-by time.
 
 - **App:** 5.4 Waiting for the roast → 5.30 Change an order → 5.19 Cancel an order → 5.20 Cancelled → 5.34 Where is my refund?
 - **Website:** 3.1 Order: waiting for the roast → 3.18 Change an order → 5.45 Order changed → 3.9 Cancel an order → 5.16 Order cancelled → 3.22 Where is my refund?
-- **Rule:** Grind, name, pickup or shipping can change. Another size or coffee is a new order. The refund goes out in the same minute.
+- **Rule:** Grind, name, pickup or shipping can change. Another size or coffee is a new order. The refund goes out in the same minute. A ready bag that is set aside already keeps its grind and its name ([0046](decisions/0046-a-ready-bag-is-taken-away-at-once.md)). After a cancel somebody puts it back.
 
 #### 17. Too late to cancel
 
@@ -413,7 +470,7 @@ The roaster’s side.
 
 - **App:** 5.31 The roast moved → 5.22 The roaster cannot make it → 5.34 Where is my refund?
 - **Website:** 3.19 The roast moved → 5.38 Roast moved → 3.15 The roaster cannot make it → 5.17 The roaster cannot make it → 3.22 Where is my refund? → 5.8 Refund
-- **Rule:** Moved: no answer means yes, but only once. When the day moves again and nobody answers, the money goes back. Cannot be made: no answer means a full refund.
+- **Rule:** Moved: no answer means yes, but only once. When the day moves again and nobody answers, the money goes back. Cannot be made: no answer means a full refund. If it is only one of several coffees, the money for that one goes back and the order goes on without it: nobody looks for it, counts it, or asks how it was.
 
 #### 19. It is not ready when it should be
 
@@ -561,9 +618,12 @@ Version 1.1.
 - **App:** 7.3 Start a regular order → 7.4 Started → 7.1 Regular orders → 7.6 Skipped one → 7.7 Change it → 7.8 Pause → 7.9 The card did not work → 7.10 The coffee is gone for the season → 7.11 Stop → 7.12 Stopped
 - **Website:** 12.6 Send it regularly, on the page of a coffee → its checkout → 2.7 Thanks → 5.49 Regular order started → 5.50 Before a regular charge → 12.7 Your regular order → 5.51 The card did not work
 - **Rule:** One regular order is one size of one coffee, ground one way, every week, every two or every four (`EVERY_WEEKS`; a month would be 12 times a year, four weeks are 13). It needs an account. Paying the first one begins it, and the price, the rhythm and how to stop stand beside that button. The exact words are kept with the yes (`subscription.agreed_terms`), and after a change the words before it as well.
-- **Which roast:** The one on the day of the rhythm, or the closest one: up to 3 days away for every week, 6 for every two, 10 for every four (`roastFor`). Never the same roast twice. Only rhythms that the roast days can keep are offered (`rhythmsFor`). Its bags keep their place in the roast from the day we know it, and the shop sees them on its roast plan before they are charged.
+- **Which roast:** The one on the day of the rhythm, or the closest one: up to 3 days away for every week, 6 for every two, 10 for every four (`roastFor`). Four weeks after a roast is one day further than we know the roasts, so a turn without the roast of its very day waits until a closer one cannot come anymore (`knownUntil`). Until then the page names the closest day on which the shop roasts now (`likelyDay`). Never the same roast twice. Only rhythms that the roast days can keep are offered (`rhythmsFor`). Its bags keep their place in the roast from the day we know it, and the shop sees them on its roast plan before they are charged.
 - **Paying:** At 8:00 am the day before orders close we say the exact amount and ask the bank to set it aside. When orders close it is charged, and it is an order like every other one. Until that moment everything can be changed: skip, take it after all, another card, another coffee, a pause of four or eight weeks or without an end, stop. If the bank says no, we write at once, and the coffee keeps its place until orders close.
 - **When nothing comes:** No card that works, sold out, no roast, the roast is full, the shop is away, or we were too late ourselves (more than two hours after orders closed). Then nothing is charged and we say so. After three turns in a row without a card it waits (`CARD_FAILS`). A coffee that is over makes it wait, too, until another one is picked.
+- **A break of the shop:** One that is over before orders for a roast close takes nothing away: we say the amount the day before as always, and charge when orders close, if they are back by then (`canComeOn`).
+- **The way is gone:** The shop does not ship anymore, or has closed its counter. Nobody makes a pickup out of a box without asking, so it waits (`NotSo`), and we write on the morning on which we would have named the amount. The same when the shop does not grind it like that anymore, or when it goes to a state where nobody mails coffee **(proposed)**. They pick the other way, and it goes on. What was set aside before that still comes as it was. The owner reads on the page “Place” how many people it touches. When the way is there again, they turn it on by hand, like after a coffee that is for sale again.
+- **What the page says first** (`regularNow`, and `turnNow` for each of its days) **(proposed)**: that they paused it themselves, also if the coffee is over since then. Then what keeps the next one from coming, and only after that a card that did not work, because another card does not help as long as nothing can come. Sold out is the exception: the card is named, because the coffee can be there again until orders close.
 - **What it costs:** Part 7. No first-order discount and no points on later turns. Points are earned as always.
 
 #### 38. Gives it, or brings a friend
@@ -574,10 +634,10 @@ Version 1.2.
 - **Website:** 12.9 Send as a gift → 5.53 Somebody sent you coffee → 12.12 The person who gets the gift → 12.10 Invite a friend
 - **A friend’s link:** `eightblocks.market/hi/dana` (App 1.4). It says what both get and shows three coffees. Whoever opens their own link, or has ordered here before, reads so there, and gets a link of their own. The rules: PRODUCT.md, “Bringing a friend”.
 - **A gift** is one coffee from a roast, in a box, with a card. The giver is the customer: they pay the ordinary price, get the news and the points, can cancel until orders close, and decide when something goes wrong. The friend only drinks it. So nobody asks the giver how it was, it stands neither under “Running low” nor under “What I have tried”, and an address that somebody else typed makes nobody a known customer (`doorOf`): the first own order of the friend is still a first one.
-- **Where it goes:** The giver types the address, or lets the friend say where it goes and how it is ground (5.53, 12.12). The link in the email is signed and says no name. Only the one in the newest letter works. Until orders close the friend can say it anew. The giver reads the city, never the street, and cannot change it any more. If the giver types the address after all, the link ends.
+- **Where it goes:** The giver types the address, or lets the friend say where it goes and how it is ground (5.53, 12.12). The link in the email is signed and says no name. Only the one in the newest letter works. Until orders close the friend can say it anew. The giver reads the city, never the street, and cannot change it anymore. If the giver types the address after all, the link ends.
 - **While nobody has said it:** The bag keeps its place in the roast, and the shop sees it on the roast plan, in no amount. Orders for the roast close: it moves to the next roast with room, and we ask once more (`whenGiftWaits`). No such roast, or 14 days after paying (`GIFT_DAYS`): the giver gets all the money and the points back, and it counts against nobody. The giver can write again, also to another email: 3 times a day, 8 letters in all. If the letter comes back, we tell the giver.
 - **The box:** The shop prints a card with the note (`/roaster/{shop}/cards`). Nothing in the box shows a price. The note stands on the page of the friend and on the card, never in our email, so that nobody sends words of their own through our mail.
-- **When something goes wrong:** Like every order, and the giver decides. A new bag is a gift for the same person. A box that came back because of the address: the giver asks the friend and types the whole one.
+- **When something goes wrong:** Like every order, and the giver decides. A new bag is a gift for the same person. A box that came back because of the address: the giver asks the friend and types the whole one. The page of the friend (12.12) says the same as the one of the giver, without a price: that the box is late, that the mail brings it back, that nobody knows a day while the giver decides, that the giver picks it up, and why another bag comes. What we write to the giver never speaks as if the bag were in their own kitchen.
 
 
 ### Help, trouble, goodbye
@@ -650,6 +710,7 @@ The first ten roasteries will mostly join like this.
 Seven steps, any order, about 15 minutes.
 
 - **Website:** 6.5 Set-up checklist → 6.6 Business details → 8.4 Import your coffees → 8.6 Roast days → 8.7 Pickup and shipping → 8.8 Your page → 6.7 Roastery agreement → 6.8 Connect a bank account → 6.9 Check and open → 6.21 We look once, then you are open → 5.39 Finish setting up → 5.20 Your page is approved → 7.2 Today, before the first order
+- **Shop app:** 2.11 Before the shop opens → 2.6 Before the first order
 - **Rule:** The agreement shows what this shop pays, before anybody signs. We look once at page, license, and coffees, within one working day. The bank account can wait until 14 days after the first order.
 
 #### 50. Tries it before the first customer does
@@ -657,18 +718,21 @@ Seven steps, any order, about 15 minutes.
 Two minutes, also for whoever stands at the counter.
 
 - **Website:** 7.2 Today, before the first order → 7.22 A test order, from both sides → 3.1 Order: waiting for the roast → 5.3 Just roasted → 5.4 Ready for pickup → 5.5 Picked up, not you?
-- **Rule:** A test order costs nothing and never counts: not in the roast plan, the numbers, the tax, or the payout. It is gone after a day.
+- **Shop app:** 2.6 Before the first order → 3.9 One order → 3.4 Did they say this name? → 3.5 Handed over, with undo
+- **Rule:** A test order costs nothing and never counts: not in the roast plan, the numbers, the tax, or the payout. It is gone after a day. A shop without a counter prints a label with “Test” on it instead.
 
 #### 51. Brings the customers they already have
 
 0% on them, for good.
 
 - **Website:** 8.9 QR code and links → 1.12 Arriving from a roastery’s QR code → 1.14 Add to bag → 15.7 Customers → 9.3 What Eight Blocks brings you
+- **Shop app:** 8.12 QR code
 - **Rule:** The code by the register, a link in their newsletter, or a list of emails. Whoever comes through it stays theirs, wherever they order later.
 
 #### 52. The food license runs out
 
 - **Website:** 5.26 License runs out soon → 6.6 Business details → 5.33 License ran out, orders paused → 7.23 Today, orders paused
+- **Shop app:** 2.10 Something is missing, so orders are off → 8.9 A page of the website, in the app
 - **Rule:** We write 30 days and 7 days before. After the last day new orders pause, the page stays, and what is paid goes on. Open again on the day the new one arrives. The receipt for the renewal carries the old one 30 days further, once **(proposed)**.
 
 #### 53. Somebody already has the page
@@ -693,6 +757,7 @@ Anybody may tell us. An owner may have it removed.
 #### 56. The license cannot be read, or one thing is missing
 
 - **Website:** 6.10 Waiting for our check → 6.11 We could not confirm it → 5.43 Something to fix before you open → 8.6 Roast days
+- **Shop app:** 2.11 Before the shop opens
 - **Rule:** One email names the one thing to fix. We look again the same day.
 
 
@@ -715,6 +780,7 @@ Paste the address, check, publish.
 A photo of the label, or five fields.
 
 - **Website:** 8.12 Add a coffee, the first screen → 8.2 Edit a coffee → 8.13 Photos of a coffee → 8.14 A size and its price → 8.15 A brew recipe with steps
+- **Shop app:** 5.5 A new coffee from its label → 5.6 What we read → 5.7 Price, and what it leaves you → 5.8 The photo, and its color → 5.9 Everything about a coffee
 - **Rule:** To go on sale it needs a name, a taste, a price, and a roast day or a ready bag. Everything else can come later.
 
 #### 60. Changes prices
@@ -722,16 +788,19 @@ A photo of the label, or five fields.
 One coffee or several, with what stays on each bag.
 
 - **Website:** 15.5 What each bag leaves → 16.12 What if? → 8.16 Change several coffees at once → 8.1 Coffees
+- **Shop app:** 5.7 Price, and what it leaves you → 5.2 One coffee, what you change most
 - **Rule:** Counts for new orders only. Somebody with the coffee in the bag sees the new price before paying.
 
 #### 61. A coffee ends, a new one starts
 
 - **Website:** 5.60 Time to order green → 16.4 Green coffee → 8.2 Edit a coffee → 8.17 Take a coffee away → 8.12 Add a coffee, the first screen
+- **Shop app:** 5.2 One coffee, what you change most → 5.3 Sold out → 5.10 Green coffee
 - **Rule:** “Until the green runs out” ends it by itself. Followers hear it is the last roast. Archived coffees come back with one tap.
 
 #### 62. Has bags left over, or none at all
 
 - **Website:** 8.3 Add bags that are ready now → 8.11 Mark a coffee sold out → 8.1 Coffees
+- **Shop app:** 5.4 Bags that are ready now → 5.3 Sold out
 - **Rule:** Ready bags leave the page 7 days after the roast. Sold out keeps “Tell me when it is back”.
 
 #### 63. Wants to sell more than single bags
@@ -739,11 +808,12 @@ One coffee or several, with what stays on each bag.
 A set of coffees, or mugs and filters.
 
 - **Website:** 8.21 A coffee set → 8.22 Mugs and other things
-- **Rule:** Sets are coffee from one roast day. Mugs are shown on the page and in the “ready” email, and sold at the counter. We take nothing on them.
+- **Rule:** Sets are coffee from one roast day. As long as one of its coffees is gone, a set is sold out, and its shop reads which one it waits for (`coffeeNow`) **(proposed)**. Mugs are shown on the page and in the “ready” email, and sold at the counter. We take nothing on them.
 
 #### 64. Roasts on other days
 
 - **Website:** 8.6 Roast days → 8.18 A roast day → 8.19 Move a whole roast → 5.38 Roast moved → 8.10 Add days off → 8.25 Your roaster
+- **Shop app:** 4.12 Roast days → 4.11 The next roast → 4.13 Move a whole roast → 8.3 Days off
 - **Rule:** A change counts from the next open roast. Moving a roast with orders tells every customer, and each can take a refund.
 
 
@@ -754,39 +824,48 @@ A set of coffees, or mugs and filters.
 Five minutes of screen time.
 
 - **Website:** 5.12 To the roastery: new order → 7.8 One order → 5.35 Before a roast → 7.1 Today → 7.3 Roast plan → 7.4 Change how much you roast → 16.10 Weigh a batch → 7.5 After roasting → 7.21 Stickers for the bags → 7.6 Pack list, printed
+- **Shop app:** 2.1 Today, a roast day → 4.1 Roast plan of the day → 4.2 One coffee of the plan → 4.4 Weigh a batch → 4.3 Roast more or less → 4.17 A blend: what goes into each batch → 4.6 All roasted? → 4.7 Roasted, then pack → 4.8 Pack, bag by bag → 4.9 Stickers
 - **Rule:** The plan covers the whole day: orders here, own website, cafés, and the shelf. It says how much green to weigh, in how many batches.
 
 #### 66. Handing over and shipping
 
 - **Website:** 7.1 Today → 7.10 Hand over: by name → 7.11 Hand over: code required → 7.18 Handed over, with undo → 7.12 Shipping labels → 7.19 Labels printed → 7.20 A box came back → 7.7 Orders
-- **Rule:** By name. Can be undone for 10 minutes. The money for a bag is released at that moment, or at the first USPS scan.
+- **Shop app:** 2.2 Today, a pickup day → 3.1 Orders, by name → 3.2 Find a name → 3.3 Scan a code → 3.5 Handed over, with undo → 3.10 Boxes to send → 3.11 One box, before it prints → 3.12 Labels are printed → 3.13 A box came back
+- **Rule:** By name. Can be undone for 10 minutes. The money for a bag is released at that moment, or at the first USPS scan. A shop can ask for the code each time: one code is then enough for all bags of that person. No two open orders of a shop have the same code.
 
 #### 67. Forgets to press a button
 
 “All roasted”, or “Ready”.
 
 - **Website:** 5.79 To the roastery: did you roast today? → 7.5 After roasting → 8.19 Move a whole roast
+- **Shop app:** 2.4 Nobody pressed the button → 4.6 All roasted?
 - **Rule:** We ask at 6:00 pm on the roast day, and again when pickup starts. The buttons are in the email. A day later the customers may take their money back.
 
 #### 68. Nobody comes for a bag
 
 - **Website:** 5.78 To the roastery: nobody came for a bag → 7.7 Orders → 7.12 Shipping labels
+- **Shop app:** 3.16 Nobody came for a bag
 - **Rule:** After 7 days the order closes and the shop is paid. It keeps the bag for 7 more days: the customer may still come, or pay to have it mailed. Then it belongs to the shop.
 
 #### 69. Too much work, half a roast, no green coffee
 
 - **Website:** 7.16 Pause new orders → 5.29 Orders paused → 7.17 Only some coffees are done → 7.9 Cannot make an order → 8.19 Move a whole roast → 7.14 Message a customer
+- **Shop app:** 8.2 Pause new orders → 2.5 Orders are paused → 4.19 Only some of it is roasted → 3.14 Cannot make it → 5.3 Sold out
 - **Rule:** Late counts against “on time”. Only a cancel by the roaster counts against “cancelled”.
+- **A break:** What is paid goes on. It ends at 8:00 am of its last day (`BACK_AT_MINUTES`), and lasts 180 days at most (`LONGEST_PAUSE_DAYS`). While it runs it can get another end (`makePauseShop`): nobody who waits for the shop reads that it is back, the owner reads the new day, and “Still paused?” counts from the change.
 
 #### 70. Gets paid
 
 - **Website:** 5.77 To the roastery: your money is waiting → 6.8 Connect a bank account → 9.1 Payouts → 9.2 Weekly statement → 5.13 To the roastery: weekly payout → 5.34 Payout failed → 5.31 Tax form ready
+- **Shop app:** 6.10 Payouts → 6.11 One payout, to the cent
 - **Rule:** Every Friday, for what was handed over or scanned the week before. The statement equals the bank deposit to the cent. No bank two weeks after the first order: new orders pause, and the money waits at Stripe.
 
 #### 71. Staff, an accountant, a new owner
 
 - **Website:** 9.4 Team and alerts → 5.21 Staff invite → 6.15 A team member accepts the invite → 9.7 One person on the team → 5.65 To the accountant: you are invited → 9.8 Which shop? → 5.75 The roastery changes hands → 9.6 Stop selling here
+- **Shop app:** 8.5 Team → 8.6 Invite somebody → 1.5 Invited to the team → 1.3 Which shop? → 10.3 Not on the team anymore
 - **Rule:** Staff never see prices or money unless the owner switches it on. An accountant sees the books and no customers.
+- **It is sold** (`makeAcceptWelcome`, `payUntilNow`): In that minute the old owner gets what was handed over until then, and the sales tax on it, because the last form is theirs. Both letters go to them alone (5.13), and the pages of money show only what belongs to the new owner. Orders that are still open, invoices of cafés, and refunds that come later are the new owner’s. In that week there are two payouts, one for each bank.
 
 
 ### A problem, seen by the roastery
@@ -794,6 +873,7 @@ Five minutes of screen time.
 #### 72. A customer got the wrong grind
 
 - **Website:** 5.15 To the roastery: a problem was reported → 7.13 A problem with an order → 14.1 Problems → 7.21 Stickers for the bags
+- **Shop app:** 7.1 Problems → 7.3 One problem, solved
 - **Rule:** The customer already has an answer. It costs the roastery a new bag. That bag is on the roast plan by itself, or goes out from the shelf today. 14 days to disagree.
 
 #### 73. We need an answer
@@ -801,21 +881,25 @@ Five minutes of screen time.
 “I did not pick that up.”
 
 - **Website:** 5.57 To the roastery: please answer → 14.2 A question that waits for you → 14.1 Problems
+- **Shop app:** 7.1 Problems → 7.2 A question with a deadline
 - **Rule:** 24 hours, one tap from the email. No answer means the customer is right.
 
 #### 74. Does not agree with us
 
 - **Website:** 7.13 A problem with an order → 7.15 Disagree with a decision → 5.32 Card dispute
+- **Shop app:** 7.3 One problem, solved → 7.4 You see it differently
 - **Rule:** A person reads both sides again within 2 working days. If the roastery is right, the money comes back in the next payout.
 
 #### 75. Finds a bad batch before the customers do
 
 - **Website:** 5.63 A batch lost too much → 16.9 Roast log → 14.3 Stop a batch → 5.73 From the roaster: this batch was not right → 14.4 A stopped batch
+- **Shop app:** 4.15 Stop a batch → 4.16 A stopped batch → 3.19 A bag that nobody should get
 - **Rule:** One button takes it off sale and writes to everyone who bought it here. Cafés get a call first. For own customers the text and the list are ready.
 
 #### 76. The same problem again and again
 
 - **Website:** 14.1 Problems → 14.6 Add a problem from your own shop → 14.5 What the pattern says → 7.21 Stickers for the bags → 10.24 Problems, the whole picture
+- **Shop app:** 7.5 Something went wrong here → 7.6 What the pattern says
 - **Rule:** Every problem from every place counts, own shop included. The page says what they have in common.
 
 
@@ -831,6 +915,7 @@ Five minutes of screen time.
 Two minutes of typing or one file, five of reading.
 
 - **Website:** 18.8 Monday, two minutes → 18.7 Upload a file → 5.59 Every Monday: your week → 15.1 Every Monday: the week → 15.11 Add a note to the timeline
+- **Shop app:** 6.2 The Monday review → 6.6 One number is missing
 - **Rule:** What you kept, what changed, where it went, three things to do. First what has a date, then what is worth the most. Everything that can wait, waits for Monday.
 
 #### 79. Kept less than last week, or lost money
@@ -841,31 +926,37 @@ Two minutes of typing or one file, five of reading.
 #### 80. Is this coffee worth it?
 
 - **Website:** 15.5 What each bag leaves → 15.6 Where the price of a bag goes → 15.4 One coffee
+- **Shop app:** 6.5 What each bag leaves
 - **Rule:** Left per bag, by coffee and by place, ours included. Also how many bags a week pay for the shop.
 
 #### 81. Thinks about a higher price
 
 - **Website:** 15.5 What each bag leaves → 16.12 What if? → 8.16 Change several coffees at once → 15.11 Add a note to the timeline → 15.3 Sales
+- **Shop app:** 6.3 One of the three things → 5.7 Price, and what it leaves you
 - **Rule:** Not “will they stay?” but “how many can I lose before it was a mistake?”. Then the weeks before and after are compared.
 
 #### 82. Green coffee runs low
 
 - **Website:** 5.60 Time to order green → 16.4 Green coffee → 16.5 Order green coffee → 16.8 Green arrived → 16.6 One green coffee → 16.7 Count the shelf
+- **Shop app:** 5.10 Green coffee → 5.11 Count the shelf → 5.12 Green arrived
 - **Rule:** The last day to order counts the importer’s days plus 7 spare days. We write the email, the owner sends it.
 
 #### 83. Rent and a big order on the same weekend
 
 - **Website:** 5.64 The bank gets low → 16.11 Will the money be enough? → 16.5 Order green coffee
+- **Shop app:** 6.12 Will the money be enough?
 - **Rule:** The lowest day in the next nine weeks, and what moves it. Sure and expected money are kept apart.
 
 #### 84. A market, a new café, Christmas
 
 - **Website:** 16.1 The next ten weeks → 16.3 Add something only you know → 16.2 How much to roast → 7.3 Roast plan → 16.13 Seasons
+- **Shop app:** 4.3 Roast more or less
 - **Rule:** The forecast is an average of 8 weeks times the season, plus what the owner adds. It shows how wrong it has been.
 
 #### 85. A batch lost too much weight
 
 - **Website:** 16.10 Weigh a batch → 16.9 Roast log → 5.63 A batch lost too much
+- **Shop app:** 4.4 Weigh a batch → 4.5 This batch lost too much → 4.14 Roast log → 4.20 One batch
 - **Rule:** Two weights for each batch. Outside the usual band we say so the same hour.
 
 #### 86. A regular stops coming
@@ -876,6 +967,7 @@ Two minutes of typing or one file, five of reading.
 #### 87. A receipt in the pocket
 
 - **Website:** 17.3 A photo of a receipt → 17.2 Add a cost → 17.1 Where the money went → 17.4 Regular costs
+- **Shop app:** 6.7 Photo of a receipt → 6.8 Is that right? → 6.9 What the month cost
 - **Rule:** A computer reads the photo, the owner says yes. The same payment is never counted twice.
 
 #### 88. Sales tax is due
@@ -896,6 +988,7 @@ Two minutes of typing or one file, five of reading.
 #### 91. A number is missing, or there are no numbers yet
 
 - **Website:** 5.71 A number is missing → 18.11 When a number is missing → 18.7 Upload a file → 18.10 Before the first review → 5.70 Your first review
+- **Shop app:** 6.13 Numbers, before the first week → 6.6 One number is missing
 - **Rule:** A gap is shown as a gap. After 4 weeks we say what is usual and start to look ahead.
 
 #### 92. Where the numbers come from, and who sees them
@@ -946,6 +1039,7 @@ Whom to call first.
 #### 100. Something breaks
 
 - **Website:** 10.22 Switches for a bad day → 11.6 We are down → 10.17 Staff access and change log
+- **Shop app:** 10.5 We are down → 10.4 A new version
 - **Rule:** Orders, payments, payouts and messages can each be stopped alone. Pickups go on.
 
 ### Cafés and offices (version 1.2)
@@ -980,6 +1074,7 @@ The rules behind these are in `WHOLESALE.md`.
 #### 106. The bags leave
 
 - **Website:** 7.1 Today → 7.3 Roast plan → 13.6 Regular orders by week → 13.18 One order, for the shop
+- **Shop app:** 3.17 Bags for a café
 - **Rule:** “It went out” puts it on an invoice. Ten minutes long it can be taken back. A bag was wrong: the roaster takes money off, from this invoice or from the next one.
 
 #### 107. The invoice
@@ -1015,3 +1110,153 @@ The rules behind these are in `NUMBERS.md`, part 3.
 
 - **Website:** 5.83 A source has stopped → 18.6 Where your numbers come from
 - **Rule:** One email, and the week says what is missing. “Connect again” brings everything since then. “Disconnect” gives the key back, and what came in stays.
+
+### At the counter, and several hands (the app for roasteries)
+
+#### 113. “I am here”
+
+A bag is ready, and somebody stands in the shop.
+
+- **Website:** 3.2 Order: ready for pickup → 3.44 At the counter: I am here → 7.24 Somebody is at the counter → 7.18 Handed over, with undo → 8.27 A sign for the place of pickup
+- **App:** C.2 Ready, with the words of the shop → C.3 After “I am here” → C.4 Somebody has seen it → C.6 Handed over → C.11 Two orders at one shop
+- **Shop app:** 2.2 Today, a pickup day → 3.4 Did they say this name? → 3.5 Handed over, with undo
+- **Rule:** It rings once for all bags of one person, on the tablet at the counter first. If nobody taps for a minute, the phones of the team ring, too. A browser beside a tablet stays quiet. The first tap ends it everywhere.
+
+#### 114. Nobody taps, nobody comes, or nobody is there
+
+- **Website:** 3.44 At the counter: I am here → 7.24 Somebody is at the counter
+- **App:** C.5 Nobody has tapped → C.12 Too early: the button comes back
+- **Shop app:** 3.22 They are here, and nobody can find the bag
+- **Rule:** The phone never says more than is true. After three minutes, or if no screen can ring: “Say your name”. “They cannot find it” rings again. One order rings three times in an hour. “I have my coffee” counts like a tap of the shop, and can be taken back for ten minutes. After twenty minutes the line is gone, and no name is kept overnight.
+
+#### 115. A friend picks it up
+
+- **Website:** 3.45 A friend picks it up → 5.37 Friend picks up → 3.46 The page of a friend who picks up → 7.10 Hand over: by name
+- **App:** 5.13 Someone else picks it up → C.8 The page a friend gets
+- **Rule:** The link shows the name, the code and the way, and nothing about the money. Then the friend has the button “I am here”, and the customer has not. It ends with the pickup, with a new link, or when the customer picks it up after all.
+
+#### 116. The shop needs longer, and says when
+
+- **Website:** 7.28 Bags are late: tell them when → 5.85 The shop needs longer → 3.47 The shop needs longer, and says when
+- **App:** C.9 A new time
+- **Shop app:** 2.12 The promised time has passed → 2.4 Nobody pressed the button
+- **Rule:** Everybody hears the new hour at once. Until then nobody can take the money back, and from then on they can. Only an hour at which the door is open, today or on the next two days. “Later tonight” asks again at nine, and whoever says it twice is asked at nine from then on.
+
+#### 117. Other hours on one day
+
+The power is out, or it is December 24.
+
+- **Website:** 8.26 Other hours on one day → 5.84 Other hours on the day of the pickup → 3.2 Order: ready for pickup
+- **App:** C.10 The shop closes earlier today
+- **Shop app:** 8.16 Other hours on one day, or closed
+- **Rule:** Closes or opens at another hour, stays closed, or only has a sentence. Everybody on the shift can say it for today, the owner and a manager also for later days. Whoever could pick up on that day hears of it, and nobody loses their last day. What would be ready while the door is closed is ready at the same hour of the next open day, or an hour after the door opens (`readyWhenOpen`). Everybody who waits for it reads that hour, whoever orders into that roast from then on as well, and nobody counts as late before it. An order that a café fetches moves along. If the door is as it was, because it is closed on that day anyway, nobody hears anything.
+
+#### 118. Somebody stands at a closed door
+
+- **Website:** 3.21 The shop was closed → 7.25 Somebody stands at a closed door
+- **App:** 5.12 The shop is closed
+- **Shop app:** 2.14 Somebody stands at a closed door
+- **Rule:** It rings, also outside of the quiet hours. “We open in 5 minutes” is on the customer’s screen a moment later. They can still choose another day, the mail for free, or the money, and the shop pays for that because the hours were its own. As soon as they have chosen, nobody stands there anymore: the notice leaves every phone of the team, and no tablet shows them (`goesElsewhere`).
+
+#### 119. A ready bag is bought by somebody who stands in the shop
+
+- **Website:** 7.24 Somebody is at the counter
+- **Shop app:** 3.23 A ready bag was sold
+- **Rule:** It has to be set aside within half an hour, or at the time that the checkout promised. “I am here” works for it at once. Whoever cancels it after that is not looked for anymore. If the rest of the order is still roasted, or it goes in a box, somebody takes it away from the others and keeps it, and the customer hears nothing yet.
+
+#### 120. A name in other letters
+
+- **Website:** 3.1 Order: waiting for the roast → 3.44 At the counter: I am here → 7.8 One order → 7.21 Stickers for the bags
+- **App:** C.13 A name in other letters
+- **Shop app:** 4.9 Stickers
+- **Rule:** We ask once for one that the counter can read. It is the largest word on the sticker, stays for the next orders, and is on the label of a box, too. An insult in place of a name becomes the number of the order, and we look at it.
+
+#### 121. A bag that belongs to nobody anymore
+
+The money went back, another bag comes for it, or nobody came in fourteen days.
+
+- **Website:** 7.27 Bags that belong to nobody anymore
+- **Shop app:** 3.16 Nobody came for a bag
+- **Rule:** It stands on Today until somebody has taken it off the shelf. A fresh one can be sold again, without the old name. A ready bag that was set aside for an order which is cancelled stands there, too. One of a stopped roast says so, and nobody can sell it again. If the shop has said “We mixed two bags up”, there is none to take off.
+
+#### 122. The count before closing
+
+- **Website:** 7.26 Before you close: is the shelf right?
+- **Shop app:** 2.9 Before you close: is the shelf right?
+- **Rule:** In the last hour before the door closes. A bag that is gone was handed over, and nobody pressed the button: then it counts now, with “by the count” in the history.
+
+#### 123. Something is wrong with a bag at the counter
+
+- **Website:** 7.29 Something is wrong with the bag → 7.8 One order → 5.17 The roaster cannot make it
+- **Shop app:** 3.20 Something is wrong with the bag → 3.25 After the pickup
+- **Rule:** Another bag was given, or there is none: then the customer chooses the next roast, another coffee or the money. “The bag is still here” takes a pickup back for fourteen days, and the customer reads why.
+
+#### 124. A roast that is a day early, or without one coffee
+
+- **Website:** 7.30 Roast it a day early → 8.11 Sold out → 7.5 After roasting
+- **Shop app:** 4.11 The next roast → 5.3 Sold out → 4.6 All roasted?
+- **Rule:** A day early closes the orders now, and the regular orders of that day come along. “Sold out for one roast” comes back by itself, as soon as orders for that roast are closed (`coffeeNow`) **(proposed)**. If “All roasted” or “Only some coffees” is pressed after midnight or later, the page asks for the day, because it stands on every bag and finds the people of a bad batch. Nobody guesses it. What is roasted already stays with its day: only the rest moves, goes into the next roast or is called off, with the bags of cafés and what the shop has typed for itself.
+
+#### 125. A tablet that belongs to the shop
+
+- **Website:** 9.10 Tablets and phones of the shop → 9.11 Add this iPad to the shop? → 10.8 Approve or manage one roastery
+- **Shop app:** 12.1 Whose iPad is it? → 12.2 Add it with your phone → 12.3 Where will it be? → 12.4 Let it ring once → 8.10 The shop’s tablets → 8.14 Add a tablet
+- **Rule:** It works as staff, and stays when somebody leaves. An owner or a manager lets it in with the code on its screen, and signs it out from afar. If the one at the counter is silent while the shop is open, the phones of the team ring instead, and the owner hears of it.
+
+#### 126. “It is me”
+
+Somebody wants to see more on the shop’s tablet than staff may.
+
+- **Shop app:** 12.7 On the shop’s tablet: only what the shift needs → 8.15 Is it you, at the counter? → 12.8 Numbers on the shop’s tablet, for ten minutes → 12.17 Ana’s ten minutes
+- **Rule:** A yes on their own phone, or six numbers by email. For ten minutes, and until the screen goes dark. What only a person may do, like a new price or a stopped batch, carries their name.
+
+#### 127. The phones of the team
+
+- **Website:** 9.4 Team and alerts → 9.10 Tablets and phones of the shop
+- **Shop app:** 1.6 What should reach you → 2.8 What happened → 8.7 Alerts → 8.8 Notices are off
+- **Rule:** Everybody chooses their own, and nobody has to. For somebody at the counter only those phones ring that were used in the shop on that day. From 9:00 pm to 6:00 am they are quiet, except for the counter, a bag to set aside, a stopped coffee, and what somebody asked for.
+
+#### 128. One list for several hands
+
+- **Website:** 7.3 Roast plan → 7.5 After roasting → 7.21 Stickers for the bags
+- **Shop app:** 4.1 Roast plan of the day → 4.8 Pack, bag by bag → 4.4 Weigh a batch → 4.10 In the morning: put them on the shelf
+- **Rule:** The ticks at the packing table, the order of the roast, what is weighed and what lies in the roaster are the same on every device. “On the shelf” waits two minutes before customers hear it, and early in the morning until 7:00.
+
+#### 129. Green coffee arrives
+
+- **Website:** 16.15 Green coffee arrived, for whoever unloads it → 16.4 Green coffee → 16.8 Green arrived → 16.6 One green coffee
+- **Shop app:** 5.10 Green coffee → 5.12 Green arrived
+- **Rule:** Whoever unloads it says what stands there, and sees no price. The owner hears that the price is missing. Until it is typed, the numbers use the last one. A delivery that was typed wrong can be corrected, and every number since then follows.
+
+#### 130. A week that is not over
+
+- **Website:** 15.13 This week so far
+- **Shop app:** 6.1 Numbers, this week
+- **Rule:** What we know until this minute, compared with the week before until the same minute. What comes only on Monday says so.
+
+#### 131. A batch was weighed wrong
+
+- **Website:** 16.10 Weigh a batch → 16.14 One batch of the roast log
+- **Shop app:** 4.5 This batch lost too much → 4.20 One batch
+- **Rule:** Until the evening everybody on the shift can weigh it again, after that only the owner and a manager. What stood there before stays readable. A batch that got away is not packed, and its beans count as lost.
+
+#### 132. Boxes, and when the mail comes
+
+- **Website:** 7.12 Shipping labels → 7.19 Labels printed
+- **Shop app:** 3.10 Boxes to send → 3.24 What else a box can say
+- **Rule:** We ask once when the mail comes. An hour before, whoever leads the shop hears if a box has no label. A label carries the day of the mail that takes the box. A box that should have left yesterday stands first.
+
+#### 133. No signal in the shop
+
+- **Shop app:** 10.1 No signal in the back room → 10.2 Two taps for one bag
+- **Rule:** The shelf, the names, the plan and the packing list are on the device. Every tap keeps its own time, goes out by itself, and counts once. What nobody can answer for anymore, like a bag that two people handed over, is shown once.
+
+#### 134. The order on the lock screen
+
+- **App:** C.1 The order on the lock screen → C.7 I am coming today
+- **Rule:** On the day on which a bag is ready, and on its last day. “I am here” and “Not today” work without opening the app. It leaves when the shop closes for the day. Without an account it works, too.
+
+#### 135. A page of the website, in the app for roasteries
+
+- **Shop app:** 8.9 A page of the website, in the app
+- **Rule:** What has no page of its own there opens as it is on the website, signed in. The link works once and for one minute, and what it opened ends with the app’s own sign-in.

@@ -1,4 +1,5 @@
 import type { BusinessAccountPage, Work } from "@eightblocks/contracts";
+import { accountIsOver } from "@eightblocks/core/live";
 import {
   Facts,
   Inline,
@@ -18,11 +19,6 @@ import { addressLines } from "../business/invoice-paper";
 import { paths } from "../paths";
 import { AnswerAccount, ChangeAccount, CloseAccount, TypeOrder } from "./account-steps";
 
-const NOT_NOW: Readonly<Record<string, string>> = {
-  declined: "You said no to them",
-  closed: "This account is closed",
-};
-
 export function Account({
   work,
   account: a,
@@ -32,8 +28,9 @@ export function Account({
 }) {
   const { slug } = work;
   const { company: c } = a;
-  const asked = a.orders.filter((o) => o.status === "asked");
-  const isOpen = a.status === "open";
+  const asked = a.orders.filter((o) => o.state.is === "asked");
+  const { state } = a;
+  const isOpen = state.is === "open";
   const later = a.rate.later;
   return (
     <Split
@@ -84,7 +81,7 @@ export function Account({
       }
     >
       <Stack gap={[32, 44]}>
-        {a.status === "asked" ? (
+        {state.is === "asked" ? (
           <Note kind="look" title={`${c.name} wants to buy from you`} live={false}>
             {a.askedWords ? <span>“{a.askedWords}”</span> : null}
             {asked.map((o) => (
@@ -101,8 +98,13 @@ export function Account({
               hasOrder={asked.length > 0}
             />
           </Note>
-        ) : NOT_NOW[a.status] ? (
-          <Note kind="info" icon="x" title={NOT_NOW[a.status]} live={false}>
+        ) : accountIsOver(state) ? (
+          <Note
+            kind="info"
+            icon="x"
+            title={state.is === "declined" ? "You said no to them" : "This account is closed"}
+            live={false}
+          >
             <span>What is owed is still owed.</span>
             <CloseAccount shop={slug} id={a.id} name={c.name} again />
           </Note>
@@ -142,7 +144,7 @@ export function Account({
                   title={o.kind === "sample" ? w.SAMPLE_SAYS : w.poundsList(o.lines)}
                   sub={`${o.number}${o.kind === "order" ? "" : `, ${w.ORDER_KINDS[o.kind]?.toLowerCase()}`}`}
                 >
-                  <Text size={15}>{w.shopOrderState({ ...o, today: a.today })}</Text>
+                  <Text size={15}>{w.say(w.SHOP_ORDER, o.state, { ...o, today: a.today })}</Text>
                 </Line>
               ))}
             </Lines>
@@ -153,26 +155,27 @@ export function Account({
             <SmallTitle as="h2">Invoices</SmallTitle>
             <Lines label="Invoices" className="rows--lined">
               {a.bills.map((b) => {
-                const tone = billTone(b);
+                const tone = billTone(b.state);
                 return (
                   <Line
                     key={b.number}
                     to={paths.shop(slug, `wholesale/invoices/${b.number}`)}
                     title={w.billName(b)}
-                    sub={`${b.number}, due ${w.monthDay(b.dueOn)}`}
+                    sub={`${b.number}, due ${w.monthDay(b.dueOn, a.today)}`}
                     value={w.usd(b.totalCents)}
                   >
-                    <State {...(tone ? { tone } : {})}>{w.billState(b)}</State>
+                    <State {...(tone ? { tone } : {})}>{w.billForShop(b)}</State>
                   </Line>
                 );
               })}
             </Lines>
           </Stack>
         ) : null}
-        {isOpen ? (
+        {state.is === "open" ? (
           <ChangeAccount
             shop={slug}
             account={a}
+            terms={state}
             rate={
               a.broughtBy === "roastery"
                 ? "You brought them, so we take nothing, for good."

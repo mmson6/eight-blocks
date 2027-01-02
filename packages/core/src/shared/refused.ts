@@ -6,7 +6,11 @@ export type RefusedCode =
   | "not_yours"
   /** One of us has to show a passkey first. */
   | "passkey_needed"
+  /** A tablet of the shop: somebody has to say "It is me" on their own phone first. */
+  | "its_me_needed"
   | "not_found"
+  /** The app is older than the one that may order. */
+  | "update_needed"
   | "too_late"
   | "changed_meanwhile"
   | "roast_closed"
@@ -19,6 +23,8 @@ export type RefusedCode =
   | "does_not_ship_there"
   | "code_wrong"
   | "too_often"
+  /** The customer went to the bank with this payment. It has the money, or is about to decide. */
+  | "with_the_bank"
   /** A bill is late by weeks. Nothing new before it is paid. */
   | "unpaid_bill"
   /** A number that looks like a slip. The same again with `sure` is saved. */

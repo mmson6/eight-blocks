@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../../../src/frames/shop";
 import { paths } from "../../../../../../../src/paths";
 import { type ImportParams, importFor } from "../../../../../../../src/server/import";
-import { leads, only, workFor } from "../../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../../src/server/work";
 import { Columns } from "../../../../../../../src/shelf/import-forms";
 
 export const metadata: Metadata = { title: "Check the columns" };
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Check the columns" };
 export default async function Page({ params }: ImportParams) {
   const { slug, job: id } = await params;
   const [work, job] = await Promise.all([workFor(slug, `coffees/import/${id}/columns`), importFor(slug, id)]);
-  only(leads(work));
+  only(work.can.manager);
   if (!job.columns) redirect(paths.shop(slug, `coffees/import/${id}`));
   return (
     <ShopPage

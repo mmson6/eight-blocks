@@ -31,3 +31,23 @@ One page for each choice that is hard to undo: what, why, what else we looked at
 | [0025](0025-our-own-list-of-mistakes.md) | Our own list of what broke |
 | [0026](0026-a-shop-makes-its-own-key.md) | A shop makes its own key for Shopify, and no public app |
 | [0027](0027-the-name-is-a-word-and-a-command-changes-it.md) | The name is a word in the code, and a command changes it |
+| [0028](0028-the-menu-of-a-city-is-kept.md) | The menu of a city is kept for ten seconds |
+| [0029](0029-a-light-list-of-calls.md) | A browser and a phone get a light list of calls |
+| [0030](0030-every-coffee-has-a-color.md) | In the app every coffee has a color, and its bag stands alone |
+| [0031](0031-the-app-signs-in-and-pays.md) | How the app signs in and pays |
+| [0032](0032-the-app-stands-beside-the-website.md) | The app stands beside the website, one for iPhone and Android |
+| [0033](0033-the-shelf-is-worked-out-and-the-phone-hears-from-us.md) | The shelf is worked out when somebody looks, and a phone hears from us directly |
+| [0034](0034-a-page-never-lies-over-a-sheet.md) | In the app a page never lies over a sheet |
+| [0035](0035-what-only-a-phone-has.md) | What only a phone has stands behind one file each |
+| [0036](0036-the-tests-of-the-app-run-in-a-browser.md) | The tests of the app run in a browser |
+| [0037](0037-one-package-for-both-apps.md) | One package for both apps |
+| [0038](0038-i-am-here.md) | "I am here": who rings, and what the lock screen says |
+| [0039](0039-the-phones-and-tablets-of-a-shop.md) | The phones and tablets of a shop, and "It is me" |
+| [0040](0040-one-list-for-several-hands.md) | One list for several hands, and taps that have waited |
+| [0041](0041-a-made-up-shop-for-the-stores.md) | A made-up shop for the people at Apple and Google who try our apps |
+| [0042](0042-a-pickup-in-the-wallet.md) | A pickup is a card in the wallet of the phone |
+| [0043](0043-one-trip-two-roasts.md) | One order with bags from two roasts: the day is that of the last one |
+| [0044](0044-a-bag-that-nobody-can-make.md) | A bag that nobody can make is in no roast until its customer has chosen |
+| [0045](0045-what-an-order-goes-on-without.md) | After the money for one bag no list counts it anymore |
+| [0046](0046-a-ready-bag-is-taken-away-at-once.md) | A ready bag that was sold is set aside at once, also in an order that still waits |
+| [0047](0047-one-home-everything-seen-once-and-reviews-that-end.md) | Each thing has one home, everything is seen once in a browser, and a review ends |

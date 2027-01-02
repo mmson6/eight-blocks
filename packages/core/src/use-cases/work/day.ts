@@ -1,6 +1,8 @@
 import type { ShippingLabels } from "../../ports/shipping-labels";
 import type { UnitOfWork } from "../../ports/unit-of-work";
+import { BACK_AT_MINUTES } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
+import { REMIND_PAUSED_AFTER_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
@@ -8,9 +10,11 @@ import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { addressOf } from "../menu";
 import { oneByOne } from "../one-by-one";
+import { happened } from "../orders/changed";
 import { may } from "../orders/may";
 import { type Member, orderAt } from "../orders/shop";
 import type { Tx } from "../tx";
+import { LONGEST_PAUSE_DAYS } from "./longest-pause";
 
 // What a shop does besides its orders: take a break, add its own bags to a roast, let the mail collect, note a problem
 // from its own counter, and try everything once with a test order (Web 7.4, 7.16, 7.19, 7.22, 14.4, 14.6).
@@ -21,12 +25,6 @@ export interface WorkDeps {
 }
 const asMember = (m: Member): Who => ({ kind: "user", userId: m.userId });
 
-/** At this hour of the shop a pause ends. */
-export const RESUME_AT_MINUTES = 8 * 60;
-const LONGEST_PAUSE_DAYS = 180;
-/** A pause without a last day: after so many days we ask once whether it is meant. */
-export const REMIND_PAUSED_AFTER_DAYS = 3;
-
 export interface PauseWish {
   /** The first day on which orders are on again. null: until they turn it on. */
   readonly until: PlainDate | "tomorrow" | null;
@@ -34,14 +32,15 @@ export interface PauseWish {
   readonly note: string | null;
 }
 
-/** "Pause new orders" (Web 7.16). What is paid goes on. */
+/** "Pause new orders" (Web 7.16). What is paid goes on. On a break already it is another end, or another line for the customers. */
 export const makePauseShop =
   ({ unit, clock }: WorkDeps) =>
   (m: Member, wish: PauseWish): Promise<void> =>
     unit.run(asMember(m), async (tx) => {
       const now = clock.now();
       const shop = await tx.shops.get(m.shopId);
-      if (shop.status !== "active") throw new Refused("changed_meanwhile", { status: shop.status });
+      if (shop.status !== "active" && shop.status !== "paused")
+        throw new Refused("changed_meanwhile", { status: shop.status });
       const today = localTime(now, shop.timeZone).day;
       const until = wish.until === "tomorrow" ? addDays(today, 1) : wish.until;
       if (until !== null && (until <= today || until > addDays(today, LONGEST_PAUSE_DAYS))) {
@@ -49,11 +48,18 @@ export const makePauseShop =
       }
       const note = wish.note?.trim() || null;
       if (note && note.length > 200) throw new Refused("invalid_request", { field: "note" });
-      await tx.shops.pause(m.shopId, { at: now, until, note });
+      const what = await tx.shops.pause(m.shopId, { at: now, until, note });
+      if (what === "never") throw new Refused("too_late", { why: "left" });
+      // Another line for the customers is no news for the owners.
+      if (what === "same_day") return;
       await tx.outbox.add({
         kind: "email",
         email: "orders_paused",
-        about: { roasteryId: m.shopId, at: now.toISOString() },
+        about: {
+          roasteryId: m.shopId,
+          at: now.toISOString(),
+          ...(what === "another_day" ? { changed: "yes" } : {}),
+        },
       });
     });
 
@@ -88,17 +94,17 @@ export const makePauses =
     const paused = await unit.run(SYSTEM, (tx) => tx.shops.paused());
     return oneByOne(paused, async (p) => {
       const { day, minutes } = localTime(now, p.timeZone);
-      const over = p.until !== null && (p.until < day || (p.until === day && minutes >= RESUME_AT_MINUTES));
+      const over = p.until !== null && (p.until < day || (p.until === day && minutes >= BACK_AT_MINUTES));
       const remind =
         p.until === null &&
         p.remindedAt === null &&
-        now.getTime() - p.at.getTime() >= REMIND_PAUSED_AFTER_DAYS * 86_400_000;
+        now.getTime() - (p.changedAt ?? p.at).getTime() >= REMIND_PAUSED_AFTER_DAYS * 86_400_000;
       if (!over && !remind) return 0;
       return unit.run(SYSTEM, async (tx) => {
         const shop = await tx.shops.get(p.id);
         if (shop.status !== "paused") return 0;
         if (over) {
-          await resume(tx, p.id, now);
+          if ((await resume(tx, p.id, now)) === "now") await happened(tx, p.id, "orders_on_again");
           return 1;
         }
         await tx.shops.reminded(p.id, now);

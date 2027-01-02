@@ -1,13 +1,14 @@
 import type { PlanEvent } from "../../business/outlook";
 import { lastPrice } from "../../business/outlook";
 import { isUnusual, LOSS_FROM_BATCHES, lossOf, usualLoss } from "../../business/roast-loss";
-import { atLocal } from "../../shared/local-time";
+import { atLocal, localTime } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
 import { addDays, addMonths, type PlainDate } from "../../shared/plain-date";
 import { ChangedMeanwhile, NotFound, Refused } from "../../shared/refused";
-import type { Member } from "../orders/shop";
+import { changed } from "../orders/changed";
+import { type Member, type TapTime, tappedAt } from "../orders/shop";
 import { eventEffect } from "./ahead";
-import type { LotRow, SupplierRow } from "./desk";
+import type { BatchBecause, GreenBought, LotRow, SupplierRow } from "./desk";
 import type { NumbersDeps, OpenNumbers } from "./open";
 import { changing, newLot } from "./typing";
 
@@ -44,12 +45,35 @@ export interface BatchTyped {
   readonly roastedLb: number;
   readonly note: string | null;
 }
+export interface BatchChange {
+  readonly greenLb?: number;
+  readonly roastedLb?: number;
+  readonly because?: BatchBecause | null;
+  readonly note?: string;
+}
+/** What somebody says who unloads a delivery. What it cost is a matter of whoever pays for it. */
+export interface GreenHere {
+  readonly purchaseId: string | null;
+  readonly lotId: string | null;
+  /** A green coffee we do not know yet. */
+  readonly name: string | null;
+  readonly pounds: number;
+}
+
+type Weights = Pick<BatchTyped, "greenLb" | "roastedLb">;
+/** There are two weights for one batch, and only the shop knows which one is right. So its list names both (roasters, rule 34). */
+const bothOf = (was: Weights, is: Weights): Readonly<Record<string, string>> => ({
+  ...(was.greenLb === is.greenLb ? {} : { inWas: String(was.greenLb), inIs: String(is.greenLb) }),
+  ...(was.roastedLb === is.roastedLb ? {} : { outWas: String(was.roastedLb), outIs: String(is.roastedLb) }),
+});
 
 /** Six batches of their own say more than a table. What somebody typed stays. */
 export async function learnLosses({ tx, book, desk, now, shop }: OpenNumbers): Promise<void> {
   for (const c of book.facts.coffees) {
     if (c.lossFrom === "typed") continue;
-    const range = usualLoss(desk.batches.filter((b) => b.coffeeId === c.id).slice(0, LOSS_FROM_BATCHES));
+    const range = usualLoss(
+      desk.batches.filter((b) => b.coffeeId === c.id && !b.gotAway).slice(0, LOSS_FROM_BATCHES),
+    );
     if (range && range.usualBps !== c.lossBps) {
       await tx.numbers.loss(shop.id, c.id, range.usualBps, "weighed", now);
     }
@@ -144,9 +168,11 @@ export function makeNumbersGreen(deps: NumbersDeps) {
         const { tx, desk, today, now } = at;
         if (a.on > today || a.on < addMonths(today, -24))
           throw new Refused("invalid_request", { field: "on" });
+        // Somebody else may have unloaded it already. Then only the price is missing.
+        const isMissing = (b: GreenBought) => b.arrivedOn === null || b.needsPrice === true;
         const waits = a.purchaseId
-          ? desk.bought.find((b) => b.id === a.purchaseId && b.arrivedOn === null)
-          : desk.bought.find((b) => b.lotId === a.lotId && a.lotId !== null && b.arrivedOn === null);
+          ? desk.bought.find((b) => b.id === a.purchaseId && isMissing(b))
+          : desk.bought.find((b) => b.lotId === a.lotId && a.lotId !== null && isMissing(b));
         if (a.purchaseId && !waits) throw new ChangedMeanwhile("order");
         const supplierId = await supplierFor(at, m, a.supplierId, a.supplierName);
         const known = desk.lots.find((l) => l.id === (waits?.lotId ?? a.lotId));
@@ -208,10 +234,47 @@ export function makeNumbersGreen(deps: NumbersDeps) {
         return { lotId: lotId as string, centsPerLb };
       }),
 
+    /** "They are here", from whoever unloads it (roasters 5.12). The owner hears that the price is missing. */
+    isHere: (m: Member, g: GreenHere, when: TapTime = {}): Promise<{ readonly purchaseId: string }> =>
+      change(m, async ({ tx, shop, now }) => {
+        const on = localTime(tappedAt(now, when), shop.timeZone).day;
+        const name = g.name?.trim() || null;
+        if (!g.purchaseId && !g.lotId && !name) throw new Refused("invalid_request", { field: "name" });
+        const here = await tx.numbers.greenIsHere(m.shopId, { ...g, name, on }, m.userId, now);
+        // Two people unloaded it together. That is what both wanted.
+        if (!here) throw new ChangedMeanwhile("order");
+        await changed(tx, m, null, "green_arrived", {
+          purchaseId: here.id,
+          coffee: here.name,
+          page: "/ahead/green/arrived",
+        });
+        return { purchaseId: here.id };
+      }),
+
+    /** A delivery was typed wrong: the weight, or what it cost. */
+    correctArrived: (
+      m: Member,
+      id: string,
+      a: { readonly pounds: number; readonly centsPerLb: Cents; readonly delivery: Cents },
+    ): Promise<{ readonly centsPerLb: Cents }> =>
+      change(m, async ({ tx, desk, now }) => {
+        const row = desk.bought.find((b) => b.id === id && b.arrivedOn !== null);
+        if (!row) throw new NotFound("order");
+        const centsPerLb = cents(Math.round((a.pounds * a.centsPerLb + a.delivery) / a.pounds));
+        await tx.numbers.buy(
+          m.shopId,
+          { ...row, pounds: a.pounds, centsPerLb, receiptId: null, corrected: true },
+          m.userId,
+          now,
+        );
+        return { centsPerLb };
+      }),
+
     /** After this every plan is right again (Web 16.7). Staff count, too. */
     count: (
       m: Member,
       counts: readonly { readonly lotId: string; readonly pounds: number }[],
+      when: TapTime = {},
     ): Promise<void> =>
       change(m, async ({ tx, desk, book, today, now }) => {
         for (const c of counts) if (!desk.lots.some((l) => l.id === c.lotId)) throw new NotFound("lot");
@@ -223,7 +286,7 @@ export function makeNumbersGreen(deps: NumbersDeps) {
             return { ...c, books: books === null ? null : Math.round(books * 10) / 10 };
           }),
           m.userId,
-          now,
+          tappedAt(now, when),
         );
       }),
 
@@ -252,21 +315,42 @@ export function makeNumbersGreen(deps: NumbersDeps) {
     weigh: (
       m: Member,
       b: BatchTyped,
+      when: TapTime = {},
     ): Promise<{ readonly id: string; readonly lossBps: number; readonly tooMuch: boolean }> =>
       change(m, async (at) => {
         const { tx, book, shop, now } = at;
+        const tapped = tappedAt(now, when);
         const coffee = book.coffee(b.coffeeId);
         if (!coffee || coffee.parts.length > 0) throw new NotFound("coffee");
         if (b.roastedLb > b.greenLb) throw new Refused("invalid_request", { field: "roastedLb" });
         const range = at.usualLossOf(b.coffeeId);
         const id = await tx.numbers.addBatch(
           m.shopId,
-          { ...b, note: b.note?.trim() || null, at: now, externalId: null },
+          { ...b, note: b.note?.trim() || null, at: tapped, externalId: null },
           m.userId,
           now,
         );
-        if (!id) throw new ChangedMeanwhile("batch");
         const lossBps = lossOf(b);
+        if (!id) {
+          const place = b.roastId && { roastId: b.roastId, coffeeId: b.coffeeId, number: b.number };
+          const other = place ? await tx.numbers.batchIn(m.shopId, place) : null;
+          // On the page somebody sees that it is weighed already. From a device that had no signal, the later weight counts.
+          if (!other || when.ago === undefined) throw new ChangedMeanwhile("batch");
+          if (other.greenLb !== b.greenLb || other.roastedLb !== b.roastedLb) {
+            const { greenLb, roastedLb } = b;
+            await tx.numbers.correctBatch(m.shopId, other.id, { greenLb, roastedLb }, m.userId, now);
+            await changed(tx, m, null, "weight", {
+              coffee: coffee.name,
+              n: String(b.number),
+              page: "/roasts/log",
+              ...bothOf(other, b),
+            });
+          }
+          return { id: other.id, lossBps, tooMuch: false };
+        }
+        // Both weights are there, so it is not in the roaster anymore.
+        if (b.roastId)
+          await tx.hands.takeOut(m.shopId, { roastId: b.roastId, productId: b.coffeeId, number: b.number });
         const tooMuch = range !== null && isUnusual(b, range) && lossBps > range.highBps;
         // In the same hour, while the beans are still in the tray (5.63). The message names the batch and no number.
         if (tooMuch) {
@@ -280,6 +364,47 @@ export function makeNumbersGreen(deps: NumbersDeps) {
       }),
     noteBatch: (m: Member, id: string, note: string): Promise<void> =>
       change(m, ({ tx }) => tx.numbers.noteBatch(m.shopId, id, note.trim())),
+    /**
+     * "Weigh it again", "Darker on purpose", "It got away from us" (roasters 4.5, 4.20). Whoever works there can do it until the evening. After
+     * that only whoever leads the shop, because the numbers of the day are done.
+     */
+    changeBatch: (
+      m: Member,
+      id: string,
+      to: BatchChange,
+      o: { readonly leads: boolean },
+    ): Promise<{ readonly lossBps: number; readonly tooMuch: boolean }> =>
+      change(m, async (at) => {
+        const { tx, book, desk, today, now } = at;
+        const b = desk.batches.find((x) => x.id === id);
+        if (!b) throw new NotFound("batch");
+        const isWeight = to.greenLb !== undefined || to.roastedLb !== undefined;
+        if (isWeight && b.on !== today && !o.leads) throw new Refused("too_late", { why: "next_day" });
+        const next = { greenLb: to.greenLb ?? b.greenLb, roastedLb: to.roastedLb ?? b.roastedLb };
+        if (next.roastedLb > next.greenLb) throw new Refused("invalid_request", { field: "roastedLb" });
+        const note = to.note?.trim();
+        await tx.numbers.correctBatch(
+          m.shopId,
+          id,
+          {
+            ...(isWeight ? next : {}),
+            ...(to.because === undefined ? {} : { because: to.because }),
+            ...(note === undefined ? {} : { note }),
+          },
+          m.userId,
+          now,
+        );
+        const about = {
+          coffee: book.coffee(b.coffeeId)?.name ?? "",
+          n: String(b.number),
+          page: "/roasts/log",
+        };
+        if (to.because === "got_away") await changed(tx, m, null, "got_away", about);
+        else if (isWeight) await changed(tx, m, null, "weight", { ...about, ...bothOf(b, next) });
+        const range = at.usualLossOf(b.coffeeId);
+        const lossBps = lossOf(next);
+        return { lossBps, tooMuch: range !== null && isUnusual(next, range) && lossBps > range.highBps };
+      }),
 
     /** Something only the shop knows: a market, a holiday, a new café (Web 16.3). */
     saveEvent: (

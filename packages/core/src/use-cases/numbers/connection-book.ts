@@ -11,7 +11,7 @@ import type { BroughtOrder } from "./desk";
 export type ConnectionSource = "shopify" | "square" | "bank";
 export type StoreKind = Exclude<ConnectionSource, "bank">;
 export type ConnectedPlace = PulledOrder["place"];
-/** silent: no answer. signed_out: they do not let us in any more. left: whoever connected it is not on the team now. */
+/** silent: no answer. signed_out: they do not let us in anymore. left: whoever connected it is not on the team now. */
 export type ConnectionTrouble = "silent" | "signed_out" | "left";
 
 export interface Connection {
@@ -42,7 +42,7 @@ export interface DueConnection {
   readonly shopId: string;
   readonly source: ConnectionSource;
   readonly by: string;
-  /** The shop does not sell here any more. Then the key goes back. */
+  /** The shop does not sell here anymore. Then the key goes back. */
   readonly shopLeft: boolean;
 }
 /** What speaks for one place of the shop, day by day. */
@@ -96,7 +96,7 @@ export interface ConnectionBook {
   end(id: string, at: Date): Promise<void>;
   /** What a customer of their store wants to know: what of them is here. Null: nothing. */
   person(shopId: string, email: string, timeZone: string): Promise<PersonHere | null>;
-  /** The sums stay, and nobody can say any more whose they were. */
+  /** The sums stay, and nobody can say anymore whose they were. */
   forgetPerson(shopId: string, email: string): Promise<void>;
 
   /** The keys, closed. Only our own code asks for them, and no page. */
@@ -133,7 +133,7 @@ export interface ConnectionBook {
   waitingFiles(
     shopId: string,
   ): Promise<readonly { readonly fileId: string; readonly place: ConnectedPlace }[]>;
-  /** An empty list: nothing waits any more. */
+  /** An empty list: nothing waits anymore. */
   keepWaiting(
     c: Pick<Connection, "id" | "shopId" | "source" | "name" | "by">,
     place: ConnectedPlace,

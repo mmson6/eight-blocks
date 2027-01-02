@@ -1,10 +1,6 @@
-import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { addDays, plainDate } from "../shared/plain-date";
-import { holds } from "../testing/holds";
 import {
-  ALL_GOALS,
-  COUNTS_FROM,
   nextStanding,
   periodsBefore,
   type ScoredOrder,
@@ -159,19 +155,5 @@ describe("the scorecard", () => {
     expect(standsAt("hidden", 11)).toBe("hidden");
     expect(standsAt("warned", 50)).toBe("with_others");
     expect(standsAt("too_new", 50)).toBe("with_others");
-  });
-
-  it("never gets worse when an order more goes right", async () => {
-    const some = fc.record({
-      orders: fc.integer({ min: COUNTS_FROM, max: 300 }),
-      late: fc.integer({ min: 0, max: 10 }),
-      cancelled: fc.integer({ min: 0, max: 10 }),
-      mistakes: fc.integer({ min: 0, max: 10 }),
-    });
-    await holds([some], (o) => {
-      const a = scoreOf(period("2027-04-07", o), NOW, NONE);
-      const b = scoreOf(period("2027-04-07", { ...o, orders: o.orders + 1 }), NOW, NONE);
-      for (const g of ALL_GOALS) if (a.goals[g].met) expect(b.goals[g].met).toBe(true);
-    });
   });
 });

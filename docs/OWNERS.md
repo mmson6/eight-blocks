@@ -1,6 +1,6 @@
 # Owners: claiming a page and running a shop on it
 
-Written 2026-12-24. The rules live in code and are tested: `packages/core/src/directory/claims.ts` (who gets a page), `packages/core/src/catalog/publish.ts` (what a coffee needs), migration `0007_owner_tools.sql` (what the database refuses). Page numbers are those of the design file “Eight Blocks for roasteries”. Lines marked **(proposed)** wait for the product owner.
+Written 2026-12-24. The rules live in code and are tested: `packages/core/src/directory/claims.ts` (who gets a page), `packages/core/src/catalog/publish.ts` (what a coffee needs), `db/migrations` (what the database refuses). Page numbers are those of the design file “Eight Blocks for roasteries”. Lines marked **(proposed)** wait for the product owner.
 
 ## 1. The states of a page
 
@@ -31,14 +31,14 @@ A claim makes the `roastery` row at once. That is why the numbers work before an
 | Business license | The name and address match the page | A person, one working day |
 
 - A code lives 15 minutes and 5 tries. We never send one to an address that somebody typed, only to one that is already public.
-- The hash of a code cannot be read by anybody but the server. (It could until migration 0007. Six digits can be tried out in seconds once the hash is known.)
+- The hash of a code cannot be read by anybody but the server. Six digits can be tried out in seconds once the hash is known.
 - **A license is asked only from somebody who wants to take orders (proposed).** For the page alone the proof is enough.
 
 ### Somebody already has the page (6.14, 6.22)
 
 1. The present owner always hears about it first and has 3 days (`market.claim_owner_days`) **(proposed)**.
 2. “I work there”: the owner lets them in as staff or as an owner, or not. No answer means no.
-3. “I am the owner, and this is wrong”: they prove it. If the owner says no or nothing, only the license settles it, and a person looks.
+3. “I am the owner, and this is wrong”: they prove it. If the owner says no or nothing, only the license settles it, and a person looks. “Yes, as staff” settles it only without a license **(proposed)**.
 4. Until then nobody can change name, address or bank. Nothing is taken away from the present owner by a claim alone.
 5. Whoever asked hears the answer: an invite to the team (5.21), or one email that says no, without a reason.
 
@@ -116,11 +116,11 @@ In all four cases the page stays, paid orders go on, and money waits at Stripe. 
 
 **Once a year: is this still right?** (5.80, 9.9, `details_check`, `detailsStep`). On the first Monday of January the owner looks at seven lines: legal name, address, phone, email, tax number, bank, license. One tap says that all of it is right, with their name on it. No answer in 10 days: we write once more. No answer in 10 more: new orders wait until it is there. The law asks this of marketplaces for sellers with 200 orders and $5,000 in a year ([15 U.S.C. 45f](https://www.law.cornell.edu/uscode/text/15/45f)). We ask every shop that takes orders, because the tax form of January needs the same lines.
 
-**A change in between.** After the first week a new name, address or phone shows at once, and the database writes a `page_change` by itself, so that one of us checks it within 10 days: a new phone with a call and six numbers, a new address with the new license. A new email needs a code before it counts. Legal name, tax number and bank are changed at Stripe, which checks them.
+**A change in between.** After the first week a new name, address or phone shows at once. Only an address in a town whose sales tax nobody has looked up waits for us, as the first day of a shop does. The database writes a `page_change` by itself for the others, so that one of us checks it within 10 days: a new phone with a call and six numbers, a new address with the new license. A new email needs a code before it counts. Legal name, tax number and bank are changed at Stripe, which checks them.
 
 **What we may not do to them.** A higher fee or a new agreement starts 30 days after our letter at the earliest **(proposed)**. Whoever gives notice before that day keeps the old one until the last order: FLOWS.md, part 7.
 
-**A test order** (7.2, 7.22). Before the first real one the owner goes through an order from both sides, and so can whoever stands at the counter. It costs nothing and counts nowhere. How: `FLOWS.md`, part 2.
+**A test order** (7.2, 7.22). Before the first real one the owner goes through an order from both sides, and so can whoever stands at the counter. It costs nothing and counts nowhere. A shop without a counter prints a label with “Test” on it, so its printer is tried, too. How: `FLOWS.md`, part 2.
 
 **Whom to call first** (10.11, 10.12). Pages that have not joined. The one most people asked to hear from stands first, then the one most people looked at. `listing_contact` holds each email, call and visit with its day, so nobody hears the same thing twice. We send no sales email from here: the operator copies the text into his own mailbox.
 
@@ -133,8 +133,8 @@ In all four cases the page stays, paid orders go on, and money waits at Stripe. 
 - **Its fees** (`setPlan`, `firstDayForPlan`). A cheaper plan can begin any day, and after its last day comes back what counted before. A dearer one begins 30 days after our letter at the earliest. Before the shop opens only something that is not dearer than what the owner signed. Whoever gave notice, or got ours, keeps the plan of that day until the last order, unless the new one is cheaper.
 - **We stop new orders** (`held_because = 'us'`): at once, with words that the owner reads in an email and on Today. Paid orders go on. “Let orders go on” asks the rules once more (`holdsNow`).
 - **We end the work**: 30 days after our letter, the same as the other way round. At once only if somebody could be hurt, or a name or a license was not true. Only we take our notice back.
-- **The page of somebody who should not have it**: if it never sold anything, it is nobody’s again. The team is out, and the page shows public facts.
-- **They come back**: their page and coffees are still there, and they sign again.
+- **The page of somebody who should not have it**: if it never sold anything, it is nobody’s again. The team is out, and nobody sees the page until one of us has compared it.
+- **They come back**: their page and coffees are still there, and they sign again. Somebody who has bought the roastery meanwhile, and shows us the license, begins anew: nobody else is on the team, and the name, the tax account and the bank are theirs (`beginsAnew`) **(proposed)**.
 - **Looking at their numbers**: only while the owner allows it (18.6), until that evening. We read the owner’s own pages, change nothing, and each page is written down once a day.
 
 Each step stands in the log with the name of who did it. A helper (`answer_customers`) looks at papers and openings and can stop orders; fees, ends and pages need “everything”.
@@ -163,7 +163,7 @@ We point out, and do not stop: no photo; a price per gram far from their other c
 | Photos | `product_photo`, with why we turned one away |
 | Set of coffees | `product.kind = set` and `product_set_item` |
 | Mugs and other things | `counter_item`: shown, paid at their counter, never sold here |
-| What it is made of, loss, bag cost | `coffee_made_of`, `coffee_loss`, `bag_cost` (migration 0008, only for the owner's eyes) |
+| What it is made of, loss, bag cost | `coffee_made_of`, `coffee_loss`, `bag_cost` (only for the owner's eyes) |
 
 ### Changing it
 
@@ -202,6 +202,8 @@ Customers read “Ready on Wednesday, 10:00 am”, and that is only true if some
 
 A bag that waits for pickup when the shop closes (8.10) waits as many days longer as the shop is closed, and its customer gets one email with the new last day. The same goes for new hours or a new address.
 
+A single closed day (8.16, 8.26) needs no moved roast. What would be ready on that day is ready on the next open one, at the same hour (`roast.pickup_from`, and the hour that was planned stays in `roast.pickup_was`). If the day is as usual after all, the planned hour counts again.
+
 ### A bag nobody came for
 
 After 7 days the order closes and the shop is paid. It keeps the bag for 7 more days (5.78): the customer may still come, or pay to have it mailed, and then a new order line “to ship” appears on Today. After that the bag belongs to the shop.
@@ -223,7 +225,7 @@ The database holds this, not only the screens: `app_roastery_ids('staff' | 'mana
 
 One email can open several shops, mostly an accountant's. After signing in it chooses one (9.8), and every page shows only that one.
 
-**Everything of theirs, as files.** An owner can take it all at any time (18.6): coffees with their pictures, roast days, orders, their own customers, statements, costs and receipts, green, batches, typed sales and notes. Whoever stops selling here and asks for it (9.6) gets the way to it in the last email (5.40). The page stays open to its owners, and only the shop is closed. Customers we brought are in the orders with their first name, as on the pages, and without an address.
+**Everything of theirs, as files.** An owner can take it all at any time (18.6), as tables (`everything`): coffees, orders, payouts, their own customers, sales, costs, green, batches, sales tax, typed numbers, notes and events. Pictures and receipts stay on their pages. Whoever stops selling here and asks for it (9.6) gets the way to it in the last email (5.40). The page stays open to its owners, and only the shop is closed. Customers we brought are in the orders with their first name, as on the pages, and without an address.
 
 ## 7. Tests that must stay green
 

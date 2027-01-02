@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { AddressInput } from "./buying";
-import { Cents, Day, DayRange, Done, Grind, Moment, Photo } from "./common";
+import { Cents, CoffeeLook, Day, DayRange, Done, Grind, Moment, Photo } from "./common";
 import { endpoint } from "./endpoint";
+import { GiftNow } from "./order-now";
 import { Address } from "./orders";
 
 // What somebody has tried (Web 12.8), bringing a friend (12.10), and coffee for somebody else (12.9, 12.12).
@@ -16,6 +17,7 @@ export const Note = z.object({
   name: z.string(),
   shop: z.string(),
   photo: Photo.nullable(),
+  look: CoffeeLook,
   /** Its page, as long as there is one. */
   page: z.object({ market: z.string(), shop: z.string(), coffee: z.string() }).nullable(),
   /** Null: we do not know yet. `came_back`: they bought it more than once. `taste_refund`: their money went back for the taste. */
@@ -135,8 +137,11 @@ export const lookAtGift = endpoint({
   what: "The page of whoever gets a gift: who sends it, the coffee, and where it goes. No price.",
   params: byToken,
   answer: z.object({
-    /** `asks`: nobody has said where it goes. `over`: it does not come any more. */
-    state: z.enum(["asks", "answered", "on_the_way", "there", "over"]),
+    state: GiftNow,
+    /** Nobody should drink it: the page about its roast (`getStop`), as soon as there is one. */
+    stop: z.string().nullable(),
+    /** Something was wrong with the first bag, and this is another one for it. What it was, and where that one is. */
+    first: z.object({ why: z.enum(["late", "never_came", "roast", "not_right"]), state: GiftNow }).nullable(),
     /** A first name. */
     from: z.string(),
     to: z.string(),
@@ -146,6 +151,7 @@ export const lookAtGift = endpoint({
       size: z.string(),
       quantity: z.number(),
       photo: Photo.nullable(),
+      look: CoffeeLook,
       grinds: z.array(z.string()),
       best: DayRange.nullable(),
     }),

@@ -20,7 +20,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { WorthALook } from "../../../../../src/numbers/worth-a-look";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Regular costs" };
 
@@ -28,17 +28,16 @@ export const metadata: Metadata = { title: "Regular costs" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "costs/regular");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(getRegularCosts, { params: { shop: slug } }, paths.shop(slug, "costs/regular"));
-  const changes = leads(work);
+  const changes = work.can.manager;
   const edit = (page: string, id: string, name: string) =>
     changes ? (
       <ButtonLink key="edit" look="second" small to={paths.shop(slug, page, { id })} label={`Edit ${name}`}>
         Edit
       </ButtonLink>
     ) : null;
-  const next = (on: string | null) =>
-    on === null ? "" : on.slice(0, 4) === work.today.slice(0, 4) ? w.monthDay(on) : w.monthDayYear(on);
+  const next = (on: string | null) => (on === null ? "" : w.monthDay(on, work.today));
   const isEmpty = p.rows.length === 0 && p.lasting.length === 0 && p.later.length === 0;
   /** "From May 1 $2,700.00", with a way to it. */
   const after = (t: (typeof p.rows)[number]["followedBy"]) => {

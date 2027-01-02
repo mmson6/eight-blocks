@@ -19,6 +19,7 @@ import { NotFound, Refused } from "../../shared/refused";
 import { OUR_TIME_ZONE } from "../../shared/us";
 import { SYSTEM } from "../../shared/who";
 import { LARGEST_FILE, placeFor } from "../send-picture";
+import { isTaxKnown, tellTheyMoved } from "../shop/moved";
 import type { Guarded, ShopAddress } from "../shop/place";
 import type { Tx } from "../tx";
 import { changedOnly, type OurAct, type Us } from "./log";
@@ -505,6 +506,13 @@ export function makeOurListings({
         const c = await tx.ourListings.change(id);
         // They changed it once more while one of us was looking.
         if (!c || c.after !== wish.after) throw new Refused("changed_meanwhile");
+        const now = clock.now();
+        const page = c.roasteryId && writes && address ? await tx.places.page(c.roasteryId) : null;
+        if (o.yes && page?.sells && address) {
+          const place = { region: page.address.region, town: address.town };
+          if (!(await isTaxKnown(tx, place, localTime(now, OUR_TIME_ZONE).day)))
+            throw new Refused("invalid_request", { why: "tax_rate" });
+        }
         await tx.ourListings.decideChange(c, {
           yes: o.yes,
           answer,
@@ -516,8 +524,9 @@ export function makeOurListings({
                 ? { phone: text || null }
                 : address && { address, at },
           by: us.email,
-          now: clock.now(),
+          now,
         });
+        if (page && c.roasteryId) await tellTheyMoved(tx, c.roasteryId, now);
         // What stands there already, and stays, is no news.
         if (!(o.yes && c.alreadyLive)) {
           await tx.outbox.add({ kind: "email", email: "change_answered", about: { changeId: id } });

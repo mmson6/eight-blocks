@@ -1,14 +1,21 @@
 "use client";
 
 import { wholesaleNotOut, wholesaleWentOut } from "@eightblocks/contracts";
+import { UNDO_OUT_MINUTES } from "@eightblocks/core/live";
 import { Button, Field, Row, Sheet, Stack } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 
-const WORDS = { delivery: "It went out", shipping: "It is shipped", pickup: "They have it" } as const;
+const WORDS = w.WENT_OUT;
+
+const WHY_NOT: Readonly<Record<string, string>> = {
+  not_roasted: "Its roast is still to come.",
+  batch_stopped: "Its roast was stopped, so it stays here.",
+};
 
 /** Bags for a business leave the shop. From then on they stand on its invoice. */
 export function WentOut({
@@ -41,9 +48,8 @@ export function WentOut({
       },
       (error) =>
         error.code === "too_late"
-          ? (error.details as { why?: string }).why === "not_roasted"
-            ? "Its roast is still to come."
-            : "This order has changed. Load the page again."
+          ? (WHY_NOT[(error.details as { why?: string }).why ?? ""] ??
+            "This order has changed. Load the page again.")
           : null,
     );
   const press = () => (o.getsThere === "shipping" ? setOpen(true) : send());
@@ -116,7 +122,9 @@ export function TakeBack({ shop, number }: { readonly shop: string; readonly num
                   ? null
                   : error.details.why === "is_paid"
                     ? "They are paying the invoice with it right now, so it has to stay on it."
-                    : "Ten minutes are over, and they have an email about it.",
+                    : error.details.why === "taken_off"
+                      ? "Something came off its invoice already, so it has to stay on it."
+                      : `${w.sentence(w.minutesLong(UNDO_OUT_MINUTES))} are over, and they have an email about it.`,
             )
           }
         >

@@ -1,4 +1,5 @@
-import { day, dayAt, list, sentence, time, usd, weekdayName } from "./base";
+import { type NotSo, type RegularNow, regularIsOn } from "@eightblocks/core/live";
+import { day, dayAt, inZone, list, sentence, time, usd, weekdayName } from "./base";
 
 // The same coffee again and again (Web 12.6 and 12.7, 5.49 to 5.51).
 
@@ -49,20 +50,98 @@ export const regularTerms = (o: RegularOffer, card = "this card"): string =>
 export const nextDays = (days: readonly string[], today?: string): string =>
   list(days.map((d) => day(d, today)));
 
+const HOUR = inZone("en-US", { hour: "numeric", hourCycle: "h23" });
 /** "Thursday evening" */
 export function partOfDay(at: string, timeZone: string): string {
-  const hour = Number(
-    new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", hourCycle: "h23" }).format(new Date(at)),
-  );
+  const hour = Number(HOUR(timeZone).format(new Date(at)));
   return `${weekdayName(dayAt(at, timeZone))} ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}`;
 }
 
 /** "Every two weeks, paused" */
-export const regularState = (o: {
-  readonly everyWeeks: number;
-  readonly status: "active" | "paused" | "stopped";
-}): string => `${sentence(everyWeeks(o.everyWeeks))}${o.status === "active" ? "" : `, ${o.status}`}`;
+export const regularState = (o: { readonly everyWeeks: number; readonly state: RegularNow }): string =>
+  `${sentence(everyWeeks(o.everyWeeks))}${regularIsOn(o.state) ? "" : o.state.is === "stopped" ? ", stopped" : ", paused"}`;
+
+type Get = "pickup" | "shipping";
+type In<Is extends RegularNow["is"]> = Extract<RegularNow, { readonly is: Is }>;
 
 /** "Thu, Apr 29, 6:00 pm" */
 export const until = (at: string, timeZone: string, today?: string): string =>
   `${day(dayAt(at, timeZone), today)}, ${time(at, timeZone)}`;
+
+/** Below the day of a roast. What can be done until an hour, each page says in its own words. */
+export const DAY_OF_REGULAR = {
+  skipped: () => "Skipped",
+  away: () => "They are away",
+  if_they_are_back: () => "If they are back by then",
+  if_they_have_it: () => "If they have it by then",
+  with_another_coffee: () => "Only with another coffee",
+  in_another_way: ({ what }: { readonly what: NotSo }, o: { readonly get: Get }) =>
+    ({
+      way: `Only if ${o.get === "shipping" ? "you pick it up" : "it is mailed"}`,
+      grind: "Only with another grind",
+      address: "Only to another address",
+    })[what],
+} as const;
+/** Sold out, or over, and still one comes: "Yours for Fri, Apr 30 still comes. " */
+export const stillComes = (yours: string | null, today: string): string =>
+  yours ? `Yours for ${day(yours, today)} still comes. ` : "";
+/** What they had chosen is not possible anymore: what is so, what they can do, and what stands on the button. */
+export function wayIsOver(
+  what: NotSo,
+  shop: string,
+  get: Get,
+  yours = "",
+): { readonly title: string; readonly text: string; readonly does: string; readonly button: string } {
+  const isMailed = get === "shipping";
+  const [title, does, button] = {
+    way: isMailed
+      ? [`${shop} does not mail coffee anymore`, "Pick it up there", "Pick it up instead"]
+      : [`Nobody can pick up at ${shop} anymore`, "Have it mailed", "Have it mailed instead"],
+    grind: [`${shop} does not grind it like that anymore`, "Pick another grind", "Pick another grind"],
+    address: [`${shop} does not mail to where you live now`, "Pick another address", "Pick another address"],
+  }[what] as [string, string, string];
+  return {
+    title,
+    text: `${yours}Nothing ${yours ? "more " : ""}is charged. ${does}${what === "way" ? " instead" : ""}, and it goes on.`,
+    does,
+    button,
+  };
+}
+/** For the shop, before it gives up a way in which people get their coffee again and again. "": nobody does. */
+export const regularsStop = (get: Get, n: number): string => {
+  if (n === 0) return "";
+  const who = n === 1 ? "One person" : `${n} people`;
+  return get === "shipping"
+    ? `${who} ${n === 1 ? "gets" : "get"} coffee by mail regularly. We ask them before the next one: they pick it up here, or it waits.`
+    : `${who} ${n === 1 ? "picks" : "pick"} up coffee regularly. We ask them before the next one: it comes by mail, or it waits.`;
+};
+/** What it has waited for is there again. Whoever has not looked for a while decides. */
+export const isBack = (again: "coffee" | NotSo, shop: string, get: Get): readonly [string, string] => [
+  {
+    coffee: `${shop} has this coffee again`,
+    way: get === "shipping" ? `${shop} mails coffee again` : `You can pick up at ${shop} again`,
+    grind: `${shop} grinds it like that again`,
+    address: `${shop} mails to your address`,
+  }[again],
+  "Nothing is charged until you turn it on.",
+];
+/** The coffee does not come back, and nothing more is charged for it, also before the regular order waits by itself. `yours`: `stillComes`. */
+export const coffeeIsOver = (shop: string, yours = ""): string =>
+  `${shop} does not have it anymore. ${yours}Nothing ${yours ? "more " : ""}is charged. Pick another one, and it goes on.`;
+export const soldOutSays = (shop: string, yours = ""): string =>
+  `${yours}When ${shop} roasts it again, it goes on by itself.`;
+/** It has stopped. `again`: how to begin once more, as long as the shop does not leave. */
+export const stoppedSays = (now: In<"stopped">, shop: string, again: string): string =>
+  ({
+    stays: `Nothing more is charged. ${again}`,
+    leaves: "Nothing more is charged.",
+    has_left: `${shop} does not sell here anymore. Nothing more is charged.`,
+  })[now.shop];
+/** They leave, and we know the day. Whoever counts on this coffee reads it before that. */
+export const sellsUntil = (shop: string, lastDay: string, today: string): readonly [string, string] => [
+  `${shop} sells here until ${day(lastDay, today)}`,
+  "After that this stops by itself, and nothing more is charged.",
+];
+/** "Cedar & Sons takes a break until Fri, Jun 4" */
+export const awaySays = (now: In<"shop_is_away">, shop: string, today: string): string =>
+  `${shop} takes a break${now.until ? ` until ${day(now.until, today)}` : ""}`;

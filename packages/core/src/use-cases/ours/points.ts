@@ -1,14 +1,16 @@
 import { POINTS_FOR_A_DOLLAR, type PointsPolicy, takesPointsAway } from "../../points/points";
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { NOTICE_DAYS } from "../../pricing/fee-change";
 import type { Clock } from "../../shared/clock";
+import { NOTICE_DAYS } from "../../shared/limits";
 import { atLocal, localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { OUR_TIME_ZONE } from "../../shared/us";
 import { SYSTEM } from "../../shared/who";
 import type { Tx } from "../tx";
+import { mayBegin } from "./first-day";
 import type { Us } from "./log";
+import type { Announced } from "./terms";
 
 // The rules for points (Web 10.14), and points by hand for one customer (Web 10.20). A rule that has counted stays as it was.
 // What takes something away from people who have points begins thirty days after our letter (docs/FLOWS.md, part 7).
@@ -21,11 +23,11 @@ export interface PointsVersion extends PointsPolicy {
 export interface OurPoints {
   /** What counts now, and what will. The one that counts now first. */
   versions(now: Date): Promise<readonly PointsVersion[]>;
-  add(o: PointsPolicy & { readonly startsAt: Date; readonly by: string; readonly at: Date }): Promise<void>;
+  add(o: PointsPolicy & { readonly startsAt: Date; readonly by: string; readonly at: Date }): Promise<string>;
   /** It has never counted. */
   remove(id: string): Promise<void>;
   /** One email for everybody who has some. Returns how many. */
-  tellWhoHasSome(email: "points_change" | "points_stay", startsOn: PlainDate, at: Date): Promise<number>;
+  tellWhoHasSome(email: "points_change" | "points_stay", what: Announced, at: Date): Promise<number>;
 }
 
 const MOST_MONTHS = 60;
@@ -89,12 +91,10 @@ export function makeOurPoints({ unit, clock }: { readonly unit: UnitOfWork<Tx>; 
         const worse = takesPointsAway(current, next);
         const firstDay = worse ? addDays(today, NOTICE_DAYS) : today;
         const startsOn = o.from ?? firstDay;
-        if (startsOn < firstDay) {
-          throw new Refused("invalid_request", { field: "from", why: "notice", firstDay });
-        }
+        mayBegin(startsOn, { field: "from", firstDay, today });
         const startsAt = startsOn === today ? now : atLocal(startsOn, 0, OUR_TIME_ZONE);
-        await tx.ourPoints.add({ ...next, startsAt, by: us.email, at: now });
-        const told = worse ? await tx.ourPoints.tellWhoHasSome("points_change", startsOn, now) : 0;
+        const id = await tx.ourPoints.add({ ...next, startsAt, by: us.email, at: now });
+        const told = worse ? await tx.ourPoints.tellWhoHasSome("points_change", { id, startsOn }, now) : 0;
         await tx.ourLog.write({
           by: us.email,
           what: "points_rules",
@@ -115,7 +115,7 @@ export function makeOurPoints({ unit, clock }: { readonly unit: UnitOfWork<Tx>; 
         if (!current || !next) throw new Refused("changed_meanwhile");
         const startsOn = localTime(next.startsAt, OUR_TIME_ZONE).day;
         const told = takesPointsAway(current, next)
-          ? await tx.ourPoints.tellWhoHasSome("points_stay", startsOn, now)
+          ? await tx.ourPoints.tellWhoHasSome("points_stay", { id: next.id, startsOn }, now)
           : 0;
         await tx.ourPoints.remove(next.id);
         await tx.ourLog.write({

@@ -19,7 +19,7 @@ import Link from "next/link";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Start with the numbers" };
 
@@ -30,7 +30,7 @@ const EXAMPLE = [710, 680, 750, 730, 790, 840, 800, 880, 860, 910, 940, 970, 100
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "review/start");
-  only(leads(work));
+  only(work.can.manager);
   const s = await askForPage(getStart, { params: { shop: slug } }, paths.shop(slug, "review/start"));
   const to = (page: string) => paths.shop(slug, page);
   const steps = [

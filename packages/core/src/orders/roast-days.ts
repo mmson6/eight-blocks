@@ -30,9 +30,10 @@ export interface RoastDay {
 /** When a shop does not say when its boxes leave: 5:00 pm. */
 const END_OF_THE_DAY = 17 * 60;
 
-/** Six in the evening of the roast day: the hour at which we ask "Did you roast today?" (Web 5.79). */
-export const askIfRoastedAt = (roastOn: PlainDate, timeZone: string): Date =>
-  atLocal(roastOn, 18 * 60, timeZone);
+/** The hour at which we ask "Did you roast today?" (Web 5.79): six in the evening, or nine in a shop that roasts after closing. */
+const ASK_AT = { usual: 18 * 60, late: 21 * 60 } as const;
+export const askIfRoastedAt = (roastOn: PlainDate, timeZone: string, roastsLate = false): Date =>
+  atLocal(roastOn, roastsLate ? ASK_AT.late : ASK_AT.usual, timeZone);
 
 /**
  * The roasts from `from` until `until`, both included. A day off has no roast. Pickup starts on a day on which

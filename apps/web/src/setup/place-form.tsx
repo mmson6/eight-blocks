@@ -3,6 +3,7 @@
 import { type Place, savePlace } from "@eightblocks/contracts";
 import {
   Button,
+  ButtonLink,
   Check,
   Choices,
   Field,
@@ -26,6 +27,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
+import { paths } from "../paths";
 import { centsFrom, inField } from "../shelf/shelf-words";
 import { timesOfDay, WEEK } from "./day-words";
 
@@ -55,6 +57,7 @@ export function PlaceForm({
     postalCode: p.postalCode ?? "",
     note: p.note ?? "",
     proof: p.proof,
+    ringsHere: p.ringsHere,
     ships: p.ships,
     free: p.freeFromCents === null ? "" : inField(p.freeFromCents),
   });
@@ -94,6 +97,7 @@ export function PlaceForm({
                   pickup: f.pickup,
                   note: f.note.trim() || null,
                   proof: f.proof,
+                  ringsHere: f.ringsHere,
                   ships: f.ships,
                   freeFromCents: f.ships ? freeFrom : null,
                 }),
@@ -127,6 +131,9 @@ export function PlaceForm({
                     on={f.ships}
                     onChange={(ships) => set({ ships })}
                   />
+                  {p.ships && !f.ships && p.regular.shipping > 0 ? (
+                    <Muted as="p">{w.regularsStop("shipping", p.regular.shipping)}</Muted>
+                  ) : null}
                   {f.ships ? (
                     <>
                       <Rule />
@@ -174,10 +181,12 @@ export function PlaceForm({
               onChange={(pickup) => set({ pickup })}
             />
           )}
+          {p.pickup && !f.pickup && p.regular.pickup > 0 ? (
+            <Muted as="p">{w.regularsStop("pickup", p.regular.pickup)}</Muted>
+          ) : null}
           {p.addressWaits ? (
             <Note title="A new address waits for our look" live={false}>
-              {p.addressWaits}. In the first week we check it, so nobody can send your customers somewhere
-              else.
+              {p.addressWaits.after}. {w.WHY_IT_WAITS[p.addressWaits.because]}
             </Note>
           ) : null}
           <Field
@@ -201,7 +210,7 @@ export function PlaceForm({
             <Table
               caption="Opening hours"
               columns={[{ name: "Day" }, { name: "Hours" }]}
-              rows={hoursInWords(hours).map(([days, text]) => ({ key: days, cells: [days, text] }))}
+              rows={w.hourGroups(hours).map((g) => ({ key: g.name, cells: [g.name, g.says] }))}
             />
             <div>
               <Button look="second" small onClick={() => setEditing(true)}>
@@ -212,12 +221,28 @@ export function PlaceForm({
           {free ? null : (
             <TextArea
               label="What to tell people"
+              help="Where they stand, and how they get in. They read it before they come, and at the counter."
               optional
               rows={2}
               maxLength={300}
-              placeholder="Ring the bell. You can park in front of the door."
+              placeholder="At the end of the bar. No need to stand in line."
               {...typed("note")}
             />
+          )}
+          {free || !f.pickup ? null : (
+            <Stack gap={10}>
+              <Toggle
+                label="“I am here” rings"
+                sub="On a tablet of the shop, on the phones of your team, and on the page Today. Without it they say their name"
+                on={f.ringsHere}
+                onChange={(ringsHere) => set({ ringsHere })}
+              />
+              <div>
+                <ButtonLink look="second" small to={paths.shop(shop, "pickup/sign")}>
+                  Print a sign for this place
+                </ButtonLink>
+              </div>
+            </Stack>
           )}
         </Stack>
         {free ? null : (
@@ -254,30 +279,6 @@ export function PlaceForm({
       ) : null}
     </Split>
   );
-}
-
-/** "Wednesday to Sunday" and its hours, then the days on which it is closed. */
-function hoursInWords(hours: Hours): (readonly [string, string])[] {
-  const textOf = (day: number) =>
-    hours
-      .filter((h) => h.weekday === day)
-      .sort((a, b) => a.opens - b.opens)
-      .map((h) => `${w.clock(h.opens)} to ${w.clock(h.closes)}`)
-      .join(" and ") || "Closed";
-  const rows: { days: number[]; text: string }[] = [];
-  for (const day of WEEK) {
-    const text = textOf(day);
-    const last = rows.at(-1);
-    if (last && last.text === text) last.days.push(day);
-    else rows.push({ days: [day], text });
-  }
-  const names = (days: readonly number[]) =>
-    days.length > 2
-      ? `${w.weekdayLong(days[0] ?? 0)} to ${w.weekdayLong(days.at(-1) ?? 0)}`
-      : days.map(w.weekdayLong).join(", ");
-  return rows.length === 1 && rows[0]
-    ? [["Every day", rows[0].text]]
-    : rows.map((r) => [names(r.days), r.text] as const);
 }
 
 interface Line {

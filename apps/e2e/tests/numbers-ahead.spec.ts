@@ -1,4 +1,5 @@
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { DOOR, open, press, title, workAs } from "../src/shop";
 import { expect, type Page, test } from "../src/test";
 
@@ -80,7 +81,6 @@ test("staff count the shelf and weigh a batch, and see no money", { tag: "@s85" 
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await workAs(page, given, stand.url, "jamie", "/ahead/green/count");
   await expect(title(page)).toHaveText("Count what is on the shelf");
@@ -102,7 +102,7 @@ test("staff count the shelf and weigh a batch, and see no money", { tag: "@s85" 
   await expect(page.getByLabel("Green in")).toHaveValue("22");
   await expect(page.getByLabel("Roasted out")).toHaveValue("");
   await given.clock({ minutes: 5 });
-  const mail = await seeMail("5.63", ANA, "batch_lost");
+  const mail = await given.mail(ANA, "batch_lost");
   expect(mail.text).not.toContain("$");
 
   await workAs(page, given, stand.url, "ana", "/roasts/log");
@@ -145,7 +145,10 @@ test("the money until the end of June, and a tight day", { tag: "@s83" }, async 
   await expect(first(page, "$9,800")).toBeVisible();
 });
 
-test("what if, in your own browser", { tag: "@s81" }, async ({ page, given, stand, see }) => {
+test("what if, in your own browser", {
+  annotation: only("The page calculates by itself as the price moves."),
+  tag: "@s81",
+}, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/ahead/what-if");
   await expect(title(page)).toHaveText("What if?");
   await see("16.12");
@@ -160,7 +163,10 @@ test("what if, in your own browser", { tag: "@s81" }, async ({ page, given, stan
   await expect(keep).toContainText("The same as now");
 });
 
-test("the seasons, and a word two weeks before", { tag: "@s84" }, async ({ page, given, stand, see }) => {
+test("the seasons, and a word two weeks before", {
+  annotation: only("The switch for this message is kept."),
+  tag: "@s84",
+}, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/ahead/seasons");
   await expect(title(page)).toHaveText("December sells over a third more");
   await see("16.13");

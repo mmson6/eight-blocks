@@ -57,9 +57,11 @@ export const getCities = endpoint({
       z.object({
         slug: z.string(),
         name: z.string(),
-        status: z.enum(["planned", "live", "paused"]),
-        /** Everybody reads "Opening soon" (12.11). */
-        isAnnounced: z.boolean(),
+        state: z.discriminatedUnion("is", [
+          /** `isAnnounced`: everybody reads "Opening soon" (12.11). */
+          z.object({ is: z.literal("planned"), isAnnounced: z.boolean() }),
+          z.object({ is: z.enum(["live", "paused"]) }),
+        ]),
         timeZone: z.string(),
         center: Center.nullable(),
         shipsTo: z.array(z.string()),
@@ -130,7 +132,7 @@ export const announceCity = endpoint({
   method: "PUT",
   path: "/v1/admin/cities/:slug/soon",
   door: "us_everything",
-  what: "“Opening soon” on the page where people choose their city, or not any more.",
+  what: "“Opening soon” on the page where people choose their city, or not anymore.",
   params: Slug,
   body: z.object({ on: z.boolean() }),
   answer: Done,

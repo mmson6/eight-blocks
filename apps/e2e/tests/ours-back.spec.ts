@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { workAsUs } from "../src/ours";
 import { DOOR, GUJI, open, press, title, workAs } from "../src/shop";
 import { DANA, expect, type Page, test } from "../src/test";
@@ -179,12 +180,20 @@ test("the rules of a city: a day with mail after all, another name, and nothing 
 
 test("the oldest app that may order, and more rights for somebody of us", async ({ page, given, stand }) => {
   await workAsUs(page, given, stand.url, "/switches");
-  await page.getByLabel("Oldest app version that may order").fill("first");
-  await press(page, "Save the version");
+  await page.getByRole("textbox", { name: "Oldest app version that may order" }).fill("first");
+  await press(page, "Save the version: Oldest app version that may order");
   await expect(page.getByText("A version like 1.0 or 1.4.2.")).toBeVisible();
-  await page.getByLabel("Oldest app version that may order").fill("1.2");
-  await press(page, "Save the version");
-  await expect(page.getByRole("button", { name: "Save the version" })).toBeDisabled();
+  await page.getByRole("textbox", { name: "Oldest app version that may order" }).fill("1.2");
+  await press(page, "Save the version: Oldest app version that may order");
+  await expect(
+    page.getByRole("button", { name: "Save the version: Oldest app version that may order" }),
+  ).toBeDisabled();
+
+  await page.getByRole("textbox", { name: "Oldest version of the app for roasteries" }).fill("1.1");
+  await press(page, "Save the version: Oldest version of the app for roasteries");
+  await expect(
+    page.getByRole("button", { name: "Save the version: Oldest version of the app for roasteries" }),
+  ).toBeDisabled();
 
   await page.goto("/admin/staff");
   await page.getByRole("button", { name: "Edit Jamie Cole" }).filter({ visible: true }).click();
@@ -193,7 +202,9 @@ test("the oldest app that may order, and more rights for somebody of us", async 
   await expect(page.getByText("Jamie Cole is saved.")).toBeVisible();
 });
 
-test("a shop sees one of us only where it said so", async ({ page, given, stand }) => {
+test("a shop sees one of us only where it said so", {
+  annotation: only("We work in a shop only where its owner allowed it."),
+}, async ({ page, given, stand }) => {
   // One of us opens the door of a shop, and finds no page there.
   await workAsUs(page, given, stand.url, "");
   await page.goto(`${DOOR}/coffees`);

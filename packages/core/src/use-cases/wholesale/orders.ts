@@ -1,6 +1,6 @@
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { KNOWN_DAYS } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
+import { KNOWN_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
@@ -205,6 +205,8 @@ export function makeWholesaleOrders({ unit, clock }: WholesaleDeps) {
           roast,
           coffees.map((c) => ({
             ...lineFrom(c),
+            // What they have ordered already keeps the price that they read.
+            price: order.lines.find((l) => l.rowId === c.rowId)?.price ?? c.price,
             bags: bags.get(c.rowId) ?? 0,
           })),
           facts,

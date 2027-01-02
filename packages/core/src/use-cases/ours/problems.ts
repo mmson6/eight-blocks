@@ -1,5 +1,6 @@
 import { newBagOnUs, onUsInstead } from "../../books/entries";
 import type { UnitOfWork } from "../../ports/unit-of-work";
+import { reportForUs } from "../../problems/report-now";
 import type { Clock } from "../../shared/clock";
 import type { Cents } from "../../shared/money";
 import { NotFound, Refused } from "../../shared/refused";
@@ -14,7 +15,6 @@ import type { Us } from "./log";
 
 /** What a shop carries because of one report. */
 export interface CarriedByShop {
-  readonly isSettled: boolean;
   /** Money that went back, and the order that had paid. */
   readonly refunds: readonly { readonly id: string; readonly orderId: string }[];
   /** Free bags: what they cost in the shop, and what it got for them so far. */
@@ -66,7 +66,7 @@ async function carryInstead(tx: Tx, order: OrderRecord, reportId: string, now: D
     await tx.books.write(entry, { ...about, orderId });
   };
   for (const r of carried.refunds) {
-    await write(r.orderId, onUsInstead(await tx.books.entries({ ref: r.id, kinds: ["refund"] })));
+    await write(r.orderId, onUsInstead(await tx.books.entries({ ref: r.id, kinds: ["refund", "new_bag"] })));
   }
   for (const bag of carried.newBags) {
     await write(bag.orderId, newBagOnUs(bag.price, bag.got));
@@ -89,8 +89,10 @@ export const makeSettleDisagreement =
       const now = clock.now();
       const text = lineOf(o.text, "text");
       const { report, order } = await reportAndOrder(tx, reportId);
-      if (!report.shopDisagreedAt) throw new Refused("too_late", { why: "nobody_disagreed" });
-      if ((await tx.ourProblems.carriedByShop(reportId)).isSettled) throw new Refused("changed_meanwhile");
+      if (!report.disagreedAt) throw new Refused("too_late", { why: "nobody_disagreed" });
+      // While somebody still decides it for the customer, that decision says who pays.
+      const { is } = reportForUs(report);
+      if (is !== "disagreed") throw new Refused("changed_meanwhile", { is });
       const back = o.shopWasRight ? await carryInstead(tx, order, reportId, now) : (0 as Cents);
       await tx.ourProblems.settle(reportId, {
         shopWasRight: o.shopWasRight,

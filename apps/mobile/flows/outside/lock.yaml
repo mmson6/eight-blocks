@@ -1,0 +1,6 @@
+# An iPhone is put to sleep and wakes up again. A picture of its lock screen comes after that (scripts/walk.mjs).
+appId: com.apple.springboard
+---
+- pressKey: Home
+- pressKey: Lock
+- pressKey: Lock

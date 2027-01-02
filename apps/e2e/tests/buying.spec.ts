@@ -1,3 +1,5 @@
+import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { addToBag, fillAddress, fillCard, GUJI, MARCALA, PINK, payButton } from "../src/shopping";
 import { expect, test } from "../src/test";
 
@@ -7,7 +9,6 @@ test("a guest buys from two roasters with one payment", { tag: ["@s1", "@s8"] },
   page,
   see,
   given,
-  seeMail,
 }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Fresh coffee from Chicagoland roasters.");
@@ -49,7 +50,7 @@ test("a guest buys from two roasters with one payment", { tag: ["@s1", "@s8"] },
   await expect(page.getByRole("link", { name: /Roasts Tuesday/ })).toBeVisible();
   await see("2.7");
 
-  const receipt = await seeMail("5.2", "dana@example.com", "receipt");
+  const receipt = await given.mail("dana@example.com", "receipt");
   expect(receipt.subject).toContain("Your coffee is in the next roast");
   expect(receipt.text).toContain("$64.46");
 
@@ -94,7 +95,10 @@ test("the bank asks first", { tag: "@s13" }, async ({ page, see }) => {
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Thanks, Dana.");
 });
 
-test("a slow payment is checked until it is there", { tag: "@s13" }, async ({ page, see, given }) => {
+test("a slow payment is checked until it is there", {
+  annotation: only("A payment that the bank confirms later still becomes an order."),
+  tag: "@s13",
+}, async ({ page, see, given }) => {
   await addToBag(page, GUJI);
   await page.getByRole("link", { name: "Check out" }).click();
   await page.getByLabel("Email").fill("dana@example.com");
@@ -108,6 +112,7 @@ test("a slow payment is checked until it is there", { tag: "@s13" }, async ({ pa
 });
 
 test("the line breaks while the card is charged: nobody pays twice, and the order is there", {
+  annotation: only("Pressing “Pay” again after a break charges once."),
   tag: "@s13",
 }, async ({ page, given }) => {
   await addToBag(page, GUJI);
@@ -141,6 +146,12 @@ test("the line breaks, and nothing was charged: the page says so, and the bag is
   await expect(page.getByText("You have not been charged. Your bag is still here.")).toBeVisible();
   await see("2.12");
   await page.getByRole("link", { name: "Try again" }).click();
+  await expect(page.getByLabel("Name for pickup")).toBeVisible();
+  // Somebody else has closed the page by now, and reads it in a letter.
+  await given.ask("clock", { minutes: 11 });
+  await openLink(page, await given.mail("dana@example.com", "not_paid"), "Back to your bag");
+  await expect(page.getByText(GUJI.name).first()).toBeVisible();
+  await page.getByRole("link", { name: "Check out" }).click();
   await page.getByLabel("Email").fill("dana@example.com");
   await page.getByLabel("Name for pickup").fill("Dana Kim");
   await fillCard(page);
@@ -149,6 +160,7 @@ test("the line breaks, and nothing was charged: the page says so, and the bag is
 });
 
 test("signed out on the phone while the checkout is open: nothing is charged, and the page says why", {
+  annotation: only("Nobody is charged by somebody who has signed out elsewhere."),
   tag: "@s4",
 }, async ({ page, given, stand }) => {
   await given.signedIn(page.context(), stand.url, { email: "dana@example.com", name: "Dana Kim" });
@@ -201,7 +213,9 @@ test("USPS asks about the apartment, and about another state", { tag: "@s12" }, 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Thanks, Dana.");
 });
 
-test("a mistyped email is corrected, and the first link stops", async ({ page, see, given }) => {
+test("a mistyped email is corrected, and the first link stops", {
+  annotation: only("The link that went to a stranger opens nothing anymore."),
+}, async ({ page, see, given }) => {
   await addToBag(page, GUJI);
   await page.getByRole("link", { name: "Check out" }).click();
   await page.getByLabel("Email").fill("dnaa@example.com");
@@ -253,7 +267,10 @@ test("a bag that waited says what is different", { tag: "@s11" }, async ({ page,
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Your bag");
 });
 
-test("what cannot be bought any more has a way on", { tag: "@s11" }, async ({ page, given }) => {
+test("what cannot be bought anymore has a way on", {
+  annotation: only("Three reasons why a coffee cannot be bought, each with its way on."),
+  tag: "@s11",
+}, async ({ page, given }) => {
   await addToBag(page, GUJI, { size: "2 lb" });
   await given.ask("change", {
     table: "product_variant",

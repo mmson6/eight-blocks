@@ -42,7 +42,20 @@ export const JOBS: readonly JobSpec[] = [
     next: everyMinutes(5),
     run: (app) => allOf(app.closeUnfinished, app.closeUnfinishedPostage, app.wholesaleBills.closeHalfPaid),
   },
+  // A new picture of a coffee: the app shows its bag alone (decisions/0030).
+  { name: "bags_to_cut_out", next: everyMinutes(1), run: (app) => app.cutOutBags() },
   { name: "did_the_shop_press", next: everyMinutes(10), run: (app) => app.askWhoForgot() },
+  // Somebody at the counter whom nobody has answered for twenty minutes.
+  { name: "people_at_counters", next: everyMinutes(1), run: (app) => app.endArrivals() },
+  // After everything above, so what somebody has just done leaves the phones of the others in the same round.
+  { name: "notices_that_are_over", next: everyMinutes(1), run: (app) => app.endNotes() },
+  // The door opens or closes, nobody has answered for three minutes, or a bag has its first day.
+  { name: "lock_screens", next: everyMinutes(1), run: (app) => app.liveRoom.showWhatTurns() },
+  // The hours on a card in a wallet are over, and the next day stands there.
+  { name: "cards_in_wallets", next: everyMinutes(10), run: (app) => app.walletRoom.showWhatTurns() },
+  { name: "widgets_of_the_teams", next: everyMinutes(1), run: (app) => app.liveRoom.wakeTeams() },
+  { name: "tablets_that_are_dark", next: everyMinutes(1), run: (app) => app.watchTablets() },
+  { name: "labels_before_the_mail", next: everyMinutes(5), run: (app) => app.remindLabels() },
   { name: "end_of_holds", next: everyMinutes(10), run: (app) => app.endHolds() },
   { name: "open_choices", next: everyMinutes(10), run: (app) => app.closeChoices() },
   { name: "questions_to_shops", next: everyMinutes(10), run: (app) => app.closeShopQuestions() },
@@ -54,24 +67,31 @@ export const JOBS: readonly JobSpec[] = [
     next: everyMinutes(60),
     run: (app) => allOf(app.askAboutSilentBoxes, app.askAboutLateBoxes, app.giveBackOldLabels),
   },
-  { name: "reports_that_wait", next: everyMinutes(60), run: (app) => app.closeQuietReports() },
+  {
+    name: "reports_that_wait",
+    next: everyMinutes(60),
+    run: (app) => allOf(app.closeQuietReports, app.ringLateAnswers),
+  },
   // Nobody said where a gift goes: after fourteen days the giver has the money back.
   { name: "gifts_unanswered", next: everyMinutes(10), run: (app) => app.gifts.giveUp() },
   // The next turn of regular orders of businesses, roasts that moved, and questions that nobody answered.
   { name: "business_orders", next: everyMinutes(10), run: (app) => app.wholesaleClock.plan() },
   { name: "business_bills", next: everyMinutes(60), run: (app) => app.wholesaleBills.hourly() },
-  // Ten minutes after "Hand over", when nobody can undo it any more.
+  // Ten minutes after "Hand over", when nobody can undo it anymore.
   { name: "points_arrive", next: everyMinutes(1), run: (app) => app.pointsJobs.arrive() },
   { name: "points_end", next: dailyAt(16, 10), run: (app) => app.pointsJobs.end() },
   { name: "pauses", next: everyMinutes(10), run: (app) => app.pauses() },
   { name: "test_orders", next: everyMinutes(60), run: (app) => app.tidyTestOrders() },
+  // The made-up shop for the people at Apple and Google. After midnight it has the orders of a new day (decisions/0041).
+  { name: "shop_for_trying", next: everyMinutes(10), run: (app) => app.sampleShop.keep() },
   {
     name: "tidy_up",
     next: dailyAt(9, 50),
-    run: (app) => allOf(app.tidyUploads, app.tidyUp),
+    run: (app) => allOf(app.whatEnded, app.tidyUploads, app.tidyUp),
   },
   // After midnight everywhere here, so yesterday is over.
   { name: "how_shops_stand", next: dailyAt(9, 5), run: (app) => app.standings.nightly() },
+  { name: "phones_we_would_forget", next: dailyAt(15, 5), run: (app) => app.warnPhones() },
   { name: "what_a_box_costs", next: dailyAt(8, 10), run: (app) => app.postagePrices.weekly() },
   { name: "what_we_have_to_do", next: dailyAt(14, 20), run: (app) => app.remindUs() },
   { name: "roasts_ahead", next: dailyAt(8, 40), run: (app) => app.openRoastsAhead() },
@@ -144,6 +164,21 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
         const result = await app.sendMail(String(payload.email), about);
         return result === "sent" ? null : result.waitUntil;
       }
+      // Somebody has just answered it. The others see who it was, and do not wait for the next minute.
+      case "note_over":
+        await app.endNotes({ shopId: about.shopId ?? "", key: about.key ?? "", by: about.by ?? "" });
+        return null;
+      // The order on a lock screen (App C.1). What is true now decides what it says.
+      case "live":
+        await app.liveRoom.show(about.orderId ?? "");
+        return null;
+      // The same order as a card in a wallet (App 5.10).
+      case "wallet":
+        await app.walletRoom.refresh(about.orderId ?? "");
+        return null;
+      case "widgets":
+        await app.liveRoom.wake(about.userId ?? "");
+        return null;
       case "dispute":
         await app.sendDispute(about.disputeId ?? "");
         return null;
@@ -203,6 +238,7 @@ export function makeWorker(app: App, log: WorkerLog): Worker {
       case "order_green":
       case "tax_date":
       case "cash_low":
+      case "invoice_came":
       case "source_stopped": {
         const { roastery_id: shopId, ...days } = payload as Record<string, string>;
         const result = await app.sendMail(kind, { ...days, shopId: shopId ?? "" });

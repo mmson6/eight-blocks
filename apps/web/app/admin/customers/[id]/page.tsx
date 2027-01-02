@@ -1,4 +1,5 @@
 import { type Customer, getCustomer } from "@eightblocks/contracts";
+import { REPORTS_COUNT_DAYS } from "@eightblocks/core/live";
 import { ButtonLink, Facts, Inline, Muted, Note, Split, Stack, Table, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -38,7 +39,8 @@ export default async function Page({
         <Stack gap={[28, 40]}>
           {c.stop ? (
             <Note kind="bad" title="Stopped: no new orders from this email" live={false}>
-              {w.sentence(c.stop.because)}. {c.stop.by}, {w.lately(c.stop.at, c.timeZone, c.today)}
+              {w.withDot(w.sentence(c.stop.because.trim()))} {c.stop.by},{" "}
+              {w.latelyInText(c.stop.at, c.timeZone, c.today)}
             </Note>
           ) : null}
           <Known customer={c} />
@@ -62,7 +64,7 @@ function Known({ customer: c }: { readonly customer: Customer }) {
             ? "None"
             : `${c.ordersInAll}, ${w.usd(c.spentCents)}${
                 first && c.orders.length === c.ordersInAll
-                  ? `, first on ${w.monthDay(w.dayAt(first.paidAt, c.timeZone))}`
+                  ? `, first on ${w.monthDay(w.dayAt(first.paidAt, c.timeZone), c.today)}`
                   : ""
               }`,
         ],
@@ -80,7 +82,7 @@ function Known({ customer: c }: { readonly customer: Customer }) {
           `${w.points(c.points.now)}${c.points.coming > 0 ? `, and ${w.points(c.points.coming)} on the way` : ""}`,
         ],
         [
-          "Reports, 90 days",
+          `Reports, ${REPORTS_COUNT_DAYS} days`,
           c.reports.last90 === 0
             ? "None"
             : `${c.reports.last90}${c.reports.refunded > 0 ? `, ${c.reports.refunded} refunded` : ""}`,

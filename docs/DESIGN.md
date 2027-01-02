@@ -7,6 +7,7 @@ Status: logo 2026-11-12. Website style chosen 2026-12-23: a mix of “quiet” a
 | Website | Customers, our own admin pages, help and policies, emails to customers |
 | Eight Blocks for roasteries | Everything an owner uses: claiming, orders, coffees, problems, review, planning, costs, tax |
 | App | iPhone and Android, with their own look |
+| The app for roasteries (https://claude.ai/artifact/BbXcR9XhrD6LhMyGpZzMCJ) | Phone, iPad and Android tablet, and what is new in the app for customers at the counter (C.1 to C.13) |
 | Eight Blocks numbers | The numbers pages as a working page. Charts answer the pointer |
 
 ## Direction
@@ -76,6 +77,30 @@ Its own design, not this one: each coffee has its own color and its bag floats o
 - Every coffee's color has two text colors, one for the title and one for the small lines. Both reach 4.5:1 on it. A new color is checked before it is used.
 - “Use my location” works on the phone: it knows the middle of every neighborhood and picks the closest. The position is never sent (App 1.5, web 11.10).
 
+## The app for roasteries
+
+**One idea: a row on the screen looks like the sticker on the bag.** The name is the largest thing on both, and both have an edge in the color of the coffee. The page with the code on the phone of the customer has the same color. So somebody finds a bag by its color and its name, before they read anything.
+
+**At each place one thing is large,** and it can be read from two steps away, with both hands full:
+
+| Where | What is large | Pages |
+| --- | --- | --- |
+| At the counter | The name | 3.1 to 3.8, 12.5, 12.11 |
+| Beside the roaster | The next weight | 4.1 to 4.5, 12.12, 12.18 |
+| At the packing table | The next bag, in the order in which somebody grinds | 4.8, 12.13 |
+| On the first page | What has to happen now, on a dark card, with the hour until which it has to | 2.1 to 2.14 |
+| On Monday | What was kept | 6.1, 6.2 |
+
+**The numbers of the pages.** 1 the way in, 2 Today, 3 Orders, 4 Roast, 5 Coffees, 6 Numbers, 7 Problems, 8 behind the name of the shop, 9 what a phone shows outside of the app, 10 bad days, 11 at night, 12 what only a tablet has. A tablet has the other pages, too, beside their list or in the place of it.
+
+- **The size of the window decides, and not the device.** Under 700 points it is a phone. Above that it is a tablet that stands or lies. An iPad beside the register's own app is a phone, and turns back when it gets its place back.
+- **It rings with the whole screen** in the color of the coffee, and only while nobody is in the middle of something. Then it is one line above the page (9.3, 12.5, 12.16). A sound every 15 seconds, four times. The first tap ends it on every device.
+- **After two minutes without a touch it is dark,** and shows what somebody has to know between two batches (12.6, 12.18). Every minute the words move a little, because some screens keep a trace of what never moves. The first touch only wakes it up.
+- **A page that has changed by itself takes no tap for half a second.** The finger was on its way to the button that stood there before.
+- **A tap in the shop counts at once** and can be taken back for ten minutes: handed over, roasted, packed. What a customer reads waits ten seconds, and until then “Undo” stands there. What moves money or cannot be taken back asks first.
+- **No amount on a screen that everybody sees.** A tablet of the shop shows none, a lock screen and a widget show no names, except the one widget that says so (9.4).
+- **Never a gray button without its reason.**
+
 ## Content rules
 
 - Every date is a real computed date: "Roasts Tue, Apr 20 · ready Wed, Apr 21, 10:00 am". Never "ships in 2–3 days".
@@ -95,7 +120,7 @@ Every page and screen writes them the same way, so they come from one helper, no
 
 | What | So | Not so |
 | --- | --- | --- |
-| A date | Thu, Apr 15. With the year only when it is another one: Thu, Jan 13, 2028 | 4/15, April 15th |
+| A date | Thu, Apr 15. With the year only when it is another one and more than half a year away: Thu, Jan 13, 2028 | 4/15, April 15th |
 | The one big date of a page | Tuesday, April 20 | |
 | A time | 10:00 am. In a sentence about hours of the day also 7 am | 10am, 10:00 AM, 22:00 |
 | The price of a coffee | $22. Cents only if it has some | $22.00 on the shelf |
@@ -149,3 +174,16 @@ Mark geometry, in a 96-unit box shifted 3 units left: square from (12, 18), 60 b
 ## Process
 
 Human-written `PRODUCT.md` and this file are the source of truth for any AI design or coding tool. Verify UI work with browser screenshots, not by reading the code.
+
+## The color of a coffee (mobile app)
+
+In the app each coffee stands on a field of its color ([0030](decisions/0030-every-coffee-has-a-color.md)). The colors stay the same at night. Words on them are measured: at least 4.5 to 1, also the quiet ones (`packages/phone/look/colors.test.ts`).
+
+| Word | Field | For |
+| --- | --- | --- |
+| raspberry, currant, plum | #B9405C, #8E2A40, #5B3A5E | Red and blue fruit |
+| rust, peach, blossom, mango | #B04A2F, #F2C6AE, #EBCBD3, #F0A85A | Apple and tea, stone fruit, flowers, orange and tropical fruit |
+| honey, straw, lemon, lime | #EDB64B, #E2C272, #EFD36B, #C3CC7A | Honey, vanilla and malt, citrus, green fruit |
+| sage | #A9BDA3 | Every decaf |
+| caramel, hazelnut, cinnamon | #E09A5C, #D9B68E, #9C5834 | Sugar, nuts, spice |
+| cocoa, chocolate, smoke | #54402F, #2A201C, #3A3A3C | Chocolate, dark roasts |

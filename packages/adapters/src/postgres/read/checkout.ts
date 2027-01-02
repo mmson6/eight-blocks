@@ -1,6 +1,7 @@
-import { localTime, type MenuShop, NotFound, type PlainDate, type Who } from "@eightblocks/core";
+import { localTime, type MenuShop, NotFound, type PlainDate, roastedOnOf, type Who } from "@eightblocks/core";
 import { type Scoped, withLook } from "../actor";
 import type { Database } from "../database";
+import { type Look, looksOf, PLAIN } from "../looks";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
 import { type RegularBehind, regularBehind } from "./regular";
@@ -8,8 +9,7 @@ import { type RegularBehind, regularBehind } from "./regular";
 export interface CheckoutForPage {
   readonly id: string;
   readonly number: string;
-  readonly status: "open" | "paid" | "failed" | "expired";
-  readonly paying: boolean;
+  readonly state: { readonly is: "open" | "paying" | "paid" | "failed" | "expired" };
   readonly userId: string | null;
   readonly email: string | null;
   readonly paidAt: Date | null;
@@ -30,6 +30,7 @@ export interface CheckoutForPage {
     readonly pickupFrom: Date | null;
     readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
     readonly photo: { readonly key: string; readonly alt: string } | null;
+    readonly look: Look;
     readonly coffees: readonly {
       readonly name: string;
       readonly size: string;
@@ -58,17 +59,16 @@ export const readCheckout = (db: Database, who: Who, id: string, now: Date): Pro
 async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage> {
   const c = await trx
     .selectFrom("checkout as c")
-    .leftJoin("auth_user as u", "u.id", "c.user_id")
+    .leftJoin("customer as k", "k.id", "c.customer_id")
     .select([
       "c.id",
       "c.number",
       "c.status",
       "c.paying_since",
       "c.user_id",
-      "c.guest_email",
       "c.paid_at",
       "c.total_cents",
-      "u.email",
+      "k.email",
     ])
     .where("c.id", "=", id)
     .executeTakeFirstOrThrow();
@@ -91,7 +91,7 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
           )
           .distinctOn("i.id")
           .selectAll("i")
-          .select(["p.file_key", "p.alt"])
+          .select(["p.file_key", "p.alt", "v.product_id"])
           .where(
             "i.order_id",
             "in",
@@ -114,14 +114,17 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
     .where("o.checkout_id", "=", id)
     .executeTakeFirst();
   const shops = await loadShops(trx, now, [...new Set(orders.map((o) => o.roastery_id))]);
+  const looks = await looksOf(
+    trx,
+    items.map((i) => i.product_id),
+  );
   const first = orders[0] ? shops.get(orders[0].roastery_id) : undefined;
   return {
     id: c.id,
     number: `EB-${c.number}`,
-    status: c.status,
-    paying: c.paying_since !== null,
+    state: { is: c.status === "open" && c.paying_since ? "paying" : c.status },
     userId: c.user_id,
-    email: c.guest_email ?? c.email,
+    email: c.email,
     paidAt: c.paid_at,
     today: localTime(now, first?.timeZone ?? "UTC").day,
     name: orders[0]?.pickup_name ?? "",
@@ -141,17 +144,21 @@ async function load(trx: Scoped, id: string, now: Date): Promise<CheckoutForPage
             shop,
             get: o.fulfillment,
             roastOn: o.roast_date,
-            roastedOn: mine.find((i) => i.roasted_on !== null)?.roasted_on ?? null,
+            roastedOn: roastedOnOf(
+              mine.filter((i) => i.quantity > 0).map((i) => ({ roastedOn: i.roasted_on })),
+            ),
             pickupFrom: o.pickup_from,
             arrives:
               o.arrives_from && o.arrives_until ? { from: o.arrives_from, until: o.arrives_until } : null,
             photo: pictured?.file_key ? { key: pictured.file_key, alt: pictured.alt ?? "" } : null,
+            look: looks.get((pictured ?? mine[0])?.product_id ?? "") ?? PLAIN,
+            // As it was paid.
             coffees: mine.map((i) => ({
               name: i.name_snapshot,
               size: i.size_snapshot,
               grind: i.grind,
-              quantity: i.quantity,
-              cents: i.unit_price_cents * i.quantity,
+              quantity: i.quantity + i.left_out_bags,
+              cents: i.unit_price_cents * (i.quantity + i.left_out_bags),
             })),
             coffeeCents: o.subtotal_cents,
             discountCents: o.discount_cents,

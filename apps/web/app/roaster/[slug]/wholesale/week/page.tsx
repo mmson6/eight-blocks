@@ -23,7 +23,7 @@ export default async function Page({ params, searchParams }: ShopParams & { read
     <ShopPage
       work={work}
       on="Wholesale"
-      {...(work.role === "staff" ? {} : { back: "wholesale" })}
+      {...(work.can.manager ? { back: "wholesale" } : {})}
       title="Regular orders"
       sub={`Week of ${w.monthDayYear(week.monday)}`}
     >

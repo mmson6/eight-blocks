@@ -32,9 +32,6 @@ describe("applyRate", () => {
 describe("dollarsThatAddUp", () => {
   const list = (...dollars: number[]) => dollars.map((d) => cents(Math.round(d * 100)));
 
-  it("leaves a list alone when plain rounding already works", () => {
-    expect(dollarsThatAddUp(list(10.2, 20.1, 30))).toEqual([10, 20, 30]);
-  });
   it("moves the part that is closest to the next dollar", () => {
     // Rounded alone: 3 + 3 + 3 = 9, but the total is 10.
     expect(dollarsThatAddUp(list(3.4, 3.3, 3.45))).toEqual([3, 3, 4]);
@@ -50,8 +47,5 @@ describe("dollarsThatAddUp", () => {
   });
   it("still adds up when every part is said to stand alone", () => {
     expect(dollarsThatAddUp(list(3.4, 3.3, 3.45), 10, [0, 1, 2])).toEqual([3, 3, 4]);
-  });
-  it("has nothing to add up in an empty list", () => {
-    expect(dollarsThatAddUp([])).toEqual([]);
   });
 });

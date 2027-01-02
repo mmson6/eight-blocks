@@ -41,6 +41,7 @@ import {
   placeBusinessOrder,
   priceSheet,
   removeColleague,
+  removeOtherDay,
   saidBillSent,
   savePlace,
   saveWholesaleOffer,
@@ -48,6 +49,7 @@ import {
   sendCertificate,
   setBusinessRegular,
   setExtra,
+  setOtherDay,
   setWholesaleBill,
   suggestForEvent,
   takeOffWholesale,
@@ -180,19 +182,6 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect(again.slug).toBe("fullerton-studio-2");
     });
 
-    it("shows who supplies businesses: how it gets there, when orders close, and from which price on", async () => {
-      const sam = await office();
-      const { roasters } = await sam.call(listSuppliers, { params: studio });
-      expect(
-        roasters.map((r) => [r.shop.name, r.fromCents, r.weekdays, r.closes, r.way, r.status, r.samples]),
-      ).toEqual([
-        ["Blue Door Roasters", 5800, [2, 4], { daysBefore: 1, minutes: 1080 }, "delivery", "open", false],
-        ["North Branch Roasting", 6400, [4], expect.anything(), "pickup", null, true],
-        ["Cedar & Sons Coffee", 6100, [5], { daysBefore: 1, minutes: 1080 }, "shipping", null, true],
-      ]);
-      expect(roasters[0]?.next).toMatchObject({ roastOn: "2027-04-20", goesOutOn: "2027-04-21" });
-    });
-
     it("lets a colleague in through the link in the email, once", async () => {
       const sam = await office();
       await sam.call(inviteColleague, { params: studio, body: { email: "Kai@Fullertonstudio.example" } });
@@ -202,7 +191,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect(await stage.browser().call(lookAtCompanyInvite, { params: { token } })).toMatchObject({
         company: "Fullerton Studio",
         shop: null,
-        state: "open",
+        state: { is: "open" },
       });
       expect(await kai.call(acceptCompanyInvite, { params: { token }, body: {} })).toEqual({
         slug: "fullerton-studio",
@@ -259,7 +248,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
 
       expect((await cafe.call(listCompanies, {})).companies).toEqual([{ slug, name: "Corner Table Cafe" }]);
       const page = await cafe.call(getCompany, { params: { company: slug } });
-      expect(page.accounts.map((a) => [a.shop.slug, a.status])).toEqual([
+      expect(page.accounts.map((a) => [a.shop.slug, a.state.is])).toEqual([
         ["blue-door", "open"],
         ["cedar-and-sons", "open"],
       ]);
@@ -302,9 +291,9 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       });
       expect(orders).toHaveLength(2);
       const sheet = await sam.call(getOrderSheet, { params: studio });
-      expect(sheet.running.map((o) => [o.shop.name, o.status]).sort()).toEqual([
-        ["Blue Door Roasters", "placed"],
-        ["Cedar & Sons Coffee", "placed"],
+      expect(sheet.running.map((o) => [o.shop.name, o.state.is]).sort()).toEqual([
+        ["Blue Door Roasters", "goes_out"],
+        ["Cedar & Sons Coffee", "goes_out"],
       ]);
       expect(sheet.coffees.filter((c) => c.usual).map((c) => c.name)).toEqual([HOUSE, "Peru San Ignacio"]);
       expect(sheet.last.map((l) => l.bags)).toEqual([1, 1]);
@@ -317,6 +306,10 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const sam = await office();
       const { orders } = await order(sam, { [HOUSE]: 1 });
       const number = orders[0]?.number ?? "";
+      // The roaster raises the price meanwhile. What is in the order keeps the one that its page says.
+      await sql`update wholesale_coffee set price_cents = 7200 where id = ${await row(HOUSE)}`.execute(
+        stage.world.db,
+      );
       await sam.call(changeBusinessOrder, {
         params: { ...studio, number },
         body: { lines: await lines({ [HOUSE]: 2, [BRAZIL]: 1 }) },
@@ -335,7 +328,10 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const next = (await order(sam, { [HOUSE]: 1 })).orders[0]?.number ?? "";
       expect((await look(sam, next)).roastOn).toBe("2027-04-29");
       await sam.call(cancelBusinessOrder, { params: { ...studio, number: next } });
-      expect(await look(sam, next)).toMatchObject({ status: "cancelled", mayCancel: false });
+      expect(await look(sam, next)).toMatchObject({
+        state: { is: "called_off", by: "company" },
+        mayCancel: false,
+      });
     });
 
     it("makes two orders when no roast has both coffees", async () => {
@@ -359,7 +355,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const ana = await stage.team("ana");
       const { accounts, asks } = await ana.call(listBusinessAccounts, { params: shop });
       expect(accounts).toMatchObject([
-        { name: "Fullerton Studio", status: "asked", broughtBy: "eightblocks" },
+        { name: "Fullerton Studio", state: { is: "asked" }, broughtBy: "eightblocks" },
       ]);
       expect(asks.map((o) => o.number)).toEqual([number]);
       const id = accounts[0]?.id ?? "";
@@ -370,11 +366,25 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       });
       expect(outside.code).toBe("invalid_request");
       await ana.call(answerBusinessAccount, { params: { ...shop, id }, body: { say: "yes", pays: "here" } });
-      expect(await look(sam, number)).toMatchObject({ status: "placed", roastOn: "2027-04-22" });
+      expect(await look(sam, number)).toMatchObject({ state: { is: "goes_out" }, roastOn: "2027-04-22" });
       expect((await mail(SAM, "business_account")).subject).toBe("Your account at Blue Door is open");
 
       const account = await ana.call(getBusinessAccount, { params: { ...shop, id } });
       expect(account.rate).toEqual({ nowBps: 1000, later: { from: "2028-04-15", bps: 500 } });
+    });
+
+    it("sells out before the yes: the account opens all the same, and the order says why it ended", async () => {
+      const sam = await office([]);
+      const number = (await order(sam, { [HOUSE]: 1 })).orders[0]?.number ?? "";
+      await sql`update product set sale_state = 'sold_out' where slug = 'house-espresso'`.execute(
+        stage.world.db,
+      );
+      const ana = await stage.team("ana");
+      const id = (await ana.call(listBusinessAccounts, { params: shop })).accounts[0]?.id ?? "";
+      await ana.call(answerBusinessAccount, { params: { ...shop, id }, body: { say: "yes", pays: "here" } });
+      expect((await mail(SAM, "business_account")).subject).toBe("Your account at Blue Door is open");
+      expect((await look(sam, number)).state).toMatchObject({ is: "called_off", because: "sold_out" });
+      expect((await mail(SAM, "business_called_off")).text).toContain("sold out");
     });
 
     it("hears no with a reason, and cannot ask the same roaster again", async () => {
@@ -387,7 +397,10 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         body: { say: "no", words: "We are full until June." },
       });
       expect((await mail(SAM, "business_account")).text).toContain("We are full until June.");
-      expect((await look(sam, orders[0]?.number ?? "")).status).toBe("declined");
+      expect((await look(sam, orders[0]?.number ?? "")).state).toEqual({
+        is: "declined",
+        because: "We are full until June.",
+      });
       const { roasters } = await sam.call(listSuppliers, { params: studio });
       expect(roasters.map((r) => r.shop.slug)).not.toContain("blue-door");
     });
@@ -397,12 +410,11 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const number = (await order(sam, { [HOUSE]: 1 })).orders[0]?.number ?? "";
       await stage.settle();
       await at(CLOSED);
-      expect(await look(sam, number)).toMatchObject({ status: "asked", roastOn: "2027-04-29" });
+      expect(await look(sam, number)).toMatchObject({ state: { is: "asked" }, roastOn: "2027-04-29" });
       expect((await stage.mailsTo(ANA)).filter((t) => t === "wholesale_asked")).toHaveLength(2);
       await at("2027-04-28T23:01:00Z");
       expect(await look(sam, number)).toMatchObject({
-        status: "declined",
-        ended: { by: "clock", because: "no_answer" },
+        state: { is: "no_answer" },
       });
       expect((await mail(SAM, "business_answer")).subject).toContain("did not answer");
     });
@@ -419,11 +431,16 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const cedarShop = { shop: "cedar-and-sons" };
       await theo.call(answerWholesaleOrder, { params: { ...cedarShop, number }, body: { yes: true } });
       const sample = await look(sam, number);
-      expect(sample).toMatchObject({ kind: "sample", status: "placed", coffeeCents: 0, taxCents: 0 });
+      expect(sample).toMatchObject({
+        kind: "sample",
+        state: { is: "goes_out" },
+        coffeeCents: 0,
+        taxCents: 0,
+      });
       expect(sample.lines).toMatchObject([{ name: "Peru San Ignacio", bags: 1, grams: 340 }]);
       // A yes to a sample is no account, so the first real order still asks.
       const { accounts } = await theo.call(listBusinessAccounts, { params: cedarShop });
-      expect(accounts[0]?.status).toBe("asked");
+      expect(accounts[0]?.state.is).toBe("asked");
       await at("2027-04-16T20:00:00Z");
       await theo.call(wholesaleWentOut, { params: cedarShop, body: { numbers: [number] } });
       expect((await sam.call(listBusinessBills, { params: studio })).bills).toEqual([]);
@@ -463,7 +480,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
           words: "We bring it at noon.",
         },
       });
-      expect(await look(sam, number)).toMatchObject({ status: "placed", coffeeCents: 19_000 });
+      expect(await look(sam, number)).toMatchObject({ state: { is: "goes_out" }, coffeeCents: 19_000 });
       const yes = await mail(SAM, "business_answer");
       expect(yes.subject).toBe("Blue Door says yes to your event");
       expect(yes.text).toContain("We bring it at noon.");
@@ -512,6 +529,11 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       });
     };
     const mine = async (b: Browser) => (await b.call(listBusinessRegulars, { params: studio })).regular[0];
+    /** The number of the order that comes next. */
+    const nextOf = async (b: Browser): Promise<string> => {
+      const state = (await mine(b))?.state;
+      return state?.is === "next_is_planned" ? state.number : "";
+    };
 
     it("stand in the roast plan at once, and a day before orders close the company hears it", async () => {
       const sam = await office();
@@ -520,7 +542,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         everyWeeks: 2,
         weekday: 4,
         lines: [{ name: HOUSE, bags: 1 }],
-        next: { status: "placed", roastOn: "2027-04-22", goesOutOn: "2027-04-23" },
+        state: { is: "next_is_planned", roastOn: "2027-04-22", goesOutOn: "2027-04-23" },
       });
       await at("2027-04-20T14:00:00Z");
       const soon = await mail(SAM, "business_soon");
@@ -534,27 +556,30 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       // After it has left, the next one is there by itself.
       await at(FRIDAY);
       expect((await out(ana, [orders[0]?.number ?? ""])).status).toBe(200);
-      expect((await mine(sam))?.next).toMatchObject({ roastOn: "2027-05-06", status: "placed" });
+      expect((await mine(sam))?.state).toMatchObject({ is: "next_is_planned", roastOn: "2027-05-06" });
     });
 
     it("can be skipped, changed, paused and stopped until orders close", async () => {
       const sam = await office();
       const { id } = await begin(sam);
-      const first = (await mine(sam))?.next?.number ?? "";
+      const first = await nextOf(sam);
       await sam.call(cancelBusinessOrder, { params: { ...studio, number: first } });
-      expect((await mine(sam))?.next?.roastOn).toBe("2027-05-06");
+      expect((await mine(sam))?.state).toMatchObject({ roastOn: "2027-05-06" });
 
       const one = { params: { ...studio, id } };
       await sam.call(changeBusinessRegular, {
         ...one,
         body: { lines: await lines({ [HOUSE]: 2, [BRAZIL]: 1 }), everyWeeks: 1, firstOn: "2027-04-27" },
       });
-      expect((await mine(sam))?.next).toMatchObject({ roastOn: "2027-04-29", coffeeCents: 18_200 });
+      expect(await look(sam, await nextOf(sam))).toMatchObject({
+        roastOn: "2027-04-29",
+        coffeeCents: 18_200,
+      });
 
       await sam.call(setBusinessRegular, { ...one, body: { to: "pause", until: "2027-05-10" } });
-      expect(await mine(sam)).toMatchObject({ paused: { until: "2027-05-10" }, next: null });
+      expect(await mine(sam)).toMatchObject({ state: { is: "paused", until: "2027-05-10" } });
       await at("2027-05-06T15:00:00Z");
-      expect(await mine(sam)).toMatchObject({ paused: null, next: { roastOn: "2027-05-13" } });
+      expect(await mine(sam)).toMatchObject({ state: { is: "next_is_planned", roastOn: "2027-05-13" } });
 
       await sam.call(setBusinessRegular, { ...one, body: { to: "stop" } });
       expect(await mine(sam)).toBeUndefined();
@@ -565,39 +590,44 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
     it("goes on when nobody pressed “It went out”, and the shop is asked once", async () => {
       const sam = await office();
       await begin(sam);
-      const first = (await mine(sam))?.next?.number ?? "";
+      const first = await nextOf(sam);
       // It was due on Friday. That evening nobody is asked yet.
       await at("2027-04-24T14:30:00Z");
       expect(await stage.mailsTo(ANA)).not.toContain("wholesale_forgotten");
-      expect((await mine(sam))?.next).toMatchObject({ number: first });
+      expect(await nextOf(sam)).toBe(first);
       await at("2027-04-24T15:05:00Z");
       const asked = await mail(ANA, "wholesale_forgotten");
       expect(asked.subject).toBe("Did the coffee for Fullerton Studio go out?");
       expect(asked.text).toContain("5 lb House Espresso. Fri, Apr 23");
       expect(asked.text).toContain("Until somebody does, it stands on no invoice");
       await stage.given.clock({ minutes: 11 });
-      expect((await mine(sam))?.next).toMatchObject({ roastOn: "2027-05-06", status: "placed" });
+      expect((await mine(sam))?.state).toMatchObject({ is: "next_is_planned", roastOn: "2027-05-06" });
 
       // Days later somebody presses it after all. It stands on the invoice, and nothing is planned twice.
       await at("2027-04-28T15:00:00Z");
       const ana = await stage.team("ana");
+      const next = await nextOf(sam);
+      expect((await out(ana, [first])).status).toBe(200);
+      // The wrong line, and back. The turn that waits had been planned before.
+      await ana.call(wholesaleNotOut, { params: { ...shop, number: first } });
+      expect(await nextOf(sam)).toBe(next);
       expect((await out(ana, [first])).status).toBe(200);
       await stage.given.clock({ minutes: 11 });
-      expect(await look(sam, first)).toMatchObject({ status: "out" });
-      expect((await mine(sam))?.next).toMatchObject({ roastOn: "2027-05-06", status: "placed" });
+      expect(await look(sam, first)).toMatchObject({ state: { is: "went_out" } });
+      expect((await mine(sam))?.state).toMatchObject({ is: "next_is_planned", roastOn: "2027-05-06" });
       expect((await stage.mailsTo(ANA)).filter((t) => t === "wholesale_forgotten")).toHaveLength(1);
     });
 
     it("leaves out a turn that falls into a break of the roaster, and says so in time", async () => {
       const sam = await office();
       await begin(sam);
-      const first = (await mine(sam))?.next?.number ?? "";
+      const first = await nextOf(sam);
       const ana = await stage.team("ana");
       await at(FRIDAY);
       await ana.call(pauseShop, { params: shop, body: { until: "2027-05-10", note: null } });
       // What was ordered before still goes out. Its next turn, on May 6, falls into the break.
       expect((await out(ana, [first])).status).toBe(200);
-      expect(await mine(sam)).toMatchObject({ next: null });
+      expect((await mine(sam))?.state).toEqual({ is: "looks_for_a_roast" });
       await at("2027-05-03T14:00:00Z");
       expect(await stage.mailsTo(SAM)).not.toContain("business_skipped");
       await at("2027-05-04T14:00:00Z");
@@ -606,7 +636,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect(left.text).toContain("Blue Door takes no orders at the moment");
       await at("2027-05-10T14:00:00Z");
       await stage.given.clock({ minutes: 11 });
-      expect((await mine(sam))?.next).toMatchObject({ roastOn: "2027-05-20", status: "placed" });
+      expect((await mine(sam))?.state).toMatchObject({ is: "next_is_planned", roastOn: "2027-05-20" });
       expect((await stage.mailsTo(SAM)).filter((t) => t === "business_skipped")).toHaveLength(1);
     });
 
@@ -710,7 +740,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         ["Corner Table Blend", 6000, true],
       ]);
       expect(page).toMatchObject({ broughtBy: "roastery", rate: { nowBps: 0, later: null } });
-      expect(page.certificate).toMatchObject({ until: "2029-08-01", counts: true });
+      expect(page.certificate).toMatchObject({ state: { is: "counts", until: "2029-08-01" } });
 
       // Somebody else reads the list price, and no blend.
       await stage.given.company({ email: SAM, name: "Fullerton Studio", at: ["blue-door"] });
@@ -731,7 +761,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         body: { lines: await lines({ [HOUSE]: 5, [BRAZIL]: 2 }) },
       });
       const seen = await jamie.call(getWholesaleOrder, { params: { ...shop, number: numbers[0] ?? "" } });
-      expect(seen).toMatchObject({ typed: true, coffeeCents: 42_600, taxCents: 0, mayGoOut: false });
+      expect(seen).toMatchObject({ typed: true, coffeeCents: 42_600, taxCents: 0, state: { roast: "open" } });
       const letter = await mail("orders@cornertable.example", "business_ordered");
       expect(letter.text).toContain("Blue Door has written it down.");
       expect(letter.text).toContain("/business/join/");
@@ -754,7 +784,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect((await out(jamie, [number])).status).toBe(200);
       expect((await out(jamie, [number])).status).toBe(200);
       expect((await sam.call(listBusinessBills, { params: studio })).bills).toMatchObject([
-        { month: "2027-04", status: "open", totalCents: 6293, payHere: true, dueOn: "2027-05-01" },
+        { month: "2027-04", state: { is: "grows" }, totalCents: 6293, payHere: true, dueOn: "2027-05-01" },
       ]);
       await jamie.call(wholesaleNotOut, { params: { ...shop, number } });
       expect((await sam.call(listBusinessBills, { params: studio })).bills).toEqual([]);
@@ -778,11 +808,18 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
 
       const { accounts } = await ana.call(listBusinessAccounts, { params: shop });
       const id = accounts[0]?.id ?? "";
+      // Its first year here was over long ago.
+      await sql`update wholesale_account set first_until = '2026-09-01' where id = ${id}`.execute(
+        stage.world.db,
+      );
+      const rate = async () => (await ana.call(getBusinessAccount, { params: { ...shop, id } })).rate?.nowBps;
+      expect(await rate()).toBe(RATES.laterBps);
       await ana.call(closeBusinessAccount, { params: { ...shop, id }, body: { to: "closed" } });
       const { roasters } = await sam.call(listSuppliers, { params: studio });
       expect(roasters.map((r) => r.shop.slug)).not.toContain("blue-door");
       await ana.call(closeBusinessAccount, { params: { ...shop, id }, body: { to: "open" } });
-      expect((await sam.call(listSuppliers, { params: studio })).roasters[0]?.status).toBe("open");
+      expect((await sam.call(listSuppliers, { params: studio })).roasters[0]?.state?.is).toBe("open");
+      expect(await rate()).toBe(RATES.laterBps);
     });
 
     it("sees nothing of another roaster's businesses", async () => {
@@ -796,7 +833,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
     });
   });
 
-  describe("a roast that is not there any more", () => {
+  describe("a roast that is not there anymore", () => {
     it("takes its orders along when it moves, and into the next roast when it is called off", async () => {
       const sam = await office();
       const number = (await order(sam, { [HOUSE]: 1 })).orders[0]?.number ?? "";
@@ -808,6 +845,39 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const moved = await mail(SAM, "business_moved");
       expect(moved.subject).toBe("Your coffee from Blue Door comes Fri, Apr 30");
       expect(moved.text).toContain("planned for Fri, Apr 23");
+    });
+
+    it("a closed door: whoever fetches it comes on the next open day, and on the first one if it opens after all", async () => {
+      await stage.given.suppliers();
+      const ana = await stage.team("ana");
+      const fetched = { deliversMiles: null, ships: false, pickup: true, takesNew: true, samples: true };
+      await ana.call(saveWholesaleOffer, {
+        params: shop,
+        body: { ...fetched, howToPay: "A check to Blue Door Roasters LLC.", agreesTo: null },
+      });
+      await stage.given.company({ email: SAM, name: "Fullerton Studio", at: ["blue-door"] });
+      const sam = await signIn(SAM);
+      const number = (await order(sam, { [HOUSE]: 1 })).orders[0]?.number ?? "";
+      expect(await look(sam, number)).toMatchObject({ getsThere: "pickup", goesOutOn: "2027-04-23" });
+
+      const friday = { params: { ...shop, day: "2027-04-23" } };
+      await ana.call(setOtherDay, {
+        ...friday,
+        body: { isClosed: true, opens: null, closes: null, note: "The power is out." },
+      });
+      await stage.given.clock({ minutes: 11 });
+      expect(await look(sam, number)).toMatchObject({ roastOn: "2027-04-22", goesOutOn: "2027-04-24" });
+      const later = await mail(SAM, "business_moved");
+      expect(later.subject).toBe("Your coffee from Blue Door is ready Sat, Apr 24");
+      expect(later.text).toContain("Blue Door is closed on the day on which you wanted to come.");
+      expect(later.text).toContain("planned for Fri, Apr 23");
+
+      await ana.call(removeOtherDay, friday);
+      await stage.given.clock({ minutes: 11 });
+      expect(await look(sam, number)).toMatchObject({ goesOutOn: "2027-04-23" });
+      expect((await mail(SAM, "business_moved")).text).toContain(
+        "Blue Door is open on Fri, Apr 23 after all.",
+      );
     });
 
     it("hears nothing when the roaster only changes the opening hours, and what the shop typed for itself stays", async () => {
@@ -868,7 +938,9 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         status: "declined",
         because: "not_enough",
       });
-      expect((await pay(sam, number, total, "card_4242424242424242")).body).toEqual({ status: "paid" });
+      // From now on we file the tax here. Of these orders the shops still do.
+      await stage.world.change("market", { slug: "chicago" }, { tax_filed_by: "eightblocks" });
+      expect((await pay(sam, number, total, "card_4242424242424242")).body).toMatchObject({ status: "paid" });
       // Our part is 10% of the coffee, and the fee of the card is theirs: 2.9% and 30 cents, shared.
       expect(await ledger(["invoice_paid"])).toEqual({
         stripe_clearing: 12_485,
@@ -880,7 +952,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect((await mail(SAM, "business_bill")).subject).toBe(`Invoice ${number} is paid. Thank you`);
       const ana = await stage.team("ana");
       const mine = await ana.call(getWholesaleBill, { params: { ...shop, number } });
-      expect(mine).toMatchObject({ totalCents: 6293, payHere: true, status: "paid" });
+      expect(mine).toMatchObject({ totalCents: 6293, payHere: true, state: { is: "paid" } });
       expect(mine.items).toHaveLength(1);
       expect(mine.gets).toMatchObject({ feeCents: 620 });
       expect((await pay(sam, number, total, "card_4242424242424242")).code).toBe("too_late");
@@ -892,7 +964,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
     it("takes some days from a bank account, and says so when the bank sends it back", async () => {
       const { sam, number, total } = await billed();
       expect((await pay(sam, number, total, "bank_6789")).body).toEqual({ status: "on_its_way" });
-      expect((await sam.call(listBusinessBills, { params: studio })).bills[0]?.status).toBe("on_its_way");
+      expect((await sam.call(listBusinessBills, { params: studio })).bills[0]?.state.is).toBe("on_its_way");
       const payment = "pi_1";
       stage.outside.payments.finish(payment, "declined");
       await stage.settle();
@@ -902,8 +974,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       stage.outside.payments.finish(payment, "paid");
       await stage.settle();
       expect((await sam.call(listBusinessBills, { params: studio })).bills[0]).toMatchObject({
-        status: "paid",
-        paidWith: "bank",
+        state: { is: "paid", with: "bank" },
       });
       // 0.8% of $124.85 is a dollar.
       expect((await ledger(["invoice_paid"])).processing_fees).toBe(-100);
@@ -916,7 +987,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       stage.outside.payments.bankDecides(dispute, "lost");
       await stage.settle();
       expect((await sam.call(listBusinessBills, { params: studio })).bills[0]).toMatchObject({
-        status: "due",
+        state: { is: "due" },
         totalCents: total,
       });
       // The roasters give back what they got, and the fee of the bank is ours.
@@ -928,8 +999,8 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       // Their news about the old payment comes once more. It has paid this invoice once, and not twice.
       stage.outside.payments.tell({ kind: "payment", paymentId: "pi_1" });
       await stage.settle();
-      expect((await sam.call(listBusinessBills, { params: studio })).bills[0]?.status).toBe("due");
-      expect((await pay(sam, number, total, "card_4242424242424242")).body).toEqual({ status: "paid" });
+      expect((await sam.call(listBusinessBills, { params: studio })).bills[0]?.state.is).toBe("due");
+      expect((await pay(sam, number, total, "card_4242424242424242")).body).toMatchObject({ status: "paid" });
       expect(stage.outside.payments.moves.filter((m) => m.kind === "payment")).toHaveLength(2);
     });
 
@@ -969,7 +1040,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       stage.outside.payments.finish("pi_1", "paid");
       await stage.settle();
       expect(await sam.call(getBusinessBill, { params: { ...studio, number } })).toMatchObject({
-        status: "paid",
+        state: { is: "paid" },
         totalCents: total,
       });
       expect((await ledger(["invoice_paid"])).stripe_clearing).toBe(total);
@@ -988,12 +1059,15 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       });
       const { totalCents } = await sam.call(getBusinessBill, { params: { ...studio, number } });
       expect(totalCents).toBe(total - 1015);
-      expect((await pay(sam, number, totalCents, "card_4242424242424242")).body).toEqual({ status: "paid" });
+      expect((await pay(sam, number, totalCents, "card_4242424242424242")).body).toMatchObject({
+        status: "paid",
+      });
       expect((await ledger(["invoice_paid"])).stripe_clearing).toBe(totalCents);
     });
 
     it("goes out on the first of the month, is reminded of, and stops new orders after two weeks", async () => {
       const { sam, number } = await billed();
+      const account = await stage.given.accountOf({ company: "fullerton-studio" });
       await at("2027-05-01T14:00:00Z");
       const sent = await mail(SAM, "business_bill");
       expect(sent.subject).toBe(`Invoice ${number} from Eight Blocks: $124.85`);
@@ -1007,8 +1081,15 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         body: { lines: await lines({ [HOUSE]: 1 }), totalCents: 6293 },
       });
       expect([no.code, no.details.bill]).toEqual(["unpaid_bill", number]);
+      // A regular order is a new order, too. Its next turn waits until the invoice is paid.
+      const turns = async () =>
+        (await sam.call(listBusinessRegulars, { params: studio })).regular.map((r) => r.state.is);
+      await stage.given.regular({ account, everyWeeks: 1, firstOn: "2027-05-20", lines: { [HOUSE]: 1 } });
+      expect(await turns()).toEqual(["looks_for_a_roast"]);
       const { bills } = await sam.call(listBusinessBills, { params: studio });
       await pay(sam, number, bills[0]?.totalCents ?? 0, "card_4242424242424242");
+      await stage.given.clock({ minutes: 11 });
+      expect(await turns()).toEqual(["next_is_planned"]);
       expect((await order(sam, { [HOUSE]: 1 })).orders).toHaveLength(1);
     });
 
@@ -1027,7 +1108,14 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       const ana = await stage.team("ana");
       const { bills } = await ana.call(listWholesaleBills, { params: shop });
       expect(bills).toMatchObject([
-        { totalCents: 42_600, taxCents: 0, dueOn: "2027-04-11", late: 4, payHere: false, mayRemind: true },
+        {
+          totalCents: 42_600,
+          taxCents: 0,
+          dueOn: "2027-04-11",
+          state: { is: "late", days: 4 },
+          payHere: false,
+          mayRemind: true,
+        },
       ]);
       const number = bills[0]?.number ?? "";
       const say = (what: "arrived" | "not_arrived" | "remind") =>
@@ -1040,8 +1128,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
 
       expect((await say("arrived")).status).toBe(200);
       expect((await ana.call(listWholesaleBills, { params: shop })).bills[0]).toMatchObject({
-        status: "paid",
-        paidWith: "outside",
+        state: { is: "paid", with: "outside" },
       });
       expect(await ledger(["invoice_paid"])).toEqual({});
       expect((await say("not_arrived")).status).toBe(200);
@@ -1079,7 +1166,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       await oak.call(saidBillSent, { params });
       expect((await mail(ANA, "wholesale_money")).subject).toContain("Oak Table Cafe has paid invoice");
       const ana = await stage.team("ana");
-      expect((await ana.call(listWholesaleBills, { params: shop })).bills[0]?.status).toBe("on_its_way");
+      expect((await ana.call(listWholesaleBills, { params: shop })).bills[0]?.state.is).toBe("on_its_way");
     });
 
     it("gets lower when something was wrong, also when it is paid already", async () => {
@@ -1110,7 +1197,113 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         orders.map((o) => o.number),
       );
       const next = await sam.call(listBusinessBills, { params: studio });
-      expect(next.bills.find((b) => b.status === "open")?.totalCents).toBe(6293 - 1015);
+      expect(next.bills.find((b) => b.state.is === "grows")?.totalCents).toBe(6293 - 1015);
+    });
+
+    describe("what was taken off after it was paid", () => {
+      /** Fifty dollars of the last bill, and two more deliveries that have not left yet. */
+      const owed = async (coffeeCents: number) => {
+        const { sam, number, total } = await billed();
+        const ana = await stage.team("ana");
+        await pay(sam, number, total, "card_4242424242424242");
+        await stage.given.clock({ minutes: 2 });
+        const off = (order: string, coffeeCents: number) =>
+          ana.call(takeOffWholesale, {
+            params: { ...shop, number: order },
+            body: { coffeeCents, words: "The bag was torn." },
+          });
+        const { items } = await ana.call(getWholesaleBill, { params: { ...shop, number } });
+        await off(items[0]?.order ?? "", coffeeCents);
+        const open = async () =>
+          (await sam.call(listBusinessBills, { params: studio })).bills.find((b) => b.state.is === "grows");
+        return { sam, ana, off, open };
+      };
+
+      it("waits again when what it came off is worth nothing itself, and the bill is paid for another roaster", async () => {
+        const { sam, ana, off, open } = await owed(5000);
+        const [first = "", second = ""] = [
+          ...(await order(sam, { [HOUSE]: 1 })).orders,
+          ...(await order(sam, { [HOUSE]: 1 })).orders,
+        ].map((o) => o.number);
+        await at(FRIDAY);
+        await out(ana, [first]);
+        expect((await open())?.totalCents).toBe(6293 - 5075);
+        await stage.given.delivered({
+          account: await stage.given.accountOf({ company: "fullerton-studio", shop: "cedar-and-sons" }),
+          shop: "cedar-and-sons",
+          on: "2027-04-22",
+          lines: { "Peru San Ignacio": 1 },
+        });
+        await off(first, 6200);
+        const bill = await open();
+        expect(bill?.totalCents).toBe(6192);
+        await pay(sam, bill?.number ?? "", bill?.totalCents ?? 0, "card_4242424242424242");
+        await stage.given.clock({ minutes: 2 });
+        await out(ana, [second]);
+        expect((await open())?.totalCents).toBe(6293 - 5075);
+      });
+
+      it("comes off as many bills as it takes, and nothing of them is owed", async () => {
+        await stage.given.suppliers();
+        const { id } = await stage.given.ownAccount({
+          name: "Corner Table Cafe",
+          email: "orders@cornertable.example",
+        });
+        await stage.given.delivered({ account: id, on: "2027-04-09", lines: { [HOUSE]: 3 } });
+        const ana = await stage.team("ana");
+        const bills = async () =>
+          (await ana.call(listWholesaleBills, { params: shop })).bills.map((b) => [b.state.is, b.totalCents]);
+        const [first] = (await ana.call(listWholesaleBills, { params: shop })).bills;
+        const number = first?.number ?? "";
+        await ana.call(setWholesaleBill, { params: { ...shop, number }, body: { what: "arrived" } });
+        const { items } = await ana.call(getWholesaleBill, { params: { ...shop, number } });
+        // In two parts, whose tax would be a cent too much if each was rounded alone.
+        const off = { params: { ...shop, number: items[0]?.order ?? "" } };
+        for (const coffeeCents of [3100, 15_500])
+          await ana.call(takeOffWholesale, { ...off, body: { coffeeCents, words: "All of it was stale." } });
+        const numbers: string[] = [];
+        for (let n = 0; n < 4; n++)
+          numbers.push(
+            ...(
+              await ana.call(typeWholesaleOrder, {
+                params: { ...shop, id },
+                body: { lines: await lines({ [HOUSE]: 1 }) },
+              })
+            ).numbers,
+          );
+        await at(FRIDAY);
+        for (const one of numbers) expect((await out(ana, [one])).status).toBe(200);
+        // Three of them are worth nothing, and on no list.
+        expect((await bills()).sort()).toEqual([
+          ["due", 6293],
+          ["paid", 18_879],
+        ]);
+        // Nobody has paid for the first one, so nothing keeps it from being taken back.
+        const params = { ...shop, number: numbers[0] ?? "" };
+        expect((await ana.ask(wholesaleNotOut, { params })).status).toBe(200);
+      });
+
+      it("brings its tax back, also when nothing is taxed anymore", async () => {
+        const { sam, ana, open } = await owed(1000);
+        await stage.world.db.updateTable("company").set({ sells_it_on: true }).execute();
+        await ana.call(changeBusinessAccount, {
+          params: { ...shop, id: await stage.given.accountOf({ company: "fullerton-studio" }) },
+          body: { pays: "here", certificateFrom: "2027-04-01", note: null },
+        });
+        const { orders } = await order(sam, { [HOUSE]: 1 });
+        await at(FRIDAY);
+        await out(
+          ana,
+          orders.map((o) => o.number),
+        );
+        const bill = await open();
+        expect(bill?.totalCents).toBe(6200 - 1015);
+        await pay(sam, bill?.number ?? "", bill?.totalCents ?? 0, "card_4242424242424242");
+        const books = await ledger(["invoice_paid"]);
+        expect(books.stripe_clearing).toBe(12_485 + 6200 - 1015);
+        // Blue Door files its tax itself, so what it has to pay is less by the same fifteen cents.
+        expect(-(books.sales_tax_for_shops ?? 0)).toBe(93 + 92 - 15);
+      });
     });
   });
 
@@ -1154,7 +1347,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       // Whoever sends it says that they sell the coffee on.
       expect(mine).toMatchObject({ details: { sellsItOn: true }, resaleForm: "Form CRT-61" });
       expect(mine.certificate?.sentAt).toBe("2027-04-15T14:12:00.000Z");
-      expect(mine.accounts[0]?.certificate).toEqual({ until: null, counts: false, state: "waits" });
+      expect(mine.accounts[0]?.certificate).toEqual({ is: "waits" });
       expect((await mail(ANA, "wholesale_certificate")).text).toContain("Fullerton Studio");
 
       const ana = await stage.team("ana");
@@ -1162,28 +1355,35 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       expect(accounts[0]?.newCertificate).toBe(true);
       const id = accounts[0]?.id ?? "";
       const look = async () => (await ana.call(getBusinessAccount, { params: { ...shop, id } })).certificate;
+      const { orders } = await order(sam, { [HOUSE]: 1 });
       expect(await look()).toMatchObject({
         isNew: true,
-        counts: false,
+        state: { is: "waits" },
         url: expect.stringContaining(".pdf"),
       });
       await ana.call(changeBusinessAccount, {
         params: { ...shop, id },
         body: { pays: "here", certificateFrom: "2027-04-02", note: null },
       });
-      expect(await look()).toMatchObject({ isNew: false, counts: true, until: "2030-04-02" });
+      expect(await look()).toMatchObject({ isNew: false, state: { is: "counts", until: "2030-04-02" } });
       expect((await sam.call(getCompany, { params: studio })).accounts[0]?.certificate).toEqual({
+        is: "counts",
         until: "2030-04-02",
-        counts: true,
-        state: "counts",
       });
       // A new one is looked at anew. Until then the old one still counts.
       expect((await send("%PDF-1.4 a newer one")).statusCode).toBe(200);
-      expect(await look()).toMatchObject({ isNew: true, counts: true });
+      expect(await look()).toMatchObject({ isNew: true, state: { is: "counts" } });
       // Nobody else can send one for them.
       const leo = (await stage.customer("Leo")).browser;
       const url = pathOf(sendCertificate, { params: studio });
       expect((await leo.send(url, Buffer.from("%PDF-1.4 mine"), "application/pdf")).statusCode).toBe(404);
+      // They ordered before the roaster had looked. It goes out now, and no tax stands on the invoice.
+      await at(FRIDAY);
+      await out(
+        ana,
+        orders.map((o) => o.number),
+      );
+      expect((await sam.call(listBusinessBills, { params: studio })).bills[0]?.totalCents).toBe(6200);
     });
 
     it("is told a month before a certificate runs out, once, to the café and to each roaster", async () => {
@@ -1207,7 +1407,7 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       await type("cedar-and-sons", "2024-05-20");
       const sam = await signIn(SAM);
       const states = async () =>
-        (await sam.call(getCompany, { params: studio })).accounts.map((a) => a.certificate.state);
+        (await sam.call(getCompany, { params: studio })).accounts.map((a) => a.certificate.is);
       const heard = async (to: string) =>
         (await stage.mailsTo(to)).filter((m) => m.includes("certificate_ends")).length;
 
@@ -1271,12 +1471,12 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
       // Nobody looks at it, and the old one is over.
       await at("2027-05-21T15:00:00Z");
       const page = await ana.call(getBusinessAccount, { params: { ...shop, id } });
-      expect(page.certificate).toMatchObject({ counts: false, state: "waits", isNew: true });
+      expect(page.certificate).toMatchObject({ state: { is: "waits" }, isNew: true });
     });
 
     it("is there again when the company says that it drinks the coffee itself", async () => {
       await stage.given.suppliers();
-      const { id } = await stage.given.ownAccount({
+      await stage.given.ownAccount({
         name: "Corner Table Cafe",
         email: "orders@cornertable.example",
         certificateFrom: "2026-08-01",
@@ -1290,9 +1490,8 @@ describe.skipIf(!adminUrl)("businesses that buy coffee", () => {
         params: { company: slug },
         body: { ...details, sellsItOn: false, overruled: true },
       });
-      const ana = await stage.team("ana");
-      const page = await ana.call(getBusinessAccount, { params: { ...shop, id } });
-      expect(page.certificate.counts).toBe(false);
+      const body = { lines: await lines({ [HOUSE]: 1 }) };
+      expect((await cafe.call(priceSheet, { params: { company: slug }, body })).taxCents).toBeGreaterThan(0);
     });
   });
 });

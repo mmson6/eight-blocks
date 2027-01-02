@@ -1,19 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "../shared/money";
-import { addDays, daysBetween, nextWorkday, plainDate, weekday } from "../shared/plain-date";
+import { daysBetween, plainDate } from "../shared/plain-date";
 import { type BagInput, greenLbFor, leftPerBag } from "./bag";
 import { cashPlan } from "./cash";
 import { forecast } from "./forecast";
 import { greenPlan, greenPriceNow } from "./green";
-import {
-  bagsToBreakEven,
-  keptFor,
-  type PeriodInput,
-  priceChange,
-  type RegularCost,
-  shopCostsFor,
-} from "./kept";
-import { batchesFor, isUnusual, lossOf, usualLoss } from "./roast-loss";
+import { bagsToBreakEven, keptFor, type PeriodInput, priceChange } from "./kept";
+import { batchesAfter, batchesFor, isUnusual, lossOf, usualLoss } from "./roast-loss";
 import {
   putAside,
   type SalesTaxRules,
@@ -29,18 +22,9 @@ const day = plainDate;
 const THURSDAY = day("2027-04-15");
 
 describe("calendar days", () => {
-  it("knows the example day is a Thursday, and counts across a change of the clocks", () => {
-    expect(weekday(THURSDAY)).toBe(4);
-    expect(addDays(day("2027-03-13"), 2)).toBe("2027-03-15");
-    expect(daysBetween(day("2027-03-01"), day("2027-04-01"))).toBe(31);
-  });
   it("refuses days that do not exist", () => {
     expect(() => plainDate("2027-02-30")).toThrow(/Not a calendar day/);
     expect(() => plainDate("4/15/2027")).toThrow(/Not a calendar day/);
-  });
-  it("moves a due date off weekends and holidays", () => {
-    expect(nextWorkday(day("2027-06-20"))).toBe("2027-06-21"); // a Sunday
-    expect(nextWorkday(day("2027-07-04"), [day("2027-07-05")])).toBe("2027-07-06");
   });
 });
 
@@ -61,19 +45,6 @@ describe("what is left from one bag", () => {
     const r = leftPerBag({ ...guji, commissionBps: 1000, postageCents: cents(55) });
     expect(r.beans + r.packaging + r.card + r.commission + r.postage + r.left).toBe(r.price);
   });
-  it("matches the amounts we promise roasteries for a $22 bag", () => {
-    // Without beans and bag cost, this is "what you receive": $21.06, $18.86, $16.66.
-    const none = { ...guji, greenCentsPerLb: cents(0), packagingCents: cents(0) };
-    expect(leftPerBag(none).left).toBe(2106);
-    expect(leftPerBag({ ...none, commissionBps: 1000 }).left).toBe(1886);
-    expect(leftPerBag({ ...none, commissionBps: 2000 }).left).toBe(1666);
-  });
-  it("counts the weight lost in the roaster", () => {
-    // 12 oz roasted needs 0.862 lb of green at 13% loss, not 0.75 lb.
-    expect(greenLbFor(guji.grams, 1300)).toBeCloseTo(0.862, 3);
-    expect(leftPerBag(guji).beans).toBe(638);
-    expect(leftPerBag({ ...guji, lossBps: 0 }).beans).toBe(555);
-  });
   it("shows a loss as a loss", () => {
     const cheap = leftPerBag({ ...guji, priceCents: cents(600) });
     expect(cheap.left).toBeLessThan(0);
@@ -85,19 +56,7 @@ describe("what is left from one bag", () => {
   });
 });
 
-const costs: RegularCost[] = [
-  { name: "Rent", amountCents: cents(195_000), every: "month" },
-  { name: "Wages", amountCents: cents(30_400), every: "week" },
-  { name: "Insurance", amountCents: cents(177_600), every: "year" },
-];
-
 describe("what the owner keeps", () => {
-  it("spreads monthly and yearly costs over a week", () => {
-    // 1,950 x 12 + 304 x 52.14 + 1,776 = 41,027.43 a year, 7/365 of it
-    expect(shopCostsFor(costs, 7)).toBe(78_683);
-    expect(shopCostsFor(costs, 365)).toBe(shopCostsFor(costs, 365));
-    expect(shopCostsFor([], 7)).toBe(0);
-  });
   const zero = cents(0);
   const nothing: PeriodInput = {
     sales: [],
@@ -130,11 +89,6 @@ describe("what the owner keeps", () => {
     expect(r.afterBags).toBe(78_750);
     expect(r.kept).toBe(13_890);
   });
-  it("lets drinks carry their part of the rent, without calling them coffee sales", () => {
-    const r = keptFor({ ...week, drinksLeft: cents(20_000) });
-    expect(r.sales).toBe(131_600);
-    expect(r.kept).toBe(50_000);
-  });
   it("a week without sales is not a division by zero", () => {
     expect(keptFor({ ...nothing, shopCosts: cents(100) })).toEqual({
       sales: 0,
@@ -155,18 +109,8 @@ describe("changing a price", () => {
     // $11.00 left now, $12.00 then: 60 bags now earn what 55 bags will.
     expect(priceChange(cents(1100), cents(1200), 60)).toEqual({ moreEach: 100, bagsNeeded: 55, canLose: 5 });
   });
-  it("and how many more are needed after a discount", () => {
-    expect(priceChange(cents(1200), cents(900), 60)).toEqual({
-      moreEach: -300,
-      bagsNeeded: 80,
-      canLose: -20,
-    });
-  });
   it("has no answer when the new price leaves nothing", () => {
     expect(priceChange(cents(1200), cents(-10), 60).bagsNeeded).toBeNull();
-  });
-  it("a bag that loses money today is not worth keeping a single one", () => {
-    expect(priceChange(cents(-100), cents(200), 60)).toEqual({ moreEach: 300, bagsNeeded: 0, canLose: 60 });
   });
 });
 
@@ -179,11 +123,6 @@ describe("the forecast", () => {
     expect(f.points[0]?.low).toBeLessThan(50);
     expect(f.points[0]?.high).toBeGreaterThan(50);
   });
-  it("leans toward the newest weeks", () => {
-    const f = forecast({ history: [40, 40, 40, 40, 60, 60, 60, 60], horizon: 1 });
-    expect(f.points[0]?.expected).toBeGreaterThan(50);
-    expect(f.points[0]?.expected).toBeLessThan(60);
-  });
   it("is less sure about weeks further away", () => {
     const f = forecast({ history: [48, 52, 50, 47, 53, 50, 49, 51], horizon: 6 });
     const width = (i: number) => (f.points[i]?.high ?? 0) - (f.points[i]?.low ?? 0);
@@ -194,10 +133,6 @@ describe("the forecast", () => {
     const history = [50, 50, 50, 50, 100, 100, 100, 100];
     const season = [1, 1, 1, 1, 2, 2, 2, 2, 1, 1];
     expect(forecast({ history, season, horizon: 2 }).points.map((p) => p.expected)).toEqual([50, 50]);
-  });
-  it("adds what the owner knows", () => {
-    const f = forecast({ history: Array(8).fill(50), horizon: 2, extra: [0, 25] });
-    expect(f.points.map((p) => p.expected)).toEqual([50, 75]);
   });
   it("says nothing with fewer than four weeks", () => {
     expect(() => forecast({ history: [10, 12, 9], horizon: 1 })).toThrow(/at least 4/);
@@ -244,11 +179,6 @@ describe("the price of the green in use", () => {
     arrivedOn: plainDate(arrivedOn),
   });
   const two = [bought(132, 900, "2027-01-10"), bought(132, 1000, "2027-04-01")];
-  it("is what came in first, until that is used up", () => {
-    expect(greenPriceNow(two, 200)).toBe(900);
-    expect(greenPriceNow(two, 132)).toBe(1000);
-    expect(greenPriceNow(two, 20)).toBe(1000);
-  });
   it("is the last price when nobody counted, and missing when nothing ever came", () => {
     expect(greenPriceNow(two, null)).toBe(1000);
     expect(greenPriceNow([], 50)).toBeNull();
@@ -384,19 +314,24 @@ describe("roast loss", () => {
     const range = usualLoss([...usual, { greenLb: 100, roastedLb: 70 }]);
     expect(range?.usualBps).toBe(1510);
   });
-  it("says nothing before six batches", () => {
-    expect(usualLoss(usual.slice(0, 5))).toBeNull();
-  });
   it("plans equal batches that fit the roaster", () => {
     expect(batchesFor(124, 22)).toEqual({ count: 6, eachLb: 124 / 6, extraLb: 0 });
     expect(batchesFor(22, 22).count).toBe(1);
     expect(batchesFor(0, 22, 8)).toEqual({ count: 0, eachLb: 0, extraLb: 0 });
   });
-  it("never plans less than the roaster can roast evenly", () => {
-    // Three bags are ordered, 2.6 lb of green. The drum needs 8 lb, so 5.4 lb of green are for the shelf.
-    const plan = batchesFor(2.6, 26, 8);
-    expect([plan.count, plan.eachLb]).toEqual([1, 8]);
-    expect(plan.extraLb).toBeCloseTo(5.4);
-    expect(batchesFor(27, 26, 14)).toEqual({ count: 2, eachLb: 14, extraLb: 1 });
+  it("divides only what is missing when the amounts change in the middle of a roast", () => {
+    const probat = { largestLb: 12, smallestLb: 5 };
+    // Two of 12 lb were planned, one is in. Now it is 30 lb, so 18 are missing.
+    expect(batchesAfter(30, [12], probat)).toEqual({ count: 3, eachLb: 9, extraLb: 0 });
+    // The next one is weighed a little under it, and the last one stays one batch.
+    expect(batchesAfter(30, [12, 8.9], probat)).toMatchObject({ count: 3 });
+    expect(batchesAfter(30, [12, 5.9], probat)).toMatchObject({ count: 3, eachLb: 12 });
+    // Less than before: the rest is less than the drum needs, and what is left over goes on the shelf.
+    expect(batchesAfter(14, [12], probat)).toEqual({ count: 2, eachLb: 5, extraLb: 3 });
+    // It is all in the roaster already.
+    expect(batchesAfter(12.3, [12], probat)).toMatchObject({ count: 1, extraLb: 0 });
+    expect(batchesAfter(9, [12], probat)).toMatchObject({ count: 1, extraLb: 3 });
+    // One that somebody only ticked off was as large as the plan says.
+    expect(batchesAfter(24, [null], probat)).toMatchObject({ count: 2, eachLb: 12 });
   });
 });

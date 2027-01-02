@@ -34,6 +34,7 @@ import {
   type OpenNumbers,
   plainDate,
   Refused,
+  receiptPage,
   regularPage,
   regularRowPage,
   roastingPage,
@@ -41,6 +42,7 @@ import {
   salesTaxPage,
   seasonsPage,
   shopCostsPage,
+  soFarPage,
   startPage,
   weekPage,
   weekToType,
@@ -51,7 +53,7 @@ import {
 } from "@eightblocks/core";
 import type { Entered } from "../door";
 import type { Open } from "../open";
-import { isoOrNull } from "../views";
+import { iso, isoOrNull } from "../views";
 import { fileIn } from "./shelf";
 import { atWork } from "./work";
 
@@ -73,12 +75,38 @@ export function numbersRoutes(open: Open, app: App) {
     const { at } = atWork(call);
     return app.lookAtNumbers({ who: at.who, shopId: at.shopId }, page, far);
   };
+  /**
+   * Who typed it, or said that a delivery is here: people by their first name, tablets by their place. We look at the numbers when an owner asks
+   * us to, and never at who does what in a shop.
+   */
+  const namesFor = async (
+    call: Parameters<typeof look>[0],
+    rows: readonly { readonly saidBy?: string | null | undefined }[],
+  ): Promise<ReadonlyMap<string, string>> => {
+    const { at } = atWork(call);
+    const ids = rows.flatMap((b) => (b.saidBy ? [b.saidBy] : []));
+    return at.isUs || ids.length === 0 ? new Map() : app.pages.work.namesOf(at, ids);
+  };
 
   // ---- the review
 
   open(c.getWeek, (call) =>
     look(call, async (at) => ({ start: startPage(at), page: await weekPage(at, day(call.query.week)) })),
   );
+  open(c.getWeekSoFar, async (call) => {
+    const { at } = atWork(call);
+    const [week, payouts] = await Promise.all([look(call, soFarPage), app.pages.money.list(at, null)]);
+    const { asOf, trouble, ...page } = week;
+    const { next } = payouts;
+    return {
+      ...page,
+      asOf: isoOrNull(asOf),
+      trouble: trouble ? { ...trouble, since: iso(trouble.since) } : null,
+      places: page.places.map((p) => ({ ...p })),
+      payout: next.amount > 0 ? { on: next.on, cents: next.amount } : null,
+      papers: await look(call, (n) => n.desk.receipts.length),
+    };
+  });
   open(c.getSharedWeek, async (call) => {
     const { at } = atWork(call);
     const found = await app.pages.numbers.sharedWeek(at);
@@ -181,7 +209,14 @@ export function numbersRoutes(open: Open, app: App) {
 
   // ---- green and the roaster
 
-  open(c.getGreen, (call) => look(call, greenPage));
+  open(c.getGreen, async (call) => {
+    const { withoutPrice, ...page } = await look(call, greenPage);
+    const names = await namesFor(call, withoutPrice);
+    return {
+      ...page,
+      withoutPrice: withoutPrice.map(({ saidBy, ...w }) => ({ ...w, by: names.get(saidBy ?? "") ?? null })),
+    };
+  });
   open(c.getGreenOrder, (call) => {
     const { supplier, lot, bags } = call.query;
     const chosen = Object.fromEntries(
@@ -202,7 +237,18 @@ export function numbersRoutes(open: Open, app: App) {
     await green.notComing(atWork(call).member, call.params.id);
     return done;
   });
-  open(c.getArrived, (call) => look(call, arrivedPage));
+  open(c.getArrived, async (call) => {
+    const { lots, ...page } = await look(call, arrivedPage);
+    const names = await namesFor(
+      call,
+      lots.flatMap((l) => (l.waits ? [l.waits] : [])),
+    );
+    const waitsOf = (w: NonNullable<(typeof lots)[number]["waits"]>) => {
+      const { saidBy, ...rest } = w;
+      return { ...rest, by: names.get(saidBy ?? "") ?? null };
+    };
+    return { ...page, lots: lots.map((l) => ({ ...l, waits: l.waits && waitsOf(l.waits) })) };
+  });
   open(c.greenArrived, (call) => {
     const { centsPerLb, deliveryCents, on, name, supplierName, ...a } = call.body;
     return green.arrived(atWork(call).member, {
@@ -214,7 +260,7 @@ export function numbersRoutes(open: Open, app: App) {
       on: plainDate(on),
     });
   });
-  open(c.getGreenCount, (call) => look(call, (at) => countPage(at, atWork(call).at.role !== "staff")));
+  open(c.getGreenCount, (call) => look(call, (at) => countPage(at, atWork(call).at.can.numbers)));
   open(c.countGreen, async (call) => {
     await green.count(atWork(call).member, call.body.counts);
     return done;
@@ -279,7 +325,7 @@ export function numbersRoutes(open: Open, app: App) {
   open(c.sendNumbersPaper, async (call) => ({ id: (await paper(call)).id }));
   open(c.sendReceipt, async (call) => paying.sendReceipt(atWork(call).member, (await paper(call)).id));
   open(c.getReceipt, async (call) => {
-    const { key, ...r } = await paying.lookAtReceipt(atWork(call).member, call.params.id);
+    const { key, ...r } = await look(call, (at) => receiptPage(at, call.params.id));
     return { ...r, url: await app.files.link(key) };
   });
   open(c.attachReceipt, async (call) => {
@@ -348,7 +394,7 @@ export function numbersRoutes(open: Open, app: App) {
     look(call, (at) => yearFolder(at, call.params.year), backTo(call.params.year)),
   );
   open(c.getEverything, (call) =>
-    look(call, (at) => everything(at, atWork(call).at.role !== "accountant"), FROM_THE_FIRST_DAY),
+    look(call, (at) => everything(at, atWork(call).at.can.staff), FROM_THE_FIRST_DAY),
   );
   open(c.saveYear, async (call) => {
     const { miles, homeOffice } = call.body;

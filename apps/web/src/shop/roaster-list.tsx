@@ -61,7 +61,7 @@ export function RoasterList({
           name: p.name,
           ...(p.open
             ? {
-                label: `${w.shortShop(p.name)}${p.nextRoast ? `, ${w.weekdayName(p.nextRoast).slice(0, 3)}` : ""}`,
+                label: `${w.shortShop(p.name)}${p.nextRoast ? `, ${w.when(p.nextRoast, today).includes(",") ? w.monthDay(p.nextRoast) : w.weekdayName(p.nextRoast).slice(0, 3)}` : ""}`,
               }
             : {}),
         })),

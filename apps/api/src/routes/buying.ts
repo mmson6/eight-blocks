@@ -11,6 +11,7 @@ import {
   receiptAgain,
   startCheckout,
 } from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   type CameFrom,
   type CheckoutWish,
@@ -146,7 +147,7 @@ export function buyingRoutes(open: Open, app: App) {
       checkoutId: params.id,
       cardToken: body.cardToken,
       total: body.totalCents,
-      returnUrl: `${app.config.webUrl}/checkout/${params.id}/done`,
+      returnUrl: `${app.config.webUrl}${paths.paid(params.id)}`,
     });
     if (answer.status === "changed") return { ...answer, bag: bagView(app, answer.bag) };
     if (answer.status === "declined") {
@@ -164,8 +165,7 @@ export function buyingRoutes(open: Open, app: App) {
     return {
       id: c.id,
       number: c.number,
-      status: c.status,
-      paying: c.paying,
+      state: c.state,
       today: c.today,
       firstName: w.firstName(c.name),
       email: c.email,
@@ -177,9 +177,10 @@ export function buyingRoutes(open: Open, app: App) {
       friend: c.friend && { from: w.firstName(c.friend.name), points: c.friend.points },
       orders: c.orders.map((o) => ({
         ...o,
-        shop: shopBrief(o.shop),
+        shop: shopBrief(o.shop, app.clock.now()),
         pickupFrom: isoOrNull(o.pickupFrom),
         photo: o.photo && { url: `${app.config.filesUrl}/${o.photo.key}`, alt: o.photo.alt },
+        look: { color: o.look.color, bag: o.look.cut && `${app.config.filesUrl}/${o.look.cut}` },
         coffees: [...o.coffees],
       })),
     };

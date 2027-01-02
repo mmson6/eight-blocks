@@ -1,4 +1,5 @@
 import { type AheadPage, getAhead } from "@eightblocks/contracts";
+import { MIN_WEEKS, PLAN_WEEKS } from "@eightblocks/core/live";
 import { ButtonLink, OnComputer, OnPhone, Stack, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -8,7 +9,7 @@ import { Agenda, TenWeeks } from "../../../../src/numbers/ten-weeks";
 import { Todo, Todos } from "../../../../src/numbers/todo";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Plan ahead" };
 
@@ -24,7 +25,7 @@ function StillNeeded({ p, shop }: { readonly p: AheadPage; readonly shop: string
       {p.needsBalance ? (
         <Todo
           title="Type what is in the bank"
-          text="One number, from your banking app. From it we show each of the next 70 days."
+          text={`One number, from your banking app. From it we show each of the next ${PLAN_WEEKS * 7} days.`}
         >
           {button("ahead/cash", "Type it")}
         </Todo>
@@ -39,7 +40,7 @@ function StillNeeded({ p, shop }: { readonly p: AheadPage; readonly shop: string
       ) : null}
       {p.needsWeeks ? (
         <Todo
-          title="Four weeks of sales"
+          title={`${w.sentence(w.numberWord(MIN_WEEKS))} weeks of sales`}
           text="Before that, how many bags to expect is a guess. Last year’s orders as a file count, too."
         >
           {button("review/files/new", "Upload a file")}
@@ -53,7 +54,7 @@ function StillNeeded({ p, shop }: { readonly p: AheadPage; readonly shop: string
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "ahead");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(getAhead, { params: { shop: slug } }, paths.shop(slug, "ahead"));
   const { order, easier } = p.decide;
   const first = order?.lines[0];
@@ -65,7 +66,7 @@ export default async function Page({ params }: ShopParams) {
       tab="ahead"
       title={p.title}
       sub={`${w.monthDay(p.from)} to ${w.monthDay(p.until)}, ${p.until.slice(0, 4)}. Everything here is worked out again each night.`}
-      actions={<CalendarButton shop={slug} />}
+      actions={work.can.manager ? <CalendarButton shop={slug} /> : null}
     >
       <Stack gap={[36, 64]}>
         {hasStrip ? (
@@ -81,7 +82,7 @@ export default async function Page({ params }: ShopParams) {
             <OnComputer>
               <Title>The same as a list</Title>
             </OnComputer>
-            <Agenda p={p} shop={slug} today={work.today} />
+            <Agenda p={p} shop={slug} today={work.today} opens={work.can.manager ? "all" : "books"} />
           </Stack>
         ) : null}
         {order || easier ? (
@@ -121,7 +122,7 @@ export default async function Page({ params }: ShopParams) {
             ) : null}
           </Todos>
         ) : null}
-        {leads(work) && (p.needsBalance || p.needsCount || p.needsWeeks) ? (
+        {work.can.manager && (p.needsBalance || p.needsCount || p.needsWeeks) ? (
           <StillNeeded p={p} shop={slug} />
         ) : null}
       </Stack>

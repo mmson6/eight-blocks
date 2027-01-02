@@ -6,7 +6,7 @@ import { BeansForm } from "../../../../../../src/numbers/beans-form";
 import { StepsBar } from "../../../../../../src/numbers/steps-bar";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "What your beans cost" };
 
@@ -15,7 +15,7 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const here = "review/start/beans";
   const work = await workFor(slug, here);
-  only(leads(work));
+  only(work.can.manager);
   const [p, start] = await Promise.all([
     askForPage(getBeans, { params: { shop: slug } }, paths.shop(slug, here)),
     askForPage(getStart, { params: { shop: slug } }, paths.shop(slug, here)),

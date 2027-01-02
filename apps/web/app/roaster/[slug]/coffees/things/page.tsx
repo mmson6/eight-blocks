@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { Goods } from "../../../../../src/shelf/goods";
 
 export const metadata: Metadata = { title: "Mugs and other things" };
@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Mugs and other things" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "coffees/things");
-  only(leads(work));
+  only(work.can.manager);
   const { goods, wouldSell } = await askForPage(
     listGoods,
     { params: { shop: slug } },

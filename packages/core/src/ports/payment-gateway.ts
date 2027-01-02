@@ -52,7 +52,7 @@ export interface PaymentGateway {
   /**
    * Asks the bank of a kept card to keep this amount ready. Its owner is not here, so a bank that wants to ask them says no.
    * Nothing is charged before `take`, and nothing at all after `giveUp`. A bank keeps it for almost five days at least. The
-   * same `key` again gives the first answer. Null: the card, or the number of its owner, is not there any more.
+   * same `key` again gives the first answer. Null: the card, or the number of its owner, is not there anymore.
    */
   setAside(payment: {
     readonly key: string;
@@ -77,7 +77,7 @@ export interface PaymentGateway {
   tries(paymentId: string): Promise<readonly PaymentTry[]>;
 
   /**
-   * Nobody finished it, or nobody wants it any more. `was_paid`: it was paid after all, a moment ago. `working`: the bank is at it and
+   * Nobody finished it, or nobody wants it anymore. `was_paid`: it was paid after all, a moment ago. `working`: the bank is at it and
    * cannot be stopped, so it is not over. Ask again later.
    */
   giveUp(paymentId: string): Promise<"done" | "was_paid" | "working">;

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { Cents, Day, Done, Moment } from "./common";
 import { endpoint } from "./endpoint";
+import { PaperNow } from "./shop-now";
 
 // From a public page to a shop that takes orders (Web group 6). docs/OWNERS.md, parts 1 to 3.
 
@@ -277,11 +278,8 @@ export const getSetup = endpoint({
       z.object({
         kind: FoodPaper,
         number: z.string(),
-        status: z.enum(["pending", "approved", "rejected"]),
-        until: Day.nullable(),
-        note: z.string().nullable(),
+        state: PaperNow,
         sentOn: Day,
-        decidedOn: Day.nullable(),
         url: z.string(),
         isPdf: z.boolean(),
       }),
@@ -368,12 +366,15 @@ export const sendLicense = endpoint({
   answer: Done,
 });
 
+/** Basis points: a first order that we bring, every one after it, and an order of their own customer. */
+const Rates = z.object({ firstBps: z.number(), repeatBps: z.number(), ownBps: z.number() });
+
 export const getAgreement = endpoint({
   id: "getAgreement",
   method: "GET",
   path: "/v1/roaster/:shop/agreement",
   door: "manager",
-  what: "The newest version, what is different in it, and the fees this shop is offered.",
+  what: "The newest version, what is different in it, the fees this shop is offered, and those that an open shop pays.",
   params: z.object({ shop: z.string().max(80) }),
   answer: z.object({
     version: z.string(),
@@ -381,6 +382,8 @@ export const getAgreement = endpoint({
     changes: z.array(z.string()),
     url: z.string(),
     legalName: z.string().nullable(),
+    /** What a new owner of an open shop has to type before they can sign. */
+    missing: z.array(z.enum(["legal_name", "tax_account"])),
     offer: z.object({
       plan: z.string(),
       /** Basis points. */
@@ -389,9 +392,13 @@ export const getAgreement = endpoint({
       repeatBps: z.number(),
       /** An early partner: so many months, and what a first order costs afterwards. */
       months: z.number().nullable(),
+      /** The shop was an early partner before it was theirs, and is one until this day. */
+      until: Day.nullable(),
       laterFirstBps: z.number().nullable(),
       partnerPlaces: z.number(),
     }),
+    /** What an open shop pays today, and what changes next. null: it does not sell yet. */
+    fees: z.object({ now: Rates, next: Rates.extend({ on: Day }).nullable() }).nullable(),
     /** So many days a customer has to report a problem, and so many a shop has to disagree with a refund. */
     reportDays: z.number(),
     disagreeDays: z.number(),
@@ -407,7 +414,7 @@ export const signAgreement = endpoint({
   params: z.object({ shop: z.string().max(80) }),
   body: z.object({
     version: z.string().max(20),
-    plan: z.string().max(40),
+    plan: z.string().max(60),
     name: Name,
     title: z.string().trim().min(1).max(60),
     agrees: z.literal(true),
@@ -424,6 +431,8 @@ export const getBank = endpoint({
   params: z.object({ shop: z.string().max(80) }),
   answer: z.object({
     ready: z.boolean(),
+    /** Somebody else says that this roastery is theirs. Until that is settled nobody changes the bank. */
+    isDisputed: z.boolean(),
     last4: z.string().nullable(),
     waitingCents: Cents,
     /** Connected by then, it arrives on that Friday. */

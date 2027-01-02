@@ -8,10 +8,8 @@ import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { kindWords } from "./problem-words";
 
 type Wish = InputOf<typeof addOwnProblem>["body"];
-const KINDS = ["wrong_grind", "wrong_coffee", "torn_bag", "burnt_or_stale", "late", "other"] as const;
 
 /** Something went wrong at their own counter, on their website or at a café (Web 14.6). */
 export function AddProblem({
@@ -90,7 +88,7 @@ export function AddProblem({
               label="What"
               value={kind}
               onChange={(e) => setKind(e.target.value as Wish["kind"])}
-              options={KINDS.map((k) => ({ value: k, label: k === "late" ? "Late" : kindWords(k) }))}
+              options={w.OWN_PROBLEMS.map((k) => ({ value: k, label: w.ownProblemKind(k) }))}
             />
             <Select
               label="Coffee, roast"

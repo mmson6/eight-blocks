@@ -13,6 +13,7 @@ import { listingHours } from "../menu";
 import { asSystem } from "../roles";
 import { slugOf } from "../slug";
 import { clockTime } from "./days";
+import { tellScreensOfShop } from "./lock-screens";
 
 // The desk behind the directory (Web 10.9 to 10.12). Only for us: a draft, what was taken down, an address that no page
 // shows, and what we noted for ourselves.
@@ -352,7 +353,16 @@ export function ourListingStore(trx: Scoped): OurListings {
         await trx
           .updateTable("page_change")
           .set({ status: yes ? "approved" : "refused", decided_at: now, decided_by: by, answer })
-          .where("id", "=", c.id)
+          // Whoever says yes to a new one has looked, also at the one that stands there unchecked.
+          .where((e) =>
+            yes && !c.alreadyLive
+              ? e.and([
+                  e("listing_id", "=", c.listingId),
+                  e("field", "=", c.field),
+                  e("status", "=", "waiting"),
+                ])
+              : e("id", "=", c.id),
+          )
           .execute();
         if (!write) return;
         if (write.name !== undefined && c.roasteryId) {
@@ -366,8 +376,8 @@ export function ourListingStore(trx: Scoped): OurListings {
         await trx
           .updateTable("listing")
           .set({
-            ...(write.name === undefined ? {} : { name: write.name }),
-            ...(write.phone === undefined ? {} : { phone: write.phone }),
+            name: write.name,
+            phone: write.phone,
             ...(write.address
               ? {
                   street: write.address.street,
@@ -383,6 +393,7 @@ export function ourListingStore(trx: Scoped): OurListings {
           })
           .where("id", "=", c.listingId)
           .execute();
+        if (c.roasteryId) await tellScreensOfShop(trx, c.roasteryId, now);
       }),
 
     suggestion: (id) =>

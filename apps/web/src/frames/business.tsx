@@ -1,5 +1,7 @@
 import type { CompanyPage } from "@eightblocks/contracts";
+import { STOP_LATE_DAYS } from "@eightblocks/core/live";
 import { ButtonLink, IconButton, Muted, Note, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
@@ -94,7 +96,7 @@ export function BusinessPage({
           {actions ? <div className="bar__actions">{actions}</div> : null}
         </div>
         {blocked && unpaid ? (
-          <Note kind="bad" title={`Invoice ${unpaid} is more than two weeks late`}>
+          <Note kind="bad" title={`Invoice ${unpaid} is more than ${w.span(STOP_LATE_DAYS)} late`}>
             <span>You can order again as soon as it is paid. By card that is the same minute.</span>
             <div style={{ paddingTop: 8 }}>
               <ButtonLink look="second" small to={paths.business(slug, `invoices/${unpaid}`)}>

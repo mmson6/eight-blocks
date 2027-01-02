@@ -1,4 +1,5 @@
 import { milesBetween } from "../../directory/near";
+import { mailDayFrom } from "../../orders/arrival";
 import type { OpenRoast } from "../../orders/bag";
 import { orderTax } from "../../pricing/order-tax";
 import { type TaxRate, taxRateOn } from "../../pricing/tax-rate";
@@ -184,7 +185,7 @@ export const daysOf = (
   timeZone: string,
 ) => ({
   roastOn: roast.roastOn,
-  leavesOn: localTime(roast.boxesLeaveAt, timeZone).day,
+  leavesOn: mailDayFrom(localTime(roast.boxesLeaveAt, timeZone).day),
   pickupOn: localTime(roast.pickupFrom, timeZone).day,
 });
 

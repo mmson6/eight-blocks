@@ -2,6 +2,7 @@
 
 import { ApiError, receiptAgain } from "@eightblocks/contracts";
 import { Button, Field, Sheet, Text } from "@eightblocks/ui";
+import { isEmail } from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
@@ -24,7 +25,7 @@ export function CorrectEmail({
 
   async function send(event: FormEvent) {
     event.preventDefault();
-    if (!/^\S+@\S+\.\S+$/.test(typed.trim())) {
+    if (!isEmail(typed.trim())) {
       setWrong("Type your email, like name@example.com.");
       return;
     }

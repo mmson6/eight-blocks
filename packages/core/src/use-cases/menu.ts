@@ -1,14 +1,17 @@
+import type { SaleNow } from "../catalog/coffee-now";
+import type { CoffeeColor } from "../catalog/color";
 import type { InAList } from "../catalog/in-order";
 import type { FlavorFamily } from "../catalog/publish";
 import type { Findable } from "../catalog/search";
 import type { RoastLevel, Tasted } from "../catalog/taste";
 import { milesBetween, type Place } from "../directory/near";
 import type { OnSale, OpenRoast } from "../orders/bag";
-import type { OpenDays } from "../orders/hold";
+import { type Door, type DoorWindow, type OpenDays, type OtherDay, windowsOn } from "../orders/hold";
 import type { Address } from "../ports/shipping-labels";
 import type { TaxFiler } from "../pricing/order-tax";
 import { type OwnBox, type Parcel, sizeFor } from "../pricing/parcel";
 import type { Stands } from "../quality/scorecard";
+import { canComeOn } from "../regular/rhythm";
 import type { Cents } from "../shared/money";
 import { addDays, type PlainDate } from "../shared/plain-date";
 
@@ -38,10 +41,18 @@ export interface MenuShop {
   readonly freeShippingFrom: Cents | null;
   readonly hours: readonly OpenHours[];
   readonly daysOff: readonly PlainDate[];
+  /** Single days with other hours, or with a sentence of their own. */
+  readonly otherDays: readonly OtherDay[];
   /** What a box costs to the middle of the market, by weight, the lightest first. */
   readonly postage: readonly BoxPrice[];
   /** The boxes it has measured. For the others there is a usual size. */
   readonly boxes: readonly OwnBox[];
+  /** They roast after closing, so we ask later whether it is done. */
+  readonly roastsLate: boolean;
+  /** "I am here" rings there (App C.2). */
+  readonly ringsHere: boolean;
+  /** When the mail usually comes, in minutes after midnight. null: nobody has said. */
+  readonly mailComesAt: number | null;
   /** Behind the others after two bad months, and only for its own customers after three (Web 13.3). */
   readonly stands: Stands;
 }
@@ -161,7 +172,10 @@ export interface MenuCoffee {
   /** Best from this many days after the roast, until this many. */
   readonly best: { readonly from: number; readonly until: number } | null;
   readonly place: number;
-  readonly photos: readonly { readonly key: string; readonly alt: string }[];
+  /** `cut`: the bag alone, on nothing, for the app. Null: it could not be cut out. */
+  readonly photos: readonly { readonly key: string; readonly alt: string; readonly cut: string | null }[];
+  /** The field it stands on in the app. */
+  readonly color: CoffeeColor;
   readonly sizes: readonly MenuSize[];
   /** Roasts with this coffee that still take orders, the next one first. */
   readonly roasts: readonly OpenRoast[];
@@ -178,6 +192,18 @@ export const isLastRoastOf = (coffee: MenuCoffee, roastId: string, today: PlainD
   coffee.lastDay <= addDays(today, WEEKS_AHEAD * 7) &&
   coffee.roasts.at(-1)?.id === roastId;
 
+/** They take orders, or they are back from their break before orders for this roast close. */
+export const isThereFor = (
+  shop: Pick<MenuShop, "takesOrders" | "pausedUntil" | "timeZone">,
+  roast: { readonly roastOn: PlainDate; readonly orderBy: Date },
+): boolean =>
+  shop.takesOrders ||
+  canComeOn(
+    { day: roast.roastOn, closes: roast.orderBy },
+    { why: "shop_away", backOn: shop.pausedUntil },
+    shop.timeZone,
+  );
+
 /** The size that stands in a list: the first one that can be bought. */
 export const mainSize = (coffee: MenuCoffee): MenuSize | null =>
   coffee.sizes.find((s) => s.available) ?? coffee.sizes[0] ?? null;
@@ -190,15 +216,23 @@ export const readyOf = (coffee: MenuCoffee): PlainDate | null =>
         .sort((a, b) => (a < b ? 1 : -1))[0] ?? null)
     : null;
 
-/** The next roast with room for a bag. */
-export const nextRoastOf = (coffee: MenuCoffee): OpenRoast | null =>
+/** The roasts for which somebody can order it today, the next one first. */
+export const roastsFor = (coffee: MenuCoffee): readonly OpenRoast[] =>
   coffee.shop.takesOrders && coffee.saleState === "on_sale"
-    ? (coffee.roasts.find((r) => r.room === null || r.room > 0) ?? null)
-    : null;
+    ? coffee.roasts.filter((r) => r.room === null || r.room > 0)
+    : [];
+export const nextRoastOf = (coffee: MenuCoffee): OpenRoast | null => roastsFor(coffee)[0] ?? null;
 
-/** Can somebody buy it today? Otherwise it stands in no list, and its own page says why. */
-export const canBeBought = (coffee: MenuCoffee): boolean =>
-  coffee.status === "published" && (readyOf(coffee) !== null || nextRoastOf(coffee) !== null);
+/** Whether somebody can buy it today, and if not, why. */
+export function saleNow(coffee: MenuCoffee): SaleNow {
+  const { shop } = coffee;
+  if (coffee.status !== "published" || shop.status === "offboarded") return { is: "gone" };
+  if (!shop.takesOrders) return { is: "shop_away", backOn: shop.pausedUntil };
+  if (readyOf(coffee) !== null || nextRoastOf(coffee) !== null) return { is: "for_sale" };
+  return { is: coffee.saleState === "season_over" ? "season_over" : "sold_out" };
+}
+/** Otherwise it stands in no list, and its own page says why. */
+export const canBeBought = (coffee: MenuCoffee): boolean => saleNow(coffee).is === "for_sale";
 
 /** What `lineNow` asks about one size. */
 export function onSaleNow(coffee: MenuCoffee, size: MenuSize): OnSale {
@@ -206,7 +240,7 @@ export function onSaleNow(coffee: MenuCoffee, size: MenuSize): OnSale {
     price: size.price,
     grinds: size.grinds,
     state:
-      coffee.status !== "published"
+      saleNow(coffee).is === "gone"
         ? "gone"
         : !size.available && size.shelf === null
           ? "size_gone"
@@ -255,7 +289,44 @@ const countryOf = (origin: string | null): string | null => origin?.split(",").a
 export const openDaysOf = (shop: MenuShop): OpenDays => ({
   weekdays: [...new Set(shop.hours.map((h) => h.weekday))],
   daysOff: shop.daysOff,
+  otherDays: shop.otherDays,
 });
+
+/** The days on which the door stays closed, as they stand on a page: from a day until a day. */
+export function closedDaysOf(shop: Pick<MenuShop, "daysOff" | "otherDays">): DaysInARow[] {
+  const rows: { from: PlainDate; until: PlainDate }[] = [];
+  const closed = new Set(shop.daysOff);
+  for (const o of shop.otherDays) {
+    if (o.isClosed) closed.add(o.day);
+    else if (o.opens !== null || o.closes !== null) closed.delete(o.day);
+  }
+  for (const day of [...closed].sort()) {
+    const last = rows.at(-1);
+    if (last && addDays(last.until, 1) === day) last.until = day;
+    else rows.push({ from: day, until: day });
+  }
+  return rows;
+}
+export interface DaysInARow {
+  readonly from: PlainDate;
+  readonly until: PlainDate;
+}
+
+/** The single days of a shop as they stand on a page, with all hours of the day. */
+export const singleDaysOf = (
+  shop: Door,
+): {
+  readonly day: PlainDate;
+  readonly windows: DoorWindow[];
+  readonly isDifferent: boolean;
+  readonly note: string | null;
+}[] =>
+  shop.otherDays.map((o) => ({
+    day: o.day,
+    windows: windowsOn(shop, o.day),
+    isDifferent: o.isClosed || o.opens !== null || o.closes !== null,
+    note: o.note,
+  }));
 
 /** "Best from Apr 27 to May 18", counted from the roast. */
 export const bestDays = (

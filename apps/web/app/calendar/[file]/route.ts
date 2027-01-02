@@ -41,7 +41,7 @@ export async function GET(_: Request, { params }: { readonly params: Promise<{ f
     });
   } catch (error) {
     if (error instanceof ApiError && error.status < 500)
-      return new Response("This address is not in use any more.", { status: 404 });
+      return new Response("This address is not in use anymore.", { status: 404 });
     return new Response("Please try again later.", { status: 503, headers: { "retry-after": "600" } });
   }
 }

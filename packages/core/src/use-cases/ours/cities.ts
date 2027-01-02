@@ -109,6 +109,8 @@ export interface OurCities {
   waitingNear(id: string, at: Date): Promise<readonly string[]>;
   rates(): Promise<readonly TaxRate[]>;
   addRate(o: TaxRate & { readonly source: string }): Promise<void>;
+  /** For both kinds. */
+  dropRate(o: Pick<TaxRate, "region" | "town" | "validFrom">): Promise<void>;
   checked(o: { readonly region: string; readonly town: string; readonly on: PlainDate }): Promise<void>;
   addHoliday(o: MailHoliday): Promise<void>;
   removeHoliday(on: PlainDate): Promise<boolean>;
@@ -289,9 +291,6 @@ export function makeOurCities({ unit, clock }: OurCitiesDeps) {
         );
       }),
 
-    lacks: (slug: string): Promise<readonly CityLacks[]> =>
-      unit.run(SYSTEM, async (tx) => missing(tx, await known(tx, slug))),
-
     /** "Milwaukee, opening soon" (Web 12.11). Nothing of it can be opened yet, and it can be taken back. */
     announce: (us: Us, slug: string, on: boolean): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {
@@ -351,23 +350,25 @@ export function makeOurCities({ unit, clock }: OurCitiesDeps) {
         const mine = rates.filter((r) => r.region === region && r.town.toLowerCase() === town.toLowerCase());
         // As the first one of us has written it.
         const written = mine[0]?.town ?? town;
-        const last =
-          mine
-            .map((r) => r.validFrom)
-            .sort()
-            .at(-1) ?? null;
+        const days = [...new Set(mine.map((r) => r.validFrom))].sort();
+        const last = days.at(-1) ?? null;
         const same = (["groceries", "general"] as const).every(
           (kind) => taxRateOn(rates, place, kind, last && last > on ? last : on) === o[kind],
         );
+        // One that begins today or later can still be put right: another rate for its day, or another day for its rate. An order keeps the tax that
+        // it was sold with.
+        const isWrong = last !== null && last >= on && (same ? o.from !== last : o.from === last);
         const id = `${region}/${written}`;
-        if (same) {
+        if (same && !isWrong) {
           await tx.ourCities.checked({ region, town: written, on });
           await write(tx, us, "tax_rate", { kind: "tax_rate", id }, { after: { checked: true } });
           return { isNew: false };
         }
-        // Between two days nobody could say which one counts.
-        if (last !== null && o.from <= last)
-          throw new Refused("invalid_request", { field: "from", after: last });
+        // Between two days nobody could say which one counts. And behind one that has not begun another one would hide a mistake in it.
+        const before = (isWrong ? days.at(-2) : last) ?? null;
+        if (before !== null && (o.from <= before || before > on))
+          throw new Refused("invalid_request", { field: "from", after: before, hasBegun: before <= on });
+        if (isWrong) await tx.ourCities.dropRate({ region, town: written, validFrom: last });
         for (const kind of ["groceries", "general"] as const) {
           await tx.ourCities.addRate({
             region,

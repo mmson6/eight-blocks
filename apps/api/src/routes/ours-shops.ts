@@ -9,11 +9,13 @@ import {
   holdShop,
   listOurShops,
   releaseShop,
+  ringAtShop,
   setShopPlan,
 } from "@eightblocks/contracts";
 import { NotFound, type PlainDate } from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso, isoOrNull } from "../views";
+import { deviceView } from "./floor";
 import { oneOfUs } from "./ours-day";
 
 /** The shops, for us (Web 10.7, 10.8). */
@@ -25,11 +27,13 @@ export function oursShopRoutes(open: Open, app: App) {
 
   open(getOurShop, async ({ params }) => {
     const p = await pages.one(params.slug);
+    const id = await pages.idOf(params.slug);
     return {
       ...p,
+      devices: id ? (await app.pages.floor.devicesForUs(id)).map((d) => deviceView(d, "UTC")) : [],
       now: iso(p.now),
       held: p.held && { ...p.held, at: isoOrNull(p.held.at) },
-      paused: p.paused && { ...p.paused, at: iso(p.paused.at) },
+      state: p.state.is === "paused" ? { ...p.state, since: isoOrNull(p.state.since) } : p.state,
       opening: p.opening && { ...p.opening, sentAt: iso(p.opening.sentAt) },
       // The papers of a shop are private. Their addresses end after an hour.
       papers: await Promise.all(
@@ -42,6 +46,14 @@ export function oursShopRoutes(open: Open, app: App) {
       lookUntil: isoOrNull(p.lookUntil),
       history: p.history.map((h) => ({ ...h, at: iso(h.at) })),
     };
+  });
+
+  open(ringAtShop, async (call) => {
+    oneOfUs(call);
+    const id = await pages.idOf(call.params.slug);
+    if (!id) throw new NotFound("roastery");
+    await app.shopDevices.letRing(id, call.params.id);
+    return done;
   });
 
   open(decidePaper, async (call) => {

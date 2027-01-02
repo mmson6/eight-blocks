@@ -19,6 +19,7 @@ import {
   saveRoastDay,
   stopRoastDay,
 } from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import { cents, greenLbFor, type PlannedRoast, plainDate } from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso } from "../views";
@@ -110,10 +111,10 @@ export function placeRoutes(open: Open, app: App) {
     return {
       id: look.roast.id,
       from: look.roast.on,
-      orderBy: iso(look.roast.orderBy),
       orders: look.roast.orders,
       bags: look.roast.bags,
       boxes: look.roast.boxes,
+      hear: look.hear,
       movedBefore: look.movedBefore,
       days: [...look.days],
       to: look.to && { ...look.to, pickupFrom: iso(look.to.pickupFrom) },
@@ -143,7 +144,7 @@ export function placeRoutes(open: Open, app: App) {
   });
 
   open(getPlace, async (call) => {
-    const { shop, note, proof, waits } = await shopTools.place(atWork(call).at);
+    const { shop, note, proof, waits, regular } = await shopTools.place(atWork(call).at);
     return {
       pickup: shop.pickup,
       street: shop.street,
@@ -153,10 +154,12 @@ export function placeRoutes(open: Open, app: App) {
       hours: [...shop.hours],
       note,
       proof,
+      ringsHere: shop.ringsHere,
       ships: shop.ships,
       shipsTo: [...shop.market.shipsTo],
       freeFromCents: shop.freeShippingFrom,
-      addressWaits: waits.find((c) => c.field === "address")?.after ?? null,
+      addressWaits: waits.find((c) => c.field === "address") ?? null,
+      regular,
     };
   });
   open(savePlace, async (call) => {
@@ -171,6 +174,7 @@ export function placeRoutes(open: Open, app: App) {
       ...(rest.hours === undefined ? {} : { hours: rest.hours }),
       ...(rest.note === undefined ? {} : { note: rest.note }),
       ...(rest.proof === undefined ? {} : { proof: rest.proof }),
+      ...(rest.ringsHere === undefined ? {} : { ringsHere: rest.ringsHere }),
       ...(rest.ships === undefined ? {} : { ships: rest.ships }),
       ...(freeFromCents === undefined
         ? {}
@@ -183,7 +187,7 @@ export function placeRoutes(open: Open, app: App) {
     const p = await shopTools.page(atWork(call).at);
     return {
       name: p.page.name,
-      path: p.page.isPublic ? `/${p.shop.market.slug}/roasters/${p.shop.slug}` : null,
+      path: p.page.isPublic ? paths.roaster(p.shop.market.slug, p.shop.slug) : null,
       story: p.story,
       phone: p.page.phone,
       website: p.website,

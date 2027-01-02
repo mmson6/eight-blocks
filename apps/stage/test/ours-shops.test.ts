@@ -11,6 +11,7 @@ import {
   getLeaving,
   getOurShop,
   getRoaster,
+  getShopMenu,
   getWeek,
   getWork,
   holdShop,
@@ -18,6 +19,7 @@ import {
   letUsLook,
   listOurShops,
   releaseShop,
+  saveOurListing,
   setBalance,
   setShopPlan,
   signAgreement,
@@ -77,13 +79,13 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     expect(page.counts).toEqual({ all: 4, waiting: 1, open: 3, paused: 0, setting_up: 0, left: 0 });
     expect(page.shops[0]).toMatchObject({
       slug: HALSTED,
-      state: "waiting",
+      state: { is: "waits_for_us" },
       plan: { name: "Early partner" },
       onTimeBps: null,
       bank: "none",
     });
     expect(page.shops.find((s) => s.slug === "blue-door")).toMatchObject({
-      state: "open",
+      state: { is: "open" },
       plan: { code: "partner", name: "Early partner" },
       orders: 1,
       onTimeBps: 10_000,
@@ -100,8 +102,8 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     const jamie = await stage.us("jamie");
     const page = await one(jamie, HALSTED);
     expect(page).toMatchObject({
-      state: "waiting",
-      status: "onboarding",
+      inList: { is: "waits_for_us" },
+      state: { is: "setting_up" },
       opening: { on: "2027-04-19", by: "Ben Cole", answer: null },
       missing: ["license"],
       business: { legalName: "Ben Cole LLC", taxAccount: "4417-2201", region: "IL" },
@@ -120,7 +122,7 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     });
     expect(page.hints.length).toBeGreaterThan(3);
     const [paper] = page.papers;
-    expect(paper).toMatchObject({ kind: "retail_food", status: "pending", until: "2028-01-15" });
+    expect(paper).toMatchObject({ kind: "retail_food", state: { is: "waits", until: "2028-01-15" } });
 
     const params = { slug: HALSTED };
     const early = await jamie.ask(answerShopOpening, { params, body: { yes: true } });
@@ -164,7 +166,7 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     await mike.call(answerShopOpening, { params, body: { yes: true } });
     await stage.given.clock({ to: "2027-04-19T15:00:00Z" });
     expect(await one(await stage.us(), HALSTED)).toMatchObject({
-      state: "open",
+      state: { is: "open" },
       plan: { code: "friend_trial", until: "2027-05-31", next: { on: "2027-06-01", name: "Early partner" } },
     });
     await stage.given.clock({ to: "2027-06-02T15:00:00Z" });
@@ -210,13 +212,24 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
       until: "2027-05-28",
       next: { on: "2027-05-29", name: "Standard" },
     });
+    // A day later we think again, and she hears that as well. Then it comes after all, with a letter of its own.
+    for (const plan of ["partner", "standard", "standard"]) {
+      const body = { plan, from: "2027-05-29", until: null };
+      await again.call(setShopPlan, { params, body });
+    }
+    await stage.settle();
+    expect((await stage.mailsTo(ANA)).slice(-3)).toEqual(["fee_changes", "fees_stay", "fee_changes"]);
     // The clock job does not write the same thing a second time.
     await stage.given.clock({ to: at10("2027-04-30") });
+    // It may end sooner than we said, also in the last 30 days, and the letter about it says so.
+    const body = { plan: "standard", from: "2027-05-29", until: "2027-06-30" };
+    await (await stage.us()).call(setShopPlan, { params, body });
     await stage.given.clock({ to: at10("2027-05-28") });
     expect(await planOfOrder("omar@example.com")).toBe("partner");
     await stage.given.clock({ to: at10("2027-05-29") });
     expect(await planOfOrder("kai@example.com")).toBe("standard");
-    expect((await stage.mailsTo(ANA)).filter((t) => t === "fee_changes")).toHaveLength(3);
+    expect((await stage.mailsTo(ANA)).filter((t) => t === "fee_changes")).toHaveLength(5);
+    expect((await mail(ANA, "fee_changes"))?.text).toContain("until Jun 30");
   });
 
   it("whoever gives notice keeps today's fee until the last order", async () => {
@@ -240,18 +253,20 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     const ana = await stage.team("ana");
     const work = await ana.call(getWork, { params: { shop: "blue-door" } });
     expect(work).toMatchObject({
-      takesOrders: false,
-      heldBecause: "us",
-      heldNote: "Your phone number does not answer. Call us, please.",
+      state: {
+        is: "held",
+        because: "us",
+        note: "Your phone number does not answer. Call us, please.",
+      },
     });
     expect((await mail(ANA, "orders_held"))?.text).toContain("Your phone number does not answer.");
     expect(await one(mike, "blue-door")).toMatchObject({
-      state: "held",
+      inList: { is: "held" },
       held: { because: "us", by: "Jamie Cole" },
     });
     // The night does not open it.
     await stage.given.clock({ days: 1 });
-    expect((await one(await stage.us(), "blue-door")).takesOrders).toBe(false);
+    expect((await one(await stage.us(), "blue-door")).state.is).toBe("held");
 
     // The license ran out in the meantime, so our yes alone is not enough.
     await stage.given.license({ shop: "blue-door", until: "2027-04-15" });
@@ -260,7 +275,7 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     expect(stillHeld).toBe("license_ran_out");
     await stage.given.license({ shop: "blue-door", until: "2028-04-15" });
     await stage.given.clock({ days: 1 });
-    expect((await ana.call(getWork, { params: { shop: "blue-door" } })).takesOrders).toBe(true);
+    expect((await ana.call(getWork, { params: { shop: "blue-door" } })).state.is).toBe("open");
 
     const third = await stage.us();
     await third.call(holdShop, { params, body: { note: "One more thing." } });
@@ -286,8 +301,8 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     expect(await ana.call(getLeaving, door)).toMatchObject({ givenOn: "2027-04-15", fromUs: body.because });
     expect((await ana.ask(takeNoticeBack, door)).status).toBe(403);
     // Until the last day nothing changes.
-    expect((await ana.call(getWork, door)).takesOrders).toBe(true);
-    expect((await one(mike, "blue-door")).state).toBe("leaving");
+    expect((await ana.call(getWork, door)).state.is).toBe("open");
+    expect((await one(mike, "blue-door")).inList.is).toBe("leaving");
 
     await mike.call(doForShop, { params, body: { what: "notice_back", because: "They hired somebody" } });
     expect((await ana.call(getLeaving, door)).givenOn).toBeNull();
@@ -296,7 +311,7 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     await stage.given.clock({ minutes: 5 });
     // Somebody could be hurt: this minute, and the page of the shop goes when everything is paid.
     await mike.call(endWithShop, { params, body: { because: "The license was not real.", atOnce: true } });
-    expect((await ana.call(getWork, door)).takesOrders).toBe(false);
+    expect((await ana.call(getWork, door)).state.is).toBe("held");
     expect((await stage.given.mails({ to: ANA }))[0]?.subject).toBe(
       "We stop working with Blue Door Roasters today",
     );
@@ -309,14 +324,14 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
 
     // They come back later, sign again, and nobody has to claim the page.
     const later = await stage.us();
-    expect((await one(later, "blue-door")).state).toBe("left");
+    expect((await one(later, "blue-door")).inList.is).toBe("left");
     await later.call(doForShop, {
       params,
       body: { what: "come_back", because: "A new owner with a license" },
     });
     const back = await one(later, "blue-door");
-    expect(back).toMatchObject({ status: "page_only", agreement: null, plan: null, notice: null });
-    expect((await ana.call(getWork, door)).status).toBe("page_only");
+    expect(back).toMatchObject({ state: { is: "page_only" }, agreement: null, plan: null, notice: null });
+    expect((await ana.call(getWork, door)).state.is).toBe("page_only");
     // It is the version that she had signed the first time.
     const a = await ana.call(getAgreement, door);
     expect(a.signed).toBeNull();
@@ -352,9 +367,22 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     await stage.settle();
     expect((await eve.ask(getWork, door)).status).toBe(404);
     expect((await mail("eve@example.com", "page_taken_back"))?.text).toContain("belongs to somebody else");
-    expect((await stage.browser().call(findRoastery, { query: { q: "halsted" } })).found).toMatchObject([
-      { slug: HALSTED, hasOwner: false },
-    ]);
+    // What stands on the page is what she had typed. So nobody finds it, and she cannot take it again, before we have compared it.
+    const found = async () =>
+      (await stage.browser().call(findRoastery, { query: { q: "halsted" } })).found.map((l) => l.hasOwner);
+    expect(await found()).toEqual([]);
+    const place = { street: "2200 N Halsted St", town: "Chicago", postalCode: "60614", area: "", hours: "" };
+    const reach = {
+      phone: "(773) 555-0118",
+      website: "halsted-street.example",
+      instagram: "",
+      contactEmail: "",
+    };
+    const sells = { prices: null, freeShippingFromCents: null, sellsOnline: null, pickup: null };
+    const notes = { roastNote: "", sourceNote: "", ourNote: "" };
+    const facts = { name: "Halsted Street Coffee", ...place, ...reach, ...sells, ...notes };
+    await mike.call(saveOurListing, { params, body: { facts, isChecked: true } });
+    expect(await found()).toEqual([false]);
     const ben = await as(BEN, "Ben Cole");
     const { id } = await ben.call(startClaim, {
       body: { listing: HALSTED, name: "Ben Cole", says: "owner" },
@@ -397,6 +425,12 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     const looks = (await one(mike, "blue-door")).history;
     expect(looks[0]).toMatchObject({ what: "looked_at_numbers", by: "Mike Son" });
     expect(await log()).toHaveLength(pages.length - 1);
+    // On a phone the menu leads there. It says numbers, and no customers.
+    expect(await mike.call(getShopMenu, door)).toMatchObject({
+      day: null,
+      people: null,
+      scans: expect.any(Number),
+    });
     await ana.call(letUsLook, { ...door, body: { yes: false } });
     expect((await mike.ask(getWeek, { ...door, query: {} })).status).toBe(404);
   });

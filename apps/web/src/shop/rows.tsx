@@ -107,7 +107,7 @@ const statusOf = (r: RoasterLine, today: string): string => {
     : r.sellsOnline === false
       ? "Cafe only, no online store"
       : "Not on Eight Blocks yet";
-  return r.checkedOn ? `${prices}, checked ${w.monthDay(r.checkedOn)}` : prices;
+  return r.checkedOn ? `${prices}, checked ${w.monthDay(r.checkedOn, today)}` : prices;
 };
 
 /** A roastery in a list, whether it is here or not. */

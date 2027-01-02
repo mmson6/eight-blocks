@@ -55,15 +55,25 @@ export const whyYou = (from: string): string =>
   `${from} gave us your email for this gift. We write to you about it, and about nothing else.`;
 
 /** 5.7, to the friend. */
-export function giftShipped(o: OrderInMail, d: { readonly from: string; readonly url: string }): Mail {
-  const arrives = o.arrives;
+export function giftShipped(
+  o: OrderInMail,
+  d: {
+    readonly from: string;
+    readonly url: string;
+    /** Something was wrong with the first one, so they have had this letter before. */
+    readonly isNewBag: boolean;
+    /** The day that the mail names. */
+    readonly on: string | null;
+  },
+): Mail {
+  const arrives = d.on ? { from: d.on, until: d.on } : o.arrives;
   return {
-    subject: `Your coffee from ${d.from} is on its way`,
+    subject: `${d.isNewBag ? "Another bag" : "Your coffee"} from ${d.from} is on its way`,
     blocks: [
       ...picture(o),
       { title: arrives ? `Arrives ${w.days(arrives.from, arrives.until)}.` : "On its way." },
       {
-        text: `${o.shop} roasted it${o.roastedOn ? ` on ${w.day(o.roastedOn, o.today)}` : ""} and gave it to USPS.${
+        text: `${d.isNewBag ? "It comes for the first one. " : ""}${o.shop} roasted it${o.roastedOn ? ` on ${w.day(o.roastedOn, o.today)}` : ""} and gave it to USPS.${
           o.best ? ` It tastes best from ${w.monthDay(o.best.from)}.` : ""
         }`,
       },
@@ -89,7 +99,7 @@ export function giftOver(
     blocks: [
       { title: `${w.usd(d.amountCents)} is on its way back.` },
       {
-        text: `We asked ${d.to} where your coffee goes and heard nothing. So nothing was roasted for it. The money goes to ${d.card ?? "your card"} in 5 to 10 days.${points}`,
+        text: `We asked ${d.to} where your coffee goes and heard nothing. So nothing was roasted for it. The money goes to ${d.card ?? "your card"} in ${w.BANK_TAKES}.${points}`,
       },
       { button: "See the order", to: o.url, quiet: true },
     ],

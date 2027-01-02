@@ -27,6 +27,9 @@ import {
   getShopOrder,
   handOver,
   type InputOf,
+  keepGuestPhone,
+  keepPhone,
+  keepTeamPhone,
   keepTurn,
   listDisputes,
   listOurProblems,
@@ -65,9 +68,10 @@ import {
   undoHandOver,
   undoRoasted,
 } from "@eightblocks/contracts";
-import { addDays, localTime } from "@eightblocks/core";
+import { addDays, localTime, needsUs, placeOf, regularIsOn } from "@eightblocks/core";
 import { makeAround } from "./around";
 import { gatherCafes } from "./cafes";
+import { makeCounterCrowd } from "./counter-crowd";
 import { makeFate } from "./fate";
 import type { Answer, Browser, StageForTest } from "./harness";
 
@@ -130,6 +134,8 @@ const BANK_ASKS = "card_4000002500003155";
 const MAY_HEAR: Readonly<Record<string, readonly string[]>> = {
   addExtraRoast: ["there_already", "day_off"],
   moveRoast: ["roasted"],
+  // The app only offers hours with an open door. The crowd says "tomorrow at 11:00 am", whatever tomorrow is.
+  sayNewTime: ["closed"],
   setReadyBags: ["stopped"],
   // Their account became part of another one, and this browser does not know it yet.
   startCheckout: ["email"],
@@ -173,6 +179,24 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
 
   // ---- Who is there ---------------------------------------------------------------------------------------------------
 
+  /** Another phone with our app on it, that lets us show notices. */
+  let phones = 0;
+  const phone = () => {
+    const number = String(++phones).padStart(6, "0");
+    const isApple = phones % 2 === 1;
+    return {
+      platform: isApple ? ("ios" as const) : ("android" as const),
+      token: `phone-number-${number}`,
+      liveToken: isApple ? `begins-on-phone-${number}` : null,
+    };
+  };
+  const keepsTeamPhone = (b: Browser) => {
+    const { platform, token } = phone();
+    return ask(b, keepTeamPhone, {
+      body: { platform, token, timeZone: "America/Chicago", hasWidget: dice.chance(0.5) },
+    });
+  };
+
   const people: Person[] = [];
   for (let n = 0; n < count; n++) {
     const name = `Quimby ${n}`;
@@ -192,6 +216,9 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       unsure: new Set(),
       begun: 0,
     });
+    // The others only read letters.
+    if (!isGuest && n % 5 !== 4)
+      await ask(browser, keepPhone, { body: { ...phone(), hasWidget: dice.chance(0.5) } });
   }
   const team: AtWork[] = [];
   for (const m of await db
@@ -210,6 +237,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       browser: await stage.browser().signIn(person),
     });
   }
+  for (const w of team) if (dice.chance(0.8)) await keepsTeamPhone(w.browser);
   const mike = await stage.us();
   const mikeId = (await stage.world.personBy("mike@eightblocks.example"))?.id ?? "";
   /** After twelve hours our own pages ask for it again. */
@@ -290,8 +318,12 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     }
     const after = await ask(p.browser, getCheckout, { params });
     if (!isFine(after)) return;
-    if (after.body.status === "paid") for (const o of after.body.orders) p.numbers.add(o.number);
-    else p.unsure.add(params.id);
+    if (after.body.state.is !== "paid") {
+      p.unsure.add(params.id);
+      return;
+    }
+    for (const o of after.body.orders) p.numbers.add(o.number);
+    if (p.isGuest && dice.chance(0.5)) await ask(p.browser, keepGuestPhone, { params, body: phone() });
   }
 
   /** They answered their bank, or the line broke. What became of it? */
@@ -302,7 +334,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         p.unsure.delete(id);
         continue;
       }
-      if (seen.body.status === "open") {
+      if (["open", "paying"].includes(seen.body.state.is)) {
         // Another card, while the window of their bank is still open somewhere.
         if (dice.chance(0.3))
           await ask(p.browser, pay, {
@@ -312,7 +344,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         continue;
       }
       p.unsure.delete(id);
-      if (seen.body.status === "paid") for (const o of seen.body.orders) p.numbers.add(o.number);
+      if (seen.body.state.is === "paid") for (const o of seen.body.orders) p.numbers.add(o.number);
     }
   }
 
@@ -358,7 +390,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     const report = dice.one(o.problems);
     if (report && dice.chance(0.2)) {
       const at = { params: { number, id: report.id } };
-      if (report.status === "declined")
+      if (report.state.is === "said_no")
         await ask(p.browser, lookAgain, {
           ...at,
           body: { note: "Please look at it once more.", photos: [] },
@@ -428,11 +460,11 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     await dice.of<() => Promise<unknown>>(
       async () =>
         turn &&
-        ask(p.browser, turn.state === "skipped" ? keepTurn : skipTurn, {
+        ask(p.browser, turn.state.is === "skipped" ? keepTurn : skipTurn, {
           params: { ...params, day: turn.day },
         }),
       async () =>
-        one.paused
+        !regularIsOn(one.state)
           ? ask(p.browser, resumeRegular, { params })
           : ask(p.browser, pauseRegular, { params, body: { weeks: dice.of(4 as const, 8 as const, null) } }),
       async () => dice.chance(0.2) && ask(p.browser, stopRegular, { params }),
@@ -517,7 +549,9 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     });
     if (!isFine(list)) return;
     const { orders } = list.body;
-    const roasted = orders.filter((l) => l.get === "pickup" && l.status === "roasted").map((l) => l.number);
+    const roasted = orders
+      .filter((l) => l.get === "pickup" && placeOf(l.state).is === "roasted")
+      .map((l) => l.number);
     if (roasted.length > 1 && dice.chance(0.5)) {
       await ask(browser, markReady, { params: { shop }, body: { numbers: roasted } });
       return;
@@ -526,7 +560,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       const params = { shop, number };
       const page = await ask(browser, getShopOrder, { params });
       if (!isFine(page)) continue;
-      if (page.body.box?.status === "returned" && dice.chance(0.3)) {
+      if (page.body.can.includes("box_damaged") && dice.chance(0.3)) {
         await ask(browser, boxDamaged, { params });
         continue;
       }
@@ -625,7 +659,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
   // ---- The mail, the banks, and we ---------------------------------------------------------------------------------------
 
   /**
-   * `all`: nobody waits any more, every box gets somewhere. Before that the mail is as untidy as the real one: it says things twice, some news
+   * `all`: nobody waits anymore, every box gets somewhere. Before that the mail is as untidy as the real one: it says things twice, some news
    * never reach us, a box goes with a label that was called off, and it weighs and measures.
    */
   async function mail(all: boolean): Promise<void> {
@@ -646,12 +680,23 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     for (const b of all ? boxes : dice.some(boxes, 8)) {
       const calledOff = b.status === "cancelled";
       if (calledOff && dice.chance(0.9)) continue;
+      // Some never get back to the shop, and nobody ever hears of them again.
+      if (b.status === "returning" && Number(/\d+/.exec(b.number)?.[0]) % 4 === 0) continue;
       const what =
         b.status === "label" || calledOff
           ? "scanned"
           : b.status === "returning"
             ? dice.of("returned", "returned", ...(all ? [] : ["returning" as const, "moving" as const]))
-            : dice.of("delivered", "delivered", "delivered", "delivered", "late", "returning");
+            : dice.of(
+                "delivered",
+                "delivered",
+                "delivered",
+                "delivered",
+                "late",
+                "returning",
+                // It is back, and nobody had told us that it goes back.
+                ...(dice.chance(0.3) ? ["returned" as const] : []),
+              );
       const silently = !all && dice.chance(0.15);
       note(
         `the mail: ${what}${calledOff ? ", with a label that was called off" : ""}${silently ? ", unheard" : ""}`,
@@ -667,6 +712,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
           silently,
           calledOff,
           ...(what === "late" && b.until ? { expectedOn: addDays(b.until, 1 + dice.upTo(3)) } : {}),
+          ...(what === "returned" ? { note: "Delivered, To Original Sender" } : {}),
         })
         .catch(wrong);
       if (what === "scanned" || dice.chance(0.8)) continue;
@@ -700,23 +746,27 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     if (!isFine(seen)) return;
     for (const p of dice.some(seen.body.problems, 6)) {
       const params = { id: p.id };
-      if (p.stand === "disagreed")
+      if (p.state.is === "disagreed")
         await ask(mike, settleDisagreement, {
           params,
           body: { shopWasRight: dice.chance(0.5), text: "We have read both sides." },
         });
-      if (["decide", "second_look", "call"].includes(p.stand)) {
+      if (needsUs(p.state)) {
         const page = await ask(mike, getOurProblem, { params });
         if (!isFine(page)) continue;
         const { could } = page.body;
         await ask(mike, decideReport, {
           params,
           body: {
-            does: dice.of(
-              could.newBag ? ("new_bag" as const) : ("no" as const),
-              could.refundCents === null ? ("answered" as const) : ("refund" as const),
-              "no" as const,
-            ),
+            // Once the money is back only an answer is left.
+            does:
+              could.givenCents > 0
+                ? "answered"
+                : dice.of(
+                    could.newBag ? ("new_bag" as const) : ("no" as const),
+                    could.refundCents === null ? ("answered" as const) : ("refund" as const),
+                    "no" as const,
+                  ),
             pays: dice.of("roastery" as const, "platform" as const),
             answer: "We looked at it.",
           },
@@ -730,26 +780,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         body: { cause: "The bags were sealed wet." },
       });
 
-    const banks = await ask(mike, listDisputes, {});
-    if (isFine(banks))
-      for (const d of banks.body.disputes) {
-        const params = { id: d.id };
-        if (d.status === "open" && dice.chance(0.5))
-          await (dice.chance(0.5)
-            ? ask(mike, acceptDispute, { params })
-            : ask(mike, answerDispute, {
-                params,
-                body: { text: "The coffee was handed over at the counter." },
-              }));
-        const order = d.orders[0];
-        if (["lost", "accepted"].includes(d.status) && d.costOn === null && order)
-          await ask(mike, putDisputeOn, {
-            params,
-            body: dice.chance(0.5)
-              ? { on: "platform" }
-              : { on: "roastery", order: order.number, because: "The wrong coffee." },
-          });
-      }
+    await disputes();
 
     // A card is closed, so somebody of us writes a check.
     const day = await ask(mike, getOurDay, {});
@@ -778,6 +809,29 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     }
   }
 
+  async function disputes(): Promise<void> {
+    const banks = await ask(mike, listDisputes, {});
+    if (!isFine(banks)) return;
+    for (const d of banks.body.disputes) {
+      const params = { id: d.id };
+      if (d.state.is === "open" && dice.chance(0.5))
+        await (dice.chance(0.5)
+          ? ask(mike, acceptDispute, { params })
+          : ask(mike, answerDispute, {
+              params,
+              body: { text: "The coffee was handed over at the counter." },
+            }));
+      const order = d.orders[0];
+      if ("carriedBy" in d.state && d.state.carriedBy === null && order)
+        await ask(mike, putDisputeOn, {
+          params,
+          body: dice.chance(0.5)
+            ? { on: "platform" }
+            : { on: "roastery", order: order.number, because: "The wrong coffee." },
+        });
+    }
+  }
+
   /** The line to the payment company breaks for a moment. Whoever is paying then hears nothing, and neither do we. */
   async function lineBreaks(): Promise<void> {
     if (!dice.chance(0.15)) return;
@@ -789,25 +843,26 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
   }
 
   const asked = new Set<string>();
+  async function goesToTheBank(): Promise<void> {
+    if (!dice.chance(0.12)) return;
+    const paid = await db
+      .selectFrom("checkout")
+      .select("stripe_payment_intent_id as id")
+      .where("status", "=", "paid")
+      .where("stripe_payment_intent_id", "is not", null)
+      .execute();
+    const id = dice.one(paid)?.id;
+    if (!id || asked.has(id)) return;
+    asked.add(id);
+    note("a customer goes to the bank");
+    stage.outside.payments.disputed(id);
+  }
+
   async function banks(): Promise<void> {
     const { payments } = stage.outside;
     for (const id of payments.waiting())
       if (dice.chance(0.4))
         payments.finish(id, dice.of("paid" as const, "paid" as const, "declined" as const));
-    if (dice.chance(0.12)) {
-      const paid = await db
-        .selectFrom("checkout")
-        .select("stripe_payment_intent_id as id")
-        .where("status", "=", "paid")
-        .where("stripe_payment_intent_id", "is not", null)
-        .execute();
-      const id = dice.one(paid)?.id;
-      if (id && !asked.has(id)) {
-        asked.add(id);
-        note("a customer goes to the bank");
-        payments.disputed(id);
-      }
-    }
     for (const d of await db.selectFrom("bank_dispute").selectAll().where("status", "=", "sent").execute()) {
       if (!dice.chance(0.3)) continue;
       const how = dice.of("won" as const, "lost" as const);
@@ -816,8 +871,10 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     }
   }
 
-  /** Every bank says what it thinks, and nobody goes to one any more. */
+  /** Every bank says what it thinks, we say who carries it, and nobody goes to one anymore. */
   async function lastWordOfTheBanks(): Promise<void> {
+    // An answer of ours can still wait, because the line was broken.
+    await stage.given.clock({ minutes: 60 });
     const open = await db
       .selectFrom("bank_dispute")
       .selectAll()
@@ -828,10 +885,12 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
       else stage.outside.payments.bankDecides(d.stripe_dispute_id, dice.of("won" as const, "lost" as const));
     }
     await stage.settle();
+    await disputes();
   }
 
   const cafes = await gatherCafes(stage, { dice, ask, isFine, note });
-  const around = makeAround(stage, { dice, ask, isFine, note, mike, people });
+  const counter = makeCounterCrowd(stage, { dice, ask, isFine, note });
+  const around = makeAround(stage, { dice, ask, isFine, note, mike, people, keepsTeamPhone });
   const fate = makeFate(stage, {
     dice,
     ask,
@@ -873,6 +932,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
           await goOn(p);
           if (dice.chance(0.2)) await changeRegularOnes(p);
           await around.ofPerson(p);
+          await counter.ofPerson(p);
           const isGone = await fate.ofPerson(p);
           if (isGone && people.includes(p)) people.splice(people.indexOf(p), 1);
         }),
@@ -880,6 +940,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         ...team.map((w) => cafes.roaster(w)),
         ...team.map((w) => fate.ofShop(w)),
         ...team.map((w) => around.ofShop(w, team)),
+        ...team.map((w) => counter.ofShop(w)),
         fate.ofUs(people),
         around.ofUs(),
         lineBreaks(),
@@ -887,6 +948,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         rosaReads(),
         mail(false),
         us(),
+        goesToTheBank(),
         banks(),
         stage.settle(),
       ]);
@@ -894,7 +956,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
     },
     gone: fate.gone,
     formerly: around.formerly,
-    /** Nobody orders any more, also not by itself. */
+    /** Nobody orders anymore, also not by itself. */
     async leave(): Promise<void> {
       for (const p of people.filter((x) => !x.isGuest)) {
         const mine = await ask(p.browser, listRegularOrders, {});

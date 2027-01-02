@@ -10,6 +10,7 @@ import {
   type RegularWish,
   type SavedAddress,
 } from "@eightblocks/contracts";
+import { changesFrom } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -82,7 +83,8 @@ export function ChangeRegular({
       grind: o.grind,
       quantity: o.quantity,
       everyWeeks: o.everyWeeks,
-      get: o.get,
+      // The shop may have stopped shipping, or closed its counter, since they said how they want it.
+      get: choices.ways.includes(o.get) ? o.get : (choices.ways[0] ?? o.get),
       addressId: o.address?.id ?? addresses[0]?.id ?? null,
     };
     // The coffee they had may be over. Then the first one that there is.
@@ -122,7 +124,7 @@ export function ChangeRegular({
   }
   const known = each?.for === key ? each.cents : null;
   const change = (c: Partial<RegularWish>) => setWish((was) => ({ ...was, ...c }));
-  const next = o.turns.find((t) => t.state !== "skipped");
+  const next = changesFrom(o.turns);
 
   const save = () => {
     if (known === null) return;
@@ -214,6 +216,14 @@ export function ChangeRegular({
               { value: "shipping", label: "Ship" },
             ]}
           />
+        ) : wish.get !== o.get ? (
+          <Note
+            kind="look"
+            title={w.wayIsOver("way", w.shortShop(o.coffee.shop.name), o.get).title}
+            live={false}
+          >
+            {wish.get === "pickup" ? "From now on you pick it up there." : "From now on it comes by mail."}
+          </Note>
         ) : null}
         {wish.get === "pickup" ? null : addresses.length > 0 ? (
           <Stack gap={6}>

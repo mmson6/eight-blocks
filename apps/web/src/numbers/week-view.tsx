@@ -24,6 +24,7 @@ import {
   Title,
 } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
+import type { Opens } from "../frames/for-books";
 import { paths } from "../paths";
 import { StepList } from "./step-list";
 import { PlaceMark } from "./todo";
@@ -32,6 +33,7 @@ import { PlaceMark } from "./todo";
 // accountant, and for somebody on the team who may see the review and nothing behind it.
 
 export type Sees = "changes" | "reads" | "review_only";
+const OPENS: Readonly<Record<Sees, Opens>> = { changes: "all", reads: "books", review_only: "none" };
 
 const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
 const DAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
@@ -93,7 +95,7 @@ export function wentRows(p: WeekPage): FallRow[] {
       isRepair ? "Repairs" : "Paid once",
       "one_offs",
       p.oneOffs.length === 1 && once
-        ? `${once.paidTo}${once.note ? `, ${once.note.charAt(0).toLowerCase()}${once.note.slice(1)}` : ""}, paid once`
+        ? `${once.paidTo}${once.note ? `, ${w.goesOn(once.note)}` : ""}, paid once`
         : p.oneOffs.map((o) => o.paidTo).join(", "),
       OUT[2],
     ),
@@ -141,7 +143,7 @@ function KeptBars({ p }: { readonly p: WeekPage }) {
       }
     >
       <Columns
-        label={`What was kept in each of the last ${w.count(p.bars.length, "week")}`}
+        label={`What was kept in ${p.bars.length === 1 ? "the only week so far" : `each of the last ${p.bars.length} weeks`}`}
         unit="dollars"
         height={270}
         data={p.bars.map((b, i) => ({
@@ -322,7 +324,7 @@ export function WeekView({
       steps={p.steps}
       answered={p.answered}
       mayAnswer={sees === "changes"}
-      mayOpen={sees !== "review_only"}
+      opens={OPENS[sees]}
     />
   );
   const went = (

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { NOTICE_DAYS } from "../shared/limits";
 import { plainDate } from "../shared/plain-date";
-import { firstDayOf, isDearer, NOTICE_DAYS } from "./fee-change";
+import { firstDayForPlan, firstDayOf, isDearer } from "./fee-change";
 import type { FeePlan } from "./types";
 
 const plan = (code: string, first: number, repeat: number, own = 0): FeePlan => ({
@@ -27,6 +28,28 @@ describe("when we change what a shop pays", () => {
   it("a higher fee needs 30 days after our letter", () => {
     expect(NOTICE_DAYS).toBe(30);
     expect(firstDayOf(standard, partner, today)).toBe("2027-05-15");
+  });
+
+  // An early partner has our letter about another plan: from May 29, or a free trial from April 20, until the end of a month.
+  it.each([
+    ["30% for longer than we said", "dear", "05-29", "06-30", null, true],
+    ["30% for less long", "dear", "05-29", "06-30", "06-15", false],
+    ["a trial that gets shorter", "trial", "04-20", "05-31", "04-30", true],
+    ["a trial that gets longer", "trial", "04-20", "05-31", "06-30", false],
+  ] as const)("%s, before its first day", (_, family, from, said, now, needsNotice) => {
+    const at = (day: string) => new Date(`2027-${day}T05:00:00Z`);
+    const first = at(from);
+    const told = {
+      plans: [standard, partner, plan("dear", 3000, 1000), plan("trial", 0, 0)],
+      assignments: [
+        { feePlanId: "partner", startsAt: at("01-01"), endsAt: family === "dear" ? first : at("10-19") },
+        { feePlanId: family, startsAt: first, endsAt: at(said) },
+      ],
+      noticeGivenAt: null,
+    };
+    expect(firstDayForPlan(told, { family, from: first, until: now && at(now) }, today)).toBe(
+      needsNotice ? "2027-05-15" : today,
+    );
   });
 
   it("one rate that goes up is enough, also when the others go down", () => {

@@ -21,7 +21,7 @@ import { Nothing } from "../../../../../src/numbers/nothing";
 import { Todo, Todos } from "../../../../../src/numbers/todo";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Left per bag" };
 
@@ -29,7 +29,7 @@ export const metadata: Metadata = { title: "Left per bag" };
 export default async function Page({ params }: { readonly params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const work = await workFor(slug, "review/bags");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const b = await askForPage(getBags, { params: { shop: slug } }, paths.shop(slug, "review/bags"));
   if (b.coffees.length === 0) {
     return (
@@ -176,7 +176,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
             </span>
           </Note>
         )}
-        {leads(work) && (tips.ask || tips.show || tips.bigger) ? (
+        {work.can.manager && (tips.ask || tips.show || tips.bigger) ? (
           <Todos title="What you can do with this">
             {tips.ask ? (
               <Todo

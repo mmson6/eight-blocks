@@ -9,8 +9,9 @@ import { oneByOne } from "../one-by-one";
 import { may } from "../orders/may";
 import { timesOn } from "../orders/moving";
 import type { Member } from "../orders/shop";
-import type { Tx } from "../tx";
+import type { By, Tx } from "../tx";
 import { asPerson, lookAtCoffee, publish, type ShopToolDeps } from "./coffees";
+import { laterAtTheDoor } from "./other-days";
 
 // Roast days, days off and the roaster (docs/OWNERS.md, part 5). A roast that has orders keeps its times, because
 // customers have read them. The empty ones are made anew after every change.
@@ -89,7 +90,7 @@ async function shopAt(tx: Tx, id: string): Promise<MenuShop> {
 
 /**
  * Empty roasts get the times of now. Extra ones have times of their own, and those that have moved, too. A roast whose orders have closed is
- * being weighed out, and nothing about it changes any more.
+ * being weighed out, and nothing about it changes anymore.
  */
 async function again(tx: Tx, shop: MenuShop, now: Date): Promise<void> {
   const today = localTime(now, shop.timeZone).day;
@@ -121,7 +122,7 @@ const isOpen = (shop: MenuShop): boolean => shop.status === "active" || shop.sta
 async function putOnSale(tx: Tx, m: Member, ids: readonly string[], now: Date): Promise<string[]> {
   const drafts = (await tx.catalog.of(m.shopId)).filter((c) => ids.includes(c.id) && c.status === "draft");
   const on: string[] = [];
-  for (const c of drafts) if ((await publish(tx, m, c.id, now)).status === "published") on.push(c.name);
+  for (const c of drafts) if ((await publish(tx, m, c.id, now)).isOnPage) on.push(c.name);
   return on;
 }
 
@@ -213,6 +214,8 @@ export const makeAddExtraRoast =
 
 export interface MoveLook {
   readonly roast: PlannedRoast;
+  /** So many orders get another day. */
+  readonly hear: number;
   readonly movedBefore: number;
   readonly days: readonly PlainDate[];
   readonly to: {
@@ -245,14 +248,18 @@ export const makeLookAtMove =
         .filter((d) => d !== roast.on && d >= today && !off.has(d))
         .sort()
         .slice(0, 9);
-      const orders = await tx.orders.ofRoast(roastId, ["placed", "scheduled"]);
+      const target = on ?? others[0] ?? days[0] ?? null;
+      // Whoever waits for a later roast anyway ("one trip", Web 2.8) hears nothing, unless this one goes behind it.
+      const orders = (await tx.orders.ofRoast(roastId, ["placed", "scheduled"])).filter(
+        (o) => o.roastId === roastId || (o.roastOn !== null && target !== null && target > o.roastOn),
+      );
       let movedBefore = 0;
       for (const o of orders) if ((await tx.choices.asked(o.id)).includes("moved")) movedBefore += 1;
-      const target = on ?? others[0] ?? days[0] ?? null;
       const there = target ? planned.find((r) => r.on === target) : undefined;
       const times = target ? timesOn({ ...roast, roastOn: roast.on }, target, shop) : null;
       return {
         roast,
+        hear: orders.length,
         movedBefore,
         days,
         to:
@@ -322,26 +329,41 @@ export const makeAddDaysOff =
       const waiting = await tx.days.waitingPast(m.shopId, off.from);
       await tx.days.unplan(touched.map((r) => r.id));
       const id = await tx.days.addOff(m.shopId, off);
-      const longer = daysBetween(off.from < today ? today : off.from, off.until) + 1;
-      const open = openDaysOf(await shopAt(tx, m.shopId));
-      for (const orderId of waiting) {
-        const order = await tx.orders.get({ id: orderId });
-        if (!order.holdUntil) continue;
-        await tx.orders.step(order, {
-          to: may(order, "extend_hold", "us", now),
-          event: "hold_extended",
-          at: now,
-          by: { kind: "roastery_member", userId: m.userId },
-          change: { holdUntil: nextOpenDay(addDays(order.holdUntil, longer), open) },
-        });
-        await tx.outbox.add({
-          kind: "email",
-          email: "ready",
-          about: { orderId, again: "longer", at: now.toISOString() },
-        });
-      }
+      const from = off.from < today ? today : off.from;
+      const changed = await shopAt(tx, m.shopId);
+      await stillThere(tx, changed, waiting, {
+        why: "longer",
+        days: daysBetween(from, off.until) + 1,
+        m,
+        now,
+      });
+      await laterAtTheDoor(tx, changed, { from, until: off.until }, { by: byMember(m), now });
       return { id };
     });
+
+const byMember = (m: Member): By => ({ kind: "roastery_member", userId: m.userId });
+/** These bags wait on the shelf. So many days longer, and never until a day on which nobody can come. */
+async function stillThere(
+  tx: Tx,
+  shop: MenuShop,
+  orderIds: readonly string[],
+  o: { readonly why: "longer" | "hours"; readonly days: number; readonly m: Member; readonly now: Date },
+): Promise<void> {
+  const { now } = o;
+  for (const orderId of orderIds) {
+    const order = await tx.orders.get({ id: orderId });
+    if (!order.holdUntil) continue;
+    await tx.orders.step(order, {
+      to: may(order, "extend_hold", "us", now),
+      event: "hold_extended",
+      at: now,
+      by: byMember(o.m),
+      change: { holdUntil: nextOpenDay(addDays(order.holdUntil, o.days), openDaysOf(shop)) },
+    });
+    const about = { orderId, again: o.why, at: now.toISOString() };
+    await tx.outbox.add({ kind: "email", email: "ready", about });
+  }
+}
 
 export const makeDeleteDaysOff =
   ({ unit, clock }: ShopToolDeps) =>
@@ -351,9 +373,17 @@ export const makeDeleteDaysOff =
       await again(tx, await shopAt(tx, m.shopId), clock.now());
     });
 
-/** New opening hours can move the first pickup. Asked after every change of them. */
-export const hoursChanged = async (tx: Tx, shopId: string, now: Date): Promise<void> =>
-  again(tx, await shopAt(tx, shopId), now);
+/** Other hours every week from now on: for what is planned, for what waits for its roast, and for what stands on the shelf. */
+export async function hoursChanged(tx: Tx, m: Member, now: Date): Promise<void> {
+  const shop = await shopAt(tx, m.shopId);
+  await again(tx, shop, now);
+  // Without a counter nobody comes, and whoever has a bag there knows the hours that they have read.
+  if (!shop.pickup || shop.hours.length === 0) return;
+  const today = localTime(now, shop.timeZone).day;
+  const all = { from: today, until: addDays(today, LONGEST_BREAK_DAYS) };
+  await laterAtTheDoor(tx, shop, all, { by: byMember(m), now });
+  await stillThere(tx, shop, await tx.days.waitingPast(m.shopId, today), { why: "hours", days: 0, m, now });
+}
 
 export const makeSaveMachine =
   ({ unit }: ShopToolDeps) =>

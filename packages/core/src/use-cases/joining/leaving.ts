@@ -1,7 +1,7 @@
 import { lastPayoutDay } from "../../books/payout-day";
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { NOTICE_DAYS } from "../../pricing/fee-change";
 import type { Clock } from "../../shared/clock";
+import { NOTICE_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
@@ -30,6 +30,8 @@ export interface NoticeRecord {
 export interface Notices {
   /** The one that counts. Null: they stay. */
   open(shopId: string): Promise<NoticeRecord | null>;
+  /** The same day for whoever has promised something for later, such as a regular order. Null: they stay. */
+  lastOrderOn(shopId: string): Promise<PlainDate | null>;
   give(o: {
     readonly shopId: string;
     readonly by: string;

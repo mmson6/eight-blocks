@@ -1,9 +1,10 @@
 import type { WholesaleBills, Work } from "@eightblocks/contracts";
+import { REMIND_AGAIN_DAYS, REMIND_LATE_DAYS } from "@eightblocks/core/live";
 import { ButtonLink, Inline, Muted, Stack, State, Table } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { billTone } from "../business/bill-tone";
 import { paths } from "../paths";
-import { leads } from "../server/work";
+
 import { BillButton } from "./bill-steps";
 
 /** The invoices of a shop, late ones first, with its part of ours (Web 13.7). */
@@ -16,7 +17,8 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
       </Muted>
     );
   }
-  const taxed = bills.find((b) => b.taxCents > 0 && b.status !== "paid") ?? bills.find((b) => b.taxCents > 0);
+  const taxed =
+    bills.find((b) => b.taxCents > 0 && b.state.is !== "paid") ?? bills.find((b) => b.taxCents > 0);
   return (
     <Stack gap={20}>
       <Table
@@ -30,12 +32,16 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
           { name: <span className="sr-only">What you can do</span>, right: true },
         ]}
         rows={bills.map((b) => {
-          const tone = billTone(b);
+          const tone = billTone(b.state);
           const who = b.month ? `${b.company}, ${w.billName(b)}` : b.company;
-          const state = b.status === "on_its_way" && !b.payHere ? "They sent it" : w.billState(b);
+          const state = w.billForShop(b);
           const to = paths.shop(slug, `wholesale/invoices/${b.number}`);
+          const wrote =
+            b.state.is === "late" && b.remindedAt
+              ? `We wrote to them ${w.day(w.dayAt(b.remindedAt, work.timeZone), work.today)}`
+              : null;
           const button =
-            b.mayRemind && leads(work) ? (
+            b.mayRemind && work.can.manager ? (
               <BillButton key="do" shop={slug} number={b.number} what="remind" name={b.company} />
             ) : (
               <ButtonLink key="do" look="second" small to={to} label={`Open ${b.number}, ${b.company}`}>
@@ -50,15 +56,19 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
               </Inline>,
               who,
               w.usd(b.totalCents),
-              w.monthDay(b.dueOn),
-              <State key="s" {...(tone ? { tone } : {})}>
-                {state}
-              </State>,
+              w.monthDay(b.dueOn, work.today),
+              <Stack key="s" gap={2}>
+                <State {...(tone ? { tone } : {})}>{state}</State>
+                {wrote ? <Muted size={13}>{wrote}</Muted> : null}
+              </Stack>,
               button,
             ],
             phone: {
               title: <Inline to={to}>{who}</Inline>,
-              sub: `${b.number}. ${state}${b.status === "paid" ? "" : `, due ${w.monthDay(b.dueOn)}`}`,
+              sub: [
+                `${b.number}. ${state}${b.state.is === "paid" ? "" : `, due ${w.monthDay(b.dueOn, work.today)}`}`,
+                ...(wrote ? [wrote] : []),
+              ].join(". "),
               value: w.usd(b.totalCents),
               action: button,
             },
@@ -75,9 +85,10 @@ export function ShopBills({ work, bills }: { readonly work: Work; readonly bills
           ? ". Invoices of accounts that found you here come from us, and your part arrives with the payout after they have paid."
           : "."}
       </Muted>
-      {bills.some((b) => b.late > 0) ? (
+      {bills.some((b) => b.state.is === "late") ? (
         <Muted size={14} as="p">
-          We remind them by ourselves 3 and 10 days after the due day. You can send one more every three days.
+          We remind them by ourselves {w.list(REMIND_LATE_DAYS.map(String))} days after the due day. You can
+          send one more every {w.daysLong(REMIND_AGAIN_DAYS)}.
         </Muted>
       ) : null}
     </Stack>

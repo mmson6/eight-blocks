@@ -1,4 +1,5 @@
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { workAsUs } from "../src/ours";
 import { countPrints, DOOR, GUJI, open, press, title, workAs } from "../src/shop";
 import { fillAddress, fillCard, payButton } from "../src/shopping";
@@ -30,8 +31,9 @@ const asked = async (given: Given, ask = MIN) =>
   given.order({ lines: [{ coffee: GUJI }], gift: { to: "Min Park", note: NOTE, ask } });
 
 test("a gift whose friend says where it goes, from the page of the coffee to their door", {
+  annotation: only("A whole gift, from the coffee to the door of the friend, who never sees a price."),
   tag: "@s38",
-}, async ({ page, given, stand, see, seeMail }) => {
+}, async ({ page, given, stand, see }) => {
   await signIn(page, given, stand.url);
   await page.goto(COFFEE);
   await open(page, "Send it as a gift");
@@ -74,7 +76,7 @@ test("a gift whose friend says where it goes, from the page of the coffee to the
   await expect(page.getByText("Waits for Min")).toBeVisible();
 
   // Min.
-  const letter = await seeMail("5.53", MIN, "gift_ask");
+  const letter = await given.mail(MIN, "gift_ask");
   expect(letter.subject).toBe("Dana sent you coffee");
   expect(letter.text).not.toMatch(/\$\d/);
   await asMin(page, given);
@@ -121,12 +123,10 @@ test("a gift whose friend says where it goes, from the page of the coffee to the
   await expect(page.getByText("For Min Park. We asked min@example.com, who gave the address.")).toBeVisible();
 });
 
-test("a surprise: the giver types the address, and nobody writes to the friend", { tag: "@s38" }, async ({
-  page,
-  given,
-  see,
-  small,
-}) => {
+test("a surprise: the giver types the address, and nobody writes to the friend", {
+  annotation: only("Nobody writes to the friend."),
+  tag: "@s38",
+}, async ({ page, given, see, small }) => {
   await page.goto(COFFEE);
   await open(page, "Send it as a gift");
   await page.getByLabel("Their name").fill("Joon Lee");
@@ -188,7 +188,7 @@ test("without an answer it waits, is asked once more, and after two weeks the mo
     .toEqual(["Your coffee from Dana still waits", "Dana sent you coffee"]);
   // Only the newest link works.
   await openLink(page, first, "Choose");
-  await expect(title(page)).toHaveText("This link does not work any more");
+  await expect(title(page)).toHaveText("This link does not work anymore");
   await see("12.12");
 
   await given.clock({ to: CLOSE_AFTER });
@@ -199,7 +199,7 @@ test("without an answer it waits, is asked once more, and after two weeks the mo
   const over = await given.mail(DANA, "gift_over");
   expect(over.subject).toBe("Min did not answer, so your money is back");
   await asMin(page, given);
-  await expect(title(page)).toHaveText("This one does not come any more");
+  await expect(title(page)).toHaveText("This one does not come anymore");
 });
 
 test("the email to the friend comes back: another one, or the address by hand", { tag: "@s38" }, async ({
@@ -240,6 +240,39 @@ test("the email to the friend comes back: another one, or the address by hand", 
   await expect(page.locator("main")).not.toContainText("Oak");
   await expect(page.getByRole("button", { name: "Change it" })).toHaveCount(0);
   expect(number).toMatch(/^EB-/);
+});
+
+test("nobody should drink it, and it is with the friend", {
+  annotation: only("The warning reaches the friend and the giver, each with their own words."),
+  tag: ["@s38", "@s27"],
+}, async ({ page, given, stand }) => {
+  const { number } = await asked(given);
+  await asMin(page, given);
+  await page.getByLabel("How do you make coffee?").selectOption("drip");
+  await fillAddress(page, EVANSTON);
+  await press(page, "Send it here");
+  await expect(title(page)).toHaveText("Thanks, Min. We know where it goes");
+  await given.until(number, "delivered");
+  await given.ask("stopBatch", {
+    shop: "blue-door",
+    coffee: "ethiopia-guji-hambela",
+    roastedOn: "2027-04-20",
+    kind: "safety",
+    message: "A piece of metal was in one of these bags.",
+  });
+  await openLink(page, await given.mail(MIN, "do_not_drink"), "Read more");
+  await expect(title(page)).toHaveText("Do not drink Ethiopia Guji Hambela from April 20");
+  // An older link says it, too.
+  await asMin(page, given, "gift_shipped");
+  await expect(title(page)).toHaveText("Please do not drink it");
+  await expect(page.locator("main")).not.toContainText("$");
+
+  await signIn(page, given, stand.url);
+  await openLink(page, await given.mail(DANA, "do_not_drink"), "Read more");
+  await expect(title(page)).toHaveText("Please tell Min not to drink it");
+  await expect(page.getByText(/We wrote to Min, too, but a call from you is faster/)).toBeVisible();
+  await press(page, "Send Min a new one instead");
+  await expect(page.getByText("You asked for a new bag. It is on its way")).toBeVisible();
 });
 
 test("the shop: a place kept for a gift, the card for its box, and nothing with a price", async ({

@@ -1,9 +1,21 @@
-import { makeTx, type OrderForMail, ordersForMail, shopPeople, whoHears } from "@eightblocks/adapters";
+import {
+  makeTx,
+  type OrderForMail,
+  ordersForMail,
+  SOMETHING_IS_OPEN,
+  shopPeople,
+  whoHears,
+} from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   addDays,
   atLocal,
+  feesFrom,
   isDearer,
+  isInTheShop,
+  LEADS,
   localTime,
+  placeOf,
   plainDate,
   planOn,
   REMIND_ON_DAY,
@@ -13,11 +25,11 @@ import {
 } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import { sql } from "kysely";
+import { hadLetter } from "./had-letter";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
+import { shopUrl, theirs } from "./order-mails";
 
 // What shops hear by itself besides their orders (`use-cases/telling/shops`).
-
-const LEADS = ["owner", "manager"] as const;
 
 const shopOf = ({ trx }: MailContext, id: string | undefined) =>
   trx
@@ -25,9 +37,6 @@ const shopOf = ({ trx }: MailContext, id: string | undefined) =>
     .select(["id", "slug", "name", "timezone", "status"])
     .where("id", "=", id ?? "")
     .executeTakeFirst();
-const pageOf = ({ config }: MailContext, slug: string, to = ""): string =>
-  `${config.webUrl}/roaster/${slug}${to}`;
-
 const ordersOfTheDay: WriteMail = async (context, about) => {
   const { trx, now } = context;
   const shop = await shopOf(context, about.roasteryId);
@@ -60,8 +69,8 @@ const ordersOfTheDay: WriteMail = async (context, about) => {
       })),
       receivesCents: orders.reduce((n, o) => n + o.money.shopGets, 0),
       today,
-      todayUrl: pageOf(context, shop.slug),
-      settingsUrl: pageOf(context, shop.slug, "/team"),
+      todayUrl: shopUrl(context, shop.slug),
+      settingsUrl: shopUrl(context, shop.slug, "/team"),
     }),
   }));
 };
@@ -73,8 +82,9 @@ const pickupsWait: WriteMail = async (context, about) => {
   if (!shop || !about.since) return [];
   const readyOn = plainDate(about.since);
   const { rows } = await sql<{ id: string }>`
-    select id from orders where roastery_id = ${shop.id} and status = 'ready' and fulfillment = 'pickup' and not is_test
-      and (ready_at at time zone ${shop.timezone})::date = ${readyOn} order by ready_at, number`.execute(trx);
+    select o.id from orders o where o.roastery_id = ${shop.id} and o.status = 'ready' and o.fulfillment = 'pickup'
+      and not o.is_test and (o.ready_at at time zone ${shop.timezone})::date = ${readyOn} and not ${SOMETHING_IS_OPEN}
+    order by o.ready_at, o.number`.execute(trx);
   const orders: OrderForMail[] = [];
   for (const { id } of rows) orders.push(...(await ordersForMail(trx, now, { orderId: id })));
   const waiting = orders.flatMap((o) => (o.holdUntil ? [{ ...o, until: o.holdUntil }] : []));
@@ -87,15 +97,15 @@ const pickupsWait: WriteMail = async (context, about) => {
     mail: mails.pickupsWait({
       orders: waiting.map((o) => ({
         name: o.name,
-        bags: o.bags.reduce((n, b) => n + b.quantity, 0),
+        bags: theirs(o).reduce((n, b) => n + b.quantity, 0),
         until: o.until,
-        url: pageOf(context, shop.slug, `/orders/${o.number}`),
+        url: shopUrl(context, shop.slug, `/orders/${o.number}`),
       })),
       readyOn,
       remindOn: addDays(readyOn, REMIND_ON_DAY),
       today: localTime(now, shop.timezone).day,
-      listUrl: pageOf(context, shop.slug, "/orders?show=waiting"),
-      settingsUrl: pageOf(context, shop.slug, "/team"),
+      listUrl: shopUrl(context, shop.slug, "/orders?show=waiting"),
+      settingsUrl: shopUrl(context, shop.slug, "/team"),
     }),
   }));
 };
@@ -114,7 +124,7 @@ const stepsLeft: WriteMail = async (context, about) => {
   );
   if (!state || state.waitsForUs) return [];
   const asked = await trx
-    .selectFrom("notify_request as n")
+    .selectFrom("waitlist as n")
     .innerJoin("listing as l", "l.id", "n.listing_id")
     .select((e) => e.fn.countAll<number>().as("n"))
     .where("l.roastery_id", "=", shop.id)
@@ -128,17 +138,18 @@ const stepsLeft: WriteMail = async (context, about) => {
     mail: mails.stepsLeft({
       left: state.left,
       asked: Number(asked?.n ?? 0),
-      url: pageOf(context, shop.slug, state.left.length === 0 ? "/open/check" : "/open"),
+      url: shopUrl(context, shop.slug, state.left.length === 0 ? "/open/check" : "/open"),
     }),
   }));
 };
 
-/** Another plan from a day on: because one ends, or because one of us set it (Web 10.8). */
-const feeChanges: WriteMail = async (context, about) => {
-  const { trx, clock, secrets, config } = context;
-  const shop = await shopOf(context, about.roasteryId);
-  if (!shop) return [];
-  const zone = shop.timezone;
+/** What a shop pays from that day on, and what it paid until then. null: nothing changes for it. */
+export async function newFees(
+  { trx, clock, secrets }: MailContext,
+  shop: { readonly id: string; readonly timeZone: string },
+  about: Readonly<Record<string, string>>,
+) {
+  const zone = shop.timeZone;
   const day = (at: Date) => localTime(at, zone).day;
   const pricing = (await makeTx(trx, SYSTEM, clock, secrets).shopping.plans([shop.id])).get(shop.id);
   const ending = about.assignmentId
@@ -149,7 +160,7 @@ const feeChanges: WriteMail = async (context, about) => {
         .executeTakeFirst()
     : null;
   const on = about.on ? plainDate(about.on) : ending?.ends_at ? day(ending.ends_at) : null;
-  if (!pricing || !on) return [];
+  if (!pricing || !on) return null;
   // One that begins today began at some moment of today.
   const lastMoment = new Date(atLocal(on, 0, zone).getTime() - 1000);
   const firstEvening = new Date(atLocal(addDays(on, 1), 0, zone).getTime() - 1000);
@@ -157,14 +168,35 @@ const feeChanges: WriteMail = async (context, about) => {
   const { family } = about;
   const planAt = (at: Date) => (family ? versionOn(pricing.plans, family, at) : planOn(pricing, at));
   const [before, plan] = [planAt(lastMoment), planAt(firstEvening)];
-  if (before.id === plan.id) return [];
+  // A letter that waited for the morning can be about a version that we have taken back since. The next one has a letter of its own.
+  if (before.id === plan.id || (about.version && about.version !== plan.code)) return null;
+  const isThere = (id: string) =>
+    trx.selectFrom("roastery_fee_assignment").select("id").where("id", "=", id).executeTakeFirst();
+  if (about.announced && !(await isThere(about.announced))) return null;
+  return { on, before, plan, pricing, firstEvening, goesDown: !isDearer(before, plan) };
+}
+
+/** `version`: the one of a plan, or the row in which one of us gave this shop another plan. */
+const aboutFees = (shopId: string, on: string, version: string): string =>
+  `fee_changes:${shopId}:${on}:${version}`;
+/** Another plan from a day on: because one ends, or because one of us set it (Web 10.8). */
+const feeChanges: WriteMail = async (context, about) => {
+  const { trx, config, clock, secrets } = context;
+  const shop = await shopOf(context, about.roasteryId);
+  const fees = shop && (await newFees(context, { id: shop.id, timeZone: shop.timezone }, about));
+  if (!shop || !fees) return [];
+  const { on, before, plan, pricing, firstEvening } = fees;
+  const { family } = about;
+  const zone = shop.timezone;
+  const day = (at: Date) => localTime(at, zone).day;
   const row = pricing.assignments
     .filter((a) => a.startsAt <= firstEvening && (!a.endsAt || a.endsAt > firstEvening))
     .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())[0];
+  const notice = await makeTx(trx, SYSTEM, clock, secrets).notices.open(shop.id);
   const people = await shopPeople(trx, shop.id, ["owner"]);
   return people.map((p) => ({
     to: p.email,
-    key: `fee_changes:${shop.id}:${on}:${plan.code}`,
+    key: aboutFees(shop.id, on, about.announced ?? plan.code),
     timeZone: zone,
     mail: mails.feeChanges({
       plan:
@@ -175,7 +207,7 @@ const feeChanges: WriteMail = async (context, about) => {
             : before.family === "partner"
               ? "partner"
               : "other",
-      goesDown: !isDearer(before, plan),
+      goesDown: fees.goesDown,
       lastDay: addDays(on, -1),
       firstDay: on,
       rates: {
@@ -190,8 +222,9 @@ const feeChanges: WriteMail = async (context, about) => {
           }
         : null,
       today: day(context.now),
-      calculatorUrl: `${config.webUrl}/for-roasteries/calculator`,
-      noticeUrl: family ? null : pageOf(context, shop.slug, "/leave"),
+      calculatorUrl: `${config.webUrl}${paths.calculator}`,
+      noticeUrl: family ? null : shopUrl(context, shop.slug, "/leave"),
+      leaves: notice !== null,
     }),
   }));
 };
@@ -209,32 +242,55 @@ const toOwners = async (
   return people.map((p) => ({ to: p.email, key: `${key}:${shop.id}`, timeZone: shop.timezone, mail }));
 };
 
-/** We take a higher fee back before its first day (Web 10.13). */
-const feesStay: WriteMail = (context, about) =>
-  toOwners(context, about.roasteryId, `fees_stay:${about.on}`, () =>
-    mails.feesStay({ firstDay: about.on ?? "" }),
+/**
+ * We take a higher fee back before its first day (Web 10.13). Meanwhile the shop can have given notice because of it, and another change can be on
+ * its way already.
+ */
+const feesStay: WriteMail = async (context, { roasteryId = "", on = "", announced, family, ...about }) => {
+  const version = announced ?? about.version ?? "";
+  if (!(await hadLetter(context, aboutFees(roasteryId, on, version)))) return [];
+  const { trx, now, clock, secrets } = context;
+  const tx = makeTx(trx, SYSTEM, clock, secrets);
+  const notice = await tx.notices.open(roasteryId);
+  const pricing = (await tx.shopping.plans([roasteryId])).get(roasteryId);
+  const theirs = family ?? (pricing && planOn(pricing, now).family);
+  const anotherComes =
+    pricing !== undefined &&
+    (feesFrom(pricing, now).next !== null ||
+      pricing.plans.some((p) => p.family === theirs && p.startsAt !== null && p.startsAt > now));
+  return toOwners(context, roasteryId, `fees_stay:${version}`, ({ slug }) =>
+    mails.feesStay({
+      firstDay: on,
+      leaves: notice && {
+        lastDay: notice.lastOrderOn,
+        // A notice of ours is not theirs to take back.
+        url: notice.fromUs === null ? shopUrl(context, slug, "/leave") : null,
+      },
+      anotherComes,
+    }),
   );
+};
 
 const agreementChanges: WriteMail = async (context, about) => {
   const version = await context.trx
     .selectFrom("agreement_version")
-    .select(["version", "starts_on", "changes"])
-    .where("version", "=", about.version ?? "")
+    .select(["id", "starts_on", "changes"])
+    .where("id", "=", about.announced ?? "")
     .executeTakeFirst();
   // Taken back before the letter left.
   if (!version) return [];
-  return toOwners(context, about.roasteryId, `agreement_changes:${version.version}`, ({ slug, sells }) =>
+  return toOwners(context, about.roasteryId, `agreement_changes:${version.id}`, ({ slug, sells }) =>
     mails.agreementChanges({
       startsOn: version.starts_on,
       changes: version.changes,
-      url: pageOf(context, slug, "/open/agreement"),
-      noticeUrl: sells ? pageOf(context, slug, "/leave") : null,
+      url: shopUrl(context, slug, "/open/agreement"),
+      noticeUrl: sells ? shopUrl(context, slug, "/leave") : null,
     }),
   );
 };
 const agreementStays: WriteMail = (context, about) =>
-  toOwners(context, about.roasteryId, `agreement_stays:${about.version}`, () =>
-    mails.agreementStays({ startsOn: about.version ?? "" }),
+  toOwners(context, about.roasteryId, `agreement_stays:${about.announced}`, () =>
+    mails.agreementStays({ startsOn: about.startsOn ?? "" }),
   );
 
 const taxFormReady: WriteMail = async (context, about) => {
@@ -247,7 +303,7 @@ const taxFormReady: WriteMail = async (context, about) => {
     timeZone: shop.timezone,
     mail: mails.taxFormReady({
       year: Number(about.year),
-      url: pageOf(context, shop.slug, `/payouts/year/${about.year}`),
+      url: shopUrl(context, shop.slug, `/payouts/year/${about.year}`),
     }),
   }));
 };
@@ -271,7 +327,9 @@ const cardDispute: WriteMail = async (context, about) => {
       number: order.number,
       asksIfTheyGotIt: dispute.reason === "product_not_received",
       get: order.get,
-      url: pageOf(context, order.shopSlug, `/orders/${order.number}`),
+      isInShop: isInTheShop(order.state),
+      isPaidBack: ["refunded", "cancelled"].includes(placeOf(order.state).is),
+      url: shopUrl(context, order.shopSlug, `/orders/${order.number}`),
     }),
   }));
 };
@@ -295,7 +353,7 @@ const howManyLooked: WriteMail = async (context, about) => {
             where e.listing_id = l.id and e.kind = 'view' and e.occurred_at >= ${from} and e.occurred_at < ${until}) as looked,
            (select count(distinct coalesce(e.visitor_key, e.id::text))::int from listing_event e
             where e.listing_id = l.id and e.kind = 'outbound_click' and e.occurred_at >= ${from} and e.occurred_at < ${until}) as website,
-           (select count(*)::int from notify_request n
+           (select count(*)::int from waitlist n
             where n.listing_id = l.id and n.created_at >= ${from} and n.created_at < ${until}) as asked
     from listing l where l.id = ${page.id}::uuid`.execute(trx);
   const [seen] = rows;
@@ -310,11 +368,11 @@ const howManyLooked: WriteMail = async (context, about) => {
         shop: page.name,
         month,
         ...seen,
-        pageUrl: `${config.webUrl}/${page.market}/roasters/${page.slug}`,
+        pageUrl: `${config.webUrl}${paths.roaster(page.market, page.slug)}`,
         next: page.shop
-          ? { label: "Take orders here", url: pageOf(context, page.slug, "/open") }
-          : { label: "Claim it", url: `${config.webUrl}/claim/${page.slug}` },
-        removeUrl: `${config.webUrl}/${page.market}/roasters/${page.slug}/wrong?remove=yes`,
+          ? { label: "Take orders here", url: shopUrl(context, page.slug, "/open") }
+          : { label: "Claim it", url: `${config.webUrl}${paths.claim(page.slug)}` },
+        removeUrl: `${config.webUrl}${paths.wrong(page.market, page.slug, "yes")}`,
       }),
     },
   ];

@@ -5,8 +5,9 @@ import { type AnswerOf, type EndpointSpec, ErrorResponse } from "@eightblocks/co
 import { Refused } from "@eightblocks/core";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { z } from "zod";
-import { watchTheLimits } from "./address";
+import { addressOf, watchTheLimits } from "./address";
 import { type Entered, enter } from "./door";
+import { oldAppsUpdateFirst } from "./phone";
 
 type Parsed<E, K extends string> = E extends { readonly [P in K]: infer S extends z.ZodType }
   ? z.output<S>
@@ -54,7 +55,9 @@ export function opener(server: FastifyInstance, app: App, opened: Opened) {
       },
       handler: async (request, reply) => {
         await watchTheLimits(app, spec, request);
+        await oldAppsUpdateFirst(app, spec, request);
         const entered = await enter(app, spec, request);
+        if (entered.shop && entered.me && !entered.us) app.limits.sawShop(addressOf(app.config, request));
         const call = {
           ...entered,
           params: request.params,
@@ -76,9 +79,10 @@ export function opener(server: FastifyInstance, app: App, opened: Opened) {
             throw error;
           }
         };
-        if (!spec.once) return work();
-
+        // Whoever sends a key can send the same thing again when no answer came. Where it would cost somebody money, we ask for one.
         const key = request.headers["idempotency-key"];
+        if (!spec.once && key === undefined) return work();
+
         if (typeof key !== "string" || key.length < 8 || key.length > 200) {
           throw new Refused("invalid_request", { field: "idempotency-key" });
         }

@@ -111,11 +111,11 @@ describe.skipIf(!adminUrl)("buying", () => {
   it("a guest buys from two shops, and everything follows from one payment", async () => {
     const browser = be.browser();
     const { checkoutId, bag, answer, who } = await buy(browser);
-    expect(answer).toEqual({ status: "paid" });
+    expect(answer).toMatchObject({ status: "paid" });
 
     const page = await browser.call(getCheckout, { params: { id: checkoutId } });
     expect(page).toMatchObject({
-      status: "paid",
+      state: { is: "paid" },
       firstName: "Dana",
       email: who.email,
       mayCorrectEmail: true,
@@ -187,7 +187,7 @@ describe.skipIf(!adminUrl)("buying", () => {
       params: { id: started.checkoutId },
       body: { ...body, totalCents: answer.bag.totalCents },
     });
-    expect(second).toEqual({ status: "paid" });
+    expect(second).toMatchObject({ status: "paid" });
   });
 
   it("two open windows at the same moment: the discount is given once", async () => {
@@ -229,14 +229,14 @@ describe.skipIf(!adminUrl)("buying", () => {
     for (let i = 0; i < 3; i++) await press("card_4000000000000002");
     expect((await press("card_4000000000000069")).code).toBe("too_often");
     const page = await browser.call(getCheckout, { params: { id: started.checkoutId } });
-    expect(page.status).toBe("open");
+    expect(page.state.is).toBe("open");
   });
 
   it("the bank asks first, then the message from Stripe makes it paid", async () => {
     const browser = be.browser();
     const { checkoutId, answer } = await buy(browser, danasBag(), guest(), "card_4000002500003155");
     expect(answer).toMatchObject({ status: "bank_asks", browserSecret: expect.stringContaining("pi_") });
-    expect((await browser.call(getCheckout, { params: { id: checkoutId } })).status).toBe("open");
+    expect((await browser.call(getCheckout, { params: { id: checkoutId } })).state.is).toBe("paying");
     const payment = await be.world.db
       .selectFrom("checkout")
       .select("stripe_payment_intent_id")
@@ -244,7 +244,7 @@ describe.skipIf(!adminUrl)("buying", () => {
       .executeTakeFirstOrThrow();
     be.outside.payments.finish(payment.stripe_payment_intent_id ?? "", "paid");
     await expect
-      .poll(async () => (await browser.call(getCheckout, { params: { id: checkoutId } })).status)
+      .poll(async () => (await browser.call(getCheckout, { params: { id: checkoutId } })).state.is)
       .toBe("paid");
   });
 
@@ -264,7 +264,7 @@ describe.skipIf(!adminUrl)("buying", () => {
     const answers = await Promise.all([press(), press()]);
     // One does the work. The other hears the same answer, or that somebody is working on it.
     expect(answers.map((a) => a.status).sort()).toEqual([200, 409]);
-    expect((await press()).body).toEqual({ status: "paid" });
+    expect((await press()).body).toMatchObject({ status: "paid" });
     const entries = await be.world.db
       .selectFrom("journal_entry")
       .select("id")
@@ -284,13 +284,13 @@ describe.skipIf(!adminUrl)("buying", () => {
       insteadOf = next.checkoutId;
     }
     const seen = await browser.call(getCheckout, { params: { id: paid.checkoutId } });
-    expect(seen.status).toBe("paid");
+    expect(seen.state.is).toBe("paid");
     // Only what is over makes room. What was paid stays, also when the page names it as the one before.
     const { checkoutId } = await browser.call(startCheckout, {
       body: { ...danasBag(), ...guest(), insteadOf: paid.checkoutId },
     });
     expect(checkoutId).not.toBe(paid.checkoutId);
-    expect((await browser.call(getCheckout, { params: { id: paid.checkoutId } })).status).toBe("paid");
+    expect((await browser.call(getCheckout, { params: { id: paid.checkoutId } })).state.is).toBe("paid");
   });
 
   it("the last ready bags go to who pays first. The other one chooses", async () => {
@@ -307,7 +307,7 @@ describe.skipIf(!adminUrl)("buying", () => {
         params: { id: s.checkoutId },
         body: { cardToken: newCard(), totalCents: s.bag.totalCents },
       });
-    expect(await press(one, a)).toEqual({ status: "paid" });
+    expect(await press(one, a)).toMatchObject({ status: "paid" });
     // Seen before paying: nothing is charged.
     expect(await press(two, b)).toMatchObject({ status: "changed", why: "sold_out" });
     const left = await be.browser().call(lookAtBag, { body: bag });
@@ -346,9 +346,10 @@ describe.skipIf(!adminUrl)("buying", () => {
     const who = guest();
     const browser = be.browser();
     const started = await browser.call(startCheckout, { body: { ...danasBag(), ...who } });
+    // Their bank asks whether it is them, and nobody answers it.
     await browser.call(pay, {
       params: { id: started.checkoutId },
-      body: { cardToken: "card_4000000000009995", totalCents: started.bag.totalCents },
+      body: { cardToken: "card_4000003800000446", totalCents: started.bag.totalCents },
     });
     const during = await be.browser().call(lookAtBag, { body: { ...danasBag(), email: who.email } });
     expect(during.discountCents).toBe(0);
@@ -356,17 +357,19 @@ describe.skipIf(!adminUrl)("buying", () => {
     await be.settle();
     const after = await be.browser().call(lookAtBag, { body: { ...danasBag(), email: who.email } });
     expect(after.discountCents).toBe(600);
-    expect((await browser.call(getCheckout, { params: { id: started.checkoutId } })).status).toBe("expired");
+    expect((await browser.call(getCheckout, { params: { id: started.checkoutId } })).state.is).toBe(
+      "expired",
+    );
   });
 
   it("their bank takes its time: the checkout stays open until it has answered", async () => {
     const browser = be.browser();
     const { checkoutId, answer } = await buy(browser, danasBag(), guest(), "card_4000000000000077");
-    expect(answer).toEqual({ status: "working" });
-    const status = async () => (await browser.call(getCheckout, { params: { id: checkoutId } })).status;
+    expect(answer).toMatchObject({ status: "working" });
+    const status = async () => (await browser.call(getCheckout, { params: { id: checkoutId } })).state.is;
     be.outside.clock.set("2027-04-15T15:30:00Z");
     await be.settle();
-    expect(await status()).toBe("open");
+    expect(await status()).toBe("paying");
     const { paymentId } = await be.world.db
       .selectFrom("checkout")
       .select("stripe_payment_intent_id as paymentId")

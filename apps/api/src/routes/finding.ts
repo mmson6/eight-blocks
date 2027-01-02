@@ -1,3 +1,4 @@
+import type { SignedIn } from "@eightblocks/adapters";
 import type { App } from "@eightblocks/backend";
 import {
   done,
@@ -24,10 +25,11 @@ import {
   stopEmails,
   tasteMatches,
 } from "@eightblocks/contracts";
-import { NotFound, Refused, type StopState, type WaitFor } from "@eightblocks/core";
+import { NotFound, Refused, type StopState, type Visitor, type WaitFor } from "@eightblocks/core";
 import type { FastifyRequest } from "fastify";
 import { addressOf } from "../address";
 import type { Open } from "../open";
+import { sent } from "../views";
 import { cameFrom, FROM_COOKIE, personOf, setOurCookie } from "./buying";
 
 // Finding coffee and roasteries (Web group 1), and everything a visitor can ask for without an account.
@@ -52,16 +54,23 @@ export function findingRoutes(open: Open, app: App) {
     ],
   }));
   open(publicAddresses, () => pages.addresses());
-  open(home, async ({ who, query }) => pages.home(who, query));
+  open(home, async ({ who, query }) => {
+    const { live, ...page } = await pages.home(who, query);
+    return { ...page, live: live && { ...live, state: sent(live.state) } };
+  });
   open(tasteMatches, async ({ who, query }) => pages.tasteMatches(who, query));
   open(howItWorks, async ({ query }) => pages.how(query.market));
   open(listCoffees, async ({ who, query }) => pages.coffees(who, query));
-  open(getCoffee, async ({ who, me, params, query }) =>
-    pages.coffee(who, params.shop, params.coffee, query.near, me?.email ?? null),
+  const seen = (me: SignedIn | null, request: FastifyRequest): Visitor => ({
+    person: personOf(me),
+    cameFrom: cameFrom(request),
+  });
+  open(getCoffee, async ({ who, me, params, query, request }) =>
+    pages.coffee(who, params.shop, params.coffee, query.near, seen(me, request)),
   );
   open(listRoasters, async ({ who, query }) => pages.roasters(who, query));
-  open(getRoaster, async ({ who, me, params, query }) =>
-    pages.roaster(who, params.shop, query.near, me?.email ?? null),
+  open(getRoaster, async ({ who, me, params, query, request }) =>
+    pages.roaster(who, params.shop, query.near, seen(me, request)),
   );
   open(getArea, async ({ who, params, query }) => pages.area(who, query.market, params.area));
   open(listCities, async ({ query }) => pages.cities(query.q));

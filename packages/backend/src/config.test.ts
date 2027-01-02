@@ -18,6 +18,31 @@ describe("the settings", () => {
     expect(named.sort()).toEqual([...Object.keys(Env.shape), ...ELSEWHERE].sort());
   });
 
+  it("may stay empty: whoever copies .env.example can start at once", () => {
+    const copy = Object.fromEntries(
+      [...example.matchAll(/^([A-Z][A-Z0-9_]*)=(.*)$/gm)].map((m) => [m[1], m[2]]),
+    );
+    expect(loadConfig(copy)).toMatchObject({
+      env: "development",
+      stripe: null,
+      wallets: { apple: null, google: null },
+    });
+  });
+
+  it("take the print of a key only as Google Play shows it", () => {
+    const print =
+      "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5";
+    const given = {
+      DATABASE_URL: "postgres://x",
+      ANDROID_APP_KEYS: print,
+      ANDROID_ROASTER_APP_KEYS: ` ${print}, ${print}`,
+    };
+    expect(loadConfig(given).androidKeys).toEqual([print, print, print]);
+    expect(() => loadConfig({ ...given, ANDROID_APP_KEYS: print.replaceAll(":", "") })).toThrow(
+      /ANDROID_APP_KEYS/,
+    );
+  });
+
   it("stop the start in production while something is missing that the law or the safety needs", () => {
     const bare = { NODE_ENV: "production", DATABASE_URL: "postgres://x" };
     expect(() => loadConfig(bare)).toThrow(/AUTH_SECRET, WEB_KEY, POSTAL_ADDRESS, SUPPORT_PHONE/);

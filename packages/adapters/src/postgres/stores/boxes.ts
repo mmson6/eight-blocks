@@ -172,17 +172,6 @@ export function boxStore(trx: Scoped): Boxes {
         return Number(n);
       }),
 
-    hasLabel: (orderId) =>
-      asSystem(trx, async () => {
-        const s = await trx
-          .selectFrom("shipment")
-          .select("id")
-          .where("order_id", "=", orderId)
-          .where("status", "not in", ["buying", "cancelled"])
-          .executeTakeFirst();
-        return s !== undefined;
-      }),
-
     postageLeft: (orderIds) =>
       asSystem(trx, async () => {
         const { rows } = await sql<{ id: string; left: number }>`
@@ -383,6 +372,8 @@ export function boxStore(trx: Scoped): Boxes {
           .where("o.roastery_id", "=", roasteryId)
           .where("s.status", "=", "label")
           .where("s.first_scan_at", "is", null)
+          // A test stays in the shop. Only in the made-up shop everything is one.
+          .where(sql<boolean>`(not o.is_test or o.is_sample)`)
           .execute();
         return rows.flatMap((r) => (r.label_ref ? [{ id: r.id, labelRef: r.label_ref }] : []));
       }),

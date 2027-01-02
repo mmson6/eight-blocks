@@ -134,7 +134,7 @@ export function CityPicker({
             wish={{ about: "area_opens", words: found.name, market: now }}
             button="Tell me when you open here"
             email={email}
-            to={`/${now}/told`}
+            to={paths.told(now)}
           />
         </Stack>
       ) : null}
@@ -152,7 +152,7 @@ export function CityPicker({
           wish={{ about: "area_opens", words: city.middle, market: now }}
           button={`Tell me when ${city.name} opens`}
           email={email}
-          to={`/${now}/told`}
+          to={paths.told(now)}
         />
       ) : (
         <Button full onClick={go}>

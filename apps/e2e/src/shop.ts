@@ -15,6 +15,10 @@ export const RWANDA = "blue-door/rwanda-nyamasheke";
 export const PINK = "cedar-and-sons/colombia-pink-bourbon";
 
 export const title = (page: Page) => page.getByRole("heading", { level: 1 });
+/** The address of a page of ours in an email. */
+export const linkIn = (html: string, page: string): string =>
+  new RegExp(`https?://[^"]*?(/${page}/[^"]+)"`).exec(html)?.[1]?.replaceAll("&amp;", "&") ??
+  `no link to ${page}`;
 export const press = (page: Page, name: string | RegExp) =>
   page.getByRole("button", { name, ...(typeof name === "string" ? { exact: true } : {}) }).click();
 export const open = (page: Page, name: string | RegExp) =>

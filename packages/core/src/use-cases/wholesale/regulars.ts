@@ -8,8 +8,9 @@ import { SYSTEM } from "../../shared/who";
 import { MOST_BAGS } from "../../wholesale/bags";
 import type { Tx } from "../tx";
 import type { WholesaleRegular } from "./book";
+import { isAllOver } from "./over";
 import { planRegular } from "./plan-regular";
-import { companyOf, roastsWithAll, suppliersOf, type Wanted } from "./sheet";
+import { companyOf, roastsWithAll, suppliersOf, unpaidBill, type Wanted } from "./sheet";
 import { endOrder } from "./steps";
 
 // The same bags again and again (Web 13.12). The company changes them alone, until orders for the next roast close.
@@ -44,17 +45,28 @@ export function makeBusinessRegulars({ unit, clock }: RegularBusinessDeps) {
     }
     await planRegular(tx, r, now);
   }
-  async function checked(tx: Tx, userId: string, slug: string, shopId: string, wish: RegularWish) {
+  async function checked(
+    tx: Tx,
+    userId: string,
+    slug: string,
+    shopId: string,
+    wish: RegularWish,
+    /** In it already. A coffee that is sold out this week stays in it. */
+    has: readonly string[] = [],
+  ) {
     const now = clock.now();
     const company = await companyOf(tx, userId, slug);
     const [supplier] = await suppliersOf(tx, company, shopId);
     if (supplier?.account?.status !== "open") throw new Refused("not_yours", { why: "no_account" });
+    const bill = await unpaidBill(tx, company.id, now);
+    if (bill) throw new Refused("unpaid_bill", { bill });
     const lines = wish.lines.filter((l) => l.bags > 0);
     if (lines.length === 0) throw new Refused("invalid_request", { field: "lines" });
     if (lines.some((l) => !Number.isInteger(l.bags) || l.bags > MOST_BAGS))
       throw new Refused("invalid_request", { field: "bags" });
     const coffees = supplier.list.filter((c) => lines.some((l) => l.rowId === c.rowId));
-    if (coffees.length < new Set(lines.map((l) => l.rowId)).size) throw new Refused("sold_out");
+    const isKnown = (rowId: string) => has.includes(rowId) || coffees.some((c) => c.rowId === rowId);
+    if (coffees.length === 0 || lines.some((l) => !isKnown(l.rowId))) throw new Refused("sold_out");
     const roasts = roastsWithAll(coffees);
     if (roasts.length === 0) throw new Refused("roast_closed", { why: "never_together" });
     if (wish.firstOn < localTime(now, supplier.shop.timeZone).day)
@@ -87,11 +99,21 @@ export function makeBusinessRegulars({ unit, clock }: RegularBusinessDeps) {
     change: (userId: string, slug: string, id: string, wish: RegularWish): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {
         const r = await theirs(tx, userId, slug, id);
-        const { lines, now } = await checked(tx, userId, slug, r.shopId, wish);
+        const { lines, now } = await checked(
+          tx,
+          userId,
+          slug,
+          r.shopId,
+          wish,
+          r.lines.map((l) => l.rowId),
+        );
+        // It waited for this: what was in it is over.
+        const goesOn = r.status === "paused" && r.pausedUntil === null && (await isAllOver(tx, r));
         const change = {
           everyWeeks: wish.everyWeeks,
           anchor: wish.firstOn,
           lines: lines.map((l) => ({ rowId: l.rowId, bags: l.bags })),
+          ...(goesOn ? { status: "active" as const } : {}),
         };
         await tx.wholesale.saveRegular(id, change);
         await planAnew(tx, { ...r, ...change }, now);

@@ -1,3 +1,4 @@
+import { isNotSo, type NotSo } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
 import type { Mail } from "./render";
 
@@ -66,18 +67,28 @@ export function regularSoon(
     readonly totalCents: number;
     /** A higher price, from the next one on. */
     readonly laterCents: number | null;
+    /** The shop leaves, and there is no turn after this one until its last day. */
+    readonly lastDay: string | null;
   },
 ): Mail {
-  const at = w.until(d.chargeAt, r.timeZone, r.today).replace(/, (?=\d)/, " at ");
+  const at = w.until(d.chargeAt, r.timeZone, r.today).replace(/, (?=\d+:)/, " at ");
   return {
-    subject: `Your ${r.coffee} roasts on ${w.weekdayName(d.roastOn)}`,
+    subject: `Your ${r.coffee} roasts on ${w.nearDay(d.roastOn, r.today)}`,
     blocks: [
       ...picture(r),
       { title: `${w.usd(d.totalCents)} on ${w.partOfDay(d.chargeAt, r.timeZone)}.` },
       {
-        text: `${bags(r)} into ${w.weekdayName(d.roastOn)}’s roast at ${w.shortShop(r.shop)}. We charge ${r.card} on ${at}. Your bank may show it as pending until then.`,
+        text: `${bags(r)} into ${w.roastOf(d.roastOn, r.today)} at ${w.shortShop(r.shop)}. We charge ${r.card} on ${at}. Your bank may show it as pending until then.`,
       },
-      ...(d.laterCents === null
+      ...(d.lastDay === null
+        ? []
+        : [
+            {
+              panel: "This is the last one",
+              text: `${w.shortShop(r.shop)} sells here until ${w.day(d.lastDay, r.today)}. After that this stops by itself, and nothing more is charged.`,
+            },
+          ]),
+      ...(d.laterCents === null || d.lastDay !== null
         ? []
         : [
             {
@@ -114,7 +125,7 @@ export function regularNoCard(
     blocks: [
       { title: `Your bank said no to ${w.usd(d.totalCents)}.` },
       {
-        text: `${reason}Your coffee keeps its place in ${w.weekdayName(d.roastOn)}’s roast until ${w.until(d.until, r.timeZone, r.today)}. Use another card before then, or skip this one.`,
+        text: `${reason}Your coffee keeps its place in ${w.roastOf(d.roastOn, r.today)} until ${w.until(d.until, r.timeZone, r.today)}. Use another card before then, or skip this one.`,
       },
       { button: "Use another card", to: `${r.url}?look=card` },
     ],
@@ -128,7 +139,8 @@ export function regularSkipped(
   d: {
     readonly because: "card" | "sold_out" | "no_roast" | "roast_full" | "shop_away" | "too_late";
     readonly on: string;
-    readonly next: string | null;
+    /** `ifThere`: it is sold out, and nobody knows whether they have it by then. */
+    readonly next: { readonly on: string; readonly ifThere: boolean } | null;
     /** Too many turns without a card that works. */
     readonly waits: boolean;
   },
@@ -158,8 +170,10 @@ export function regularSkipped(
   const next = d.waits
     ? " It was the third time, so your regular order waits until you pick a card that works."
     : d.next
-      ? ` The next one roasts ${w.day(d.next, r.today)}.`
-      : "";
+      ? ` The next one roasts ${w.day(d.next.on, r.today)}${d.next.ifThere ? ", if they have it by then" : ""}.`
+      : d.because === "shop_away"
+        ? " It goes on by itself when they are back."
+        : "";
   return {
     subject: d.waits ? `${r.coffee} waits for a card` : `No ${r.coffee} this time`,
     blocks: [
@@ -174,14 +188,31 @@ export function regularSkipped(
 }
 
 /** It cannot go on by itself. Nothing is charged while it waits. */
-export function regularWaits(r: RegularInMail, d: { readonly because: "card" | "coffee_gone" }): Mail {
+export function regularWaits(
+  r: RegularInMail,
+  d: { readonly because: "card" | "coffee_gone" | NotSo },
+): Mail {
+  if (isNotSo(d.because)) {
+    const { title, does, button } = w.wayIsOver(d.because, r.shop, r.get);
+    return {
+      subject: title,
+      blocks: [
+        { title: `${does}, or leave it.` },
+        {
+          text: `${title}, so your regular order for ${r.coffee} waits. Nothing is charged while it does.`,
+        },
+        { button, to: `${r.url}/change` },
+      ],
+      why,
+    };
+  }
   return d.because === "coffee_gone"
     ? {
         subject: `${r.coffee} is over`,
         blocks: [
           { title: "Pick another coffee, or leave it." },
           {
-            text: `${r.shop} does not sell ${r.coffee} any more. We never swap a coffee without asking, so your regular order waits. Nothing is charged while it does.`,
+            text: `${r.shop} does not sell ${r.coffee} anymore. We never swap a coffee without asking, so your regular order waits. Nothing is charged while it does.`,
           },
           { button: "Pick another coffee", to: `${r.url}/change` },
         ],
@@ -225,8 +256,8 @@ export function regularStopped(
   const text = {
     customer: "You can start again any time.",
     us: "We stopped it. If that surprises you, answer this email.",
-    shop_left: `${r.shop} does not sell here any more. Sorry about that.`,
-    coffee_gone: `${r.shop} does not sell this coffee any more.`,
+    shop_left: `${r.shop} does not sell here anymore. Sorry about that.`,
+    coffee_gone: `${r.shop} does not sell this coffee anymore.`,
   }[d.because];
   return {
     subject: `Stopped: ${r.coffee}, ${w.everyWeeks(r.everyWeeks)}`,

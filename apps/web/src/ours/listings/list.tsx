@@ -152,8 +152,7 @@ export function ListingTable({
     />
   );
 }
-const short = (on: string, { today }: Pick<OurListingList, "today">): string =>
-  on.slice(0, 4) === today.slice(0, 4) ? w.monthDay(on) : w.monthDayYear(on);
+const short = (on: string, { today }: Pick<OurListingList, "today">): string => w.monthDay(on, today);
 
 export const MoreListings = ({
   page,

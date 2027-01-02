@@ -5,23 +5,23 @@ import {
   leavesNow,
   localTime,
   NotFound,
+  type PayoutNow,
   type PlainDate,
   payoutDay,
   plainDate,
   taxPeriodOf,
   weekPaidIn,
 } from "@eightblocks/core";
-import { sql } from "kysely";
+import { type RawBuilder, sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { customersPaid } from "../customers-paid";
 import { asSystem } from "../roles";
 import { mustWorkAt } from "../stores/shops";
-import type { At, WorkPageDeps } from "./work";
+import type { At, WorkPageDeps } from "./work-base";
 
 // The money of a shop as the books have it (Web 9.1, 9.2). A payout pays lines of the books, so a statement is these
 // lines and nothing else, and its total is the deposit at the bank to the cent.
 
-export type PayoutStatus = "planned" | "sent" | "paid" | "failed";
 export interface PayoutOnPage {
   readonly id: string;
   readonly from: PlainDate;
@@ -30,11 +30,12 @@ export interface PayoutOnPage {
   readonly coffee: number;
   readonly commission: number;
   readonly cardFees: number;
+  /** What businesses paid here on their invoices, less our part. */
+  readonly businesses: number;
   readonly other: number;
   readonly amount: number;
-  readonly status: PayoutStatus;
+  readonly state: PayoutNow;
   readonly arrivesOn: PlainDate;
-  readonly failed: string | null;
 }
 export type OtherLine = "refund" | "new_bag" | "label" | "label_back" | "postage" | "invoice" | "correction";
 export interface StatementOrder {
@@ -73,7 +74,26 @@ interface ShopRow {
   readonly payouts_enabled: boolean;
   readonly every: FilesEvery | null;
   readonly filed_by: "roastery" | "eightblocks";
+  /** The present owner has it since then. Null: nobody has sold it. */
+  readonly since: Date | null;
 }
+
+/** A line "l" of the books with its entry "j": an invoice of a business, or one that its bank took back. Only a bill has a number like this. */
+export const IS_INVOICE = sql<boolean>`(j.kind = 'invoice_paid' or j.kind = 'dispute' and j.order_id is null and j.memo like 'W-%')`;
+
+/**
+ * An order "o" that was called off before anybody had it, and whose money went back whole. Its two lines of this payout are nothing together, so
+ * nobody has sold anything, and no statement speaks of it.
+ */
+export const cameToNothing = (
+  payoutId: RawBuilder<unknown>,
+) => sql<boolean>`(o.status in ('cancelled', 'refunded')
+  and (select coalesce(sum(x.amount_cents), 0) from posting x join journal_entry k on k.id = x.journal_entry_id
+       where x.payout_id = ${payoutId} and k.order_id = o.id) = 0)`;
+
+/** The money of whoever has the roastery now. An owner before that got theirs at another bank, and the statement by email. */
+const isTheirs = sql`(p.stripe_account_id is null or p.stripe_account_id is not distinct from
+  (select r.stripe_account_id from roastery r where r.id = p.roastery_id))`;
 
 export function makeMoneyPages({ database, clock }: WorkPageDeps) {
   /** Owner, manager and accountant. The books themselves are read with our own rights, and only for this shop. */
@@ -83,7 +103,8 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
       return asSystem(trx, async () => {
         const { rows } = await sql<ShopRow>`
           select r.timezone, r.name, r.legal_name, r.bank_last4, r.payouts_enabled, files_sales_tax_every(r.id) as every,
-                 m.tax_filed_by as filed_by
+                 m.tax_filed_by as filed_by,
+                 r.owner_since as since
           from roastery r join market m on m.id = r.market_id
           where r.id = ${at.shopId}::uuid`.execute(trx);
         if (!rows[0]) throw new NotFound("roastery");
@@ -105,15 +126,18 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
       coffee: number;
       commission: number;
       card_fees: number;
+      businesses: number;
       amount: number;
-      status: PayoutStatus;
+      status: PayoutNow["is"];
       arrives_on: string;
       failed: string | null;
     }>`
       select p.id, p.period_start::text as "from", p.period_end::text as "until", p.amount_cents as amount, p.status,
-             p.arrives_on::text, case when p.status = 'failed' then coalesce(p.failure_note, '') end as failed,
+             p.arrives_on::text, p.failure_note as failed,
              coalesce(o.orders, 0)::int as orders, coalesce(o.coffee, 0)::int as coffee,
-             coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees
+             coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees,
+             (select coalesce(sum(-l.amount_cents), 0) from posting l join journal_entry j on j.id = l.journal_entry_id
+              where l.payout_id = p.id and ${IS_INVOICE}) as businesses
       from payout p
       left join lateral (
         select count(*) as orders, sum(o.subtotal_cents) as coffee, sum(o.fee_cents) as commission,
@@ -122,9 +146,9 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
         join journal_entry j on j.id = l.journal_entry_id and j.kind = 'order_paid'
         join orders o on o.id = j.order_id
         join order_transfer t on t.order_id = o.id
-        where l.payout_id = p.id
+        where l.payout_id = p.id and not ${cameToNothing(sql`p.id`)}
       ) o on true
-      where p.roastery_id = ${shopId}::uuid and ${where}
+      where p.roastery_id = ${shopId}::uuid and ${isTheirs} and ${where}
       order by p.period_start desc, p.created_at desc
       limit ${limit}`.execute(trx);
     return rows.map((r) => ({
@@ -135,19 +159,20 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
       coffee: r.coffee,
       commission: r.commission,
       cardFees: r.card_fees,
-      other: r.amount - (r.coffee - r.commission - r.card_fees),
+      businesses: r.businesses,
+      other: r.amount - (r.coffee - r.commission - r.card_fees) - r.businesses,
       amount: r.amount,
-      status: r.status,
+      state: r.status === "failed" ? { is: "failed", bankSays: r.failed } : { is: r.status },
       arrivesOn: plainDate(r.arrives_on),
-      failed: r.failed,
     }));
   }
 
   /** What is open in the books for orders that somebody had before this moment. */
   async function open(trx: Scoped, shopId: string, before: Date) {
     const { rows } = await sql<{ owed: number; orders: number }>`
-      select coalesce(-sum(p.amount_cents), 0)::int as owed,
-             count(distinct j.order_id) filter (where j.kind = 'order_paid')::int as orders
+      select coalesce(-sum(p.amount_cents), 0) as owed,
+             count(distinct j.order_id) filter (where j.kind = 'order_paid' and o.status not in ('cancelled', 'refunded'))::int
+               as orders
       from posting p
       join account a on a.id = p.account_id and a.code = 'roastery_payable' and a.roastery_id = ${shopId}::uuid
       join journal_entry j on j.id = p.journal_entry_id
@@ -231,19 +256,21 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
           select o.number, coalesce(t.released_at, o.placed_at) as at,
                  case when o.is_gift then o.pickup_name
                       else coalesce(o.ship_to->>'recipient', o.pickup_name) end as customer, o.acquisition, o.order_seq,
+                 -- As it was sold. Money that went back for one of them is a line of its own.
                  (select string_agg(i.name_snapshot || ', ' || i.size_snapshot
-                                    || case when i.quantity > 1 then ' × ' || i.quantity else '' end, '; ' order by i.id)
+                                    || case when i.quantity + i.left_out_bags > 1 then ' × ' || i.quantity + i.left_out_bags else '' end,
+                                    '; ' order by i.id)
                     from order_item i where i.order_id = o.id) as coffee,
                  o.subtotal_cents as price, o.fee_cents as commission, t.card_fee_cents as card_fee,
                  o.shipping_cents as shipping, o.tax_cents as tax, (o.discount_cents + o.points_cents) as ours,
                  coalesce((select sum(s.postage_cents) from shipment s
-                           where s.order_id = o.id and s.status not in ('buying', 'cancelled')), 0)::int as labels,
+                           where s.order_id = o.id and s.status not in ('buying', 'cancelled')), 0) as labels,
                  (-l.amount_cents)::int as tax_amount
           from posting l
           join journal_entry j on j.id = l.journal_entry_id and j.kind = 'order_paid'
           join orders o on o.id = j.order_id
           join order_transfer t on t.order_id = o.id
-          where l.payout_id = ${id}::uuid
+          where l.payout_id = ${id}::uuid and not ${cameToNothing(sql`l.payout_id`)}
           order by at, o.number`.execute(trx);
         const { rows: others } = await sql<{ kind: string; at: Date; number: string | null; amount: number }>`
           select j.kind, j.occurred_at as at, coalesce(o.number, case when j.order_id is null then j.memo end) as number,
@@ -254,6 +281,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
           -- A dearer coffee instead of theirs is in the price of the order.
           where l.payout_id = ${id}::uuid
             and j.kind not in ('order_paid', 'price_difference', 'payout', 'tax_payout')
+            and (o.id is null or not ${cameToNothing(sql`l.payout_id`)})
           order by j.occurred_at, j.id`.execute(trx);
         const dayOf = (moment: Date) => localTime(moment, shop.timezone).day;
         const sum = (pick: (r: (typeof rows)[number]) => number) => rows.reduce((all, r) => all + pick(r), 0);
@@ -296,7 +324,9 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
     year: (at: At, year: number) =>
       read(at, async (trx, shop, now) => {
         const { shopId } = at;
-        const from = atLocal(plainDate(`${year}-01-01`), 0, shop.timezone);
+        const newYear = atLocal(plainDate(`${year}-01-01`), 0, shop.timezone);
+        // What was sold before is on the form of the owner before.
+        const from = shop.since && shop.since > newYear ? shop.since : newYear;
         const until = atLocal(plainDate(`${year + 1}-01-01`), 0, shop.timezone);
         const paid = await payouts(
           trx,
@@ -305,9 +335,9 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
           60,
         );
         const { rows: tax } = await sql<{ month: string; amount: number }>`
-          select to_char(arrives_on, 'YYYY-MM') as month, sum(amount_cents)::int as amount from payout
-          where roastery_id = ${shopId}::uuid and kind = 'sales_tax' and status <> 'planned'
-            and extract(year from arrives_on) = ${year} group by 1`.execute(trx);
+          select to_char(p.arrives_on, 'YYYY-MM') as month, sum(p.amount_cents) as amount from payout p
+          where p.roastery_id = ${shopId}::uuid and ${isTheirs} and p.kind = 'sales_tax' and p.status <> 'planned'
+            and extract(year from p.arrives_on) = ${year} group by 1`.execute(trx);
         const gross = await customersPaid(trx, sql`r.id = ${shopId}::uuid`, { from, until });
         const months = Array.from({ length: 12 }, (_, n) => `${year}-${String(n + 1).padStart(2, "0")}`);
         return {
@@ -323,6 +353,7 @@ export function makeMoneyPages({ database, clock }: WorkPageDeps) {
               coffee: sum((p) => p.coffee),
               commission: sum((p) => p.commission),
               cardFees: sum((p) => p.cardFees),
+              businesses: sum((p) => p.businesses),
               other: sum((p) => p.other),
               toBank: sum((p) => p.amount),
               taxCollected: sold?.tax ?? 0,

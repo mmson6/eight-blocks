@@ -33,7 +33,7 @@ export default async function Page({ params }: Props) {
       title={`Invoice ${bill.number}`}
       sub={`${w.billName(bill)}, ${w.list(bill.shops.map((s) => s.name))}`}
       actions={
-        bill.status === "open" ? null : (
+        bill.state.is === "grows" ? null : (
           <ButtonLink look="second" small to={paths.business(slug, `${here}/print`)}>
             <Icon name="print" size={18} />
             Print or PDF

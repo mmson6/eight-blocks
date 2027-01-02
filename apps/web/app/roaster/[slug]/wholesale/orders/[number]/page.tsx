@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, workFor } from "../../../../../../src/server/work";
+import { workFor } from "../../../../../../src/server/work";
 import { ShopOrderPage } from "../../../../../../src/wholesale/one-order";
 
 interface Props {
@@ -27,7 +27,7 @@ export default async function Page({ params }: Props) {
     <ShopPage
       work={work}
       on="Wholesale"
-      back={leads(work) && order.status === "asked" ? "wholesale" : "wholesale/week"}
+      back={work.can.manager && order.state.is === "asked" ? "wholesale" : "wholesale/week"}
       title={order.company.name}
       sub={`Order ${order.number}`}
     >

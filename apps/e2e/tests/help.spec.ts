@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { DANA, expect, test } from "../src/test";
 
 // How it works, help, the policies, a concern, and what stands there when nothing works (Web group 11).
@@ -52,13 +53,10 @@ test("help: a question opens, and a letter without an account is answered by ema
   expect(mail.text).toContain("Write back by answering this email.");
 });
 
-test("help, signed in: question and answer stay on one page", { tag: "@s40" }, async ({
-  page,
-  see,
-  given,
-  context,
-  baseURL,
-}) => {
+test("help, signed in: question and answer stay on one page", {
+  annotation: only("An answer comes onto the open page, and a new question begins a new conversation."),
+  tag: "@s40",
+}, async ({ page, see, given, context, baseURL }) => {
   await given.signedIn(context, baseURL ?? "", { email: DANA, name: "Dana Kim" });
   await page.goto("/help");
   await expect(page.getByLabel("Email")).toBeHidden();

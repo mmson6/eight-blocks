@@ -26,7 +26,7 @@ interface Payment {
   keptCard?: string;
   /** From a bank account: it takes some days. */
   isBank?: boolean;
-  /** Given up. Nobody can pay it any more. */
+  /** Given up. Nobody can pay it anymore. */
   isOver?: boolean;
   readonly customer?: string;
   readonly keepForLater?: boolean;
@@ -46,6 +46,7 @@ const CARDS: Readonly<Record<string, { state: State; because?: PaymentState["dec
   "4000000000000069": { state: "declined", because: "ran_out" },
   "4000000000000127": { state: "declined", because: "wrong_numbers" },
   "4000002500003155": { state: "bank_asks" },
+  "4000003800000446": { state: "bank_asks" },
   "4000000000000077": { state: "working" },
 };
 /** It works while its owner is here, and never when they are away. */
@@ -210,7 +211,7 @@ export class FakePayments implements PaymentGateway {
       card: p.card,
       paidWith: p.isBank ? "bank" : "card",
       ...(p.keptCard ? { keptCard: p.keptCard } : {}),
-      ...(p.state === "bank_asks" ? { browserSecret: `${p.id}_secret` } : {}),
+      browserSecret: `${p.id}_secret`,
       ...(p.state === "declined" && p.because ? { declinedBecause: p.because } : {}),
     };
   }

@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
 import type { ProblemParams } from "../../../../../../src/server/shop-problem";
-import { seesMoney, workFor } from "../../../../../../src/server/work";
+import { workFor } from "../../../../../../src/server/work";
 import { ReopenBatch } from "../../../../../../src/work/buttons";
 import { StopSteps } from "../../../../../../src/work/stop-steps";
 
@@ -21,19 +21,18 @@ export default async function Page({ params }: ProblemParams) {
     askForPage(getShopStop, { params: { shop: slug, id } }, paths.shop(slug, page)),
   ]);
   const at = (moment: string) => w.dayAndTime(moment, work.timeZone, work.today);
+  const cafes = new Set(stop.cafes.map((c) => c.company)).size;
+  const who = w.list([
+    ...(stop.people > 0 ? [w.count(stop.people, "person", "people")] : []),
+    ...(cafes > 0 ? [w.count(cafes, "business", "businesses")] : []),
+  ]);
   const by = { roastery: "You", us: "We did", rule: "A report of a customer" }[stop.stoppedBy];
   return (
     <ShopPage
       work={work}
       on="Problems"
       back="problems"
-      title={
-        stop.people === 0
-          ? "It is off sale"
-          : stop.toldAt
-            ? `${w.count(stop.people, "person", "people")} told`
-            : `We write to ${w.count(stop.people, "person", "people")}`
-      }
+      title={who === "" ? "It is off sale" : stop.toldAt ? `${who} told` : `We write to ${who}`}
       sub={`${stop.coffee}, roasted ${w.day(stop.roastedOn, work.today)}. Stopped ${at(stop.stoppedAt)}.`}
     >
       {stop.reopenedAt ? (
@@ -52,29 +51,59 @@ export default async function Page({ params }: ProblemParams) {
           </span>
         </Note>
       ) : null}
-      <Tiles
-        tiles={[
-          {
-            name: "Read it",
-            value: `${stop.read} of ${stop.people}`,
-            sub: stop.read < stop.people ? "We write again tomorrow" : "Everybody knows",
-          },
-          { name: "Want a new bag", value: String(stop.newBags), sub: "In your next roast" },
-          {
-            name: "Want their money",
-            value: String(stop.refunds),
-            sub: stop.refundCents ? `${w.usd(stop.refundCents)} refunded` : "Nothing refunded yet",
-          },
-          {
-            name: "No answer yet",
-            value: String(stop.undecided),
-            sub:
-              stop.undecided > 0 && stop.chooseBy
-                ? `${stop.undecided === 1 ? "Gets" : "Get"} a refund on ${w.monthDay(stop.chooseBy)}`
-                : "Nobody waits",
-          },
-        ]}
-      />
+      {stop.boxes.length > 0 ? (
+        <Note
+          kind="bad"
+          live={false}
+          title={stop.boxes.length === 1 ? "A box with it is packed" : "Boxes with it are packed"}
+        >
+          {stop.boxes.map((b) => (
+            <span key={b.number}>
+              <Inline to={paths.shop(slug, `orders/${b.number}`)}>{b.name}</Inline>:{" "}
+              {w.goesOn(w.packedBefore(b.why))}.
+            </span>
+          ))}
+        </Note>
+      ) : null}
+      {stop.cafes.length > 0 && !stop.reopenedAt ? (
+        <Note kind="look" live={false} title="Call them first: they pour it all day">
+          {stop.cafes.map((c) => (
+            <span key={c.number} style={{ display: "block" }}>
+              <Inline to={paths.shop(slug, `wholesale/orders/${c.number}`)}>{c.company}</Inline>
+              {c.phone ? (
+                <>
+                  , <Inline to={`tel:${c.phone.replace(/[^\d+]/g, "")}`}>{w.phoneNumber(c.phone)}</Inline>
+                </>
+              ) : null}
+            </span>
+          ))}
+        </Note>
+      ) : null}
+      {stop.people > 0 ? (
+        <Tiles
+          tiles={[
+            {
+              name: "Read it",
+              value: `${stop.read} of ${stop.people}`,
+              sub: stop.read < stop.people ? "We write again tomorrow" : "Everybody knows",
+            },
+            { name: "Want a new bag", value: String(stop.newBags), sub: "In your next roast" },
+            {
+              name: "Want their money",
+              value: String(stop.refunds),
+              sub: stop.refundCents ? `${w.usd(stop.refundCents)} refunded` : "Nothing refunded yet",
+            },
+            {
+              name: "No answer yet",
+              value: String(stop.undecided),
+              sub:
+                stop.undecided > 0 && stop.chooseBy
+                  ? `${stop.undecided === 1 ? "Gets" : "Get"} a refund on ${w.monthDay(stop.chooseBy)}`
+                  : "Nobody waits",
+            },
+          ]}
+        />
+      ) : null}
       <Halves>
         <StopSteps shop={slug} stop={stop} today={work.today} timeZone={work.timeZone} name={work.name} />
         <Stack gap={[8, 12]} as="section">
@@ -95,11 +124,11 @@ export default async function Page({ params }: ProblemParams) {
           />
           <Muted as="p">
             Weigh each batch, and one that loses too much shows the same hour.
-            {seesMoney(work)
+            {work.can.numbers
               ? " Switch on the alert “a batch lost more than usual”, and next time you know before the first bag is sold."
               : null}
           </Muted>
-          {seesMoney(work) ? (
+          {work.can.numbers ? (
             <div>
               <TextLink to={paths.shop(slug, "review/alerts")}>Alerts</TextLink>
             </div>

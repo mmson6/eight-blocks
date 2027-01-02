@@ -1,8 +1,8 @@
 import { pointsCounted } from "../../books/entries";
-import { UNDO_MINUTES } from "../../orders/transitions";
-import { POINTS_WARN_DAYS, pointsEndOn, worthOf } from "../../points/points";
+import { pointsEndOn, worthOf } from "../../points/points";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { POINTS_WARN_DAYS, UNDO_MINUTES } from "../../shared/limits";
 import { cents } from "../../shared/money";
 import { SYSTEM } from "../../shared/who";
 import { allOf, oneByOne } from "../one-by-one";
@@ -17,7 +17,7 @@ const DAY = 86_400_000;
 export function makePointsJobs({ unit, clock }: { readonly unit: UnitOfWork<Tx>; readonly clock: Clock }) {
   return {
     /**
-     * Ten minutes after "Hand over", when nobody can undo it any more, and after "Delivered": the points of the order, and those
+     * Ten minutes after "Hand over", when nobody can undo it anymore, and after "Delivered": the points of the order, and those
      * for a friend who has the first coffee.
      */
     async arrive(): Promise<number> {

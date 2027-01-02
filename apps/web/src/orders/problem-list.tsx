@@ -1,4 +1,5 @@
 import type { Order } from "@eightblocks/contracts";
+import { bagOf, mayHaveIt, placeOf } from "@eightblocks/core/live";
 import { Grid, Icon, Muted, Row, SmallTitle, Stack, Text } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import Link from "next/link";
@@ -15,8 +16,7 @@ interface Line {
 export function linesFor(o: Order, item: string | null): { title: string; lines: Line[] }[] {
   const page = (what: string, query: Record<string, string> = {}) =>
     paths.order(o.number, `problem/${what}`, { ...(item ? { item } : {}), ...query });
-  const inHand =
-    ["roasted", "ready", "shipped", "fulfilled", "expired"].includes(o.status) || o.gotItAt !== null;
+  const inHand = mayHaveIt(o.state);
   const shipping = o.get === "shipping";
   const groups = [
     {
@@ -41,14 +41,18 @@ export function linesFor(o: Order, item: string | null): { title: string; lines:
     },
     {
       title: "Getting it",
-      lines: shipping
-        ? [
-            { name: "It has not arrived", to: page("missing") },
-            ...(inHand && o.status !== "roasted"
-              ? [{ name: "The box was damaged", to: page("damaged_box") }]
-              : []),
-          ]
-        : [{ name: "Something went wrong at the counter", to: page("counter") }],
+      // Another bag goes out instead, and what happens to that one is told on its own page.
+      lines:
+        "instead" in placeOf(o.state)
+          ? []
+          : shipping
+            ? [
+                { name: "It has not arrived", to: page("missing") },
+                ...(inHand && bagOf(o.state) !== "in_the_shop"
+                  ? [{ name: "The box was damaged", to: page("damaged_box") }]
+                  : []),
+              ]
+            : [{ name: "Something went wrong at the counter", to: page("counter") }],
     },
     {
       title: "Money",
@@ -87,8 +91,7 @@ export function ProblemList({ order: o, item }: { readonly order: Order; readonl
       <Stack className="grow">
         <Text strong>{i.name}</Text>
         <Muted>
-          {i.size}
-          {i.quantity > 1 ? ` × ${i.quantity}` : ""}, {w.grind(i.grind)}
+          {w.sizeTimes(i)}, {w.grind(i.grind)}
         </Muted>
       </Stack>
     </>

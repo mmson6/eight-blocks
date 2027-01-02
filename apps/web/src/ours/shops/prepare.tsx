@@ -6,6 +6,7 @@ import {
   savePreparedShop,
   sendPreparedShop,
 } from "@eightblocks/contracts";
+import { PREPARED_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -92,8 +93,7 @@ export function PrepareShop({ shop: t }: { readonly shop: PreparedForUs }) {
     event.preventDefault();
     setSaved(false);
     if (name.trim() === "") return setWrong("Who is it for? Their first name is enough.");
-    if (!/^\S+@\S+\.\S+$/.test(to.trim()))
-      return setWrong("Type the email address that they read every day.");
+    if (!w.isEmail(to.trim())) return setWrong("Type the email address that they read every day.");
     setDoing("send");
     void run(async () => {
       await askApi(sendPreparedShop, {
@@ -167,7 +167,7 @@ export function PrepareShop({ shop: t }: { readonly shop: PreparedForUs }) {
             <span>
               {t.state === "open"
                 ? `${w.waitsSince(t.sentOn ?? "", t.until ?? "")}. You can still change everything.`
-                : "Two weeks are over. Send it once more, or it is deleted tonight."}
+                : `${w.sentence(w.span(PREPARED_DAYS))} are over. Send it once more, or it is deleted tonight.`}
             </span>
           </Note>
         ) : null}

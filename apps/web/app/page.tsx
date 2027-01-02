@@ -1,4 +1,5 @@
-import { type Home, home, listRegularOrders } from "@eightblocks/contracts";
+import { type Home, home, listRegularOrders, type OrderNow } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import { ButtonLink, Facts, Icon, Muted, Note, P, Section, Stack, Text, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -55,7 +56,7 @@ export default async function HomePage() {
           })}
     >
       <Stack gap={[60, 112]}>
-        {live ? <LiveOrder live={live} today={today} /> : null}
+        {live ? <LiveOrder live={live} /> : null}
         {known && !live ? (
           <section className="welcome welcome--known">
             <h1>Welcome back{me?.name ? `, ${w.firstName(me.name)}` : ""}.</h1>
@@ -151,7 +152,7 @@ export default async function HomePage() {
                       {coffee.name}
                     </Text>
                     <Muted>{coffee.shop.name}</Muted>
-                    <Muted>You bought it {w.monthDay(boughtOn)}</Muted>
+                    <Muted>You bought it {w.monthDay(boughtOn, today)}</Muted>
                     <Muted>{whenText(coffee, today)}</Muted>
                     <div style={{ paddingTop: 10 }}>
                       <ButtonLink to={paths.coffee(slug, coffee.shop.slug, coffee.slug)} look="second" small>
@@ -241,32 +242,94 @@ function RunsOut({
   );
 }
 
-function LiveOrder({
-  live,
-  today,
-}: {
-  readonly live: NonNullable<Awaited<ReturnType<typeof homeAnswer>>["live"]>;
-  readonly today: string;
-}) {
-  const short = w.shortShop(live.shop);
-  const coffee = live.more > 0 ? `${live.coffee} and ${w.count(live.more, "more", "more")}` : live.coffee;
+type Live = NonNullable<Home["live"]>;
+interface LiveWords {
+  readonly over: string;
+  readonly title: string;
+  readonly detail: string;
+  /** What was planned is not true anymore, so no day stands below. */
+  readonly isOff?: boolean;
+}
+const coffeeOf = (o: Live): string =>
+  o.more > 0 ? `${o.coffee} and ${w.count(o.more, "more", "more")}` : o.coffee;
+/** What comes next, as it was planned. */
+function planned(o: Live): string {
+  if (o.get === "pickup" && o.pickupFrom)
+    return `${o.shop}. Ready to pick up from ${w.dayAndTime(o.pickupFrom, o.timeZone, o.today)}.`;
+  return o.arrives
+    ? `${o.shop}. Arrives ${w.days(o.arrives.from, o.arrives.until)}.`
+    : `${w.shortShop(o.shop)} tells you when it is ready.`;
+}
+const onItsWay =
+  (says: string) =>
+  (_: unknown, o: Live): LiveWords => ({
+    over: "On the way",
+    title: `Your ${coffeeOf(o)} is ${says}.`,
+    detail: planned(o),
+  });
+
+const notRoasted = (now: unknown, o: Live): LiveWords => ({
+  ...onItsWay("next")(now, o),
+  ...(o.roastOn ? { title: `Your ${coffeeOf(o)} roasts ${dayWord(o.roastOn, o.today)}.` } : {}),
+});
+
+const LIVE: w.Says<OrderNow, [Live], LiveWords> = {
+  do_not_drink: (_, o) => ({
+    over: "Do not drink it",
+    title: `Please do not drink your ${coffeeOf(o)}.`,
+    detail: `${o.shop}. It is on its way to you. Open the order first.`,
+    isOff: true,
+  }),
+  // Whoever says nothing takes what was planned.
+  asks: (now, o) =>
+    now.mayWait
+      ? w.say(LIVE, now.meanwhile, o)
+      : {
+          over: "Please choose",
+          title: `Something changed with your ${coffeeOf(o)}.`,
+          detail: `${o.shop}. You choose how it goes on.`,
+          isOff: true,
+        },
+  not_ready: (_, o) => ({
+    over: "A little late",
+    title: `Your ${coffeeOf(o)} ${o.get === "pickup" ? "is not ready" : "has not left"} yet.`,
+    detail: `We asked ${w.shortShop(o.shop)}, and we email you the moment it ${o.get === "pickup" ? "stands on the shelf" : "leaves"}.`,
+    isOff: true,
+  }),
+  new_time: (now, o) => w.say(LIVE, now.place, o),
+  waits_for_address: notRoasted,
+  from_the_shelf: onItsWay("roasted"),
+  in_a_roast: notRoasted,
+  roasted: onItsWay("roasted"),
+  came_back: onItsWay("roasted"),
+  ready: (_, o) => ({
+    over: "Ready for you",
+    title: `Your ${coffeeOf(o)} is ready.`,
+    detail: o.holdUntil ? `${o.shop}. It waits for you until ${w.day(o.holdUntil, o.today)}.` : planned(o),
+  }),
+  stays_in_shop: (_, o) => ({
+    over: "Please wait",
+    title: `Your ${coffeeOf(o)} stays in the shop.`,
+    detail: `${o.shop}. We look at its roast first, and we email you.`,
+    isOff: true,
+  }),
+  on_its_way: onItsWay("on its way"),
+  late_in_the_mail: (now, o) => ({
+    ...onItsWay("late")(now, o),
+    detail: `${o.shop}. ${now.now ? `USPS brings it ${w.onWhen(now.now, o.today)}` : `It was to come by ${w.day(now.was, o.today)}, and we watch it`}.`,
+  }),
+  goes_back: (now, o) => ({
+    ...onItsWay(`on its way back to ${w.shortShop(o.shop)}`)(now, o),
+    detail: "USPS could not deliver it. We email you the day it is there.",
+  }),
+  ...w.whenOver(onItsWay("with you")),
+};
+
+function LiveOrder({ live }: { readonly live: Live }) {
+  const { today } = live;
+  const { over, title, detail, isOff } = w.say(LIVE, live.state, live);
   const pickup = live.get === "pickup";
-  const title = {
-    roasts: live.roastOn
-      ? `Your ${coffee} roasts ${dayWord(live.roastOn, today)}.`
-      : `Your ${coffee} is next.`,
-    roasted: `Your ${coffee} is roasted.`,
-    ready: `Your ${coffee} is ready.`,
-    on_the_way: `Your ${coffee} is on its way.`,
-  }[live.state];
-  const detail =
-    live.state === "ready" && live.holdUntil
-      ? `${live.shop}. It waits for you until ${w.day(live.holdUntil, today)}.`
-      : pickup && live.pickupFrom
-        ? `${live.shop}. Ready to pick up from ${w.dayAndTime(live.pickupFrom, live.timeZone, today)}.`
-        : live.arrives
-          ? `${live.shop}. Arrives ${w.days(live.arrives.from, live.arrives.until)}.`
-          : `${short} tells you when it is ready.`;
+  const isToCome = placeOf(live.state).is === "in_a_roast";
   return (
     <section className="live">
       <Link href={paths.order(live.number)} aria-hidden="true" tabIndex={-1}>
@@ -275,7 +338,7 @@ function LiveOrder({
       <div className="live__text">
         <Stack gap={8}>
           <Text strong tone="accent">
-            {live.state === "ready" ? "Ready for you" : "On the way"}
+            {over}
           </Text>
           <h1>{title}</h1>
           <P size={17}>{detail}</P>
@@ -283,22 +346,22 @@ function LiveOrder({
         <Facts
           rows={[
             ["Ordered", w.day(live.orderedOn, today)],
-            live.roastOn
-              ? [live.state === "roasts" ? "Roasts" : "Roasted", w.day(live.roastOn, today)]
-              : null,
-            pickup && live.pickupFrom && live.holdUntil
-              ? [
-                  "Pick up",
-                  `${w.day(w.dayAt(live.pickupFrom, live.timeZone), today)} to ${w.day(live.holdUntil, today)}`,
-                ]
-              : live.arrives
-                ? ["Arrives", w.daysInFull(live.arrives.from, live.arrives.until)]
-                : null,
+            live.roastOn && !isOff ? [isToCome ? "Roasts" : "Roasted", w.day(live.roastOn, today)] : null,
+            isOff
+              ? null
+              : pickup && live.pickupFrom && live.holdUntil
+                ? [
+                    "Pick up",
+                    `${w.day(w.dayAt(live.pickupFrom, live.timeZone), today)} to ${w.day(live.holdUntil, today)}`,
+                  ]
+                : live.arrives
+                  ? ["Arrives", w.daysInFull(live.arrives.from, live.arrives.until)]
+                  : null,
           ]}
         />
         <div className="row row--wrap" style={{ gap: 12 }}>
           <ButtonLink to={paths.order(live.number)} full="phone">
-            View order
+            {live.state.is === "asks" && !live.state.mayWait ? "Choose" : "View order"}
           </ButtonLink>
           <ButtonLink to={paths.orders} look="second" full="phone">
             All orders
@@ -309,8 +372,7 @@ function LiveOrder({
   );
 }
 
-const homeAnswer = () => ask(home, { query: {} });
 const dayWord = (on: string, today: string): string => {
   const hint = w.when(on, today);
-  return hint === "today" || hint === "tomorrow" ? hint : `on ${w.weekdayName(on)}`;
+  return hint === "today" || hint === "tomorrow" ? hint : `on ${w.nearDay(on, today)}`;
 };

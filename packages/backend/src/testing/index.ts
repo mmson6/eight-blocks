@@ -6,6 +6,7 @@ import {
   makeSecrets,
   makeSheets,
 } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   FakeAlarm,
   FakeBankFeed,
@@ -17,12 +18,14 @@ import {
   FakeLabels,
   FakeLetterBox,
   FakeMailbox,
+  FakeNotices,
   FakePayments,
   FakePayouts,
   FakePhone,
   FakeReceiptReader,
   type FakeSalesSystems,
   FakeTheirStore,
+  FakeWallets,
   FakeWebPages,
   fakeSalesSystems,
 } from "@eightblocks/testing";
@@ -42,6 +45,8 @@ export interface FakeOutside extends Outside {
   readonly payouts: FakePayouts;
   readonly savedCards: FakeCards;
   readonly phone: FakePhone;
+  readonly notices: FakeNotices;
+  readonly walletCards: FakeWallets;
   readonly webPages: FakeWebPages;
   readonly labels: FakeLabels;
   readonly mailbox: FakeMailbox;
@@ -70,6 +75,8 @@ export function fakeOutside(o: {
     RESEND_WEBHOOK_SECRET: "fake",
     // In a test everybody sits at one computer, and an hour takes no time. `limits.test.ts` turns them on.
     CALL_LIMITS: "off",
+    // The clock of a test stands still, so ten seconds would never be over. `city-menu.test.ts` turns it on.
+    KEEP_MENU_SECONDS: "0",
     ...o.env,
     DATABASE_URL: o.databaseUrl,
   });
@@ -83,7 +90,7 @@ export function fakeOutside(o: {
   const salesSystems = fakeSalesSystems();
   salesSystems.shopify.clock = clock;
   salesSystems.square.clock = clock;
-  salesSystems.square.backTo = `${config.webUrl}/connected/square`;
+  salesSystems.square.backTo = `${config.webUrl}${paths.squareConnected}`;
   payouts.onTransfer = (id, amount) => payments.move("transfer", id, -amount);
   return {
     config,
@@ -109,6 +116,8 @@ export function fakeOutside(o: {
     bankFeed: new FakeBankFeed(),
     payouts,
     phone: new FakePhone(),
+    notices: new FakeNotices(),
+    walletCards: new FakeWallets(),
     webPages: new FakeWebPages(),
     signInPlugins: o.signInPlugins,
   };

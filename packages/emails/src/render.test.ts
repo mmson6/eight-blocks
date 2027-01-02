@@ -1,6 +1,18 @@
 import * as w from "@eightblocks/words";
 import { describe, expect, it } from "vitest";
-import { nextSteps, type OrderInMail, ready, receipt, render, shopNewOrder, signInCode } from "./index";
+import {
+  type Mail,
+  newTime,
+  nextSteps,
+  nobodyCame,
+  type OrderInMail,
+  ready,
+  receipt,
+  render,
+  shopNewOrder,
+  shopQuestion,
+  signInCode,
+} from "./index";
 
 const look = { webUrl: "https://eightblocks.market", postalAddress: "Eight Blocks LLC, PO Box 100" };
 const guji: OrderInMail = {
@@ -25,6 +37,9 @@ const guji: OrderInMail = {
   address: "2451 N Milwaukee Ave",
   neighborhood: "Logan Square",
   hours: [3, 4, 5, 6, 0].map((weekday) => ({ weekday, opens: 480, closes: 900 })),
+  week: [3, 4, 5, 6, 0].map((weekday) => ({ weekday, opens: 480, closes: 900 })),
+  closedDays: [],
+  otherDays: [],
   arrives: null,
   changeUntil: "2027-04-19T23:00:00Z",
   holdUntil: "2027-04-28",
@@ -110,5 +125,27 @@ describe("emails", () => {
     expect(w.shortShop("Cedar & Sons Coffee")).toBe("Cedar & Sons");
     expect(w.shortShop("Kedzie Roasting Works")).toBe("Kedzie Roasting");
     expect(w.shortShop("Coffee")).toBe("Coffee");
+  });
+});
+
+describe("letters that count", () => {
+  const two: OrderInMail = { ...guji, bags: guji.bags.map((b) => ({ ...b, quantity: 2 })) };
+  const textOf = (mail: Mail) => render(mail, look).text;
+
+  it("say another day when it is another day, and only the hour when it is not", () => {
+    const later = (was: string) => textOf(newTime(guji, { was, hasFriend: false }));
+    expect(later("2027-04-21T13:00:00Z")).toContain("ready on Wed, Apr 21, 10:00 am, not at 8:00 am.");
+    expect(later("2027-04-20T15:00:00Z")).toContain("10:00 am, not on Tue, Apr 20, 10:00 am.");
+  });
+
+  it("speak of two bags as two", () => {
+    const question = { kind: "not_found", handedOverAt: null, answerBy: "2027-04-22T15:00:00Z", url: "/p" };
+    const [one, both] = [guji, two].map((o) => textOf(shopQuestion(o, question)));
+    expect(one).toContain("Is this bag on your shelf?");
+    expect(one).toContain("gets a new bag");
+    expect(both).toContain("Are these bags on your shelf?");
+    expect(both).toContain("gets two new bags");
+    const over = { receivesCents: 4000, paidOn: "2027-05-03", keepUntil: "2027-05-05", url: "/o" };
+    expect(textOf(nobodyCame(two, over))).toContain("After May 5 they are yours.");
   });
 });

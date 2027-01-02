@@ -4,6 +4,7 @@ import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
+import { holdCompaniesIn } from "./wholesale-orders";
 
 const record = (r: Selectable<DB["roast"]>): RoastRecord => ({
   id: r.id,
@@ -55,6 +56,34 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
         return r ? record(r) : null;
       }),
 
+    askAgain: (id, at) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("roast").set({ ask_again_at: at }).where("id", "=", id).execute();
+      }),
+    roastsLate: (shopId) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("roastery").set({ roasts_late: true }).where("id", "=", shopId).execute();
+      }),
+    closeEarly: (id, at) =>
+      asSystem(trx, async () => {
+        await trx.updateTable("roast").set({ cutoff_at: at }).where("id", "=", id).execute();
+        // Changes end with the first roast that closes, also when another bag of the order comes out of a later one.
+        await trx
+          .updateTable("orders")
+          .set({ change_until: at })
+          .where("id", "in", (q) => q.selectFrom("order_item").select("order_id").where("roast_id", "=", id))
+          .where("status", "=", "placed")
+          .where("change_until", ">", at)
+          .execute();
+        // Whoever has not read the amount yet comes along with the next roast (`planNext`).
+        await trx
+          .updateTable("subscription_turn")
+          .set({ charge_at: at })
+          .where("roast_id", "=", id)
+          .where("status", "=", "set_aside")
+          .execute();
+      }),
+
     toClose: (at, waitsFrom) =>
       asSystem(trx, async () => {
         const rows = await trx
@@ -92,6 +121,61 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
           .execute();
       }),
 
+    isMade: (id) =>
+      asSystem(trx, async () => {
+        const { rows } = await sql<{ some: boolean }>`
+          select exists (select 1 from order_item where roast_id = ${id} and roasted_on is not null)
+            or exists (select 1 from wholesale_order_line where made_in = ${id})
+            or exists (select 1 from roast_extra_line where roast_id = ${id} and roasted_on is not null) as some`.execute(
+          trx,
+        );
+        return rows[0]?.some === true;
+      }),
+
+    sayOwn: ({ roastId, of, on, at }) =>
+      asSystem(trx, async () => {
+        const waits = sql`roast_id = ${roastId} and roasted_on is null`;
+        await sql`
+          update roast_extra_line set roasted_on = ${on}, said_roasted_at = ${at}
+          where ${waits} and (${of === null} or product_id = any (${[...(of ?? [])]}::uuid[]))`.execute(trx);
+        const { rows } = await sql<{ n: number }>`
+          select count(*)::int as n from roast_extra_line where ${waits}`.execute(trx);
+        return rows[0]?.n ?? 0;
+      }),
+
+    takeOwnBack: ({ roastId, since, until }) =>
+      asSystem(trx, async () => {
+        const { numUpdatedRows } = await trx
+          .updateTable("roast_extra_line")
+          .set({ roasted_on: null, said_roasted_at: null })
+          .where("roast_id", "=", roastId)
+          .where("said_roasted_at", ">=", since)
+          .where("said_roasted_at", "<=", until)
+          .executeTakeFirst();
+        return Number(numUpdatedRows);
+      }),
+
+    restOf: (id, to) =>
+      asSystem(trx, async () => {
+        await holdCompaniesIn(trx, id);
+        const rest = sql`roast_id = ${id} and roasted_on is null`;
+        if (to)
+          // If that one has made some of this coffee already, the two together are not done.
+          await sql`
+            insert into roast_extra_line as x (roast_id, product_id, place, grams, note, added_by)
+            select ${to}, product_id, place, grams, note, added_by from roast_extra_line where ${rest}
+            on conflict (roast_id, product_id, place)
+              do update set grams = x.grams + excluded.grams, roasted_on = null, said_roasted_at = null`.execute(
+            trx,
+          );
+        await sql`delete from roast_extra_line where ${rest}`.execute(trx);
+        await sql`
+          update wholesale_order o set roast_id = ${to} where o.roast_id = ${id} and o.status in ('asked', 'placed')
+            and exists (select 1 from wholesale_order_line l where l.order_id = o.id and l.roasted_on is null)`.execute(
+          trx,
+        );
+      }),
+
     callOff: (id, because) =>
       asSystem(trx, async () => {
         await trx
@@ -112,27 +196,58 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
           .where("roast_on", "=", to.roastOn)
           .where("status", "=", "cancelled")
           .executeTakeFirst();
+        const day = {
+          // The first day stays written down, however often it moves, until it is there again.
+          moved_from: was.moved_from === to.roastOn ? null : (was.moved_from ?? was.roast_on),
+          roast_on: to.roastOn,
+          cutoff_at: to.orderBy,
+          pickup_from: to.pickupFrom,
+          pickup_was: null,
+          boxes_leave_at: to.boxesLeaveAt,
+          move_reason: to.reason,
+          move_note: to.note,
+          status: to.orderBy > to.at ? ("open" as const) : ("closed" as const),
+        };
+        if (to.someStays) {
+          const own = {
+            roast_schedule_id: was.roast_schedule_id,
+            is_extra: was.is_extra,
+            max_bags: was.max_bags,
+          };
+          const rest = await trx
+            .insertInto("roast")
+            .values({ ...day, ...own, roastery_id: was.roastery_id })
+            // The one that is off there is on again.
+            .onConflict((c) =>
+              c.columns(["roastery_id", "roast_on"]).doUpdateSet({ ...day, ...own, off_because: null }),
+            )
+            .returningAll()
+            .executeTakeFirstOrThrow();
+          // What stood there before it was called off is over. What is not for sale in this one is not for sale on the new day either.
+          for (const table of ["roast_product", "roast_without", "roast_extra_line"] as const)
+            await trx.deleteFrom(table).where("roast_id", "=", rest.id).execute();
+          await sql`
+            insert into roast_product (roast_id, product_id)
+            select ${rest.id}, product_id from roast_product where roast_id = ${id}`.execute(trx);
+          await sql`
+            insert into roast_without (roast_id, product_id, set_by, set_at)
+            select ${rest.id}, product_id, set_by, set_at from roast_without where roast_id = ${id}`.execute(
+            trx,
+          );
+          return record(rest);
+        }
         if (off) await trx.updateTable("roast").set({ roast_on: NO_DAY }).where("id", "=", off.id).execute();
         const r = await trx
           .updateTable("roast")
-          .set({
-            // The first day stays written down, however often it moves, until it is there again.
-            moved_from: sql<PlainDate | null>`nullif(coalesce(moved_from, roast_on), ${to.roastOn}::date)`,
-            roast_on: to.roastOn,
-            cutoff_at: to.orderBy,
-            pickup_from: to.pickupFrom,
-            boxes_leave_at: to.boxesLeaveAt,
-            move_reason: to.reason,
-            move_note: to.note,
-            status: to.orderBy > to.at ? ("open" as const) : ("closed" as const),
-          })
+          .set(day)
           .where("id", "=", id)
           .returningAll()
           .executeTakeFirstOrThrow();
         const empty = {
           roast_on: was.roast_on,
           cutoff_at: was.cutoff_at,
-          pickup_from: was.pickup_from,
+          pickup_from: was.pickup_was ?? was.pickup_from,
+          pickup_was: null,
           boxes_leave_at: was.boxes_leave_at,
           moved_from: null,
           status: "cancelled" as const,
@@ -148,17 +263,17 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
         return record(r);
       }),
 
-    lastOf: (productId) =>
+    lastOf: (productId, parts) =>
       asSystem(trx, async () => {
-        const r = await trx
-          .selectFrom("product_variant")
-          .select("ready_roasted_on")
-          .where("product_id", "=", productId)
-          .where("ready_roasted_on", "is not", null)
-          .orderBy("ready_roasted_on", "desc")
-          .limit(1)
-          .executeTakeFirst();
-        return r?.ready_roasted_on ?? null;
+        const { rows } = await sql<{ day: PlainDate | null }>`
+          select max(d.day) as day from (
+            select v.ready_roasted_on as day from product_variant v where v.product_id = ${productId}
+            union all
+            select i.roasted_on from order_item i join product_variant v on v.id = i.product_variant_id
+            where v.product_id = ${productId}) d
+          where not exists (select 1 from batch_stop s where s.product_id = any(${[productId, ...parts]}::uuid[])
+            and s.roasted_on = d.day and s.reopened_at is null)`.execute(trx);
+        return rows[0]?.day ?? null;
       }),
 
     // As the person themselves: only the team of this shop may.

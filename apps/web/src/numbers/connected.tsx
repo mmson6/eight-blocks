@@ -10,6 +10,7 @@ import {
   type getSources,
   type SourceNow,
 } from "@eightblocks/contracts";
+import { SHOWN_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -186,7 +187,7 @@ function Source({
         trouble
           ? `${trouble.title}. ${trouble.text}`
           : s.isReading
-            ? `We are reading ${s.lastAt !== null ? "what came in meanwhile" : isBank ? "the last sixty days" : `everything since ${w.day(s.startsOn, today)}`}. This takes a minute.`
+            ? `We are reading ${s.lastAt !== null ? "what came in meanwhile" : isBank ? `the last ${SHOWN_DAYS} days` : `everything since ${w.day(s.startsOn, today)}`}. This takes a minute.`
             : `${about} ${last}`
       }
     >
@@ -278,7 +279,7 @@ function AskBank({ shop, onClose }: { readonly shop: string; readonly onClose: (
   const { busy, wrong, setWrong, run } = useCall();
   // A dialog of ours would lie over the window of the bank.
   const [isOpen, setOpen] = useState(false);
-  // Whoever closes this while the window is still on its way does not want it any more.
+  // Whoever closes this while the window is still on its way does not want it anymore.
   const isHere = useRef(true);
   useEffect(() => {
     isHere.current = true;

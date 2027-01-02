@@ -34,7 +34,7 @@ export function NotMe({ token }: { readonly token: string }) {
             setState("ask");
             setProblem(
               error instanceof ApiError && error.code === "not_found"
-                ? "This link was used before, or it is too old. Your address is not on the order any more."
+                ? "This link was used before, or it is too old. Your address is not on the order anymore."
                 : wentWrong(error),
             );
           }

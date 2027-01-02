@@ -1,13 +1,8 @@
-import {
-  mayWriteAgainAt,
-  morningAfter,
-  NEWS_IN_30_DAYS,
-  type NewsAbout,
-  newsProblem,
-} from "../../directory/shop-news";
+import { mayWriteAgainAt, morningAfter, type NewsAbout, newsProblem } from "../../directory/shop-news";
 import type { Secrets } from "../../ports/secrets";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { NEWS_IN_30_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import type { PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
@@ -75,7 +70,7 @@ export function makeShopWords({ unit, clock, secrets }: NewsDeps) {
   const coffeesOf = async (tx: Tx, shopId: string): Promise<MenuCoffee[]> =>
     (await tx.shopping.menuOf(shopId)).filter(canBeBought);
   async function readersOf(tx: Tx, shopId: string, marketId: string): Promise<number> {
-    const followers = (await tx.telling.followers(marketId)).filter((f) => f.shopId === shopId);
+    const followers = await tx.telling.followers(marketId, shopId);
     const hashOf = (email: string) => secrets.fingerprint(email.toLowerCase());
     const stops = await tx.telling.stops([...new Set(followers.map((f) => hashOf(f.email)))]);
     const isStopped = (email: string, topic: string) =>

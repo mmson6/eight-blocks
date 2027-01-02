@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { Nothing } from "../../../../../src/numbers/nothing";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { only, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Eight Blocks" };
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Eight Blocks" };
 export default async function Page({ params }: { readonly params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const work = await workFor(slug, "review/eightblocks");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const h = await askForPage(getHere, { params: { shop: slug } }, paths.shop(slug, "review/eightblocks"));
   if (h.orders === 0) {
     return (
@@ -134,9 +134,11 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
               {h.byKind.first === 1 ? "was a first order" : "were first orders"}, and{" "}
               {w.numberWord(h.byKind.again)} came from people we brought before.
             </P>
-            <span>
-              <TextLink to={paths.shop(slug, "links")}>Bring your own customers</TextLink>
-            </span>
+            {work.can.manager ? (
+              <span>
+                <TextLink to={paths.shop(slug, "links")}>Bring your own customers</TextLink>
+              </span>
+            ) : null}
           </Stack>
         </Halves>
       </Stack>

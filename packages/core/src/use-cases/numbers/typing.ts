@@ -16,6 +16,7 @@ import type { Member } from "../orders/shop";
 import { asPerson } from "../shop/coffees";
 import type { NoteAbout, NumbersSetting } from "./desk";
 import { type NumbersDeps, type OpenNumbers, openNumbers } from "./open";
+import { beginsOn, changeRegular, keepsPast } from "./regular-costs";
 import { checkDay } from "./review";
 import { type FirstCost, looksLikeASlip, usualAt } from "./setup";
 
@@ -62,12 +63,15 @@ const WEEKS_BACK = 26;
 
 export function makeNumbersTyping(deps: NumbersDeps) {
   const change = changing(deps);
-  const checkWeek = (at: OpenNumbers, week: PlainDate) => {
-    if (
-      mondayOf(week) !== week ||
-      week > at.book.lastWeek ||
-      week < addDays(at.book.lastWeek, -7 * WEEKS_BACK)
-    )
+  /** The form for the state asks for every day of its period, so a shop that files once a year types further back. */
+  const isTooOld = async (at: OpenNumbers, day: PlainDate, usual: PlainDate): Promise<boolean> => {
+    if (day >= usual) return false;
+    const tax = await at.salesTax();
+    return tax === null || day < mondayOf(tax.from);
+  };
+  const checkWeek = async (at: OpenNumbers, week: PlainDate) => {
+    const isWeek = mondayOf(week) === week && week <= at.book.lastWeek;
+    if (!isWeek || (await isTooOld(at, week, addDays(at.book.lastWeek, -7 * WEEKS_BACK))))
       throw new Refused("invalid_request", { field: "week" });
   };
 
@@ -145,7 +149,7 @@ export function makeNumbersTyping(deps: NumbersDeps) {
         await tx.numbers.madeOf(m.shopId, coffeeId, made);
       }),
 
-    /** Rent, wages, power (Web 18.3). A row that was emptied ends today. */
+    /** Rent, wages, power (Web 18.3). What is changed here counts from today on. A row that was emptied had its last day yesterday. */
     shopCosts: (
       m: Member,
       rows: readonly {
@@ -163,25 +167,24 @@ export function makeNumbersTyping(deps: NumbersDeps) {
           );
           if (mine.length > 1) continue;
           const [old] = mine;
+          const { every } = row;
           if (!row.cents) {
-            if (old) await tx.numbers.forgetRegular(m.shopId, old.id);
+            if (!old) continue;
+            const isUsed = keepsPast(old, today) || desk.expenses.some((e) => e.regularId === old.id);
+            if (isUsed) await tx.numbers.saveRegular(m.shopId, { ...old, endedOn: addDays(today, -1) }, now);
+            else await tx.numbers.forgetRegular(m.shopId, old.id);
             continue;
           }
-          if (old && old.amount === row.cents && old.every === row.every) continue;
-          await tx.numbers.saveRegular(
-            m.shopId,
-            {
-              id: old?.id ?? null,
-              name: old?.name ?? COST_NAME[row.category],
-              category: row.category,
-              amount: row.cents,
-              every: row.every,
-              nextOn: old && old.every === row.every ? old.nextOn : firstDue(row.every, today),
-              startsOn: old?.startsOn ?? null,
-              endedOn: null,
-            },
-            now,
-          );
+          const said = { category: row.category, amount: row.cents, every, endedOn: null };
+          if (!old) {
+            const first = { ...said, name: COST_NAME[row.category], nextOn: firstDue(every, today) };
+            const startsOn = beginsOn(desk.regular, first, today);
+            await tx.numbers.saveRegular(m.shopId, { ...first, id: null, startsOn }, now);
+          } else if (old.amount !== row.cents || old.every !== every) {
+            const nextOn = old.every === every ? old.nextOn : firstDue(every, today);
+            const other = { ...said, name: old.name, nextOn };
+            await changeRegular(tx, m.shopId, old, other, { from: today, today, now });
+          }
         }
       }),
 
@@ -189,85 +192,43 @@ export function makeNumbersTyping(deps: NumbersDeps) {
     week: (m: Member, t: WeekTyped): Promise<void> =>
       change(m, async (at) => {
         const { tx, book, desk, today, now } = at;
-        checkWeek(at, t.week);
+        await checkWeek(at, t.week);
         const until = addDays(t.week, 6);
-        const usual = usualAt(at, t.week);
-        const odd: { place: OwnPlace; typed: Cents; usual: Cents }[] = [];
-        const typed = Object.entries(t.places) as [OwnPlace, Cents | null][];
+        // The file of a place knows more. Nobody counts a week twice.
         const isCovered = (place: OwnPlace) =>
           book.facts.covered.some((c) => c.place === place && c.from <= until && c.until >= t.week);
-        for (const [place, amount] of typed) {
-          const before = usual.get(place);
-          const same = desk.typed.find((x) => x.place === place && x.what === "coffee" && x.from === t.week);
-          if (amount === null || isCovered(place) || same?.amount === amount) continue;
-          if (before && looksLikeASlip(amount, before)) odd.push({ place, typed: amount, usual: before });
-        }
+        const typed = (Object.entries(t.places) as [OwnPlace, Cents | null][]).flatMap(([place, amount]) =>
+          amount === null || isCovered(place) ? [] : [{ place, amount }],
+        );
+        const odd = looksOdd(at, t.week, typed);
         if (odd.length > 0 && !t.sure) throw new Refused("are_you_sure", { odd });
 
         await tx.numbers.start(m.shopId, now);
-        for (const [place, amount] of typed) {
-          // The file knows more. Nobody counts a week twice.
-          if (amount === null || isCovered(place)) continue;
-          await tx.numbers.total(
-            m.shopId,
-            { place, what: "coffee", from: t.week, until, amount },
-            m.userId,
-            now,
-          );
+        const isKnown = book.otherFromFiles("drinks_and_food", t.week, until) !== null;
+        const totals = [
+          ...typed.map((x) => ({ ...x, what: "coffee" as const })),
+          { place: "counter" as const, what: "drinks_and_food" as const, amount: isKnown ? null : t.drinks },
+          { place: "counter" as const, what: "goods" as const, amount: t.goods },
+        ];
+        for (const { place, what, amount } of totals) {
+          if (amount === null || amount === undefined) continue;
+          await tx.numbers.total(m.shopId, { place, what, from: t.week, until, amount }, m.userId, now);
         }
-        if (t.sellsDrinks !== undefined || t.drinksCostBps !== undefined) {
-          await tx.numbers.setting(
-            m.shopId,
-            {
-              ...(t.sellsDrinks === undefined ? {} : { sellsDrinks: t.sellsDrinks }),
-              ...(t.drinksCostBps === undefined ? {} : { drinksCostBps: t.drinksCostBps }),
-            },
-            now,
-          );
-        }
-        for (const [what, amount] of [
-          ["drinks_and_food", t.drinks],
-          ["goods", t.goods],
-        ] as const) {
-          if (amount === undefined || amount === null) continue;
-          if (what === "drinks_and_food" && book.otherFromFiles(what, t.week, until) !== null) continue;
-          await tx.numbers.total(
-            m.shopId,
-            { place: "counter", what, from: t.week, until, amount },
-            m.userId,
-            now,
-          );
-        }
-        if (t.balance !== undefined && t.balance !== null) {
+        const drinks = {
+          ...(t.sellsDrinks === undefined ? {} : { sellsDrinks: t.sellsDrinks }),
+          ...(t.drinksCostBps === undefined ? {} : { drinksCostBps: t.drinksCostBps }),
+        };
+        if (Object.keys(drinks).length > 0) await tx.numbers.setting(m.shopId, drinks, now);
+        if (t.balance !== undefined && t.balance !== null)
           await tx.numbers.balance(m.shopId, today, t.balance, m.userId);
-        }
-        const old = desk.notes.find((n) => n.on >= t.week && n.on <= until);
-        const note = t.note?.trim();
-        if (note && note !== old?.body) {
-          await tx.numbers.saveNote(
-            m.shopId,
-            {
-              id: old?.id ?? null,
-              on: old?.on ?? until,
-              about: old?.about ?? "other",
-              body: note,
-              everyYear: old?.everyYear ?? false,
-            },
-            m.userId,
-            now,
-          );
-        }
+        await noteOf(at, m, { from: t.week, until, body: t.note?.trim() });
         if (t.notSoldLb) {
-          await tx.numbers.notSold(
-            m.shopId,
-            { on: until < today ? until : today, coffeeId: null, pounds: t.notSoldLb, because: "other" },
-            m.userId,
-            now,
-          );
+          const on = until < today ? until : today;
+          const lost = { on, coffeeId: null, pounds: t.notSoldLb, because: "other" as const };
+          await tx.numbers.notSold(m.shopId, lost, m.userId, now);
         }
-        if (book.firstWeek === null || !desk.setting.startDone) {
+        if (book.firstWeek === null || !desk.setting.startDone)
           await tx.numbers.setting(m.shopId, { startDone: true }, now);
-        }
       }),
 
     /** "We sold nothing there" and "We were closed": a zero is a number, too (Web 17.5, 18.11). */
@@ -284,7 +245,7 @@ export function makeNumbersTyping(deps: NumbersDeps) {
             ? [{ from: o.week, until: addDays(o.week, 6) }]
             : o.days.map((d) => ({ from: d, until: d }));
         for (const r of ranges) {
-          if (r.until >= today || r.from < addDays(today, -400))
+          if (r.until >= today || (await isTooOld(at, r.from, addDays(today, -400))))
             throw new Refused("invalid_request", { field: "days" });
           await tx.numbers.total(
             m.shopId,
@@ -464,3 +425,31 @@ export const newLot = (name: string) => ({
   isLast: false,
   closed: false,
 });
+
+/** What is far from a usual week, and was not typed like that before. */
+const looksOdd = (
+  at: OpenNumbers,
+  week: PlainDate,
+  typed: readonly { readonly place: OwnPlace; readonly amount: Cents }[],
+) => {
+  const usual = usualAt(at, week);
+  return typed.flatMap(({ place, amount }) => {
+    const before = usual.get(place);
+    const same = at.desk.typed.find((x) => x.place === place && x.what === "coffee" && x.from === week);
+    return before && same?.amount !== amount && looksLikeASlip(amount, before)
+      ? [{ place, typed: amount, usual: before }]
+      : [];
+  });
+};
+
+/** One note for a week. Another text takes the place of the first one. */
+async function noteOf(
+  { tx, desk, now }: OpenNumbers,
+  m: Member,
+  note: { readonly from: PlainDate; readonly until: PlainDate; readonly body: string | undefined },
+): Promise<void> {
+  const old = desk.notes.find((n) => n.on >= note.from && n.on <= note.until);
+  if (!note.body || note.body === old?.body) return;
+  const { id, on, about, everyYear } = old ?? { id: null, on: note.until, about: "other", everyYear: false };
+  await tx.numbers.saveNote(m.shopId, { id, on, about, body: note.body, everyYear }, m.userId, now);
+}

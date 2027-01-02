@@ -1,24 +1,23 @@
 import { arrival } from "../orders/arrival";
+import type { OpenRoast } from "../orders/bag";
 import { boxOf } from "../pricing/parcel";
 import { localTime } from "../shared/local-time";
 import type { PlainDate } from "../shared/plain-date";
-import { cupsIn, daysPerBag, leftAtHome, sayItRunsOut, whenGone } from "../shelf/at-home";
-import { boxPrice, type InList, mainSize, nextRoastOf, readyOf } from "./menu";
+import { sayItRunsOut } from "../shelf/at-home";
+import { type HomeBag, type ShelfNow, shelfNow } from "../shelf/bag";
+import { boxPrice, type InList, mainSize, nextRoastOf, readyOf, roastsFor } from "./menu";
 import { leaves, opensNext } from "./price-bag";
 
-// "Your Guatemala Huehuetenango runs out around Sat, Apr 17" (Web 12.5): what somebody still has at home, and what comes in time.
+// "Your Guatemala Huehuetenango runs out around Sat, Apr 17" (Web 12.5, App 2.1): what somebody still has at home, and what comes in
+// time. And when there is still time: when to order next (App 2.6).
 
-/** Coffee that somebody has had from us since a day. Several bags of one line are one of these. */
-export interface HadCoffee {
-  readonly id: string;
-  readonly coffeeId: string;
+/** A bag on somebody's shelf, with what we know about its coffee. */
+export interface HadCoffee extends HomeBag {
+  /** Null: it is from a roaster that is not here. */
+  readonly coffeeId: string | null;
   readonly name: string;
   readonly shop: string;
-  readonly grams: number;
-  readonly roastedOn: PlainDate;
-  readonly since: PlainDate;
   readonly get: "pickup" | "shipping";
-  readonly bestUntilDay: number | null;
   /** "Would you buy it again?" Null: nobody asked, or no answer. */
   readonly again: boolean | null;
 }
@@ -31,6 +30,12 @@ export interface RunsOut {
   readonly next: InList;
   readonly same: boolean;
   readonly get: "pickup" | "shipping";
+  /** The roast to order from. Null: a bag of it is ready. */
+  readonly roast: OpenRoast | null;
+  /** On this day they have it. */
+  readonly comesOn: PlainDate;
+  /** About three days are left, so we say it. Otherwise it is only the last roast that still comes in time. */
+  readonly hurry: boolean;
 }
 
 export interface HowItComes {
@@ -38,67 +43,82 @@ export interface HowItComes {
   readonly holidays: readonly PlainDate[];
 }
 
-/** The first day on which somebody can have this coffee, ready or roasted. The way they got the last one, if the shop still offers it. */
-export function comesOn(
+/** The way they got the last one, if the shop still offers it. */
+const wayOf = ({ shop }: InList, wish: "pickup" | "shipping") =>
+  shop.pickup && (wish === "pickup" || !shop.ships) ? "pickup" : shop.ships ? "shipping" : null;
+
+/** The day on which somebody has it: from this roast, or a bag that is ready. */
+function dayItComes(
   c: InList,
+  roast: OpenRoast | null,
   wish: "pickup" | "shipping",
   { now, holidays }: HowItComes,
 ): { readonly on: PlainDate; readonly get: "pickup" | "shipping" } | null {
   const { shop } = c;
-  const get = shop.pickup && (wish === "pickup" || !shop.ships) ? "pickup" : shop.ships ? "shipping" : null;
-  const roast = nextRoastOf(c);
-  const ready = readyOf(c) !== null;
-  if (!get || (!ready && !roast)) return null;
-  const today = localTime(now, shop.timeZone).day;
-  if (get === "pickup") {
-    const at = ready ? opensNext(shop, now) : (roast?.pickupFrom ?? now);
-    return { on: localTime(at, shop.timeZone).day, get };
-  }
+  const get = wayOf(c, wish);
+  if (!get) return null;
+  if (get === "pickup")
+    return { on: localTime(roast?.pickupFrom ?? opensNext(shop, now), shop.timeZone).day, get };
   const box = boxPrice(shop, boxOf([{ grams: mainSize(c)?.grams ?? 340, quantity: 1 }]).grams);
   if (!box) return null;
-  const leavesOn = leaves(shop, ready ? null : (roast?.boxesLeaveAt ?? null), today, {
-    mailHolidays: holidays,
-  });
+  const today = localTime(now, shop.timeZone).day;
+  const leavesOn = leaves(shop, roast?.boxesLeaveAt ?? null, today, { mailHolidays: holidays });
   return { on: arrival(leavesOn, { min: box.daysMin, max: box.daysMax }, holidays).until, get };
 }
 
-/** Null: there is enough, something is on its way, or nothing we could name comes in time. */
-export function runsOut(o: {
-  /** Of the last ninety days. */
+export interface AtHome {
   readonly had: readonly HadCoffee[];
   /** Their answer to "How long does a bag last you?". */
   readonly answer: number | null;
+  readonly brewed: ReadonlyMap<PlainDate, number>;
   readonly onItsWay: boolean;
-  readonly menu: readonly InList[];
-  readonly today: PlainDate;
-  readonly how: HowItComes;
-}): RunsOut | null {
-  const perBag = daysPerBag(
-    o.answer,
-    o.had.map((h) => ({ on: h.since, cups: cupsIn(h.grams) })),
+}
+
+/** Null: there is enough, something is on its way, or nothing we could name comes in time. */
+export function runsOut(
+  o: AtHome & {
+    readonly menu: readonly InList[];
+    readonly today: PlainDate;
+    readonly how: HowItComes;
+    /** Also while there is enough: the last roast that still comes in time (App 2.6). */
+    readonly early?: boolean;
+  },
+  shelf: ShelfNow = shelfNow({ bags: o.had, answer: o.answer, brewed: o.brewed, today: o.today }),
+): RunsOut | null {
+  const { allGoneOn } = shelf;
+  const last = o.had.find((h) => allGoneOn !== null && shelf.bags.get(h.id)?.runsOutOn === allGoneOn);
+  if (!last || !allGoneOn || o.onItsWay) return null;
+  const known = [last, ...o.had.filter((h) => h.again !== false && h !== last)].filter(
+    (h) => h.again !== false && h.coffeeId !== null,
   );
-  const bags = o.had.map((h) => ({
-    id: h.id,
-    roastedOn: h.roastedOn,
-    since: h.since,
-    cupsLeft: cupsIn(h.grams),
-    ...(h.bestUntilDay === null ? {} : { bestUntilDay: h.bestUntilDay }),
-  }));
-  const { allGoneOn, runsOutOn } = whenGone(leftAtHome(bags, perBag, o.today), perBag, o.today);
-  const last = o.had.find((h) => runsOutOn.get(h.id) === allGoneOn);
-  if (!last || !allGoneOn) return null;
-  const known = [last.coffeeId, ...o.had.filter((h) => h.again !== false).map((h) => h.coffeeId)];
-  const offers = [...new Set(last.again === false ? known.slice(1) : known)].flatMap((id) => {
-    const next = o.menu.find((c) => c.id === id);
-    const comes = next && comesOn(next, last.get, o.how);
-    const inTime =
-      comes && sayItRunsOut({ today: o.today, allGoneOn, onItsWay: o.onItsWay, nextArrival: comes.on });
-    return next && comes && inTime ? [{ next, on: comes.on, get: comes.get }] : [];
+  const coffees = [...new Map(known.map((h) => [h.coffeeId, h])).values()].flatMap((h) => {
+    const next = o.menu.find((c) => c.id === h.coffeeId);
+    return next ? [{ next, wish: h.get, same: next.id === last.coffeeId }] : [];
+  });
+  const found = { last, on: allGoneOn };
+  const now = coffees.flatMap(({ next, wish, same }) => {
+    const ready = readyOf(next) !== null;
+    const roast = ready ? null : nextRoastOf(next);
+    const comes = ready || roast ? dayItComes(next, roast, wish, o.how) : null;
+    const isInTime =
+      comes && sayItRunsOut({ today: o.today, allGoneOn, onItsWay: false, nextArrival: comes.on });
+    return comes && isInTime
+      ? [{ ...found, next, same, roast, comesOn: comes.on, get: comes.get, hurry: true }]
+      : [];
   });
   // The same again if it comes in time. Otherwise whatever is there first.
-  const pick =
-    offers.find((x) => x.next.id === last.coffeeId) ?? offers.sort((a, b) => (a.on < b.on ? -1 : 1))[0];
-  return pick
-    ? { last, on: allGoneOn, next: pick.next, same: pick.next.id === last.coffeeId, get: pick.get }
-    : null;
+  const pick = now.find((x) => x.same) ?? now.sort((a, b) => (a.comesOn < b.comesOn ? -1 : 1))[0];
+  if (pick || !o.early) return pick ?? null;
+
+  const later = coffees.flatMap(({ next, wish, same }) =>
+    roastsFor(next).flatMap((roast) => {
+      const comes = dayItComes(next, roast, wish, o.how);
+      return comes && comes.on <= allGoneOn
+        ? [{ ...found, next, same, roast, comesOn: comes.on, get: comes.get, hurry: false }]
+        : [];
+    }),
+  );
+  const lastOf = (all: readonly RunsOut[]) =>
+    [...all].sort((a, b) => (a.comesOn < b.comesOn ? 1 : -1))[0] ?? null;
+  return lastOf(later.filter((x) => x.same)) ?? lastOf(later);
 }

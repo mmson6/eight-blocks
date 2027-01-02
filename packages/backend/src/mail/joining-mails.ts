@@ -1,4 +1,13 @@
-import { loadMenu, loadShops, loadTypedIn, makeTx, shopPeople } from "@eightblocks/adapters";
+import {
+  cameToNothing,
+  IS_INVOICE,
+  loadMenu,
+  loadShops,
+  loadTypedIn,
+  makeTx,
+  shopPeople,
+} from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import {
   addDays,
   atLocal,
@@ -6,6 +15,7 @@ import {
   claimNumbers,
   DETAILS_ANSWER_DAYS,
   feesToSign,
+  LEADS,
   lastPayoutDay,
   leavesNow,
   licenseOf,
@@ -18,20 +28,19 @@ import {
   preparedLink,
   type SetupRecord,
   stateOfPrepared,
+  type TeamRole,
   weekPaidIn,
 } from "@eightblocks/core";
 import * as mails from "@eightblocks/emails";
 import * as w from "@eightblocks/words";
 import { sql } from "kysely";
 import type { MailContext, Outgoing, WriteMail } from "./mail-room";
+import { shopUrl } from "./order-mails";
 
 // Claims, the team, opening, staying open and the money of a shop (docs/JOBS_AND_MESSAGES.md, "To an owner").
 
-const TEAM = ["owner", "manager"] as const;
 const OWNERS = ["owner"] as const;
 
-const page = ({ config }: MailContext, slug: string, to = ""): string =>
-  `${config.webUrl}/roaster/${slug}${to}`;
 const setupOf = (context: MailContext, id: string): Promise<SetupRecord> =>
   makeTx(context.trx, { kind: "system" }, context.clock, context.secrets).setups.get(id);
 
@@ -39,7 +48,7 @@ const setupOf = (context: MailContext, id: string): Promise<SetupRecord> =>
 async function toTeam(
   context: MailContext,
   shop: { readonly id: string; readonly timeZone: string },
-  roles: readonly ("owner" | "manager")[],
+  roles: readonly TeamRole[],
   key: string,
   mail: mails.Mail,
 ): Promise<Outgoing[]> {
@@ -86,7 +95,7 @@ const pageIsYours: WriteMail = async (context, about) => {
     select (select count(*)::int from listing_event e where e.listing_id = ${listing.id}::uuid and e.kind = 'view'
               and e.occurred_at >= ${atLocal(plainDate(`${lastMonth.slice(0, 7)}-01`), 0, zone)}
               and e.occurred_at < ${atLocal(addDays(lastMonth, 1), 0, zone)}) as seen,
-           (select count(*)::int from notify_request n where n.listing_id = ${listing.id}::uuid) as asked`.execute(
+           (select count(*)::int from waitlist n where n.listing_id = ${listing.id}::uuid) as asked`.execute(
     context.trx,
   );
   return [
@@ -100,9 +109,9 @@ const pageIsYours: WriteMail = async (context, about) => {
         seen: rows[0]?.seen ?? 0,
         month: w.monthName(lastMonth, today),
         asked: rows[0]?.asked ?? 0,
-        pageUrl: page(context, listing.slug, "/page"),
-        setupUrl: page(context, listing.slug, "/open"),
-        wrongUrl: `${context.config.webUrl}/${listing.market.slug}/roasters/${listing.slug}/wrong`,
+        pageUrl: shopUrl(context, listing.slug, "/page"),
+        setupUrl: shopUrl(context, listing.slug, "/open"),
+        wrongUrl: `${context.config.webUrl}${paths.wrong(listing.market.slug, listing.slug)}`,
       }),
     },
   ];
@@ -125,7 +134,7 @@ const someoneAsks: WriteMail = async (context, about) => {
       shop: listing.name,
       says: claim.says,
       answerBy: w.dayAndTime(answerBy, zone),
-      url: page(context, listing.slug, `/team/requests/${asked.requestId}`),
+      url: shopUrl(context, listing.slug, `/team/requests/${asked.requestId}`),
     }),
   );
 };
@@ -149,8 +158,8 @@ const claimRefused: WriteMail = async (context, about) => {
         says: claim.says,
         note,
         url: note
-          ? `${context.config.webUrl}/claim/${listing.slug}`
-          : `${context.config.webUrl}/${listing.market.slug}/roasters/${listing.slug}`,
+          ? `${context.config.webUrl}${paths.claim(listing.slug)}`
+          : `${context.config.webUrl}${paths.roaster(listing.market.slug, listing.slug)}`,
       }),
     },
   ];
@@ -166,7 +175,7 @@ const claimNeedsLicense: WriteMail = async (context, about) => {
       timeZone: claim.listing.market.timeZone,
       mail: mails.claimNeedsLicense({
         shop: claim.listing.name,
-        url: `${context.config.webUrl}/claim/${claim.listing.slug}/other`,
+        url: `${context.config.webUrl}${paths.claim(claim.listing.slug, "other")}`,
       }),
     },
   ];
@@ -188,10 +197,45 @@ const teamInvite: WriteMail = async (context, about) => {
         shop: i.shop.name,
         by: i.by.name,
         role: i.role,
-        url: `${context.config.webUrl}/join/${linkOf(context.secrets, i)}`,
+        url: `${context.config.webUrl}${paths.join(linkOf(context.secrets, i))}`,
       }),
     },
   ];
+};
+
+/** Their link had ended, and they have pressed "Ask for a new one". */
+const inviteWanted: WriteMail = async (context, about) => {
+  const i = await context.trx
+    .selectFrom("staff_invite as i")
+    .innerJoin("roastery as r", "r.id", "i.roastery_id")
+    .select([
+      "i.id",
+      "i.email",
+      "i.role",
+      "i.expires_at",
+      "r.id as shop_id",
+      "r.name",
+      "r.slug",
+      "r.timezone",
+    ])
+    .where("i.id", "=", about.inviteId ?? "")
+    .where("i.accepted_at", "is", null)
+    .where("i.taken_back_at", "is", null)
+    .executeTakeFirst();
+  if (!i) return [];
+  return toTeam(
+    context,
+    { id: i.shop_id, timeZone: i.timezone },
+    OWNERS,
+    `invite_wanted:${i.id}:${about.day}`,
+    mails.inviteWanted({
+      email: i.email,
+      role: i.role,
+      shop: i.name,
+      endedOn: w.monthDay(localTime(i.expires_at, i.timezone).day),
+      url: shopUrl(context, i.slug, "/team"),
+    }),
+  );
 };
 
 const joinedTheTeam: WriteMail = async (context, about) => {
@@ -202,13 +246,14 @@ const joinedTheTeam: WriteMail = async (context, about) => {
     .select(["u.name", "u.email", "m.role", "m.user_id", "r.id", "r.name as shop", "r.slug", "r.timezone"])
     .where("m.roastery_id", "=", about.roasteryId ?? "")
     .where("m.user_id", "=", about.userId ?? "")
+    .where("m.role", "!=", "device")
     .executeTakeFirst();
   if (!m) return [];
   const mail = mails.joinedTheTeam({
     name: m.name || m.email,
-    role: m.role,
+    role: m.role === "device" ? "staff" : m.role,
     shop: m.shop,
-    url: page(context, m.slug, `/team/${m.user_id}`),
+    url: shopUrl(context, m.slug, `/team/${m.user_id}`),
   });
   const people = await toTeam(
     context,
@@ -240,7 +285,7 @@ const handOverAsked: WriteMail = async (context, about) => {
       mail: mails.handOverAsked({
         shop: t.shop.name,
         to: t.email,
-        url: page(context, t.shop.slug, "/team/hand-over"),
+        url: shopUrl(context, t.shop.slug, "/team/hand-over"),
       }),
     },
   ];
@@ -258,7 +303,7 @@ const newOwnerInvite: WriteMail = async (context, about) => {
       mail: mails.newOwnerInvite({
         shop: t.shop.name,
         by: t.by.name,
-        url: `${context.config.webUrl}/join/${linkOf(context.secrets, t)}`,
+        url: `${context.config.webUrl}${paths.join(linkOf(context.secrets, t))}`,
       }),
     },
   ];
@@ -280,26 +325,30 @@ const handedOver: WriteMail = async (context, about) => {
   const before = people.find((p) => p.id === about.before);
   if (!shop || !now) return [];
   const key = `handed_over:${shop.id}:${about.userId}`;
-  const newOwner = now.name || now.email;
+  const said = { shop: shop.name, newOwner: now.name || now.email, byLicense: about.by === "license" };
   return [
-    {
-      to: now.email,
-      key,
-      timeZone: shop.timezone,
-      mail: mails.handedOver({
-        shop: shop.name,
-        newOwner,
-        mine: true,
-        url: page(context, shop.slug, "/open/agreement"),
-      }),
-    },
+    // Whoever has shown the license reads that the page is theirs in the letter about it.
+    ...(said.byLicense
+      ? []
+      : [
+          {
+            to: now.email,
+            key,
+            timeZone: shop.timezone,
+            mail: mails.handedOver({
+              ...said,
+              mine: true,
+              url: shopUrl(context, shop.slug, "/open/agreement"),
+            }),
+          },
+        ]),
     ...(before && before.id !== now.id
       ? [
           {
             to: before.email,
             key,
             timeZone: shop.timezone,
-            mail: mails.handedOver({ shop: shop.name, newOwner, mine: false, url: null }),
+            mail: mails.handedOver({ ...said, mine: false, url: null }),
           },
         ]
       : []),
@@ -333,12 +382,12 @@ const notOpenYet: WriteMail = async (context, about) => {
   return toTeam(
     context,
     s,
-    TEAM,
+    LEADS,
     `not_open_yet:${check.id}`,
     mails.fixBeforeOpening({
       things: missing.flatMap((m) => THINGS[m] ?? []),
       text: byRule ? null : check.what_to_change,
-      url: page(context, s.slug, "/open"),
+      url: shopUrl(context, s.slug, "/open"),
     }),
   );
 };
@@ -350,9 +399,9 @@ const openingIsSet: WriteMail = async (context, about) => {
   return toTeam(
     context,
     s,
-    TEAM,
+    LEADS,
     `opening_is_set:${s.id}:${day}`,
-    mails.openingIsSet({ shop: s.name, on: w.longDay(day), url: page(context, s.slug, "/open") }),
+    mails.openingIsSet({ shop: s.name, on: w.longDay(day), url: shopUrl(context, s.slug, "/open") }),
   );
 };
 
@@ -364,26 +413,26 @@ const shopIsOpen: WriteMail = async (context, about) => {
   const menu = await loadMenu(trx, now, { roasteryIds: [s.id] });
   const [first] = menu.flatMap((c) => c.roasts).sort((a, b) => a.orderBy.getTime() - b.orderBy.getTime());
   const { rows } = await sql<{ told: number; until: Date | null }>`
-    select (select count(*)::int from notify_request n join listing l on l.id = n.listing_id
+    select (select count(*)::int from waitlist n join listing l on l.id = n.listing_id
               where l.roastery_id = ${s.id}::uuid) as told,
            (select a.ends_at from roastery_fee_assignment a where a.roastery_id = ${s.id}::uuid
               order by a.starts_at desc limit 1) as until`.execute(trx);
   const tx = makeTx(trx, { kind: "system" }, context.clock, context.secrets);
-  const { rates, laterFirst } = await feesToSign(tx, s);
+  const { rates, laterFirst } = await feesToSign(tx, s, now);
   const until = rows[0]?.until ?? null;
   return toTeam(
     context,
     s,
-    TEAM,
-    `shop_is_open:${s.id}`,
+    LEADS,
+    `shop_is_open:${s.id}:${today}`,
     mails.shopIsOpen({
       firstRoast: first ? w.dayAndTime(first.orderBy, s.timeZone, today) : null,
       told: rows[0]?.told ?? 0,
       partnerUntil: until ? w.day(addDays(localTime(until, s.timeZone).day, -1), today) : null,
       firstPercent: w.percent(rates.first),
       laterPercent: w.percent(laterFirst ?? rates.first),
-      url: page(context, s.slug),
-      linksUrl: page(context, s.slug, "/links"),
+      url: shopUrl(context, s.slug),
+      linksUrl: shopUrl(context, s.slug, "/links"),
     }),
   );
 };
@@ -395,7 +444,7 @@ const tellWhoAsked: WriteMail = async (context, about) => {
   const shop = (await loadShops(trx, now, [id])).get(id);
   if (!shop?.takesOrders) return [];
   const asked = await trx
-    .selectFrom("notify_request as n")
+    .selectFrom("waitlist as n")
     .innerJoin("listing as l", "l.id", "n.listing_id")
     .select(["n.id", "n.email"])
     .where("l.roastery_id", "=", id)
@@ -407,7 +456,7 @@ const tellWhoAsked: WriteMail = async (context, about) => {
   if (asked.length === 0) return [];
   await note((w) =>
     w
-      .updateTable("notify_request")
+      .updateTable("waitlist")
       .set({ notified_at: now })
       .where(
         "id",
@@ -426,7 +475,7 @@ const tellWhoAsked: WriteMail = async (context, about) => {
     discountCents: rule?.amount ?? null,
     timeZone: shop.timeZone,
     today: localTime(now, shop.timeZone).day,
-    url: `${config.webUrl}/${shop.market.slug}/roasters/${shop.slug}`,
+    url: `${config.webUrl}${paths.roaster(shop.market.slug, shop.slug)}`,
   });
   return asked.map((a) => ({
     to: a.email,
@@ -446,12 +495,12 @@ const licenseEnds: WriteMail = async (context, about) => {
   return toTeam(
     context,
     s,
-    TEAM,
+    LEADS,
     `license_ends:${s.id}:${until}:${today}`,
     mails.licenseEnds({
       on: w.monthDay(until),
       nextDay: w.monthDay(addDays(until, 1)),
-      url: page(context, s.slug, "/open/business"),
+      url: shopUrl(context, s.slug, "/open/business"),
     }),
   );
 };
@@ -468,9 +517,9 @@ const licenseRefused: WriteMail = async (context, about) => {
   return toTeam(
     context,
     { id: p.shop, timeZone: p.timezone },
-    TEAM,
+    LEADS,
     `license_refused:${p.id}`,
-    mails.licenseRefused({ note: p.decided_note ?? "", url: page(context, p.slug, "/open/business") }),
+    mails.licenseRefused({ note: p.decided_note ?? "", url: shopUrl(context, p.slug, "/open/business") }),
   );
 };
 
@@ -489,9 +538,9 @@ const ordersHeld: WriteMail = async (context, about) => {
     return toTeam(
       context,
       s,
-      TEAM,
+      LEADS,
       `orders_held:${s.id}:us:${held.held_at?.toISOString()}`,
-      mails.ordersHeldByUs({ shop: s.name, note: held.held_note ?? "", url: page(context, s.slug) }),
+      mails.ordersHeldByUs({ shop: s.name, note: held.held_note ?? "", url: shopUrl(context, s.slug) }),
     );
   }
   const today = localTime(context.now, s.timeZone).day;
@@ -510,7 +559,7 @@ const ordersHeld: WriteMail = async (context, about) => {
     mails.ordersHeld({
       because,
       licenseEnded: until ? w.monthDay(until) : null,
-      url: page(context, s.slug, to),
+      url: shopUrl(context, s.slug, to),
     }),
   );
 };
@@ -541,7 +590,7 @@ const moneyWaits: WriteMail = async (context, about) => {
       arrives: w.day(arrives, today),
       pausesOn: pauses && pauses > today ? w.day(pauses, today) : null,
       bankDays: s.market.bankDays,
-      url: page(context, s.slug, "/open/bank"),
+      url: shopUrl(context, s.slug, "/open/bank"),
     }),
   );
 };
@@ -580,7 +629,7 @@ const stillRight: WriteMail = async (context, about) => {
       answerBy: w.day(addDays(asked, DETAILS_ANSWER_DAYS), today),
       holdsFrom: w.day(addDays(asked, (again ? 1 : 2) * DETAILS_ANSWER_DAYS + 1), today),
       again,
-      url: page(context, s.slug, "/check"),
+      url: shopUrl(context, s.slug, "/check"),
     }),
   );
 };
@@ -606,11 +655,16 @@ const payoutRow = (context: MailContext, id: string | undefined) =>
     coffee: number;
     commission: number;
     card_fees: number;
+    businesses: number;
+    /** It goes to the bank of somebody who has sold the roastery since then. The team has nothing to do with it. */
+    former: string | null;
   }>`
-    select p.id, r.id as shop, r.slug, r.timezone, r.bank_last4 as last4, p.kind, p.status, p.amount_cents as amount,
+    select p.id, f.email as former, r.id as shop, r.slug, r.timezone, r.bank_last4 as last4, p.kind, p.status, p.amount_cents as amount,
            p.period_start::text as "from", p.period_end::text as "until", p.arrives_on::text as arrives, p.tries,
            p.failure_note as note, coalesce(o.orders, 0)::int as orders, coalesce(o.coffee, 0)::int as coffee,
-           coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees
+           coalesce(o.commission, 0)::int as commission, coalesce(o.card_fees, 0)::int as card_fees,
+           (select coalesce(sum(-l.amount_cents), 0) from posting l join journal_entry j on j.id = l.journal_entry_id
+            where l.payout_id = p.id and ${IS_INVOICE}) as businesses
     from payout p
     join roastery r on r.id = p.roastery_id
     left join lateral (
@@ -618,32 +672,40 @@ const payoutRow = (context: MailContext, id: string | undefined) =>
              sum(t.card_fee_cents) as card_fees
       from posting l join journal_entry j on j.id = l.journal_entry_id and j.kind = 'order_paid'
       join orders o on o.id = j.order_id join order_transfer t on t.order_id = o.id
-      where l.payout_id = p.id) o on true
+      where l.payout_id = p.id and not ${cameToNothing(sql`p.id`)}) o on true
+    left join lateral (
+      select u.email from ownership_transfer h join auth_user u on u.id = h.from_user
+      where h.roastery_id = p.roastery_id and h.accepted_at >= p.created_at
+        and r.stripe_account_id is distinct from p.stripe_account_id
+      order by h.accepted_at limit 1) f on true
     where p.id = ${id ?? null}::uuid`.execute(context.trx);
+/** To whoever has sold the roastery, about their own money. They cannot open its pages anymore. */
+const toFormer = (to: string, key: string, timeZone: string, mail: mails.Mail) => [
+  { to, key, timeZone, mail },
+];
 
 const payoutSent: WriteMail = async (context, about) => {
   const p = (await payoutRow(context, about.payoutId)).rows[0];
   if (!p || p.status === "failed") return [];
   const today = localTime(context.now, p.timezone).day;
-  return toTeam(
-    context,
-    { id: p.shop, timeZone: p.timezone },
-    TEAM,
-    `payout_sent:${p.id}:${p.tries}`,
-    mails.payoutSent({
-      kind: p.kind,
-      cents: p.amount,
-      period: w.days(p.from, p.until),
-      orders: p.orders,
-      coffeeCents: p.coffee,
-      commissionCents: p.commission,
-      cardFeesCents: p.card_fees,
-      otherCents: p.amount - (p.coffee - p.commission - p.card_fees),
-      arrives: w.day(p.arrives, today),
-      again: about.again === "yes",
-      url: page(context, p.slug, `/payouts/${p.id}`),
-    }),
-  );
+  const key = `payout_sent:${p.id}:${p.tries}`;
+  const mail = mails.payoutSent({
+    kind: p.kind,
+    cents: p.amount,
+    period: w.days(p.from, p.until),
+    orders: p.orders,
+    coffeeCents: p.coffee,
+    commissionCents: p.commission,
+    cardFeesCents: p.card_fees,
+    businessesCents: p.businesses,
+    otherCents: p.amount - (p.coffee - p.commission - p.card_fees) - p.businesses,
+    arrives: w.day(p.arrives, today),
+    again: about.again === "yes",
+    url: p.former ? null : shopUrl(context, p.slug, `/payouts/${p.id}`),
+  });
+  return p.former
+    ? toFormer(p.former, key, p.timezone, mail)
+    : toTeam(context, { id: p.shop, timeZone: p.timezone }, LEADS, key, mail);
 };
 
 const payoutLate: WriteMail = async (context, about) => {
@@ -651,31 +713,31 @@ const payoutLate: WriteMail = async (context, about) => {
   const { from = "", until = "" } = about;
   // It has left in the meantime. The usual letter says so.
   const tx = makeTx(context.trx, { kind: "system" }, context.clock, context.secrets);
-  if ((await tx.payouts.waitsSince(s.id, "sales", plainDate(from))) === "gone") return [];
+  const { accountId } = s.bank;
+  if (accountId && (await tx.payouts.waitsSince(s.id, "sales", plainDate(from), accountId)) === "gone")
+    return [];
   return toTeam(
     context,
     s,
-    TEAM,
+    LEADS,
     `payout_late:${s.id}:${from}`,
-    mails.payoutLate({ period: w.days(from, until), url: page(context, s.slug, "/payouts") }),
+    mails.payoutLate({ period: w.days(from, until), url: shopUrl(context, s.slug, "/payouts") }),
   );
 };
 
 const payoutFailed: WriteMail = async (context, about) => {
   const p = (await payoutRow(context, about.payoutId)).rows[0];
   if (p?.status !== "failed") return [];
-  return toTeam(
-    context,
-    { id: p.shop, timeZone: p.timezone },
-    OWNERS,
-    `payout_failed:${p.id}:${p.tries}`,
-    mails.payoutFailed({
-      cents: p.amount,
-      last4: p.last4,
-      bankSays: p.note,
-      url: page(context, p.slug, "/open/bank"),
-    }),
-  );
+  const key = `payout_failed:${p.id}:${p.tries}`;
+  const mail = mails.payoutFailed({
+    cents: p.amount,
+    last4: p.former ? null : p.last4,
+    bankSays: p.note,
+    url: p.former ? null : shopUrl(context, p.slug, "/open/bank"),
+  });
+  return p.former
+    ? toFormer(p.former, key, p.timezone, mail)
+    : toTeam(context, { id: p.shop, timeZone: p.timezone }, OWNERS, key, mail);
 };
 
 const noticeGiven: WriteMail = async (context, about) => {
@@ -698,7 +760,7 @@ const noticeGiven: WriteMail = async (context, about) => {
       shop: s.name,
       lastOrderOn: w.day(notice.lastOrderOn, today),
       lastPayout: w.day(lastPayoutDay(addDays(notice.lastOrderOn, 5), market.report_days), today),
-      url: page(context, s.slug, "/leave"),
+      url: shopUrl(context, s.slug, "/leave"),
     }),
   );
 };
@@ -739,7 +801,7 @@ const noticeFromUs: WriteMail = async (context, about) => {
       atOnce: n.isAtOnce,
       lastOrderOn: w.day(last, today),
       lastPayout: w.day(lastPayoutDay(addDays(last, 5), report_days), today),
-      url: page(context, s.slug, "/leave"),
+      url: shopUrl(context, s.slug, "/leave"),
     }),
   );
 };
@@ -751,7 +813,7 @@ const noticeTakenBack: WriteMail = async (context, about) => {
     s,
     OWNERS,
     `notice_taken_back:${s.id}:${about.at}`,
-    mails.noticeTakenBack({ shop: s.name, url: page(context, s.slug) }),
+    mails.noticeTakenBack({ shop: s.name, url: shopUrl(context, s.slug) }),
   );
 };
 
@@ -761,13 +823,13 @@ const ordersGoOn: WriteMail = async (context, about) => {
   return toTeam(
     context,
     s,
-    TEAM,
+    LEADS,
     `orders_go_on:${s.id}:${about.at}`,
-    mails.ordersGoOn({ shop: s.name, url: page(context, s.slug) }),
+    mails.ordersGoOn({ shop: s.name, url: shopUrl(context, s.slug) }),
   );
 };
 
-/** They are not on the team any more, so the message brings the address. */
+/** They are not on the team anymore, so the message brings the address. */
 const pageTakenBack: WriteMail = async (_context, about) =>
   about.to
     ? [
@@ -802,7 +864,7 @@ const goodbye: WriteMail = async (context, about) => {
     `goodbye:${s.id}`,
     mails.goodbye({
       shop: s.name,
-      files: s.files ? page(context, s.slug, "/review/sources") : null,
+      files: s.files ? shopUrl(context, s.slug, "/review/sources") : null,
       removed: s.removed,
     }),
   );
@@ -830,7 +892,8 @@ const suggestionAnswered: WriteMail = async (context, about) => {
     .executeTakeFirst();
   if (!s) return [];
   const to = { to: s.email, key: `suggestion_answered:${s.id}`, timeZone: OUR_TIME_ZONE };
-  if (!s.slug) return [{ ...to, mail: mails.suggestionIsNot({ shop: s.name, answer: s.answer ?? "" }) }];
+  if (!s.slug || !s.market)
+    return [{ ...to, mail: mails.suggestionIsNot({ shop: s.name, answer: s.answer ?? "" }) }];
   if (s.status === "draft" || s.status === "removed") return [];
   const { webUrl } = context.config;
   return [
@@ -838,8 +901,8 @@ const suggestionAnswered: WriteMail = async (context, about) => {
       ...to,
       mail: mails.suggestionIsThere({
         shop: s.listed ?? s.name,
-        pageUrl: `${webUrl}/${s.market}/roasters/${s.slug}`,
-        claimUrl: s.roastery_id ? null : `${webUrl}/claim/${s.slug}`,
+        pageUrl: `${webUrl}${paths.roaster(s.market, s.slug)}`,
+        claimUrl: s.roastery_id ? null : `${webUrl}${paths.claim(s.slug)}`,
       }),
     },
   ];
@@ -861,7 +924,7 @@ const changeAnswered: WriteMail = async (context, about) => {
   return toTeam(
     context,
     { id: c.shop, timeZone: c.timezone },
-    TEAM,
+    LEADS,
     `change_answered:${c.id}`,
     mails.changeAnswered({
       field: c.field,
@@ -869,7 +932,7 @@ const changeAnswered: WriteMail = async (context, about) => {
       before: text(c.old_value),
       after: text(c.new_value),
       answer: c.answer,
-      url: page(context, c.slug, c.field === "address" ? "/pickup" : "/page"),
+      url: shopUrl(context, c.slug, c.field === "address" ? "/pickup" : "/page"),
     }),
   );
 };
@@ -900,7 +963,7 @@ const shopIsPrepared: WriteMail = async (context, about) => {
   const p = await tx.prepared.get(about.roasteryId ?? "");
   if (!p?.to || stateOfPrepared(p, now) !== "open") return [];
   const t = await loadTypedIn(trx, { clock, secrets }, p.shopId);
-  const url = `${config.webUrl}/prepared/${encodeURIComponent(preparedLink(secrets, p.shopId, p.to))}`;
+  const url = `${config.webUrl}${paths.prepared(encodeURIComponent(preparedLink(secrets, p.shopId, p.to)))}`;
   return [
     {
       to: p.to,
@@ -928,6 +991,7 @@ export const joiningMails = {
   claim_refused: claimRefused,
   claim_needs_license: claimNeedsLicense,
   team_invite: teamInvite,
+  invite_wanted: inviteWanted,
   joined_the_team: joinedTheTeam,
   hand_over_asked: handOverAsked,
   new_owner_invite: newOwnerInvite,

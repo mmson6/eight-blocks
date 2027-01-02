@@ -146,8 +146,7 @@ export function Checkout({
 
   function whatIsMissing(): Record<string, string> {
     const missing: Record<string, string> = {};
-    if (!me && !/^\S+@\S+\.\S+$/.test(email.trim()))
-      missing.email = "Type your email, like name@example.com.";
+    if (!me && !w.isEmail(email.trim())) missing.email = "Type your email, like name@example.com.";
     if (!name.trim())
       missing.name = pickups.length > 0 ? "Type the name you will give at the counter." : "Type your name.";
     if (needsAddress && !kept) Object.assign(missing, missingInAddress(address));
@@ -498,13 +497,14 @@ export function Checkout({
                 }}
                 onBlur={() => {
                   // Whether the first-order discount applies depends on who asks.
-                  if (/^\S+@\S+\.\S+$/.test(email.trim())) setAskedEmail(email.trim().toLowerCase());
+                  if (w.isEmail(email.trim())) setAskedEmail(email.trim().toLowerCase());
                 }}
               />
             )}
             <Field
               label={pickups.length > 0 ? "Name for pickup" : gift ? "Your name" : "Name"}
               name="name"
+              maxLength={100}
               autoComplete="name"
               value={name}
               wrong={wrong.name}
@@ -622,7 +622,7 @@ export function Checkout({
   );
 }
 
-/** Why the total is higher than on the button (docs/WORDS.md, part 2). */
+/** Why the total is higher than on the button. */
 function whyMore(before: Bag, now: Bag, knowsTheCard = false): string {
   for (const s of before.shops) {
     const then = s.orders.reduce((n, o) => n + o.discountCents, 0);
@@ -678,12 +678,7 @@ function OrderLines({
                 {l.name}
               </Text>
               <Muted size={13}>
-                {[
-                  shop ? w.shortShop(shop.shop.name) : null,
-                  `${l.size}${l.quantity > 1 ? ` × ${l.quantity}` : ""}`,
-                  w.grind(l.grind),
-                  when,
-                ]
+                {[shop ? w.shortShop(shop.shop.name) : null, w.sizeTimes(l), w.grind(l.grind), when]
                   .filter(Boolean)
                   .join(", ")}
               </Muted>
@@ -800,7 +795,7 @@ function TroubleNote({
           title={
             day && day.now < day.was
               ? `${name} roasts earlier than you saw`
-              : `${name} stopped taking orders for ${day ? w.weekdayName(day.was) : "that roast"}`
+              : `${name} stopped taking orders for ${day ? w.nearDay(day.was, t.bag.today) : "that roast"}`
           }
         >
           <span>

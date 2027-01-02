@@ -22,8 +22,8 @@ export function Receipt({ order: o, checkout: c }: { readonly order: Order; read
         side={
           <Panel className="no-print-frame">
             <Stack gap={14}>
-              <SmallTitle as="h2">Paid {w.usd(c.totalCents)}</SmallTitle>
-              <Muted>{o.payment.card ?? "By card"}</Muted>
+              <SmallTitle as="h2">{o.isTest ? "A test order" : `Paid ${w.usd(c.totalCents)}`}</SmallTitle>
+              <Muted>{o.isTest ? "Nothing was paid" : (o.payment.card ?? "By card")}</Muted>
               <div className="stack no-print" style={{ gap: 14 }}>
                 <Print />
                 <ReceiptAgain checkoutId={c.id} />
@@ -58,7 +58,7 @@ export function Receipt({ order: o, checkout: c }: { readonly order: Order; read
                     </Text>
                   </div>
                 ))}
-                <Totals orders={[x]} total={x.totalCents} label="Paid" />
+                <Totals orders={[x]} total={x.totalCents} label={o.isTest ? "It would cost" : "Paid"} />
               </Stack>
             </Lined>
           ))}

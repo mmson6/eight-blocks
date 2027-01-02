@@ -2,6 +2,7 @@ import type { SavedCards } from "../../ports/saved-cards";
 import type { Secrets } from "../../ports/secrets";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { COPY_DAYS, FORGET_AFTER_DAYS } from "../../shared/limits";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { LetPaymentGo } from "../buy";
@@ -15,10 +16,6 @@ import type { LeftBecause } from "./accounts";
 // A copy of one's data, and leaving (Web 4.3, 4.7, 5.23; docs/JOBS_AND_MESSAGES.md, part 5).
 
 const DAY = 86_400_000;
-/** The link in the email with a copy of the data. */
-const COPY_DAYS = 7;
-/** An order can still be reported so long after it is over. Then nobody needs its name any more. */
-export const FORGET_AFTER_DAYS = 14;
 
 export interface GoodbyeDeps {
   readonly unit: UnitOfWork<Tx>;
@@ -74,7 +71,7 @@ export function makeGoodbye({ unit, clock, secrets, savedCards, letPaymentGo }: 
         const person = await whoMayGo(tx, userId);
         const at = clock.now();
         for (const c of await tx.checkouts.openOf(userId)) {
-          // Pressed in this very moment, or a regular order whose time has come. Nobody may pay for something that is not there any more.
+          // Pressed in this very moment, or a regular order whose time has come. Nobody may pay for something that is not there anymore.
           if (c.isPaying) throw stillPaying();
           if (!c.isTurn) await closeOne(tx, c.id, at);
         }
@@ -84,7 +81,7 @@ export function makeGoodbye({ unit, clock, secrets, savedCards, letPaymentGo }: 
         const holder = await tx.accounts.cardHolder(userId);
         const id = await tx.accounts.addLeaving({ userId, email: person.email, because, at });
         const emailHash = secrets.fingerprint(person.email.toLowerCase());
-        // Points cannot be turned into money, and nobody is there to use them any more.
+        // Points cannot be turned into money, and nobody is there to use them anymore.
         await tx.points.lock(userId);
         const points = await tx.points.free(userId);
         if (points !== 0) await tx.points.add({ userId, points: -points, because: "expire", at });
@@ -120,7 +117,7 @@ async function whoMayGo(tx: Tx, userId: string): Promise<{ readonly email: strin
   return person;
 }
 
-/** The last email we ever send them. Its address is written into the message, because it stands nowhere else any more. */
+/** The last email we ever send them. Its address is written into the message, because it stands nowhere else anymore. */
 async function sayGoodbye(
   tx: Tx,
   l: { readonly id: string; readonly email: string },

@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
+import { paths } from "../paths";
 
 type HandOver = AnswerOf<typeof getTeam>["handOver"];
 
@@ -22,11 +23,14 @@ export function HandOverPage({
   name,
   handOver,
   today,
+  hasCafes,
 }: {
   readonly shop: string;
   readonly name: string;
   readonly handOver: HandOver;
   readonly today: string;
+  /** It supplies businesses, and they pay by invoice. */
+  readonly hasCafes: boolean;
 }) {
   return (
     <Split
@@ -37,10 +41,22 @@ export function HandOverPage({
           <SmallTitle as="h2">What happens then</SmallTitle>
           <Muted as="p">The new owner signs the agreement and connects their own bank.</Muted>
           <Muted as="p">
-            Everything you earned until that day goes to your bank. Your old statements come to you by email.
-            The team, the coffees and the page stay as they are.
+            What you earned until that day goes to your bank, with the sales tax on it. The team, the coffees
+            and the page stay as they are.
           </Muted>
-          <Muted as="p">New orders wait until the new owner has signed. Orders that are paid go on.</Muted>
+          <Muted as="p">
+            New orders wait until the new owner has signed. Orders that are paid go on. If a customer gets
+            money back for an older one later, it comes off the new owner’s payout.
+          </Muted>
+          {hasCafes ? (
+            <Muted as="p">Invoices of cafés and offices that are open then are paid to the new owner.</Muted>
+          ) : null}
+          <Muted as="p">
+            Take your numbers along before that. Afterwards only the new owner can open them.{" "}
+            <a className="link" href={paths.shop(shop, "review/sources/everything")}>
+              Download everything
+            </a>
+          </Muted>
         </Lined>
       }
     >
@@ -62,7 +78,7 @@ function Start({ shop }: { readonly shop: string }) {
   const ask = (event: FormEvent) => {
     event.preventDefault();
     const to = email.trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(to)) return setWrong("Type an email, like name@example.com.");
+    if (!w.isEmail(to)) return setWrong("Type an email, like name@example.com.");
     void run(
       async () => {
         await askApi(handOverRoastery, { params: { shop }, body: { email: to } });
@@ -134,7 +150,7 @@ function Confirm({ shop, name, handOver, today }: OpenProps & { readonly name: s
     <Stack gap={20} className="narrow-tool">
       <Text as="p" size={17}>
         You want to give {name} to <strong className="t--break">{handOver.to}</strong>. After they say yes,
-        you cannot open it any more.
+        you cannot open it anymore.
       </Text>
       <Wrong>{wrong}</Wrong>
       <Button

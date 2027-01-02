@@ -9,17 +9,14 @@ import {
   townsToLookUp,
 } from "@eightblocks/core";
 import { sql } from "kysely";
-import { type Scoped, withLook } from "../actor";
-import { asSystem } from "../roles";
 import { cityOf } from "../stores/our-cities";
 import { makeTx } from "../unit";
-import type { OursPageDeps } from "./ours-day";
+import { type OursPageDeps, oursBase } from "./ours-base";
 
 // Every city with its rules, the sales tax by town, and the days without mail (Web 10.16).
 
 export function makeOursCityPages({ database, clock, secrets }: OursPageDeps) {
-  const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
-    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
+  const { read } = oursBase({ database, clock });
 
   return {
     cities: () =>
@@ -95,8 +92,10 @@ export function makeOursCityPages({ database, clock, secrets }: OursPageDeps) {
             return {
               slug: city.slug,
               name: city.name,
-              status: city.status,
-              isAnnounced: city.isAnnounced,
+              state:
+                city.status === "planned"
+                  ? { is: city.status, isAnnounced: city.isAnnounced }
+                  : { is: city.status },
               timeZone: city.timeZone,
               center: city.center,
               shipsTo: [...city.shipsTo],

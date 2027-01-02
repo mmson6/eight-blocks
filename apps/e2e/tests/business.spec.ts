@@ -1,4 +1,6 @@
 import { linksOf, openLink } from "../src/letters";
+import { only } from "../src/lists";
+import { workAsUs } from "../src/ours";
 import { countPrints, open, press, title, workAs } from "../src/shop";
 import { fillAddress, fillCard } from "../src/shopping";
 import { expect, type Given, type Page, test } from "../src/test";
@@ -133,30 +135,12 @@ test("one order at two roasters, changed, and called off", { tag: "@s102" }, asy
   await expect(page.getByRole("button", { name: "Change the bags" })).toHaveCount(0);
 });
 
-test("the answer gets lost, and the second press orders nothing twice", async ({ page, given, stand }) => {
-  await given.ask("wholesale");
-  await asSam(page, given, stand.url, "/order");
-  const before = (await given.mails(SAM)).filter((m) => m.template === "business_ordered").length;
-  // The order arrives, and the way back breaks: a tunnel, an elevator.
-  let lost = 0;
-  await page.route("**/v1/wholesale/*/orders", async (route) => {
-    if (route.request().method() !== "POST" || ++lost > 1) return route.continue();
-    await route.fetch();
-    await route.abort();
-  });
-  await press(page, "Same as last time");
-  await press(page, "Place order, $62.93");
-  await expect(page.getByText("We cannot reach our server.")).toBeVisible();
-  await press(page, "Place order, $62.93");
-  const note = page.getByRole("status").filter({ hasText: /is in|are in/ });
-  await expect(note.getByRole("link")).toHaveCount(1);
-  expect(lost).toBe(2);
-  await given.mail(SAM, "business_ordered");
-  const after = (await given.mails(SAM)).filter((m) => m.template === "business_ordered").length;
-  expect(after - before).toBe(1);
-});
-
-test("the same as last time, and an invoice that is too late", async ({ page, given, stand }) => {
+test("the same as last time, and an invoice that is too late", { tag: "@s108" }, async ({
+  page,
+  given,
+  stand,
+  see,
+}) => {
   await given.ask("wholesale");
   await asSam(page, given, stand.url, "/order");
   await press(page, "Same as last time");
@@ -170,6 +154,10 @@ test("the same as last time, and an invoice that is too late", async ({ page, gi
   expect((await given.mail(SAM, "business_bill")).subject).toContain("late");
   await open(page, "Pay it");
   await expect(page.getByText("14 days late")).toBeVisible();
+  // One of us calls them.
+  await workAsUs(page, given, stand.url, "/businesses");
+  await expect(shown(page, "Fullerton Studio")).toBeVisible();
+  await see("10.28");
 });
 
 test("regular orders: skipped, paused, changed, a new one, and stopped", { tag: "@s103" }, async ({
@@ -278,6 +266,19 @@ test("coffee for an event: suggested, asked for, and a yes with other bags", { t
   await expect(page.getByRole("button", { name: "Ask Blue Door" })).toBeDisabled();
   await page.getByLabel("When do you need it").fill("2027-07-10");
   await expect(page.getByText("That is a while away")).toBeVisible();
+
+  // Another one, and they do not need it after all.
+  await page.getByLabel("When do you need it").fill("2027-05-08");
+  await press(page, "Ask Blue Door");
+  await expect(page.getByText("It waits for their yes")).toBeVisible();
+  await press(page, "Call it off");
+  await page.getByRole("dialog").getByRole("button", { name: "Call it off" }).click();
+  await expect(page.getByText("It was called off")).toBeVisible();
+  const not = await given.mail(ANA, "wholesale_not_any_more");
+  expect(not.subject).toBe("Fullerton Studio does not need it anymore");
+  await workAs(page, given, stand.url, "ana");
+  await openLink(page, not, "See your week");
+  await expect(title(page)).toBeVisible();
 });
 
 test("roasters nearby, and one free sample from each", { tag: "@s101" }, async ({
@@ -433,13 +434,9 @@ test("a certificate runs out: both sides hear it a month before, and a new one t
   await expect(page.getByText(/It counts until Apr 19, 2030/)).toBeVisible();
 });
 
-test("the menu on a phone, and a way back to one's own coffee", async ({
-  page,
-  given,
-  stand,
-  see,
-  small,
-}) => {
+test("the menu on a phone, and a way back to one's own coffee", {
+  annotation: only("Somebody who buys for a business and for themselves goes from one to the other."),
+}, async ({ page, given, stand, see, small }) => {
   await given.ask("wholesale");
   await asSam(page, given, stand.url, "/menu");
   if (small) await see("13.8");

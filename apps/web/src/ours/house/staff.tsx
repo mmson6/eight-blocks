@@ -128,7 +128,7 @@ function PersonSheet({
   const save = (event: FormEvent) => {
     event.preventDefault();
     if (f.name.trim().length === 0) return setWrong("What is their name?");
-    if (!p && !/^\S+@\S+\.\S+$/.test(f.email.trim())) return setWrong("An email like name@example.com.");
+    if (!p && !w.isEmail(f.email.trim())) return setWrong("An email like name@example.com.");
     void run(
       async () => {
         if (p) {
@@ -166,7 +166,7 @@ function PersonSheet({
         <Stack gap={18}>
           <Text>
             {removes
-              ? `${first} cannot open these pages any more, from this minute on. What they did stays in the log.`
+              ? `${first} cannot open these pages anymore, from this minute on. What they did stays in the log.`
               : `For a phone or computer that is gone. Every passkey of ${first} goes, and every session ends. They sign in with a code by email and set up a new one.`}
           </Text>
           <Wrong>{wrong}</Wrong>

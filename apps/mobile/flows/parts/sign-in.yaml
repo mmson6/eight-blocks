@@ -1,0 +1,22 @@
+# Dana, with a code from an email. She begins on "Today" and ends there.
+appId: market.eightblocks.app.test
+---
+- tapOn: "You, not signed in"
+- tapOn: "Sign in or join"
+- tapOn: "Continue with email"
+- inputText: "dana@example.com"
+- tapOn: "Email me a code"
+- assertVisible: "Enter the code"
+- runScript:
+    file: pretend.js
+    env:
+      CODE_FOR: dana@example.com
+- inputText: ${output.code}
+- runFlow:
+    when:
+      visible: "What should the roaster call out\\?"
+    commands:
+      - inputText: "Dana Kim"
+      - tapOn: "Done"
+- assertVisible: "Dana Kim"
+- tapOn: "Close"

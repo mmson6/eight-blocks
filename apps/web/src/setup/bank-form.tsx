@@ -129,12 +129,17 @@ export function BankForm({
           <span>Every Friday, for orders picked up or shipped the week before.</span>
         </Note>
       ) : null}
+      {bank.isDisputed ? (
+        <Note kind="look" live={false} title="Somebody else says that this roastery is theirs">
+          <span>A person looks at it within one working day. Until then nobody can change the bank.</span>
+        </Note>
+      ) : null}
       {step === "waits" ? (
         <Note kind="look" title="Stripe still checks what you typed">
           <span>Often it takes a few minutes, sometimes a day. We write to you if something is missing.</span>
         </Note>
       ) : null}
-      <div className={showsForm || !bank.ready ? "bank-form" : undefined}>
+      <div hidden={bank.isDisputed} className={showsForm || !bank.ready ? "bank-form" : undefined}>
         <div ref={place} hidden={step !== "open"} />
         {step === "open" ? null : bank.ready && step === "closed" ? (
           <Button look="second" onClick={() => void open()}>

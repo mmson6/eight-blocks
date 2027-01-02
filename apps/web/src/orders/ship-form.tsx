@@ -124,7 +124,7 @@ export function ShipForm({
         if (error.code === "does_not_ship_there")
           return "Our roasters do not ship there yet. Nothing was charged.";
         if (error.code === "too_late")
-          return "This is not possible any more. Go back to the order to see how it stands. Nothing was charged.";
+          return "This is not possible anymore. Go back to the order to see how it stands. Nothing was charged.";
         return null;
       },
     );
@@ -242,7 +242,7 @@ export function ShipForm({
           </div>
           <Muted as="p">
             {o.get === "pickup"
-              ? "This works once for each order. From then on it cannot be picked up any more."
+              ? "This works once for each order. From then on it cannot be picked up anymore."
               : "If the box comes back a second time, it waits for you at the shop."}
           </Muted>
         </Stack>

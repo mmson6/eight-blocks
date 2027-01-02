@@ -1,5 +1,5 @@
 import { QUIET_SETUP_DAYS, type QuietSetup, type SetupStep } from "../../directory/setup-steps";
-import { NOTICE_DAYS } from "../../pricing/fee-change";
+import { NOTICE_DAYS } from "../../shared/limits";
 import { atLocal, localTime } from "../../shared/local-time";
 import { addDays, addMonths, daysBetween, type PlainDate, plainDate, weekday } from "../../shared/plain-date";
 import { SYSTEM } from "../../shared/who";

@@ -8,6 +8,8 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { customerOf, dropLonely, knownCustomer } from "../customer";
+import { REPORT_IS_OPEN } from "../open-matters";
 import { asSystem } from "../roles";
 import { forgetCheckouts, forgetMails } from "./forget";
 
@@ -18,7 +20,7 @@ const ON_THE_WAY: readonly string[] = ["placed", "scheduled", "roasted", "ready"
 const isNotOver = (moneyBackSince: Date) => sql`o.status <> 'draft' and (
   o.status = any (${[...ON_THE_WAY]})
   or exists (select 1 from problem_report p
-             where p.order_id = o.id and p.status not in ('tip_given', 'approved', 'declined', 'closed'))
+             where p.order_id = o.id and p.status in ${REPORT_IS_OPEN})
   or exists (select 1 from bank_dispute d where d.checkout_id = o.checkout_id and d.status in ('open', 'sent'))
   or exists (select 1 from refund f where f.order_id = o.id
              and (f.status = 'waiting' or f.created_at > ${moneyBackSince}
@@ -93,7 +95,6 @@ export function accountStore(trx: Scoped): Accounts {
         .executeTakeFirst();
       return c
         ? {
-            id: c.id,
             userId: c.user_id,
             from: c.old_email,
             to: c.new_email,
@@ -103,8 +104,14 @@ export function accountStore(trx: Scoped): Accounts {
           }
         : null;
     },
-    emailChangeUndone: async (id, at) => {
-      await trx.updateTable("email_change").set({ undone_at: at }).where("id", "=", id).execute();
+    emailChangeUndone: async (c, at) => {
+      await trx
+        .updateTable("email_change")
+        .set({ undone_at: at })
+        .where("user_id", "=", c.userId)
+        .where("changed_at", ">=", c.changedAt)
+        .where("undone_at", "is", null)
+        .execute();
     },
 
     moveAddress: async (from, to, hashes) => {
@@ -112,14 +119,11 @@ export function accountStore(trx: Scoped): Accounts {
       await sql`
         delete from waitlist w where w.email = ${from} and w.notified_at is null
           and exists (select 1 from waitlist x where x.email = ${to} and x.notified_at is null and x.kind = w.kind
+                      and x.listing_id is not distinct from w.listing_id
                       and x.product_id is not distinct from w.product_id
                       and x.roastery_id is not distinct from w.roastery_id
                       and x.query is not distinct from w.query)`.execute(trx);
       await trx.updateTable("waitlist").set({ email: to }).where("email", "=", from).execute();
-      await sql`
-        update notify_request n set email = ${to} where n.email = ${from} and n.notified_at is null
-          and not exists (select 1 from notify_request x where x.listing_id = n.listing_id and x.email = ${to})
-      `.execute(trx);
       await sql`
         insert into email_off (email_hash, topic, roastery_id, off_at)
         select ${hashes.to}, topic, roastery_id, off_at from email_off where email_hash = ${hashes.from}
@@ -132,6 +136,14 @@ export function accountStore(trx: Scoped): Accounts {
       await trx.deleteFrom("told").where("who", "=", hashes.from).execute();
     },
 
+    dropPasskeys: async (userId) => {
+      await asSystem(trx, () =>
+        sql`delete from auth_passkey p where p.user_id = ${userId}
+              and not exists (select 1 from our_staff s where s.passkey_of = p.user_id and s.removed_at is null)`.execute(
+          trx,
+        ),
+      );
+    },
     endSessions: async (userId, except) => {
       let gone = trx.deleteFrom("auth_session").where("user_id", "=", userId);
       if (except) gone = gone.where("id", "!=", except);
@@ -268,6 +280,14 @@ export function accountStore(trx: Scoped): Accounts {
         .onConflict((c) => c.column("user_id").doUpdateSet(answers))
         .execute();
     },
+    nameForCounter: (userId, name) =>
+      asSystem(trx, async () => {
+        await trx
+          .insertInto("customer_profile")
+          .values({ user_id: userId, name_for_counter: name })
+          .onConflict((c) => c.column("user_id").doUpdateSet({ name_for_counter: name }))
+          .execute();
+      }),
     tasteFromOrders: (userId, on) =>
       asSystem(trx, async () => {
         await trx
@@ -309,8 +329,8 @@ export function accountStore(trx: Scoped): Accounts {
 
     followNew: async (userId, checkoutId, at) => {
       await sql`
-        insert into roastery_follow (user_id, roastery_id, created_at)
-        select ${userId}, o.roastery_id, ${at} from orders o
+        insert into roastery_follow (customer_id, roastery_id, created_at)
+        select o.customer_id, o.roastery_id, ${at} from orders o
         where o.checkout_id = ${checkoutId}
           and not exists (select 1 from orders x join checkout c on c.id = x.checkout_id
                           where x.user_id = ${userId} and x.roastery_id = o.roastery_id
@@ -386,7 +406,7 @@ export function accountStore(trx: Scoped): Accounts {
       if (stay.length > 0) {
         await trx
           .updateTable("checkout")
-          .set({ user_id: null, guest_email: email, points_held: 0 })
+          .set({ user_id: null, points_held: 0 })
           .where("id", "in", stay)
           .execute();
       }
@@ -395,20 +415,24 @@ export function accountStore(trx: Scoped): Accounts {
 
       // What is only about them. A subscription goes before the address it is sent to.
       await trx.deleteFrom("subscription").where("user_id", "=", userId).execute();
-      for (const table of ["brew_log", "shelf_bag", "taste_profile", "device", "customer_profile"] as const) {
-        await trx.deleteFrom(table).where("user_id", "=", userId).execute();
-      }
       for (const table of [
-        "saved_address",
-        "roastery_follow",
-        "message_preference",
-        "email_change",
+        "brew_log",
+        "shelf_bag",
+        "taste_profile",
+        "device",
+        "notice",
+        "customer_profile",
       ] as const) {
         await trx.deleteFrom(table).where("user_id", "=", userId).execute();
       }
+      for (const table of ["saved_address", "message_preference", "email_change"] as const) {
+        await trx.deleteFrom(table).where("user_id", "=", userId).execute();
+      }
       await sql`select forget_in_shops(${userId})`.execute(trx);
-      await trx.deleteFrom("customer_roastery_link").where("user_id", "=", userId).execute();
-      for (const table of ["waitlist", "notify_request", "email_follow", "access_request"] as const) {
+      for (const table of ["roastery_follow", "customer_roastery_link"] as const) {
+        await trx.deleteFrom(table).where("customer_id", "=", customerOf(userId)).execute();
+      }
+      for (const table of ["waitlist", "access_request"] as const) {
         await trx.deleteFrom(table).where("email", "=", email).execute();
       }
       await trx.deleteFrom("told").where("who", "=", emailHash).execute();
@@ -418,13 +442,12 @@ export function accountStore(trx: Scoped): Accounts {
       await sql`update account_stop set user_id = null, email = null, email_hash = ${emailHash} where ${stops}`.execute(
         trx,
       );
-      await trx.deleteFrom("customer_roastery_link").where("email", "=", email).execute();
       await trx
         .deleteFrom("staff_invite")
         .where("email", "=", email)
         .where("accepted_at", "is", null)
         .execute();
-      // Friends keep what they were promised. Whose link it was is not known any more.
+      // Friends keep what they were promised. Whose link it was is not known anymore.
       for (const table of ["roastery_alert", "roastery_member", "stripe_customer", "invite_code"] as const) {
         await trx.deleteFrom(table).where("user_id", "=", userId).execute();
       }
@@ -437,16 +460,22 @@ export function accountStore(trx: Scoped): Accounts {
       await sql`delete from idempotency_key where actor like ${`%${userId}%`} or key like ${`%${userId}%`}`.execute(
         trx,
       );
-      // With the person go their sessions, Google, Apple and passkeys.
+      // With the person go their sessions, Google, Apple and passkeys. The address stays as long as an order of theirs goes on.
       await trx.deleteFrom("auth_user").where("id", "=", userId).execute();
+      const { id } = await trx
+        .selectFrom("customer")
+        .select("id")
+        .where("email", "=", email)
+        .executeTakeFirstOrThrow();
+      await dropLonely(trx, [id]);
     },
 
     leaversDone: async (overSince) => {
       const { rows } = await sql<{ id: string; email: string }>`
         select d.id, d.email from account_deletion d
         where d.done_at is null and d.email is not null and not exists (
-          select 1 from checkout c join orders o on o.checkout_id = c.id
-          where c.guest_email = d.email and not o.is_test and o.status <> 'draft'
+          select 1 from customer k join checkout c on c.customer_id = k.id join orders o on o.checkout_id = c.id
+          where k.email = d.email and c.user_id is null and not o.is_test and o.status <> 'draft'
             and (${isNotOver(overSince)}
                  or exists (select 1 from order_event e where e.order_id = o.id and e.occurred_at > ${overSince})))
         order by d.asked_at limit 200`.execute(trx);
@@ -458,7 +487,12 @@ export function accountStore(trx: Scoped): Accounts {
         .select("id")
         .where("email", "=", l.email.toLowerCase())
         .executeTakeFirst();
-      const left = await trx.selectFrom("checkout").select("id").where("guest_email", "=", l.email).execute();
+      const left = await trx
+        .selectFrom("checkout")
+        .select("id")
+        .where("customer_id", "=", knownCustomer({ userId: null, email: l.email }))
+        .where("user_id", "is", null)
+        .execute();
       await forgetCheckouts(
         trx,
         left.map((c) => c.id),

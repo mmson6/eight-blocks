@@ -1,7 +1,10 @@
 import { z } from "zod";
 import { Cents, Day, Done, EveryWeeks, Grind, HowToGet, Moment } from "./common";
 import { endpoint } from "./endpoint";
-import { OrderStatus, ProblemKind, ReportStatus, TalkLine } from "./orders";
+import { DisputeNow } from "./money-now";
+import { OrderNow } from "./order-now";
+import { LeftOut, ProblemKind, TalkLine } from "./orders";
+import { ReportForUs, TalkNow } from "./problem-now";
 
 // Our own pages, the day (Web 10.1 to 10.4, 10.18, 10.20, 10.21, 10.26). `us`: whoever answers customers. `us_everything`:
 // whoever may also move money and change rules.
@@ -169,7 +172,7 @@ const byNumber = z.object({ number: z.string().max(20) });
 export const PaymentOrder = z.object({
   number: z.string(),
   shop: z.object({ slug: z.string(), name: z.string() }),
-  status: OrderStatus,
+  state: OrderNow,
   get: HowToGet,
   roastOn: Day.nullable(),
   pickupFrom: Moment.nullable(),
@@ -188,6 +191,7 @@ export const PaymentOrder = z.object({
       cents: Cents,
     }),
   ),
+  without: z.array(LeftOut),
   coffeeCents: Cents,
   /** What we paid of it: the first-order discount and points. */
   discountCents: Cents,
@@ -210,14 +214,13 @@ export const PaymentOrder = z.object({
     .object({
       to: z.string(),
       email: z.string().nullable(),
-      waits: z.boolean(),
       answeredBy: z.enum(["friend", "giver"]).nullable(),
     })
     .nullable(),
   refundedCents: Cents,
   /** What could still go back to the card. */
   leftCents: Cents,
-  reports: z.array(z.object({ id: z.string(), kind: ProblemKind, status: ReportStatus })),
+  reports: z.array(z.object({ id: z.string(), kind: ProblemKind, state: ReportForUs })),
 });
 export type PaymentOrder = z.infer<typeof PaymentOrder>;
 
@@ -260,10 +263,8 @@ export const getPayment = endpoint({
         cents: Cents.nullable(),
       }),
     ),
-    talks: z.array(z.object({ id: z.string(), status: z.enum(["open", "answered", "closed"]) })),
-    dispute: z
-      .object({ id: z.string(), status: z.enum(["open", "sent", "won", "lost", "accepted"]) })
-      .nullable(),
+    talks: z.array(z.object({ id: z.string(), state: TalkNow })),
+    dispute: z.object({ id: z.string(), state: DisputeNow }).nullable(),
     /** Refunds whose card is closed. The customer still has a right to them, and nobody has paid them yet. */
     cameBack: z.array(z.object({ id: z.string(), order: z.string(), cents: Cents, at: Moment })),
   }),
@@ -342,6 +343,7 @@ export const findCustomers = endpoint({
   what: "People by name, email or order. Without a word the ones who bought last.",
   query: z.object({ q: z.string().trim().max(80).optional() }),
   answer: z.object({
+    today: Day,
     people: z.array(
       z.object({
         id: z.string(),
@@ -480,9 +482,8 @@ const Letter = z.object({
   says: z.string(),
   number: z.string().nullable(),
   at: Moment,
-  status: z.enum(["open", "answered", "closed"]),
-  /** One of us answers until then. */
-  answerBy: Moment.nullable(),
+  /** A report or a concern is `open` or `closed`. */
+  state: TalkNow,
 });
 export type Letter = z.infer<typeof Letter>;
 
@@ -507,7 +508,7 @@ const Knows = z.object({
   number: z.string(),
   coffee: z.string(),
   shop: z.string(),
-  status: OrderStatus,
+  state: OrderNow,
   get: HowToGet,
   roastOn: Day.nullable(),
   pickupFrom: Moment.nullable(),
@@ -602,7 +603,7 @@ export const deleteAnswer = endpoint({
   method: "DELETE",
   path: "/v1/admin/answers/:id",
   door: "us",
-  what: "Nobody needs it any more.",
+  what: "Nobody needs it anymore.",
   params: z.object({ id: z.uuid() }),
   answer: Done,
 });

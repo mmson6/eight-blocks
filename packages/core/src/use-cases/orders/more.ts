@@ -1,4 +1,4 @@
-import { choiceOptions } from "../../orders/choices";
+import { returnOptions } from "../../orders/choices";
 import { orWithout } from "../../ports/helper-silent";
 import type { Secrets } from "../../ports/secrets";
 import type { ShippingLabels } from "../../ports/shipping-labels";
@@ -6,34 +6,11 @@ import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
 import { Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
+import { isOwnTest } from "../sample/shop";
 import type { Tx } from "../tx";
 import type { OrderDeps } from "./customer";
 
-// Small things around an order: a friend picks it up, one question a week later, looking for an order by email.
-
-const MOST_FRIENDS = 5;
-
-/** Web 3.6: "Send to a friend". They get the code, the place and the hours, and nothing about the money. */
-export const makeSendToFriend =
-  ({ unit, clock }: OrderDeps) =>
-  (who: Who, number: string, email: string): Promise<void> =>
-    unit.run(who, async (tx) => {
-      const order = await tx.orders.get({ number });
-      const waits = ["placed", "scheduled", "roasted", "ready", "expired"].includes(order.status);
-      if (order.fulfillment !== "pickup" || !waits) throw new Refused("too_late", { status: order.status });
-      const to = email.trim().toLowerCase();
-      for (let n = 1; n <= MOST_FRIENDS; n++) {
-        if (await tx.once(`friend:${order.id}:${n}`)) {
-          await tx.outbox.add({
-            kind: "email",
-            email: "friend_picks_up",
-            about: { orderId: order.id, to, at: clock.now().toISOString() },
-          });
-          return;
-        }
-      }
-      throw new Refused("too_often");
-    });
+// Small things around an order: one question a week later, looking for an order by email.
 
 export type NotAgainBecause = "too_sour" | "too_bitter" | "too_dark" | "too_light" | "tasted_old";
 
@@ -56,7 +33,7 @@ export const makeBuyItAgain =
       const order = await tx.orders.get({ number });
       const item = order.items.find((i) => i.id === answer.itemId);
       if (!item) throw new Refused("invalid_request", { field: "item" });
-      if (order.isTest || order.status !== "fulfilled")
+      if (isOwnTest(order) || order.status !== "fulfilled")
         throw new Refused("too_late", { status: order.status });
       // Somebody else drank it.
       if (order.gift) throw new Refused("not_yours", { why: "gift" });
@@ -117,7 +94,7 @@ export function makeAddressWasRight({
       const open = await tx.choices.openOf(again.id);
       if (open?.kind !== "returned") throw new Refused("too_late");
       await tx.choices.change(open.id, {
-        options: choiceOptions("returned", true),
+        options: returnOptions(again.shop, true),
         offers: { ...open.offers, fault: "carrier" },
       });
     });

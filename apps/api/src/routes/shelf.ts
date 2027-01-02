@@ -44,6 +44,8 @@ import {
   type CoffeeInNumbers,
   type CoffeeRecord,
   cents,
+  colorOf,
+  isOnPage,
   type ManyChange as Many,
   type ManyLine,
   type OpenNumbers,
@@ -59,7 +61,7 @@ import {
 import * as w from "@eightblocks/words";
 import type { Entered } from "../door";
 import type { Open } from "../open";
-import { iso, isoOrNull } from "../views";
+import { iso, isoOrNull, lookOf } from "../views";
 import { atWork } from "./work";
 
 // The coffees of a shop, for its team (Web 8.1 to 8.5, 8.11 to 8.17, 8.20 to 8.24).
@@ -91,7 +93,14 @@ const recipeView = (r: RecipeRecord): Recipe => ({
 });
 
 /** "$17.00 to $18.00", "Tuesday to Tuesday and Thursday": one line for each coffee that changes. */
-function lineInWords(l: ManyLine, change: ManyChange, days: readonly RhythmRecord[]) {
+function lineInWords(
+  l: ManyLine,
+  change: ManyChange,
+  {
+    rhythms: days,
+    coffees,
+  }: { readonly rhythms: readonly RhythmRecord[]; readonly coffees: readonly CoffeeOnShelf[] },
+) {
   const names = (ids: readonly string[]) =>
     w.weekdays(days.filter((d) => ids.includes(d.id)).map((d) => d.weekday)) || "No roast day";
   switch (change.what) {
@@ -99,11 +108,12 @@ function lineInWords(l: ManyLine, change: ManyChange, days: readonly RhythmRecor
       return { now: w.usd(l.price?.now ?? 0), after: w.usd(l.price?.after ?? 0) };
     case "days":
       return { now: names(l.before.days), after: names(change.days) };
-    case "on_sale":
-      return {
-        now: l.before.saleState === "on_sale" ? "On sale" : "Sold out",
-        after: change.on ? "On sale" : "Sold out",
-      };
+    case "on_sale": {
+      const coffee = coffees.find((c) => c.coffee.id === l.id);
+      const now = coffee ? w.standOfCoffee(coffee).words : "";
+      // A draft stays one.
+      return { now, after: !coffee || !isOnPage(coffee.state) ? now : change.on ? "On sale" : "Sold out" };
+    }
     case "grinds": {
       const all = [...new Set(l.before.sizes.flatMap((s) => s.grinds))];
       return { now: all.map(w.grind).join(", "), after: change.grinds.map(w.grind).join(", ") };
@@ -158,17 +168,19 @@ export function shelfRoutes(open: Open, app: App) {
     page: (at: OpenNumbers) => T,
   ): Promise<T> | null => {
     const { at } = atWork(call);
-    return at.role === "staff" || call.weType
+    return !at.can.numbers || call.weType
       ? null
       : app.lookAtNumbers({ who: at.who, shopId: at.shopId }, page);
   };
 
+  const aroundOf = ({ around: { menu, ...rest } }: CoffeeOnShelf) => ({ ...rest, look: lookOf(app, menu) });
+
   const lineOf = (o: CoffeeOnShelf, numbers: CoffeeInNumbers | null): CoffeeLine => ({
+    ...aroundOf(o),
     id: o.coffee.id,
     name: o.coffee.name,
     kind: o.coffee.kind,
-    status: o.coffee.status,
-    saleState: o.coffee.saleState,
+    state: o.state,
     photo: photo(o.photo),
     taste: o.coffee.taste,
     notes: [...o.coffee.notes],
@@ -183,12 +195,12 @@ export function shelfRoutes(open: Open, app: App) {
   const sheetOf = (o: CoffeeOnPage, numbers: CoffeeInNumbers | null): CoffeeSheet => {
     const { coffee: c } = o;
     return {
+      ...aroundOf(o),
       ...fieldsOf(c),
       id: c.id,
       slug: c.slug,
       kind: c.kind,
-      status: c.status,
-      saleState: c.saleState,
+      state: o.state,
       organicPaper: c.organicPaper,
       days: [...c.days],
       sizes: sizesOf(o, numbers),
@@ -197,6 +209,7 @@ export function shelfRoutes(open: Open, app: App) {
         url: `${app.config.filesUrl}/${p.key}`,
         alt: p.alt,
         turnedAway: p.turnedAway,
+        bagFound: p.bagFound,
       })),
       recipes: o.recipes.map(recipeView),
       madeOf:
@@ -272,9 +285,9 @@ export function shelfRoutes(open: Open, app: App) {
     const { at, member } = atWork(call);
     const { state } = call.body;
     // What is on the page is the owner's to say. Staff says that nothing is left, or that there is some again.
-    if (at.role === "staff") {
-      const { coffee } = await shelf.coffee(at, call.params.id);
-      if ((state !== "on_sale" && state !== "sold_out") || coffee.status !== "published") {
+    if (!at.can.manager) {
+      const coffee = await shelf.coffee(at, call.params.id);
+      if ((state !== "on_sale" && state !== "sold_out") || !isOnPage(coffee.state)) {
         throw new Refused("not_yours", { needs: "manager" });
       }
     }
@@ -350,6 +363,7 @@ export function shelfRoutes(open: Open, app: App) {
     app.setReadyBags(atWork(call).member, {
       sizeId: call.body.size,
       bags: call.body.bags,
+      ...(call.body.saw === undefined ? {} : { saw: call.body.saw }),
       roastedOn: plainDate(call.body.roastedOn),
     }),
   );
@@ -361,7 +375,7 @@ export function shelfRoutes(open: Open, app: App) {
     const { ids, change, look } = call.body;
     const many: Many = change.what === "price" ? { ...change, amount: cents(change.cents) } : change;
     // Asked before the change, so the numbers of "now" are those of now.
-    const [{ rhythms }, before] = [await shelf.shelf(at), await app.changeMany(member, ids, many, true)];
+    const [all, before] = [await shelf.shelf(at), await app.changeMany(member, ids, many, true)];
     const lines = before.lines.filter((l) => l.price !== null);
     const prices =
       change.what === "price"
@@ -379,7 +393,7 @@ export function shelfRoutes(open: Open, app: App) {
         return {
           id: l.id,
           name: l.name,
-          ...lineInWords(l, change, rhythms),
+          ...lineInWords(l, change, all),
           keepsNow: p?.before ?? null,
           keepsThen: p?.then ?? null,
           canLose: p?.canLose ?? null,
@@ -556,6 +570,8 @@ const fieldsOf = (c: CoffeeRecord) => ({
   maxBags: c.maxBags,
   onSaleFrom: c.onSaleFrom,
   onSaleUntil: c.onSaleUntil,
+  color: c.color,
+  colorByTaste: colorOf({ chosen: null, decaf: c.decaf, notes: c.notes, taste: c.taste }),
 });
 
 /** Answers hold plain lists, and what the code hands around is read-only. */

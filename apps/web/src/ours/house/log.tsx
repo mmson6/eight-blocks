@@ -56,7 +56,11 @@ export function LogTable({ page: { lines, today, timeZone } }: { readonly page: 
         const change = (
           <span key="c" className="t--break">
             {to ? <TextLink to={to}>{about}</TextLink> : about}: {w.didWhat(line)}
-            {line.because ? <Muted size={14}>“{line.because}”</Muted> : null}
+            {line.because ? (
+              <Muted as="p" size={14}>
+                “{line.because}”
+              </Muted>
+            ) : null}
           </span>
         );
         return {

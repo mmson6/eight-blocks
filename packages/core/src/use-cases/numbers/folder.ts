@@ -16,6 +16,14 @@ export interface FolderTable {
 }
 const columns = (...all: readonly (readonly [string, CellAs])[]) => all.map(([name, as]) => ({ name, as }));
 const yesNo = (is: boolean): string => (is ? "yes" : "no");
+/** Where an order stands, in a table. Everything else is open. */
+const STATES: Readonly<Record<string, string>> = {
+  shipped: "on its way",
+  fulfilled: "done",
+  expired: "nobody came",
+  cancelled: "cancelled",
+  refunded: "money back",
+};
 const sum = (all: readonly Cents[]): Cents => cents(all.reduce((n, c) => n + c, 0));
 const pounds = (n: number): number => Math.round(n * 100) / 100;
 
@@ -276,6 +284,7 @@ export async function everything(at: OpenNumbers, withNames: boolean) {
   const last = plainDate("2100-01-01");
   const months = book.monthsWithNumbers();
   const people = withNames ? await at.tx.numbers.ownCustomers(at.shop.id, at.shop.timeZone) : [];
+  const here = await at.tx.numbers.sellsHere(at.shop.id, at.shop.timeZone);
   const tables: FolderTable[] = [
     profitAndLoss(at, months),
     {
@@ -298,6 +307,79 @@ export async function everything(at: OpenNumbers, withNames: boolean) {
           s.bags,
           s.cents,
         ]),
+    },
+    {
+      file: "orders-here",
+      columns: columns(
+        ["Order", "text"],
+        ["Ordered on", "text"],
+        ["Handed over or mailed on", "text"],
+        ["How", "text"],
+        ["State", "text"],
+        ["Coffee", "text"],
+        ["Price", "money"],
+        ["Commission", "money"],
+        ["Card fee", "money"],
+        ["Sales tax", "money"],
+        ["At your bank on", "text"],
+      ),
+      rows: here.orders.map((o) => [
+        o.number,
+        o.orderedOn,
+        o.outOn,
+        o.get === "pickup" ? "pickup" : "mail",
+        STATES[o.status] ?? "open",
+        o.coffee,
+        o.price,
+        o.commission,
+        o.cardFee,
+        o.tax,
+        o.paidOn,
+      ]),
+    },
+    {
+      file: "payouts",
+      columns: columns(
+        ["For", "text"],
+        ["From", "text"],
+        ["Until", "text"],
+        ["Amount", "money"],
+        ["At your bank on", "text"],
+        ["State", "text"],
+      ),
+      rows: here.payouts.map((p) => [
+        p.kind === "sales" ? "coffee" : "sales tax",
+        p.from,
+        p.until,
+        p.amount,
+        p.arrivesOn,
+        p.status === "failed" ? "sent back by the bank" : p.status === "planned" ? "leaves soon" : "sent",
+      ]),
+    },
+    {
+      file: "coffees",
+      columns: columns(
+        ["Coffee", "text"],
+        ["Size", "text"],
+        ["Price", "money"],
+        ["On sale", "text"],
+        ["Tastes of", "text"],
+        ["Origin", "text"],
+        ["Producer", "text"],
+        ["Process", "text"],
+        ["Variety", "text"],
+      ),
+      rows: here.coffees.map((c) => [
+        c.name,
+        c.size,
+        c.price,
+        yesNo(c.isOnSale),
+        c.notes.join(", "),
+        c.origin,
+        c.producer,
+        c.process,
+        c.variety,
+      ]),
     },
     {
       file: "typed-numbers",

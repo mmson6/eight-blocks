@@ -1,4 +1,5 @@
 import { loadMenu, loadShops } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import { localTime, stopToken } from "@eightblocks/core";
 import { cityOpens, roasterIsBack, tellMeWhen } from "@eightblocks/emails";
 import type { WriteMail } from "./mail-room";
@@ -8,7 +9,7 @@ const tellMeWhenMail: WriteMail = async ({ trx, config, secrets }, about) => {
   const listing = await trx
     .selectFrom("listing as l")
     .innerJoin("market as m", "m.id", "l.market_id")
-    .innerJoin("notify_request as n", "n.listing_id", "l.id")
+    .innerJoin("waitlist as n", "n.listing_id", "l.id")
     .where("l.slug", "=", about.listing ?? "")
     .where("n.email", "=", to)
     .where("n.notified_at", "is", null)
@@ -23,7 +24,7 @@ const tellMeWhenMail: WriteMail = async ({ trx, config, secrets }, about) => {
       timeZone: listing.timezone,
       mail: tellMeWhen({
         shop: listing.name,
-        forgetUrl: `${config.webUrl}/stop/${stopToken(secrets, to, "tell_me_when", null)}`,
+        forgetUrl: `${config.webUrl}${paths.stop(stopToken(secrets, to, "tell_me_when", null))}`,
       }),
     },
   ];
@@ -58,7 +59,7 @@ const roasterIsBackMail: WriteMail = async ({ trx, note, now, config }, about) =
         next: next ? { roastOn: next.roastOn, orderBy: next.orderBy.toISOString() } : null,
         timeZone: shop.timeZone,
         today: localTime(now, shop.timeZone).day,
-        url: `${config.webUrl}/${shop.market.slug}/roasters/${shop.slug}`,
+        url: `${config.webUrl}${paths.roaster(shop.market.slug, shop.slug)}`,
       }),
     },
   ];
@@ -105,7 +106,7 @@ const cityOpensMail: WriteMail = async ({ trx, config }, { waitId, market }) => 
         city: city.name,
         roasters: Number(city.roasters ?? 0),
         open: Number(city.open ?? 0),
-        url: `${config.webUrl}/${city.slug}`,
+        url: `${config.webUrl}${paths.city(city.slug)}`,
       }),
     },
   ];

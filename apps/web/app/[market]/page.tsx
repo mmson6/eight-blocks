@@ -57,7 +57,7 @@ export default async function ShortAddress({ params, searchParams }: Props) {
   const r = await askForPage(
     getRoaster,
     { params: { shop: found.slug }, query: { near: who.place?.slug } },
-    `/${name}`,
+    paths.shopCode(name),
   );
   const { today, slug: market } = r.market;
   const photo = r.photos[0];
@@ -110,7 +110,7 @@ export default async function ShortAddress({ params, searchParams }: Props) {
         </Muted>
         <Muted size={14} align="center" as="p">
           Sold by {[r.seller.legalName ?? r.name, r.seller.address].filter(Boolean).join(", ")}.{" "}
-          {w.openingHours(r.hours).join(". ")}
+          {w.openingHours(r.week).join(". ")}
         </Muted>
       </main>
       <BagBar first={who.bags} />

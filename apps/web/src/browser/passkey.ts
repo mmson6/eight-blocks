@@ -6,13 +6,13 @@ import { auth } from "./sign-in";
 // A passkey is a key that the device keeps and shows with a finger, a face or its code (Web 10.18). The browser does the
 // work, and the sign-in library on our server checks the signature. Nothing secret ever stands in a page.
 
-const isThere = (): boolean =>
+export const knowsPasskeys = (): boolean =>
   typeof PublicKeyCredential !== "undefined" &&
   "parseRequestOptionsFromJSON" in PublicKeyCredential &&
   "parseCreationOptionsFromJSON" in PublicKeyCredential;
 
 const mustBeThere = () => {
-  if (!isThere()) throw new ApiError("no_passkeys_here", 0);
+  if (!knowsPasskeys()) throw new ApiError("no_passkeys_here", 0);
 };
 /** They closed the window of the device, or waited too long. */
 const orClosed = async (ask: Promise<Credential | null>): Promise<PublicKeyCredential> => {
@@ -30,15 +30,28 @@ export async function showPasskey(): Promise<void> {
   await auth("/passkey/verify-authentication", { response: got.toJSON() });
 }
 
-/** Makes one and is signed in with it at once. */
-export async function makePasskey(name: string): Promise<void> {
+/** `isProof`: they are signed in with it at once. Our own pages want that (Web 10.18). */
+export async function makePasskey(name: string, isProof = false): Promise<void> {
   mustBeThere();
   const options = await auth<PublicKeyCredentialCreationOptionsJSON>("/passkey/generate-register-options");
   const got = await orClosed(
     navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(options) }),
   );
-  await auth("/passkey/verify-registration", { response: got.toJSON(), name, createSession: true });
+  await auth("/passkey/verify-registration", {
+    response: got.toJSON(),
+    name,
+    ...(isProof ? { createSession: true } : {}),
+  });
 }
+
+/** One of the keys of an account, with the name of the device on which it was made. */
+export interface Passkey {
+  readonly id: string;
+  readonly name: string | null;
+  readonly createdAt: string;
+}
+export const listPasskeys = (): Promise<readonly Passkey[]> => auth("/passkey/list-user-passkeys");
+export const dropPasskey = (id: string): Promise<unknown> => auth("/passkey/delete-passkey", { id });
 
 export const passkeyWords = (error: unknown): string | null => {
   const code = error instanceof ApiError ? error.code : "";

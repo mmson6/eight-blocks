@@ -29,6 +29,13 @@ describe("a gift", () => {
     );
   });
 
+  it("names no day that is over", () => {
+    const arrives = { from: "2027-04-23", until: "2027-04-24" };
+    expect(w.giftComes({ roastOn: "2027-04-20", arrives, today: "2027-04-26" })).toBe(
+      "We write to you when it is on its way.",
+    );
+  });
+
   it("asks for a machine, and knows every grind that a shop can have", () => {
     for (const key of Object.keys(w.GRINDS)) expect(w.howTheyBrew(key)).toBe(w.HOW_THEY_BREW[key as "drip"]);
     expect(w.howTheyBrew("turkish")).toBe("Turkish");

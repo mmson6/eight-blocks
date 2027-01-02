@@ -1,4 +1,12 @@
-import { type Database, isDatabaseAway, makeTx, US, withActor, withLook } from "@eightblocks/adapters";
+import {
+  type Database,
+  isDatabaseAway,
+  MONEY_KINDS,
+  makeTx,
+  US,
+  withActor,
+  withLook,
+} from "@eightblocks/adapters";
 import {
   BROWSERS_BEFORE_WE_HEAR,
   type Clock,
@@ -10,6 +18,7 @@ import {
   type Secrets,
   saidBy,
   tooManyCameBack,
+  type WalletCards,
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { JobSpec } from "./worker";
@@ -108,7 +117,15 @@ const tellOnce = (database: Database, now: Date, { key, about }: Trouble): Promi
     return true;
   });
 
-export function makeWatch({ database, clock, secrets }: WatchDeps & { readonly secrets: Secrets }) {
+/** So many days before Apple stops believing our cards for the wallet. */
+const WALLET_WARNINGS = [30, 7] as const;
+
+export function makeWatch({
+  database,
+  clock,
+  secrets,
+  walletCards,
+}: WatchDeps & { readonly secrets: Secrets; readonly walletCards: Pick<WalletCards, "appleUntil"> }) {
   const at = () => clock.now();
   const hour = (d: Date) => d.toISOString().slice(0, 13);
 
@@ -137,12 +154,13 @@ export function makeWatch({ database, clock, secrets }: WatchDeps & { readonly s
 
   async function queue(now: Date): Promise<Trouble[]> {
     const { rows } = await withLook(database, system, (trx) =>
-      sql<{ id: string; kind: string; stuck: boolean; email: boolean }>`
-        select id::text, kind, attempts > 5 and available_at <= ${now} as stuck,
+      sql<{ id: string; kind: string; stuck: boolean; email: boolean; money: boolean }>`
+        select id::text, kind, attempts > 5 and (available_at <= ${now} or kind = any (${[...MONEY_KINDS]})) as stuck,
+               kind = any (${[...MONEY_KINDS]}) as money,
                kind = 'email' and attempts <= 5 as email
         from outbox
         where delivered_at is null and kind <> 'alarm'
-          and ((attempts > 5 and available_at <= ${now})
+          and ((attempts > 5 and (available_at <= ${now} or kind = any (${[...MONEY_KINDS]})))
             or (kind = 'email' and attempts <= 1 and available_at < ${new Date(now.getTime() - EMAIL_MINUTES * MINUTE)}
                 and not exists (select 1 from switch where key = 'send_messages' and not enabled)))
         order by id limit 200`.execute(trx),
@@ -151,7 +169,13 @@ export function makeWatch({ database, clock, secrets }: WatchDeps & { readonly s
     return [
       ...rows
         .filter((r) => r.stuck)
-        .map((r) => ({ key: `stuck:${r.id}`, about: { what: "stuck", id: r.id, kind: r.kind } })),
+        .map((r) => {
+          const about = { what: "stuck", id: r.id, kind: r.kind };
+          const day = hour(now).slice(0, 10);
+          return r.money
+            ? { key: `stuck:${r.id}:${day}`, about: { ...about, what: "money_stuck", day } }
+            : { key: `stuck:${r.id}`, about };
+        }),
       ...(late.length > 0
         ? [
             {
@@ -188,7 +212,9 @@ export function makeWatch({ database, clock, secrets }: WatchDeps & { readonly s
         .selectFrom("mistake")
         .select(["id", "first_at"])
         .where("fixed_at", "is", null)
-        .where((e) => e.or([e("side", "!=", "browser"), e("times", ">=", BROWSERS_BEFORE_WE_HEAR)]))
+        .where((e) =>
+          e.or([e("side", "not in", ["browser", "app"]), e("times", ">=", BROWSERS_BEFORE_WE_HEAR)]),
+        )
         .orderBy("first_at")
         .execute(),
       many: await trx
@@ -232,6 +258,23 @@ export function makeWatch({ database, clock, secrets }: WatchDeps & { readonly s
       : [];
   }
 
+  /** Without a new certificate no card changes anymore, and nobody can take one. Nothing else would tell us before (decision 0042). */
+  function wallet(now: Date): Trouble[] {
+    const until = walletCards.appleUntil;
+    if (!until) return [];
+    const left = Math.floor((until.getTime() - now.getTime()) / (24 * 60 * MINUTE));
+    const passed = WALLET_WARNINGS.filter((days) => left < days).at(-1);
+    const day = until.toISOString().slice(0, 10);
+    return passed === undefined
+      ? []
+      : [
+          {
+            key: `wallet_ends:${day}:${passed}`,
+            about: { what: "wallet_ends", day, soon: passed === 7 ? "yes" : "no" },
+          },
+        ];
+  }
+
   return async (jobs: readonly JobSpec[]): Promise<number> => {
     const now = at();
     const found = [
@@ -240,6 +283,7 @@ export function makeWatch({ database, clock, secrets }: WatchDeps & { readonly s
       ...(await silences(now)),
       ...(await mistakes(now)),
       ...(await letters(now)),
+      ...wallet(now),
     ];
     let told = 0;
     for (const t of found) told += (await tellOnce(database, now, t)) ? 1 : 0;

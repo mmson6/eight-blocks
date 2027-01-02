@@ -2,19 +2,24 @@ import { disputeMoved, invoicePaid, invoiceTakenBack } from "../../books/entries
 import type { DisputeState, PaymentGateway } from "../../ports/payment-gateway";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import type { Clock } from "../../shared/clock";
+import { UNDO_OUT_MINUTES } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import { applyRate, type Cents, cents } from "../../shared/money";
 import { monthOf, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import { billFees, daysLate, dueOn, mayRemindAgain, remindNow, stopsOrders } from "../../wholesale/bill";
+import { mayLeave } from "../../wholesale/order-now";
+import { paysNoTax } from "../../wholesale/terms";
 import { oneByOne } from "../one-by-one";
-import type { Member } from "../orders/shop";
+import { hasWaited, type Member, type TapTime, tappedAt } from "../orders/shop";
 import type { Tx } from "../tx";
-import type { BillPart, WholesaleAccount, WholesaleBill, WholesaleCredit, WholesaleOrder } from "./book";
+import type { BillPart, WholesaleAccount, WholesaleBill, WholesaleOrder } from "./book";
+import { billNow, mayChange, useCredits, voidIfNothing } from "./on-a-bill";
 import { planRegular } from "./plan-regular";
 import { companyOf } from "./sheet";
 import { tellCompany, words } from "./steps";
+import { asItLeft, comesOff, stopForBusinesses, stoppedIn } from "./stopped";
 
 // What went out and what is owed (Web 13.7, 13.14). A delivery stands on a bill from the moment it leaves. Ours are paid here, and
 // each roaster gets its part with the next payout. A bill of a roaster is paid to the roaster, and we only write down that it is.
@@ -33,43 +38,7 @@ export type BillAnswer =
 /** Somebody went to their bank and never came back. */
 const HALF_PAID_MINUTES = 30;
 
-/** For so long "It went out" can be taken back, and until then no email about it leaves. */
-export const UNDO_OUT_MINUTES = 10;
 const later = (at: Date, minutes: number): Date => new Date(at.getTime() + minutes * 60_000);
-
-/** Nobody has paid it, and nobody is doing so right now. */
-const mayChange = (bill: WholesaleBill): boolean =>
-  (bill.status === "open" || bill.status === "due") && bill.payingSince === null;
-
-type Sum = Pick<WholesaleOrder, "shopId" | "coffee" | "tax" | "fee">;
-/** What stands on a bill, for each roaster: what went out, less what was taken off. Never below zero. */
-export function partsOf(orders: readonly Sum[], credits: readonly Sum[]): BillPart[] {
-  const shops = [...new Set([...orders, ...credits].map((o) => o.shopId))];
-  return shops.map((shopId): BillPart => {
-    const of = (pick: "coffee" | "tax" | "fee"): Cents => {
-      const add = (all: readonly Sum[]) => all.reduce((n, o) => n + (o.shopId === shopId ? o[pick] : 0), 0);
-      return cents(Math.max(0, add(orders) - add(credits)));
-    };
-    return { shopId, coffee: of("coffee"), tax: of("tax"), fee: of("fee"), cardFee: cents(0) };
-  });
-}
-export const totalOfParts = (parts: readonly Pick<BillPart, "coffee" | "tax">[]): Cents =>
-  cents(parts.reduce((n, p) => n + p.coffee + p.tax, 0));
-
-export async function billNow(
-  tx: Tx,
-  bill: Pick<WholesaleBill, "id">,
-): Promise<{
-  readonly orders: readonly WholesaleOrder[];
-  readonly credits: readonly WholesaleCredit[];
-  readonly parts: readonly BillPart[];
-  readonly total: Cents;
-}> {
-  const orders = await tx.wholesale.orders({ billIds: [bill.id] });
-  const credits = await tx.wholesale.credits({ billIds: [bill.id] });
-  const parts = partsOf(orders, credits);
-  return { orders, credits, parts, total: totalOfParts(parts) };
-}
 
 /** The bill for something that goes out today. */
 async function billFor(tx: Tx, account: WholesaleAccount, today: PlainDate, at: Date): Promise<string> {
@@ -85,23 +54,6 @@ async function billFor(tx: Tx, account: WholesaleAccount, today: PlainDate, at: 
   }
   const collects = account.pays === "here" ? null : shopId;
   return tx.wholesale.collecting({ companyId, shopId: collects, month: monthOf(today), dueOn: due, at });
-}
-
-/** Takes what is still owed to this company off a bill, as far as something of the same roaster is on it. */
-async function useCredits(tx: Tx, billId: string, companyId: string): Promise<void> {
-  const { parts } = await billNow(tx, { id: billId });
-  const waiting = await tx.wholesale.credits({
-    waitsFor: { companyId, shopIds: parts.map((p) => p.shopId) },
-  });
-  const left = new Map(parts.map((p) => [p.shopId, p.coffee as number]));
-  const fits: string[] = [];
-  for (const c of waiting) {
-    const rest = (left.get(c.shopId) ?? 0) - c.coffee;
-    if (rest < 0) continue;
-    left.set(c.shopId, rest);
-    fits.push(c.id);
-  }
-  if (fits.length > 0) await tx.wholesale.putCredits(fits, billId);
 }
 
 export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
@@ -183,19 +135,30 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
         paidAt: now,
         paidWith,
       });
-      const shops = await tx.shopping.shops(final.map((p) => p.shopId));
-      for (const p of final) {
-        const filedBy = shops.find((s) => s.id === p.shopId)?.market.taxFiledBy ?? "roastery";
-        await tx.books.write(invoicePaid({ ...p, taxFiledBy: filedBy }), {
+      for (const p of final)
+        await tx.books.write(invoicePaid(p), {
           roasteryId: p.shopId,
           ref: paymentId,
           memo: bill.number,
           at: now,
         });
-      }
       await tellCompany(tx, "business_bill", { billId: bill.id, what: "paid" });
     });
   }
+
+  /** What it costs is decided when it goes out. The roaster may have looked at the certificate since they ordered. */
+  const asItIsSold = async (
+    tx: Tx,
+    order: WholesaleOrder,
+    today: PlainDate,
+  ): Promise<{ readonly account: WholesaleAccount; readonly order: WholesaleOrder }> => {
+    const account = await tx.wholesale.account({ id: order.accountId });
+    const company = await tx.wholesale.company({ id: order.companyId });
+    if (!account || !company) throw new NotFound("account");
+    const { certificateFrom } = account;
+    const isFree = paysNoTax({ sellsItOn: company.sellsItOn, certificateFrom }, today);
+    return { account, order: isFree && order.taxBps > 0 ? { ...order, taxBps: 0, tax: cents(0) } : order };
+  };
 
   /** A month that somebody pays before its end is whole with this. What goes out later stands on the next bill. */
   const issued = async (tx: Tx, bill: WholesaleBill, now: Date) =>
@@ -203,30 +166,49 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
 
   return {
     /** "It went out": it stands on a bill now, and the company hears it. */
-    wentOut: (m: Member, numbers: readonly string[], tracking: string | null): Promise<void> =>
+    wentOut: (
+      m: Member,
+      numbers: readonly string[],
+      tracking: string | null,
+      when: TapTime = {},
+    ): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {
         const now = clock.now();
+        // What the tablet did not know then is nobody's fault, and the bags are gone.
+        const isLate = hasWaited(now, tappedAt(now, when));
         const today = localTime(now, await zoneOf(tx, m.shopId)).day;
         await tx.wholesale.holdAll({ orders: numbers });
         for (const number of new Set(numbers)) {
-          const order = await mine(tx, m, number);
-          if (order.status === "out") continue;
-          if (order.status !== "placed") throw new Refused("too_late", { number });
+          const known = await mine(tx, m, number);
+          if (known.status === "out") continue;
+          const left = isLate ? asItLeft(known) : known;
+          if (left.status !== "placed" && left === known) throw new Refused("too_late", { number });
           // It leaves after its roast, and never before.
-          if (order.roastOn === null || order.roastOn > today)
-            throw new Refused("too_late", { why: "not_roasted", number });
-          const account = await tx.wholesale.account({ id: order.accountId });
-          if (!account) throw new NotFound("account");
+          if (!mayLeave(left, today)) throw new Refused("too_late", { why: "not_roasted", number });
+          if (!isLate && (await stoppedIn(tx, left)).length > 0)
+            throw new Refused("too_late", { why: "batch_stopped", number });
+          const { account, order } = await asItIsSold(tx, left, today);
           await tx.wholesale.saveOrder(order.id, {
             status: "out",
             outAt: now,
             tracking: words(tracking, 60),
             fee: applyRate(order.coffee, order.feeBps),
+            ...(order === known
+              ? {}
+              : {
+                  lines: order.lines,
+                  takenOut: order.takenOut,
+                  coffee: order.coffee,
+                  taxBps: order.taxBps,
+                  tax: order.tax,
+                  ended: order.ended,
+                }),
           });
           if (order.kind !== "sample" && order.coffee > 0) {
             const billId = await billFor(tx, account, today, now);
             await tx.wholesale.saveOrder(order.id, { billId });
             await useCredits(tx, billId, order.companyId);
+            await voidIfNothing(tx, { id: billId });
           }
           await tx.outbox.add(
             { kind: "email", email: "business_out", about: { orderId: order.id } },
@@ -234,6 +216,11 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
           );
           const regular = order.regularId ? await tx.wholesale.regular(order.regularId) : null;
           if (regular) await planRegular(tx, regular, now);
+          // They have it, and have read that it does not come. Now they hear what to do with it.
+          for (const id of new Set(known.takenOut.map((t) => t.stopId))) {
+            const stop = left === known ? null : await tx.stops.get(id);
+            if (stop && !stop.reopenedAt) await stopForBusinesses(tx, stop, now);
+          }
         }
       }),
 
@@ -245,9 +232,15 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
         if (order.status !== "out" || !order.outAt || now > later(order.outAt, UNDO_OUT_MINUTES))
           throw new Refused("too_late");
         const bill = order.billId ? await tx.wholesale.bill({ id: order.billId }) : null;
-        if (bill && !mayChange(bill)) throw new Refused("too_late", { why: "is_paid" });
-        if (order.regularId) {
-          // The next turn was planned when this one left. Only one of them can wait.
+        const isAlone = bill !== null && (await billNow(tx, bill)).orders.length === 1;
+        // Something older has paid for all of it, so nobody else has anything to do with this bill.
+        const isCovered = isAlone && bill.status === "void";
+        if (bill && !mayChange(bill) && !isCovered) throw new Refused("too_late", { why: "is_paid" });
+        // It would come off a bill on which it never stood.
+        if ((await tx.wholesale.credits({ orderId: order.id })).length > 0)
+          throw new Refused("too_late", { why: "taken_off" });
+        if (order.regularId && !order.askedOutAt) {
+          // The next turn was planned when this one left. Only one of them can wait. If we had asked about this one, the next was there before.
           const { open } = await tx.wholesale.turns(order.regularId);
           if (open) await tx.wholesale.dropTurn(open.id);
         }
@@ -259,8 +252,8 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
           fee: cents(0),
         });
         if (!bill) return;
-        await tx.wholesale.freeCredits(bill.id);
-        const { orders } = await billNow(tx, bill);
+        const { orders, credits } = await billNow(tx, bill);
+        await tx.wholesale.freeCredits(credits.map((c) => c.id));
         if (orders.length === 0) await tx.wholesale.dropBill(bill.id);
         else await useCredits(tx, bill.id, order.companyId);
       }),
@@ -280,26 +273,11 @@ export function makeWholesaleBills({ unit, clock, payments }: BillDeps) {
         const before = (await tx.wholesale.credits({ orderId: order.id })).reduce((n, c) => n + c.coffee, 0);
         if (o.coffee < 1 || before + o.coffee > order.coffee)
           throw new Refused("invalid_request", { field: "coffee", mostCents: order.coffee - before });
-        const bill = order.billId ? await tx.wholesale.bill({ id: order.billId }) : null;
-        const isOpen = bill !== null && mayChange(bill);
-        await tx.wholesale.addCredit({
-          orderId: order.id,
-          shopId: order.shopId,
-          companyId: order.companyId,
-          coffee: o.coffee,
-          tax: applyRate(o.coffee, order.taxBps),
-          fee: applyRate(o.coffee, order.feeBps),
-          because,
-          billId: isOpen ? bill.id : null,
-          givenBy: m.userId,
-          givenAt: now,
-        });
-        if (isOpen && bill.issuedOn && (await billNow(tx, bill)).total === 0)
-          await tx.wholesale.saveBill(bill.id, { status: "void" });
+        const { next } = await comesOff(tx, order, { coffee: o.coffee, because, by: m.userId, now });
         await tellCompany(tx, "business_taken_off", {
           orderId: order.id,
           coffee: String(o.coffee),
-          next: isOpen ? "" : "yes",
+          next: next ? "yes" : "",
           at: now.toISOString(),
         });
       }),
@@ -529,16 +507,13 @@ export async function billDisputed(
   });
   if (state.status !== "lost" || bill.status !== "paid") return true;
   const parts = await tx.wholesale.parts([bill.id]);
-  const shops = await tx.shopping.shops(parts.map((p) => p.shopId));
-  for (const p of parts) {
-    const taxFiledBy = shops.find((s) => s.id === p.shopId)?.market.taxFiledBy ?? "roastery";
-    await tx.books.write(invoiceTakenBack({ ...p, taxFiledBy }), {
+  for (const p of parts)
+    await tx.books.write(invoiceTakenBack(p), {
       roasteryId: p.shopId,
       ref: disputeId,
       memo: bill.number,
       at,
     });
-  }
   await tx.wholesale.saveBill(bill.id, {
     status: "due",
     paidAt: null,

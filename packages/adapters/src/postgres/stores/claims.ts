@@ -285,6 +285,8 @@ export function claimStore(trx: Scoped): Claims {
         return { roasteryId: id };
       }),
 
+    isOpenFor: (shopId) => isDisputed(trx, shopId),
+
     callsDue: (at) =>
       asSystem(trx, async () => {
         const rows = await trx
@@ -326,8 +328,17 @@ export function claimStore(trx: Scoped): Claims {
   };
 }
 
-/** The hours we had found stay on the page, now as the shop's own. The owner corrects what is wrong. */
-/** The hours of a page become the hours of its shop. */
+/** Saying so is not enough: whoever sends no proof holds up nothing. */
+export const isDisputed = (trx: Scoped, shopId: string): Promise<boolean> =>
+  asSystem(trx, async () => {
+    const { rows } = await sql`
+      select 1 from listing_claim c join listing l on l.id = c.listing_id
+      where l.roastery_id = ${shopId}::uuid and c.disputes_owner and c.status in ('pending', 'waiting_owner')
+        and (c.proof_held_at is not null or c.file_key is not null) limit 1`.execute(trx);
+    return rows.length > 0;
+  });
+
+/** The hours we had found become the shop's own. The owner corrects what is wrong. */
 export async function hoursOf(trx: Scoped, shopId: string, listingId: string): Promise<void> {
   await sql`
     insert into pickup_window (roastery_id, weekday, opens_local, closes_local)
@@ -336,3 +347,8 @@ export async function hoursOf(trx: Scoped, shopId: string, listingId: string): P
     where l.id = ${listingId}::uuid and jsonb_typeof(l.hours) = 'array'
       and h ? 'weekday' and h ? 'opens' and h ? 'closes'`.execute(trx);
 }
+/** The other way round, when a shop leaves: its page goes on with the hours that people know from it. */
+export const hoursBack = (shopId: string) => sql<string | null>`(
+  select jsonb_agg(jsonb_build_object('weekday', w.weekday, 'opens', to_char(w.opens_local, 'HH24:MI'),
+    'closes', to_char(w.closes_local, 'HH24:MI')) order by w.weekday, w.opens_local)
+  from pickup_window w where w.roastery_id = ${shopId}::uuid)`;

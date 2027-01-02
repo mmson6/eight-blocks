@@ -5,9 +5,11 @@ import {
   askToCollect,
   type BoxToShip,
   cancelLabel,
+  type LabelNow,
   listBoxes,
   printLabels,
 } from "@eightblocks/contracts";
+import { labelOf, needsLabel } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -21,6 +23,7 @@ import {
   Rule,
   Split,
   Stack,
+  State,
   Table,
   Toggle,
 } from "@eightblocks/ui";
@@ -31,6 +34,7 @@ import { flushSync } from "react-dom";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
+import { NextMail } from "./next-mail";
 
 const GRAMS_PER_OUNCE = 28.349523125;
 /** The printer gets the size of a label. On letter paper the browser puts it on a sheet of its own. */
@@ -38,11 +42,13 @@ const LabelPaper = () => <style>{"@page { size: 4in 6in; margin: 0; }"}</style>;
 type Collect = { readonly on: string; readonly boxes: number } | null;
 
 const whoPays = (b: BoxToShip): string =>
-  b.paidBy === "customer"
-    ? w.usd(b.cents)
-    : b.paidBy === "platform"
-      ? "We pay it"
-      : `${w.usd(b.cents)}, yours`;
+  b.isTest
+    ? "A test, free"
+    : b.paidBy === "customer"
+      ? w.usd(b.cents)
+      : b.paidBy === "platform"
+        ? "We pay it"
+        : `${w.usd(b.cents)}, yours`;
 
 /** Somebody else opens these boxes (Web 12.9). */
 const GiftBoxes = ({
@@ -114,6 +120,22 @@ const BoxSizes = ({
   </Stack>
 );
 
+/** What whoever packs has to know about this one (roasters 3.24). */
+const HINT: w.Says<LabelNow, [BoxToShip, today: string], string | null> = {
+  to_print: () => null,
+  late: (now, _, today) => w.shouldHaveLeft(now.leavesOn, today),
+  after_all: () => "By mail after all. It stands on the shelf for pickup, so it still needs a box",
+  new_address: () => "It came back, and has a new address now",
+  is_made: () => null,
+  printed: () => null,
+  not_scanned: () => "Its label is two days old, and USPS has not seen it. Did it leave?",
+  must_stay: (now, b) => {
+    const { title, text } = w.keepBoxBack({ why: now.why, name: b.name, stays: b.stays });
+    return `${title}. ${text}`;
+  },
+};
+const IS_MADE = "USPS is making it";
+
 /** Boxes that go out today, with the weight we worked out (Web 7.12). */
 export function LabelsPage({
   shop,
@@ -121,23 +143,30 @@ export function LabelsPage({
   boxes,
   sizes,
   collect,
+  mail,
+  weighThem,
+  labelsWait,
 }: {
   readonly shop: string;
   readonly today: string;
   readonly boxes: readonly BoxToShip[];
   readonly sizes: readonly Size[];
   readonly collect: Collect;
+  readonly mail: AnswerOf<typeof listBoxes>["mail"];
+  /** The last ones were heavier than we had said. */
+  readonly weighThem: boolean;
+  /** Our partner for labels does not answer. */
+  readonly labelsWait: boolean;
 }) {
   const router = useRouter();
-  const open = boxes.filter((b) => b.status !== "label");
   const [left, setLeft] = useState<readonly string[]>([]);
   const [weights, setWeights] = useState<Readonly<Record<string, string>>>({});
   const [measured, setMeasured] = useState<Readonly<Record<number, Sides>>>({});
   const [fetch, setFetch] = useState(false);
   const [test, setTest] = useState(false);
   const { busy, wrong, setWrong, run } = useCall();
-  const chosen = open.filter((b) => !left.includes(b.number));
-  const gifts = open.filter((b) => b.isGift).length;
+  const chosen = boxes.filter((b) => needsLabel(b.state) && !left.includes(b.number));
+  const gifts = boxes.filter((b) => b.isGift).length;
   const ounces = (b: BoxToShip): string => weights[b.number] ?? String(b.ounces);
   const sum = chosen.filter((b) => b.paidBy === "customer").reduce((n, b) => n + b.cents, 0);
   // Untouched it stays the weight of the bags, which we know to the gram. And never a gram more than somebody typed: 16 oz is one pound,
@@ -224,7 +253,18 @@ export function LabelsPage({
   return (
     <>
       <Stack gap={24}>
-        {gifts > 0 ? <GiftBoxes shop={shop} count={gifts} of={open.length} /> : null}
+        <NextMail shop={shop} today={today} mail={mail} />
+        {labelsWait ? (
+          <Note kind="look" title="Labels do not work right now">
+            <span>We keep trying, and tell you when they do again. You can pack your boxes meanwhile.</span>
+          </Note>
+        ) : null}
+        {weighThem ? (
+          <Note kind="look" title="Please weigh them today" live={false}>
+            <span>The last ones were heavier than the labels said, and USPS charges for the difference.</span>
+          </Note>
+        ) : null}
+        {gifts > 0 ? <GiftBoxes shop={shop} count={gifts} of={boxes.length} /> : null}
         <Table
           caption="Boxes without a label"
           columns={[
@@ -235,16 +275,41 @@ export function LabelsPage({
             { name: "Service", width: "14%" },
             { name: "Label", right: true },
           ]}
-          rows={open.map((b) => {
+          rows={boxes.map((b) => {
             const town = `${b.name}, ${b.town}`;
-            const bag = `${b.coffees}${b.isGift ? ", a gift" : ""}${b.cameBack ? ", goes out again" : ""}`;
+            const hint = b.isTest
+              ? "Your test order. The label has “Test” on it, and no carrier takes it"
+              : w.say(HINT, b.state, b, today);
+            // Somebody has pressed "Print" for it already, so it is not paid twice.
+            const isMade = !needsLabel(b.state);
+            const order = isMade ? b.number : tick(b);
+            const pays = isMade ? IS_MADE : whoPays(b);
+            const without =
+              b.stays.length > 0
+                ? `, without the ${w.list(b.stays.map(w.shortCoffee))}, which ${b.stays.length === 1 ? "was" : "were"} stopped`
+                : "";
+            const bag = `${b.coffees}${without}${b.isGift ? ", a gift" : ""}${b.cameBack && !hint ? ", goes out again" : ""}`;
             return {
               key: b.number,
-              cells: [tick(b), town, bag, weigh(b), "USPS Ground Advantage", whoPays(b)],
+              cells: [
+                order,
+                town,
+                hint ? (
+                  <Stack key="bag" gap={2}>
+                    <span>{bag}</span>
+                    <State tone="look">{hint}</State>
+                  </Stack>
+                ) : (
+                  bag
+                ),
+                isMade ? `${b.ounces} oz` : weigh(b),
+                "USPS Ground Advantage",
+                pays,
+              ],
               phone: {
-                title: tick(b),
-                sub: `${town}. ${bag}. ${whoPays(b)}`,
-                action: weigh(b),
+                title: order,
+                sub: [town, bag, pays, hint].filter(Boolean).join(". "),
+                action: isMade ? undefined : weigh(b),
               },
             };
           })}
@@ -332,6 +397,9 @@ const ROUND_MS = 1500;
 const PATIENT_ROUNDS = 10;
 const SLOW_ROUND_MS = 15_000;
 
+const printedAt = (at: string, timeZone: string, today: string): string =>
+  w.dayAt(at, timeZone) === today ? w.time(at, timeZone) : w.dayAndTime(at, timeZone, today);
+
 /** The labels come from USPS a moment later. Then they go to the printer (Web 7.19). */
 export function LabelsPrinted({
   shop,
@@ -359,9 +427,9 @@ export function LabelsPrinted({
   const printed = useRef(!printNow);
   const asked = useRef(!collectNow || firstCollect !== null);
   const { busy, wrong, run } = useCall();
-  const waiting = boxes.some((b) => b.status === "buying");
+  const waiting = boxes.some((b) => b.state.is === "is_made");
   const isSilent = waiting && rounds >= PATIENT_ROUNDS;
-  const done = boxes.filter((b) => b.status === "label" && b.labelUrl);
+  const done = boxes.filter((b) => labelOf(b.state));
 
   useEffect(() => {
     if (!waiting) return;
@@ -369,7 +437,7 @@ export function LabelsPrinted({
       async () => {
         try {
           const now = await askApi(listBoxes, { params: { shop } });
-          setBoxes(now.boxes.filter((b) => b.status !== "none"));
+          setBoxes(now.boxes.filter((b) => !needsLabel(b.state)));
         } catch {
           // The next round asks again.
           setBoxes([...boxes]);
@@ -380,6 +448,12 @@ export function LabelsPrinted({
     );
     return () => window.clearTimeout(timer);
   }, [waiting, isSilent, boxes, shop]);
+
+  // The title counts them as printed once they are there.
+  const [hadToWait] = useState(waiting);
+  useEffect(() => {
+    if (hadToWait && !waiting) router.refresh();
+  }, [hadToWait, waiting, router]);
 
   const call = () =>
     run(
@@ -441,14 +515,13 @@ export function LabelsPrinted({
                 {b.number}
               </Inline>,
               `${b.name}, ${b.town}`,
-              b.status === "label" && b.printedAt
-                ? `Printed ${w.time(b.printedAt, timeZone)}`
-                : "USPS is making it",
+              w.say(HINT, b.state, b, today) ??
+                (b.state.is === "printed" ? `Printed ${printedAt(b.state.at, timeZone, today)}` : IS_MADE),
               <Row key="a" gap={8} wrap>
                 <Button
                   look="second"
                   small
-                  disabled={!b.labelUrl}
+                  disabled={!labelOf(b.state)}
                   onClick={() => again(b.number)}
                   aria-label={`Print again, ${b.name}`}
                 >
@@ -457,7 +530,7 @@ export function LabelsPrinted({
                 <Button
                   look="quiet"
                   small
-                  disabled={busy || (b.status !== "label" && !isSilent)}
+                  disabled={busy || (b.state.is === "is_made" && !isSilent)}
                   onClick={() => takeAway(b.number)}
                   aria-label={`Cancel it, ${b.name}`}
                 >
@@ -498,7 +571,7 @@ export function LabelsPrinted({
           .map((b) => (
             <img
               key={b.number}
-              src={b.labelUrl ?? ""}
+              src={labelOf(b.state) ?? ""}
               alt=""
               onLoad={() => setLoaded((l) => (l.includes(b.number) ? l : [...l, b.number]))}
               onError={() => setLoaded((l) => (l.includes(b.number) ? l : [...l, b.number]))}

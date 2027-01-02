@@ -48,7 +48,7 @@ export class World {
     return this.db.destroy();
   }
 
-  /** Nobody can change this row any more, until somebody mends it. */
+  /** Nobody can change this row anymore, until somebody mends it. */
   async breakRow(table: string, id: string): Promise<() => Promise<void>> {
     const name = sql.id(`broken_${++this.count}`);
     await sql`create function ${name}() returns trigger language plpgsql as
@@ -129,6 +129,9 @@ export class World {
       .set({ with_passkey_at: this.clock.now() })
       .where("user_id", "=", userId)
       .execute();
+    await sql`update our_staff set passkey_of = ${userId} where email = (select email from auth_user where id = ${userId})`.execute(
+      this.db,
+    );
   }
 
   async personBy(email: string): Promise<PersonInWorld | null> {
@@ -155,7 +158,14 @@ export class World {
     await this.db
       .insertInto("our_staff")
       .values([
-        { email: "mike@eightblocks.example", name: "Mike Son", can: "everything", ...added },
+        // The first of us, a minute before everybody else.
+        {
+          email: "mike@eightblocks.example",
+          name: "Mike Son",
+          can: "everything",
+          ...added,
+          added_at: new Date(added.added_at.getTime() - 60_000),
+        },
         { email: "jamie@eightblocks.example", name: "Jamie Cole", can: "answer_customers", ...added },
       ])
       .onConflict((c) => c.doNothing())
@@ -409,6 +419,7 @@ export class World {
           variety: c.variety ?? null,
           grown_at: c.grownAt ?? null,
           is_decaf: c.decaf ?? false,
+          color: c.color ?? null,
           best_from_day: c.best?.[0] ?? null,
           best_until_day: c.best?.[1] ?? null,
           sort_order: i,
@@ -445,7 +456,13 @@ export class World {
       }
       await this.db
         .insertInto("product_photo")
-        .values({ product_id: product.id, file_key: `demo/${c.key}.jpg`, alt: `Bag of ${c.name}` })
+        .values({
+          product_id: product.id,
+          file_key: `demo/${c.key}.jpg`,
+          alt: `Bag of ${c.name}`,
+          cut_key: `demo/cut/${c.key}.webp`,
+          cut_tried: true,
+        })
         .execute();
       if (c.brew) {
         await this.db

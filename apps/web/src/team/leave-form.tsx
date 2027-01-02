@@ -1,6 +1,7 @@
 "use client";
 
 import { type AnswerOf, type getLeaving, giveNotice, takeNoticeBack } from "@eightblocks/contracts";
+import { NOTICE_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -30,10 +31,13 @@ type Leaving = AnswerOf<typeof getLeaving>;
 export function LeaveForm({
   shop,
   leaving,
+  over,
   today,
 }: {
   readonly shop: string;
   readonly leaving: Leaving;
+  /** The last day for new orders is over (`hasEnded`). */
+  readonly over: boolean;
   readonly today: string;
 }) {
   const router = useRouter();
@@ -44,7 +48,6 @@ export function LeaveForm({
   const { busy, wrong, run } = useCall();
   const day = (on: string) => w.day(on, today);
   const { givenOn } = leaving;
-  const over = givenOn !== null && today > leaving.lastOrderOn;
   const give = () =>
     run(
       async () => {
@@ -123,7 +126,7 @@ export function LeaveForm({
           </Note>
         ) : (
           <Text as="p" size={17}>
-            You can stop any time, with 30 days’ notice and no fee.
+            You can stop any time, with {NOTICE_DAYS} days’ notice and no fee.
           </Text>
         )}
         <Timeline
@@ -146,7 +149,7 @@ export function LeaveForm({
             gone
               ? {
                   name: "Your page goes away",
-                  detail: "Nobody finds it any more",
+                  detail: "Nobody finds it anymore",
                   state: leaving.isDone ? "done" : "later",
                 }
               : {

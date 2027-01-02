@@ -24,7 +24,7 @@ export function CustomerAsks({ shop }: { readonly shop: string }) {
   const { busy, wrong, setWrong, run } = useCall();
   const typed = email.trim();
   const look = () => {
-    if (!/^\S+@\S+\.\S+$/.test(typed)) return setWrong("Type the email address of the customer.");
+    if (!w.isEmail(typed)) return setWrong("Type the email address of the customer.");
     void run(async () => {
       setForgotten(false);
       const { person } = await askApi(whatIsKnown, { params: { shop }, body: { email: typed } });
@@ -71,7 +71,7 @@ export function CustomerAsks({ shop }: { readonly shop: string }) {
       </form>
       {forgotten ? (
         <Text as="p" role="status">
-          Forgotten. Your sums stay, and nobody can say any more whose they were.
+          Forgotten. Your sums stay, and nobody can say anymore whose they were.
         </Text>
       ) : null}
       {found && !p ? (

@@ -3,6 +3,7 @@ import {
   acceptInvite,
   answerAccessRequest,
   answerDetails,
+  askForInvite,
   cancelHandOver,
   changePerson,
   confirmHandOver,
@@ -21,7 +22,8 @@ import {
   setAlerts,
   takeNoticeBack,
 } from "@eightblocks/contracts";
-import { type AlertTopic, Refused } from "@eightblocks/core";
+import { paths } from "@eightblocks/contracts/paths";
+import { type AlertTopic, linkOf, Refused } from "@eightblocks/core";
 import type { Open } from "../open";
 import { iso } from "../views";
 import { atWork } from "./work";
@@ -35,8 +37,14 @@ export function teamRoutes(open: Open, app: App) {
     const t = await team.team(atWork(call).at);
     return { ...t, requests: t.requests.map((r) => ({ ...r, answerBy: iso(r.answerBy) })) };
   });
-  open(invitePerson, async (call) => app.invite(atWork(call).member, call.body));
-  open(invitePersonAgain, async (call) => app.inviteAgain(atWork(call).member, call.params.id));
+  const withAddress = ({ id }: { readonly id: string }) => ({
+    id,
+    url: `${app.config.webUrl}${paths.join(linkOf(app.secrets, { kind: "invite", id }))}`,
+  });
+  open(invitePerson, async (call) => withAddress(await app.invite(atWork(call).member, call.body)));
+  open(invitePersonAgain, async (call) =>
+    withAddress(await app.inviteAgain(atWork(call).member, call.params.id)),
+  );
   open(deleteInvite, async (call) => {
     await app.takeInviteBack(atWork(call).member, call.params.id);
     return done;
@@ -87,6 +95,10 @@ export function teamRoutes(open: Open, app: App) {
   open(lookAtInvite, async ({ params }) => {
     const seen = await app.lookAtWelcome(params.link);
     return { ...seen, shop: { slug: seen.shop.slug, name: seen.shop.name } };
+  });
+  open(askForInvite, async ({ params }) => {
+    await app.askForInvite(params.link);
+    return done;
   });
   open(acceptInvite, async ({ me, params, body }) => {
     if (!me) throw new Refused("sign_in");

@@ -129,7 +129,7 @@ describe("keys", () => {
     });
     expect(calls[0]?.headers.get("authorization")).toBe("Client shh");
   });
-  it("that they do not take any more say that we are out", async () => {
+  it("that they do not take anymore say that we are out", async () => {
     answers(() => json({ errors: [{ code: "ACCESS_TOKEN_REVOKED" }] }, 401));
     await expect(square().renewed("M1", keys("2027-04-16T14:12:00Z"))).rejects.toMatchObject({
       name: "SignedOut",

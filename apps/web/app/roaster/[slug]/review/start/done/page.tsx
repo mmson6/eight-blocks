@@ -7,7 +7,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { Todo, Todos } from "../../../../../../src/numbers/todo";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Your first answer" };
 
@@ -38,7 +38,7 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const here = "review/start/done";
   const work = await workFor(slug, here);
-  only(leads(work));
+  only(work.can.manager);
   const { answer: a } = await askForPage(getFirstAnswer, { params: { shop: slug } }, paths.shop(slug, here));
   if (!a) redirect(paths.shop(slug, "review/start"));
   const to = (page: string) => paths.shop(slug, page);

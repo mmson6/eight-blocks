@@ -33,6 +33,7 @@ import {
   makeAnswerAccessRequest,
   makeAnswerChoice,
   makeAnswerDetails,
+  makeAnswerHere,
   makeAnswerOpening,
   makeAnswerQuestion,
   makeAnswerStoreChange,
@@ -40,16 +41,20 @@ import {
   makeAskAboutLateBoxes,
   makeAskAboutSilentBoxes,
   makeAskDetails,
+  makeAskForInvite,
   makeAskForLostNews,
+  makeAskLater,
   makeAskToBeTold,
   makeAskToCollect,
   makeAskToOpen,
   makeAskWhoForgot,
   makeAskWhoMaySell,
+  makeAtCounter,
   makeBoxDamaged,
   makeBoxMeasured,
   makeBoxNews,
   makeBringGuestOrders,
+  makeBrowserPages,
   makeBusinessRegulars,
   makeBuyItAgain,
   makeBuyLabel,
@@ -79,6 +84,7 @@ import {
   makeCompanies,
   makeConfirmHandOver,
   makeConnections,
+  makeCutOutBags,
   makeDecideClaim,
   makeDecidePaper,
   makeDecideReport,
@@ -89,6 +95,7 @@ import {
   makeDeleteSize,
   makeDisagree,
   makeDisputeNews,
+  makeEndArrivals,
   makeEndHolds,
   makeFetchTheirPicture,
   makeFindOrders,
@@ -98,6 +105,7 @@ import {
   makeFollowByEmail,
   makeFollowPayments,
   makeFollowUpStops,
+  makeFriendPickup,
   makeFromShelf,
   makeGiftDays,
   makeGifts,
@@ -105,7 +113,12 @@ import {
   makeGiveNotice,
   makeGoodbye,
   makeHandOver,
+  makeHandOverMany,
   makeHandOverRoastery,
+  makeHands,
+  makeHearAbout,
+  makeHideName,
+  makeHomeShelf,
   makeImportFromFile,
   makeImportFromStore,
   makeInvite,
@@ -113,10 +126,12 @@ import {
   makeInvites,
   makeLetPaymentGo,
   makeLetters,
+  makeLockScreens,
   makeLookAgain,
   makeLookAtBag,
   makeLookAtDaysOff,
   makeLookAtHandRefund,
+  makeLookAtHere,
   makeLookAtImport,
   makeLookAtMove,
   makeLookAtProblem,
@@ -127,6 +142,7 @@ import {
   makeMarkReady,
   makeMe,
   makeMoveRoast,
+  makeNameForCounter,
   makeNoteLook,
   makeNotMyOrder,
   makeNumbersGreen,
@@ -138,6 +154,7 @@ import {
   makeOpenReceipt,
   makeOpenRoastsAhead,
   makeOpenShops,
+  makeOtherDays,
   makeOurBooks,
   makeOurBoxes,
   makeOurCities,
@@ -161,6 +178,7 @@ import {
   makePay,
   makePayoutNews,
   makePayPostage,
+  makePhones,
   makePlaceTestOrder,
   makePlanPayouts,
   makePointsJobs,
@@ -174,6 +192,7 @@ import {
   makeRefundLabel,
   makeRefundOtherWay,
   makeRegularTurns,
+  makeRemindLabels,
   makeRemindPickups,
   makeRemindUs,
   makeRemoveMember,
@@ -183,10 +202,13 @@ import {
   makeReportListing,
   makeReportProblem,
   makeResumeShop,
+  makeRingLateAnswers,
   makeRingShop,
   makeRingWhenDue,
+  makeRoastEarly,
   makeRoasted,
   makeRoastTestOrder,
+  makeSampleShop,
   makeSaveBusiness,
   makeSaveGood,
   makeSaveMachine,
@@ -196,6 +218,9 @@ import {
   makeSaveRoastDay,
   makeSaveSet,
   makeSaveSize,
+  makeSayGotIt,
+  makeSayHere,
+  makeSayNewTime,
   makeSeeListing,
   makeSendDispute,
   makeSendLicense,
@@ -204,7 +229,6 @@ import {
   makeSendPayoutAgain,
   makeSendPicture,
   makeSendRefund,
-  makeSendToFriend,
   makeSetAlerts,
   makeSetCoffeePhotos,
   makeSetCoffeeState,
@@ -217,6 +241,7 @@ import {
   makeSettlePostage,
   makeSettleRefund,
   makeShopAccountNews,
+  makeShopDevices,
   makeShopWords,
   makeShopWrites,
   makeSignAgreement,
@@ -230,6 +255,8 @@ import {
   makeSuggestRoastery,
   makeTakeInviteBack,
   makeTakeNoticeBack,
+  makeTakeOffShelf,
+  makeTeamPhones,
   makeTellLatePayouts,
   makeTellListings,
   makeTellOrdersOfTheDay,
@@ -242,9 +269,17 @@ import {
   makeTidyUploads,
   makeTurnedUp,
   makeTypeClaimCode,
+  makeUndoGotIt,
   makeUndoHandOver,
+  makeUndoReady,
   makeUndoRoasted,
+  makeWallets,
+  makeWarnPhones,
   makeWasItAllRight,
+  makeWatchTablets,
+  makeWebLinks,
+  makeWhatEnded,
+  makeWhatIsSoon,
   makeWholesaleAccounts,
   makeWholesaleBills,
   makeWholesaleClock,
@@ -252,6 +287,7 @@ import {
   makeWholesalePages,
   makeWouldLike,
   makeWriteToUs,
+  type NoticeSender,
   type PaymentGateway,
   type PayoutGateway,
   type PhoneCaller,
@@ -264,16 +300,21 @@ import {
   type Sheets,
   type ShippingLabels,
   type TheirStore,
+  type WalletCards,
   type WebPages,
 } from "@eightblocks/core";
 import { regularTerms } from "@eightblocks/words";
 import { type AwilixContainer, asFunction, asValue, createContainer, InjectionMode } from "awilix";
 import type { Config } from "./config";
-import { makeLimits } from "./limits";
-import { makeSendMail } from "./mail/mail-room";
+import { type Limits, makeLimits } from "./limits";
+import { makeLiveCard, makeLiveRoom } from "./mail/live-room";
+import { makeEndNotes, makeSendMail } from "./mail/mail-room";
+import { toSomebody } from "./mail/nobody";
 import { makeSendRegularNote } from "./mail/regular-note";
+import { makeWalletRoom } from "./mail/wallet-room";
 import { makeRingAlarm } from "./ring-alarm";
 import { makeSignInEvents } from "./sign-in-events";
+import { withTestLabels } from "./test-labels";
 import { makeNoteMistake, makeNoteSilence, makeWatch, makeWorkerRuns } from "./watch";
 
 /**
@@ -303,6 +344,10 @@ export interface Outside {
   readonly salesSystems: SalesSystems;
   readonly bankFeed: BankFeed;
   readonly phone: PhoneCaller;
+  /** What a phone shows on its lock screen. */
+  readonly notices: NoticeSender;
+  /** Cards for the wallets of phones. */
+  readonly walletCards: WalletCards;
   readonly webPages: WebPages;
   /** Only the tests add something here. */
   readonly signInPlugins: SignInSettings["plugins"];
@@ -328,7 +373,7 @@ const parts = {
 
   // Signing in
   signInEvents: makeSignInEvents,
-  signIn: ({ config, clock, signInEvents, signInPlugins }: SignInDeps) =>
+  signIn: ({ config, clock, signInEvents, signInPlugins, limits }: SignInDeps) =>
     makeSignIn(
       {
         databaseUrl: config.databaseUrl,
@@ -336,7 +381,9 @@ const parts = {
         secret: config.authSecret,
         google: config.google ?? undefined,
         apple: config.apple ?? undefined,
+        androidKeys: config.androidKeys,
         now: () => clock.now(),
+        roomOf: limits.roomOf,
         ...(signInPlugins ? { plugins: signInPlugins } : {}),
       },
       signInEvents,
@@ -345,6 +392,9 @@ const parts = {
   // A person with an account
   me: makeMe,
   goodbye: makeGoodbye,
+  // Only in the app: the coffee at home, and the phones that show our notices
+  homeShelf: makeHomeShelf,
+  phones: makePhones,
 
   // What we do ourselves
   ourStaff: makeOurStaff,
@@ -410,11 +460,22 @@ const parts = {
   addressWasRight: makeAddressWasRight,
   settlePostage: makeSettlePostage,
   payPostage: makePayPostage,
-  sendToFriend: makeSendToFriend,
   buyItAgain: makeBuyItAgain,
   findOrders: makeFindOrders,
   sendRefund: makeSendRefund,
   settleRefund: makeSettleRefund,
+
+  // Somebody is at the counter
+  lookAtHere: makeLookAtHere,
+  sayHere: makeSayHere,
+  answerHere: makeAnswerHere,
+  sayGotIt: makeSayGotIt,
+  friendPickup: makeFriendPickup,
+  lockScreens: makeLockScreens,
+  wallets: makeWallets,
+  nameForCounter: makeNameForCounter,
+  undoGotIt: makeUndoGotIt,
+  endArrivals: makeEndArrivals,
 
   // An order, for the shop
   roasted: makeRoasted,
@@ -423,6 +484,14 @@ const parts = {
   cancelRoast: makeCancelRoast,
   cannotMake: makeCannotMake,
   markReady: makeMarkReady,
+  undoReady: makeUndoReady,
+  handOverMany: makeHandOverMany,
+  atCounter: makeAtCounter,
+  hideName: makeHideName,
+  sayNewTime: makeSayNewTime,
+  askLater: makeAskLater,
+  roastEarly: makeRoastEarly,
+  otherDays: makeOtherDays,
   handOver: makeHandOver,
   undoHandOver: makeUndoHandOver,
   fromShelf: makeFromShelf,
@@ -468,6 +537,7 @@ const parts = {
   setImportColumns: makeSetImportColumns,
   finishImport: makeFinishImport,
   fetchTheirPicture: makeFetchTheirPicture,
+  cutOutBags: makeCutOutBags,
   setStore: makeSetStore,
   answerStoreChange: makeAnswerStoreChange,
 
@@ -489,6 +559,7 @@ const parts = {
   invite: makeInvite,
   inviteAgain: makeInviteAgain,
   takeInviteBack: makeTakeInviteBack,
+  askForInvite: makeAskForInvite,
   lookAtWelcome: makeLookAtWelcome,
   acceptWelcome: makeAcceptWelcome,
   changeMember: makeChangeMember,
@@ -498,6 +569,17 @@ const parts = {
   handOverRoastery: makeHandOverRoastery,
   confirmHandOver: makeConfirmHandOver,
   cancelHandOver: makeCancelHandOver,
+
+  // The phones of its team, and what belongs to the shop and to nobody
+  teamPhones: makeTeamPhones,
+  shopDevices: makeShopDevices,
+  webLinks: makeWebLinks,
+  takeOffShelf: makeTakeOffShelf,
+  hands: makeHands,
+  browserPages: makeBrowserPages,
+  watchTablets: makeWatchTablets,
+  remindLabels: makeRemindLabels,
+  warnPhones: makeWarnPhones,
 
   // Its money
   planPayouts: makePlanPayouts,
@@ -546,6 +628,7 @@ const parts = {
   decidePaper: makeDecidePaper,
   openShops: makeOpenShops,
   askWhoMaySell: makeAskWhoMaySell,
+  whatIsSoon: makeWhatIsSoon,
   askDetails: makeAskDetails,
   answerDetails: makeAnswerDetails,
   giveNotice: makeGiveNotice,
@@ -586,16 +669,24 @@ const parts = {
   checkAddressLater: makeCheckAddressLater,
   closeShopQuestions: makeCloseShopQuestions,
   closeQuietReports: makeCloseQuietReports,
+  ringLateAnswers: makeRingLateAnswers,
   followUpStops: makeFollowUpStops,
   tidyUploads: makeTidyUploads,
   pauses: makePauses,
   tidyTestOrders: makeTidyTestOrders,
+  sampleShop: ({
+    config,
+    unit,
+    clock,
+  }: Pick<Outside, "config" | "clock"> & { readonly unit: ReturnType<typeof makePostgresUnit> }) =>
+    makeSampleShop({ unit, clock, reviewers: config.appReview?.people ?? [] }),
   openRoastsAhead: makeOpenRoastsAhead,
   lookAtStores: makeLookAtStores,
 
   // Asking, without buying
   askToBeTold: makeAskToBeTold,
   follow: makeFollow,
+  hearAbout: makeHearAbout,
   followByEmail: makeFollowByEmail,
   reportConcern: makeReportConcern,
   reportListing: makeReportListing,
@@ -614,6 +705,7 @@ const parts = {
   ourExcuses: makeOurExcuses,
   shopWords: makeShopWords,
   tidyUp: makeTidyUp,
+  whatEnded: makeWhatEnded,
   noteSilence: makeNoteSilence,
   ourMistakes: makeOurMistakes,
   noteMistake: makeNoteMistake,
@@ -624,6 +716,10 @@ const parts = {
   outboxQueue: ({ database }: Pick<Outside, "database">) => makeOutboxQueue(database),
   jobBoard: ({ database }: Pick<Outside, "database">) => makeJobBoard(database),
   sendMail: makeSendMail,
+  endNotes: makeEndNotes,
+  liveRoom: makeLiveRoom,
+  liveCard: makeLiveCard,
+  walletRoom: makeWalletRoom,
   ringAlarm: makeRingAlarm,
 };
 
@@ -631,6 +727,7 @@ interface SignInDeps {
   readonly config: Config;
   readonly clock: Clock;
   readonly signInEvents: ReturnType<typeof makeSignInEvents>;
+  readonly limits: Limits;
   readonly signInPlugins: SignInSettings["plugins"];
 }
 
@@ -651,7 +748,10 @@ export function wire(outside: Outside): Wired {
     injectionMode: InjectionMode.PROXY,
     strict: true,
   });
-  for (const [name, value] of Object.entries(outside)) container.register(name, asValue(value));
+  const mailbox = toSomebody(outside.mailbox, outside.config);
+  const labels = withTestLabels(outside.labels, outside.config.webUrl);
+  for (const [name, value] of Object.entries({ ...outside, mailbox, labels }))
+    container.register(name, asValue(value));
   for (const [name, make] of Object.entries(complete)) {
     container.register(name, asFunction(make as (app: App) => unknown).singleton());
   }

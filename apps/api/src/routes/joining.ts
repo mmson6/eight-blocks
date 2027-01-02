@@ -217,20 +217,27 @@ export function joiningRoutes(open: Open, app: App) {
 
   open(getAgreement, async (call) => {
     const a = await joining.agreement(atWork(call).at);
+    const inBps = (r: typeof a.rates) => ({ firstBps: r.first, repeatBps: r.repeat, ownBps: r.own });
     return {
       version: a.version,
       startsOn: a.startsOn,
       changes: [...a.changes],
       url: await app.files.link(a.fileKey),
       legalName: a.legalName,
+      missing: [...a.missing],
       offer: {
         plan: a.offer.planCode,
         ownBps: a.rates.own,
         firstBps: a.rates.first,
         repeatBps: a.rates.repeat,
         months: a.offer.months,
+        until: a.offer.until,
         laterFirstBps: a.laterFirst,
         partnerPlaces: a.partnerPlaces,
+      },
+      fees: a.fees && {
+        now: inBps(a.fees.now),
+        next: a.fees.next && { on: a.fees.next.on, ...inBps(a.fees.next.rates) },
       },
       reportDays: a.reportDays,
       disagreeDays: a.disagreeDays,
@@ -247,6 +254,7 @@ export function joiningRoutes(open: Open, app: App) {
     const b = await joining.bank(atWork(call).at);
     return {
       ready: b.ready,
+      isDisputed: b.isDisputed,
       last4: b.last4,
       waitingCents: b.waiting,
       next: b.next,

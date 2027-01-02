@@ -7,7 +7,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { BagParts } from "../../../../../../src/numbers/bags-view";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Where the price of a bag goes" };
 
@@ -22,7 +22,7 @@ export default async function Page({
   const { slug } = await params;
   const { coffee } = await searchParams;
   const work = await workFor(slug, "review/bags/where");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const b = await askForPage(getBags, { params: { shop: slug } }, paths.shop(slug, "review/bags/where"));
   const c = b.coffees.find((x) => x.id === coffee) ?? b.coffees[0];
   if (!c) redirect(paths.shop(slug, "review/bags"));
@@ -55,7 +55,7 @@ export default async function Page({
                 ? ` At ${w.usd(c.greenPerLb)} a pound that is ${w.usd(counter.beans)}.`
                 : ""}
             </P>
-            {leads(work) ? (
+            {work.can.manager ? (
               <span>
                 <ButtonLink look="second" small to={paths.shop(slug, "review/start/beans")}>
                   Change prices and loss

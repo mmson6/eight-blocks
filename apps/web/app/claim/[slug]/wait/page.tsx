@@ -122,7 +122,7 @@ function Now({ claim: c, mine }: { readonly claim: ClaimPage; readonly mine: Min
       <>
         <Head title="We come by">
           {mine.callAt
-            ? `One of us is at the shop ${w.deadline(mine.callAt, timeZone, today)}. It takes ten minutes.`
+            ? `One of us is at the shop ${w.atMoment(mine.callAt, timeZone, today)}. It takes ten minutes.`
             : "One of us writes to you to find a time. It takes ten minutes."}
         </Head>
         <Timeline

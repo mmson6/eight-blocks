@@ -4,6 +4,7 @@ import { type RawBuilder, sql } from "kysely";
 import pg from "pg";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { type Actor, createDatabase, type Database, migrate, withActor } from "../src";
+import { freeCode } from "../src/postgres/stores/pickup-code";
 import { accountsFor } from "./accounts";
 
 // Situations from docs/FLOWS.md, checked where the database itself must hold the rule.
@@ -65,7 +66,7 @@ describe.skipIf(!adminUrl)("situations", () => {
         [id.x],
       );
       id.checkout = await one(
-        "insert into checkout (user_id, status, total_cents) values ($1,'paid',4000) returning id",
+        "insert into checkout (user_id, customer_id, status, total_cents) values ($1, (select id from customer where user_id = $1), 'paid', 4000) returning id",
         [ANA],
       );
       const order = (part: number, number: string) =>
@@ -120,6 +121,27 @@ describe.skipIf(!adminUrl)("situations", () => {
     expect(found).toEqual([{ number: "EB-1-A" }, { number: "EB-1-B" }]);
   });
 
+  it("no two open orders of a shop have the same four numbers", async () => {
+    const draws = (...codes: string[]) => ({ code: () => codes.shift() ?? "0000" });
+    const free = (shopId = "", ...codes: string[]) =>
+      withActor(db, user(BEN), (trx) => freeCode(trx, draws(...codes), shopId));
+    const [mine] = await rows(
+      system,
+      sql<{
+        id: string;
+      }>`insert into orders (checkout_id, roastery_id, part, number, fulfillment, subtotal_cents, total_cents, acquisition,
+                             order_seq, fee_bps, fee_cents, fee_snapshot, status, placed_at, pickup_code)
+         values (${id.checkout}, ${id.x}, 9, 'EB-1-I', 'pickup', 2100, 2100, 'platform', 'first', 2500, 525, '{}', 'placed', now(), '4071')
+         returning id`,
+    );
+    expect(await free(id.x, "4071", "5520")).toBe("5520");
+    // Another shop has a shelf of its own.
+    expect(await free(id.y, "4071", "5520")).toBe("4071");
+    await rows(system, sql`update orders set status = 'fulfilled' where id = ${mine?.id}`);
+    expect(await free(id.x, "4071", "5520")).toBe("4071");
+    await rows(system, sql`delete from orders where id = ${mine?.id}`);
+  });
+
   it("the same part twice is refused, so a double click cannot make a third order", async () => {
     await expect(
       rows(
@@ -135,7 +157,8 @@ describe.skipIf(!adminUrl)("situations", () => {
       system,
       sql<{
         id: string;
-      }>`insert into checkout (user_id, status, total_cents) values (${ANA}, 'open', 1800) returning id`,
+      }>`insert into checkout (user_id, customer_id, status, total_cents)
+          select user_id, id, 'open', 1800 from customer where user_id = ${ANA} returning id`,
     );
     const draft = sql`insert into orders (checkout_id, roastery_id, number, fulfillment, subtotal_cents, total_cents, acquisition, order_seq, fee_bps, fee_cents, fee_snapshot)
                       values (${checkout[0]?.id}, ${id.x}, 'EB-2', 'pickup', 1800, 1800, 'platform', 'first', 0, 0, '{}')`;
@@ -583,7 +606,8 @@ describe.skipIf(!adminUrl)("situations", () => {
     const add = (email: string, source: string) =>
       rows(
         system,
-        sql`insert into customer_roastery_link (roastery_id, email, source) values (${id.x}, ${email}, ${source})
+        sql`insert into customer_roastery_link (roastery_id, customer_id, source)
+            values (${id.x}, customer_of(${email}::citext), ${source})
             on conflict do nothing returning source`,
       );
     expect(await add("new.to.us@example.com", "platform")).toHaveLength(1);
@@ -591,7 +615,8 @@ describe.skipIf(!adminUrl)("situations", () => {
     expect(await add("a.regular@example.com", "roastery_list")).toEqual([{ source: "roastery_list" }]);
     await rows(
       system,
-      sql`delete from customer_roastery_link where email in ('new.to.us@example.com', 'a.regular@example.com')`,
+      sql`delete from customer_roastery_link l using customer k
+          where k.id = l.customer_id and k.email in ('new.to.us@example.com', 'a.regular@example.com')`,
     );
   });
 
@@ -675,11 +700,14 @@ describe.skipIf(!adminUrl)("situations", () => {
 
   it("an email typed at the counter is a follow without an account, once, and nobody can read it", async () => {
     const follow = (shop: string | undefined) =>
-      rows(visitor, sql`insert into email_follow (roastery_id, email) values (${shop}, 'lee@example.com')`);
+      rows(
+        system,
+        sql`insert into roastery_follow (roastery_id, customer_id) values (${shop}, customer_of('lee@example.com'))`,
+      );
     await follow(id.x);
-    await expect(follow(id.x)).rejects.toThrow(/email_follow_pkey/);
+    await expect(follow(id.x)).rejects.toThrow(/roastery_follow_pkey/);
     await follow(id.y);
-    await expect(rows(user(OLA), sql`select email from email_follow`)).rejects.toThrow(/permission denied/);
+    expect(await rows(user(OLA), sql`select customer_id from roastery_follow`)).toEqual([]);
   });
 
   it("followers hear from a shop twice in 30 days at most, and only the server writes it down", async () => {
@@ -719,23 +747,30 @@ describe.skipIf(!adminUrl)("situations", () => {
     }
   });
 
-  it("addresses, shelf and brew notes belong to one person", async () => {
+  it("addresses, the shelf at home, and what we told somebody belong to one person", async () => {
     await rows(
       user(ANA),
       sql`insert into saved_address (user_id, recipient, street, city, region, postal_code) values (${ANA}, 'Ana', '1 A St', 'Chicago', 'IL', '60647')`,
     );
-    await rows(
-      user(ANA),
-      sql`insert into shelf_bag (user_id, coffee_name, roaster_name, roasted_on, grams, cups_left) values (${ANA}, 'Guji', 'X', '2027-04-20', 340, 18)`,
-    );
+    const bag = (whose: string, state: string, frozenOn: string | null) =>
+      sql`insert into shelf_bag (user_id, coffee_name, roaster_name, roasted_on, grams, cups_left, counted_on, state, frozen_on)
+          values (${whose}, 'Guji', 'X', '2027-04-20', 340, 18, '2027-04-21', ${state}, ${frozenOn})`;
+    await rows(user(ANA), bag(ANA, "open", null));
+    // Since when it is in the freezer has to be known, or its age would be wrong.
+    await expect(rows(user(ANA), bag(ANA, "frozen", null))).rejects.toThrow(/frozen_since/);
     expect(await rows(user(BEN), sql`select id from saved_address`)).toHaveLength(0);
     expect(await rows(user(BEN), sql`select id from shelf_bag`)).toHaveLength(0);
-    await expect(
-      rows(
-        user(BEN),
-        sql`insert into shelf_bag (user_id, coffee_name, roaster_name, roasted_on, grams, cups_left) values (${ANA}, 'x', 'x', now(), 1, 1)`,
-      ),
-    ).rejects.toThrow(/row-level security/);
+    await expect(rows(user(BEN), bag(ANA, "open", null))).rejects.toThrow(/row-level security/);
+
+    const notice = sql`insert into notice (user_id, key, kind, title, body, opens, created_at)
+                       values (${ANA}, 'ready:1', 'ready', 'Ready to pick up', '', '/orders/EB-1', now())`;
+    await rows(system, notice);
+    await expect(rows(system, notice)).rejects.toThrow(/notice_user_id_key_key/);
+    expect(await rows(user(ANA), sql`select id from notice`)).toHaveLength(1);
+    expect(await rows(user(BEN), sql`select id from notice`)).toHaveLength(0);
+    // Only we write one, and no page learns the address of a phone.
+    await expect(rows(user(ANA), notice)).rejects.toThrow(/permission denied/);
+    await expect(rows(user(ANA), sql`select push_token from device`)).rejects.toThrow(/permission denied/);
   });
 
   it("a gift may wait until the friend says where it goes; any other box needs its address", async () => {
@@ -743,7 +778,8 @@ describe.skipIf(!adminUrl)("situations", () => {
       system,
       sql<{
         id: string;
-      }>`insert into checkout (user_id, status, total_cents) values (${ANA}, 'paid', 2750) returning id`,
+      }>`insert into checkout (user_id, customer_id, status, total_cents)
+          select user_id, id, 'paid', 2750 from customer where user_id = ${ANA} returning id`,
     );
     const box = (number: string, part: number, waits: boolean) =>
       rows(
@@ -853,7 +889,8 @@ describe.skipIf(!adminUrl)("situations", () => {
             values (${id.coffee}, '12 oz', 340, 2200, 1, '2027-04-13') returning id`,
       );
       const checkout = await one(
-        sql`insert into checkout (user_id, status, total_cents) values (${BEN}, 'paid', 6396) returning id`,
+        sql`insert into checkout (user_id, customer_id, status, total_cents)
+          select user_id, id, 'paid', 6396 from customer where user_id = ${BEN} returning id`,
       );
       const order = (part: number, number: string, coffee: number, tax: number) =>
         one(sql`insert into orders (checkout_id, roastery_id, part, number, fulfillment, subtotal_cents, tax_cents, tax_rate_bps, total_cents,

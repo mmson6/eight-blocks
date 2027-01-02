@@ -44,6 +44,8 @@ import {
   saveMonthNote,
   saveNumbersSetting,
   saveRegularCost,
+  saveShopCosts,
+  saveTypedWeek,
   saveWeekNote,
   setBalance,
   setBought,
@@ -170,6 +172,13 @@ describe.skipIf(!adminUrl)("a year of numbers, changed", () => {
       ["2027-05-01", -270_000],
       ["2027-06-01", -270_000],
     ]);
+    // The page of the set-up changes it from today on, too. Emptied, it ends. Last week stays as it was.
+    const typed = (cents: number | null) =>
+      ana.call(saveShopCosts, { params, body: { rows: [{ category: "wages", cents, every: "week" }] } });
+    for (const cents of [90_000, null, 36_000]) {
+      await typed(cents);
+      expect((await week()).kept).toBe(last.kept);
+    }
     // Something with payments ends, but is never gone.
     const gone = await ana.ask(deleteRegularCost, { params: { ...params, id: rent.id } });
     expect([gone.status, gone.code]).toEqual([409, "too_late"]);
@@ -193,12 +202,11 @@ describe.skipIf(!adminUrl)("a year of numbers, changed", () => {
     expect(sent.status).toBe(200);
     const r = await ana.call(getReceipt, { params: { ...params, id: sent.id } });
     expect(r).toMatchObject({
-      status: "waiting",
+      state: { is: "waiting" },
       wasRead: true,
       paidTo: "Roaster Parts Co.",
       cents: 14_860,
       match: { paidTo: "Roaster Parts Co.", cents: 14_860 },
-      of: null,
     });
     expect(r.url).toMatch(/\/files\/private\//);
     const attach = () =>
@@ -206,9 +214,8 @@ describe.skipIf(!adminUrl)("a year of numbers, changed", () => {
     expect((await attach()).status).toBe(200);
     expect((await attach()).status).toBe(409);
     expect(await ana.call(getReceipt, { params: { ...params, id: sent.id } })).toMatchObject({
-      status: "used",
+      state: { is: "used", of: { paidTo: "Roaster Parts Co." } },
       match: null,
-      of: { paidTo: "Roaster Parts Co." },
     });
     // Staff cannot open it, and cannot send one.
     const jamie = await stage.team("jamie");
@@ -371,6 +378,24 @@ describe.skipIf(!adminUrl)("a year of numbers, changed", () => {
     const after = await sheet({ from: "2027-01-01" });
     expect(after.sheet).toEqual(ready.sheet);
     expect(after.filed).toMatchObject({ on: "2027-04-15", confirmation: "0-111-222-333" });
+    expect(after.filed?.since).toBeNull();
+    // A week of March that somebody types later is not on it, and the page says so: mugs for $300, at 10.5%. Also once the state wants the form
+    // every month, and the return keeps its own days.
+    await ana.call(saveTypedWeek, {
+      params: { ...params, week: "2027-03-22" },
+      body: { places: {}, goods: 30_000, sure: true },
+    });
+    await ana.call(saveNumbersSetting, { params, body: { salesTaxEvery: "month" } });
+    expect(await sheet({ from: "2027-01-01" })).toMatchObject({
+      until: "2027-03-31",
+      // With what the office drank.
+      filed: { since: { sold: 30_000, tax: 4_700 } },
+    });
+    expect(await sheet()).toMatchObject({
+      from: "2027-01-01",
+      until: "2027-03-31",
+      next: { until: "2027-04-30" },
+    });
   });
 
   it("puts tax aside, and pays one part of the year once", async () => {

@@ -56,7 +56,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title: coffeeTitle(c),
     description: coffeeSays(c),
     alternates: { canonical: paths.coffee(c.market.slug, c.shop.slug, c.slug) },
-    ...(c.problem === "gone"
+    ...(c.state.is === "gone"
       ? { robots: { index: false } }
       : {
           openGraph: { images: [paths.picture("coffee", [c.market.slug, c.shop.slug, c.slug], c.roast?.on)] },
@@ -94,18 +94,18 @@ export default async function CoffeeSite({ params, searchParams }: Props) {
           <Warnings warnings={c.warnings} today={today} />
         </Wrap>
       ) : null}
-      {c.problem ? (
-        <CannotBuy coffee={c} email={me?.email ?? null} />
-      ) : (
+      {c.state.is === "for_sale" ? (
         <div className="product">
           <CoffeePhoto photo={c.photos[0] ?? null} name={c.name} className="product__photo" first />
           <BuyBox coffee={c} usual={usual} signedIn={me !== null} />
         </div>
+      ) : (
+        <CannotBuy coffee={c} why={c.state} email={me?.email ?? null} />
       )}
       <div className="below">
         <Wrap>
           <Stack gap={[56, 112]}>
-            {c.problem ? null : <About coffee={c} />}
+            {c.state.is === "for_sale" ? <About coffee={c} /> : null}
             {c.more.length > 0 ? (
               <Section
                 title={`More from ${short}`}
@@ -213,25 +213,37 @@ function About({ coffee: c }: { readonly coffee: CoffeePage }) {
   );
 }
 
-function CannotBuy({ coffee: c, email }: { readonly coffee: CoffeePage; readonly email: string | null }) {
+type NotForSale = Exclude<CoffeePage["state"], { is: "for_sale" }>;
+const WHY: w.Says<NotForSale, [shop: string], readonly [title: string, text: string]> = {
+  sold_out: (_, shop) => [
+    "Sold out, and no roast is planned yet.",
+    `We write to you when ${shop} has it again.`,
+  ],
+  season_over: (_, shop) => [
+    "The season is over.",
+    `Coffee is a fruit, and this harvest is used up. We write to you when ${shop} has the next one.`,
+  ],
+  gone: (_, shop) => [
+    `${shop} took it off the menu.`,
+    "It may come back under another name. Here is what comes closest.",
+  ],
+  shop_away: ({ backOn }, shop) => [
+    backOn ? `${shop} is back on ${w.longDay(backOn)}.` : `${shop} takes a break.`,
+    "Until then nobody can order there. We write to you when they are back.",
+  ],
+};
+
+function CannotBuy({
+  coffee: c,
+  why,
+  email,
+}: {
+  readonly coffee: CoffeePage;
+  readonly why: NotForSale;
+  readonly email: string | null;
+}) {
   const { today, slug: market } = c.market;
-  const short = w.shortShop(c.shop.name);
-  const away = c.problem === "shop_away";
-  const says = {
-    sold_out: ["Sold out, and no roast is planned yet.", `We write to you when ${short} has it again.`],
-    season_over: [
-      "The season is over.",
-      `Coffee is a fruit, and this harvest is used up. We write to you when ${short} has the next one.`,
-    ],
-    gone: [
-      `${short} took it off the menu.`,
-      "It may come back under another name. Here is what comes closest.",
-    ],
-    shop_away: [
-      c.shop.backOn ? `${short} is back on ${w.longDay(c.shop.backOn)}.` : `${short} takes a break.`,
-      "Until then nobody can order there. We write to you when they are back.",
-    ],
-  }[c.problem ?? "gone"] as [string, string];
+  const [title, text] = w.say(WHY, why, w.shortShop(c.shop.name));
   return (
     <div className="below" style={{ paddingBottom: 0 }}>
       <Wrap>
@@ -243,22 +255,22 @@ function CannotBuy({ coffee: c, email }: { readonly coffee: CoffeePage; readonly
               <Text>
                 <TextLink to={paths.roaster(market, c.shop.slug)}>{c.shop.name}</TextLink>
               </Text>
-              <Note kind="look" title={says[0]} live={false}>
-                {says[1]}
+              <Note kind="look" title={title} live={false}>
+                {text}
               </Note>
-              {c.problem === "gone" ? null : away ? (
+              {why.is === "gone" ? null : why.is === "shop_away" ? (
                 <TellMe
                   wish={{ about: "roastery_back", roasteryId: c.shop.id }}
                   button="Tell me when they are back"
                   email={email}
-                  to={`/${market}/told`}
+                  to={paths.told(market)}
                 />
               ) : (
                 <TellMe
                   wish={{ about: "product_back", productId: c.id }}
                   button="Tell me when it is back"
                   email={email}
-                  to={`/${market}/told`}
+                  to={paths.told(market)}
                 />
               )}
               {c.notes.length > 0 ? <Muted>{w.sentence(c.notes.join(", "))}</Muted> : null}

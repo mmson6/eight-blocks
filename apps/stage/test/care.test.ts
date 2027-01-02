@@ -166,6 +166,7 @@ describe.skipIf(!adminUrl)("keeping the place in order", () => {
 
     await stage.given.clock({ to: "2027-05-17T10:00:00Z" });
     expect(await count("checkout", sql`status <> 'paid'`)).toBe(0);
+    expect(await stage.whoKnows("gone@example.com")).toEqual([]);
     expect(await count("orders", sql`status = 'draft'`)).toBe(0);
     expect(await count("trouble")).toBe(0);
     expect(await count("call_count")).toBe(0);
@@ -180,12 +181,12 @@ describe.skipIf(!adminUrl)("keeping the place in order", () => {
     await stage.given.clock({ to: "2029-04-20T10:00:00Z" });
     expect(await count("waitlist")).toBe(0);
 
-    // After seven years the amounts stay, and nobody knows any more whose they were.
+    // After seven years the amounts stay, and nobody knows anymore whose they were.
     const order = async () =>
       (
         await rows(sql<{ email: string | null; name: string | null; total: number }>`
-          select c.guest_email as email, o.pickup_name as name, o.total_cents as total
-          from orders o join checkout c on c.id = o.checkout_id where o.number = ${number}`)
+          select k.email, o.pickup_name as name, o.total_cents as total
+          from orders o left join customer k on k.id = o.customer_id where o.number = ${number}`)
       )[0];
     expect(await order()).toMatchObject({ email: "dana@example.com", name: "Dana Kim" });
     await stage.given.clock({ to: "2034-04-20T10:00:00Z" });
@@ -202,7 +203,7 @@ describe.skipIf(!adminUrl)("keeping the place in order", () => {
     await run(sql`insert into trouble (what, at) values ('Stripe', '2027-04-15T14:18:00Z')`);
     await run(sql`
       insert into outbox (kind, payload, attempts, available_at, created_at)
-      values ('refund', '{"about":{"refundId":"x"}}', 6, '2027-04-15T14:00:00Z', '2027-04-14T14:00:00Z')`);
+      values ('label_back', '{"about":{"ref":"x"}}', 6, '2027-04-15T14:00:00Z', '2027-04-14T14:00:00Z')`);
     await run(sql`update job set failures = 4 where name = 'close_roasts'`);
     await run(sql`update job set due_at = '2027-04-16T14:00:00Z' where name = 'close_roasts'`);
     await stage.given.clock({ to: "2027-04-15T14:23:00Z" });

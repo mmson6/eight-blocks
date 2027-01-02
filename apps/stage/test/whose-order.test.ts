@@ -82,7 +82,7 @@ describe.skipIf(!adminUrl)("whose an order is", () => {
   const say = (browser: Browser, number: string, body: string) =>
     browser.call(writeAboutOrder, { params: { number }, body: { body } });
   const lines = async (browser: Browser, number: string) =>
-    (await browser.call(getTalk, { params: { number } })).lines.map((l) => l.body);
+    (await browser.call(getTalk, { params: { number }, query: {} })).lines.map((l) => l.body);
   const answer = async (number: string, body: string) => {
     const mike = await stage.us();
     const { letters } = await mike.call(listLetters, { query: {} });
@@ -137,7 +137,7 @@ describe.skipIf(!adminUrl)("whose an order is", () => {
     expect((await min.call(getAccount, {})).ordersOnTheWay).toBe(2);
   });
 
-  it("a stranger says that it was not them: they are nowhere any more, and their own first order still comes", async () => {
+  it("a stranger says that it was not them: they are nowhere anymore, and their own first order still comes", async () => {
     const email = "stranger@example.com";
     const guest = stage.browser();
     const { number } = await buy(guest, { email });
@@ -162,7 +162,7 @@ describe.skipIf(!adminUrl)("whose an order is", () => {
     await stage.given.until({ number, status: "handed_over" });
     await stage.given.report({ number, kind: "missing_bag", wants: "refund" });
     const { problems } = await guest.call(getOrder, { params: { number } });
-    expect(problems.map((p) => p.status)).toEqual(["approved"]);
+    expect(problems.map((p) => p.state.is)).toEqual(["solved"]);
     const body = { yes: false, report: problems[0]?.id ?? "", note: "The money is not there." };
     await guest.call(wasItAllRight, { params: { number }, body });
     expect(await lines(guest, number)).toEqual(["#not_really", "The money is not there."]);

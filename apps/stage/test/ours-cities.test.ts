@@ -168,7 +168,7 @@ describe.skipIf(!adminUrl)("our own pages, the cities", () => {
       const params = { slug: "milwaukee" };
       const cityNow = async () => (await mike.call(getCities, {})).cities.find((c) => c.slug === "milwaukee");
       expect(await cityNow()).toMatchObject({
-        status: "planned",
+        state: { is: "planned", isAnnounced: false },
         shipsTo: ["WI"],
         lineCents: null,
         lacks: ["tax_rules", "listings"],
@@ -304,6 +304,22 @@ describe.skipIf(!adminUrl)("our own pages, the cities", () => {
       });
       expect(early.details.after).toBe("2027-07-01");
       expect((await jamie.ask(lookedUpTown, { body: { ...evanston, general: 9000 } })).status).toBe(400);
+      const both = await jamie.ask(lookedUpTown, {
+        body: { ...evanston, general: 1060, from: "2027-08-01" },
+      });
+      expect(both.details).toEqual({ field: "from", after: "2027-07-01", hasBegun: false });
+      // One that has not begun can be put right: its day, and its rates.
+      for (const right of [
+        { ...higher, from: "2027-08-01" },
+        { ...evanston, general: 1060, from: "2027-08-01" },
+      ]) {
+        expect(await jamie.call(lookedUpTown, { body: right })).toEqual({ isNew: true });
+        expect((await town())?.coming).toEqual({
+          groceries: 250,
+          general: right.general,
+          from: "2027-08-01",
+        });
+      }
     });
 
     it("comes back on our list on June 1", async () => {

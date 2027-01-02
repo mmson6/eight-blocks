@@ -1,0 +1,55 @@
+# The device that belongs to the shop (roasters 1.7, 12.1 to 12.4): the owner lets it in, somebody presses "I am here", and it rings (9.3).
+appId: market.eightblocks.roasters.test
+---
+- runFlow: parts/on-the-shelf.yaml
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: deny
+- tapOn: "(This is the shop’s phone|The shop’s.*)"
+- extendedWaitUntil:
+    visible: ".*phone here\\? Open .* and type .*"
+    timeout: 20000
+- copyTextFrom: ".*phone here\\? Open .* and type .*"
+- evalScript: ${output.screen = maestro.copiedText}
+- runScript:
+    file: ../../mobile/flows/parts/pretend.js
+    env:
+      WHAT: letIn
+      CODE: ${output.screen.split("type ")[1]}
+- extendedWaitUntil:
+    visible: "(Where will it be|Should it ring)\\?"
+    timeout: 20000
+# A phone is carried around, so nobody asks where it stands (rule 86).
+- runFlow:
+    when:
+      visible: "Should it ring\\?"
+    commands:
+      - tapOn: "Not on this phone"
+- runFlow:
+    when:
+      visible: "Where will it be\\?"
+    commands:
+      - tapOn: "At the counter.*"
+      - assertVisible: "Let it ring once\\."
+      - tapOn: "Ring"
+      - tapOn: "I hear it"
+# Then the system asks whether it may show notices.
+- runFlow:
+    when:
+      visible: "Don.t [Aa]llow"
+    commands:
+      - tapOn: "Don.t [Aa]llow"
+- tapOn:
+    id: "tab-orders"
+- assertVisible: "Dana K\\..*"
+- runScript:
+    file: ../../mobile/flows/parts/pretend.js
+    env:
+      WHAT: isHere
+      NUMBER: ${output.dana}
+# A tablet rings with the whole screen. A phone rings with its notice, and in the list Dana stands above all others.
+- extendedWaitUntil:
+    visible: "Dana.*(is at the counter|is here|Since \\d).*"
+    timeout: 30000

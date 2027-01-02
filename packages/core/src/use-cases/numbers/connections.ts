@@ -9,7 +9,6 @@ import {
   payeeKey,
   payeeName,
   regularOf,
-  SHOWN_DAYS,
   sortOut,
   speaksFrom,
 } from "../../business/connected";
@@ -18,6 +17,7 @@ import type { BankFeed } from "../../ports/bank-feed";
 import { HelperSilent, orWithout } from "../../ports/helper-silent";
 import { type KeyProblem, type SalesSystems, SignedOut, type StoreKeys } from "../../ports/sales-system";
 import type { Secrets } from "../../ports/secrets";
+import { SHOWN_DAYS } from "../../shared/limits";
 import { atLocal, localTime } from "../../shared/local-time";
 import { addDays } from "../../shared/plain-date";
 import { ChangedMeanwhile, NotFound, Refused } from "../../shared/refused";
@@ -257,7 +257,7 @@ export function makeConnections(deps: ConnectionDeps) {
       return isFirst ? tx.connections.get(id) : null;
     });
     if (!c) {
-      // They are not on the team any more, so the database shows them nothing.
+      // They are not on the team anymore, so the database shows them nothing.
       const isTheirs = await unit.look(JOB, (tx) => tx.connections.get(id));
       const may = await unit.look(who, (tx) => tx.connections.get(id));
       if (isTheirs && !may) await trouble(isTheirs, "left");

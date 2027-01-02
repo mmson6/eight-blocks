@@ -89,6 +89,7 @@ export function MoveForm({
       router.refresh();
     });
   const people = look.orders;
+  const hear = look.hear;
   return (
     <Split
       width={340}
@@ -109,11 +110,11 @@ export function MoveForm({
               <Stack gap={8}>
                 <SmallTitle as="h2">Twice is different</SmallTitle>
                 <Muted as="p" size={16}>
-                  {look.movedBefore === people
-                    ? people === 1
+                  {look.movedBefore === hear
+                    ? hear === 1
                       ? "This order was"
-                      : `All ${people} were`
-                    : `${w.sentence(w.numberWord(look.movedBefore))} of the ${people} ${look.movedBefore === 1 ? "was" : "were"}`}{" "}
+                      : `All ${hear} were`
+                    : `${w.sentence(w.numberWord(look.movedBefore))} of the ${hear} ${look.movedBefore === 1 ? "was" : "were"}`}{" "}
                   moved once before. Without a yes the money goes back. For orders by internet that is the
                   law.
                 </Muted>
@@ -174,6 +175,12 @@ export function MoveForm({
               "Orders in it",
               people === 0 ? "None" : `${w.count(people, "order")}, ${w.count(look.bags, "bag")}`,
             ],
+            hear < people
+              ? [
+                  "Same day as before",
+                  `${hear === 0 && people === 1 ? "It waits" : `${w.sentence(w.numberWord(people - hear))} of them ${people - hear === 1 ? "waits" : "wait"}`} for a later roast anyway`,
+                ]
+              : null,
             to.joins ? ["That day", "You roast then already. The two become one"] : null,
             ["Pickup moves to", w.dayAndTime(to.pickupFrom, timeZone, today)],
             look.boxes > 0 && to.boxesLater > 0
@@ -187,12 +194,12 @@ export function MoveForm({
             look.movedBefore > 0
               ? [
                   "Moved once before",
-                  `${look.movedBefore} of the ${people}, and ${look.movedBefore === 1 ? "needs" : "need"} a yes`,
+                  `${look.movedBefore} of the ${hear}, and ${look.movedBefore === 1 ? "needs" : "need"} a yes`,
                 ]
               : null,
           ]}
         />
-        {people > 0 ? (
+        {hear > 0 ? (
           <TextArea
             label="What we write to them"
             rows={4}
@@ -204,7 +211,7 @@ export function MoveForm({
         <Wrong>{wrong}</Wrong>
         <Row gap={12} wrap>
           <Button full="phone" busy={busy} onClick={move}>
-            {people > 0 ? `Move it and tell ${w.count(people, "person", "people")}` : "Move it"}
+            {hear > 0 ? `Move it and tell ${w.count(hear, "person", "people")}` : "Move it"}
           </Button>
           <ButtonLink look="second" full="phone" to={paths.shop(shop, `roasts/${look.from}`)}>
             Leave it on {from}

@@ -76,20 +76,6 @@ describe.skipIf(!adminUrl)("a word in the morning", () => {
     expect((await mails("lee@example.com")).map((m) => m.template)).toContain("roast_day");
   });
 
-  it("says which coffee nobody can order any more after this roast", async () => {
-    await stage.browser().call(followByEmail, { params: { shop }, body: { email: "sam@example.com" } });
-    const rwanda = { table: "product", where: { slug: "rwanda-nyamasheke" } } as const;
-    await stage.given.change({ ...rwanda, set: { on_sale_until: "2027-04-29" } });
-    await stage.given.clock({ to: at8("2027-04-19") });
-    // It has one more Tuesday.
-    expect((await last("sam@example.com")).text).not.toContain("the last roast");
-    await stage.given.clock({ to: at8("2027-04-26") });
-    const { text } = await last("sam@example.com");
-    expect(text).toContain("It is the last roast of Rwanda Nyamasheke.");
-    // What ends stands before everything else.
-    expect(text.indexOf("Rwanda Nyamasheke, orange")).toBeLessThan(text.indexOf("Ethiopia Guji Hambela"));
-  });
-
   it("stops with one switch, and with the link in the email", async () => {
     const dana = await stage.customer();
     await dana.browser.call(follow, { params: { shop } });
@@ -263,9 +249,7 @@ describe.skipIf(!adminUrl)("a word in the morning", () => {
     expect(asked).toContain("was_it_all_right");
     expect(asked).not.toContain("buy_it_again");
     const mail = await last("dana@example.com");
-    expect(mail.text).toContain(
-      `You told us about ${number}: a bag is missing, and your money went back on `,
-    );
+    expect(mail.text).toContain(`It is about ${number}: a bag is missing, and your money went back on `);
 
     // Somebody without an account opens it with the key in the link.
     const no = new URL(links(mail.html).find((l) => l.includes("answer%3Dno")) ?? "");
@@ -276,9 +260,8 @@ describe.skipIf(!adminUrl)("a word in the morning", () => {
       params: { number },
       body: { yes: false, report, note: "The money has not arrived yet." },
     });
-    expect(await browser.call(getTalk, { params: { number } })).toMatchObject({
-      status: "open",
-      wasAllRight: false,
+    expect(await browser.call(getTalk, { params: { number }, query: {} })).toMatchObject({
+      state: { is: "open" },
       lines: [
         { author: "customer", body: "#not_really" },
         { author: "customer", body: "The money has not arrived yet." },

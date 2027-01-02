@@ -1,0 +1,25 @@
+# Beside the roaster: the first batch goes in (roasters 4.1 to 4.3).
+appId: market.eightblocks.roasters.test
+---
+- runFlow: parts/two-orders.yaml
+- runScript:
+    file: ../../mobile/flows/parts/pretend.js
+    env:
+      WHAT: clock
+      WITH: '{"to":"2027-04-20T13:05:00Z"}'
+- runFlow: parts/ana.yaml
+- tapOn:
+    id: "tab-roast"
+# A tablet that lies shows the coffee beside the list at once.
+- runFlow:
+    when:
+      notVisible: "Weigh the green coffee|It is weighed"
+    commands:
+      - tapOn: "Ethiopia Guji Hambela.*"
+- runFlow:
+    when:
+      visible: "Weigh the green coffee"
+    commands:
+      - tapOn: "Weigh the green coffee"
+- tapOn: "It is weighed"
+- assertVisible: ".*is in the roaster.*"

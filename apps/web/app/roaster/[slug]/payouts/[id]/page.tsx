@@ -6,7 +6,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { BROUGHT_BY, less, OTHER_LINES, type Statement, taxTime } from "../../../../../src/money/money-words";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { only, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 import { PrintPage } from "../../../../../src/work/buttons";
 
 export const metadata: Metadata = { title: "Statement" };
@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "Statement" };
 export default async function Page({ params }: { readonly params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
   const work = await workFor(slug, `payouts/${id}`);
-  only(seesMoney(work));
+  only(work.can.numbers);
   const s = await askForPage(getStatement, { params: { shop: slug, id } }, paths.shop(slug, `payouts/${id}`));
   const { payout: p } = s;
   const year = p.until.slice(0, 4);
@@ -30,10 +30,10 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
       title={
         tax ? `Sales tax for ${taxTime(p.from, p.until, work.today)}` : `${w.days(p.from, p.until)}, ${year}`
       }
-      sub={p.status === "failed" ? `${w.usd(p.cents)}, sent back by the bank` : sent}
+      sub={p.state.is === "failed" ? `${w.usd(p.cents)}, sent back by the bank` : sent}
       actions={
         <>
-          <a className="btn btn--second btn--small" href={paths.shop(slug, `payouts/${id}/csv`)} download>
+          <a className="btn btn--second btn--small" href={paths.shop(slug, `payouts/${id}/csv`)}>
             <Icon name="down" size={18} />
             CSV
           </a>

@@ -7,7 +7,7 @@ import { LookAtFile } from "../../../../../../src/numbers/file-forms";
 import { SOURCE } from "../../../../../../src/numbers/file-words";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "What is in the file" };
 
@@ -16,7 +16,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
   const { slug, id } = await params;
   const here = `review/files/${id}`;
   const work = await workFor(slug, here);
-  only(leads(work));
+  only(work.can.manager);
   const f = await askForPage(getNumbersFile, { params: { shop: slug, id } }, paths.shop(slug, here));
   const isRoast = f.kind === "roast_log";
   const back = isRoast ? "roasts/log" : "review/sources";

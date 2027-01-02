@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { type Words, word } from "../../../../../../src/server/order";
 import { type CoffeeParams, coffeeFor, shelfOf } from "../../../../../../src/server/shelf";
-import { leads, only, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 import { RecipeForm } from "../../../../../../src/shelf/recipe-form";
 
 export const metadata: Metadata = { title: "A brew recipe" };
@@ -19,9 +19,9 @@ export default async function Page({
     coffeeFor(slug, id, "recipe"),
     shelfOf(slug, `coffees/${id}/recipe`),
   ]);
-  only(leads(work));
+  only(work.can.manager);
   const others = shelf.coffees.filter(
-    (c) => c.id !== id && c.kind === "coffee" && c.status !== "archived",
+    (c) => c.id !== id && c.kind === "coffee" && c.state.is !== "archived",
   ).length;
   const used = new Set(coffee.recipes.map((r) => r.method));
   const first = wish ?? BrewMethod.options.find((m) => !used.has(m)) ?? "v60";

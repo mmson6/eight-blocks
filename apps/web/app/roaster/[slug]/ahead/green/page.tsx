@@ -1,4 +1,5 @@
 import { type GreenPage, getGreen } from "@eightblocks/contracts";
+import { MIN_WEEKS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   ChartBox,
@@ -22,7 +23,7 @@ import { NotComing } from "../../../../../src/numbers/not-coming";
 import { Todo, Todos } from "../../../../../src/numbers/todo";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Green coffee" };
 
@@ -41,9 +42,9 @@ const paid = (l: Lot): string => (l.centsPerLb === null ? "Not typed yet" : `${w
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "ahead/green");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(getGreen, { params: { shop: slug } }, paths.shop(slug, "ahead/green"));
-  const changes = leads(work);
+  const changes = work.can.manager;
   const to = (page: string) => paths.shop(slug, page);
   const buttons = changes ? (
     <>
@@ -97,6 +98,26 @@ export default async function Page({ params }: ShopParams) {
       actions={buttons}
     >
       <Stack gap={[44, 68]}>
+        {p.withoutPrice.map((x) => (
+          <Note key={x.id} kind="look" live={false} title={`What did the ${x.word} cost?`}>
+            <span>
+              {x.pounds.toLocaleString("en-US")} lb arrived on {w.day(x.arrivedOn, work.today)}
+              {x.by ? `, ${w.byWhom(x.by)}` : ""}. Until you type the price, your numbers use the last one.
+            </span>
+            {changes ? (
+              <div className="note__act">
+                <ButtonLink
+                  look="second"
+                  small
+                  to={paths.shop(slug, "ahead/green/arrived", { lot: x.lotId })}
+                  label={`Type it: the price of the ${x.word}`}
+                >
+                  Type it
+                </ButtonLink>
+              </div>
+            ) : null}
+          </Note>
+        ))}
         {!p.counted ? (
           <Note title="Count the shelf once">
             <span>
@@ -105,7 +126,7 @@ export default async function Page({ params }: ShopParams) {
             </span>
           </Note>
         ) : !p.canPlan ? (
-          <Note title="After four weeks we know how much you use">
+          <Note title={`After ${w.numberWord(MIN_WEEKS)} weeks we know how much you use`}>
             <span>Then this page says when each coffee runs out, and when to order the next one.</span>
           </Note>
         ) : null}

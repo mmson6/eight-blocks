@@ -1,12 +1,16 @@
 import {
   addDays,
   type Cents,
+  type CoffeeNow,
   type CoffeeRecord,
   cents,
+  coffeeNow,
   localTime,
   lookAtCoffee,
+  type MenuCoffee,
   type Missing,
   NotFound,
+  type PlainDate,
   type RecipeRecord,
   type RhythmRecord,
   type StoreChangeRecord,
@@ -16,19 +20,34 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
-import { loadShops } from "../menu";
+import { loadMenu, loadShops } from "../menu";
 import { asSystem } from "../roles";
 import { bagsOrdered, catalogStore, loadCoffees } from "../stores/catalog";
 import { loadRhythms } from "../stores/days";
 import { ownStoreStore } from "../stores/imports";
 import { mustWorkAt } from "../stores/shops";
-import type { At, WorkPageDeps } from "./work";
+import { type At, NOBODY, type WorkPageDeps } from "./work-base";
 
 // The shelf of a shop, for its team (Web 8.1 to 8.3, 8.11 to 8.17, 8.20 to 8.22). What a bag leaves is not in here: the
 // numbers say it, to whoever may see them (core, `use-cases/numbers/shelf.ts`).
 
+/** What somebody behind the counter asks about a coffee. */
+export interface AroundCoffee {
+  /** As the shop's page shows it. null: it has no page. */
+  readonly menu: MenuCoffee | null;
+  /** Its next roast, with the bags that are ordered from it, and the one after that. */
+  readonly next: { readonly on: PlainDate; readonly bags: number } | null;
+  readonly after: PlainDate | null;
+  /** So many people want to hear when it is back. */
+  readonly asked: number;
+  /** What people said who drank it. null: nobody has said anything. */
+  readonly again: { readonly yes: number; readonly of: number } | null;
+}
+
 export interface CoffeeOnShelf {
+  readonly around: AroundCoffee;
   readonly coffee: CoffeeRecord;
+  readonly state: CoffeeNow;
   readonly photo: { readonly key: string; readonly alt: string } | null;
   readonly missing: readonly Missing[];
   readonly warnings: readonly Warning[];
@@ -40,6 +59,7 @@ export interface CoffeeOnPage extends CoffeeOnShelf {
     readonly key: string;
     readonly alt: string;
     readonly turnedAway: "text_in_picture" | "not_yours" | "too_small" | "not_coffee" | null;
+    readonly bagFound: boolean | null;
   }[];
   readonly recipes: readonly RecipeRecord[];
   readonly sold: { readonly bags: number; readonly people: number };
@@ -57,6 +77,73 @@ export interface GoodOnPage {
 }
 
 const mainSizeOf = (c: CoffeeRecord) => c.sizes.find((s) => s.available) ?? c.sizes[0] ?? null;
+
+/** `all`: everything on the shelf, because a set stands as its coffees do. */
+async function aroundCoffees(
+  trx: Scoped,
+  now: Date,
+  shopId: string,
+  all: readonly CoffeeRecord[],
+  ids: readonly string[],
+): Promise<(c: CoffeeRecord) => { readonly around: AroundCoffee; readonly state: CoffeeNow }> {
+  const menu = await loadMenu(trx, now, { roasteryIds: [shopId], everything: true });
+  const nextIds = menu.flatMap((c) => (c.roasts[0] ? [c.roasts[0].id] : []));
+  const without = await trx
+    .selectFrom("roast_without as w")
+    .innerJoin("roast as x", "x.id", "w.roast_id")
+    .select(["w.product_id", "x.roast_on"])
+    .where("x.roastery_id", "=", shopId)
+    // Once its orders are closed, nobody can order anything for it, and this coffee is there again for the next one.
+    .where("x.status", "=", "open")
+    .where("x.cutoff_at", ">", now)
+    .orderBy("x.roast_on")
+    .execute();
+  const asked = await trx
+    .selectFrom("waitlist")
+    .select(["product_id", (e) => e.fn.countAll<string>().as("n")])
+    .where("kind", "=", "product_back")
+    .where("notified_at", "is", null)
+    .where("product_id", "in", [NOBODY, ...ids])
+    .groupBy("product_id")
+    .execute();
+  const said = await trx
+    .selectFrom("shelf_bag")
+    .select([
+      "product_id",
+      (e) => e.fn.countAll<string>().as("n"),
+      sql<string>`count(*) filter (where would_buy_again)`.as("yes"),
+    ])
+    .where("would_buy_again", "is not", null)
+    .where("product_id", "in", [NOBODY, ...ids])
+    .groupBy("product_id")
+    .execute();
+  const bags = await bagsOrdered(trx, ids, nextIds);
+  return (record) => {
+    const { id } = record;
+    const c = menu.find((x) => x.id === id) ?? null;
+    const next = c?.roasts[0] ?? null;
+    const words = said.find((x) => x.product_id === id);
+    const parts = all.filter((x) => record.parts.some((p) => p.coffeeId === x.id));
+    const out = without.find((x) => x.product_id === id || parts.some((p) => p.id === x.product_id));
+    return {
+      around: {
+        menu: c,
+        next: next && { on: next.roastOn, bags: bags.get(id) ?? 0 },
+        after: c?.roasts[1]?.roastOn ?? null,
+        asked: Number(asked.find((x) => x.product_id === id)?.n ?? 0),
+        again: words ? { yes: Number(words.yes), of: Number(words.n) } : null,
+      },
+      state: coffeeNow({
+        ...record,
+        parts,
+        without: out
+          ? { on: out.roast_on, part: parts.find((p) => p.id === out.product_id)?.name ?? null }
+          : null,
+        roasts: c?.roasts.map((r) => r.roastOn) ?? [],
+      }),
+    };
+  };
+}
 
 export function makeShelfPages({ database, clock }: WorkPageDeps) {
   const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
@@ -91,12 +178,13 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
         const ids = all.map((c) => c.id);
         const photos = await photosOf(trx, ids);
         const ordered = await bagsOrdered(trx, ids);
-        const changes =
-          at.role === "staff" ? 0 : (await ownStoreStore(trx, at.who).waiting(at.shopId)).length;
+        const standing = await asSystem(trx, () => aroundCoffees(trx, now, at.shopId, all, ids));
+        const changes = at.can.manager ? (await ownStoreStore(trx, at.who).waiting(at.shopId)).length : 0;
         return {
           coffees: all.map(
             (c): CoffeeOnShelf => ({
               coffee: c,
+              ...standing(c),
               photo: photos.find((p) => p.coffeeId === c.id && p.turnedAway === null) ?? null,
               ...lookAtCoffee(c, all),
               ordered: ordered.get(c.id) ?? 0,
@@ -126,20 +214,22 @@ export function makeShelfPages({ database, clock }: WorkPageDeps) {
           const n = await trx
             .selectFrom("order_item as i")
             .innerJoin("orders as o", "o.id", "i.order_id")
-            .innerJoin("checkout as k", "k.id", "o.checkout_id")
             .innerJoin("product_variant as v", "v.id", "i.product_variant_id")
             .select([
               (e) => e.fn.sum<string | null>("i.quantity").as("bags"),
-              sql<string>`count(distinct coalesce(k.user_id, k.guest_email::text))`.as("people"),
+              (e) => e.fn.count<string>("o.customer_id").distinct().as("people"),
             ])
             .where("v.product_id", "=", id)
+            .where("i.quantity", ">", 0)
             .where("o.status", "not in", ["draft", "cancelled", "refunded"])
             .where("o.is_test", "=", false)
             .executeTakeFirst();
           return { bags: Number(n?.bags ?? 0), people: Number(n?.people ?? 0), by: name?.name ?? null };
         });
+        const standing = await asSystem(trx, () => aroundCoffees(trx, now, at.shopId, all, [id]));
         return {
           coffee: c,
+          ...standing(c),
           photo: photos.find((p) => p.turnedAway === null) ?? null,
           photos,
           ...lookAtCoffee(c, all),
@@ -218,7 +308,7 @@ async function photosOf(trx: Scoped, ids: readonly string[]) {
   if (ids.length === 0) return [];
   const rows = await trx
     .selectFrom("product_photo")
-    .select(["id", "product_id", "file_key", "alt", "turned_away_reason"])
+    .select(["id", "product_id", "file_key", "alt", "turned_away_reason", "cut_key", "cut_tried"])
     .where("product_id", "in", [...ids])
     .orderBy("sort_order")
     .execute();
@@ -228,5 +318,6 @@ async function photosOf(trx: Scoped, ids: readonly string[]) {
     key: r.file_key,
     alt: r.alt,
     turnedAway: r.turned_away_reason,
+    bagFound: r.cut_tried ? r.cut_key !== null : null,
   }));
 }

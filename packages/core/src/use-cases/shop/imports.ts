@@ -18,6 +18,7 @@ import type { LabelReader, LabelWords } from "../../ports/label-reader";
 import type { Secrets } from "../../ports/secrets";
 import type { Sheets } from "../../ports/sheets";
 import type { TheirStore } from "../../ports/their-store";
+import { LARGEST_SHEET_MB } from "../../shared/limits";
 import { type Cents, cents } from "../../shared/money";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
@@ -90,7 +91,7 @@ export interface OwnStores {
   toLookAt(): Promise<readonly StoreRecord[]>;
   looked(shopId: string, at: Date, error: string | null): Promise<void>;
   waiting(shopId: string): Promise<readonly StoreChangeRecord[]>;
-  /** What is new stands there, and what is not true any more goes away. Returns how many are new. */
+  /** What is new stands there, and what is not true anymore goes away. Returns how many are new. */
   put(shopId: string, found: readonly StoreDifference[], at: Date): Promise<number>;
   decide(
     shopId: string,
@@ -107,7 +108,7 @@ export interface ImportDeps extends ShopToolDeps {
 }
 
 /** Web 8.23: "up to 20 MB". */
-export const LARGEST_SHEET = 20 * 1024 * 1024;
+export const LARGEST_SHEET = LARGEST_SHEET_MB * 1024 * 1024;
 
 const keyFor = (secrets: Secrets, ending: string): string =>
   `${PRIVATE}imports/${secrets

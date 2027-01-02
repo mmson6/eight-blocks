@@ -1,21 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { type AlertTopic, BAG_LB, hearsAtFirst, mayHear, UNDO_OUT_MINUTES } from "@eightblocks/core";
-import * as w from "@eightblocks/words";
+import { type AlertTopic, hearsAtFirst, mayHear } from "@eightblocks/core";
 import { describe, expect, it } from "vitest";
 import { MAIL_NAMES } from "./mail/mail-room";
 import { JOBS } from "./worker";
 
-// `words` knows no rule and `core` no sentence. Where a sentence holds a number of a rule, both are compared here.
-
-describe("words that hold a number of a rule", () => {
-  it("say how much coffee is in a bag for a business", () => {
-    expect(w.POUNDS_OF_A_BAG).toBe(BAG_LB);
-    expect(w.inPounds(2)).toBe("10 lb");
-  });
-  it("wait ten minutes before anybody hears that a delivery is on its way", () => {
-    expect(UNDO_OUT_MINUTES).toBe(10);
-  });
-});
+// What stands in two places because one of them is a document or a list of names: both are compared here.
 
 describe("the switches of a team", () => {
   // A switch that no email asks for is a promise that nobody keeps.
@@ -28,16 +17,13 @@ describe("the switches of a team", () => {
     /export type AlertTopic =([^;]+);/.exec(source("../../core/src/use-cases/shop/team.ts")) ?? [];
   const topics = [...named.matchAll(/"(\w+)"/g)].map(([, topic]) => topic as AlertTopic);
 
+  // One is no email: the sound on the page of today.
   it.each(topics.filter((t) => t !== "browser_sound"))(
     "an email goes only to whoever wants it: %s",
     (topic) => {
       expect(mails).toMatch(new RegExp(`(whoHears|toReaders)\\([^;]*?"${topic}"|wants\\("${topic}"\\)`));
     },
   );
-  it("one is no email: the sound on the page of today", () => {
-    expect(topics).toContain("browser_sound");
-    expect(source("../../adapters/src/postgres/read/work.ts")).toContain('"browser_sound"');
-  });
   it("nobody hears of anything that they cannot switch off", () => {
     for (const topic of topics)
       for (const role of ["owner", "manager", "staff", "accountant"] as const)

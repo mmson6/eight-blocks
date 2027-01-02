@@ -1,22 +1,24 @@
 import { orderPaid, shopGets } from "../books/entries";
-import { CHOICES, whenSilent } from "../orders/choices";
 import { applyAction } from "../orders/transitions";
 import { HelperSilent, orWithout } from "../ports/helper-silent";
 import { AT_THE_BANK_MS, type PaymentGateway, type PaymentState } from "../ports/payment-gateway";
 import type { Secrets } from "../ports/secrets";
 import type { Address, ShippingLabels } from "../ports/shipping-labels";
 import type { UnitOfWork } from "../ports/unit-of-work";
+import { commissionCents, commissionFor } from "../pricing/commission";
+import { firstOrderDiscount } from "../pricing/first-order";
 import type { EveryWeeks } from "../regular/rhythm";
 import type { Clock } from "../shared/clock";
 import { localTime } from "../shared/local-time";
-import { cents } from "../shared/money";
+import { type Cents, cents } from "../shared/money";
 import { Refused } from "../shared/refused";
 import { SYSTEM } from "../shared/who";
 import { addressKey, doorOf, learnFrom } from "./account/learn";
 import { closeOne } from "./close-checkout";
-import { addressOf, type MenuCoffee, parcelOf } from "./menu";
+import { addressOf, type MenuCoffee, type MenuShop, parcelOf } from "./menu";
 import { oneByOne } from "./one-by-one";
 import { lookLater } from "./orders/address-later";
+import { askWhatInstead } from "./orders/asking";
 import { refuseUnclear } from "./orders/customer";
 import { beginGift, type GiftWish, readGift } from "./orders/gifts";
 import { keepInvite } from "./points/invites";
@@ -46,9 +48,12 @@ export const UNFINISHED_AFTER_MINUTES = 30;
 /** Whoever has pressed "Pay" has so much time in front of their bank's question. */
 const PRESSED_MINUTES = 10;
 
-interface Looked {
+/** Who looks, and through whose link. */
+export interface Visitor {
   readonly person: Person;
   readonly cameFrom: CameFrom;
+}
+interface Looked extends Visitor {
   readonly card?: string | null;
   readonly addressHash?: string | null;
   /** This checkout does not count as an earlier one. */
@@ -118,6 +123,29 @@ function historyAt(known: SeenBefore | undefined, cameThroughTheShop: boolean): 
     orderSeq: known?.ordered ? "repeat" : "first",
     hadDiscount: known?.hadDiscount ?? false,
   };
+}
+
+/**
+ * "$3.00 off your first order here": what this visitor would get with the cheapest bag of these. null: nothing. The bag asks the same rule, so no page
+ * promises what it does not give.
+ */
+export async function firstOrderAt(
+  shopping: Tx["shopping"],
+  now: Date,
+  { shop, coffees }: { readonly shop: MenuShop; readonly coffees: readonly Pick<MenuCoffee, "sizes">[] },
+  seen: Visitor,
+): Promise<Cents | null> {
+  const prices = coffees.flatMap((c) => c.sizes.filter((s) => s.available).map((s) => s.price));
+  if (prices.length === 0 || (await shopping.isOff("first_order_discount"))) return null;
+  const coffee = cents(Math.min(...prices));
+  const rule = (await shopping.discountRules([shop.market.id], now)).get(shop.market.id);
+  const plans = (await shopping.plans([shop.id])).get(shop.id);
+  if (!rule || !plans) return null;
+  const history = await shopping.history([shop.id], seen.person, {});
+  const known = historyAt(history.get(shop.id), seen.cameFrom[shop.id] !== undefined);
+  const fee = commissionCents(commissionFor(plans, { ...known, at: now }), coffee);
+  const amount = firstOrderDiscount(rule, { ...known, coffee, fee, hadItBefore: known.hadDiscount });
+  return amount > 0 ? amount : null;
 }
 
 export interface LookAtBagInput {
@@ -226,7 +254,13 @@ export function makeStartCheckout({
     return unit.run(SYSTEM, async (tx) => {
       if (await tx.shopping.isOff("take_orders")) throw new Refused("closed_for_a_moment");
       if (await tx.shopping.isStopped(person)) throw new Refused("not_yours", { why: "account_stopped" });
-      if (everyWeeks && person.userId) await refuseTwin(tx, secrets, person.userId, wish);
+      if (everyWeeks && person.userId) {
+        await refuseTwin(tx, secrets, person.userId, wish);
+        const shopId = shops[0]?.roasteryId;
+        // The page is older than the word of the shop that it leaves.
+        if (shopId && (await tx.notices.lastOrderOn(shopId)))
+          throw new Refused("sold_out", { why: "leaves" });
+      }
       const replaced = input.insteadOf ? await closeOne(tx, input.insteadOf, now) : null;
       // A window of their bank may still be open for it.
       if (replaced?.paymentId)
@@ -335,7 +369,7 @@ export interface PayInput {
 }
 
 export type PayAnswer =
-  | { readonly status: "paid" | "working" }
+  | { readonly status: "paid" | "working"; readonly browserSecret: string | null }
   | { readonly status: "bank_asks"; readonly browserSecret: string }
   | { readonly status: "declined"; readonly because: string; readonly triesLeft: number }
   /** Nothing was charged. The bag as it is now, and what is different. */
@@ -360,16 +394,16 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
    */
   async function earlier({ paymentId, paying }: CheckoutRecord): Promise<PayAnswer | null> {
     if (paying && !paying.bankAsks && clock.now().getTime() - paying.since.getTime() < AT_THE_BANK_MS)
-      return { status: "working" };
+      return { status: "working", browserSecret: null };
     // Without a payment no card was asked.
     if (!paymentId) return null;
     const { status } = await payments.state(paymentId);
-    // The window of their bank is still open somewhere. From now on it leads nowhere.
-    const is = status === "bank_asks" ? await payments.giveUp(paymentId) : status;
-    if (is === "working") return { status: "working" };
+    // The window of their bank is still open somewhere, or its question failed a moment ago. From now on it leads nowhere.
+    const is = status === "bank_asks" || paying?.bankAsks ? await payments.giveUp(paymentId) : status;
+    if (is === "working") return { status: "working", browserSecret: null };
     if (is !== "paid" && is !== "was_paid") return null;
     await settlePayment(paymentId);
-    return { status: "paid" };
+    return { status: "paid", browserSecret: null };
   }
 
   return async ({ checkoutId, cardToken, total, returnUrl }) => {
@@ -389,10 +423,11 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
     const looked = await unit.run(SYSTEM, async (tx): Promise<Ready | PayAnswer> => {
       const now = clock.now();
       const checkout = await tx.checkouts.get(checkoutId);
-      if (checkout.status === "paid") return { status: "paid" };
+      if (checkout.status === "paid") return { status: "paid", browserSecret: null };
       if (checkout.status !== "open") throw new Refused("code_ended", { what: "checkout" });
       // Another window was faster by a moment.
-      if (checkout.paying && !isSamePress(checkout.paying, before.paying)) return { status: "working" };
+      if (checkout.paying && !isSamePress(checkout.paying, before.paying))
+        return { status: "working", browserSecret: null };
       if (checkout.declines >= MOST_DECLINES) throw new Refused("too_often");
       if (await tx.shopping.isOff("take_payments")) throw new Refused("closed_for_a_moment");
       if (await tx.shopping.isStopped(checkout.person)) {
@@ -400,7 +435,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
       }
 
       const drafts = await tx.orders.ofCheckout(checkoutId);
-      await tx.shopping.lockRoasts(drafts.flatMap((o) => (o.roastId ? [o.roastId] : [])));
+      await tx.shopping.lockRoasts(roastsOf(drafts));
       const { wish } = checkout;
       if (wish.usePoints && checkout.person.userId) await tx.points.lock(checkout.person.userId);
       const addressHash = doorOf(secrets, wish);
@@ -429,7 +464,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
         bag = await price(tx, now, wish, seen);
       }
       await tx.checkouts.writeDrafts(checkoutId, bag.orders, wishAsItIsNow(wish, bag), addressHash);
-      await tx.checkouts.setPayment(checkoutId, { paying: null });
+      await nobodyPays(tx, checkoutId, now);
       return { status: "changed", why: changed ?? "total", bag };
     });
     if ("status" in looked) return looked;
@@ -448,7 +483,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
       })
       .catch(async (error: unknown) => {
         // No card was asked, so they can press again at once.
-        await unit.run(SYSTEM, (tx) => tx.checkouts.setPayment(checkoutId, { paying: null }));
+        await unit.run(SYSTEM, (tx) => nobodyPays(tx, checkoutId, clock.now()));
         throw error;
       });
     const { status } = await unit.run(SYSTEM, async (tx) => {
@@ -457,7 +492,7 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
       return now;
     });
     // Closed or paid while we asked for a payment. No card was asked.
-    if (status === "paid") return { status: "paid" };
+    if (status === "paid") return { status: "paid", browserSecret: null };
     if (status !== "open") throw new Refused("code_ended", { what: "checkout" });
     const state = await payments.charge(paymentId, {
       key: `${checkoutId}:${cardToken}`,
@@ -470,16 +505,23 @@ export function makePay({ unit, clock, payments, secrets, settlePayment }: PayDe
       await unit.run(SYSTEM, async (tx) => {
         // Their news can be faster than their answer.
         if ((await tx.checkouts.get(checkoutId)).status !== "open") return;
-        await tx.checkouts.setPayment(checkoutId, {
-          declines,
-          paying:
-            state.status === "declined"
-              ? null
-              : { since: clock.now(), bankAsks: state.status === "bank_asks" },
-        });
+        const now = clock.now();
+        const paying = { since: now, bankAsks: state.status === "bank_asks" };
+        await tx.checkouts.setPayment(checkoutId, { declines, paying });
+        if (state.status === "declined") await nobodyPays(tx, checkoutId, now);
       });
     return answerTo(state, declines, settlePayment);
   };
+}
+
+/**
+ * No card is being charged for it anymore. The $3.00 and the points are free for another window, or for whoever begins anew. The next press on
+ * "Pay" takes them again.
+ */
+async function nobodyPays(tx: Tx, checkoutId: string, now: Date): Promise<void> {
+  await tx.checkouts.giveBackDiscounts(checkoutId, now);
+  await tx.points.hold(checkoutId, 0);
+  await tx.checkouts.setPayment(checkoutId, { paying: null });
 }
 
 const isSamePress = (a: Paying, b: Paying | null): boolean =>
@@ -490,7 +532,7 @@ async function answerTo(state: PaymentState, declines: number, settle: SettlePay
     case "paid":
       // The same way as the message from Stripe. Whichever comes first does the work, the other finds it done.
       await settle(state.paymentId);
-      return { status: "paid" };
+      return { status: "paid", browserSecret: state.browserSecret ?? null };
     case "bank_asks":
       return { status: "bank_asks", browserSecret: state.browserSecret ?? "" };
     case "declined":
@@ -501,7 +543,7 @@ async function answerTo(state: PaymentState, declines: number, settle: SettlePay
       };
     case "working":
     case "set_aside":
-      return { status: "working" };
+      return { status: "working", browserSecret: state.browserSecret ?? null };
   }
 }
 
@@ -546,21 +588,29 @@ export interface SettleDeps {
   readonly unit: UnitOfWork<Tx>;
   readonly clock: Clock;
   readonly secrets: Pick<Secrets, "fingerprint">;
-  readonly payments: Pick<PaymentGateway, "state">;
+  readonly payments: Pick<PaymentGateway, "state" | "giveUp">;
 }
 
 export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps): SettlePayment {
-  return async (paymentId) => {
+  return async function settle(paymentId): Promise<void> {
     const state = await payments.state(paymentId);
     const { about } = state;
     if (!("checkoutId" in about)) return;
     const { checkoutId } = about;
     if (state.status === "declined") {
       // They did not get past the question of their bank. Their page hears it now (Web 2.12), and not only from `followPayments`.
-      await unit.run(SYSTEM, async (tx) => {
+      const hasFailed = async (tx: Tx): Promise<boolean> => {
         const { status, paymentId: known, paying } = await tx.checkouts.get(checkoutId);
-        if (status !== "open" || known !== paymentId || !paying?.bankAsks) return;
-        await tx.checkouts.setPayment(checkoutId, { paying: null });
+        return status === "open" && known === paymentId && paying?.bankAsks === true;
+      };
+      if (!(await unit.look(SYSTEM, hasFailed))) return;
+      // Their browser has the key to this payment and could still pay it. Only once it is over, the $3.00 is free.
+      const end = await payments.giveUp(paymentId);
+      if (end === "was_paid") return settle(paymentId);
+      if (end === "working") return;
+      await unit.run(SYSTEM, async (tx) => {
+        if (!(await hasFailed(tx))) return;
+        await nobodyPays(tx, checkoutId, clock.now());
         await sayItLater(tx, checkoutId, clock.now());
       });
     }
@@ -573,7 +623,7 @@ export function makeSettlePayment({ unit, clock, secrets, payments }: SettleDeps
       const now = clock.now();
       const orders = await tx.orders.ofCheckout(checkoutId);
       const [first] = orders;
-      await tx.shopping.lockRoasts(orders.flatMap((o) => (o.roastId ? [o.roastId] : [])));
+      await tx.shopping.lockRoasts(roastsOf(orders));
       // A turn of a regular order kept its place in the roast. From now on its order has it.
       const turn = await tx.regulars.turnOf(checkoutId);
       if (turn && first) await tx.regulars.saveTurn(turn.turnId, { status: "charged", orderId: first.id });
@@ -633,20 +683,21 @@ async function place(tx: Tx, draft: OrderRecord, paymentId: string, now: Date): 
     at: now,
   });
   await tx.outbox.add({ kind: "email", email: "shop_new_order", about: { orderId: order.id } });
+  // It is on the shelf now, and somebody else could take it, also when the rest of the order is still roasted.
+  if (order.items.some((i) => i.roastId === null))
+    await tx.outbox.add({ kind: "email", email: "set_aside", about: { orderId: order.id } });
 
   // Two people paid in the same moment for the last bag. The money is in, so the customer decides.
-  const bagsAreThere = await tx.orders.takeFromShelf(order);
-  if (!bagsAreThere || (await tx.orders.hasNoRoom(order))) {
-    await tx.choices.open(order, {
-      kind: "cannot_make",
-      options: CHOICES.cannot_make.options,
-      withoutAnswer: whenSilent("cannot_make"),
-      answerBy: new Date(now.getTime() + 24 * 3_600_000),
-      at: now,
-    });
-    await tx.outbox.add({ kind: "email", email: "cannot_make", about: { orderId: order.id } });
-  }
+  const gone = await tx.orders.takeFromShelf(order);
+  const full = await tx.orders.withoutRoom(order);
+  if (gone.length + full.length > 0)
+    await askWhatInstead(tx, order, [...gone, ...full], gone.length > 0 ? LAST_BAG : LAST_PLACES, now);
 }
+/** Every roast that makes one of these bags: with "one trip" that can be two in one order. */
+const roastsOf = (orders: readonly OrderRecord[]): readonly string[] =>
+  orders.flatMap((o) => o.items.flatMap((i) => i.roastId ?? []));
+const LAST_BAG = "The last bag was sold in the same minute.";
+const LAST_PLACES = "The last places in this roast were taken in the same minute.";
 
 /**
  * Every minute: somebody pressed "Pay", and we never heard how it ended, because a line broke or a server stopped. Their page says that we
@@ -660,21 +711,22 @@ export function makeFollowPayments({
 }: {
   readonly unit: UnitOfWork<Tx>;
   readonly clock: Clock;
-  readonly payments: Pick<PaymentGateway, "state">;
+  readonly payments: Pick<PaymentGateway, "state" | "giveUp">;
   readonly settlePayment: SettlePayment;
 }): () => Promise<number> {
   return async () => {
     const before = new Date(clock.now().getTime() - AT_THE_BANK_MS);
     const open = await unit.run(SYSTEM, (tx) => tx.checkouts.inTheAir(before));
     return oneByOne(open, async ({ id, paymentId }) => {
-      // Without a payment no card was asked.
-      const status = paymentId ? (await payments.state(paymentId)).status : "declined";
-      if (paymentId && status === "paid") await settlePayment(paymentId);
-      if (status !== "declined") return 0;
+      // Without a payment no card was asked. One that was declined is ended, because their browser can have the key to it.
+      const { status } = paymentId ? await payments.state(paymentId) : { status: "declined" };
+      const end = paymentId && status === "declined" ? await payments.giveUp(paymentId) : status;
+      if (paymentId && (end === "paid" || end === "was_paid")) await settlePayment(paymentId);
+      if (end !== "done" && end !== "declined") return 0;
       return unit.run(SYSTEM, async (tx) => {
         const checkout = await tx.checkouts.get(id);
         if (checkout.status !== "open" || !checkout.paying || checkout.paying.since >= before) return 0;
-        await tx.checkouts.setPayment(id, { paying: null });
+        await nobodyPays(tx, id, clock.now());
         if (paymentId) await sayItLater(tx, id, clock.now());
         return 1;
       });
@@ -683,7 +735,7 @@ export function makeFollowPayments({
 }
 
 /**
- * Closes a checkout that nobody pays any more. Stripe is asked first, in case it was paid after all: then it is an order. `working`: their
+ * Closes a checkout that nobody pays anymore. Stripe is asked first, in case it was paid after all: then it is an order. `working`: their
  * bank takes its time and cannot be stopped, so it stays open.
  */
 export type LetPaymentGo = (checkout: {

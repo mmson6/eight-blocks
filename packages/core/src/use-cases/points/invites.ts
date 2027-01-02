@@ -108,7 +108,7 @@ export function makeInvites({ unit, clock }: { readonly unit: UnitOfWork<Tx>; re
         };
       }),
 
-    /** What stands on the page of a link. Null: it leads nowhere any more. */
+    /** What stands on the page of a link. Null: it leads nowhere anymore. */
     look: (word: string, person: Person): Promise<InviteSeen | null> =>
       unit.look(SYSTEM, async (tx) => {
         const sender = await tx.invites.sender(word.toLowerCase());

@@ -1,8 +1,11 @@
 import { type PlainDate, plainDate } from "./plain-date";
 
-/** What the clock on the wall says at a moment, in a time zone such as "America/Chicago". */
-export function localTime(at: Date, timeZone: string): { readonly day: PlainDate; readonly minutes: number } {
-  const parts = new Intl.DateTimeFormat("en-CA", {
+const clocks = new Map<string, Intl.DateTimeFormat>();
+/** To make one takes as long as to use it fifty times, and a list of coffees asks for hundreds. So each time zone has one. */
+function clockOf(timeZone: string): Intl.DateTimeFormat {
+  const kept = clocks.get(timeZone);
+  if (kept) return kept;
+  const made = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
     month: "2-digit",
@@ -10,11 +13,19 @@ export function localTime(at: Date, timeZone: string): { readonly day: PlainDate
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
-  }).formatToParts(at);
+  });
+  clocks.set(timeZone, made);
+  return made;
+}
+
+/** What the clock on the wall says at a moment, in a time zone such as "America/Chicago". */
+export function localTime(at: Date, timeZone: string): { readonly day: PlainDate; readonly minutes: number } {
+  const parts = clockOf(timeZone).formatToParts(at);
   const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return {
     day: plainDate(`${get("year")}-${get("month")}-${get("day")}`),
-    minutes: Number(get("hour")) * 60 + Number(get("minute")),
+    // Some phones call midnight 24, although "h23" asks for 0.
+    minutes: (Number(get("hour")) % 24) * 60 + Number(get("minute")),
   };
 }
 

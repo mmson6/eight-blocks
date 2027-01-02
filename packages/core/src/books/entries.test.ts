@@ -4,9 +4,9 @@ import { type Cents, cents } from "../shared/money";
 import { holds } from "../testing";
 import {
   ACCOUNTS_OF_A_SHOP,
+  byTheirBank,
   carrierPaid,
   disputeMoved,
-  disputeOnShop,
   type Entry,
   entry,
   invoicePaid,
@@ -72,8 +72,8 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       tax: c(93),
       fee: c(620),
       cardFee: c(212),
-      taxFiledBy: "roastery",
-    } as const;
+      ourTax: c(0),
+    };
     it("gives the roaster its part at once, less our commission and the fee of the card", () => {
       expect(lines(invoicePaid(studio))).toEqual({
         stripe_clearing: 6293,
@@ -99,7 +99,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       amount: c(1933),
       taxFiledBy: "roastery",
       undone: { commission: c(440), cardFee: c(65) },
-      postageIsSpent: false,
+      postageSpent: c(0),
     });
     expect(lines(back)).toEqual({
       stripe_clearing: -1933,
@@ -120,12 +120,12 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       amount: c(2483),
       taxFiledBy: "roastery",
       undone: null,
-      postageIsSpent: true,
+      postageSpent: c(550),
     });
     expect(lines(back)).toEqual({ stripe_clearing: -2483, promo_expense: -300, refund_expense: 2783 });
   });
 
-  // 184 points are $3.68. They were a debt of ours since the day they arrived, so using them costs nothing any more.
+  // 184 points are $3.68. They were a debt of ours since the day they arrived, so using them costs nothing anymore.
   const withPoints = { ...dana, ours: c(668), pointsWorth: c(368) };
   it("points pay a part: the debt gets smaller, and only the $3.00 are a cost of today", () => {
     expect(lines(pointsCounted(c(368)))).toEqual({ promo_expense: 368, points_liability: -368 });
@@ -151,7 +151,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       shipping: c(0),
       amount: c(1565),
       taxFiledBy: "roastery",
-      postageIsSpent: false,
+      postageSpent: c(0),
     } as const;
     const undone = refundPaid({ ...part, undone: { commission: c(440), cardFee: c(65) } });
     expect(after(orderPaid(withPoints), undone)).toEqual({});
@@ -176,12 +176,12 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
       taxFiledBy: "roastery",
       undone: { commission: c(840), cardFee: c(161) },
     } as const;
-    expect(lines(refundPaid({ ...box, postageIsSpent: false }))).toMatchObject({
+    expect(lines(refundPaid({ ...box, postageSpent: c(0) }))).toMatchObject({
       postage_payable: 550,
       roastery_payable: 3199,
     });
-    expect(lines(refundPaid({ ...box, postageIsSpent: true }))).toMatchObject({ roastery_payable: 3749 });
-    expect(lines(refundPaid({ ...box, undone: null, postageIsSpent: false }))).toMatchObject({
+    expect(lines(refundPaid({ ...box, postageSpent: c(550) }))).toMatchObject({ roastery_payable: 3749 });
+    expect(lines(refundPaid({ ...box, undone: null, postageSpent: c(0) }))).toMatchObject({
       postage_payable: 550,
       refund_expense: 4263,
     });
@@ -238,7 +238,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
     shipping: c(550),
     amount: c(4513),
     taxFiledBy: "roastery",
-    postageIsSpent: true,
+    postageSpent: c(550),
   } as const;
   const undone = { commission: c(840), cardFee: c(161) };
 
@@ -257,7 +257,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
         payoutSent(one),
         taxPayoutSent(one),
         disputeMoved(one),
-        disputeOnShop(money),
+        byTheirBank(refundPaid(money)),
         onUsInstead([]),
         newBagOnUs(one, c(0)),
         priceDifference(one),
@@ -303,7 +303,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
 
   it("a dispute that we lost and the shop caused costs the shop what a refund would have cost it", () => {
     // The bank took the payment and 15 dollars more. The fee of the bank stays with us.
-    const books = after(disputeMoved(c(-4513 - 1500)), disputeOnShop({ ...box, undone }));
+    const books = after(disputeMoved(c(-4513 - 1500)), byTheirBank(refundPaid({ ...box, undone })));
     expect(books).toEqual({
       ...after(refundPaid({ ...box, undone })),
       stripe_clearing: -6013,
@@ -365,7 +365,7 @@ describe("the books, with the examples of ARCHITECTURE.md", () => {
               amount: c(coffee - ours + tax + shipping),
               taxFiledBy,
               undone: undone ? fees : null,
-              postageIsSpent: spent,
+              postageSpent: spent ? o.shipping : c(0),
             }),
           ];
           for (const e of all) expect(e.lines.reduce<number>((sum, l) => sum + l.amount, 0)).toBe(0);

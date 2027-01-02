@@ -28,11 +28,6 @@ import { paths } from "../paths";
 type Look = AnswerOf<typeof lookAtBatch>;
 type Kind = "quality" | "safety";
 
-const textFor = (kind: Kind, coffee: string, on: string): string =>
-  kind === "quality"
-    ? `A batch of ${coffee} from ${on} came out wrong, and yours may be from it. You get a new bag or your money back. Keep the old one or throw it away.`
-    : `Please do not drink ${coffee} roasted on ${on}. Throw it away, also if the bag is open. You get a new bag or your money back.`;
-
 /** One roast leaves the shelf, and everybody who bought it here hears of it (Web 14.3). */
 export function StopBatch({
   shop,
@@ -50,12 +45,12 @@ export function StopBatch({
   const { busy, wrong, setWrong, run } = useCall();
   if (!c) return null;
   const day = w.longDay(c.roastedOn).replace(/^\w+, /, "");
-  const message = typed ?? textFor(kind, c.coffee, day);
+  const message = typed ?? w.stopText(kind, c.coffee, day);
   const coffees = [...new Map(look.roasts.map((r) => [r.product, r.coffee]))];
   const days = look.roasts.filter((r) => r.product === c.product);
   const open = (product: string, roasted: string) => {
     setTyped(null);
-    router.replace(paths.shop(shop, "problems/stop", { coffee: product, roasted }), { scroll: false });
+    router.replace(paths.stopRoast(shop, { coffee: product, roasted }), { scroll: false });
   };
   const stop = () => {
     if (message.trim().length < 3) return setWrong("Write what people should know.");
@@ -71,6 +66,7 @@ export function StopBatch({
       router.push(paths.shop(shop, `problems/stopped/${stopId}`));
     });
   };
+  const cafes = c.businesses.length > 0 ? w.cafesBefore({ has: c.cafesHave, all: c.businesses }) : null;
   const tell = [
     ...(c.people > 0 ? [w.count(c.people, "person", "people")] : []),
     ...(c.businesses.length > 0 ? [w.count(c.businesses.length, "business", "businesses")] : []),
@@ -88,9 +84,7 @@ export function StopBatch({
         [
           "Cafés",
           c.wholesale,
-          c.businesses.length > 0
-            ? `We write to ${w.list(c.businesses)}. Call them, too: they pour it all day`
-            : "Call them first. They pour it all day",
+          cafes ? `${cafes.title}. ${cafes.text}` : "Call them first. They pour it all day",
         ],
         ["Sold at the counter", c.counter, "Nobody knows who. Print a sign for the door"],
       ] as const
@@ -116,8 +110,13 @@ export function StopBatch({
               <SmallTitle as="h2">What it costs</SmallTitle>
               <Muted as="p">
                 {c.cents === null
-                  ? "The new bags or the money come out of the next payout."
-                  : `For the orders here: up to ${w.dollars(Math.round(c.cents / 100))} if all want their money. New bags cost you the beans and the bag. `}
+                  ? "The new bags or the money come out of the next payout. "
+                  : c.cents > 0
+                    ? `For the orders here: up to ${w.dollars(Math.round(c.cents / 100))} if all want their money. New bags cost you the beans and the bag. `
+                    : c.cafesCents
+                      ? ""
+                      : "Nothing goes back: nobody has paid for it here. "}
+                {c.cafesCents ? `${w.usd(c.cafesCents)} comes off the invoices of cafés. ` : ""}
                 We take no commission on them.
               </Muted>
             </Stack>

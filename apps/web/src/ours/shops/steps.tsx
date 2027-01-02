@@ -1,6 +1,7 @@
 "use client";
 
 import { doForShop, endWithShop, holdShop, type OurShopPage, releaseShop } from "@eightblocks/contracts";
+import { isInBusiness, NOTICE_DAYS } from "@eightblocks/core/live";
 import { Button, Check, Panel, SmallTitle, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -42,7 +43,7 @@ export function IfItGoesWrong({ page: p, mayAll }: { readonly page: OurShopPage;
   const router = useRouter();
   const [doing, setDoing] = useState<Doing | null>(null);
   const [atOnce, setAtOnce] = useState(false);
-  const isOpen = p.status === "active" || p.status === "paused";
+  const isOpen = isInBusiness(p.state);
   const params = { slug: p.slug };
   const close = () => setDoing(null);
   const button = (what: Doing, words: string, look: "second" | "danger" = "second") => (
@@ -57,7 +58,7 @@ export function IfItGoesWrong({ page: p, mayAll }: { readonly page: OurShopPage;
       ? button("notice_back", "Take our notice back")
       : null,
     mayAll && p.canBeFreed ? button("free_page", "Take the page back", "danger") : null,
-    mayAll && p.status === "offboarded" ? button("come_back", "Let them come back") : null,
+    mayAll && p.state.is === "closed" ? button("come_back", "Let them come back") : null,
   ].filter(Boolean);
   if (buttons.length === 0) return null;
   const done = async (work: Promise<unknown>) => {
@@ -90,7 +91,7 @@ export function IfItGoesWrong({ page: p, mayAll }: { readonly page: OurShopPage;
       {doing === "end" ? (
         <AskWhy
           title={`Close ${p.name}`}
-          text={`New orders end 30 days after our letter, the same as when a shop gives notice. What people have paid for is still made${
+          text={`New orders end ${NOTICE_DAYS} days after our letter, the same as when a shop gives notice. What people have paid for is still made${
             p.openOrders > 0 ? `: ${w.count(p.openOrders, "order")} right now` : ""
           }. The last payout comes as always.`}
           label="What the owner reads"
@@ -114,7 +115,7 @@ export function IfItGoesWrong({ page: p, mayAll }: { readonly page: OurShopPage;
       {doing === "notice_back" ? (
         <AskWhy
           title="Take our notice back"
-          text="They stay, and orders have no last day any more. The owner gets an email."
+          text="They stay, and orders have no last day anymore. The owner gets an email."
           button="They stay"
           onClose={close}
           send={(because) => done(askApi(doForShop, { params, body: { what: "notice_back", because } }))}
@@ -124,7 +125,7 @@ export function IfItGoesWrong({ page: p, mayAll }: { readonly page: OurShopPage;
       {doing === "free_page" ? (
         <AskWhy
           title="Take the page back"
-          text="For a page that somebody should not have. Nobody is on its team any more, and it shows public facts again, so the right owner can claim it. It cannot be undone."
+          text="For a page that somebody should not have. Nobody is on its team anymore, and nobody sees it until you have compared what stands on it. Then the right owner can claim it. It cannot be undone."
           label="What they read"
           help="Everybody on the team gets it by email."
           long

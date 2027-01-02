@@ -1,0 +1,26 @@
+# A guest buys one bag, by card. The bank of the pretend world says yes.
+appId: market.eightblocks.app.test
+---
+- runFlow: parts/begin.yaml
+- tapOn: "Shop"
+- tapOn: "Order by 6:00.pm.*Colombia Pink Bourbon.*"
+- assertVisible: "Roasts tomorrow"
+- tapOn: "Add, .*"
+- assertVisible: "Added to your bag"
+# The bag is a sheet over the page, and the checkout a page again.
+- tapOn: "Bag, 1 item"
+- tapOn: "Check out"
+- tapOn: "Email"
+- inputText: "lea@example.com"
+- tapOn: "Name"
+- inputText: "Lea Ortiz"
+# A tap beside the fields puts the keyboard away, on both phones.
+- tapOn: "Check out"
+- tapOn: "Continue to payment"
+- tapOn: "Add a card"
+- tapOn: "Number"
+- inputText: "4242424242424242"
+- tapOn: "Save card"
+- extendedWaitUntil:
+    visible: "You are in the next roast."
+    timeout: 20000

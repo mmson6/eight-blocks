@@ -1,8 +1,9 @@
 import { getBank } from "@eightblocks/contracts";
+import { isNotOpenYet } from "@eightblocks/core/live";
 import { Amount, Muted, Panel, Stack, Text } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
-import { gettingReady, SetupPage } from "../../../../../src/frames/setup";
+import { SetupPage } from "../../../../../src/frames/setup";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
 import { only, type ShopParams, workFor } from "../../../../../src/server/work";
@@ -14,9 +15,9 @@ export const metadata: Metadata = { title: "Connect a bank account" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "open/bank");
-  only(work.role === "owner");
+  only(work.can.owner);
   const bank = await askForPage(getBank, { params: { shop: slug } }, paths.shop(slug, "open/bank"));
-  const back = gettingReady(work) ? "open" : "payouts";
+  const back = isNotOpenYet(work.state) ? "open" : "payouts";
   const day = (on: string) => w.day(on, work.today);
   return (
     <SetupPage

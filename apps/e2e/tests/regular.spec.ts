@@ -1,3 +1,5 @@
+import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { CEDAR, PINK as PINK_COFFEE, press, TEAM, title, workAs } from "../src/shop";
 import { addToBag, fillAddress, fillCard, GUJI, PINK } from "../src/shopping";
 import { DANA, expect, type Given, type Page, test } from "../src/test";
@@ -32,7 +34,6 @@ test("send it regularly: the days and the price first, then the first one is pai
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   // Something else lies in the bag, and stays there.
@@ -68,7 +69,7 @@ test("send it regularly: the days and the price first, then the first one is pai
 
   await expect(title(page)).toContainText("Thanks, Dana.");
   await expect(page.getByRole("heading", { name: "Every two weeks from now on" })).toBeVisible();
-  const mail = await seeMail("5.49", DANA, "regular_started");
+  const mail = await given.mail(DANA, "regular_started");
   expect(mail.subject).toBe("Colombia Pink Bourbon, every two weeks");
   expect(mail.text).toContain("$47.50 plus tax, charged to this card every two weeks");
 
@@ -92,7 +93,9 @@ test("send it regularly: the days and the price first, then the first one is pai
   await expect(title(page)).toHaveText("Every two weeks");
 });
 
-test("without an account it asks to sign in first, and goes on where they were", async ({ page, given }) => {
+test("without an account it asks to sign in first, and goes on where they were", {
+  annotation: only("Signing in loses nothing of a regular order."),
+}, async ({ page, given }) => {
   await page.goto(COFFEE);
   await press(page, "Send it regularly");
   const sheet = page.getByRole("dialog", { name: "Send it regularly" });
@@ -156,11 +159,14 @@ test("the next ones: skip, take it after all, another card, another coffee", { t
 });
 
 test("the day before: an email with the exact amount, one is skipped from it, and one is charged", {
+  annotation: only(
+    "The amount in the email is the one that is charged, and a link in it skips nothing by itself.",
+  ),
   tag: "@s37",
-}, async ({ page, given, stand, seeMail, see }) => {
+}, async ({ page, given, stand, see }) => {
   const here = await regular(page, given, stand.url);
   await given.clock({ to: DAY_BEFORE });
-  const mail = await seeMail("5.50", DANA, "regular_soon");
+  const mail = await given.mail(DANA, "regular_soon");
   expect(mail.text).toMatch(/\$48\.\d\d on Thursday evening\./);
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await page.goto(here);
@@ -183,10 +189,10 @@ test("the day before: an email with the exact amount, one is skipped from it, an
 
 test("a card that does not work: another one in time, and the coffee keeps its place", {
   tag: "@s37",
-}, async ({ page, given, stand, see, seeMail }) => {
+}, async ({ page, given, stand, see }) => {
   const here = await regular(page, given, stand.url, { card: FAILS_LATER });
   await given.clock({ to: DAY_BEFORE });
-  const mail = await seeMail("5.51", DANA, "regular_no_card");
+  const mail = await given.mail(DANA, "regular_no_card");
   const link = /https?:\/\/[^"\s]*?(\/orders\/regular\/[^"\s]*look=card[^"\s]*)/.exec(mail.html)?.[1] ?? "";
   expect(link).toContain(here);
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
@@ -249,11 +255,33 @@ test("pause it, turn it on again, and stop it with one more tap", { tag: "@s37" 
   await expect(page.getByRole("heading", { name: "Every two weeks" })).toHaveCount(0);
 });
 
-test("it stands on the first page and on the order, and cancelling one keeps the others", async ({
+test("a pause is over, and then the coffee is sold out: a letter about each", { tag: "@s37" }, async ({
   page,
   given,
   stand,
 }) => {
+  await page.goto(await regular(page, given, stand.url));
+  await press(page, "Pause it");
+  await page.getByRole("dialog").getByRole("button", { name: "Pause it" }).click();
+  await expect(title(page)).toHaveText("Every two weeks, paused");
+  await given.clock({ to: "2027-05-24T13:11:00Z" });
+  const again = await given.mail(DANA, "regular_goes_on");
+  expect(again.subject).toBe("Your Colombia Pink Bourbon starts again");
+  await openLink(page, again, "Pause it longer, or stop");
+  await expect(title(page)).toHaveText("Every two weeks");
+  await expect(row(page, "Fri, May 28")).toBeVisible();
+  const pink = { table: "product", where: { slug: PINK.coffee } };
+  await given.ask("change", { ...pink, set: { sale_state: "sold_out" } });
+  await given.clock({ to: "2027-05-26T13:01:00Z" });
+  const without = await given.mail(DANA, "regular_skipped");
+  expect(without.subject).toBe("No Colombia Pink Bourbon this time");
+  await openLink(page, without, "See my regular order");
+  await expect(row(page, "Fri, Jun 11")).toBeVisible();
+});
+
+test("it stands on the first page and on the order, and cancelling one keeps the others", {
+  annotation: only("The way from one order to the regular one, which is stopped somewhere else."),
+}, async ({ page, given, stand }) => {
   await regular(page, given, stand.url);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Every two weeks" })).toBeVisible();
@@ -269,12 +297,11 @@ test("it stands on the first page and on the order, and cancelling one keeps the
   await expect(page.getByRole("dialog", { name: "Stop it for good?" })).toBeVisible();
 });
 
-test("the address and the card of a regular order stay, and a card can be added", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("the address and the card of a regular order stay, and a card can be added", {
+  annotation: only(
+    "Nobody removes a card or an address that a regular order needs. Without Stripe the page is still there.",
+  ),
+}, async ({ page, given, stand, see }) => {
   await regular(page, given, stand.url, { card: "4242424242426411" });
   await page.goto("/account/addresses");
   await page.getByRole("button", { name: "Remove Visa ending 6411" }).click();
@@ -297,12 +324,35 @@ test("the address and the card of a regular order stay, and a card can be added"
   await given.ask("silent", { who: "payments", on: false });
 });
 
-test("the shop sees what regular orders bring before they are charged", async ({
+test("the shop stops mailing: it waits, and goes on as a pickup", { tag: "@s37" }, async ({
   page,
   given,
   stand,
-  see,
 }) => {
+  const here = await regular(page, given, stand.url);
+  // The owner reads whom it touches, before it counts.
+  await workAs(page, given, stand.url, "theo", "/pickup");
+  await page.getByRole("switch", { name: /^Ship within/ }).click();
+  await expect(page.getByText(/^One person gets coffee by mail regularly\./)).toBeVisible();
+  await press(page, "Save");
+  await expect(page.getByText("Saved. Your page has it now.")).toBeVisible();
+
+  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
+  await page.goto(here);
+  await expect(page.getByText("Cedar & Sons does not mail coffee anymore")).toBeVisible();
+  await expect(row(page, "Fri, Apr 30")).toContainText("Only if you pick it up");
+  await given.clock({ to: DAY_BEFORE });
+  const waits = await given.mail(DANA, "regular_waits");
+  await openLink(page, waits, "Pick it up instead");
+  await expect(page.getByText("From now on you pick it up there.")).toBeVisible();
+  await press(page, /^Save, \$42\.00 each time$/);
+  await expect(page.getByText("Cedar & Sons does not mail coffee anymore")).toHaveCount(0);
+  await expect(row(page, "Fri, Apr 30")).toContainText("Change until Thu, Apr 29, 6:00 pm");
+});
+
+test("the shop sees what regular orders bring before they are charged", {
+  annotation: only("Orders that are not charged yet stand in the plan of the roast."),
+}, async ({ page, given, stand, see }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   const { number } = await given.order({
     lines: [{ coffee: PINK_COFFEE, quantity: 2 }],

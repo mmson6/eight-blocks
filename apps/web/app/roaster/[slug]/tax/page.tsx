@@ -1,4 +1,5 @@
 import { getSalesTax } from "@eightblocks/contracts";
+import { CERTIFICATE_YEARS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Facts,
@@ -22,7 +23,7 @@ import { TaxGaps } from "../../../../src/numbers/tax-gaps";
 import { FILES, type TaxSheet, taxLines } from "../../../../src/numbers/tax-lines";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../src/server/work";
+import { only, workFor } from "../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Sales tax" };
 
@@ -71,7 +72,7 @@ export default async function Page({
   const { slug } = await params;
   const { from } = await searchParams;
   const work = await workFor(slug, "tax");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(
     getSalesTax,
     { params: { shop: slug }, query: from && /^\d{4}-\d\d-\d\d$/.test(from) ? { from } : {} },
@@ -88,10 +89,13 @@ export default async function Page({
       </ShopPage>
     );
   }
-  const changes = leads(work);
+  const changes = work.can.manager;
   const to = (page: string, query: Readonly<Record<string, string>> = {}) => paths.shop(slug, page, query);
   const lines = taxLines(p, work.today);
-  const [gap] = p.gaps;
+  const firstGap = p.gaps[0]?.days[0];
+  const gap = firstGap && mondayOf(firstGap);
+  const late = p.filed?.since ? { ...p, since: p.filed.since } : p.before;
+  const changed = late && w.afterFiling(late, late.since);
   // A period that is over and filed says only what was filed. Everything else is about now.
   const isOld = p.filed !== null;
   return (
@@ -130,8 +134,24 @@ export default async function Page({
               </span>
             ) : null}
           </Note>
-        ) : gap && p.isOver ? (
-          <TaxGaps shop={slug} days={p.gaps} week={mondayOf(gap)} mayChange={changes} />
+        ) : p.isOver && p.gaps.length > 0 ? (
+          <Stack gap={14}>
+            {p.gaps.map(({ place, days }) => (
+              <TaxGaps
+                key={place}
+                shop={slug}
+                place={place}
+                days={days}
+                week={mondayOf(days[0] ?? p.from)}
+                mayChange={changes}
+              />
+            ))}
+          </Stack>
+        ) : null}
+        {changed ? (
+          <Note kind="look" title={changed.title}>
+            <span>{changed.text}</span>
+          </Note>
         ) : null}
         <Stack gap={[8, 12]} as="section">
           <Title>
@@ -202,8 +222,9 @@ export default async function Page({
             <OrderHere shop={slug} business={p.business} lead={changes} />
             <Muted>
               A café sells your coffee on and pays no tax to you, if you hold its resale certificate,{" "}
-              {p.form.resale}. Without that paper the state can ask you for the tax, and every three years it
-              has to be a new one. An office is like a customer at your counter: put the tax on its invoice.
+              {p.form.resale}. Without that paper the state can ask you for the tax, and every{" "}
+              {w.numberWord(CERTIFICATE_YEARS)} years it has to be a new one. An office is like a customer at
+              your counter: put the tax on its invoice.
             </Muted>
           </Stack>
         ) : null}
@@ -220,7 +241,7 @@ export default async function Page({
               </P>
               {changes ? (
                 <Row>
-                  <ButtonLink look="second" small to={to("review/week", gap ? { week: mondayOf(gap) } : {})}>
+                  <ButtonLink look="second" small to={to("review/week", gap ? { week: gap } : {})}>
                     Add them
                   </ButtonLink>
                 </Row>

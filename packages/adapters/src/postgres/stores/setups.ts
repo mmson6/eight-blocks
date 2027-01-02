@@ -1,6 +1,7 @@
 import {
   type FoodPaper,
   type HeldBecause,
+  localTime,
   NotFound,
   type NoticeRecord,
   type Notices,
@@ -11,7 +12,9 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { changesNothing } from "../changes";
 import { asSystem } from "../roles";
+import { hoursBack } from "./claims";
 import { mustWorkAt } from "./shops";
 
 /** From a page to a shop that sells, and what keeps it open (Web 6.5 to 6.9, 9.9). */
@@ -92,6 +95,7 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
                     where p.roastery_id = ${shopId}::uuid and p.status = 'published' and p.sale_state = 'on_sale') as on_sale,
                  (select min(o.placed_at) from orders o
                     where o.roastery_id = ${shopId}::uuid and not o.is_test
+                      and o.placed_at >= coalesce((select r.owner_since from roastery r where r.id = o.roastery_id), '-infinity')
                       and o.status not in ('draft', 'cancelled')) as first_order`.execute(trx);
         const opening = await trx
           .selectFrom("opening_check")
@@ -108,8 +112,7 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
           .orderBy("year", "desc")
           .limit(1)
           .executeTakeFirst();
-        const day = (at: Date) =>
-          plainDate(new Intl.DateTimeFormat("en-CA", { timeZone: r.timezone }).format(at));
+        const day = (at: Date) => localTime(at, r.timezone).day;
         return {
           id: r.id,
           slug: r.slug,
@@ -166,11 +169,11 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
     saveBusiness: (shopId, set) =>
       as("manager", shopId, async () => {
         const values = {
-          ...(set.legalName === undefined ? {} : { legal_name: set.legalName }),
-          ...(set.legalAddress === undefined ? {} : { legal_address: set.legalAddress }),
-          ...(set.taxAccount === undefined ? {} : { tax_account: set.taxAccount }),
+          legal_name: set.legalName,
+          legal_address: set.legalAddress,
+          tax_account: set.taxAccount,
         };
-        if (Object.keys(values).length === 0) return;
+        if (changesNothing(values)) return;
         await trx.updateTable("roastery").set(values).where("id", "=", shopId).execute();
         await begin(trx, shopId);
       }),
@@ -347,6 +350,8 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
           .selectFrom("roastery")
           .select("id")
           .where("status", "in", ["active", "paused"])
+          // The made-up one has no license and signs nothing.
+          .where("sample_day", "is", null)
           .orderBy("id")
           .execute();
         return rows.map((r) => r.id);
@@ -397,7 +402,7 @@ export function setupStore(trx: Scoped, who: Who, now: () => Date): Setups {
     waitingMoney: (shopId) =>
       as("manager", shopId, async () => {
         const { rows } = await sql<{ owed: number }>`
-          select coalesce(-sum(p.amount_cents), 0)::int as owed
+          select coalesce(-sum(p.amount_cents), 0) as owed
           from posting p
           join account a on a.id = p.account_id and a.code = 'roastery_payable' and a.roastery_id = ${shopId}::uuid
           join journal_entry j on j.id = p.journal_entry_id
@@ -455,6 +460,17 @@ export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
           .where("n.withdrawn_at", "is", null)
           .executeTakeFirst();
         return r ? recordOf(r) : null;
+      }),
+
+    lastOrderOn: (shopId) =>
+      asSystem(trx, async () => {
+        const r = await trx
+          .selectFrom("roastery_notice")
+          .select("last_order_on")
+          .where("roastery_id", "=", shopId)
+          .where("withdrawn_at", "is", null)
+          .executeTakeFirst();
+        return r ? plainDate(r.last_order_on) : null;
       }),
 
     give: (o) =>
@@ -534,7 +550,11 @@ export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
             select 1 from posting p join account a on a.id = p.account_id
             where a.roastery_id = ${shopId}::uuid and p.payout_id is null
             group by a.code having sum(p.amount_cents) < 0
-          ) or exists (select 1 from payout where roastery_id = ${shopId}::uuid and status in ('planned', 'failed')) as open`.execute(
+          ) or exists (
+            select 1 from payout p join roastery r on r.id = p.roastery_id
+            where r.id = ${shopId}::uuid and p.status in ('planned', 'failed')
+              -- What came back from the bank of an owner before is not theirs.
+              and (p.stripe_account_id is null or p.stripe_account_id = r.stripe_account_id)) as open`.execute(
           trx,
         );
         return rows[0]?.open !== true;
@@ -557,7 +577,7 @@ export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
                   removed_by: "owner",
                   removed_because: "They stopped selling here and wanted no page.",
                 }
-              : { status: "public_info" },
+              : { status: "public_info", hours: hoursBack(o.shopId) },
           )
           .where("roastery_id", "=", o.shopId)
           .execute();

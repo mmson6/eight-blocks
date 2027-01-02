@@ -1,21 +1,29 @@
+import { type Arrival, scannedBy, stillArrives } from "../../orders/arrival";
 import { CHOICES, type ChoiceKind, type ChoiceOption, whenSilent } from "../../orders/choices";
-import { type OrderPlan, overdue } from "../../orders/overdue";
+import { windowsOn } from "../../orders/hold";
+import { type OrderPlan, type Overdue, overdue } from "../../orders/overdue";
 import { askIfRoastedAt } from "../../orders/roast-days";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { LATEST_CHARGE_MINUTES } from "../../regular/rhythm";
 import type { Clock } from "../../shared/clock";
-import { atLocal, localTime } from "../../shared/local-time";
-import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
+import { ANSWER_HOURS, TELL_SHOP_ON_DAY } from "../../shared/limits";
+import { localTime } from "../../shared/local-time";
+import { daysBetween, type PlainDate } from "../../shared/plain-date";
 import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { MenuShop } from "../menu";
 import { oneByOne } from "../one-by-one";
-import { opensNext } from "../price-bag";
+import { shelfPromise } from "../price-bag";
+import { isOwnTest } from "../sample/shop";
 import type { OrderRecord, Tx } from "../tx";
-import { applyChoice } from "./choose";
+import { applyChoice, withoutTheStopped } from "./choose";
 import { giftWaits } from "./gifts";
+import { staysInTheShop } from "./held";
 import { may } from "./may";
+import { isWithTheBank } from "./money-back";
 import { isComingBack, longerHold } from "./moving";
+import { awaitedOn, isAsked, isAwaited, madeIn, roastedOnOf } from "./one-trip";
+import { hasJustSaidWait } from "./questions";
 
 // What happens to orders without anybody pressing a button (docs/JOBS_AND_MESSAGES.md, part 2). Every job asks "is
 // this still so?" in the transaction in which it changes something, so it can run late or twice.
@@ -41,22 +49,25 @@ export const makeCloseRoasts =
         const orders = await tx.orders.ofRoast(id, ["placed"]);
         let mine = 0;
         for (const order of orders) {
-          // Bags of two roasts in one order: it closes with the later one.
-          if (order.roastId !== id || (order.changeUntil && order.changeUntil > now)) continue;
+          if (order.changeUntil && order.changeUntil > now) continue;
           if (order.waitsForAddress) {
             await giftWaits(tx, order, now);
             continue;
           }
+          if (madeIn(order, id).length > 0) mine += 1;
+          // Bags of two roasts in one order: it closes with the later one.
+          if (order.roastId !== id) continue;
           await tx.orders.step(order, {
             to: may(order, "close_roast", "clock", now),
             event: "scheduled",
             at: now,
             by: system,
           });
-          mine += 1;
         }
         await tx.roasts.set(id, { status: "closed", roastedAt: null, roastedBy: null });
-        if (mine > 0) await tx.outbox.add({ kind: "email", email: "before_roast", about: { roastId: id } });
+        const businesses = await tx.wholesale.orders({ roastId: id, statuses: ["placed"] });
+        if (mine > 0 || businesses.length > 0)
+          await tx.outbox.add({ kind: "email", email: "before_roast", about: { roastId: id } });
         return 1;
       }),
     );
@@ -70,29 +81,46 @@ export function promiseOf(
 ): Date | null {
   if (order.fulfillment === "pickup")
     return order.pickupFrom ?? (order.placedAt && shelfPromise(shop, order.placedAt));
-  // A box should be scanned by the morning after the day it was to leave.
   const zone = shop.timeZone;
-  const leavesOn = order.leavesOn ?? localTime(order.boxesLeaveAt ?? order.placedAt ?? now, zone).day;
-  return atLocal(addDays(leavesOn, 1), 10 * 60, zone);
+  return scannedBy(order.leavesOn ?? localTime(order.boxesLeaveAt ?? order.placedAt ?? now, zone).day, zone);
 }
+
+/** The days on which a box comes, as far as they may still be said. */
+export const boxArrives = (order: OrderRecord, now: Date): Arrival | null =>
+  stillArrives({ ...order, roastedOn: roastedOnOf(order.items) }, order.shop.timeZone, now);
 
 export function planOf(order: OrderRecord, now: Date): OrderPlan | null {
+  // The mail brought it back, and its customer says first where it goes now. Until then the shop has nothing to do, and nobody is late.
+  if (order.cameBack && order.fulfillment === "shipping") return null;
   const promisedAt = promiseOf(order, order.shop, now);
   if (!promisedAt) return null;
-  // A bag that stood ready for pickup and goes in the mail after all waits like any other box.
-  const waits = order.fulfillment === "shipping" && order.status === "ready";
+  // Nobody makes anything for it before the customer has said what they want instead.
+  const open = order.items.filter(isAwaited);
+  if (open.length > 0 && open.every(isAsked)) return null;
+  const on = awaitedOn(order);
   return {
-    status: waits ? "roasted" : order.status,
+    status: order.status,
     askIfRoastedAt:
-      order.roastOn && order.changeUntil ? askIfRoastedAt(order.roastOn, order.shop.timeZone) : null,
+      on && order.changeUntil
+        ? (order.askAgainAt ?? askIfRoastedAt(on, order.shop.timeZone, order.shop.roastsLate))
+        : null,
     promisedAt,
+    isSecondPromise: order.newTime,
   };
 }
-/** A bag from the shelf is set aside within the first open hour. */
-export const shelfPromise = (shop: MenuShop, placedAt: Date): Date =>
-  new Date(opensNext(shop, placedAt).getTime() + 60 * 60_000);
-
-const TWICE_AFTER_DAYS = 4;
+/**
+ * Every page asks this, so that none says "Roasts Tuesday" on Thursday. In the evening of the roast day only the shop is asked: "Roasts today" is still
+ * true then, and the customer hears nothing yet. With bags from two roasts the day of the later one stands there, so the earlier one is a matter
+ * between the shop and us.
+ */
+export function latenessOf(order: OrderRecord, now: Date): Overdue {
+  const plan = isOwnTest(order) ? null : planOf(order, now);
+  if (!plan) return "on_time";
+  const state = overdue(plan, order.shop.market.shopAnswerHours, now);
+  return state === "ask_shop" && order.roastOn && order.roastOn >= localTime(now, order.shop.timeZone).day
+    ? "on_time"
+    : state;
+}
 
 /** Did the shop press its buttons? First we ask the shop, then the customer decides. */
 export const makeAskWhoForgot =
@@ -108,23 +136,30 @@ export const makeAskWhoForgot =
         const hours = order.shop.market.shopAnswerHours;
         const state = overdue(plan, hours, now);
         if (state === "on_time") return 0;
-        const day = order.roastOn ?? localTime(order.placedAt ?? now, order.shop.timeZone).day;
+        // Its roast was stopped, so nobody can call it ready. The customer has another question about it.
+        if (await staysInTheShop(tx, order)) return 0;
+        const day =
+          (state === "ask_shop" ? awaitedOn(order) : order.roastOn) ??
+          localTime(order.placedAt ?? now, order.shop.timeZone).day;
         if (state === "ask_shop" || state === "late") {
           // One question for each roast and round, however many orders wait for it.
-          if (!(await tx.once(`ask:${order.shop.id}:${day}:${state}:${order.fulfillment}`))) return 0;
+          // "Later tonight" is a new question.
+          const again =
+            state === "ask_shop" && order.askAgainAt ? { again: order.askAgainAt.toISOString() } : {};
+          const round = `${state}:${order.fulfillment}${again.again ? `:${again.again}` : ""}`;
+          if (!(await tx.once(`ask:${order.shop.id}:${day}:${round}`))) return 0;
           await tx.orders.note(order.id, "shop_asked", now, system, state);
           await tx.outbox.add({
             kind: "email",
             email: "did_you_roast",
-            about: { shopId: order.shop.id, orderId: order.id, on: day, round: state },
+            about: { shopId: order.shop.id, orderId: order.id, on: day, round: state, ...again },
           });
           return 1;
         }
-        if (await tx.choices.openOf(order.id)) return 0;
+        // Nothing can be offered while their bank decides about the money.
+        if ((await tx.choices.openOf(order.id)) || (await isWithTheBank(tx, order))) return 0;
         const before = await tx.choices.last(order.id);
-        const again = before?.kind === "not_ready" && before.answeredAt !== null;
-        if (again && now.getTime() - (before.answeredAt?.getTime() ?? 0) < TWICE_AFTER_DAYS * 86_400_000)
-          return 0;
+        if (before?.kind === "not_ready" && hasJustSaidWait(before, now)) return 0;
         await askCustomer(tx, order, "not_ready", now);
         await tx.outbox.add({
           kind: "email",
@@ -148,18 +183,16 @@ export async function askCustomer(
   } = {},
 ): Promise<void> {
   const asked = await tx.choices.asked(order.id);
+  const options = o.options ?? CHOICES[kind].options;
   await tx.choices.open(order, {
     kind,
-    options: o.options ?? CHOICES[kind].options,
-    withoutAnswer: whenSilent(kind, { asked }),
+    options,
+    withoutAnswer: whenSilent(kind, { asked, options }),
     answerBy: o.answerBy ?? new Date(now.getTime() + ANSWER_HOURS * 3_600_000),
     offers: o.offers ?? {},
     at: now,
   });
 }
-
-/** Two days are enough to read an email, and short enough that nobody waits for nothing. */
-const ANSWER_HOURS = 48;
 
 /**
  * Nobody came in time. The shop is paid, and the bag waits one more week. While something is open about it, nobody is late. If that was
@@ -181,8 +214,9 @@ export const makeEndHolds =
           await longerHold(tx, order, system, now);
           return 1;
         }
-        await tx.orders.step(order, {
-          to: may(order, "expire_hold", "clock", now),
+        const left = await withoutTheStopped(tx, order, now);
+        await tx.orders.step(left, {
+          to: may(left, "expire_hold", "clock", now),
           event: "expired",
           at: now,
           by: system,
@@ -198,9 +232,7 @@ export const makeEndHolds =
 export function holdIsOver(shop: MenuShop, until: PlainDate, now: Date): boolean {
   const { day, minutes } = localTime(now, shop.timeZone);
   if (day !== until) return day > until;
-  const weekday = new Date(`${day}T00:00:00Z`).getUTCDay();
-  const closes = Math.max(0, ...shop.hours.filter((h) => h.weekday === weekday).map((h) => h.closes));
-  return minutes >= closes;
+  return minutes >= (windowsOn(shop, day).at(-1)?.closes ?? 0);
 }
 
 /** Nobody answered: what silence means was said in the question. */
@@ -220,10 +252,15 @@ export const makeCloseChoices =
           await tx.choices.change(open.id, { options: open.options, offers: open.offers, answerBy });
           return 0;
         }
+        // It has given up its counter since we asked, so nothing can wait there.
+        const isShut = open.kind === "returned" && !order.shop.pickup;
+        const silence = isShut ? "refund" : open.withoutAnswer;
+        // Their bank decides about the money first, and the question waits for it.
+        if ((silence === "refund" || silence === "new_bag") && (await isWithTheBank(tx, order))) return 0;
         try {
-          await applyChoice(tx, order, open, open.withoutAnswer, { by: system, now, address: null });
+          await applyChoice(tx, order, open, silence, { by: system, now, address: null });
         } catch (error) {
-          // Picked up meanwhile, or the like: the question has no meaning any more.
+          // Picked up meanwhile, or the like: the question has no meaning anymore.
           if (!(error instanceof Refused)) throw error;
           await tx.choices.close(orderId, "outdated", now);
         }
@@ -232,8 +269,6 @@ export const makeCloseChoices =
     );
   };
 
-/** On this morning the shop hears of a bag that nobody has picked up, if somebody there wants to (Web 9.4). */
-const TELL_SHOP_ON_DAY = 3;
 /** And the customer once more on this one. */
 export const REMIND_ON_DAY = 5;
 

@@ -1,4 +1,5 @@
-import type { Today, Work, WorkLine } from "@eightblocks/contracts";
+import type { HeldBecause, ShopNow, Today, Work, WorkLine } from "@eightblocks/contracts";
+import { hasEnded, isHeld } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Figure,
@@ -22,17 +23,22 @@ import {
 import * as w from "@eightblocks/words";
 import type { ReactNode } from "react";
 import { paths } from "../paths";
+import { HearOfTheApp } from "../team/the-app";
 import { BusinessLine } from "../wholesale/business-line";
 import { PlaceTest, TakeOrdersAgain } from "./buttons";
 import { type BagsToHandOver, HandOver } from "./hand-over";
+import { AskLater, NewTimes } from "./late";
 import { onTheShelf, whatFor } from "./line-words";
 import { Live } from "./live";
+import { CountTheShelf, KeepThese, OffTheShelf, Soon } from "./today-more";
 
 /** What the counter needs to know about bags that wait. Others with the same first name are named too. */
 export const bagsOf = (o: WorkLine, all: readonly WorkLine[], today: string): BagsToHandOver => ({
   number: o.number,
   name: o.name,
-  coffees: o.coffees,
+  coffees: w.bagsOnList(w.thatGo(o.items)),
+  staysHere: w.staysHere(o.items),
+  whyItStays: w.whyItStays(o.items),
   detail: o.roastedOn ? `Roasted ${w.day(o.roastedOn, today)}` : o.number,
   alsoCalled: all
     .filter((x) => x.number !== o.number && w.firstName(x.name) === w.firstName(o.name))
@@ -58,22 +64,36 @@ const Part = ({
 );
 
 /** The morning screen (Web 7.1): what is late, what waits, what is roasted today. */
-export function TodayPage({ work, today: t }: { readonly work: Work; readonly today: Today }) {
+export function TodayPage({
+  work,
+  today: t,
+  above,
+}: {
+  readonly work: Work;
+  readonly today: Today;
+  /** Orders whose ready bag stands in the live part above (`AtCounter`). */
+  readonly above: readonly string[];
+}) {
   const to = (page: string, query = {}) => paths.shop(work.slug, page, query);
   const order = (o: WorkLine) => to(`orders/${o.number}`);
   const nothing =
     !t.roast &&
+    t.offShelf.length + t.toKeep.length === 0 &&
     t.pickups.length + t.toShip.length + t.toSetAside.length + t.forBusinesses.length + t.fresher.length ===
       0;
-  const calm = nothing && t.late.length === 0 && t.questions.length === 0;
-  // Its roast days may go on for its own bags, but here nobody orders for them any more.
-  const hasClosed = work.leaving?.isOver === true;
+  const calm = nothing && t.late.length + t.questions.length + t.stops.length + t.keepBack.length === 0;
+  // A bag that was ready when somebody bought it belongs to no roast here.
+  const packAt = t.toSetAside.find((o) => o.roastOn && !o.fromReady)?.roastOn;
+  // Its roast days may go on for its own bags, but here nobody orders for them anymore.
+  const hasClosed = hasEnded(work.state);
   const next = hasClosed && t.next?.orders === 0 ? null : t.next;
   return (
     <Stack gap={[28, 40]}>
       <Live />
       <Held work={work} />
+      <HearOfTheApp />
       <Urgent work={work} today={t} />
+      <Soon work={work} today={t} />
       <Split
         width={400}
         gap={[28, 40]}
@@ -102,6 +122,7 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
               </Lines>
             </Part>
           ) : null}
+          <KeepThese work={work} lines={t.toKeep.filter((o) => !above.includes(o.number))} />
           {t.toSetAside.length > 0 ? (
             <Part title="Set aside for pickup" more={<Muted>{w.count(t.toSetAside.length, "order")}</Muted>}>
               <Lines label="Set aside for pickup">
@@ -109,7 +130,7 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
                   <Line
                     key={o.number}
                     title={o.name}
-                    sub={`${o.coffees}${o.isNewBag ? ", a new bag" : ""}`}
+                    sub={`${o.coffees}${o.isNewBag ? ", a new bag" : ""}${o.wasBoxed ? ". They pick it up after all: take it out of its box" : ""}`}
                     to={order(o)}
                   >
                     <ButtonLink look="second" small to={order(o)} label={`Open, ${o.name}`}>
@@ -119,10 +140,7 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
                 ))}
               </Lines>
               <div style={{ paddingTop: 14 }}>
-                <ButtonLink
-                  small
-                  to={t.toSetAside[0]?.roastedOn ? to(`roasts/${t.toSetAside[0].roastedOn}`) : to("orders")}
-                >
+                <ButtonLink small to={packAt ? to(`roasts/${packAt}`) : to("orders")}>
                   Pack them
                 </ButtonLink>
               </div>
@@ -136,13 +154,13 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
                     key={o.number}
                     title={o.name}
                     sub={
-                      o.stopped
+                      isHeld(o.state)
                         ? "Do not hand it over: this batch is stopped"
-                        : onTheShelf(o, work.today, work.timeZone)
+                        : `${onTheShelf(o, work.today, work.timeZone)}${o.stopped ? `. ${w.staysHere(o.items)}. ${w.whyItStays(o.items)}` : ""}`
                     }
                     to={order(o)}
                   >
-                    {o.stopped ? null : (
+                    {isHeld(o.state) ? null : (
                       <HandOver
                         shop={work.slug}
                         order={bagsOf(o, t.pickups, work.today)}
@@ -154,6 +172,8 @@ export function TodayPage({ work, today: t }: { readonly work: Work; readonly to
               </Lines>
             </Part>
           ) : null}
+          <CountTheShelf work={work} today={t} />
+          <OffTheShelf work={work} today={t} />
           {t.toShip.length > 0 ? (
             <Part title="To ship today" more={<Muted>{w.count(t.toShip.length, "order")}</Muted>}>
               <Lines label="To ship today">
@@ -250,6 +270,19 @@ function Urgent({ work, today: t }: { readonly work: Work; readonly today: Today
   const to = (page: string) => paths.shop(work.slug, page);
   return (
     <>
+      {t.stops.map((s) => {
+        const { title, text } = w.offTheShelf(s);
+        return (
+          <Note key={s.id} kind="bad" title={title}>
+            <span>{text}.</span>
+            <div className="note__act">
+              <ButtonLink small to={to(`problems/stopped/${s.id}`)}>
+                What to do now
+              </ButtonLink>
+            </div>
+          </Note>
+        );
+      })}
       {t.questions.map((q) => (
         <Note key={q.id} kind="look" title={`${w.shortName(q.name)}: ${w.problemInText(q.kind)}`}>
           <span>
@@ -263,6 +296,23 @@ function Urgent({ work, today: t }: { readonly work: Work; readonly today: Today
           </div>
         </Note>
       ))}
+      {t.keepBack.map((o) => {
+        const { title, text } = w.keepBoxBack({
+          why: o.why,
+          name: o.name,
+          stays: o.items.filter((i) => i.stopped).map((i) => i.name),
+        });
+        return (
+          <Note key={o.number} kind="bad" title={title}>
+            <span>{text}.</span>
+            <div className="note__act">
+              <ButtonLink small to={to(`orders/${o.number}`)}>
+                Open the order
+              </ButtonLink>
+            </div>
+          </Note>
+        );
+      })}
       {t.late.length > 0 ? (
         <Note
           kind="bad"
@@ -302,26 +352,52 @@ function Urgent({ work, today: t }: { readonly work: Work; readonly today: Today
               </Line>
             ))}
           </Lines>
+          <NotYet work={work} today={t} />
         </Note>
       ) : null}
     </>
   );
 }
 
-/** Somebody gave notice, and the last day is over (Web 9.6). Nothing opens again, so no button says so. */
-function Closed({ work, on }: { readonly work: Work; readonly on: string }) {
-  const isDone = work.status === "offboarded";
+/** Nobody has pressed the button, and it is not done yet either: later tonight, or a new time for whoever waits (roasters 2.4, 2.12). */
+function NotYet({ work, today: t }: { readonly work: Work; readonly today: Today }) {
+  const roast = t.late.find((o) => o.what === "roast" && o.roastOn === work.today)?.roastOn;
+  const ready = t.late.filter((o) => o.what === "ready");
   return (
-    <Note kind="look" title={isDone ? "This shop is closed here" : "New orders have ended"} live={false}>
-      <span>
-        {isDone
-          ? "Everything is paid. Your numbers, statements and files stay open to you."
-          : `${w.day(on, work.today)} was the last day. What is paid goes on, and then your last money comes.`}
-      </span>
-      {work.role === "owner" ? (
+    <>
+      {roast ? <AskLater shop={work.slug} roastOn={roast} timeZone={work.timeZone} /> : null}
+      {ready.length > 0 && t.newTimes.length > 0 ? (
+        <NewTimes
+          shop={work.slug}
+          numbers={ready.map((o) => o.number)}
+          times={t.newTimes}
+          timeZone={work.timeZone}
+          today={work.today}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** Somebody gave notice, and the last day is over (Web 9.6). Nothing opens again, so no button says so. */
+function Closed({
+  work,
+  title,
+  text,
+  next: [button, page],
+}: {
+  readonly work: Work;
+  readonly title: string;
+  readonly text: string;
+  readonly next: readonly [button: string, page: string];
+}) {
+  return (
+    <Note kind="look" title={title} live={false}>
+      <span>{text}</span>
+      {work.can.owner ? (
         <div className="note__act">
-          <ButtonLink look="second" small to={paths.shop(work.slug, isDone ? "review/sources" : "leave")}>
-            {isDone ? "Your numbers and files" : "What comes next"}
+          <ButtonLink look="second" small to={paths.shop(work.slug, page)}>
+            {button}
           </ButtonLink>
         </div>
       ) : null}
@@ -329,74 +405,103 @@ function Closed({ work, on }: { readonly work: Work; readonly on: string }) {
   );
 }
 
+interface Why {
+  readonly text: string;
+  readonly button: string;
+  /** Of the shop. null: they write to us. */
+  readonly page: string | null;
+}
+type HeldNow = Extract<ShopNow, { is: "held" }>;
+const WHY: Readonly<Record<HeldBecause, (now: HeldNow, today: string) => Why>> = {
+  license_ran_out: ({ licenseEnded }, today) => ({
+    text: `Your food license ${licenseEnded ? `ended on ${w.day(licenseEnded, today)}` : "has ended"}. Send the new one, or the receipt for its renewal, and orders open again the same day.`,
+    button: "Send the license",
+    page: "open/business",
+  }),
+  agreement_missing: () => ({
+    text: "The new agreement counts from today, and nobody has signed it yet. Read it and sign, and orders open again at once.",
+    button: "Read the agreement",
+    page: "open/agreement",
+  }),
+  details_unconfirmed: () => ({
+    text: "Once a year we ask whether your name, address, bank and license are still right. One tap, and orders open again.",
+    button: "Look at them",
+    page: "check",
+  }),
+  bank_missing: () => ({
+    text: "Your money waits, and there is no bank account to send it to. Connect one, and orders open again.",
+    button: "Connect a bank",
+    page: "open/bank",
+  }),
+  us: ({ note }) => ({
+    text: note
+      ? `${w.withDot(`We stopped them: “${note}”`)} What is paid goes on.`
+      : "We stopped them. Our email says why, and what has to happen first.",
+    button: "Write to us",
+    page: null,
+  }),
+};
+const PAUSED = "New orders are paused";
 /** Why new orders wait, and the one button that ends it (Web 7.23). */
-export function Held({ work }: { readonly work: Work }) {
-  if (work.takesOrders || work.status === "page_only" || work.status === "onboarding") return null;
-  if (work.leaving?.isOver) return <Closed work={work} on={work.leaving.lastOrderOn} />;
-  const since = work.pausedAt ? ` since ${w.when(w.dayAt(work.pausedAt, work.timeZone), work.today)}` : "";
-  const to = (page: string) => paths.shop(work.slug, page);
-  const because = {
-    license_ran_out: {
-      text: `Your food license ${work.licenseEnded ? `ended on ${w.day(work.licenseEnded, work.today)}` : "has ended"}. Send the new one, or the receipt for its renewal, and orders open again the same day.`,
-      button: "Send the license",
-      page: to("open/business"),
-    },
-    agreement_missing: {
-      text: "The new agreement counts from today, and nobody has signed it yet. Read it and sign, and orders open again at once.",
-      button: "Read the agreement",
-      page: to("open/agreement"),
-    },
-    details_unconfirmed: {
-      text: "Once a year we ask whether your name, address, bank and license are still right. One tap, and orders open again.",
-      button: "Look at them",
-      page: to("check"),
-    },
-    bank_missing: {
-      text: "Your money waits, and there is no bank account to send it to. Connect one, and orders open again.",
-      button: "Connect a bank",
-      page: to("open/bank"),
-    },
-    us: {
-      text: work.heldNote
-        ? `We stopped them: “${work.heldNote}” What is paid goes on.`
-        : "We stopped them. Our email says why, and what has to happen first.",
-      button: "Write to us",
-      page: paths.help,
-    },
-  } as const;
-  const held = work.heldBecause ? because[work.heldBecause] : null;
-  if (!held) {
+const HELD: w.Says<ShopNow, [Work], ReactNode> = {
+  page_only: () => null,
+  setting_up: () => null,
+  open: () => null,
+  held: (now, work) => {
+    const { text, button, page } = WHY[now.because](now, work.today);
     return (
-      <Note
-        kind="look"
-        title={
-          work.pausedUntil
-            ? `New orders are paused until ${w.day(work.pausedUntil, work.today)}`
-            : `New orders are paused${since}`
-        }
-      >
-        <span>
-          {work.pauseNote ? `Customers read: “${work.pauseNote}” ` : "What is paid goes on. "}
-          {work.pausedUntil ? "They open again by themselves in the morning." : ""}
-        </span>
+      <Note kind="look" title={PAUSED}>
+        <span>{text}</span>
         <div className="note__act">
-          <TakeOrdersAgain shop={work.slug} />
+          <ButtonLink to={page ? paths.shop(work.slug, page) : paths.help}>{button}</ButtonLink>
         </div>
       </Note>
     );
-  }
-  return (
-    <Note kind="look" title={`New orders are paused${since}`}>
-      <span>{held.text}</span>
+  },
+  paused: ({ since, until, note }, { slug, timeZone, today }) => (
+    <Note
+      kind="look"
+      title={
+        until
+          ? `${PAUSED} until ${w.day(until, today)}`
+          : `${PAUSED}${since ? ` since ${w.when(w.dayAt(since, timeZone), today)}` : ""}`
+      }
+    >
+      <span>
+        {note ? `${w.withDot(`Customers read: “${note}”`)} ` : "What is paid goes on. "}
+        {until ? "They open again by themselves in the morning." : ""}
+      </span>
       <div className="note__act">
-        <ButtonLink to={held.page}>{held.button}</ButtonLink>
+        <Row gap={10} wrap>
+          <TakeOrdersAgain shop={slug} />
+          <ButtonLink look="second" small to={paths.shop(slug, "pause")}>
+            Change the day
+          </ButtonLink>
+        </Row>
       </div>
     </Note>
-  );
-}
+  ),
+  ending: ({ lastOrderOn }, work) => (
+    <Closed
+      work={work}
+      title="New orders have ended"
+      text={`${w.day(lastOrderOn, work.today)} was the last day. What is paid goes on, and then your last money comes.`}
+      next={["What comes next", "leave"]}
+    />
+  ),
+  closed: (_, work) => (
+    <Closed
+      work={work}
+      title="This shop is closed here"
+      text="Everything is paid. Your numbers, statements and files stay open to you."
+      next={["Your numbers and files", "review/sources"]}
+    />
+  ),
+};
+export const Held = ({ work }: { readonly work: Work }) => w.say(HELD, work.state, work);
 
 function RoastNow({ work, roast: r }: { readonly work: Work; readonly roast: NonNullable<Today["roast"]> }) {
-  const done = r.status === "roasted";
+  const done = r.state.is === "roasted";
   return (
     <Panel as="section">
       <Stack gap={14}>
@@ -454,12 +559,12 @@ function NextRoast({ work, next }: { readonly work: Work; readonly next: NonNull
             : next.bags === 0
               ? `${w.pounds(next.grams)} so far. `
               : `${w.count(next.bags, "bag")} so far, ${w.pounds(next.grams)}. `}
-          {next.status === "open" ? "Orders close " : "Orders closed "}
+          {next.state.is === "open" ? "Orders close " : "Orders closed "}
           <strong>{w.dayAndTime(next.orderBy, work.timeZone, work.today)}</strong>.
         </Text>
         <Row gap={20}>
           <TextLink to={paths.shop(work.slug, `roasts/${next.on}`)}>See it</TextLink>
-          {work.role === "owner" || work.role === "manager" ? (
+          {work.can.manager ? (
             <TextLink to={paths.shop(work.slug, `roasts/${next.on}/move`)}>Move it</TextLink>
           ) : null}
         </Row>
@@ -470,14 +575,14 @@ function NextRoast({ work, next }: { readonly work: Work; readonly next: NonNull
 
 /** Before the very first order (Web 7.2). */
 export function FirstDay({ work, today: t }: { readonly work: Work; readonly today: Today }) {
-  const lead = work.role === "owner" || work.role === "manager";
+  const lead = work.can.manager;
   return (
     <Stack gap={22} className="narrow-tool">
       <Live />
       <Held work={work} />
       <Panel>
         <Stack gap={8}>
-          {work.takesOrders ? (
+          {work.state.is === "open" ? (
             <Text strong tone="accent" size={14}>
               You are open
             </Text>
@@ -522,8 +627,16 @@ export function FirstDay({ work, today: t }: { readonly work: Work; readonly tod
     </Stack>
   );
 }
+
+/** "Closed early today": everybody on the shift can say it (roasters 8.16). */
+export const OtherHours = ({ work }: { readonly work: Work }) =>
+  !work.can.staff || hasEnded(work.state) ? null : (
+    <ButtonLink look="second" small to={paths.shop(work.slug, "days/other", { day: work.today })}>
+      Other hours today
+    </ButtonLink>
+  );
 export const PauseButton = ({ work }: { readonly work: Work }) =>
-  work.takesOrders && (work.role === "owner" || work.role === "manager") ? (
+  work.state.is === "open" && work.can.manager ? (
     <ButtonLink look="second" small to={paths.shop(work.slug, "pause")}>
       Pause new orders
     </ButtonLink>

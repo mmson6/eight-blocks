@@ -1,18 +1,17 @@
 import type { UnitOfWork } from "../../ports/unit-of-work";
-import { certificateState, certificateUntil } from "../../shared/certificate";
+import { certificateNow } from "../../shared/certificate";
 import type { Clock } from "../../shared/clock";
+import { BAG_LB } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
 import { addDays, mondayOf, type PlainDate } from "../../shared/plain-date";
 import { NotFound } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
-import { BAG_LB } from "../../wholesale/bags";
-import { byNeed, daysLate, mayRemindAgain } from "../../wholesale/bill";
+import { byNeed, type InvoiceNow, invoiceNow, mayRemindAgain } from "../../wholesale/bill";
 import { goesOutOn } from "../../wholesale/on-its-way";
-import { paysNoTax } from "../../wholesale/terms";
+import { businessRegularNow } from "../../wholesale/regular-now";
 import type { MenuShop } from "../menu";
 import type { Tx } from "../tx";
-import { billNow, UNDO_OUT_MINUTES } from "./bills";
 import type {
   BillPart,
   Company,
@@ -22,8 +21,11 @@ import type {
   WholesaleOrder,
   WholesaleRegular,
 } from "./book";
+import { billNow } from "./on-a-bill";
+import { whichAreOver } from "./over";
 import { companyOf, daysOf, planOrders, type Supplier, suppliersOf, unpaidBill, type Wanted } from "./sheet";
 import { factsFor, hasNewerCertificate } from "./steps";
+import { stoppedIn } from "./stopped";
 
 // What stands on the pages of businesses and of the roasters who supply them (Web 13.4 to 13.14).
 
@@ -39,7 +41,7 @@ export interface BillOnPage {
   readonly shops: readonly MenuShop[];
   readonly parts: readonly BillPart[];
   readonly total: Cents;
-  readonly late: number;
+  readonly state: InvoiceNow;
 }
 export interface BillWhole extends BillOnPage {
   readonly orders: readonly WholesaleOrder[];
@@ -86,7 +88,7 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
       parts: shown,
       shops: [...shops.values()].sort((a, b) => a.name.localeCompare(b.name)),
       total: shown.reduce((n, p) => (n + p.coffee + p.tax) as Cents, 0 as Cents),
-      late: daysLate(bill, localTime(now, await zoneOf(tx, company)).day),
+      state: invoiceNow(bill, localTime(now, await zoneOf(tx, company)).day),
     };
   }
   const usual = (regulars: readonly WholesaleRegular[]) =>
@@ -96,9 +98,7 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
     }));
   const certificateOf = (company: Company, account: WholesaleAccount, today: PlainDate) => ({
     from: account.certificateFrom,
-    until: account.certificateFrom && certificateUntil(account.certificateFrom),
-    counts: paysNoTax({ sellsItOn: company.sellsItOn, certificateFrom: account.certificateFrom }, today),
-    state: certificateState(
+    state: certificateNow(
       { from: account.certificateFrom, hasNewer: hasNewerCertificate(company, account) },
       today,
     ),
@@ -202,6 +202,8 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
           ...seen,
           bill: bill?.number ?? null,
           credits: await tx.wholesale.credits({ orderId: order.id }),
+          // Before it has left, a roast that is stopped comes out of the order in the moment in which they hear of it.
+          stopped: order.outAt ? (await stoppedIn(tx, order)).filter((s) => s.stop.toldAt !== null) : [],
           mayCancel:
             (order.status === "asked" && (order.kind === "event" || isOpen)) ||
             (order.status === "placed" && isOpen),
@@ -228,15 +230,31 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
         const all = [];
         for (const regular of rows) {
           const shop = shops.get(regular.shopId);
-          const { open, last } = await tx.wholesale.turns(regular.id);
-          if (shop)
+          const { open } = await tx.wholesale.turns(regular.id);
+          const over = await whichAreOver(
+            tx,
+            regular.shopId,
+            regular.lines.map((l) => l.rowId),
+          );
+          const there = suppliers.find((s) => s.shop.id === regular.shopId)?.list ?? [];
+          if (shop) {
+            /** It has given notice, and sells here until this day. */
+            const sellsUntil = await tx.notices.lastOrderOn(regular.shopId);
+            const isAllOver = regular.lines.every((l) => over.includes(l.rowId));
             all.push({
               regular,
+              /** What comes back by itself, and what does not. Everything else can be ordered now. */
+              soldOut: regular.lines
+                .map((l) => l.rowId)
+                .filter((id) => !over.includes(id) && !there.some((c) => c.rowId === id)),
+              over,
+              sellsUntil,
               shop,
-              next: open,
-              mayChangeNext: open !== null && (open.openUntil === null || now < open.openUntil),
-              last: last?.roastOn ?? null,
+              state: businessRegularNow({ ...regular, isAllOver, next: open, lastDay: sellsUntil }, now),
+              /** Orders for this roast have closed, so its bags come, also if somebody pauses or stops it now. */
+              stillComes: open?.openUntil && open.openUntil <= now ? open.roastOn : null,
             });
+          }
         }
         return {
           company,
@@ -431,7 +449,6 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
         const bill = order.billId ? await tx.wholesale.bill({ id: order.billId }) : null;
         const [supplier] = await suppliersOf(tx, seen.company, shopId);
         const today = localTime(now, shop.timeZone).day;
-        const undoUntil = order.outAt && new Date(order.outAt.getTime() + UNDO_OUT_MINUTES * 60_000);
         return {
           ...seen,
           shop,
@@ -439,8 +456,7 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
           account,
           bill,
           credits: await tx.wholesale.credits({ orderId: order.id }),
-          mayGoOut: order.status === "placed" && order.roastOn !== null && order.roastOn <= today,
-          undoUntil: undoUntil && undoUntil > now ? undoUntil : null,
+          stopped: await stoppedIn(tx, order),
           list: supplier?.list ?? [],
         };
       }),
@@ -455,7 +471,10 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
           if (b.status === "void") continue;
           const w = await whole(tx, b, now, shopId);
           const last = b.remindedAt && localTime(b.remindedAt, shop.timeZone).day;
-          shown.push({ ...w, mayRemind: b.shopId === shopId && w.late > 0 && mayRemindAgain(last, today) });
+          shown.push({
+            ...w,
+            mayRemind: b.shopId === shopId && w.state.is === "late" && mayRemindAgain(last, today),
+          });
         }
         const first = byNeed(today);
         return { shop, today, bills: shown.sort((a, b) => first(a.bill, b.bill)) };
@@ -474,7 +493,7 @@ export function makeWholesalePages({ unit, clock }: WholesalePageDeps) {
           shop,
           today,
           howToPay: (await tx.wholesale.offer(shopId))?.howToPay ?? null,
-          mayRemind: bill.shopId === shopId && seen.late > 0 && mayRemindAgain(last, today),
+          mayRemind: bill.shopId === shopId && seen.state.is === "late" && mayRemindAgain(last, today),
         };
       }),
   };

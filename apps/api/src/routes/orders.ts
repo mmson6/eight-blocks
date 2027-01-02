@@ -17,6 +17,7 @@ import {
   getStop,
   getTalk,
   listOrders,
+  listShopTalks,
   listTalks,
   lookAgain,
   lookAtProblem,
@@ -26,17 +27,28 @@ import {
   type Refund,
   reportProblem,
   sendPhoto,
-  sendToFriend,
   turnedUp,
   wasItAllRight,
   writeAboutOrder,
   writeToUs,
 } from "@eightblocks/contracts";
-import { cents, giftOpenUntil, type MenuShop, promisesOf, Refused } from "@eightblocks/core";
+import { paths } from "@eightblocks/contracts/paths";
+import {
+  boxArrives,
+  cents,
+  giftOpenUntil,
+  isOwnTest,
+  type MenuShop,
+  promisesOf,
+  Refused,
+  roastedOnOf,
+  walletShows,
+} from "@eightblocks/core";
 import * as w from "@eightblocks/words";
 import type { z } from "zod";
 import type { Open } from "../open";
-import { iso, isoOrNull, photoOf, shopBrief } from "../views";
+import { iso, isoOrNull, leftOutView, lookOf, photoOf, sent, shopBrief } from "../views";
+import { atWork } from "./work";
 
 type Step = z.infer<typeof CustomerStep>;
 const STEPS: readonly string[] = [
@@ -46,6 +58,8 @@ const STEPS: readonly string[] = [
   "ship_instead",
   "send_again",
   "pickup_instead",
+  "say_got_it",
+  "undo_got_it",
 ];
 
 /** "Visa ending 6411" */
@@ -54,15 +68,13 @@ export const cardName = (card: { readonly brand: string; readonly last4: string 
 
 const refundView = (r: OrderOnPage["refunds"][number]): Refund => ({
   amountCents: r.amountCents,
-  status: r.status,
+  state: sent(r.state),
   reason: r.reason,
   at: iso(r.at),
-  statementBy: r.statementBy,
-  otherWay: r.otherWay && { at: iso(r.otherWay.at), how: r.otherWay.how },
 });
 
-const shopOnOrder = (shop: MenuShop) => ({
-  ...shopBrief(shop),
+const shopOnOrder = (shop: MenuShop, now: Date) => ({
+  ...shopBrief(shop, now),
   phone: shop.phone,
   at: shop.at,
   pickupNote: shop.pickupNote,
@@ -73,33 +85,29 @@ export function orderView(app: App, page: OrderOnPage): Order {
   const { shop } = order;
   return {
     number: order.number,
-    status: order.status,
+    state: sent(page.state),
     get: order.fulfillment,
-    shop: shopOnOrder(shop),
+    shop: shopOnOrder(shop, app.clock.now()),
     promises: promisesOf(shop.market),
     today: page.today,
     now: iso(app.clock.now()),
     allowed: page.allowed.filter((a): a is Step => STEPS.includes(a)),
     placedAt: iso(order.placedAt ?? app.clock.now()),
     roastOn: order.roastOn,
-    roastedOn: order.items.find((i) => i.roastedOn !== null)?.roastedOn ?? null,
+    roastedOn: roastedOnOf(order.items),
     roastedAt: isoOrNull(page.roastedAt),
     pickupFrom: isoOrNull(order.pickupFrom),
     readyAt: isoOrNull(page.readyAt),
     holdUntil: order.holdUntil,
-    keptUntil: page.keptUntil,
-    arrives: order.arrives,
+    arrives: boxArrives(order, app.clock.now()),
     shippedAt: isoOrNull(page.shippedAt),
     gotItAt: isoOrNull(page.gotItAt),
     changeUntil: isoOrNull(order.changeUntil),
-    late: page.late,
-    chooseFrom: isoOrNull(page.chooseFrom),
     pickup: order.fulfillment === "pickup" ? { name: order.pickupName ?? "", code: page.code } : null,
     shipTo: order.shipTo,
     gift: order.gift && {
       to: order.gift.to,
       note: order.gift.note,
-      waits: order.waitsForAddress ?? false,
       answeredBy: order.gift.answeredBy,
       asked: order.gift.asked && {
         email: order.gift.asked.email,
@@ -122,11 +130,15 @@ export function orderView(app: App, page: OrderOnPage): Order {
         quantity: i.quantity,
         cents: i.price * i.quantity,
         photo: photoOf(app, more?.coffee ?? null),
+        look: lookOf(app, more?.coffee ?? null),
         roastedOn: i.roastedOn,
         best: more?.best ?? null,
         stopped: more?.stopped ?? false,
+        stayed: more?.stayed ?? false,
+        isSetAside: more?.isSetAside ?? false,
       };
     }),
+    without: leftOutView(order),
     money: {
       coffeeCents: order.coffee,
       discountCents: order.ours - order.points.cents,
@@ -142,6 +154,7 @@ export function orderView(app: App, page: OrderOnPage): Order {
       totalCents: payment.totalCents,
       card: cardName(payment.card),
       withShops: [...payment.withShops],
+      stillCome: [...payment.stillCome],
     },
     box: box && { ...box, newsAt: isoOrNull(box.newsAt) },
     choice: choice && {
@@ -150,6 +163,9 @@ export function orderView(app: App, page: OrderOnPage): Order {
       withoutAnswer: choice.withoutAnswer,
       answerBy: iso(choice.answerBy),
       shopSays: choice.shopSays,
+      coffees: [...choice.coffees],
+      isPart: choice.isPart,
+      isGone: choice.isGone,
       roastOn: choice.roastOn,
       pickupFrom: isoOrNull(choice.pickupFrom),
       wasOn: (choice.offers.from as Order["roastOn"]) ?? null,
@@ -167,28 +183,38 @@ export function orderView(app: App, page: OrderOnPage): Order {
       holdUntil: choice.holdUntil,
     },
     refunds: page.refunds.map(refundView),
-    problems: page.problems.map((p) => ({ ...p, at: iso(p.at) })),
+    problems: page.problems.map((p) => ({ ...p, state: sent(p.state), at: iso(p.at) })),
     newBags: [...page.newBags],
     replaces: page.replaces,
     regular: page.regular,
     shipInstead: page.shipInstead,
-    planned: page.planned,
     stops: [...page.stops],
-    talkId: page.talkId,
+    talks: [...page.talks],
+    canSayClosed: page.canSayClosed,
+    wallet: walletOf(app, page),
+    friend: page.friend && { since: iso(page.friend.since), email: page.friend.email },
+    counterName: page.counterName,
     again: againView(page.again),
     askAbout: page.askAbout,
     isGuest: payment.isGuest,
-    isTest: order.isTest,
+    isTest: isOwnTest(order),
   };
+}
+
+/** Which wallets can take it (App 5.10). */
+function walletOf(app: App, { order, state }: OrderOnPage): Order["wallet"] {
+  const { apple, google } = app.walletRoom.ready;
+  const { face } = walletShows({ ...order, state, get: order.fulfillment }, order.shop, app.clock.now());
+  return isOwnTest(order) || face.is === "over" || !(apple || google) ? null : { apple, google };
 }
 
 type Listed = Awaited<ReturnType<App["pages"]["orders"]["list"]>>["now"][number];
 const againView = (wishes: OrderOnPage["again"]): Order["again"] =>
   wishes.map((a) => ({ ...a, grind: a.grind as "whole_bean", saw: a.saw && { ...a.saw } }));
 
-const briefView = (app: App, { order, today, coffee, asks, again }: Listed): OrderBrief => ({
+const briefView = (app: App, { order, state, today, coffee, again }: Listed): OrderBrief => ({
   number: order.number,
-  status: order.status,
+  state: sent(state),
   get: order.fulfillment,
   shop: {
     slug: order.shop.slug,
@@ -198,27 +224,28 @@ const briefView = (app: App, { order, today, coffee, asks, again }: Listed): Ord
   },
   today,
   placedAt: iso(order.placedAt ?? app.clock.now()),
-  gotItAt: order.status === "fulfilled" ? iso(order.statusSince) : null,
   roastOn: order.roastOn,
-  arrives: order.arrives,
+  pickupFrom: isoOrNull(order.fulfillment === "pickup" ? order.pickupFrom : null),
+  holdUntil: order.holdUntil,
+  arrives: boxArrives(order, app.clock.now()),
   coffees: order.items.map((i) => ({ name: i.name, quantity: i.quantity })),
   photo: photoOf(app, coffee),
+  look: lookOf(app, coffee),
   totalCents: order.total,
-  asks,
   again: againView(again),
   isNewBag: order.isNewBag ?? false,
   giftFor: order.gift?.to ?? null,
-  giftWaits: order.waitsForAddress ?? false,
-  isTest: order.isTest,
+  isTest: isOwnTest(order),
 });
 
 type StopOnPage = Awaited<ReturnType<App["pages"]["orders"]["stop"]>>;
 const stopView = (app: App, s: StopOnPage) => ({
   id: s.id,
   kind: s.kind,
-  shop: { ...shopBrief(s.shop), phone: s.shop.phone },
+  shop: { ...shopBrief(s.shop, app.clock.now()), phone: s.shop.phone },
   coffee: s.coffee.name,
   photo: photoOf(app, s.coffee),
+  look: lookOf(app, s.coffee),
   sizes: s.coffee.sizes.map((x) => x.label),
   roastedOn: s.roastedOn,
   message: s.message,
@@ -234,8 +261,7 @@ const talkView = (t: TalkOnPage) => ({
   ...t,
   lines: t.lines.map((l) => ({ ...l, at: iso(l.at) })),
   startedAt: iso(t.startedAt),
-  solvedAt: isoOrNull(t.solvedAt),
-  answerBy: isoOrNull(t.answerBy),
+  state: sent(t.state),
 });
 
 export function orderRoutes(open: Open, app: App) {
@@ -274,14 +300,10 @@ export function orderRoutes(open: Open, app: App) {
       payer: me?.userId ?? null,
       cardToken: body.cardToken,
       total: cents(body.totalCents),
-      returnUrl: `${app.config.webUrl}/orders/${params.number}`,
+      returnUrl: `${app.config.webUrl}${paths.order(params.number)}`,
     });
     if (answer.status === "declined") return { ...answer, because: answer.because as "ask_the_bank" };
     return answer;
-  });
-  open(sendToFriend, async ({ who, params, body }) => {
-    await app.sendToFriend(who, params.number, body.email);
-    return done;
   });
   open(buyItAgain, async ({ who, params, body }) => {
     await app.buyItAgain(who, params.number, {
@@ -337,10 +359,8 @@ export function orderRoutes(open: Open, app: App) {
     return {
       ...r,
       at: iso(r.at),
-      decidedAt: isoOrNull(r.decidedAt),
-      answerBy: isoOrNull(r.answerBy),
-      shopAnswersBy: isoOrNull(r.shopAnswersBy),
-      newBag: r.newBag && { ...r.newBag, pickupFrom: isoOrNull(r.newBag.pickupFrom) },
+      state: sent(r.state),
+      newBag: r.newBag && sent(r.newBag),
       refund: r.refund && refundView(r.refund),
     };
   });
@@ -394,16 +414,24 @@ export function orderRoutes(open: Open, app: App) {
 
   // ---- Talking with us ------------------------------------------------------------------------------
 
-  open(getTalk, async ({ who, params }) => talkView(await orders.talkAbout(who, params.number)));
+  open(getTalk, async ({ who, params, query }) =>
+    talkView(await orders.talkAbout(who, params.number, query.with)),
+  );
   open(listTalks, async ({ me }) => {
     if (!me) throw new Refused("sign_in");
     const talks = await orders.talks({ kind: "user", userId: me.userId });
+    return { talks: talks.map(talkView) };
+  });
+  open(listShopTalks, async (call) => {
+    const { at, member } = atWork(call);
+    const talks = await orders.shopTalks({ kind: "user", userId: member.userId }, at.shopId);
     return { talks: talks.map(talkView) };
   });
   open(writeAboutOrder, async ({ who, params, body }) => {
     await app.writeToUs(who, {
       body: body.body,
       orderNumber: params.number,
+      with: body.with,
       talkId: null,
       email: null,
       about: null,
@@ -417,13 +445,14 @@ export function orderRoutes(open: Open, app: App) {
       about: body.about ?? null,
       talkId: body.talkId ?? null,
       orderNumber: null,
+      shop: body.shop ?? null,
     });
     return done;
   });
   open(wasItAllRight, async ({ who, params, body }) => {
     const about = body.report
       ? { number: params.number, reportId: body.report }
-      : { talkId: (await orders.talkAbout(who, params.number)).id };
+      : { talkId: (await orders.talkAbout(who, params.number, body.with)).id };
     await app.wasItAllRight(who, about, body.yes, body.note ?? null);
     return done;
   });

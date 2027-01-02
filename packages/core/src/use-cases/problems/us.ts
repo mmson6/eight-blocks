@@ -1,4 +1,5 @@
 import { HANDLING, type Payer } from "../../problems/handling";
+import { needsUs, reportNow } from "../../problems/report-now";
 import { Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
 import type { By } from "../tx";
@@ -19,9 +20,8 @@ export const makeDecideReport =
     unit.run(SYSTEM, async (tx) => {
       const now = clock.now();
       const { report, order, affected } = await reportAndOrder(tx, reportId);
-      if (!["open", "second_look", "calling", "waits_for_customer"].includes(report.status)) {
-        throw new Refused("changed_meanwhile", { status: report.status });
-      }
+      const state = reportNow(report);
+      if (!needsUs(state)) throw new Refused("changed_meanwhile", { is: state.is });
       const answer = o.answer?.trim() || null;
       if (o.does === "no" && !answer) throw new Refused("invalid_request", { field: "answer" });
       // The page offers only what fits the kind: a question about the card is not solved with coffee.
@@ -30,17 +30,18 @@ export const makeDecideReport =
         throw new Refused("invalid_request", { field: "does" });
       // When nobody should drink it, the money goes back before anybody has called.
       const look = report.secondLookAt ? 2 : 1;
-      if (gives && (await tx.problems.hasGiven(reportId, look)))
+      // And then "We cannot refund this one" would be wrong. What is left is an answer.
+      if ((gives || o.does === "no") && (await tx.problems.hasGiven(reportId, look)))
         throw new Refused("too_late", { why: "given_already" });
       const status = o.does === "no" ? "declined" : "approved";
       // Taste, and anything about a card, is ours. A shop does not even hear of it.
       const pays = HANDLING[report.kind].roasterySees === "all" ? o.pays : "platform";
-      await tx.problems.decide(reportId, { status, by, costOn: pays, answer, at: now });
+      await tx.problems.decide(reportId, { status, by, costOn: gives ? pays : null, answer, at: now });
       await tx.ourLog.write({
         by,
         what: "report_decided",
         about: { kind: "order", id: order.number },
-        after: { does: o.does, kind: report.kind, ...(o.does === "no" ? {} : { pays }) },
+        after: { does: o.does, kind: report.kind, ...(gives ? { pays } : {}) },
         at: now,
       });
       const system: By = { kind: "system" };

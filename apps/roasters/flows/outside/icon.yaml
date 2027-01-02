@@ -1,0 +1,5 @@
+# The menu that comes up when somebody keeps a finger on our icon. A picture comes after that (apps/mobile/scripts/walk.mjs).
+appId: com.apple.springboard
+---
+- pressKey: Home
+- longPressOn: "EB Roasters test"

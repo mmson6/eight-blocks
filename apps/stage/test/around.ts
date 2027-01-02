@@ -39,6 +39,7 @@ import {
   listShopProblems,
   lookAtRegularChange,
   lookedUpTown,
+  makeFriendLink,
   noteCall,
   notMyOrder,
   openBankForm,
@@ -54,7 +55,6 @@ import {
   saveRoastDay,
   saveSet,
   sendNews,
-  sendToFriend,
   setCityRule,
   setCoffeeState,
   setExtra,
@@ -71,9 +71,9 @@ import {
   wasItAllRight,
   writeAboutOrder,
 } from "@eightblocks/contracts";
-import { localTime } from "@eightblocks/core";
+import { isOnPage, localTime } from "@eightblocks/core";
 import type { AtWork, Crowd, Person } from "./crowd";
-import type { StageForTest } from "./harness";
+import type { Browser, StageForTest } from "./harness";
 
 // What stands around an order in the crowd of `busy.test.ts`: another email, another card, a friend who picks it up, two accounts that
 // become one. A shop changes what it sells, tries a test order, and takes somebody off the team. We change rules and flip switches.
@@ -89,7 +89,11 @@ export function makeAround(
     note,
     mike,
     people,
-  }: Pick<Crowd, "dice" | "ask" | "isFine" | "note" | "mike"> & { readonly people: Person[] },
+    keepsTeamPhone,
+  }: Pick<Crowd, "dice" | "ask" | "isFine" | "note" | "mike"> & {
+    readonly people: Person[];
+    readonly keepsTeamPhone: (b: Browser) => Promise<unknown>;
+  },
 ) {
   const { db } = stage.world;
   const day = (in_ = 0) =>
@@ -185,7 +189,7 @@ export function makeAround(
     const item = dice.one(o.items);
     const report = dice.one(o.problems);
     await dice.of<Todo>(
-      () => ask(p.browser, sendToFriend, { params, body: { email: "min@example.com" } }),
+      () => ask(p.browser, makeFriendLink, { params, body: { email: "min@example.com" } }),
       () => ask(p.browser, writeAboutOrder, { params, body: { body: "When can I come?" } }),
       async () => o.choice?.kind === "returned" && ask(p.browser, addressWasRight, { params }),
       async () =>
@@ -207,8 +211,10 @@ export function makeAround(
     const paid = await db
       .selectFrom("checkout as c")
       .innerJoin("orders as o", "o.checkout_id", "c.id")
+      .innerJoin("customer as k", "k.id", "c.customer_id")
       .select(["c.id", "o.number"])
-      .where("c.guest_email", "=", p.email)
+      .where("k.email", "=", p.email)
+      .where("c.user_id", "is", null)
       .where("c.status", "=", "paid")
       .orderBy("c.paid_at", "desc")
       .limit(1)
@@ -291,7 +297,7 @@ export function makeAround(
         }),
       async () => {
         const two = dice.some(
-          coffees.filter((c) => c.kind === "coffee" && c.status === "published"),
+          coffees.filter((c) => c.kind === "coffee" && isOnPage(c.state)),
           2,
         );
         const items = two.flatMap((c) => {
@@ -396,6 +402,7 @@ export function makeAround(
     if (!link || !isFine(await ask(browser, acceptInvite, { params: { link }, body: { name: "Lee Park" } })))
       return;
     note(`  ${w.shop} belongs to somebody else`);
+    await keepsTeamPhone(browser);
     w.browser = browser;
     w.email = email;
     const a = await ask(browser, getAgreement, { params });
@@ -532,7 +539,7 @@ export function makeAround(
     )();
   }
 
-  /** The same person with two emails. Afterwards one of them is not in the crowd any more. */
+  /** The same person with two emails. Afterwards one of them is not in the crowd anymore. */
   async function twoBecomeOne(): Promise<void> {
     const [one, two] = dice.some(
       people.filter((x) => !x.isGuest),

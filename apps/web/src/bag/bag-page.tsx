@@ -270,19 +270,19 @@ export function WhenAndWhere({ shop: s, order: o, today }: { shop: BagShop; orde
       </Stack>
     );
   }
-  const now = o.roastOn === null && o.pickupFrom !== null && w.dayAt(o.pickupFrom, zone) === today;
-  const until = now ? closesToday(s.shop.hours, today) : null;
+  const isReady = o.roastOn === null && o.pickupFrom !== null;
+  const until = isReady && o.pickupFrom ? openUntil(s.shop, o.pickupFrom, today) : null;
   return (
     <Stack gap={2}>
       <Text strong size={15}>
         {until !== null
           ? `Pick up today until ${w.clock(until)}`
           : o.pickupFrom
-            ? `Pick up from ${w.dayAndTime(o.pickupFrom, zone, today)}`
+            ? `Pick up from ${isReady ? w.deadline(o.pickupFrom, zone, today) : w.dayAndTime(o.pickupFrom, zone, today)}`
             : "Pick up at the shop"}
       </Text>
       <Muted size={14}>
-        {[s.shop.street, s.shop.neighborhood, w.openingHours(s.shop.hours).join(". ")]
+        {[s.shop.street, s.shop.neighborhood, w.doorLines(s.shop, today).join(". ")]
           .filter(Boolean)
           .join(", ")}
       </Muted>
@@ -290,10 +290,14 @@ export function WhenAndWhere({ shop: s, order: o, today }: { shop: BagShop; orde
   );
 }
 
-const closesToday = (hours: BagShop["shop"]["hours"], today: string): number | null => {
-  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
-  const windows = hours.filter((h) => h.weekday === weekday).map((h) => h.closes);
-  return windows.length > 0 ? Math.max(...windows) : null;
+/** Until when somebody can come today. null: on another day or after a break, and the page says from when. */
+const openUntil = (shop: BagShop["shop"], from: string, today: string): number | null => {
+  const door = w.openNext(shop.hours, from, shop.timeZone, shop.closedDays);
+  if (!door || door.day !== today) return null;
+  const isAfterBreak =
+    w.time(from, shop.timeZone) === w.clock(door.opens) &&
+    shop.hours.some((h) => h.weekday === door.weekday && h.opens < door.opens);
+  return isAfterBreak ? null : door.closes;
 };
 
 function OrderBy({ order, shop, today }: { order: Order; shop: BagShop; today: string }) {

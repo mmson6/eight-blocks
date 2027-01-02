@@ -62,6 +62,7 @@ export interface AccountStopTable {
 
 export interface AgreementVersionTable {
   version: string;
+  id: Generated<string>;
   starts_on: PlainDate;
   file_key: string;
   changes: Generated<string[]>;
@@ -80,6 +81,34 @@ export interface AnnouncementTable {
   sent_to: Generated<number>;
   goes_out_on: PlainDate;
   went_out_at: Date | null;
+}
+
+export interface ArrivalTable {
+  id: Generated<string>;
+  roastery_id: string;
+  person: string;
+  kind: "counter" | "not_found" | "door";
+  rang_at: Date;
+  rings_at: Date[];
+  seen_at: Date | null;
+  seen_by: string | null;
+  opens_at: Date | null;
+  ended_at: Date | null;
+  ended_how: "done" | "not_here" | "closed" | "over" | null;
+}
+
+export interface ArrivalDayTable {
+  roastery_id: string;
+  day: PlainDate;
+  rings: Generated<number>;
+  answered: Generated<number>;
+  seconds: Generated<number>;
+  silent: Generated<number>;
+}
+
+export interface ArrivalOrderTable {
+  arrival_id: string;
+  order_id: string;
 }
 
 export interface AuditLogTable {
@@ -141,6 +170,7 @@ export interface AuthSessionTable {
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
   with_passkey_at: Date | null;
+  opened_from: string | null;
 }
 
 export interface AuthUserTable {
@@ -181,6 +211,7 @@ export interface BankDisputeTable {
   id: Generated<string>;
   checkout_id: string;
   order_id: string | null;
+  postage_payment_id: string | null;
   stripe_dispute_id: string;
   amount_cents: number;
   reason: string;
@@ -208,6 +239,17 @@ export interface BankLineTable {
   created_at: Date;
 }
 
+export interface BatchInWorkTable {
+  roast_id: string;
+  product_id: string;
+  number: number;
+  roastery_id: string;
+  green_lb: number | null;
+  is_checked: Generated<boolean>;
+  weighed_at: Date;
+  weighed_by: string;
+}
+
 export interface BatchStopTable {
   id: Generated<string>;
   roastery_id: string;
@@ -233,9 +275,10 @@ export interface BatchStopOrderTable {
   order_id: string;
   bags: number;
   read_at: Date | null;
-  choice: "new_bag" | "refund" | "settled" | null;
+  choice: "new_bag" | "refund" | "settled" | "other_roast" | null;
   chosen_by: "customer" | "time" | null;
   chosen_at: Date | null;
+  left_all_the_same: Generated<boolean>;
 }
 
 export interface BatchStopStepTable {
@@ -251,12 +294,9 @@ export interface BrewLogTable {
   id: Generated<string>;
   shelf_bag_id: string;
   user_id: string;
-  method: string;
+  method: "pour_over" | "espresso" | "french_press" | "cold_brew" | "v60" | "chemex" | "aeropress" | "drip";
   coffee_g: number;
-  water_g: number;
-  seconds: number | null;
   verdict: "sour" | "right" | "bitter" | null;
-  note: string | null;
   created_at: Generated<Date>;
 }
 
@@ -269,6 +309,13 @@ export interface BrewRecipeTable {
   grind: "fine" | "medium_fine" | "medium" | "coarse" | null;
   steps: ColumnType<Json, unknown, unknown>;
   updated_at: Generated<Date>;
+}
+
+export interface BrowserPageTable {
+  session_id: string;
+  roastery_id: string;
+  seen_at: Date;
+  can_ring: boolean;
 }
 
 export interface BusinessFileTable {
@@ -286,6 +333,17 @@ export interface BusinessFileTable {
   sent_at: Generated<Date>;
   done_at: Date | null;
   connection_id: string | null;
+}
+
+export interface CafeBatchTable {
+  roast_id: string;
+  coffee_id: string;
+  number: number;
+  roastery_id: string;
+  green_lb: number | null;
+  roasted_lb: number | null;
+  weighed_at: Date;
+  weighed_by: string;
 }
 
 export interface CalendarFeedTable {
@@ -337,8 +395,8 @@ export interface CarrierPickupTable {
 
 export interface CheckoutTable {
   id: Generated<string>;
+  customer_id: string | null;
   user_id: string | null;
-  guest_email: string | null;
   status: Generated<"open" | "paid" | "failed" | "expired">;
   stripe_payment_intent_id: string | null;
   card_fingerprint: string | null;
@@ -484,18 +542,24 @@ export interface CounterItemTable {
   created_at: Generated<Date>;
 }
 
+export interface CustomerTable {
+  id: Generated<string>;
+  email: string;
+  user_id: string | null;
+  created_at: Generated<Date>;
+}
+
 export interface CustomerProfileTable {
   user_id: string;
   display_name: string | null;
   created_at: Generated<Date>;
   suggest_from_orders: Generated<boolean>;
+  name_for_counter: string | null;
 }
 
 export interface CustomerRoasteryLinkTable {
-  id: Generated<string>;
   roastery_id: string;
-  user_id: string | null;
-  email: string | null;
+  customer_id: string;
   source: "roastery_qr" | "roastery_link" | "roastery_list" | "platform";
   first_touch_at: Generated<Date>;
   locked_at: Date | null;
@@ -513,14 +577,26 @@ export interface DetailsCheckTable {
 
 export interface DeviceTable {
   id: Generated<string>;
-  user_id: string | null;
+  user_id: string;
   platform: "ios" | "android";
-  push_token: string | null;
-  live_activity_token: string | null;
-  app_version: string;
-  push_allowed: Generated<boolean>;
+  push_token: string;
   last_seen_at: Generated<Date>;
   created_at: Generated<Date>;
+  session_id: string;
+  live_token: string | null;
+  has_widget: Generated<boolean>;
+  app: Generated<"customer" | "roaster">;
+  time_zone: string | null;
+  warned_at: Date | null;
+  shop_stamp: string | null;
+  shop_told_at: Date | null;
+}
+
+export interface DeviceDayTable {
+  device_id: string;
+  roastery_id: string;
+  day: PlainDate;
+  is_off: Generated<boolean>;
 }
 
 export interface EmailChangeTable {
@@ -532,12 +608,6 @@ export interface EmailChangeTable {
   changed_at: Generated<Date>;
   undo_until: Date;
   undone_at: Date | null;
-}
-
-export interface EmailFollowTable {
-  roastery_id: string;
-  email: string;
-  created_at: Generated<Date>;
 }
 
 export interface EmailOffTable {
@@ -628,6 +698,14 @@ export interface FeeRuleTable {
   rate_bps: number;
 }
 
+export interface FriendPickupTable {
+  order_id: string;
+  token_hash: string;
+  email: string | null;
+  created_at: Date;
+  ended_at: Date | null;
+}
+
 export interface GiftTable {
   order_id: string;
   from_name: string;
@@ -688,6 +766,20 @@ export interface GreenPurchaseTable {
   receipt_id: string | null;
   added_by: string;
   created_at: Generated<Date>;
+  arrived_said_by: string | null;
+  needs_price: Generated<boolean>;
+  corrected_at: Date | null;
+  corrected_by: string | null;
+}
+
+export interface GuestPhoneTable {
+  id: Generated<string>;
+  checkout_id: string;
+  platform: "ios" | "android";
+  push_token: string;
+  live_token: string | null;
+  last_seen_at: Date;
+  created_at: Date;
 }
 
 export interface IdempotencyKeyTable {
@@ -772,6 +864,18 @@ export interface InviteUseTable {
   made_at: Date;
   sender_got_at: Date | null;
   friend_got_at: Date | null;
+}
+
+export interface ItsMeTable {
+  id: Generated<string>;
+  device_id: string;
+  user_id: string;
+  asked_at: Date;
+  until: Date;
+  code_hash: string | null;
+  tries: Generated<number>;
+  answer: "yes" | "no" | null;
+  answered_at: Date | null;
 }
 
 export interface JobTable {
@@ -942,6 +1046,21 @@ export interface ListingSuggestionTable {
   handled_by: string | null;
 }
 
+export interface LiveOrderTable {
+  id: Generated<string>;
+  order_id: string;
+  day: PlainDate;
+  platform: "ios" | "android";
+  device_id: string | null;
+  guest_phone_id: string | null;
+  token: string | null;
+  said: string | null;
+  turns_at: Date | null;
+  created_at: Date;
+  ended_at: Date | null;
+  ended_how: "not_today" | "done" | "day_over" | "stopped" | "gone" | "unwanted" | null;
+}
+
 export interface MarketTable {
   id: Generated<string>;
   slug: string;
@@ -990,7 +1109,16 @@ export interface MarketTable {
 export interface MessagePreferenceTable {
   user_id: string;
   channel: "email" | "push";
-  topic: "roast_days" | "new_coffee" | "openings" | "one_question" | "runs_out" | "at_its_best" | "offers";
+  topic:
+    | "orders"
+    | "lock_screen"
+    | "roast_days"
+    | "new_coffee"
+    | "openings"
+    | "one_question"
+    | "runs_out"
+    | "at_its_best"
+    | "offers";
   enabled: boolean;
   updated_at: Generated<Date>;
 }
@@ -1011,7 +1139,7 @@ export interface MessageSentTable {
 
 export interface MistakeTable {
   id: Generated<string>;
-  side: "api" | "worker" | "website" | "browser";
+  side: "api" | "worker" | "website" | "browser" | "app";
   place: string;
   said: string;
   times: Generated<number>;
@@ -1041,12 +1169,16 @@ export interface NeighborhoodTable {
   center_lng: number | null;
 }
 
-export interface NotifyRequestTable {
+export interface NoticeTable {
   id: Generated<string>;
-  listing_id: string;
-  email: string;
-  created_at: Generated<Date>;
-  notified_at: Date | null;
+  user_id: string;
+  key: string;
+  kind: string;
+  title: string;
+  body: string;
+  opens: string;
+  product_id: string | null;
+  created_at: Date;
 }
 
 export interface NumbersSettingTable {
@@ -1062,6 +1194,12 @@ export interface NumbersSettingTable {
   wholesale_lb_cents: number | null;
   wholesale_bag_lb: Generated<number>;
   wholesale_bag_cents: number | null;
+}
+
+export interface OnVacationTable {
+  user_id: string;
+  until: PlainDate;
+  set_at: Date;
 }
 
 export interface OpeningCheckTable {
@@ -1127,11 +1265,14 @@ export interface OrderEventTable {
     | "shop_asked"
     | "shop_answered"
     | "batch_stopped"
-    | "batch_choice";
+    | "batch_choice"
+    | "got_it"
+    | "new_time"
+    | "counter";
   occurred_at: Generated<Date>;
   actor_kind: "system" | "customer" | "roastery_member";
   actor_user_id: string | null;
-  proof: "name" | "code" | "qr" | null;
+  proof: "name" | "code" | "qr" | "count" | null;
   note: string | null;
 }
 
@@ -1150,6 +1291,8 @@ export interface OrderItemTable {
   made_of: ColumnType<Json | null, unknown, unknown>;
   instead_of_id: string | null;
   money_back_bags: Generated<number>;
+  said_roasted_at: Date | null;
+  left_out_bags: Generated<number>;
 }
 
 export interface OrderTransferTable {
@@ -1198,6 +1341,7 @@ export interface OrdersTable {
   points_earned: Generated<number>;
   created_at: Generated<Date>;
   updated_at: Generated<Date>;
+  customer_id: string | null;
   user_id: string | null;
   part: Generated<number>;
   roast_id: string | null;
@@ -1219,11 +1363,29 @@ export interface OrdersTable {
   new_bag_on: "roastery" | "platform" | null;
   tax_filed_by: Generated<"roastery" | "eightblocks">;
   tax_rate_bps: number | null;
+  postage_is_taxed: Generated<boolean>;
   label_on: "roastery" | "platform" | null;
   leaves_on: PlainDate | null;
   city_rules: ColumnType<Json, unknown, unknown>;
   points_arrived_at: Date | null;
   is_gift: Generated<boolean>;
+  ready_by: Date | null;
+  name_for_counter: string | null;
+  hides_name: Generated<boolean>;
+  off_shelf_at: Date | null;
+  off_shelf_by: string | null;
+  is_sample: Generated<boolean>;
+}
+
+export interface OtherDayTable {
+  roastery_id: string;
+  day: PlainDate;
+  is_closed: Generated<boolean>;
+  opens: number | null;
+  closes: number | null;
+  note: string | null;
+  set_by: string;
+  set_at: Date;
 }
 
 export interface OurStaffTable {
@@ -1231,6 +1393,7 @@ export interface OurStaffTable {
   name: string;
   can: "everything" | "answer_customers";
   passkey_since: Date | null;
+  passkey_of: string | null;
   added_by: string;
   added_at: Generated<Date>;
   removed_at: Date | null;
@@ -1283,6 +1446,14 @@ export interface OwnershipTransferTable {
   cancelled_at: Date | null;
   created_at: Generated<Date>;
   confirmed_at: Date | null;
+}
+
+export interface PackedBagTable {
+  order_item_id: string;
+  bag: Generated<number>;
+  roastery_id: string;
+  packed_at: Date;
+  packed_by: string;
 }
 
 export interface PageChangeTable {
@@ -1362,7 +1533,6 @@ export interface PointsLedgerTable {
   reason: "earn" | "redeem" | "expire" | "adjust" | "take_back" | "give_back" | "invite" | "invited";
   order_id: string | null;
   created_at: Generated<Date>;
-  expires_at: Date | null;
   note: string | null;
 }
 
@@ -1511,7 +1681,7 @@ export interface ProblemReportTable {
   second_look_at: Date | null;
   second_note: string | null;
   second_photo_keys: Generated<string[]>;
-  closed_because: "turned_up" | "no_answer" | "nothing_wrong" | null;
+  closed_because: "turned_up" | "no_answer" | "nothing_wrong" | "unfinished" | null;
   shop_settled_at: Date | null;
   shop_was_right: boolean | null;
   shop_settled_text: string | null;
@@ -1564,6 +1734,26 @@ export interface ProductTable {
   on_sale_until: PlainDate | null;
   last_changed_by: string | null;
   published_at: Date | null;
+  color:
+    | "raspberry"
+    | "currant"
+    | "plum"
+    | "rust"
+    | "peach"
+    | "blossom"
+    | "mango"
+    | "honey"
+    | "straw"
+    | "lemon"
+    | "lime"
+    | "sage"
+    | "caramel"
+    | "hazelnut"
+    | "cinnamon"
+    | "cocoa"
+    | "chocolate"
+    | "smoke"
+    | null;
 }
 
 export interface ProductPhotoTable {
@@ -1575,6 +1765,8 @@ export interface ProductPhotoTable {
   source: Generated<"roastery" | "our_visit" | "import">;
   status: Generated<"ready" | "turned_away">;
   turned_away_reason: "text_in_picture" | "not_yours" | "too_small" | "not_coffee" | null;
+  cut_key: string | null;
+  cut_tried: Generated<boolean>;
 }
 
 export interface ProductRoastDayTable {
@@ -1661,9 +1853,10 @@ export interface RefundTable {
     | "charged_twice"
     | "discount"
     | "became_pickup"
-    | "gift_unanswered";
+    | "gift_unanswered"
+    | "dispute";
   stripe_refund_id: string | null;
-  status: Generated<"waiting" | "sent" | "arrived" | "failed">;
+  status: Generated<"waiting" | "sent" | "arrived" | "failed" | "by_their_bank">;
   statement_by: PlainDate;
   created_by: string;
   created_at: Generated<Date>;
@@ -1672,6 +1865,7 @@ export interface RefundTable {
   ours_cents: Generated<number>;
   tax_cents: Generated<number>;
   shipping_cents: Generated<number>;
+  postage_on_shop_cents: Generated<number>;
   postage_payment_id: string | null;
   fee_back_cents: Generated<number>;
   card_fee_back_cents: Generated<number>;
@@ -1779,6 +1973,8 @@ export interface RoastTable {
   move_reason: "repair" | "illness" | "green_late" | "other" | null;
   move_note: string | null;
   off_because: "called_off" | "moved" | "not_planned" | null;
+  ask_again_at: Date | null;
+  pickup_was: Date | null;
 }
 
 export interface RoastBatchTable {
@@ -1795,6 +1991,20 @@ export interface RoastBatchTable {
   note: string | null;
   weighed_by: string;
   created_at: Generated<Date>;
+  because: "darker" | "scale" | "got_away" | null;
+  got_away: Generated<boolean>;
+  was_green_lb: number | null;
+  was_roasted_lb: number | null;
+  corrected_at: Date | null;
+  corrected_by: string | null;
+}
+
+export interface RoastBeganTable {
+  roast_id: string;
+  coffee_id: string;
+  roastery_id: string;
+  grams: number;
+  began_at: Date;
 }
 
 export interface RoastExtraLineTable {
@@ -1806,6 +2016,14 @@ export interface RoastExtraLineTable {
   added_by: string;
   created_at: Generated<Date>;
   place: Generated<"website" | "wholesale" | "shelf">;
+  roasted_on: PlainDate | null;
+  said_roasted_at: Date | null;
+}
+
+export interface RoastOrderTable {
+  roastery_id: string;
+  product_id: string;
+  place: number;
 }
 
 export interface RoastProductTable {
@@ -1826,6 +2044,13 @@ export interface RoastScheduleTable {
   first_on: PlainDate | null;
   boxes_leave_days_after: Generated<number>;
   boxes_leave_local: string | null;
+}
+
+export interface RoastWithoutTable {
+  roast_id: string;
+  product_id: string;
+  set_by: string;
+  set_at: Date;
 }
 
 export interface RoastedCountTable {
@@ -1888,6 +2113,17 @@ export interface RoasteryTable {
   held_by: string | null;
   held_at: Date | null;
   left_at: Date | null;
+  owner_since: Date | null;
+  rings_here: Generated<boolean>;
+  roasts_late: Generated<boolean>;
+  mail_comes_at: number | null;
+  printed_last: "stickers" | "labels" | null;
+  printed_last_at: Date | null;
+  sticker_with_address: boolean | null;
+  shelf_counted_at: Date | null;
+  shelf_counted_by: string | null;
+  sample_day: PlainDate | null;
+  pause_changed_at: Date | null;
 }
 
 export interface RoasteryAgreementTable {
@@ -1918,7 +2154,17 @@ export interface RoasteryAlertTable {
     | "tax_date"
     | "regular_quiet"
     | "green_price"
-    | "season_dates";
+    | "season_dates"
+    | "here"
+    | "sold"
+    | "question"
+    | "forgotten"
+    | "next_roast"
+    | "new_order"
+    | "happened"
+    | "week"
+    | "money"
+    | "payout";
   enabled: boolean;
   updated_at: Generated<Date>;
 }
@@ -1934,7 +2180,7 @@ export interface RoasteryFeeAssignmentTable {
 }
 
 export interface RoasteryFollowTable {
-  user_id: string;
+  customer_id: string;
   roastery_id: string;
   roast_days: Generated<boolean>;
   new_coffee: Generated<boolean>;
@@ -1957,7 +2203,7 @@ export interface RoasteryLicenseTable {
 export interface RoasteryMemberTable {
   roastery_id: string;
   user_id: string;
-  role: "owner" | "manager" | "staff" | "accountant";
+  role: "owner" | "manager" | "staff" | "accountant" | "device";
   created_at: Generated<Date>;
   sees_review: Generated<boolean>;
   answers_customers: Generated<boolean>;
@@ -2062,12 +2308,14 @@ export interface ShelfBagTable {
   roasted_on: PlainDate;
   grams: number;
   cups_left: number;
-  runs_out_on: PlainDate | null;
-  state: Generated<"open" | "frozen" | "finished" | "given_away">;
+  state: Generated<"open" | "frozen" | "finished" | "given_away" | "taken_off">;
   would_buy_again: boolean | null;
   note: string | null;
   finished_at: Date | null;
   created_at: Generated<Date>;
+  counted_on: PlainDate;
+  frozen_on: PlainDate | null;
+  frozen_days: Generated<number>;
 }
 
 export interface ShipmentTable {
@@ -2116,6 +2364,57 @@ export interface ShopBoxTable {
   height_in: number;
   typed_by: string | null;
   typed_at: Date;
+}
+
+export interface ShopDeviceTable {
+  id: Generated<string>;
+  roastery_id: string | null;
+  user_id: string | null;
+  kind: "tablet" | "phone";
+  platform: "ios" | "android";
+  model: string;
+  code: string | null;
+  code_until: Date | null;
+  secret_hash: string;
+  asked_at: Date;
+  added_by: string | null;
+  added_at: Date | null;
+  signed_out_at: Date | null;
+  signed_out_by: string | null;
+  place: "counter" | "roaster" | "packing" | "all" | null;
+  number: Generated<number>;
+  when_here: "until_tap" | "once" | "show" | "nothing" | null;
+  when_sold: Generated<"once" | "show" | "nothing">;
+  prints_sold: Generated<boolean>;
+  stays_on: Generated<boolean>;
+  quiet_until: Date | null;
+  seen_at: Date | null;
+  battery: number | null;
+  is_charging: boolean | null;
+  version: string | null;
+  can_ring: boolean | null;
+  sound_goes_to: string | null;
+  is_behind: Generated<boolean>;
+  told_silent_on: PlainDate | null;
+  ring_asked_at: Date | null;
+  acts_for: string | null;
+  acts_until: Date | null;
+}
+
+export interface ShopNoteTable {
+  id: Generated<string>;
+  roastery_id: string;
+  key: string;
+  kind: string;
+  message: string;
+  about: ColumnType<Json, unknown, unknown>;
+  audience: "counter" | "leads" | "owner" | "everybody" | "one";
+  user_id: string | null;
+  title: string;
+  body: Generated<string>;
+  opens: string;
+  created_at: Date;
+  ended_at: Date | null;
 }
 
 export interface ShopQuestionTable {
@@ -2217,7 +2516,10 @@ export interface SubscriptionTable {
   anchor_on: PlainDate;
   unit_cents: number;
   shipping_cents: Generated<number>;
-  paused_because: "customer" | "card" | "coffee_gone" | null;
+  next_unit_cents: number | null;
+  next_shipping_cents: number | null;
+  next_after: PlainDate | null;
+  paused_because: "customer" | "card" | "coffee_gone" | "way" | "grind" | "address" | null;
   stopped_because: "customer" | "us" | "shop_left" | "coffee_gone" | null;
 }
 
@@ -2360,6 +2662,7 @@ export interface TaxYearTable {
 
 export interface TermsChangeTable {
   starts_on: PlainDate;
+  id: Generated<string>;
   changes: string[];
   told_at: Date;
   added_by: string;
@@ -2401,7 +2704,15 @@ export interface UploadTable {
 
 export interface WaitlistTable {
   id: Generated<string>;
-  kind: "product_back" | "roastery_back" | "area_opens" | "region_ships" | "search_match" | "home_roaster";
+  kind:
+    | "listing_opens"
+    | "product_back"
+    | "roastery_back"
+    | "area_opens"
+    | "region_ships"
+    | "search_match"
+    | "home_roaster";
+  listing_id: string | null;
   product_id: string | null;
   roastery_id: string | null;
   query: string | null;
@@ -2409,6 +2720,34 @@ export interface WaitlistTable {
   created_at: Generated<Date>;
   notified_at: Date | null;
   market_id: string | null;
+}
+
+export interface WalletCardTable {
+  id: Generated<string>;
+  order_id: string;
+  wallet: "apple" | "google";
+  said: string | null;
+  changed_at: Date;
+  turns_at: Date | null;
+  ended_at: Date | null;
+  created_at: Date;
+}
+
+export interface WalletPhoneTable {
+  card_id: string;
+  device: string;
+  address: string;
+  created_at: Date;
+}
+
+export interface WebLinkTable {
+  token_hash: string;
+  user_id: string;
+  session_id: string;
+  path: string;
+  ends_at: Date | null;
+  until: Date;
+  used_at: Date | null;
 }
 
 export interface WeeklyReviewTable {
@@ -2468,6 +2807,7 @@ export interface WholesaleBillPartTable {
   roastery_id: string;
   coffee_cents: number;
   tax_cents: number;
+  our_tax_cents: number;
   fee_cents: number;
   card_fee_cents: number;
 }
@@ -2482,6 +2822,7 @@ export interface WholesaleCoffeeTable {
   sort_order: Generated<number>;
   created_at: Date;
   removed_at: Date | null;
+  roast_place: number | null;
 }
 
 export interface WholesaleCreditTable {
@@ -2547,6 +2888,7 @@ export interface WholesaleOrderTable {
   bill_id: string | null;
   created_at: Date;
   asked_out_at: Date | null;
+  taken_out: ColumnType<Json, unknown, unknown>;
 }
 
 export interface WholesaleOrderLineTable {
@@ -2558,6 +2900,10 @@ export interface WholesaleOrderLineTable {
   bags: number;
   grams: number;
   price_cents: number;
+  roasted_on: PlainDate | null;
+  said_roasted_at: Date | null;
+  made_in: string | null;
+  stop_id: string | null;
 }
 
 export interface WholesaleOwnPriceTable {
@@ -2617,6 +2963,9 @@ export interface DB {
   account_stop: AccountStopTable;
   agreement_version: AgreementVersionTable;
   announcement: AnnouncementTable;
+  arrival: ArrivalTable;
+  arrival_day: ArrivalDayTable;
+  arrival_order: ArrivalOrderTable;
   audit_log: AuditLogTable;
   auth_account: AuthAccountTable;
   auth_passkey: AuthPasskeyTable;
@@ -2628,12 +2977,15 @@ export interface DB {
   bank_balance: BankBalanceTable;
   bank_dispute: BankDisputeTable;
   bank_line: BankLineTable;
+  batch_in_work: BatchInWorkTable;
   batch_stop: BatchStopTable;
   batch_stop_order: BatchStopOrderTable;
   batch_stop_step: BatchStopStepTable;
   brew_log: BrewLogTable;
   brew_recipe: BrewRecipeTable;
+  browser_page: BrowserPageTable;
   business_file: BusinessFileTable;
+  cafe_batch: CafeBatchTable;
   calendar_feed: CalendarFeedTable;
   call_count: CallCountTable;
   carrier_claim: CarrierClaimTable;
@@ -2651,23 +3003,26 @@ export interface DB {
   connection: ConnectionTable;
   connection_key: ConnectionKeyTable;
   counter_item: CounterItemTable;
+  customer: CustomerTable;
   customer_profile: CustomerProfileTable;
   customer_roastery_link: CustomerRoasteryLinkTable;
   details_check: DetailsCheckTable;
   device: DeviceTable;
+  device_day: DeviceDayTable;
   email_change: EmailChangeTable;
-  email_follow: EmailFollowTable;
   email_off: EmailOffTable;
   excused_day: ExcusedDayTable;
   expense: ExpenseTable;
   feature_interest: FeatureInterestTable;
   fee_plan: FeePlanTable;
   fee_rule: FeeRuleTable;
+  friend_pickup: FriendPickupTable;
   gift: GiftTable;
   goal: GoalTable;
   green_count: GreenCountTable;
   green_lot: GreenLotTable;
   green_purchase: GreenPurchaseTable;
+  guest_phone: GuestPhoneTable;
   idempotency_key: IdempotencyKeyTable;
   import_job: ImportJobTable;
   import_memory: ImportMemoryTable;
@@ -2675,6 +3030,7 @@ export interface DB {
   imported_order_line: ImportedOrderLineTable;
   invite_code: InviteCodeTable;
   invite_use: InviteUseTable;
+  its_me: ItsMeTable;
   job: JobTable;
   journal_entry: JournalEntryTable;
   license_hint: LicenseHintTable;
@@ -2686,14 +3042,16 @@ export interface DB {
   listing_photo: ListingPhotoTable;
   listing_report: ListingReportTable;
   listing_suggestion: ListingSuggestionTable;
+  live_order: LiveOrderTable;
   market: MarketTable;
   message_preference: MessagePreferenceTable;
   message_sent: MessageSentTable;
   mistake: MistakeTable;
   month_note: MonthNoteTable;
   neighborhood: NeighborhoodTable;
-  notify_request: NotifyRequestTable;
+  notice: NoticeTable;
   numbers_setting: NumbersSettingTable;
+  on_vacation: OnVacationTable;
   opening_check: OpeningCheckTable;
   order_access_token: OrderAccessTokenTable;
   order_choice: OrderChoiceTable;
@@ -2701,11 +3059,13 @@ export interface DB {
   order_item: OrderItemTable;
   order_transfer: OrderTransferTable;
   orders: OrdersTable;
+  other_day: OtherDayTable;
   our_staff: OurStaffTable;
   outbox: OutboxTable;
   own_customer: OwnCustomerTable;
   own_problem: OwnProblemTable;
   ownership_transfer: OwnershipTransferTable;
+  packed_bag: PackedBagTable;
   page_change: PageChangeTable;
   payee_memory: PayeeMemoryTable;
   payout: PayoutTable;
@@ -2735,9 +3095,12 @@ export interface DB {
   review_step: ReviewStepTable;
   roast: RoastTable;
   roast_batch: RoastBatchTable;
+  roast_began: RoastBeganTable;
   roast_extra_line: RoastExtraLineTable;
+  roast_order: RoastOrderTable;
   roast_product: RoastProductTable;
   roast_schedule: RoastScheduleTable;
+  roast_without: RoastWithoutTable;
   roasted_count: RoastedCountTable;
   roaster_machine: RoasterMachineTable;
   roastery: RoasteryTable;
@@ -2758,6 +3121,8 @@ export interface DB {
   shipment: ShipmentTable;
   shipping_estimate: ShippingEstimateTable;
   shop_box: ShopBoxTable;
+  shop_device: ShopDeviceTable;
+  shop_note: ShopNoteTable;
   shop_question: ShopQuestionTable;
   shop_standing: ShopStandingTable;
   staff_invite: StaffInviteTable;
@@ -2784,6 +3149,9 @@ export interface DB {
   trouble: TroubleTable;
   upload: UploadTable;
   waitlist: WaitlistTable;
+  wallet_card: WalletCardTable;
+  wallet_phone: WalletPhoneTable;
+  web_link: WebLinkTable;
   weekly_review: WeeklyReviewTable;
   wholesale_account: WholesaleAccountTable;
   wholesale_bill: WholesaleBillTable;

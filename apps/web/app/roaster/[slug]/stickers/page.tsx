@@ -41,7 +41,11 @@ export default async function Page({ params, searchParams }: ShopParams & { read
             : undefined
       }
     >
-      {count === 0 ? <P>No bag of an order from here is in this roast.</P> : <Stickers bags={bags} />}
+      {count === 0 ? (
+        <P>No bag of an order from here is in this roast.</P>
+      ) : (
+        <Stickers slug={slug} bags={bags} />
+      )}
     </ShopPage>
   );
 }

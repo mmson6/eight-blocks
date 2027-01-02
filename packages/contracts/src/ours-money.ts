@@ -75,7 +75,7 @@ export const settleBooks = endpoint({
   method: "POST",
   path: "/v1/admin/money/days/:day/settle",
   door: "us_everything",
-  what: "One of us found out why a day differs. When no day is open any more, the payouts go on.",
+  what: "One of us found out why a day differs. When no day is open anymore, the payouts go on.",
   params: z.object({ day: Day }),
   body: z.object({
     note: z.string().trim().min(3).max(500),

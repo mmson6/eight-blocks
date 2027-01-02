@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { StoreChanges } from "../../../../../src/shelf/store-changes";
 
 export const metadata: Metadata = { title: "Your own store" };
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Your own store" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "coffees/changed");
-  only(leads(work));
+  only(work.can.manager);
   const store = await askForPage(getStore, { params: { shop: slug } }, paths.shop(slug, "coffees/changed"));
   const { link, changes } = store;
   const looked = link?.lastLookedAt

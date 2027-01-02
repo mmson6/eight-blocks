@@ -35,6 +35,7 @@ export interface PointsRow {
 }
 
 export interface PointsPage {
+  readonly today: PlainDate;
   readonly now: number;
   readonly worth: number;
   readonly coming: number;
@@ -61,9 +62,9 @@ export async function pointsNow(
   at: Date,
 ): Promise<{ readonly now: number; readonly coming: number; readonly worth: number }> {
   const { rows } = await sql<{ now: number; coming: number; for_a_dollar: number }>`
-    select coalesce((select sum(l.delta) from points_ledger l where l.user_id = ${userId}), 0)::int as now,
+    select coalesce((select sum(l.delta) from points_ledger l where l.user_id = ${userId}), 0) as now,
            coalesce((select sum(o.points_earned) from orders o
-                     where o.user_id = ${userId} and not o.is_test and ${ON_THE_WAY}), 0)::int as coming,
+                     where o.user_id = ${userId} and not o.is_test and ${ON_THE_WAY}), 0) as coming,
            (select p.points_per_dollar_redeemed from points_policy p where p.effective_from <= ${at}
             order by p.effective_from desc limit 1) as for_a_dollar`.execute(trx);
   const { now = 0, coming = 0, for_a_dollar } = rows[0] ?? {};
@@ -103,7 +104,7 @@ export const readPoints = (
       order by at desc`.execute(trx);
 
     const { rows: other } = await sql<{ reason: string; at: Date; points: number; shops: string[] }>`
-      select l.reason, max(l.created_at) as at, sum(l.delta)::int as points,
+      select l.reason, max(l.created_at) as at, sum(l.delta) as points,
              coalesce(array_agg(distinct r.name) filter (where r.name is not null), '{}') as shops
       from points_ledger l left join orders o on o.id = l.order_id left join roastery r on r.id = o.roastery_id
       where l.user_id = ${userId} and l.reason not in ('earn', 'take_back')
@@ -155,6 +156,7 @@ export const readPoints = (
     const end = mine ? pointsEndOn(mine.last, policy) : null;
     const isNear = end !== null && end.getTime() - o.now.getTime() < SAID_BEFORE_DAYS * 86_400_000;
     return {
+      today: day(o.now),
       now,
       worth: now > 0 ? worthOf(now, policy) : 0,
       coming: coming + promised,

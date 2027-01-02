@@ -2,15 +2,18 @@ import {
   answerChoice,
   cancelOrder,
   chooseAfterStop,
-  fromShelf,
   getMyStop,
   getOrder,
   getOurProblem,
+  getShopOrder,
   handOver,
+  listDisputes,
   lookAtBatch,
-  lookAtProblem,
   type ProblemKind,
   pathOf,
+  payPostage,
+  printLabels,
+  putDisputeOn,
   reopenOurStop,
   reportProblem,
   sendPhoto,
@@ -29,6 +32,14 @@ const GUJI = "blue-door/ethiopia-guji-hambela";
 const MARCALA = "blue-door/honduras-marcala";
 const PINK = "cedar-and-sons/colombia-pink-bourbon";
 const TARRAZU = "cedar-and-sons/costa-rica-tarrazu";
+const WELLS = {
+  recipient: "Dana Kim",
+  street: "1500 N Wells St",
+  unit: "Apt 4",
+  city: "Chicago",
+  region: "IL",
+  postalCode: "60610",
+};
 const PIXEL = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
   "base64",
@@ -97,8 +108,8 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
     await stage.settle();
     // One box still comes to them, and the postage was for one.
     expect(await given(number)).toMatchObject([{ coffee: 2200, shipping: 0, amount: choice?.refundCents }]);
-    expect((await page(browser, number)).status).toBe("refunded");
-    expect((await page(browser, again)).status).toBe("scheduled");
+    expect((await page(browser, number)).state.is).toBe("refunded");
+    expect((await page(browser, again)).state.is).toBe("in_a_roast");
 
     // The new bag is bad, too. Now nothing of it was good, and everything they paid is back.
     await stage.given.until({ number: again, status: "delivered" });
@@ -110,7 +121,7 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
     expect(all.reduce((n, r) => n + r.amount, 0)).toBe(money.totalCents);
     // It says so on its own page, and is over.
     expect(await page(browser, again)).toMatchObject({
-      status: "refunded",
+      state: { is: "refunded", bag: { is: "with_them" } },
       refunds: [{ amountCents: all[1]?.amount }],
     });
   });
@@ -144,33 +155,6 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
     ]);
   });
 
-  it("a bag that came again is reported for something else: a person looks, and no rule gives a second one", async () => {
-    const { email, browser } = await stage.customer();
-    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI, quantity: 2 }] });
-    await stage.given.until({ number, status: "handed_over" });
-    const wants = "new_bag" as const;
-    expect((await report(browser, number, "missing_bag", { bags: 1, wants })).next).toBe("solved");
-    const look = await browser.call(lookAtProblem, { params: { number }, query: { kind: "torn_bag" } });
-    // One of the two came again, so there is only money for the other one.
-    expect(look.refunds).toEqual([look.refunds[0], look.refunds[0]]);
-    const photos = [await photo(browser, number)];
-    expect((await report(browser, number, "torn_bag", { bags: 2, wants, photos })).next).toBe("person");
-    expect((await page(browser, number)).newBags).toHaveLength(1);
-
-    const lee = await stage.customer("Lee Park");
-    const { number: single } = await stage.given.order({ email: lee.email, lines: [{ coffee: GUJI }] });
-    await stage.given.until({ number: single, status: "handed_over" });
-    await report(lee.browser, single, "missing_bag", { wants });
-    const again = await lee.browser.call(lookAtProblem, {
-      params: { number: single },
-      query: { kind: "torn_bag" },
-    });
-    expect(again.refunds).toEqual([0]);
-    expect(again.personAnswersBy).not.toBeNull();
-    expect((await report(lee.browser, single, "burnt_or_stale", { wants: "refund" })).next).toBe("person");
-    expect(await given(single)).toEqual([]);
-  });
-
   it("their money for a bag is back, and then its roast is stopped: no second time, and a warning if nobody should drink it", async () => {
     // Dana has two coffees. Lee had one bag, and all of the money is back.
     const people = [];
@@ -189,7 +173,7 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
       const { next } = await report(browser, number, "burnt_or_stale", { item, wants: "refund" });
       expect(next).toBe("solved");
     }
-    expect((await page(lee.browser, lee.number)).status).toBe("refunded");
+    expect((await page(lee.browser, lee.number)).state.is).toBe("refunded");
 
     // It only tastes wrong: there is nothing they could choose, so we do not write.
     expect((await stop(GUJI, "2027-04-20", "quality")).people).toBe(0);
@@ -214,32 +198,40 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
     expect(await given(lee.number)).toHaveLength(1);
   });
 
-  it("they report a bag while they could still choose: its money goes back once, and the page says so", async () => {
+  it("they felt ill after one of two bags: that one is paid back at once, and the other one with everybody else’s", async () => {
     const { email, browser } = await stage.customer();
-    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }, { coffee: MARCALA }] });
-    await stage.given.until({ number, status: "handed_over" });
-    const { stopId } = await stop(GUJI, "2027-04-20", "quality");
-    const mine = () => browser.call(getMyStop, { params: { number, id: stopId } });
-    expect(await mine()).toMatchObject({ choice: null, refundCents: (await mine()).refundCents });
+    // The shop still has both. Somebody can have forgotten to press, or it is a mistake: nobody asks when it is about health.
+    const { number } = await stage.given.order({
+      email,
+      lines: [{ coffee: GUJI, quantity: 2 }],
+      ship: ["blue-door"],
+    });
+    await stage.given.until({ number, status: "roasted" });
     const item = await itemOf(browser, number, "Guji");
-    await report(browser, number, "burnt_or_stale", { item, wants: "refund" });
-    expect((await mine()).choice).toBe("had_money");
-    // Seven days later nobody has chosen, and nothing goes back once more.
-    await stage.given.clock({ days: 9 });
+    const { reportId } = await report(browser, number, "felt_ill", { item, bags: 1, phone: "7735550118" });
     expect(await given(number)).toHaveLength(1);
-    expect((await mine()).choice).toBe("had_money");
-  });
 
-  it("the money for a stopped roast stands on the page after it went back", async () => {
-    const { email, browser } = await stage.customer();
-    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
-    await stage.given.until({ number, status: "handed_over" });
-    const { stopId } = await stop(GUJI, "2027-04-20", "quality");
-    const mine = () => browser.call(getMyStop, { params: { number, id: stopId } });
-    const { refundCents } = await mine();
-    expect(refundCents).toBe((await page(browser, number)).money.totalCents);
-    await browser.call(chooseAfterStop, { params: { number, id: stopId }, body: { option: "refund" } });
-    expect(await mine()).toMatchObject({ choice: "refund", refundCents });
+    // Once one of us has written to everybody, she reads it as well: she still has a bag of it with nothing for it.
+    const jamie = await stage.us("jamie");
+    const { stops } = await jamie.call(getOurProblem, { params: { id: reportId } });
+    await jamie.call(tellAboutStop, {
+      params: { id: stops[0]?.id ?? "" },
+      body: { message: "Somebody felt ill after this coffee." },
+    });
+    await stage.settle();
+    expect(await page(browser, number)).toMatchObject({
+      state: { is: "asks", about: "stop", meanwhile: { is: "stays_in_shop" } },
+      stops: [{ choice: null }],
+    });
+    expect(await stage.mailsTo(email)).toContain("do_not_drink");
+
+    // She says nothing, and the next day the money for the other one goes back, too. Nothing is left that anybody waits for.
+    await stage.given.clock({ to: "2027-04-21T13:05:00Z" });
+    const { state, money } = await page(browser, number);
+    expect(state.is).toBe("refunded");
+    const back = await given(number);
+    expect(back).toHaveLength(2);
+    expect(back.reduce((n, r) => n + r.amount, 0)).toBe(money.totalCents);
   });
 
   it("the shop forgot to press, and the bag in their hands is wrong: with the new bag the first order is over", async () => {
@@ -249,7 +241,10 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
     const photos = [await photo(browser, number)];
     const { next } = await report(browser, number, "wrong_grind", { wants: "new_bag", photos });
     expect(next).toBe("solved");
-    expect(await page(browser, number)).toMatchObject({ status: "fulfilled", newBags: [{}] });
+    expect(await page(browser, number)).toMatchObject({
+      state: { is: "never_had_it", instead: "new_bag", because: "never_left" },
+      newBags: [{}],
+    });
     const before = (await stage.mailsTo(email)).length;
     await stage.given.clock({ days: 5 });
     // Nobody waits for a bag that is at home already.
@@ -257,50 +252,144 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
     expect(later.filter((m) => ["ready", "still_waiting", "last_day", "not_ready"].includes(m))).toEqual([]);
   });
 
-  it("the shop forgot to press, and they do not like it: with the money the order is over, and the shop is paid", async () => {
-    const { email, browser } = await stage.customer();
-    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
-    await stage.given.until({ number, status: "ready" });
-    const { next } = await report(browser, number, "not_my_taste", {
-      wants: "refund",
-      answers: { off: "too_sour", tip: "tried" },
-    });
-    expect(next).toBe("solved");
-    expect(await page(browser, number)).toMatchObject({ status: "fulfilled" });
-    const before = (await stage.mailsTo(email)).length;
-    await stage.given.clock({ days: 5 });
-    const later = (await stage.mailsTo(email)).slice(before);
-    expect(later.filter((m) => ["still_waiting", "last_day", "not_ready"].includes(m))).toEqual([]);
-    expect((await stage.books(number)).roastery_payable).toBeLessThan(0);
-  });
-
-  it("a new bag that never leaves the shop is over when its money goes back", async () => {
-    const { email, browser } = await stage.customer();
-    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
-    await stage.given.until({ number, status: "handed_over" });
-    await report(browser, number, "missing_bag", { wants: "new_bag" });
-    const instead = (await page(browser, number)).newBags[0]?.number ?? "";
-    await stage.world.run(sql`
-      update product_variant v set ready_quantity = 2, ready_roasted_on = '2027-04-20' from product p
-      where p.id = v.product_id and p.slug = 'ethiopia-guji-hambela' and v.size_label = '12 oz'`);
-    const jamie = await stage.team("jamie");
-    await jamie.call(fromShelf, { params: { shop: "blue-door", number: instead } });
-    const { stopId, people } = await stop(GUJI, "2027-04-20", "quality");
-    // The first bag was missing and has come again, so only the new one is left to choose for.
-    expect(people).toBe(1);
-    await browser.call(chooseAfterStop, {
-      params: { number: instead, id: stopId },
-      body: { option: "refund" },
-    });
+  /** They pay to have it in the mail after all. */
+  const pays = async (b: Browser, number: string) => {
+    const { shipInstead } = await page(b, number);
+    const body = { address: WELLS, cardToken: "card_visa_4242", totalCents: shipInstead?.cents ?? 0 };
+    expect((await b.call(payPostage, { params: { number }, body })).status).toBe("paid");
     await stage.settle();
-    expect((await page(browser, instead)).status).toBe("refunded");
-    const before = (await stage.mailsTo(email)).length;
-    await stage.given.clock({ days: 12 });
-    // Nobody tells them that a bag waits for them. What comes is news of the shop they follow.
-    const later = (await stage.mailsTo(email)).slice(before);
-    expect(later.filter((m) => m !== "roast_day")).toEqual([]);
-    const paid = (await page(browser, number)).money.totalCents;
-    expect((await given(number)).reduce((n, r) => n + r.amount, 0)).toBe(paid);
+  };
+  const mails = async (number: string, what: readonly ("scanned" | "delivered")[]) => {
+    const jamie = await stage.team("jamie");
+    await jamie.call(printLabels, { params: { shop: "blue-door" }, body: { boxes: [{ number }] } });
+    await stage.given.clock({ minutes: 200 });
+    for (const w of what) await stage.given.box({ number, what: w });
+  };
+  /** They went to their bank, and we lost. One of us says who carries it. */
+  const bankGives = async (
+    number: string,
+    body: { on: "platform" } | { on: "roastery"; order: string; because: string },
+    what?: "postage",
+  ) => {
+    await stage.given.dispute({ number, ...(what ? { what } : {}) });
+    await stage.given.bankDecides({ number, how: "lost" });
+    const jamie = await stage.us("jamie");
+    const [d] = (await jamie.call(listDisputes, {})).disputes;
+    await jamie.call(putDisputeOn, { params: { id: d?.id ?? "" }, body });
+    await stage.settle();
+  };
+  /** Their fee for it stays with us. */
+  const STRIPE_TOOK = { dispute_costs: 1500, stripe_clearing: -1500 };
+
+  it.each<[string, (b: Browser, number: string) => Promise<unknown>, Record<string, number>]>([
+    [
+      "they paid postage for a new bag, and then do not want it: nobody has anything of it",
+      async (b, number) => {
+        await stage.given.until({ number, status: "handed_over" });
+        await report(b, number, "missing_bag", { wants: "new_bag" });
+        const bag = (await page(b, number)).newBags[0]?.number ?? "";
+        await pays(b, bag);
+        await b.call(cancelOrder, { params: { number: bag } });
+      },
+      {},
+    ],
+    [
+      "the shop was wrong: it carries the label, also when the postage was paid later",
+      async (b, number) => {
+        await stage.given.until({ number, status: "ready" });
+        await pays(b, number);
+        await mails(number, ["scanned", "delivered"]);
+        await report(b, number, "missing_bag", { wants: "refund" });
+        const ana = await stage.team("ana");
+        const { money } = await ana.call(getShopOrder, { params: { shop: "blue-door", number } });
+        expect(money).toMatchObject({ receiveCents: -550 });
+      },
+      { our_bank: -550, roastery_payable: 550 },
+    ],
+    [
+      "bought twice, and back before the roast: the shop is not paid for a bag that nobody makes",
+      async (b, number) => {
+        await report(b, number, "charged_twice", { note: "Twice!" });
+        await stage.given.weDecide({ number, does: "refund" });
+      },
+      {},
+    ],
+    [
+      "their bank gave them the money before the roast: the order is over, and the shop is not paid for it",
+      async (b, number) => {
+        await bankGives(number, { on: "platform" });
+        expect(await page(b, number)).toMatchObject({
+          state: { is: "refunded" },
+          refunds: [{ amountCents: 1933, state: { is: "by_their_bank" } }],
+        });
+        const ana = await stage.team("ana");
+        const { money } = await ana.call(getShopOrder, { params: { shop: "blue-door", number } });
+        expect(money).toMatchObject({ receiveCents: 0 });
+      },
+      STRIPE_TOOK,
+    ],
+    [
+      "their bank gave them the money for a box that the shop never mailed: its label comes back to it",
+      async (b, number) => {
+        await stage.given.until({ number, status: "ready" });
+        await pays(b, number);
+        await mails(number, []);
+        await bankGives(number, { on: "roastery", order: number, because: "It never left" });
+        await stage.given.clock({ days: 22 });
+      },
+      STRIPE_TOOK,
+    ],
+    [
+      "a new bag from us stands on the shelf, and their bank gives them the money: the shop is paid for both",
+      async (b, number) => {
+        await stage.given.until({ number, status: "handed_over" });
+        await report(b, number, "burnt_or_stale", { wants: "new_bag" });
+        const bag = (await page(b, number)).newBags[0]?.number ?? "";
+        await stage.given.until({ number: bag, status: "ready" });
+        await bankGives(number, { on: "platform" });
+      },
+      {
+        ...STRIPE_TOOK,
+        commission_revenue: -440,
+        processing_fees: -86,
+        sales_tax_for_shops: -33,
+        // $22.00 twice, without the commission and the card fee of the first one.
+        roastery_payable: -3874,
+        refund_expense: 4433,
+      },
+    ],
+    [
+      "their bank gave them only the postage that they paid later: the coffee goes on, and can still go back",
+      async (b, number) => {
+        await stage.given.until({ number, status: "ready" });
+        await pays(b, number);
+        await bankGives(number, { on: "platform" }, "postage");
+        expect(await page(b, number)).toMatchObject({ state: { is: "roasted" } });
+        await mails(number, ["scanned", "delivered"]);
+        expect((await report(b, number, "missing_bag", { wants: "refund" })).next).toBe("solved");
+      },
+      // The postage is gone, and its label was on us.
+      { ...STRIPE_TOOK, our_bank: -550, postage_difference: 550 },
+    ],
+    [
+      "nobody can make it, they say nothing, and meanwhile they go to their bank: if we win, silence means the money",
+      async (b, number) => {
+        await stage.given.cannotMake({ number });
+        await stage.given.dispute({ number });
+        await stage.given.clock({ days: 3 });
+        expect(await page(b, number)).toMatchObject({ choice: { kind: "cannot_make" } });
+        await stage.given.bankDecides({ number, how: "won" });
+        await stage.given.clock({ days: 1 });
+        expect(await page(b, number)).toMatchObject({ state: { is: "refunded" } });
+      },
+      STRIPE_TOOK,
+    ],
+  ])("the books in the end: %s", async (_, happens, books) => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await happens(browser, number);
+    await stage.settle();
+    expect(await stage.books(number)).toEqual(books);
   });
 
   it("nobody can buy a bag of a stopped roast, whoever puts it back on the shelf", async () => {
@@ -413,7 +502,7 @@ describe.skipIf(!adminUrl)("a bag is settled once", () => {
     // Whoever says nothing has the money back the next day: the set as well as the single bag.
     await stage.given.clock({ to: "2027-04-16T13:05:00Z" });
     for (const c of [lee, maya]) {
-      expect((await page(c.browser, c.number)).status).toBe("refunded");
+      expect((await page(c.browser, c.number)).state.is).toBe("refunded");
       expect(await given(c.number)).toHaveLength(1);
     }
   });

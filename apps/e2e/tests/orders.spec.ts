@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { fillAddress, fillCard } from "../src/shopping";
 import { DANA, expect, type Page, test } from "../src/test";
 
@@ -43,12 +44,7 @@ test("the first page of orders, before and after the first one", { tag: "@s35" }
     .toBe(2);
 });
 
-test("an order is changed, and then cancelled in time", { tag: "@s16" }, async ({
-  page,
-  given,
-  see,
-  seeMail,
-}) => {
+test("an order is changed, and then cancelled in time", { tag: "@s16" }, async ({ page, given, see }) => {
   const { number } = await given.order(pickup);
   await page.goto(`/orders/${number}`);
   await page.getByRole("link", { name: "Change this order" }).click();
@@ -59,7 +55,7 @@ test("an order is changed, and then cancelled in time", { tag: "@s16" }, async (
   await page.getByRole("button", { name: "Save" }).click();
   await expect(title(page)).toHaveText("Roasts Tuesday, April 20");
   await expect(page.getByText("12 oz, drip")).toBeVisible();
-  expect((await seeMail("5.45", DANA, "order_changed")).text).toContain("Min Kim");
+  expect((await given.mail(DANA, "order_changed")).text).toContain("Min Kim");
 
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("dialog", { name: "Cancel this order?" })).toBeVisible();
@@ -69,7 +65,7 @@ test("an order is changed, and then cancelled in time", { tag: "@s16" }, async (
   await expect(page.getByText("You cancelled")).toBeVisible();
   await expect(page.getByText("By Sun, Apr 25. Your bank decides the day")).toBeVisible();
   await see("3.22");
-  expect((await seeMail("5.16", DANA, "order_cancelled")).text).toContain("$19.33");
+  expect((await given.mail(DANA, "order_cancelled")).text).toContain("$19.33");
 });
 
 test("too late to cancel, so it is shipped after all", { tag: "@s17" }, async ({ page, given, see }) => {
@@ -111,31 +107,50 @@ test("the roast has begun while the page was open", { tag: "@s17" }, async ({ pa
   await expect(title(page)).toHaveText("Dana Kim");
 });
 
-test("ready, the code, a friend, and picked up", { tag: ["@s20", "@s21"] }, async ({
-  page,
-  given,
-  see,
-  seeMail,
-}) => {
+test("ready, the code, a friend, and picked up", { tag: ["@s20", "@s21"] }, async ({ page, given, see }) => {
   const { number } = await given.order(pickup);
   await given.until(number, "ready");
-  await seeMail("5.3", DANA, "just_roasted");
-  expect((await seeMail("5.4", DANA, "ready")).subject).toContain("ready");
+  await given.mail(DANA, "just_roasted");
+  expect((await given.mail(DANA, "ready")).subject).toContain("ready");
   await given.clock({ to: "2027-04-21T15:00:00Z" });
   await page.goto(`/orders/${number}`);
   await expect(title(page)).toHaveText("Come by until 3:00 pm today");
   await expect(page.getByText("At the counter, say your name: Dana Kim.")).toBeVisible();
   await see("3.2");
+  // The same as a card for the wallet of the phone (App 5.10), for people who never install our app.
+  const name = ["iphone", "webkit"].includes(test.info().project.name) ? "Apple" : "Google";
+  const wallet = page.getByRole(name === "Apple" ? "link" : "button", { name: `Add to ${name} Wallet` });
+  await expect(wallet).toBeVisible();
+  // Both are there for every browser. A page shows the button that fits the phone.
+  const file = await page.request.get(`/orders/${number}/wallet`);
+  expect(file.headers()["content-type"]).toBe("application/vnd.apple.pkpass");
+  expect(JSON.parse(await file.text()).card).toMatchObject({
+    about: "Pick up at Blue Door",
+    when: { says: "Ready" },
+  });
+  const forGoogle = await page.request.post(`/v1/shop/orders/${number}/google-pass`);
+  expect((await forGoogle.json()).opens).toContain("https://pay.google.com/gp/v/save/");
+  if (name === "Apple") {
+    await expect(wallet).toHaveAttribute("href", `/orders/${number}/wallet`);
+  } else {
+    // The test answers in Google's place. A page that nobody answers fails a moment later, and can cut off the next one.
+    await page.route("https://pay.google.com/**", (route) =>
+      route.fulfill({ contentType: "text/html", body: "<title>Google Wallet</title>" }),
+    );
+    await wallet.click();
+    await page.waitForURL("https://pay.google.com/gp/v/save/pretend.**");
+    await page.goto(`/orders/${number}`);
+  }
 
   await page.getByRole("link", { name: "Show my code" }).click();
   await expect(title(page)).toHaveText("Dana Kim");
   await expect(page.getByText("Pickup code", { exact: true })).toBeVisible();
   await see("3.6");
-  await page.getByRole("button", { name: "Send to a friend" }).click();
+  await page.getByRole("link", { name: "A friend picks it up" }).click();
   await page.getByLabel("Their email").fill("min@example.com");
   await page.getByRole("button", { name: "Send", exact: true }).click();
-  await expect(page.getByText("We sent the code and the way there to min@example.com.")).toBeVisible();
-  const friend = await seeMail("5.37", "min@example.com", "friend_picks_up");
+  await expect(page.getByText("We sent the way there and the code to min@example.com.")).toBeVisible();
+  const friend = await given.mail("min@example.com", "friend_picks_up");
   expect(friend.text).toContain("2451 N Milwaukee Ave");
   expect(friend.text).not.toContain("$");
 
@@ -144,7 +159,7 @@ test("ready, the code, a friend, and picked up", { tag: ["@s20", "@s21"] }, asyn
   await page.goto(`/orders/${number}`);
   await expect(title(page)).toHaveText("You picked it up at 10:42 am");
   await see("3.41");
-  await seeMail("5.5", DANA, "picked_up");
+  await given.mail(DANA, "picked_up");
 
   // The same coffee once more, with one tap.
   await page.getByRole("button", { name: "Buy again" }).click();
@@ -172,7 +187,8 @@ test("nobody presses “Ready”, and the page says so", { tag: ["@s19", "@s67"]
   given,
   see,
 }) => {
-  const { number } = await given.order(pickup);
+  const [{ number }, late] = [await given.order(pickup), await given.order(box)];
+  await given.until(late.number, "roasted");
   await given.until(number, "roasted");
   await given.clock({ to: "2027-04-21T15:30:00Z" });
   await page.goto(`/orders/${number}`);
@@ -180,6 +196,11 @@ test("nobody presses “Ready”, and the page says so", { tag: ["@s19", "@s67"]
   await expect(page.getByText("Blue Door planned it for today, 10:00 am.")).toBeVisible();
   await expect(page.getByText(/you choose: wait, or all your money back/)).toBeVisible();
   await see("3.43");
+  // A box that nobody has given to the mail says it in its own words.
+  await page.goto(`/orders/${late.number}`);
+  await expect(title(page)).toHaveText("It has not left yet");
+  await expect(page.getByText("A little late")).toBeVisible();
+  await page.goto(`/orders/${number}`);
 
   await given.clock({ to: "2027-04-22T15:30:00Z" });
   await page.reload();
@@ -190,16 +211,16 @@ test("nobody presses “Ready”, and the page says so", { tag: ["@s19", "@s67"]
   expect((await given.mail(DANA, "refund")).text).toContain("$19.33");
 });
 
-test("nobody came for it", { tag: ["@s22", "@s68"] }, async ({ page, given, see, seeMail }) => {
+test("nobody came for it", { tag: ["@s22", "@s68"] }, async ({ page, given, see }) => {
   const { number } = await given.order(pickup);
   await given.until(number, "ready");
   await given.clock({ to: "2027-04-26T15:00:00Z" });
-  await seeMail("5.6", DANA, "still_waiting");
+  await given.mail(DANA, "still_waiting");
   await given.clock({ to: "2027-04-28T15:00:00Z" });
-  await seeMail("5.36", DANA, "last_day");
+  await given.mail(DANA, "last_day");
   await given.clock({ to: "2027-04-28T21:00:00Z" });
   await given.clock({ to: "2027-04-29T15:00:00Z" });
-  await seeMail("5.78", "ana@bluedoorroasters.example", "nobody_came");
+  await given.mail("ana@bluedoorroasters.example", "nobody_came");
   await page.goto(`/orders/${number}`);
   await expect(title(page)).toHaveText("It is still yours until May 5");
   await expect(page.getByRole("link", { name: "Ship it to me, $5.50" })).toBeVisible();
@@ -209,7 +230,7 @@ test("nobody came for it", { tag: ["@s22", "@s68"] }, async ({ page, given, see,
   await expect(title(page)).toHaveText("The bag is gone");
 });
 
-test("in a box: on its way, and delivered", { tag: "@s23" }, async ({ page, given, see, seeMail }) => {
+test("in a box: on its way, and delivered", { tag: "@s23" }, async ({ page, given, see }) => {
   const { number } = await given.order(box);
   await given.until(number, "shipped");
   await page.goto(`/orders/${number}`);
@@ -220,25 +241,20 @@ test("in a box: on its way, and delivered", { tag: "@s23" }, async ({ page, give
     /tools\.usps\.com/,
   );
   await see("3.3");
-  await seeMail("5.7", DANA, "shipped");
+  await given.mail(DANA, "shipped");
 
   await given.ask("box", { number, what: "delivered", note: "Left at the front door" });
   await page.reload();
   await expect(title(page)).toHaveText(/^Delivered (today|Friday)/);
   await expect(page.getByText("Left at the front door.")).toBeVisible();
   await see("3.4");
-  await seeMail("5.46", DANA, "delivered");
+  await given.mail(DANA, "delivered");
 });
 
-test("the roast moves, and saying nothing is a yes", { tag: "@s18" }, async ({
-  page,
-  given,
-  see,
-  seeMail,
-}) => {
+test("the roast moves, and saying nothing is a yes", { tag: "@s18" }, async ({ page, given, see }) => {
   const { number } = await given.order(pickup);
   await given.ask("moveRoast", { shop: "blue-door", on: "2027-04-20", to: "2027-04-22", reason: "repair" });
-  expect((await seeMail("5.38", DANA, "roast_moved")).text).toContain("Their roaster is being repaired.");
+  expect((await given.mail(DANA, "roast_moved")).text).toContain("Their roaster is being repaired.");
   await page.goto(`/orders/${number}`);
   await expect(title(page)).toHaveText("Now roasts Thursday, April 22");
   await expect(page.getByText("You do not have to do anything.")).toBeVisible();
@@ -247,7 +263,9 @@ test("the roast moves, and saying nothing is a yes", { tag: "@s18" }, async ({
   await expect(title(page)).toHaveText("Roasts Thursday, April 22");
 });
 
-test("the roast moves, and they take the money", async ({ page, given }) => {
+test("the roast moves, and they take the money", {
+  annotation: only("The button of the email does nothing before they press on the page."),
+}, async ({ page, given }) => {
   const { number } = await given.order(pickup);
   await given.ask("moveRoast", { shop: "blue-door", on: "2027-04-20", to: "2027-04-22", reason: "repair" });
   // The button of the email opens the question. Nothing happens before they press here.
@@ -257,12 +275,12 @@ test("the roast moves, and they take the money", async ({ page, given }) => {
   await expect(title(page)).toHaveText("$19.33 is on its way back");
 });
 
-test("the roaster cannot make it", { tag: "@s18" }, async ({ page, given, see, seeMail }) => {
+test("the roaster cannot make it", { tag: "@s18" }, async ({ page, given, see }) => {
   const { number } = await given.order(pickup);
   await given.ask("cannotMake", { number, reason: "green_late" });
-  await seeMail("5.17", DANA, "cannot_make");
+  await given.mail(DANA, "cannot_make");
   await page.goto(`/orders/${number}`);
-  await expect(title(page)).toHaveText("Your Ethiopia Guji Hambela missed Tuesday’s roast");
+  await expect(title(page)).toHaveText("Your Ethiopia Guji Hambela will miss Tuesday’s roast");
   await expect(page.getByText("The $1.00 difference is on us.")).toBeVisible();
   await see("3.15");
   await page.getByRole("radio", { name: /^Wait for the next roast/ }).check();
@@ -270,11 +288,11 @@ test("the roaster cannot make it", { tag: "@s18" }, async ({ page, given, see, s
   await expect(title(page)).toHaveText("Roasts Tuesday, April 27");
 });
 
-test("the box comes back, and goes out again", { tag: "@s24" }, async ({ page, given, see, seeMail }) => {
+test("the box comes back, and goes out again", { tag: "@s24" }, async ({ page, given, see }) => {
   const { number } = await given.order(box);
   await given.until(number, "shipped");
   await given.ask("box", { number, what: "returning", note: "The address is not complete" });
-  await seeMail("5.48", DANA, "box_back");
+  await given.mail(DANA, "box_back");
   await page.goto(`/orders/${number}`);
   await expect(title(page)).toHaveText("Your box is going back");
   await expect(page.getByText("USPS says: The address is not complete.")).toBeVisible();
@@ -306,26 +324,44 @@ test("the box came back by mistake: the address was right", async ({ page, given
   await expect(title(page)).toHaveText("$45.13 is on its way back");
 });
 
-test("the box is three days late", { tag: "@s24" }, async ({ page, given, see, seeMail }) => {
+test("the box comes back to a roaster without a counter: again, or the money for the coffee", {
+  annotation: only("Nobody is offered a pickup where there is none."),
+}, async ({ page, given }) => {
+  await given.ask("onlySends", { shop: "cedar-and-sons" });
+  const { number } = await given.order(box);
+  await given.until(number, "shipped");
+  await given.ask("box", { number, what: "returning", note: "The address is not complete" });
+  await page.goto(`/orders/${number}`);
+  await expect(page.getByText("No answer until two days after it is back?")).toBeVisible();
+  await expect(page.getByRole("radio", { name: /^Pick it up/ })).toHaveCount(0);
+  await page.getByRole("radio", { name: /back For the coffee, without the postage/ }).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(title(page)).toHaveText(/^\$\d+\.\d\d is on its way back$/);
+  const mail = await given.mail(DANA, "refund");
+  expect(mail.text).toContain("The postage is used up.");
+});
+
+test("the box is three days late", { tag: "@s24" }, async ({ page, given, see }) => {
   const { number } = await given.order(box);
   await given.until(number, "shipped");
   await given.ask("box", { number, what: "late", expectedOn: "2027-04-21" });
-  await seeMail("5.47", DANA, "box_late");
+  await given.mail(DANA, "box_late");
   await page.goto(`/orders/${number}`);
-  await expect(title(page)).toHaveText("Your box is late");
+  await expect(title(page)).toHaveText("Now it arrives Wednesday, April 21");
+  await expect(page.getByText("One day late")).toBeVisible();
   await given.clock({ to: "2027-04-23T15:00:00Z" });
   await page.reload();
   await expect(title(page)).toHaveText("Your box is three days late");
   await see("3.37");
   await page.getByRole("radio", { name: /^Two new bags/ }).check();
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("A new bag is on its way")).toBeVisible();
+  await expect(page.getByText("Two new bags are on their way")).toBeVisible();
   await page.getByRole("link", { name: /^EB-1001-B, roasts/ }).click();
-  await expect(page.getByText("This is your new bag")).toBeVisible();
-  await expect(page.getByText("Nothing to pay. It is a new bag")).toBeVisible();
+  await expect(page.getByText("These are your new bags")).toBeVisible();
+  await expect(page.getByText("Nothing to pay. It comes for an order that went wrong.")).toBeVisible();
 });
 
-test("a guest finds the order by email", { tag: "@s39" }, async ({ page, given, see, seeMail }) => {
+test("a guest finds the order by email", { tag: "@s39" }, async ({ page, given, see }) => {
   await given.order({ ...pickup, email: "guest@example.com", name: "Lee Park" });
   await page.context().clearCookies();
   await page.goto("/orders/find?old=1");
@@ -338,7 +374,7 @@ test("a guest finds the order by email", { tag: "@s39" }, async ({ page, given, 
   await page.getByRole("button", { name: "Email me a link" }).click();
   await expect(title(page)).toHaveText("Check your email");
   await see("3.27");
-  const mail = await seeMail("5.30", "guest@example.com", "find_order");
+  const mail = await given.mail("guest@example.com", "find_order");
   const link = /https?:\/\/[^\s"]+\/receipt\/[^\s"]+/.exec(mail.html)?.[0] ?? "";
   await page.goto(new URL(link.replaceAll("&amp;", "&")).pathname);
   await expect(title(page)).toHaveText("Roasts Tuesday, April 20");

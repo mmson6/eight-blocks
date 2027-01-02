@@ -1,0 +1,16 @@
+# The same two orders on the next day: both bags stand on the shelf.
+appId: market.eightblocks.roasters.test
+---
+- runFlow: two-orders.yaml
+- runScript:
+    file: ../../../mobile/flows/parts/pretend.js
+    env:
+      WHAT: until
+      NUMBER: ${output.dana}
+      WITH: '{"status":"ready"}'
+- runScript:
+    file: ../../../mobile/flows/parts/pretend.js
+    env:
+      WHAT: until
+      NUMBER: ${output.owen}
+      WITH: '{"status":"ready"}'

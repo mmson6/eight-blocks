@@ -1,0 +1,107 @@
+import { ApiError, listAddresses, saveAddress } from "@eightblocks/contracts";
+import { ask } from "@eightblocks/phone/api/ask";
+import { renew } from "@eightblocks/phone/api/query";
+import { usePress } from "@eightblocks/phone/api/use-press";
+import { Button } from "@eightblocks/phone/kit/button";
+import { Wrong } from "@eightblocks/phone/kit/field";
+import { useBack, useGo } from "@eightblocks/phone/kit/go";
+import { Page } from "@eightblocks/phone/kit/page";
+import { useWrongs } from "@eightblocks/phone/kit/wrongs";
+import { useMe } from "@eightblocks/phone/me/me";
+import { askUser } from "@eightblocks/phone/platform/dialog";
+import * as w from "@eightblocks/words";
+import { useState } from "react";
+import { useCheckedBag } from "../bag/checked";
+import { paths } from "../paths";
+import { AddressForm } from "./address-form";
+import { doubtAbout } from "./doubt-sheet";
+import { asInput, checkout, missingInAddress, noAddress, type TypedAddress } from "./state";
+
+/** Where the box goes (App 4.14, 4.15, 4.27). With an account the address is kept, without one it is only for this order. */
+export function NewAddressScreen() {
+  const back = useBack(paths.checkout);
+  const go = useGo();
+  const me = useMe();
+  const state = checkout.useNow();
+  const bag = useCheckedBag().data;
+  const region = bag?.shops[0]?.shop.region ?? "";
+  const [typed, setTyped] = useState<TypedAddress | null>(state.address);
+  const { wrong, setWrong, clear } = useWrongs();
+  const press = usePress();
+  const value = typed ?? noAddress(region);
+
+  const keep = (address: TypedAddress, overruled: boolean) =>
+    press.run(
+      async () => {
+        const { id } = await ask(saveAddress, {
+          body: { ...asInput(address, state.name ?? me?.name ?? ""), id: null, isDefault: false, overruled },
+        });
+        await renew(listAddresses);
+        checkout.set({ addressId: id, address: null });
+        back();
+      },
+      (error) => {
+        if (error instanceof ApiError && error.code === "address_unclear") {
+          doubtAbout(error, address, {
+            answer: (next, isRight) => {
+              setTyped(next);
+              void keep(next, isRight);
+            },
+          });
+          go(paths.addressDoubt);
+          return " ";
+        }
+        return null;
+      },
+    );
+
+  const save = () => {
+    const lacks = missingInAddress(value);
+    setWrong(lacks);
+    if (Object.keys(lacks).length > 0) return;
+    const states = [
+      ...new Set((bag?.shops ?? []).filter((s) => s.get === "shipping").map((s) => s.shop.region)),
+    ];
+    const to = value.region.trim().toUpperCase();
+    if (states.length > 0 && !states.includes(to))
+      return askUser({
+        title: `We do not ship to ${w.stateName(to)} yet`,
+        text: `Our roasters ship within ${w.list(states.map(w.stateName))}. You can still pick up at any of them.`,
+        buttons: [
+          { name: "Change address", kind: "cancel" },
+          {
+            name: "Pick up",
+            run: () => {
+              back();
+              const shop = bag?.shops.find((s) => s.get === "shipping");
+              if (shop) go(paths.bagHow(shop.shop.id));
+            },
+          },
+        ],
+      });
+    if (me) return void keep(value, false);
+    checkout.set({ address: value });
+    back();
+  };
+  return (
+    <Page
+      title="New address"
+      home={paths.checkout}
+      footer={
+        <Button onPress={save} busy={press.busy}>
+          Save
+        </Button>
+      }
+    >
+      <AddressForm
+        value={value}
+        onChange={(next, part) => {
+          setTyped(next);
+          clear(part);
+        }}
+        wrong={wrong}
+      />
+      <Wrong>{press.wrong?.trim()}</Wrong>
+    </Page>
+  );
+}

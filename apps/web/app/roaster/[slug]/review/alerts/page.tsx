@@ -1,11 +1,12 @@
 import { getAlertsAbout, getTeam } from "@eightblocks/contracts";
+import { SEASON_NOTICE_DAYS, TELL_GREEN_DAYS, TELL_TAX_DAYS } from "@eightblocks/core/live";
 import { P, Row, Stack, TextLink, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { type AlertChoice, AlertToggles } from "../../../../../src/team/alert-toggles";
 
 export const metadata: Metadata = { title: "What to tell you, and when" };
@@ -15,7 +16,7 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const here = "review/alerts";
   const work = await workFor(slug, here);
-  only(seesMoney(work));
+  only(work.can.numbers);
   const [about, team] = await Promise.all([
     askForPage(getAlertsAbout, { params: { shop: slug } }, paths.shop(slug, here)),
     askForPage(getTeam, { params: { shop: slug } }, paths.shop(slug, here)),
@@ -26,7 +27,11 @@ export default async function Page({ params }: ShopParams) {
       name: "The Monday review",
       sub: `Every Monday at 7:00 am.${about.review.length > 0 ? ` Now to ${w.list(about.review)}.` : ""} If a number is missing, we ask for it first`,
     },
-    { topic: "order_green", name: "Time to order green", sub: "Seven days before the last day" },
+    {
+      topic: "order_green",
+      name: "Time to order green",
+      sub: `${w.sentence(w.daysLong(TELL_GREEN_DAYS))} before the last day`,
+    },
     {
       topic: "bank_low",
       name: "The bank gets low",
@@ -38,14 +43,14 @@ export default async function Page({ params }: ShopParams) {
     {
       topic: "tax_date",
       name: "A tax date is near",
-      sub: "Ten days before, and on the last day if you have not filed",
+      sub: `${w.sentence(w.daysLong(TELL_TAX_DAYS))} before, and on the last day if you have not filed`,
     },
     { topic: "regular_quiet", name: "A regular has gone quiet", sub: "In the Monday review only" },
     { topic: "green_price", name: "A price of green changed", sub: "In the Monday review only" },
     {
       topic: "season_dates",
       name: "A date of the season is near",
-      sub: "Two weeks before, in the Monday review only",
+      sub: `${w.sentence(w.span(SEASON_NOTICE_DAYS))} before, in the Monday review only`,
     },
   ];
   return (
@@ -70,7 +75,7 @@ export default async function Page({ params }: ShopParams) {
             Everything that can wait, waits for Monday. You get an extra message only when waiting would cost
             you money.
           </P>
-          {leads(work) ? (
+          {work.can.manager ? (
             <Row>
               <TextLink to={paths.shop(slug, "team")}>Alerts about orders</TextLink>
             </Row>

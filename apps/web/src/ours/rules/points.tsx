@@ -67,8 +67,7 @@ export function PointsForm({ page: p, mayAll }: { readonly page: OurPointsPage; 
   /** Somebody who has points loses by it, so they hear it thirty days before. */
   const isWorse = forADollar > p.now.forADollar || (months !== null && months < p.now.months);
   const firstDay = isWorse ? p.firstDay : p.today;
-  const when = (day: string) =>
-    day.slice(0, 4) === p.today.slice(0, 4) ? w.monthDay(day) : w.monthDayYear(day);
+  const when = (day: string) => w.monthDay(day, p.today);
   const save = (event: FormEvent) => {
     event.preventDefault();
     if (perDollar === null || perDollar > 10) return setWrong("Points for a dollar: a number up to 10.");
@@ -93,7 +92,10 @@ export function PointsForm({ page: p, mayAll }: { readonly page: OurPointsPage; 
         });
         router.refresh();
       },
-      (error) => (error.details.why === "nothing_changes" ? "That is what counts already." : null),
+      (error) =>
+        error.details.why === "nothing_changes"
+          ? "That is what counts already."
+          : w.whyNotThatDay(error.details, p.today),
     );
   };
   return (

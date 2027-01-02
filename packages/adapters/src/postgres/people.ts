@@ -1,13 +1,25 @@
+import type { TeamRole } from "@eightblocks/core";
 import { isId, withActor, withLook } from "./actor";
 import type { Database } from "./database";
+import { asSystem } from "./roles";
+import { roleFor } from "./team-role";
 
-export type Role = "owner" | "manager" | "staff" | "accountant";
+export type Role = TeamRole;
+
+export interface AtWorkAs {
+  readonly id: string;
+  readonly role: Role;
+  /** It is a tablet or a phone of the shop, and nobody has said "It is me" on it. */
+  readonly isDevice: boolean;
+  /** Somebody has, a moment ago. What is changed now was changed by this person. */
+  readonly actsFor: string | null;
+}
 
 /** Who works where. Asked at every door of a shop, before the database asks once more by itself. */
 export function makePeople(db: Database) {
   return {
-    /** The shop with this id or address name, if this person works there. */
-    workAt: (userId: string, shop: string): Promise<{ readonly id: string; readonly role: Role } | null> =>
+    /** The shop with this id or address name, if this person works there, or if it is a tablet of this shop. */
+    workAt: (userId: string, shop: string, now: Date): Promise<AtWorkAs | null> =>
       withLook(db, { kind: "user", userId }, async (trx) => {
         const row = await trx
           .selectFrom("roastery_member as m")
@@ -16,7 +28,43 @@ export function makePeople(db: Database) {
           .where("m.user_id", "=", userId)
           .where(isId(shop) ? "r.id" : "r.slug", "=", shop)
           .executeTakeFirst();
-        return row ?? null;
+        if (!row) return null;
+        if (row.role !== "device") return { id: row.id, role: row.role, isDevice: false, actsFor: null };
+        return asSystem(trx, async () => {
+          const as = await trx
+            .selectFrom("shop_device as d")
+            .leftJoin("roastery_member as p", (j) =>
+              j.onRef("p.roastery_id", "=", "d.roastery_id").onRef("p.user_id", "=", "d.acts_for"),
+            )
+            .select(["d.acts_for", "d.acts_until", "p.role"])
+            .where("d.user_id", "=", userId)
+            .where("d.signed_out_at", "is", null)
+            .executeTakeFirst();
+          if (!as) return null;
+          const isSomebody = as.acts_for !== null && as.acts_until !== null && as.acts_until > now;
+          return isSomebody && as.role !== null
+            ? { id: row.id, role: roleFor(as.role), isDevice: false, actsFor: as.acts_for }
+            : { id: row.id, role: "staff" as const, isDevice: true, actsFor: null };
+        });
+      }),
+
+    /**
+     * A tablet that somebody has signed out, for three more days, and only to hand in what was tapped on it before (rule 34). null: it was
+     * never one of this shop, or that is over.
+     */
+    wasTablet: (
+      userId: string,
+      shop: string,
+    ): Promise<{ readonly id: string; readonly signedOutAt: Date } | null> =>
+      withLook(db, { kind: "system" }, async (trx) => {
+        const d = await trx
+          .selectFrom("shop_device as d")
+          .innerJoin("roastery as r", "r.id", "d.roastery_id")
+          .select(["r.id", "d.signed_out_at"])
+          .where("d.user_id", "=", userId)
+          .where(isId(shop) ? "r.id" : "r.slug", "=", shop)
+          .executeTakeFirst();
+        return d?.signed_out_at ? { id: d.id, signedOutAt: d.signed_out_at } : null;
       }),
 
     /** The name they want to be called by. */
@@ -26,21 +74,31 @@ export function makePeople(db: Database) {
       }),
 
     /** One of our own people, and what they may do (Web 10.17). */
-    ourStaff: (
-      email: string,
-    ): Promise<{
+    ourStaff: (me: {
+      readonly userId: string;
+      readonly email: string;
+    }): Promise<{
       readonly name: string;
       readonly can: "everything" | "answer_customers";
       readonly hasPasskey: boolean;
+      /** The key was made with this account, and not with another one that has moved to their address. */
+      readonly isTheirs: boolean;
     } | null> =>
       withLook(db, { kind: "system" }, async (trx) => {
         const row = await trx
           .selectFrom("our_staff")
-          .select(["name", "can", "passkey_since"])
-          .where("email", "=", email)
+          .select(["name", "can", "passkey_since", "passkey_of"])
+          .where("email", "=", me.email)
           .where("removed_at", "is", null)
           .executeTakeFirst();
-        return row ? { name: row.name, can: row.can, hasPasskey: row.passkey_since !== null } : null;
+        return row
+          ? {
+              name: row.name,
+              can: row.can,
+              hasPasskey: row.passkey_since !== null,
+              isTheirs: row.passkey_of === me.userId,
+            }
+          : null;
       }),
 
     /** A shop that we type in after a visit, until its owner presses the button in our email (Web 10.23). */

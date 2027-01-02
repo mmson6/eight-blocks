@@ -19,6 +19,8 @@ describe("deviceName", () => {
       "Mozilla/5.0 (Linux; Android 15; Pixel 7) AppleWebKit/537.36 Chrome/143.0 Mobile Safari/537.36",
       "Chrome on an Android phone",
     ],
+    ["EightBlocks/1.4.2 (iPhone; iOS 19.2)", "Our app 1.4 on iPhone"],
+    ["EightBlocks/1.0.0 (Android 16; Pixel 9)", "Our app 1.0 on an Android phone"],
     ["curl/8", "A browser"],
   ])("%s", (userAgent, name) => {
     expect(deviceName(userAgent)).toBe(name);

@@ -9,9 +9,12 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
+    "test": "turbo run test --continue",
     "test:scripts": "node --test \"scripts/*.test.mjs\"",
-    "lint": "biome check . && node scripts/check-boundaries.mjs && node scripts/check-client-functions.mjs && node scripts/check-addresses.mjs && node scripts/check-unused.mjs && node scripts/check-styles.mjs && node scripts/check-sentences.mjs",
+    "lint": "biome check --error-on-warnings . && node scripts/check-boundaries.mjs && node scripts/check-copies.mjs && node scripts/check-client-functions.mjs && node scripts/check-addresses.mjs && node scripts/check-unused.mjs && node scripts/check-styles.mjs && node scripts/check-buttons.mjs",
+    "sound": "node scripts/sound.mjs",
+    "said": "node scripts/said.mjs",
+    "size": "pnpm --filter @eightblocks/stage size",
     "format": "biome check --write .",
     "db:migrate": "pnpm --filter @eightblocks/adapters run migrate",
     "first-of-us": "pnpm --filter @eightblocks/adapters run first-of-us",
@@ -24,6 +27,8 @@
     "openapi": "pnpm --filter @eightblocks/api run openapi",
     "api:check": "node scripts/check-api-changes.mjs",
     "demo": "pnpm --filter @eightblocks/stage run demo",
+    "demo:app": "pnpm --filter @eightblocks/mobile run browser && pnpm demo",
+    "demo:roasters": "pnpm --filter @eightblocks/roasters run browser && pnpm demo",
     "e2e": "pnpm --filter @eightblocks/web build && pnpm --filter @eightblocks/e2e e2e"
   },
   "devDependencies": {

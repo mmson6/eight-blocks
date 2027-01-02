@@ -1,7 +1,9 @@
 "use client";
 
 import { type ApiError, takeEmailBack } from "@eightblocks/contracts";
+import { TAKE_EMAIL_BACK_DAYS } from "@eightblocks/core/live";
 import { Button, ButtonLink, P, Stack, ToolTitle } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
@@ -25,10 +27,10 @@ export function EmailBack({
     return (
       <>
         <Stack gap={10}>
-          <ToolTitle>It is {from} again.</ToolTitle>
+          <ToolTitle>Your old email is back.</ToolTitle>
           <P size={17}>
-            We signed everybody out of your account. Sign in with a code to this address. Did somebody get
-            into your mailbox, too? Then change its password first.
+            We signed everybody out of your account. Sign in with a code to it. Did somebody get into your
+            mailbox, too? Then change its password first.
           </P>
         </Stack>
         <ButtonLink full to={paths.signIn(paths.account)}>
@@ -41,9 +43,9 @@ export function EmailBack({
     return (
       <>
         <Stack gap={10}>
-          <ToolTitle>Seven days are over</ToolTitle>
+          <ToolTitle>{w.sentence(w.daysLong(TAKE_EMAIL_BACK_DAYS))} are over</ToolTitle>
           <P size={17}>
-            This account uses {to} now, and this link cannot change it any more. If that was not you, write to
+            This account uses {to} now, and this link cannot change it anymore. If that was not you, write to
             us from {from}. A person looks at it.
           </P>
         </Stack>

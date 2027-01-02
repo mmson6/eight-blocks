@@ -1,4 +1,5 @@
 import type { AnswerOf, getQuality, listShopProblems, Work } from "@eightblocks/contracts";
+import { ASK_AFTER_DAYS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   ChartBox,
@@ -55,9 +56,6 @@ export function TodoList({
     </Todos>
   );
 }
-
-/** With fewer orders a share says nothing. */
-const ENOUGH = 30;
 
 export const problemsTitle = (p: Problems): string =>
   p.questions.length === 0
@@ -127,7 +125,7 @@ export function ProblemsPage({
             value: String(p.problems.length),
             sub: `Of ${w.count(p.orders, "order")} here, and what you added`,
           },
-          p.orders < ENOUGH
+          p.orders < w.ENOUGH_FOR_A_SHARE
             ? { name: "Orders with one", value: `${here} of ${p.orders}`, sub: "We aim for under 2 in 100" }
             : {
                 name: "In 100 orders",
@@ -168,8 +166,8 @@ export function ProblemsPage({
               { name: <span className="sr-only">Open</span> },
             ]}
             rows={p.problems.map((x) => {
-              const waits = x.status === "waits_for_shop";
-              const when = x.on === work.today ? "Today" : w.monthDay(x.on);
+              const waits = x.state.is === "asks_shop";
+              const when = x.on === work.today ? "Today" : w.monthDay(x.on, work.today);
               const who = x.name ? w.shortName(x.name) : PLACE_WORDS[x.place];
               const cost = x.costCents === null ? "" : w.usd(x.costCents);
               const open =
@@ -237,14 +235,7 @@ export function ProblemsPage({
 
 const WHY = ["too_sour", "too_bitter", "too_light", "too_dark", "tasted_old"] as const;
 
-export function patternTitle(q: Quality): string {
-  const all = q.kinds.reduce((n, k) => n + k.count, 0);
-  const [top] = q.kinds;
-  if (!top || all < 2) return "What the pattern says";
-  const share = top.count / all;
-  if (share < 0.4) return "No kind of problem stands out";
-  return `${share >= 0.6 ? "Most" : share >= 0.45 ? "Half" : "Many"} of your problems: ${kindWords(top.kind).toLowerCase()}`;
-}
+export const patternTitle = (q: Quality): string => w.patternTitle(q.kinds);
 
 /** Kinds, months, and what people taste (Web 14.5). */
 export function PatternPage({ work, quality: q }: { readonly work: Work; readonly quality: Quality }) {
@@ -321,8 +312,8 @@ export function PatternPage({ work, quality: q }: { readonly work: Work; readonl
         <Stack gap={4}>
           <Title>What people taste</Title>
           <Muted as="p" size={16}>
-            We ask a week after somebody’s first bag of a coffee: would you buy it again? Totals only, never
-            names.
+            We ask {w.span(ASK_AFTER_DAYS)} after somebody’s first bag of a coffee: would you buy it again?
+            Totals only, never names.
           </Muted>
         </Stack>
         {q.tastes.length === 0 ? (

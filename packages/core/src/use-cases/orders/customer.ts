@@ -14,11 +14,12 @@ import { Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { addressOf, boxPrice, parcelOf } from "../menu";
 import { oneByOne } from "../one-by-one";
-import type { By, OrderRecord, Tx } from "../tx";
+import type { By, OrderChange, OrderRecord, Tx } from "../tx";
 import { lookLater } from "./address-later";
+import { mayLeaveTheShop } from "./held";
 import { noBoxGoes } from "./label-back";
 import { may } from "./may";
-import { endWithMoneyBack, givePostageBack } from "./money-back";
+import { endWithMoneyBack, givePostageBack, isWithTheBank } from "./money-back";
 import { becomeParcel, isComingBack, type PostageBecause, planReturn } from "./moving";
 
 // What a customer does with an order that is paid: cancel, change, have it shipped after all.
@@ -69,39 +70,30 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
       // The friend has said where it goes and how it is ground.
       if (order.gift?.answeredBy === "friend") throw new Refused("not_yours", { why: "friend_decides" });
       if (order.gift && wish.get === "pickup") throw new Refused("invalid_request", { field: "get" });
-      const what: string[] = [];
+      // Such a bag is ground, and its name stands on it.
+      const setAside = await tx.orders.setAsideOf(order.id);
+      const isGround = await changeGrinds(tx, order, wish.grinds ?? {}, setAside);
 
-      for (const [itemId, grind] of Object.entries(wish.grinds ?? {})) {
-        const item = order.items.find((i) => i.id === itemId);
-        if (!item) throw new Refused("invalid_request", { field: "grinds" });
-        if (item.grind === grind) continue;
-        const [coffee] = await tx.shopping.menu([item.variantId]);
-        const size = coffee?.sizes.find((s) => s.variantId === item.variantId);
-        // The page offered it, and the shop does not grind it so any more.
-        if (!size?.grinds.includes(grind)) throw new Refused("changed_meanwhile", { field: "grinds" });
-        await tx.orders.changeItem(item.id, { grind });
-        what.push("grind");
-      }
-
-      const toPickup = wish.get === "pickup" && order.fulfillment === "shipping";
-      const newAddress = wish.address && order.fulfillment === "shipping" && !toPickup ? wish.address : null;
-      // Its roast had moved, so it can be changed again, and the shop had printed a label for the old address.
-      if (toPickup || newAddress) await noBoxGoes(tx, order, byCustomer(who), now);
+      const isBox = order.fulfillment === "shipping";
+      const toPickup = isBox && wish.get === "pickup";
+      const newAddress = (isBox && !toPickup && wish.address) || null;
       if (toPickup) {
-        if (!order.shop.pickup) throw new Refused("invalid_request", { field: "get" });
-        await postageBack(tx, order, now);
-        // It was a pickup before, and they had paid for the box later.
-        await givePostageBack(tx, order, { reason: "became_pickup", by: "customer", now });
-        what.push("pickup");
+        await noBoxGoes(tx, order, byCustomer(who), now);
+        await nobodyPaysPostage(tx, order, now);
       }
-      const newName = wish.name?.trim();
-      if (newName && newName !== order.pickupName) what.push("name");
-      if (newAddress) {
-        const { shipsTo } = order.shop.market;
-        const region = newAddress.region.toUpperCase();
-        if (!shipsTo.includes(region)) throw new Refused("does_not_ship_there", { region, shipsTo });
-        what.push("address");
-      }
+      const name = wish.name?.trim();
+      const newName = name && name !== order.pickupName ? name : null;
+      if (newName && setAside.length > 0 && !toPickup)
+        throw new Refused("too_late", { why: "set_aside", field: "name" });
+      const door =
+        newAddress &&
+        (await toAnotherDoor(tx, order, newAddress, { nobodyLooked, by: byCustomer(who), now }));
+      const what = [
+        isGround && "grind",
+        toPickup && "pickup",
+        newName && "name",
+        newAddress && "address",
+      ].filter(Boolean);
       if (what.length === 0) return;
 
       await tx.orders.step(order, {
@@ -109,24 +101,77 @@ export function makeChangeOrder({ unit, clock, labels }: OrderDeps & { readonly 
         event: "changed",
         at: now,
         by: byCustomer(who),
-        note: [...new Set(what)].join(","),
+        note: what.join(","),
         change: {
           ...(newName ? { pickupName: newName } : {}),
-          ...(newAddress ? { shipTo: plainAddress(newAddress), waitsForAddress: false } : {}),
+          ...door,
           ...(toPickup ? { fulfillment: "pickup" as const, shipTo: null, arrives: null } : {}),
         },
       });
-      if (newAddress && nobodyLooked) await lookLater(tx, { orderId: order.id }, now);
       // They know where the friend lives after all. The link in the letter ends.
       if (newAddress && order.gift)
         await tx.gifts.answered(order.id, { by: "giver", to: newAddress.recipient, at: now });
       await tx.outbox.add({
         kind: "email",
         email: "order_changed",
-        about: { orderId: order.id, what: [...new Set(what)].join(","), at: now.toISOString() },
+        about: { orderId: order.id, what: what.join(","), at: now.toISOString() },
       });
     });
   };
+}
+
+/**
+ * Its box goes to another address. If its roast had moved, it can be changed again, and the shop may have printed a label for the old one: that is given
+ * back. Returns what stands on the order from now on.
+ */
+export async function toAnotherDoor(
+  tx: Tx,
+  order: OrderRecord,
+  address: Address,
+  o: {
+    /** The mail was silent while they typed it. */
+    readonly nobodyLooked: boolean;
+    readonly by: By;
+    readonly now: Date;
+  },
+): Promise<Pick<OrderChange, "shipTo" | "waitsForAddress">> {
+  const { shipsTo } = order.shop.market;
+  const region = address.region.toUpperCase();
+  if (!shipsTo.includes(region)) throw new Refused("does_not_ship_there", { region, shipsTo });
+  await noBoxGoes(tx, order, o.by, o.now);
+  if (o.nobodyLooked) await lookLater(tx, { orderId: order.id }, o.now);
+  return { shipTo: { ...plainAddress(address), region }, waitsForAddress: false };
+}
+
+/** True: at least one of them is another one now. */
+async function changeGrinds(
+  tx: Tx,
+  order: OrderRecord,
+  grinds: Readonly<Record<string, string>>,
+  setAside: readonly string[],
+): Promise<boolean> {
+  let isChanged = false;
+  for (const [itemId, grind] of Object.entries(grinds)) {
+    const item = order.items.find((i) => i.id === itemId);
+    if (!item) throw new Refused("invalid_request", { field: "grinds" });
+    if (item.grind === grind) continue;
+    if (setAside.includes(item.id)) throw new Refused("too_late", { why: "set_aside", field: "grinds" });
+    const [coffee] = await tx.shopping.menu([item.variantId]);
+    const size = coffee?.sizes.find((s) => s.variantId === item.variantId);
+    // The page offered it, and the shop does not grind it so anymore.
+    if (!size?.grinds.includes(grind)) throw new Refused("changed_meanwhile", { field: "grinds" });
+    await tx.orders.changeItem(item.id, { grind });
+    isChanged = true;
+  }
+  return isChanged;
+}
+
+/** They pick it up after all. */
+async function nobodyPaysPostage(tx: Tx, order: OrderRecord, now: Date): Promise<void> {
+  if (!order.shop.pickup) throw new Refused("invalid_request", { field: "get" });
+  await postageBack(tx, order, now);
+  // It was a pickup before, and they had paid for the box later.
+  await givePostageBack(tx, order, { reason: "became_pickup", by: "customer", now });
 }
 
 export const plainAddress = ({
@@ -141,7 +186,7 @@ async function postageBack(tx: Tx, order: OrderRecord, now: Date): Promise<void>
     { coffee: order.coffee, paidByUs: order.ours, tax: order.tax, shipping: order.shipping },
     before,
   );
-  if (parts.amount === 0) return;
+  if (parts.amount === 0 || (await isWithTheBank(tx, order))) return;
   const { id } = await tx.refunds.add({
     orderId: order.id,
     parts,
@@ -149,6 +194,7 @@ async function postageBack(tx: Tx, order: OrderRecord, now: Date): Promise<void>
     undoesSale: false,
     commissionBack: cents(0),
     cardFeeBack: cents(0),
+    postageOnShop: cents(0),
     statementBy: addDays(localTime(now, order.shop.timeZone).day, 10),
     by: "customer",
     at: now,
@@ -157,7 +203,7 @@ async function postageBack(tx: Tx, order: OrderRecord, now: Date): Promise<void>
     look: 1,
   });
   await tx.books.write(
-    refundPaid({ ...parts, taxFiledBy: order.taxFiledBy, undone: null, postageIsSpent: false }),
+    refundPaid({ ...parts, taxFiledBy: order.taxFiledBy, undone: null, postageSpent: cents(0) }),
     {
       roasteryId: order.shop.id,
       checkoutId: order.checkoutId,
@@ -206,7 +252,7 @@ export interface PayPostageInput {
 }
 
 export type PostageAnswer =
-  | { readonly status: "paid" | "working" }
+  | { readonly status: "paid" | "working"; readonly browserSecret: string | null }
   | { readonly status: "bank_asks"; readonly browserSecret: string }
   | { readonly status: "declined"; readonly because: string };
 
@@ -231,12 +277,12 @@ export function makePayPostage({
     if (!earlier) return null;
     // Another window has pressed a moment ago, and has not come to the card yet.
     const isNew = clock.now().getTime() - earlier.since.getTime() < AT_THE_BANK_MS;
-    if (!earlier.paymentId && isNew) return { status: "working" };
+    if (!earlier.paymentId && isNew) return { status: "working", browserSecret: null };
     const is = earlier.paymentId ? await payments.giveUp(earlier.paymentId) : "done";
-    if (is === "working") return { status: "working" };
+    if (is === "working") return { status: "working", browserSecret: null };
     if (earlier.paymentId && is === "was_paid") {
       await settlePostage(earlier.paymentId);
-      return { status: "paid" };
+      return { status: "paid", browserSecret: null };
     }
     await unit.run(SYSTEM, (tx) => tx.postage.failed(earlier.id));
     return null;
@@ -245,6 +291,7 @@ export function makePayPostage({
     /** Is it possible, and why? A box on its way back can be paid for already. */
     const look = async (tx: Tx) => {
       const order = await tx.orders.get({ number: input.number });
+      await mayLeaveTheShop(tx, order);
       const early = isComingBack(order) && (await tx.choices.openOf(order.id))?.kind === "returned";
       const because: PostageBecause = order.cameBack || early ? "send_again" : "ship_instead";
       if (!early) may(order, because, "customer", clock.now());
@@ -306,14 +353,14 @@ export function makePayPostage({
     switch (state.status) {
       case "paid":
         await settlePostage(state.paymentId);
-        return { status: "paid" };
+        return { status: "paid", browserSecret: state.browserSecret ?? null };
       case "bank_asks":
         return { status: "bank_asks", browserSecret: state.browserSecret ?? "" };
       case "declined":
         await unit.run(SYSTEM, (tx) => tx.postage.failed(id));
         return { status: "declined", because: state.declinedBecause ?? "ask_the_bank" };
       default:
-        return { status: "working" };
+        return { status: "working", browserSecret: state.browserSecret ?? null };
     }
   };
 }

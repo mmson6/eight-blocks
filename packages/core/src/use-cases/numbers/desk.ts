@@ -11,6 +11,7 @@ import type { Cents } from "../../shared/money";
 import type { FilesEvery } from "../../shared/period";
 import type { PlainDate } from "../../shared/plain-date";
 import type { Sheet } from "../../shared/sheet";
+import type { SoldUntil } from "./so-far";
 
 // What lies on the owner's desk: everything typed, counted and decided for the pages 15 to 18. The book is opened from
 // `Facts`; this is the rest, row by row, as the pages show and change it.
@@ -61,12 +62,26 @@ export interface GreenBought {
   readonly orderedOn: PlainDate | null;
   readonly expectedOn: PlainDate | null;
   readonly arrivedOn: PlainDate | null;
+  /** It is there, and what it cost is still missing. */
+  readonly needsPrice?: boolean;
+  /** Whoever unloaded it. */
+  readonly saidBy?: string | null;
 }
 export interface GreenCounted {
   readonly lotId: string;
   readonly on: PlainDate;
   readonly pounds: number;
   readonly books: number | null;
+}
+export interface GreenOnItsWay {
+  readonly id: string;
+  readonly lotId: string;
+  readonly name: string;
+  readonly pounds: number;
+  readonly bagLb: number;
+  readonly orderedOn: PlainDate | null;
+  readonly expectedOn: PlainDate | null;
+  readonly from: string | null;
 }
 export interface BatchRow {
   readonly id: string;
@@ -79,7 +94,17 @@ export interface BatchRow {
   readonly roastedLb: number;
   readonly note: string | null;
   readonly fromFile: boolean;
+  readonly roastId: string | null;
+  /** Whoever weighed it. */
+  readonly by: string;
+  readonly because: BatchBecause | null;
+  /** None of it is packed. */
+  readonly gotAway: boolean;
+  /** Somebody has corrected it. That is what stood there before. */
+  readonly was: { readonly greenLb: number; readonly roastedLb: number } | null;
 }
+/** Why a batch lost more than usual (roasters 4.5). */
+export type BatchBecause = "darker" | "scale" | "got_away";
 export interface RegularRow {
   readonly id: string;
   readonly name: string;
@@ -89,6 +114,7 @@ export interface RegularRow {
   readonly nextOn: PlainDate;
   readonly startsOn: PlainDate | null;
   readonly endedOn: PlainDate | null;
+  readonly typedOn: PlainDate;
 }
 export interface ExpenseRow {
   readonly id: string;
@@ -298,6 +324,44 @@ export interface StartedShop {
   readonly changedAt: Date | null;
 }
 /** One line of the shop's own list of customers. */
+/** What an owner takes along from here, when they sell the roastery or stop. No customer is in it. */
+export interface SellsHere {
+  readonly orders: readonly {
+    readonly number: string;
+    readonly orderedOn: PlainDate;
+    /** Picked up, or given to the mail. */
+    readonly outOn: PlainDate | null;
+    readonly get: "pickup" | "shipping";
+    readonly status: string;
+    readonly coffee: string;
+    readonly price: Cents;
+    readonly commission: Cents;
+    readonly cardFee: Cents;
+    readonly tax: Cents;
+    /** The day on which its money was at the bank. */
+    readonly paidOn: PlainDate | null;
+  }[];
+  readonly payouts: readonly {
+    readonly kind: "sales" | "sales_tax";
+    readonly from: PlainDate;
+    readonly until: PlainDate;
+    readonly amount: Cents;
+    readonly arrivesOn: PlainDate;
+    readonly status: "planned" | "sent" | "paid" | "failed";
+  }[];
+  readonly coffees: readonly {
+    readonly name: string;
+    readonly size: string;
+    readonly price: Cents;
+    readonly isOnSale: boolean;
+    readonly notes: readonly string[];
+    readonly origin: string | null;
+    readonly producer: string | null;
+    readonly process: string | null;
+    readonly variety: string | null;
+  }[];
+}
+
 export interface OwnCustomerLine {
   readonly name: string | null;
   readonly email: string;
@@ -315,7 +379,8 @@ export type NumbersNews =
   | "order_green"
   | "tax_date"
   | "cash_low"
-  | "source_stopped";
+  | "source_stopped"
+  | "invoice_came";
 
 /** What the pages need to know about the shop itself. */
 export interface NumbersShop {
@@ -409,6 +474,8 @@ export interface TasteTotal {
 export interface PaidHere {
   readonly month: string;
   readonly coffee: Cents;
+  /** Of a shop that only ships. */
+  readonly taxedPostage: Cents;
   readonly tax: Cents;
   readonly filedBy: "roastery" | "eightblocks";
 }
@@ -536,7 +603,12 @@ export interface Numbers {
   ): Promise<void>;
   buy(
     shopId: string,
-    b: Omit<GreenBought, "id"> & { readonly id: string | null; readonly receiptId: string | null },
+    b: Omit<GreenBought, "id" | "needsPrice" | "saidBy"> & {
+      readonly id: string | null;
+      readonly receiptId: string | null;
+      /** It was typed wrong before. */
+      readonly corrected?: true;
+    },
     by: string,
     at: Date,
   ): Promise<string>;
@@ -570,10 +642,43 @@ export interface Numbers {
     at: Date,
   ): Promise<string | null>;
   noteBatch(shopId: string, id: string, note: string): Promise<void>;
+  /** Other weights, or a reason. The first ones stay readable. */
+  correctBatch(
+    shopId: string,
+    id: string,
+    to: {
+      readonly greenLb?: number;
+      readonly roastedLb?: number;
+      readonly because?: BatchBecause | null;
+      readonly note?: string;
+    },
+    by: string,
+    at: Date,
+  ): Promise<void>;
+  /** The batch with this number of this coffee in this roast. */
+  batchIn(
+    shopId: string,
+    o: { readonly roastId: string; readonly coffeeId: string; readonly number: number },
+  ): Promise<{ readonly id: string; readonly greenLb: number; readonly roastedLb: number } | null>;
+  /** Green coffee that comes, without what it costs. Everybody on the shift may read it. */
+  greenOnItsWay(shopId: string): Promise<readonly GreenOnItsWay[]>;
+  /** "It is here." Null: somebody has said so already. */
+  greenIsHere(
+    shopId: string,
+    o: {
+      readonly purchaseId: string | null;
+      readonly lotId: string | null;
+      readonly name: string | null;
+      readonly pounds: number;
+      readonly on: PlainDate;
+    },
+    by: string,
+    at: Date,
+  ): Promise<{ readonly id: string; readonly name: string } | null>;
 
   saveRegular(
     shopId: string,
-    r: Omit<RegularRow, "id"> & { readonly id: string | null },
+    r: Omit<RegularRow, "id" | "typedOn"> & { readonly id: string | null },
     at: Date,
   ): Promise<string>;
   forgetRegular(shopId: string, id: string): Promise<void>;
@@ -585,6 +690,12 @@ export interface Numbers {
   ): Promise<string>;
   forgetExpense(shopId: string, id: string): Promise<void>;
   payees(shopId: string): Promise<ReadonlyMap<string, CostKind>>;
+  /** What was sold on this day until these moments: on Eight Blocks, and at their own places. */
+  soldUntil(
+    shopId: string,
+    day: PlainDate,
+    until: { readonly here: Date; readonly own: Date },
+  ): Promise<SoldUntil>;
   addReceipt(
     shopId: string,
     r: {
@@ -735,6 +846,8 @@ export interface Numbers {
 
   /** The shop's own list, as it came in its files. */
   ownCustomers(shopId: string, timeZone: string): Promise<readonly OwnCustomerLine[]>;
+  /** For the file with everything: each order, each payout, and what stands on the shelf of the page. */
+  sellsHere(shopId: string, timeZone: string): Promise<SellsHere>;
   /** What stands behind a line of the list of regulars. Null: this person never allowed a message. */
   regular(shopId: string, person: string): Promise<RegularAddress | null>;
   /** The row that allows it. The database refuses somebody who said stop, and a second message within 90 days. */

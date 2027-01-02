@@ -1,3 +1,4 @@
+import type { CoffeeColor } from "../../catalog/color";
 import {
   type CoffeeDraft,
   type FlavorFamily,
@@ -14,8 +15,11 @@ import { type Cents, cents } from "../../shared/money";
 import { addDays, type PlainDate } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import type { Who } from "../../shared/who";
+import { changed } from "../orders/changed";
 import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
+import { freshBags } from "./ready-bags";
+import type { OldBags } from "./what-ends";
 
 // The shelf of a shop, as its owner changes it (docs/OWNERS.md, part 4). Everything is written as the person themselves,
 // so the database asks once more who may: an owner or a manager, and staff only for "sold out" and ready bags.
@@ -46,6 +50,8 @@ export interface CoffeeFields {
   readonly maxBags: number | null;
   readonly onSaleFrom: PlainDate | null;
   readonly onSaleUntil: PlainDate | null;
+  /** The field it stands on in the app. Null: what follows from its taste (`colorOf`). */
+  readonly color: CoffeeColor | null;
 }
 export interface SizeRecord {
   readonly id: string;
@@ -118,6 +124,8 @@ export interface Catalog {
     sizeId: string,
     ready: { readonly bags: number; readonly roastedOn: PlainDate } | null,
   ): Promise<void>;
+  /** Coffees of all shops with ready bags that are older than their city allows. */
+  tooOld(now: Date): Promise<readonly OldBags[]>;
   /** Why it cannot go for good: somebody bought or roasted it, or it is part of a set. */
   neededBy(id: string): Promise<"history" | "a_set" | null>;
   delete(id: string): Promise<void>;
@@ -125,8 +133,12 @@ export interface Catalog {
   recipes(id: string): Promise<readonly RecipeRecord[]>;
   saveRecipe(id: string, recipe: RecipeRecord): Promise<void>;
   deleteRecipe(id: string, method: BrewMethod): Promise<void>;
-  /** Returns the keys of pictures that nobody shows any more. */
+  /** Returns the keys of pictures that nobody shows anymore. */
   setPhotos(id: string, photos: readonly PictureInOrder[], alt: string): Promise<readonly string[]>;
+  /** Pictures of coffees that nobody has tried to cut out yet. */
+  picturesToCut(most: number): Promise<readonly { readonly id: string; readonly key: string }[]>;
+  /** null: it cannot be cut out. */
+  triedToCut(id: string, key: string | null): Promise<void>;
   /** One that came from their own store. It goes behind those that are there. */
   addTheirPhoto(id: string, key: string): Promise<void>;
   setParts(
@@ -143,7 +155,8 @@ export interface ShopToolDeps {
 }
 export interface CoffeeState {
   readonly id: string;
-  readonly status: CoffeeRecord["status"];
+  /** Customers see it. */
+  readonly isOnPage: boolean;
   readonly missing: readonly Missing[];
   readonly warnings: readonly Warning[];
 }
@@ -182,12 +195,10 @@ async function settle(tx: Tx, m: Member, id: string, at: Date): Promise<CoffeeSt
   const c = all.find((x) => x.id === id);
   if (!c) throw new NotFound("coffee");
   const look = lookAtCoffee(c, all);
-  let { status } = c;
-  if (status === "published" && look.missing.length > 0) {
-    await tx.catalog.change(id, { status: "draft" }, m.userId, at);
-    status = "draft";
-  }
-  return { id, status, ...look };
+  const isComplete = look.missing.length === 0;
+  const isOnPage = c.status === "published" && isComplete;
+  if (c.status === "published" && !isComplete) await tx.catalog.change(id, { status: "draft" }, m.userId, at);
+  return { id, isOnPage, ...look };
 }
 
 export const DEFAULT_GRINDS: readonly Grind[] = ["whole_bean", "drip", "espresso", "french_press"];
@@ -285,12 +296,12 @@ export async function publish(tx: Tx, m: Member, id: string, at: Date): Promise<
     {
       status: "published",
       saleState: "on_sale",
-      ...(state.status === "published" ? {} : { publishedAt: at }),
+      ...(state.isOnPage ? {} : { publishedAt: at }),
     },
     m.userId,
     at,
   );
-  return { ...state, status: "published" };
+  return { ...state, isOnPage: true };
 }
 
 /** "Save" (Web 8.2). */
@@ -329,8 +340,14 @@ export const makeSetCoffeeState =
         // Whoever asked for it hears at eight in the morning that it is back.
         if (c.status !== "published") return publish(tx, m, id, now);
         await tx.catalog.change(id, { saleState: "on_sale" }, m.userId, now);
+        // "Only for this roast" is over, too.
+        const wasOut = await tx.hands.putBack(id, null);
+        if (wasOut || c.saleState !== "on_sale")
+          await changed(tx, m, null, "on_sale", { coffee: c.name, page: `/coffees/${id}` });
       } else {
         await tx.catalog.change(id, { saleState: state }, m.userId, now);
+        if (state === "sold_out" && c.saleState !== "sold_out")
+          await changed(tx, m, null, "sold_out", { coffee: c.name, page: `/coffees/${id}` });
       }
       return settle(tx, m, id, now);
     });
@@ -388,8 +405,14 @@ export const makeSetReadyBags =
   ({ unit, clock }: ShopToolDeps) =>
   (
     m: Member,
-    o: { readonly sizeId: string; readonly bags: number; readonly roastedOn: PlainDate },
-  ): Promise<{ readonly until: PlainDate }> =>
+    o: {
+      readonly sizeId: string;
+      readonly bags: number;
+      readonly roastedOn: PlainDate;
+      /** What the page had shown. If somebody has bought one since then, it stays sold (rule 73). */
+      readonly saw?: number;
+    },
+  ): Promise<{ readonly until: PlainDate; readonly bags: number }> =>
     unit.run(asPerson(m), async (tx) => {
       const now = clock.now();
       const c = (await tx.catalog.of(m.shopId)).find((x) => x.sizes.some((s) => s.id === o.sizeId));
@@ -397,17 +420,30 @@ export const makeSetReadyBags =
       const [shop] = await tx.shopping.shops([m.shopId]);
       if (!shop) throw new NotFound("roastery");
       const today = localTime(now, shop.timeZone).day;
-      const until = addDays(o.roastedOn, shop.market.readySaleDays);
-      if (o.bags > 0 && (o.roastedOn > today || until < today)) {
+      const days = shop.market.readySaleDays;
+      const there = freshBags(c.sizes.find((s) => s.id === o.sizeId)?.ready ?? null, days, today);
+      const bags = o.saw === undefined ? o.bags : Math.max(0, (there?.bags ?? 0) + o.bags - o.saw);
+      // Bags of two roasts stand on the shelf at the same time, and the page keeps one date for each size. It takes the older one, so nobody
+      // gets an older bag than the page has promised.
+      const isAdded = o.saw !== undefined && there !== null && o.bags > o.saw;
+      const roastedOn = isAdded && there.roastedOn < o.roastedOn ? there.roastedOn : o.roastedOn;
+      const until = addDays(roastedOn, days);
+      if (bags > 0 && (o.roastedOn > today || until < today)) {
         throw new Refused("invalid_request", {
           field: "roastedOn",
           why: o.roastedOn > today ? "not_yet" : "too_old",
         });
       }
-      if (o.bags > 0 && (await tx.stops.isStopped(c.id, o.roastedOn)))
+      if (bags > 0 && (await tx.stops.isStopped(c.id, o.roastedOn)))
         throw new Refused("invalid_request", { field: "roastedOn", why: "stopped" });
-      await tx.catalog.setReady(o.sizeId, o.bags > 0 ? { bags: o.bags, roastedOn: o.roastedOn } : null);
-      return { until };
+      await tx.catalog.setReady(o.sizeId, bags > 0 ? { bags, roastedOn } : null);
+      if (bags !== (there?.bags ?? 0))
+        await changed(tx, m, null, "ready_bags", {
+          coffee: c.name,
+          n: String(bags),
+          page: `/coffees/${c.id}`,
+        });
+      return { until, bags };
     });
 
 /** "How you brew Guji" (Web 8.15). Returns how many coffees have it now. */
@@ -470,7 +506,7 @@ export async function picturesOf(
   return list;
 }
 
-/** The files of pictures that nobody shows any more go a moment later. */
+/** The files of pictures that nobody shows anymore go a moment later. */
 export async function throwAway(tx: Tx, keys: readonly string[]): Promise<void> {
   if (keys.length > 0) await tx.outbox.add({ kind: "remove_files", about: { keys: keys.join(" ") } });
 }
@@ -497,6 +533,38 @@ export interface ManyLine {
 
 const MIN_PRICE = 100;
 
+/** What it costs afterwards. null: it has no such size. */
+function newPrice(c: CoffeeRecord, change: Extract<ManyChange, { what: "price" }>): ManyLine["price"] {
+  const size = c.sizes.find((s) => s.grams === change.grams);
+  if (!size) return null;
+  const after = {
+    set: change.amount,
+    add: cents(size.price + change.amount),
+    take_off: cents(size.price - change.amount),
+  }[change.how];
+  if (after < MIN_PRICE) throw new Refused("invalid_request", { field: "cents", why: "too_low" });
+  return { grams: size.grams, now: size.price, after };
+}
+async function changeOne(tx: Tx, m: Member, c: CoffeeRecord, change: ManyChange, now: Date): Promise<void> {
+  switch (change.what) {
+    case "price": {
+      const price = newPrice(c, change);
+      const size = c.sizes.find((s) => s.grams === change.grams);
+      if (size && price) await tx.catalog.saveSize(c.id, { ...size, price: price.after });
+      return;
+    }
+    case "days":
+      return tx.catalog.setDays(c.id, change.days);
+    case "on_sale":
+      await tx.catalog.change(c.id, { saleState: change.on ? "on_sale" : "sold_out" }, m.userId, now);
+      // "Only for this roast" is over, too.
+      if (change.on) await tx.hands.putBack(c.id, null);
+      return;
+    case "grinds":
+      for (const s of c.sizes) await tx.catalog.saveSize(c.id, { ...s, grinds: change.grinds });
+  }
+}
+
 /** "Change 4 prices" (Web 8.16). Looking and doing go the same way, so the page never promises something else. */
 export const makeChangeMany =
   ({ unit, clock }: ShopToolDeps) =>
@@ -510,34 +578,18 @@ export const makeChangeMany =
       const now = clock.now();
       const all = await tx.catalog.of(m.shopId);
       const chosen = ids.flatMap((id) => all.filter((c) => c.id === id && c.status !== "archived"));
-      const lines: ManyLine[] = [];
-      for (const c of chosen) {
-        let price: ManyLine["price"] = null;
-        if (change.what === "price") {
-          const size = c.sizes.find((s) => s.grams === change.grams);
-          if (!size) continue;
-          const after = cents(
-            change.how === "set"
-              ? change.amount
-              : size.price + (change.how === "add" ? change.amount : -change.amount),
-          );
-          if (after < MIN_PRICE) throw new Refused("invalid_request", { field: "cents", why: "too_low" });
-          price = { grams: size.grams, now: size.price, after };
-          if (!look) await tx.catalog.saveSize(c.id, { ...size, price: after });
-        } else if (!look) {
-          if (change.what === "days") await tx.catalog.setDays(c.id, change.days);
-          if (change.what === "on_sale") {
-            await tx.catalog.change(c.id, { saleState: change.on ? "on_sale" : "sold_out" }, m.userId, now);
-          }
-          if (change.what === "grinds") {
-            for (const s of c.sizes) await tx.catalog.saveSize(c.id, { ...s, grinds: change.grinds });
-          }
-        }
+      const lines = chosen.flatMap((c): ManyLine[] => {
+        const price = change.what === "price" ? newPrice(c, change) : null;
+        if (change.what === "price" && !price) return [];
         const after: CoffeeRecord =
           change.what === "days" ? { ...c, days: change.days, weekdays: change.days.map(() => 1) } : c;
-        lines.push({ id: c.id, name: c.name, price, before: c, missing: missingToPublish(draftOf(after)) });
-        if (!look) await settle(tx, m, c.id, now);
-      }
+        return [{ id: c.id, name: c.name, price, before: c, missing: missingToPublish(draftOf(after)) }];
+      });
+      if (!look)
+        for (const { before } of lines) {
+          await changeOne(tx, m, before, change, now);
+          await settle(tx, m, before.id, now);
+        }
       const ordered = await tx.catalog.ordered(chosen.map((c) => c.id));
       return { lines, ordered: [...ordered.values()].reduce((n, x) => n + x, 0) };
     });

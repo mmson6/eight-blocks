@@ -1,6 +1,7 @@
 "use client";
 
 import { type OrderSheet, type PricedSheet, placeBusinessOrder, priceSheet } from "@eightblocks/contracts";
+import { STOP_LATE_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -121,7 +122,8 @@ export function Sheet({
           void look(bags);
           return "The total has changed since you looked. Here is the new one.";
         }
-        if (error.code === "unpaid_bill") return "An invoice is more than two weeks late. Pay it first.";
+        if (error.code === "unpaid_bill")
+          return `An invoice is more than ${w.span(STOP_LATE_DAYS)} late. Pay it first.`;
         if (error.code === "roast_closed" || error.code === "sold_out" || error.code === "too_late") {
           router.refresh();
           void look(bags).catch(() => undefined);
@@ -196,7 +198,7 @@ export function Sheet({
         </Row>
       )}
       {isGone ? (
-        <Note kind="look" title="Something is not on the list any more">
+        <Note kind="look" title="Something is not on the list anymore">
           <span>One coffee of your last order is gone. The rest stands below.</span>
         </Note>
       ) : null}

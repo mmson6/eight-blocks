@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { passkeyDevice, workAsUs } from "../src/ours";
 import { GUJI, open, PINK, press, title } from "../src/shop";
 import { DANA, expect, type Given, type Page, test } from "../src/test";
@@ -60,13 +61,10 @@ test("one of us signs in with a code and a passkey, and nobody else gets in", { 
   expect(new URL(page.url()).pathname).toBe("/admin/customers");
 });
 
-test("the day, what waits for us, and the menu", { tag: "@s93" }, async ({
-  page,
-  given,
-  stand,
-  see,
-  small,
-}) => {
+test("the day, what waits for us, and the menu", {
+  annotation: only("What waits for us stands on the first page and in the menu with the same number."),
+  tag: "@s93",
+}, async ({ page, given, stand, see, small }) => {
   await given.order(both);
   const { number } = await given.order({
     email: "rae@example.com",
@@ -179,12 +177,7 @@ test("a payment is found, explained, and one part of it goes back by hand", { ta
   await expect(sheet.getByText("Everything, $19.33")).toBeVisible();
   await expect(sheet.getByText("Commission we give back")).toBeVisible();
   await see("10.4");
-  // Taste is on us. The roastery keeps its money.
-  await sheet.getByLabel("Why").selectOption("Taste");
-  await expect(sheet.getByText("Commission we give back")).toBeHidden();
-  await expect(sheet.getByText("We pay it")).toBeVisible();
   await sheet.getByLabel("Why").selectOption("Roastery’s mistake: wrong or missing item");
-  await expect(sheet.getByText("Commission we give back")).toBeVisible();
   await sheet.getByRole("button", { name: "Refund $19.33" }).click();
   await expect(sheet).toBeHidden();
   await expect(page.getByText(/\$19\.33 sent back, by jamie@/)).toBeVisible();
@@ -194,7 +187,12 @@ test("a payment is found, explained, and one part of it goes back by hand", { ta
   await press(page, "Refund Cedar & Sons");
   await sheet.getByLabel("Part of it").check();
   await sheet.getByRole("button", { name: "One more" }).click();
+  // Its mistake, and it gives its part back. Anything else is on us, and it keeps its money.
+  await sheet.getByLabel("Why").selectOption("Roastery’s mistake: wrong or missing item");
+  await expect(sheet.getByText("Commission we give back")).toBeVisible();
   await sheet.getByLabel("Why").selectOption("Something else");
+  await expect(sheet.getByText("Commission we give back")).toBeHidden();
+  await expect(sheet.getByText("We pay it")).toBeVisible();
   // $21.00, less half of the $3.00 that we had paid, and its tax.
   await sheet.getByRole("button", { name: "Refund $19.82" }).click();
   await expect(sheet).toBeHidden();
@@ -305,12 +303,9 @@ test("ready answers are written, changed and taken away", { tag: "@s96" }, async
   await expect(line).toBeHidden();
 });
 
-test("how it goes: eight weeks, five shares, and what to do about them", async ({
-  page,
-  given,
-  stand,
-  small,
-}) => {
+test("how it goes: eight weeks, five shares, and what to do about them", {
+  annotation: only("Our numbers with real orders, and what they say while there are few."),
+}, async ({ page, given, stand, small }) => {
   await given.order({ lines: [{ coffee: "blue-door/ethiopia-guji-hambela" }] });
   await given.order({
     email: "ben@example.com",

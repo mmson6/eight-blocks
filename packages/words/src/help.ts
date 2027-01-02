@@ -1,3 +1,4 @@
+import { KEEP_AFTER_HOLD_DAYS } from "@eightblocks/core/live";
 import { count, list, numberWord, stateName } from "./base";
 import { withoutAnswer } from "./gifts";
 
@@ -48,7 +49,7 @@ export const help = (
       },
       {
         ask: "What if I cannot come in time?",
-        say: `The roaster holds it for ${count(p.holdDays, "day")}. After that the order closes without a refund, but the bag waits 7 more days. Come by, or have it shipped once for the postage.`,
+        say: `The roaster holds it for ${count(p.holdDays, "day")}. After that the order closes without a refund, but the bag waits ${KEEP_AFTER_HOLD_DAYS} more days. Come by, or have it shipped once for the postage.`,
       },
       {
         ask: "The shop was closed, or it was not ready",

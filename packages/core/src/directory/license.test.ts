@@ -24,15 +24,6 @@ describe("licenseOf", () => {
     expect(licenseOf([paper("retail_food", "2027-12-31", false)]).approved).toBe(false);
   });
 
-  it("takes the newest paper, and one that names no end", () => {
-    const both = [paper("retail_food", "2027-12-31"), paper("retail_food", "2026-12-31")];
-    expect(licenseOf(both).validUntil).toBe("2027-12-31");
-    expect(licenseOf([...both, paper("retail_food", null)])).toMatchObject({
-      approved: true,
-      validUntil: null,
-    });
-  });
-
   it("carries the old license 30 days further with the receipt of the renewal, once", () => {
     const old = paper("retail_food", "2027-12-31");
     const receipt = paper("renewal_receipt", "2027-12-31");

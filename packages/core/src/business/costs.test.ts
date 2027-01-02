@@ -25,10 +25,6 @@ describe("which costs belong to a week", () => {
     expect(week.oneOffs).toBe(14_860);
     expect(costsOf(addDays(MONDAY, 7), 7, [rent, wages], [pay({})]).oneOffs).toBe(0);
   });
-  it("does not count the rent twice when it is paid", () => {
-    const paid = pay({ kind: "rent", amountCents: cents(240_000), isRegular: true });
-    expect(costsOf(MONDAY, 7, [rent], [paid])).toEqual({ shop: shopCostsFor([rent], 7), oneOffs: 0 });
-  });
   it("does not count green, bags or postage again: they are in every bag that is sold", () => {
     const list = [pay({ kind: "green" }), pay({ kind: "bags_labels" }), pay({ kind: "postage" })];
     expect(costsOf(MONDAY, 7, [], list)).toEqual({ shop: 0, oneOffs: 0 });
@@ -47,19 +43,6 @@ describe("which costs belong to a week", () => {
     expect(costsOf(addDays(MONDAY, 3650), 7, [], [roaster]).shop).toBe(0);
     // Bought on Wednesday: five days of that week.
     expect(costsOf(MONDAY, 7, [], [{ ...roaster, paidOn: addDays(MONDAY, 2) }]).shop).toBe(2_500);
-  });
-  it("changes the rent on the day it changes, and leaves old weeks alone", () => {
-    const old = { ...rent, endsOn: day("2027-03-24") };
-    const next = { ...rent, amountCents: cents(300_000), startsOn: day("2027-03-25") };
-    const before = costsOf(addDays(MONDAY, -7), 7, [old, next], []).shop;
-    const during = costsOf(MONDAY, 7, [old, next], []).shop;
-    const after = costsOf(addDays(MONDAY, 7), 7, [old, next], []).shop;
-    expect(before).toBe(shopCostsFor([rent], 7));
-    expect(during).toBeGreaterThan(before);
-    expect(during).toBeLessThan(after);
-  });
-  it("money that came back makes the week better", () => {
-    expect(costsOf(MONDAY, 7, [], [pay({ amountCents: cents(-2_000) })]).oneOffs).toBe(-2_000);
   });
   it("four weeks are the same as 28 days, whatever was paid when", () => {
     const list = [

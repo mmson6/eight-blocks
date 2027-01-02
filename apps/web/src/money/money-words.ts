@@ -12,15 +12,7 @@ export const BROUGHT_BY: Readonly<Record<Statement["orders"][number]["kind"], st
   again: "Repeat, from Eight Blocks",
 };
 
-export const OTHER_LINES: Readonly<Record<Statement["others"][number]["what"], string>> = {
-  refund: "Refund for a mistake of yours",
-  new_bag: "New bag in place of a wrong one",
-  label: "Label you printed",
-  label_back: "Label that nobody used",
-  postage: "Postage a customer paid",
-  invoice: "Invoice a business paid here, less our part",
-  correction: "Correction",
-};
+export const OTHER_LINES: Readonly<Record<Statement["others"][number]["what"], string>> = w.PAYOUT_LINES;
 
 /** A sum with its sign, and nothing for nothing: "−$4.60". */
 export const less = (cents: number): string => (cents === 0 ? "$0.00" : w.usd(-cents));
@@ -39,13 +31,17 @@ export function taxTime(from: string, until: string, today: string): string {
   return `${w.monthName(from)} to ${w.monthName(until, today)}`;
 }
 
+// Banks take their time, and we only say that it is there when they have said so.
+const moving = (_: unknown, on: string, today: string): string =>
+  on < today ? `Due ${w.day(on, today)}` : `Arrives ${w.when(on, today)}`;
+const STANDS: w.Says<PayoutLine["state"], [on: string, today: string], string> = {
+  planned: moving,
+  sent: moving,
+  paid: () => "At your bank",
+  failed: () => "Came back",
+};
 /** Where a payout is now. */
-export function stands(p: PayoutLine, today: string): string {
-  if (p.status === "failed") return "Came back";
-  if (p.status === "paid") return "At your bank";
-  // Banks take their time, and we only say that it is there when they have said so.
-  return p.arrivesOn < today ? `Due ${w.day(p.arrivesOn, today)}` : `Arrives ${w.when(p.arrivesOn, today)}`;
-}
+export const stands = (p: PayoutLine, today: string): string => w.say(STANDS, p.state, p.arrivesOn, today);
 
 type Months = PayoutYear["months"];
 type Sums = Omit<Months[number], "month">;
@@ -57,6 +53,7 @@ export const YEAR_COLUMNS: readonly {
   { key: "coffeeCents", name: "Coffee sold" },
   { key: "commissionCents", name: "Commission", minus: true },
   { key: "cardFeesCents", name: "Card fees", minus: true },
+  { key: "businessesCents", name: "Paid by businesses" },
   { key: "otherCents", name: "Labels and other" },
   { key: "toBankCents", name: "To your bank" },
   { key: "taxCollectedCents", name: "Sales tax collected" },
@@ -70,6 +67,7 @@ export function yearTotals(months: Months): Sums {
     coffeeCents: sum("coffeeCents"),
     commissionCents: sum("commissionCents"),
     cardFeesCents: sum("cardFeesCents"),
+    businessesCents: sum("businessesCents"),
     otherCents: sum("otherCents"),
     toBankCents: sum("toBankCents"),
     taxCollectedCents: sum("taxCollectedCents"),

@@ -1,4 +1,5 @@
 "use client";
+import { CODE_MINUTES, CODE_TRIES } from "@eightblocks/core/live";
 
 import { Button, Field, Muted, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
 import { useRouter } from "next/navigation";
@@ -47,8 +48,8 @@ function ByCode() {
           <ToolTitle>{ended ? "That code no longer works" : "Check your email"}</ToolTitle>
           <P size={17}>
             {ended
-              ? "A code works for 10 minutes and 5 tries."
-              : `We sent 6 numbers to ${email.trim()}. They work for 10 minutes.`}
+              ? `A code works for ${CODE_MINUTES} minutes and ${CODE_TRIES} tries.`
+              : `We sent 6 numbers to ${email.trim()}. They work for ${CODE_MINUTES} minutes.`}
           </P>
         </Stack>
         {ended ? null : (
@@ -134,7 +135,7 @@ function ByPasskey({
     setBusy(true);
     setWrong("");
     try {
-      await (isFirst ? makePasskey("Admin") : showPasskey());
+      await (isFirst ? makePasskey("Admin", true) : showPasskey());
       // A fresh load, so every part of the page knows that the door is open.
       window.location.assign(next);
     } catch (error) {

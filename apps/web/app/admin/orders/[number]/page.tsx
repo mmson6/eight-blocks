@@ -1,4 +1,5 @@
 import { getPayment, type Payment, type PaymentOrder } from "@eightblocks/contracts";
+import { isReportOpen, placeOf } from "@eightblocks/core/live";
 import {
   ButtonLink,
   Facts,
@@ -45,7 +46,7 @@ export default async function Page({ params }: Params) {
     >
       <Split width={320} gap={[32, 40]} side={<About payment={p} />}>
         <Stack gap={[28, 36]}>
-          {p.dispute && p.dispute.status === "open" ? (
+          {p.dispute?.state.is === "open" ? (
             <Note kind="bad" title="The customer went to the bank" live={false}>
               <Inline to={paths.admin("problems", { show: "disputes" })}>
                 Answer it, or accept the loss
@@ -74,8 +75,6 @@ export default async function Page({ params }: Params) {
     </OursPage>
   );
 }
-
-const OVER: readonly string[] = ["tip_given", "approved", "declined", "closed"];
 
 /** "EB-1042-A" → "A" */
 const letter = (number: string): string => number.split("-")[2] ?? number;
@@ -127,7 +126,7 @@ function Sums({ payment: p }: { readonly payment: Payment }) {
 
 function Order({ order: o, today }: { readonly order: PaymentOrder; readonly today: string }) {
   const next = w.whatIsNext(o, today);
-  const open = o.reports.filter((r) => !OVER.includes(r.status));
+  const open = o.reports.filter((r) => isReportOpen(r.state));
   return (
     <Stack gap={12} as="section">
       <Row between wrap gap={12}>
@@ -135,7 +134,7 @@ function Order({ order: o, today }: { readonly order: PaymentOrder; readonly tod
           {letter(o.number)}, {w.shortShop(o.shop.name)}
         </Title>
         <State {...(open.length > 0 ? { tone: "bad" as const } : {})}>
-          {open.length > 0 ? "Problem" : (w.ORDER_STATES[o.status] ?? o.status)}
+          {open.length > 0 ? "Problem" : w.howItStands(o)}
         </State>
       </Row>
       <Facts
@@ -146,6 +145,10 @@ function Order({ order: o, today }: { readonly order: PaymentOrder; readonly tod
               .map((i) => `${i.quantity} ${i.name}, ${i.size}, ${w.grind(i.grind).toLowerCase()}`)
               .join("; "),
           ],
+          o.without.length > 0 && [
+            "Not in it anymore",
+            o.without.map((i) => `${i.quantity} ${i.name}, ${i.size}`).join("; "),
+          ],
           [
             o.get === "pickup" ? "Picks up" : "Ships to",
             o.get === "pickup"
@@ -154,7 +157,7 @@ function Order({ order: o, today }: { readonly order: PaymentOrder; readonly tod
                 ? `${o.name}, ${o.shipTo}`
                 : `${o.name}, nobody has said yet where`,
           ],
-          o.gift !== null && ["A gift", giftSays(o.gift)],
+          o.gift !== null && ["A gift", giftSays(o.gift, placeOf(o.state).is === "waits_for_address")],
           next && [next.name, next.when || "Any time now"],
           o.tracking !== null && [
             "Tracking",
@@ -182,10 +185,10 @@ function Order({ order: o, today }: { readonly order: PaymentOrder; readonly tod
 }
 
 /** Whose hands typed the address, and whom we asked for it. */
-const giftSays = (g: NonNullable<PaymentOrder["gift"]>): string =>
+const giftSays = (g: NonNullable<PaymentOrder["gift"]>, isAsked: boolean): string =>
   g.email === null
     ? `For ${g.to}. The customer typed the address, so ${w.firstName(g.to)} has not heard from us`
-    : g.waits
+    : isAsked
       ? `For ${g.to}. We asked ${g.email} where it goes`
       : g.answeredBy === "giver"
         ? `For ${g.to}. We asked ${g.email}, and the customer typed the address after all`
@@ -222,7 +225,7 @@ function steps(p: Payment): Step[] {
   ];
 }
 
-const About = ({ payment: { customer: c, talks, number } }: { readonly payment: Payment }) => (
+const About = ({ payment: { customer: c, talks, orders, today } }: { readonly payment: Payment }) => (
   <Stack gap={16}>
     <Panel>
       <Stack gap={4}>
@@ -236,7 +239,10 @@ const About = ({ payment: { customer: c, talks, number } }: { readonly payment: 
               </Inline>,
             ],
             ["Email", c.email ?? "None"],
-            ["Orders", c.firstOn ? `${c.orders}, first on ${w.monthDay(c.firstOn)}` : String(c.orders)],
+            [
+              "Orders",
+              c.firstOn ? `${c.orders}, first on ${w.monthDay(c.firstOn, today)}` : String(c.orders),
+            ],
             [
               "Problems",
               c.reports === 0 ? "None" : `${c.reports}${c.refunded > 0 ? `, ${c.refunded} refunded` : ""}`,
@@ -250,10 +256,11 @@ const About = ({ payment: { customer: c, talks, number } }: { readonly payment: 
     </Panel>
     {talks.map((t) => (
       <ButtonLink key={t.id} look="second" full to={paths.admin(`messages/talk/${t.id}`)}>
-        {t.status === "open" ? "They wrote to us" : "What we wrote"}
+        {t.state.is === "open" ? "They wrote to us" : "What we wrote"}
       </ButtonLink>
     ))}
-    <ButtonLink look="second" full to={paths.admin(`customers/${c.id}`, { write: number })}>
+    {/* A payment with two shops has a number that no order has. */}
+    <ButtonLink look="second" full to={paths.admin(`customers/${c.id}`, { write: orders[0]?.number ?? "" })}>
       Email the customer
     </ButtonLink>
   </Stack>

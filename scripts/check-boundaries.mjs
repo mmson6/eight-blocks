@@ -9,6 +9,21 @@ import path from "node:path";
 
 const root = path.resolve(import.meta.dirname, "..");
 
+/** What runs on a phone knows nothing of a server from the inside. */
+const NO_SERVER = [
+  "@eightblocks/web",
+  "@eightblocks/ui",
+  "@eightblocks/api",
+  "@eightblocks/core",
+  "@eightblocks/adapters",
+  "@eightblocks/backend",
+  "better-auth",
+  "kysely",
+  "next",
+  "pg",
+  "stripe",
+];
+
 /** package folder → import specifiers it must not use (prefix match). */
 const FORBIDDEN_IMPORTS = {
   "packages/core": [
@@ -38,6 +53,11 @@ const FORBIDDEN_IMPORTS = {
   ],
   "packages/ui": ["@eightblocks/core", "@eightblocks/adapters", "fastify", "kysely", "pg"],
   "apps/web": ["@eightblocks/core", "@eightblocks/adapters", "kysely", "pg", "stripe"],
+  // An app and the website share what a call is and the words, and nothing else (decisions/0032).
+  "apps/mobile": [...NO_SERVER, "@eightblocks/roasters"],
+  "apps/roasters": [...NO_SERVER, "@eightblocks/mobile"],
+  // What both apps are built on. It knows neither of them (decisions/0037).
+  "packages/phone": [...NO_SERVER, "@eightblocks/mobile", "@eightblocks/roasters"],
 };
 
 /** Folders of core that are no modules. A use case joins modules, and a port says what it needs from outside. */
@@ -46,8 +66,14 @@ const NO_MODULE = ["shared", "ports", "use-cases", "testing"];
 /** One file joins things together. Everybody else takes what they need as an argument. */
 const ONLY_IN = { awilix: "packages/backend/src/container.ts" };
 
-/** What may be used all the same: sums without a server, for a page that answers while somebody types. */
-const ALLOWED_IMPORTS = { "apps/web": ["@eightblocks/core/live"] };
+/** What may be used all the same: the rules that need no server, and what is true about a thing (`orderNow`), with its types. */
+const ALLOWED_IMPORTS = {
+  "packages/contracts": ["@eightblocks/core/live"],
+  "apps/web": ["@eightblocks/core/live"],
+  "apps/mobile": ["@eightblocks/core/live"],
+  "apps/roasters": ["@eightblocks/core/live"],
+  "packages/phone": ["@eightblocks/core/live"],
+};
 
 /**
  * A transaction is one line to the database: what is asked at once waits in it all the same. And `asSystem` speaks for everything
@@ -58,15 +84,36 @@ const ONE_AFTER_THE_OTHER = {
   why: "asks several things at once in one transaction; ask once for all rows, or one after the other",
 };
 
+/** 32 bits end at $21,474,836. A sum is read as a number without `::int`, too. */
+const SUM_IS_CUT = {
+  pattern: /\bsum\((?:[^()]|\([^()]*\))*\)(?:\s*filter \((?:[^()]|\([^()]*\))*\))?(?:,\s*0\))?::int\b/,
+  why: "forces a sum into 32 bits; leave `::int` away",
+};
+
+const ASKS_FOR_A_ROLE = {
+  pattern: /\bwork\.role\s*[!=]==|\{[^{}]*\brole\b[^{}]*\}\s*=\s*(?:useShop\(\)\.)?work\b/,
+  why: "asks for a role; ask `work.can` for the door of the call behind the button",
+};
+
 /** package folder → source patterns that must not appear outside tests. */
 const FORBIDDEN_CODE = {
+  "apps/web": [ASKS_FOR_A_ROLE],
+  "apps/roasters": [ASKS_FOR_A_ROLE],
   "packages/core": [
     { pattern: /\bnew Date\(\s*\)/, why: "reads the clock; take a Clock instead (rule 7)" },
     { pattern: /\bDate\.now\(/, why: "reads the clock; take a Clock instead (rule 7)" },
     { pattern: /\bprocess\.env\b/, why: "core does not read the environment" },
   ],
   "packages/core/src/use-cases": [ONE_AFTER_THE_OTHER],
-  "packages/adapters/src/postgres": [ONE_AFTER_THE_OTHER],
+  "packages/contracts": [
+    {
+      // What a press on "Pay" came to, and the health of a server, keep theirs.
+      pattern: /\bstatus: (?!z\.literal\(|z\.enum\(\["ok")(?=z\.|[A-Z])/,
+      why: "sends what is written down; send where it stands right now (`state`, from its function in core)",
+    },
+  ],
+  "packages/adapters/src/postgres": [ONE_AFTER_THE_OTHER, SUM_IS_CUT],
+  "packages/backend/src": [SUM_IS_CUT],
 };
 
 /** A loop with a transaction in each of its turns. It stops at the first mistake, and everybody behind it waits. */
@@ -85,7 +132,17 @@ function loopsThatStop(text) {
 
 /** A name of our first city or state in code. Comments may name one, so they are taken out first. */
 const CITY = /\b(Chicago(?:land)?|Illinois)\b/;
-const CITY_IN = ["packages", "apps/api/src", "apps/worker/src", "apps/web/src", "apps/web/app"];
+const CITY_IN = [
+  "packages",
+  "apps/api/src",
+  "apps/worker/src",
+  "apps/web/src",
+  "apps/web/app",
+  "apps/mobile/src",
+  "apps/mobile/app",
+  "apps/roasters/src",
+  "apps/roasters/app",
+];
 const CITY_ALLOWED = [
   "packages/core/src/shared/us.ts", // where we sit
   "packages/words/src/base.ts", // the names of all states
@@ -99,7 +156,7 @@ const IMPORT =
 function sourceFiles(dir) {
   const out = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name.startsWith(".")) continue;
+    if (entry.name === "node_modules" || entry.name === "dist" || entry.name.startsWith(".")) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) out.push(...sourceFiles(full));
     else if (/\.(ts|tsx|mts)$/.test(entry.name)) out.push(full);

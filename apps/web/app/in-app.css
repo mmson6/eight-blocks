@@ -1,0 +1,11 @@
+/* A page of ours inside the app for roasteries, which says so with `data-in-app` (apps/roasters/src/web/inside.tsx). The app has the name of the
+   shop, a menu and a way back of its own, so ours would be the second ones. */
+
+[data-in-app] :is(.head, .foot, .skip, .bag-bar, .shop__head, .shop__side) {
+  display: none;
+}
+@media (max-width: 899px) {
+  [data-in-app] .shop__main {
+    padding-top: 18px;
+  }
+}

@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { only } from "../src/lists";
 import { countPrints, DOOR, GUJI, open, press, RWANDA, title, workAs } from "../src/shop";
 import { expect, type Given, test } from "../src/test";
 
@@ -27,7 +28,6 @@ test("a week is paid, and the statement explains every cent", { tag: "@s70" }, a
   given,
   stand,
   see,
-  seeMail,
 }) => {
   const prints = await countPrints(page);
   await aWeek(given);
@@ -37,7 +37,7 @@ test("a week is paid, and the statement explains every cent", { tag: "@s70" }, a
 
   await given.clock({ to: MONEY_LEAVES });
   await given.clock({ to: MAILS_LEAVE });
-  const mail = await seeMail("5.13", ANA, "payout_sent");
+  const mail = await given.mail(ANA, "payout_sent");
   await page.reload();
   await expect(page.getByText("On its way")).toBeVisible();
   await expect(page.getByText(/Arrives Fri, Apr 30, in the account ending 2207/)).toBeVisible();
@@ -68,14 +68,16 @@ test("a week is paid, and the statement explains every cent", { tag: "@s70" }, a
   expect(text).toContain("Dana K.");
   expect(text.trim().split("\r\n")).toHaveLength(4);
   expect(text).toContain((sum ?? "").slice(1));
+
+  // Whoever is signed out by now signs in first, and does not keep that page under the name of the file.
+  await page.context().clearCookies();
+  await page.getByRole("link", { name: "CSV", exact: true }).click();
+  await expect(page).toHaveURL(/\/signin\?next=/);
 });
 
-test("the year for the accountant, who sees no names and cannot send money", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("the year, month by month, and staff find no such page", {
+  annotation: only("A whole year of payouts, under the name of the company."),
+}, async ({ page, given, stand, see }) => {
   await aWeek(given);
   await given.clock({ to: MONEY_LEAVES });
   await workAs(page, given, stand.url, "ana", "/payouts");
@@ -91,12 +93,12 @@ test("the year for the accountant, who sees no names and cannot send money", asy
   await expect(title(page)).toHaveText("There is no page here.");
 });
 
-test("the bank sends it back", { tag: "@s70" }, async ({ page, given, stand, see, seeMail }) => {
+test("the bank sends it back", { tag: "@s70" }, async ({ page, given, stand, see }) => {
   await aWeek(given);
   await given.ask("shopBank", { shop: "blue-door", last4: "0000" });
   await given.clock({ to: MONEY_LEAVES });
   await given.clock({ to: MAILS_LEAVE });
-  await seeMail("5.34", ANA, "payout_failed");
+  await given.mail(ANA, "payout_failed");
   await workAs(page, given, stand.url, "ana", "/payouts");
   await expect(page.getByText(/^Your bank sent \$[\d.]+ back$/)).toBeVisible();
   await expect(page.getByText(/The bank account has been closed/)).toBeVisible();
@@ -115,7 +117,9 @@ test("the bank sends it back", { tag: "@s70" }, async ({ page, given, stand, see
   await expect(page.getByText(/^Your bank sent/)).toHaveCount(0);
 });
 
-test("a manager reads the money, and only an owner may change the bank", async ({ page, given, stand }) => {
+test("a manager reads the money, and only an owner may change the bank", {
+  annotation: only("A manager cannot change the bank."),
+}, async ({ page, given, stand }) => {
   await aWeek(given);
   await given.ask("shopBank", { shop: "blue-door", last4: "0000" });
   await given.clock({ to: MONEY_LEAVES });

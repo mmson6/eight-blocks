@@ -1,5 +1,6 @@
 import { type Asks, NotFound, type StopLink } from "@eightblocks/core";
 import type { Scoped } from "../actor";
+import { customerAt, customerOf } from "../customer";
 import { asSystem } from "../roles";
 
 /** What visitors ask for. All of it is written by us for them, because a visitor may read nothing back. */
@@ -44,22 +45,7 @@ export function askStore(trx: Scoped): Asks {
   return {
     waitFor: (email, wish, at) =>
       asSystem(trx, async () => {
-        if (wish.about === "listing_opens") {
-          const listing = await listingBy(wish.listing);
-          const before = await trx
-            .selectFrom("notify_request")
-            .select("id")
-            .where("listing_id", "=", listing.id)
-            .where("email", "=", email)
-            .where("notified_at", "is", null)
-            .executeTakeFirst();
-          if (before) return false;
-          await trx
-            .insertInto("notify_request")
-            .values({ listing_id: listing.id, email, created_at: at })
-            .execute();
-          return true;
-        }
+        const listing = wish.about === "listing_opens" ? await listingBy(wish.listing) : null;
         const market =
           "market" in wish
             ? await trx
@@ -76,6 +62,7 @@ export function askStore(trx: Scoped): Asks {
           .values({
             kind: wish.about,
             market_id: market?.id ?? null,
+            listing_id: listing?.id ?? null,
             product_id: wish.about === "product_back" ? wish.productId : null,
             roastery_id: wish.about === "roastery_back" ? wish.roasteryId : null,
             query: "words" in wish ? wish.words.toLowerCase() : null,
@@ -90,8 +77,14 @@ export function askStore(trx: Scoped): Asks {
     followByEmail: (shop, email, at) =>
       asSystem(trx, async () => {
         await trx
-          .insertInto("email_follow")
-          .values({ roastery_id: await shopBy(shop), email, created_at: at })
+          .insertInto("roastery_follow")
+          .values({
+            roastery_id: await shopBy(shop),
+            customer_id: customerAt(email),
+            // "Hear before each roast", and nothing else (Web 1.12).
+            new_coffee: false,
+            created_at: at,
+          })
           .onConflict((c) => c.doNothing())
           .execute();
       }),
@@ -101,16 +94,27 @@ export function askStore(trx: Scoped): Asks {
       if (on) {
         await trx
           .insertInto("roastery_follow")
-          .values({ user_id: userId, roastery_id: roasteryId, created_at: at })
+          .values({ customer_id: customerOf(userId), roastery_id: roasteryId, created_at: at })
           .onConflict((c) => c.doNothing())
           .execute();
       } else {
         await trx
           .deleteFrom("roastery_follow")
-          .where("user_id", "=", userId)
+          .where("customer_id", "=", customerOf(userId))
           .where("roastery_id", "=", roasteryId)
           .execute();
       }
+    },
+
+    hearAbout: async (userId, shop, about) => {
+      const roasteryId = await asSystem(trx, () => shopBy(shop));
+      const { numUpdatedRows } = await trx
+        .updateTable("roastery_follow")
+        .set({ roast_days: about.roastDays, new_coffee: about.newCoffee })
+        .where("customer_id", "=", customerOf(userId))
+        .where("roastery_id", "=", roasteryId)
+        .executeTakeFirst();
+      return numUpdatedRows === 1n;
     },
 
     addConcern: (concern, at) =>

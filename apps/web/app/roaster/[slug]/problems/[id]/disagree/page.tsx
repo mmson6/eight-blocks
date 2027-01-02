@@ -1,3 +1,4 @@
+import { givenFrom, SECOND_LOOK_DAYS } from "@eightblocks/core/live";
 import { Muted, Panel, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -5,7 +6,7 @@ import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../../src/frames/shop";
 import { paths } from "../../../../../../src/paths";
 import { type ProblemParams, problemFor } from "../../../../../../src/server/shop-problem";
-import { leads, only, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 import { DisagreeForm } from "../../../../../../src/work/disagree-form";
 import { kindWords } from "../../../../../../src/work/problem-words";
 
@@ -18,12 +19,10 @@ export default async function Page({ params }: ProblemParams) {
     workFor(slug, `problems/${id}/disagree`),
     problemFor(slug, id, "disagree"),
   ]);
-  only(leads(work));
-  if (problem.pays !== "roastery" || problem.disagreedAt || !problem.disagreeBy) {
-    redirect(paths.shop(slug, `problems/${id}`));
-  }
+  only(work.can.manager);
+  if (!problem.disagreeBy) redirect(paths.shop(slug, `problems/${id}`));
   const first = w.firstName(problem.name);
-  const bag = problem.solvedWith === "new_bag";
+  const bag = givenFrom(problem.state) === "new_bag";
   return (
     <ShopPage
       work={work}
@@ -40,8 +39,8 @@ export default async function Page({ params }: ProblemParams) {
             <Stack gap={8}>
               <SmallTitle as="h2">What happens next</SmallTitle>
               <Muted as="p" size={16}>
-                A person reads both sides again within 2 working days. If you are right, the money goes back
-                in the next payout. {first} keeps the {bag ? "new bag" : "money"} either way.
+                A person reads both sides again within {SECOND_LOOK_DAYS} working days. If you are right, the
+                money goes back in the next payout. {first} keeps the {bag ? "new bag" : "money"} either way.
               </Muted>
             </Stack>
           </Panel>

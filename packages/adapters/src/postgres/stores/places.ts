@@ -1,8 +1,11 @@
 import { type Goods, NotFound, type Places, type Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { changesNothing } from "../changes";
 import { asSystem } from "../roles";
+import { isDisputed } from "./claims";
 import { clockTime } from "./days";
+import { tellScreensOfShop } from "./lock-screens";
 import { mustWorkAt } from "./shops";
 
 /** Where people pick up, what stands on the page, and the short address. */
@@ -45,18 +48,20 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
         sells: r.status === "active" || r.status === "paused",
         claimedAt: r.claimed_at,
         protectedDays: r.claim_protected_days,
+        isDisputed: await isDisputed(trx, shopId),
       };
     },
 
     async save(shopId, s) {
       const set = {
-        ...(s.pickup === undefined ? {} : { pickup_enabled: s.pickup }),
+        pickup_enabled: s.pickup,
         ...(s.note === undefined ? {} : { pickup_note: s.note || null }),
-        ...(s.proof === undefined ? {} : { pickup_proof: s.proof }),
-        ...(s.ships === undefined ? {} : { ships: s.ships }),
-        ...(s.freeFrom === undefined ? {} : { free_shipping_threshold_cents: s.freeFrom }),
+        pickup_proof: s.proof,
+        ships: s.ships,
+        free_shipping_threshold_cents: s.freeFrom,
+        rings_here: s.ringsHere,
       };
-      if (Object.keys(set).length > 0) {
+      if (!changesNothing(set)) {
         const done = await trx
           .updateTable("roastery")
           .set({ ...set, updated_at: now() })
@@ -80,6 +85,7 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
             .execute();
         }
       }
+      if (s.hours || s.note !== undefined) await tellScreensOfShop(trx, shopId, now());
     },
 
     async savePage(shopId, s) {
@@ -131,8 +137,8 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
       await trx
         .updateTable("listing")
         .set({
-          ...(s.name === undefined ? {} : { name: s.name }),
-          ...(s.phone === undefined ? {} : { phone: s.phone }),
+          name: s.name,
+          phone: s.phone,
           ...(s.address
             ? { street: s.address.street, city: s.address.town, postal_code: s.address.postalCode }
             : {}),
@@ -160,16 +166,19 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
           .where("id", "=", page.listingId)
           .execute();
       });
+      await tellScreensOfShop(trx, shopId, now());
     },
 
     async askGuarded(page, field, before, after, by) {
-      // What waited before is not wanted any more.
+      // What waited before is not wanted anymore.
       await asSystem(trx, () =>
         trx
           .deleteFrom("page_change")
           .where("listing_id", "=", page.listingId)
           .where("field", "=", field)
           .where("status", "=", "waiting")
+          // One that stands on the page waits for our check all the same.
+          .where("already_live", "=", false)
           .execute(),
       );
       if (before === after) return;
@@ -247,13 +256,8 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
           const { rows } = await sql<{ n: number }>`
             with asked as (select distinct unnest(${some}::text[])::citext as email),
             made as (
-              insert into customer_roastery_link (roastery_id, user_id, email, source, first_touch_at)
-              select ${shopId}, u.id, case when u.id is null then a.email end, 'roastery_list', ${now()}
-              from asked a left join auth_user u on u.email = a.email::text
-              where not exists (
-                select 1 from customer_roastery_link l
-                where l.roastery_id = ${shopId}
-                  and (l.email = a.email or (u.id is not null and l.user_id = u.id)))
+              insert into customer_roastery_link (roastery_id, customer_id, source, first_touch_at)
+              select ${shopId}, customer_of(a.email), 'roastery_list', ${now()} from asked a
               on conflict do nothing returning 1)
             select count(*)::int as n from made`.execute(trx);
           added += rows[0]?.n ?? 0;
@@ -273,7 +277,7 @@ export function goodStore(trx: Scoped): Goods {
         price_cents: g.price,
         is_from: g.from,
         shown: g.shown,
-        ...(g.photo === undefined ? {} : { photo_key: g.photo }),
+        photo_key: g.photo,
       };
       if (g.id) {
         const done = await trx

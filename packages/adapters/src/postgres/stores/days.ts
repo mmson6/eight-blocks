@@ -1,16 +1,10 @@
-import {
-  type Days,
-  localTime,
-  NotFound,
-  type PlannedRoast,
-  type RhythmRecord,
-  type Who,
-} from "@eightblocks/core";
+import { type Days, NotFound, type PlannedRoast, type RhythmRecord, type Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
-import { loadShops, minutesOf } from "../menu";
+import { minutesOf } from "../menu";
 import { openRoastsAhead } from "../roasts-ahead";
 import { asSystem } from "../roles";
+import { tellScreensOfShop } from "./lock-screens";
 import { mustWorkAt } from "./shops";
 
 /** Minutes after midnight, as the database writes a time. */
@@ -65,21 +59,22 @@ export function loadPlanned(trx: Scoped, shopId: string, from: string): Promise<
     const orders = await trx
       .selectFrom("orders as o")
       .innerJoin("order_item as i", "i.order_id", "o.id")
+      // By their bags: an order with bags from two roasts ("one trip", Web 2.8) stands under the later one, and the first one makes its bag too.
       .select([
-        "o.roast_id",
+        "i.roast_id",
         (e) => e.fn.count<string>("o.id").distinct().as("orders"),
         (e) => e.fn.sum<string>("i.quantity").as("bags"),
         (e) =>
           e.fn.count<string>("o.id").distinct().filterWhere("o.fulfillment", "=", "shipping").as("boxes"),
       ])
       .where(
-        "o.roast_id",
+        "i.roast_id",
         "in",
         roasts.map((r) => r.id),
       )
       // A draft is paid in a minute or never, but until then its roast must not vanish.
       .where("o.status", "in", ["draft", "placed", "scheduled"])
-      .groupBy("o.roast_id")
+      .groupBy("i.roast_id")
       .execute();
     return roasts.map((r) => {
       const o = orders.find((x) => x.roast_id === r.id);
@@ -241,6 +236,7 @@ export function dayStore(trx: Scoped, who: Who, now: () => Date): Days {
         .values({ roastery_id: shopId, starts_on: off.from, ends_on: off.until, reason: off.reason })
         .returning("id")
         .executeTakeFirstOrThrow();
+      await tellScreensOfShop(trx, shopId, now());
       return row.id;
     },
 
@@ -250,6 +246,7 @@ export function dayStore(trx: Scoped, who: Who, now: () => Date): Days {
         .where("id", "=", id)
         .where("roastery_id", "=", shopId)
         .executeTakeFirst();
+      await tellScreensOfShop(trx, shopId, now());
       return done.numDeletedRows > 0n;
     },
 
@@ -296,11 +293,4 @@ export function dayStore(trx: Scoped, who: Who, now: () => Date): Days {
         return rows.map((r) => r.id);
       }),
   };
-}
-
-/** "Today" at the shop. */
-export async function todayAt(trx: Scoped, now: Date, shopId: string) {
-  const shop = (await loadShops(trx, now, [shopId])).get(shopId);
-  if (!shop) throw new NotFound("roastery");
-  return { shop, today: localTime(now, shop.timeZone).day };
 }

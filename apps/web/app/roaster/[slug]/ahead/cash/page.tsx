@@ -1,4 +1,5 @@
 import { type BankPlan, getCash } from "@eightblocks/contracts";
+import { PLAN_WEEKS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   ChartBox,
@@ -21,14 +22,12 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { FirstBalance, PayLater, UpdateBalance } from "../../../../../src/numbers/balance-form";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Will the money be enough?" };
 
 const later = (on: string, days: number) =>
   new Date(Date.parse(on) + days * 86_400_000).toISOString().slice(0, 10);
-const small = (word: string) =>
-  /^[A-Z][a-z]/.test(word) ? word.charAt(0).toLowerCase() + word.slice(1) : word;
 const sum = (some: readonly { readonly cents: number }[]) => some.reduce((n, i) => n + i.cents, 0);
 
 function BankChart({
@@ -104,7 +103,7 @@ function BankChart({
                   w.whole(plan.lowest.balance),
                   `${
                     isTight && plan.because.length > 0
-                      ? w.sentence(w.list(plan.because.map(small)))
+                      ? w.sentence(w.list(plan.because.map(w.costInLine)))
                       : "Lowest day"
                   }, ${w.monthDay(plan.lowest.on)}`,
                 ],
@@ -127,7 +126,7 @@ export default async function Page({
   const { slug } = await params;
   const { pay } = await searchParams;
   const work = await workFor(slug, "ahead/cash");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(getCash, { params: { shop: slug } }, paths.shop(slug, "ahead/cash"));
   if (!p.ready) {
     return (
@@ -136,14 +135,14 @@ export default async function Page({
         on="Plan ahead"
         tab="ahead/cash"
         title="Will the money be enough?"
-        sub="The next ten weeks, with rent, wages, green, taxes, and your own pay"
+        sub={`The next ${w.numberWord(PLAN_WEEKS)} weeks, with rent, wages, green, taxes, and your own pay`}
       >
         <Stack gap={24}>
           <P style={{ maxWidth: 640 }}>
             It starts with one number: what is in the bank today. From it, from your regular costs, and from
             what you usually sell, we work out each of the next days.
           </P>
-          {leads(work) ? (
+          {work.can.manager ? (
             <FirstBalance shop={slug} floor={p.floor} />
           ) : (
             <Muted>Nobody has typed the balance yet. The owner or a manager can do it here.</Muted>
@@ -214,7 +213,7 @@ export default async function Page({
                 [`On ${w.monthDay(p.until)}`, w.whole(plan.end)],
               ]}
             />
-            {leads(work) ? (
+            {work.can.manager ? (
               <Row>
                 <UpdateBalance shop={slug} cents={p.balance.cents} floor={p.floor} />
               </Row>
@@ -253,7 +252,7 @@ export default async function Page({
               };
             })}
           />
-          {leads(work) ? (
+          {work.can.manager ? (
             <Row>
               <ButtonLink look="second" small to={paths.shop(slug, "costs/add")}>
                 Add a payment

@@ -15,7 +15,7 @@ export function Visited({ page: p }: { readonly page: OurListingPage }) {
   const [open, setOpen] = useState(false);
   const [on, setOn] = useState(p.today);
   const { busy, wrong, setWrong, run } = useCall();
-  if (p.shop || p.status === "removed") return null;
+  if (p.shop || p.state.is === "down") return null;
   const { typed } = p;
   if (typed) {
     return (

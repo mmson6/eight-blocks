@@ -16,13 +16,7 @@ const STORE = [
   { name: "Blue Door Mug", kind: "Merch", sizes: { "Default Title": "16.00" } },
 ];
 
-test("the store on the web, looked at every night", { tag: "@s57" }, async ({
-  page,
-  given,
-  stand,
-  see,
-  seeMail,
-}) => {
+test("the store on the web, looked at every night", { tag: "@s57" }, async ({ page, given, stand, see }) => {
   await given.ask("store", { products: STORE });
   await workAs(page, given, stand.url, "ana", "/coffees/import");
   await see("8.4");
@@ -45,7 +39,7 @@ test("the store on the web, looked at every night", { tag: "@s57" }, async ({
     products: [{ ...STORE[0], sizes: { "12 oz": "25.00", "2 lb": "56.00" } }, ...STORE.slice(1)],
   });
   await given.clock({ to: "2027-04-16T14:15:00Z" });
-  await seeMail("5.69", "ana@bluedoorroasters.example", "store_changed");
+  await given.mail("ana@bluedoorroasters.example", "store_changed");
   await page.goto(`${DOOR}/coffees/changed`);
   await expect(page.getByText("$25.00").filter({ visible: true }).first()).toBeVisible();
   await see("8.20");

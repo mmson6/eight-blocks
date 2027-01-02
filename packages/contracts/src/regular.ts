@@ -1,7 +1,8 @@
+import type { RegularNow as InCore, TurnNow as TurnInCore } from "@eightblocks/core/live";
 import { z } from "zod";
 import { SavedAddress } from "./account";
 import { DeclineReason } from "./buying";
-import { Cents, Day, Done, EveryWeeks, Moment, Photo } from "./common";
+import { Cents, CoffeeLook, Day, Done, EveryWeeks, Moment, Photo, Taste } from "./common";
 import { endpoint } from "./endpoint";
 import { ShopName } from "./shop";
 
@@ -10,6 +11,8 @@ import { ShopName } from "./shop";
 const Get = z.enum(["pickup", "shipping"]);
 const Grind = z.string().min(1).max(30);
 const Quantity = z.number().int().min(1).max(20);
+/** What they had chosen, and the shop does not do anymore. */
+const NotSo = z.enum(["way", "grind", "address"]);
 const mine = z.object({ id: z.uuid() });
 
 const CoffeeInIt = z.object({
@@ -19,6 +22,7 @@ const CoffeeInIt = z.object({
   market: z.string(),
   shop: ShopName,
   photo: Photo.nullable(),
+  look: CoffeeLook,
 });
 
 export const lookAtRegular = endpoint({
@@ -54,8 +58,39 @@ export const lookAtRegular = endpoint({
 export type RegularOrderLook = z.infer<typeof lookAtRegular.answer>;
 
 const PauseWeeks = z.union([z.literal(4), z.literal(8)]);
-export const PausedBecause = z.enum(["customer", "card", "coffee_gone"]);
-const TurnState = z.enum(["planned", "set_aside", "card_failed", "skipped"]);
+
+// What is true about a regular order and about each of its next days, as the server has decided it. Each situation and its facts are explained in
+// `packages/core/src/regular/regular-now.ts`. The compiler compares the two.
+
+const until = Moment.nullable();
+const asked = { until: Moment, totalCents: Cents };
+export const TurnNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("skipped") }),
+  z.object({ is: z.literal("away") }),
+  z.object({ is: z.literal("if_they_are_back") }),
+  z.object({ is: z.literal("with_another_coffee") }),
+  z.object({ is: z.literal("in_another_way"), what: NotSo }),
+  z.object({ is: z.literal("if_they_have_it"), until }),
+  z.object({ is: z.literal("planned"), until }),
+  z.object({ is: z.literal("set_aside"), ...asked }),
+  z.object({ is: z.literal("card_failed"), ...asked }),
+]) satisfies z.ZodType<TurnInCore<string>>;
+export type TurnNow = z.infer<typeof TurnNow>;
+
+const over = { waits: z.boolean(), yours: Day.nullable() };
+export const RegularNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("stopped"), shop: z.enum(["stays", "leaves", "has_left"]) }),
+  z.object({ is: z.literal("paused"), until: Day.nullable() }),
+  z.object({ is: z.literal("waits_for_card") }),
+  z.object({ is: z.literal("can_go_on"), again: z.enum(["coffee", ...NotSo.options]) }),
+  z.object({ is: z.literal("coffee_is_over"), ...over }),
+  z.object({ is: z.literal("way_is_over"), what: NotSo, ...over }),
+  z.object({ is: z.literal("sold_out"), yours: Day.nullable() }),
+  z.object({ is: z.literal("shop_is_away"), until: Day.nullable() }),
+  z.object({ is: z.literal("shop_leaves"), lastDay: Day }),
+  z.object({ is: z.literal("goes_on") }),
+]) satisfies z.ZodType<InCore>;
+export type RegularNow = z.infer<typeof RegularNow>;
 
 export const listRegularOrders = endpoint({
   id: "listRegularOrders",
@@ -71,10 +106,11 @@ export const listRegularOrders = endpoint({
         coffee: CoffeeInIt,
         quantity: z.number(),
         everyWeeks: EveryWeeks,
-        paused: z.object({ because: PausedBecause, until: Day.nullable() }).nullable(),
-        next: z
-          .object({ on: Day, state: TurnState, changeUntil: Moment.nullable(), timeZone: z.string() })
-          .nullable(),
+        get: Get,
+        timeZone: z.string(),
+        state: RegularNow,
+        /** The one that comes next, as far as anybody knows. */
+        next: z.object({ on: Day, state: TurnNow }).nullable(),
       }),
     ),
   }),
@@ -104,21 +140,9 @@ export const getRegularOrder = endpoint({
     shippingCents: Cents,
     eachCents: Cents,
     card: z.object({ id: z.string(), brand: z.string(), last4: z.string() }),
-    state: z.enum(["active", "paused", "stopped"]),
-    paused: z.object({ because: PausedBecause, until: Day.nullable() }).nullable(),
-    /** Why the coffee cannot be had now. */
-    notNow: z.enum(["gone", "sold_out", "shop_away"]).nullable(),
-    turns: z.array(
-      z.object({
-        /** The day of the rhythm: it stands for this turn when somebody skips it. */
-        day: Day,
-        on: Day,
-        state: TurnState,
-        changeUntil: Moment.nullable(),
-        /** With tax, once the bank was asked. */
-        totalCents: Cents.nullable(),
-      }),
-    ),
+    state: RegularNow,
+    /** The next ones, also those that somebody has skipped. `day`: the day of the rhythm. It stands for this turn when somebody skips it. */
+    turns: z.array(z.object({ day: Day, on: Day, state: TurnNow })),
     /** On which day it would go on after a pause of so many weeks. */
     pauses: z.array(z.object({ weeks: PauseWeeks, until: Day })),
     /** An order of it that is on its way. */
@@ -161,7 +185,7 @@ export const getRegularChoices = endpoint({
   method: "GET",
   path: "/v1/shop/me/regular/:id/choices",
   door: "signed_in",
-  what: "What a regular order can be changed to: the coffees of the same roaster, their sizes, grinds and rhythms.",
+  what: "What a regular order can be changed to: the coffees of the same roaster, their sizes, grinds and rhythms. The closest in taste come first.",
   params: mine,
   answer: z.object({
     ways: z.array(Get),
@@ -169,6 +193,10 @@ export const getRegularChoices = endpoint({
       z.object({
         id: z.string(),
         name: z.string(),
+        look: CoffeeLook,
+        taste: Taste.nullable(),
+        /** Close in taste to the one that it is now. */
+        isClose: z.boolean(),
         rhythms: z.array(EveryWeeks),
         sizes: z.array(
           z.object({
@@ -202,6 +230,7 @@ export const changeRegular = endpoint({
   method: "PUT",
   path: "/v1/shop/me/regular/:id",
   door: "signed_in",
+  orders: true,
   what: "Another coffee, grind, quantity, rhythm or way. The amount on the button has to be the right one.",
   params: mine,
   body: RegularWish.extend({ eachCents: Cents }),
@@ -212,6 +241,7 @@ export const payRegularWith = endpoint({
   method: "PUT",
   path: "/v1/shop/me/regular/:id/card",
   door: "signed_in",
+  orders: true,
   what: "Another card that they keep. If its time has come, the bank is asked at once.",
   params: mine,
   body: z.object({ cardId: z.string().min(1).max(100) }),
@@ -232,6 +262,7 @@ export const resumeRegular = endpoint({
   method: "DELETE",
   path: "/v1/shop/me/regular/:id/pause",
   door: "signed_in",
+  orders: true,
   what: "It goes on with the next roast that fits.",
   params: mine,
   answer: Done,
@@ -255,7 +286,7 @@ export const keepCard = endpoint({
   once: true,
   body: z.object({ cardToken: z.string().min(1).max(200) }),
   answer: z.discriminatedUnion("status", [
-    z.object({ status: z.literal("kept"), cardId: z.string() }),
+    z.object({ status: z.literal("kept"), cardId: z.string(), browserSecret: z.string().nullable() }),
     z.object({ status: z.literal("bank_asks"), browserSecret: z.string() }),
     z.object({ status: z.literal("declined"), because: DeclineReason }),
   ]),

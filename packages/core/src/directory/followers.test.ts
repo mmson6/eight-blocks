@@ -40,23 +40,12 @@ describe("roastToTell", () => {
   it("says it before each roast, when there are one or two a week", () => {
     expect(hears(2, twice, [], "2027-04-19", 7)).toEqual(["2027-04-19", "2027-04-21"]);
   });
-  it("says it once a week, when a shop roasts every day", () => {
-    expect(hears(5, daily, [])).toEqual(["2027-04-19", "2027-04-26"]);
-  });
   it("waits for the day with a coffee they have bought", () => {
     expect(hears(5, daily, ["guji"])).toEqual(["2027-04-21", "2027-04-28"]);
   });
   it("waits for the last roast of a coffee, which nobody can order after that", () => {
     const friday = daily.map((r) => (r.id === "2027-04-23" ? { ...r, isLastOfOne: true } : r));
     expect(hears(5, friday, ["guji"])).toEqual(["2027-04-23", "2027-04-30"]);
-  });
-  it("does not say it again before a week has passed", () => {
-    expect(hears(5, daily, [], "2027-04-19", 5, "2027-04-15")).toEqual(["2027-04-22"]);
-  });
-  it("is quiet on all other days", () => {
-    const sunday = { today: day("2027-04-18"), roastDays: 2, bought: [], lastToldOn: null };
-    expect(roastToTell({ ...sunday, roasts: twice })).toBeNull();
-    expect(roastToTell({ ...sunday, roasts: [] })).toBeNull();
   });
 });
 

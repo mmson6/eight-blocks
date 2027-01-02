@@ -1,9 +1,9 @@
+import { SCORE_DAYS } from "../shared/limits";
 import { addDays, type PlainDate } from "../shared/plain-date";
 
 // How well a shop keeps what its page promised (Web 13.3, docs/PROBLEMS.md, "The scorecard"). Four numbers of thirty days, each
 // with a goal. Pure sums: which orders there were, the use case reads.
 
-export const SCORE_DAYS = 30;
 /** With fewer orders the numbers say nothing, and nothing counts. */
 export const COUNTS_FROM = 20;
 /** One alone never counts against a shop, however few orders it had. */

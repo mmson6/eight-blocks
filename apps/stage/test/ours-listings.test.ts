@@ -186,7 +186,7 @@ describe.skipIf(!adminUrl)("our own pages, the directory", () => {
     expect((await visitor().call(findRoastery, { query: { q: "milk money" } })).found).toEqual([]);
     const page = await mike.call(getOurListing, { params: { slug } });
     expect(page).toMatchObject({
-      status: "draft",
+      state: { is: "draft" },
       checked: null,
       toldBy: [{ person: "Nora Park" }],
       facts: {
@@ -216,7 +216,7 @@ describe.skipIf(!adminUrl)("our own pages, the directory", () => {
       website: "https://milkmoney.example",
     });
     expect(await mike.call(getOurListing, { params: { slug } })).toMatchObject({
-      status: "public_info",
+      state: { is: "ours" },
       checked: { on: "2027-04-15", by: "desk" },
       at: { lat: 41.91, lng: -87.676 },
     });
@@ -288,9 +288,8 @@ describe.skipIf(!adminUrl)("our own pages, the directory", () => {
     expect((await publicPage(slug)).status).toBe(404);
     const page = await mike.call(getOurListing, { params: { slug } });
     expect(page).toMatchObject({
-      status: "removed",
+      state: { is: "down", by: "mike@eightblocks.example", because: "The owner asked for it." },
       reports: [],
-      down: { by: "mike@eightblocks.example", because: "The owner asked for it." },
     });
     const list = await mike.call(listOurListings, { query: { show: "down" } });
     expect(list.listings).toMatchObject([{ slug, needs: "down", downOn: "2027-04-15" }]);
@@ -312,7 +311,7 @@ describe.skipIf(!adminUrl)("our own pages, the directory", () => {
       body: { because: "They called, and want it back." },
     });
     expect((await publicPage(slug)).status).toBe(404);
-    expect((await mike.call(getOurListing, { params: { slug } })).status).toBe("draft");
+    expect((await mike.call(getOurListing, { params: { slug } })).state.is).toBe("draft");
     await mike.call(saveOurListing, {
       params: { slug },
       body: { facts: again(page.facts), isChecked: true },
@@ -488,8 +487,8 @@ describe.skipIf(!adminUrl)("our own pages, the directory", () => {
     await seen(slug, "outbound_click", "10.0.0.1");
     await seen(slug, "nearby_roastery_click", "10.0.0.2");
     await stage.world.run(
-      sql`insert into notify_request (listing_id, email, created_at)
-          select id, 'ola@example.com', '2027-04-20T15:00:00Z' from listing where slug = ${slug}`,
+      sql`insert into waitlist (kind, listing_id, email, created_at)
+          select 'listing_opens', id, 'ola@example.com', '2027-04-20T15:00:00Z' from listing where slug = ${slug}`,
     );
     const jamie = await stage.us("jamie");
     const { listings } = await jamie.call(getListingActivity, { query: {} });

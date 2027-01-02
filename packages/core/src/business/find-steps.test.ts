@@ -87,14 +87,21 @@ describe("things with a date", () => {
       due,
       cents: cents(45_700),
     });
-    expect(kinds({ salesTax: { ...tax(inDays(10)), gaps: 2 } })).toEqual(["sales_tax"]);
-    expect(kinds({ salesTax: { ...tax(inDays(11)), gaps: 0 } })).toEqual([]);
+    expect(kinds({ salesTax: { ...tax(inDays(10)), gaps: [] } })).toEqual(["sales_tax"]);
+    expect(kinds({ salesTax: { ...tax(inDays(11)), gaps: [] } })).toEqual([]);
     expect(kinds({ incomeTax: tax(inDays(3)) })).toEqual(["income_tax"]);
     expect(kinds({ licenseEndsOn: inDays(30) })).toEqual(["license"]);
     expect(kinds({ licenseEndsOn: inDays(31) })).toEqual([]);
-    const rate = (from: PlainDate) => ({ town: "Chicago", rateBps: 250, from });
+    const rate = (from: PlainDate, checkedOn = inDays(-60)) => ({
+      town: "Chicago",
+      rateBps: 250,
+      from,
+      checkedOn,
+    });
     expect(kinds({ taxRate: rate(inDays(20)) })).toEqual(["tax_rate"]);
     expect(kinds({ taxRate: rate(TODAY) })).toEqual([]);
+    // We put it right on its first day. Nobody has told the register yet.
+    expect(kinds({ taxRate: rate(TODAY, TODAY) })).toEqual(["tax_rate"]);
   });
   it("see a coffee whose green ends before its page says so", () => {
     expect(found({ lots: [lot({})] })[0]).toMatchObject({
@@ -133,7 +140,7 @@ describe("before a season", () => {
     expect(kinds(season(0))).toEqual(["season"]);
     expect([...kinds(season(15)), ...kinds(season(-1))]).toEqual([]);
   });
-  it("a page stops saying a date of a coffee that nobody sells any more", () => {
+  it("a page stops saying a date of a coffee that nobody sells anymore", () => {
     const book = openBook(smallShop({ coffees: [HOUSE, { ...GUJI, onSale: false }] }));
     expect(kinds({ lots: [lot({})] }, book)).toEqual([]);
     expect(kinds({ lots: [lot({ runsOutOn: null })] })).toEqual([]);

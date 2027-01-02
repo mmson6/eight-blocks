@@ -61,7 +61,7 @@ export function StopSteps({
   const text = stop.message ?? (stop.reason ? w.stopDraft(stop.reason, w.shortShop(name)) : "");
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(w.stopSays(stop.kind, text).join("\n\n"));
       setCopied(true);
     } catch {
       setCopied(false);
@@ -126,7 +126,9 @@ export function StopSteps({
         <h2>
           {stop.coffee}, roasted {w.monthDayYear(stop.roastedOn)}
         </h2>
-        <p>{text}</p>
+        {w.stopSays(stop.kind, text).map((line) => (
+          <p key={line}>{line}</p>
+        ))}
         <p>Please bring the bag, or just tell us at the counter.</p>
       </div>
     </>

@@ -1,6 +1,6 @@
 import { firstOfUs, loadPlaces } from "@eightblocks/adapters";
 import { NEIGHBORHOODS } from "@eightblocks/backend/testing";
-import { cents, plainDate } from "@eightblocks/core";
+import { canAs, cents, plainDate } from "@eightblocks/core";
 import { sql } from "kysely";
 import { GivenShop } from "./given-shop";
 
@@ -107,8 +107,17 @@ export class GivenUs extends GivenShop {
     return { id: step.id, step: step.step };
   }
 
+  /** A shop has sent us its new license. `paper` says what we think of it. */
+  async newLicense({ shop }: { shop: string }) {
+    await this.deps.world.run(sql`
+      insert into roastery_license (roastery_id, kind, number, file_key, valid_until, created_at)
+      select id, 'retail_food', '2901178', 'private/licenses/demo.jpg', '2029-05-31', ${this.deps.outside.clock.now()}
+      from roastery where slug = ${shop}`);
+    return {};
+  }
+
   /** A page that was claimed, with everything an owner does before the last button, and its day is asked for. */
-  async almostOpen(o: { listing: string; email: string; name: string; on?: string }) {
+  async almostOpen(o: { listing: string; email: string; name: string; on?: string; asks?: boolean }) {
     const { app, world } = this.deps;
     const { person } = await this.signedIn({ email: o.email, name: o.name });
     const who = { userId: person.id, email: person.email };
@@ -155,9 +164,10 @@ export class GivenUs extends GivenShop {
       who: { kind: "user", userId: person.id },
       shopId: me.shopId,
       role: "owner",
+      can: canAs("owner"),
     });
     await app.signAgreement(me, { version, planCode: offer.planCode, name: o.name, title: "Owner" });
-    await app.askToOpen(me, plainDate(o.on ?? "2027-04-19"));
+    if (o.asks !== false) await app.askToOpen(me, plainDate(o.on ?? "2027-04-19"));
     await this.deps.settle();
     return {};
   }
@@ -178,13 +188,15 @@ export class GivenUs extends GivenShop {
     return {};
   }
 
-  /** We answer the newest letter of this person (Web 10.21). */
-  async weAnswer({ email, body, close = false }: { email: string; body: string; close?: boolean }) {
+  /** We answer the newest letter of this person (Web 10.21), or without an address the newest one of all. */
+  async weAnswer({ email, body, close = false }: { email?: string; body: string; close?: boolean }) {
     const talk = await this.deps.world.db
       .selectFrom("support_thread as t")
       .leftJoin("auth_user as u", "u.id", "t.user_id")
       .select("t.id")
-      .where((e) => e.or([e("t.email", "=", email), e("u.email", "=", email)]))
+      .$if(email !== undefined, (q) =>
+        q.where((e) => e.or([e("t.email", "=", email ?? ""), e("u.email", "=", email ?? "")])),
+      )
       .orderBy("t.last_line_at", "desc")
       .limit(1)
       .executeTakeFirstOrThrow();
@@ -259,15 +271,16 @@ export class GivenUs extends GivenShop {
     return {};
   }
 
-  /** Whoever paid for this order went to their bank. */
-  async dispute({ number }: { number: string }) {
+  /** Whoever paid for this order went to their bank. `what`: only about the postage that was paid later. */
+  async dispute({ number, what = "order" }: { number: string; what?: "order" | "postage" }) {
     const c = await this.deps.world.db
-      .selectFrom("checkout as c")
-      .innerJoin("orders as o", "o.checkout_id", "c.id")
-      .select("c.stripe_payment_intent_id")
+      .selectFrom("orders as o")
+      .innerJoin("checkout as c", "c.id", "o.checkout_id")
+      .leftJoin("postage_payment as p", "p.order_id", "o.id")
+      .select(["c.stripe_payment_intent_id as order", "p.stripe_payment_intent_id as postage"])
       .where("o.number", "=", number)
       .executeTakeFirstOrThrow();
-    const id = this.deps.outside.payments.disputed(c.stripe_payment_intent_id ?? "", { answerDays: 7 });
+    const id = this.deps.outside.payments.disputed(c[what] ?? "", { answerDays: 7 });
     await this.deps.settle();
     return { id };
   }
@@ -282,6 +295,12 @@ export class GivenUs extends GivenShop {
       .executeTakeFirstOrThrow();
     this.deps.outside.payments.bankDecides(d.stripe_dispute_id, how);
     await this.deps.settle();
+    return {};
+  }
+
+  /** An app below this version asks for the new one. */
+  async oldestApp({ version, app }: { version: string; app: "customer" | "roaster" }) {
+    await this.deps.app.ourSwitches.oldestApp(US, version, app);
     return {};
   }
 

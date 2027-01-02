@@ -1,0 +1,19 @@
+# From an app that nobody has opened yet to "Today" with Ana, the owner, on her own phone or iPad.
+appId: market.eightblocks.roasters.test
+---
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    permissions:
+      all: deny
+- tapOn: "Continue with email"
+- inputText: "ana@bluedoorroasters.example"
+- tapOn: "Email me a code"
+- assertVisible: "Enter the code"
+- runScript:
+    file: ../../../mobile/flows/parts/pretend.js
+    env:
+      CODE_FOR: ana@bluedoorroasters.example
+- inputText: ${output.code}
+- tapOn: "Only by email"
+- assertVisible: "Blue Door.*"

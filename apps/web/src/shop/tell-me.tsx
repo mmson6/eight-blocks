@@ -2,6 +2,7 @@
 
 import { joinWaitlist } from "@eightblocks/contracts";
 import { Button, Field, Text } from "@eightblocks/ui";
+import { isEmail } from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { askApi, wentWrong } from "../browser/api";
@@ -39,7 +40,7 @@ export function TellMe({
   async function send(event: FormEvent) {
     event.preventDefault();
     const address = (known ?? email).trim();
-    if (!/^\S+@\S+\.\S+$/.test(address)) {
+    if (!isEmail(address)) {
       setWrong("Type your email, like name@example.com.");
       return;
     }

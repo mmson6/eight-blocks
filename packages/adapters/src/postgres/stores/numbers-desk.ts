@@ -7,6 +7,7 @@ import {
   type Desk,
   type FarBack,
   type FoodPaperKind,
+  LEADS,
   licenseOf,
   localTime,
   type NumbersSetting,
@@ -25,6 +26,7 @@ import type { Scoped } from "../actor";
 import { readPricingData } from "../fee-plan-reader";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
+import { isPerson } from "../team-role";
 
 // The owner's desk, read row by row. What somebody may not see comes back empty: the database decides that.
 
@@ -222,6 +224,8 @@ export async function readDesk(
         orderedOn: b.ordered_on,
         expectedOn: b.expected_on,
         arrivedOn: b.arrived_on,
+        needsPrice: b.needs_price,
+        saidBy: b.arrived_said_by,
       }))
       .sort((a, b) => ((a.arrivedOn ?? "9") < (b.arrivedOn ?? "9") ? 1 : -1)),
     counted: counted
@@ -247,9 +251,18 @@ export async function readDesk(
         roastedLb: Number(b.roasted_lb),
         note: b.note,
         fromFile: b.comes_from === "file",
+        roastId: b.roast_id,
+        by: b.weighed_by,
+        because: b.because,
+        gotAway: b.got_away,
+        was:
+          b.was_green_lb === null || b.was_roasted_lb === null
+            ? null
+            : { greenLb: Number(b.was_green_lb), roastedLb: Number(b.was_roasted_lb) },
       };
     }),
     regular: regular
+      .sort((a, b) => a.created_at.getTime() - b.created_at.getTime() || a.name.localeCompare(b.name))
       .map((r) => ({
         id: r.id,
         name: r.name,
@@ -259,10 +272,8 @@ export async function readDesk(
         nextOn: r.next_on,
         startsOn: r.starts_on,
         endedOn: r.ended_on,
-        at: r.created_at,
-      }))
-      .sort((a, b) => a.at.getTime() - b.at.getTime() || a.name.localeCompare(b.name))
-      .map(({ at: _, ...r }) => r),
+        typedOn: day(r.created_at),
+      })),
     expenses: expenses.map((e) => ({
       id: e.id,
       paidOn: e.paid_on,
@@ -467,13 +478,23 @@ export async function readNumbersShop(
     .select(["largest_batch_lb", "smallest_batch_lb", "batches_a_day"])
     .where("roastery_id", "=", shopId)
     .executeTakeFirst();
-  const payouts = await trx
-    .selectFrom("payout")
-    .select(["arrives_on", "amount_cents", "kind"])
-    .where("roastery_id", "=", shopId)
-    .where("status", "in", ["planned", "sent"])
-    .where("arrives_on", ">=", today)
-    .execute();
+  // Which bank it goes to is read with our own rights: whoever has sold the roastery gets theirs at another one.
+  const payouts = await asSystem(trx, () =>
+    trx
+      .selectFrom("payout as p")
+      .innerJoin("roastery as r", "r.id", "p.roastery_id")
+      .select(["p.arrives_on", "p.amount_cents", "p.kind"])
+      .where("p.roastery_id", "=", shopId)
+      .where("p.status", "in", ["planned", "sent"])
+      .where("p.arrives_on", ">=", today)
+      .where((e) =>
+        e.or([
+          e("p.stripe_account_id", "is", null),
+          e("p.stripe_account_id", "=", e.ref("r.stripe_account_id")),
+        ]),
+      )
+      .execute(),
+  );
   const papers = await trx
     .selectFrom("roastery_license")
     .select(["kind", "status", "valid_until"])
@@ -542,6 +563,8 @@ export async function readNumbersShop(
     .select(["r.reason", "r.amount_cents"])
     .where("o.roastery_id", "=", shopId)
     .where("r.cost_on", "=", "roastery")
+    // Who would pay stands there from the first moment on. It costs something once somebody has decided.
+    .where("r.status", "=", "approved")
     .where("r.created_at", ">=", sql<Date>`${half}::date`)
     .execute();
   const mistakes = new Map<string, { count: number; sum: number }>();
@@ -654,13 +677,11 @@ export const readReaders = (trx: Scoped, shopId: string): Promise<Reader[]> =>
       .innerJoin("auth_user as u", "u.id", "m.user_id")
       .select(["u.id", "u.name", "u.email", "m.role"])
       .where("m.roastery_id", "=", shopId)
-      .where((eb) =>
-        eb.or([eb("m.role", "in", ["owner", "manager", "accountant"]), eb("m.sees_review", "=", true)]),
-      )
+      .where((eb) => eb.or([eb("m.role", "in", [...LEADS, "accountant"]), eb("m.sees_review", "=", true)]))
       .orderBy("m.created_at")
       .orderBy("u.name")
       .execute();
-    return rows.map((r) => ({ userId: r.id, name: r.name, email: r.email, role: r.role }));
+    return rows.filter(isPerson).map((r) => ({ userId: r.id, name: r.name, email: r.email, role: r.role }));
   });
 
 export async function readPeople(

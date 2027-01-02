@@ -1,19 +1,19 @@
 import { holdLonger, holdUntil } from "../../orders/hold";
 import type { UnitOfWork } from "../../ports/unit-of-work";
+import { disagreeUntil, reportNow } from "../../problems/report-now";
 import type { Clock } from "../../shared/clock";
 import { localTime } from "../../shared/local-time";
-import { daysBetween } from "../../shared/plain-date";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM, type Who } from "../../shared/who";
 import { openDaysOf } from "../menu";
 import { oneByOne } from "../one-by-one";
 import { may } from "../orders/may";
-import { givePostageBack } from "../orders/money-back";
+import { givePostageBack, isWithTheBank } from "../orders/money-back";
 import type { Member } from "../orders/shop";
 import { sayInTalk } from "../talk";
 import type { By, OrderRecord, Tx } from "../tx";
 import { type ReportDeps, type ReportRecord, reportAndOrder } from "./report";
-import { askTheMail, moneyFor, newBagOrMoney } from "./solve";
+import { askTheMail, isSettled, moneyFor, newBagOrMoney } from "./solve";
 
 // What a shop says to a problem (Web 7.13, 7.15, 14.2). The customer's answer never waits for it, except in the two cases
 // in which only the shop can know: "they could not find my bag", and "that was not me".
@@ -87,7 +87,12 @@ async function afterTheAnswer(
   const system: By = { kind: "system" };
   const mail = (email: string, about: Record<string, string> = {}) =>
     tx.outbox.add({ kind: "email", email, about: { orderId: order.id, reportId: report.id, ...about } });
-  if (report.status !== "waits_for_shop") return;
+  if (reportNow(report).is !== "asks_shop") return;
+  // While we asked they have got their money or another bag on another page.
+  if (isSettled(order, o.affected)) return tx.problems.close(report.id, "no_answer", now);
+  // Or somebody has found it: it was handed over, or they say that they have it.
+  if (report.kind === "not_found" && order.status === "fulfilled")
+    return tx.problems.close(report.id, "turned_up", now);
 
   if (answer === "still_here") {
     await backOnTheShelf(tx, order, now);
@@ -102,8 +107,8 @@ async function afterTheAnswer(
     await mail("bag_found");
     return;
   }
-  if (answer === "was_here") {
-    // "It was them, I remember." Two people say two things, so one of us asks once more.
+  if (answer === "was_here" || (await isWithTheBank(tx, order))) {
+    // "It was them, I remember." Two people say two things, so one of us asks once more. The same if their bank has the money already.
     await tx.problems.decide(report.id, { status: "open", by: null, costOn: null, answer: null, at: now });
     await mail("report_got");
     return;
@@ -168,12 +173,9 @@ export const makeAgree =
   (m: Member, reportId: string): Promise<void> =>
     unit.run(whoIs(m), async (tx) => {
       const { report } = await ofShop(tx, m, reportId);
-      if (report.shopAgreedAt || report.shopDisagreedAt) return;
+      if (report.agreedAt || report.disagreedAt) return;
       await tx.problems.shopSays(reportId, { agrees: true, note: null, photos: [], at: clock.now() });
     });
-
-/** So long after the decision a shop can say that it was different. */
-export const DISAGREE_DAYS = 14;
 
 /** "I disagree" (Web 7.15). The customer's answer stays. Only who pays can change. */
 export const makeDisagree =
@@ -185,20 +187,20 @@ export const makeDisagree =
   ): Promise<void> =>
     unit.run(whoIs(m), async (tx) => {
       const now = clock.now();
-      const { report, order } = await ofShop(tx, m, reportId);
-      if (report.shopDisagreedAt) return;
-      if (report.costOn !== "roastery") throw new Refused("too_late", { why: "not_charged" });
-      const zone = order.shop.timeZone;
-      const since = daysBetween(
-        localTime(report.decidedAt ?? report.createdAt, zone).day,
-        localTime(now, zone).day,
-      );
-      if (since > DISAGREE_DAYS) throw new Refused("too_late");
+      const { report } = await ofShop(tx, m, reportId);
+      if (report.disagreedAt) return;
+      const until = disagreeUntil(report);
+      if (!until) throw new Refused("too_late", { why: "not_charged" });
+      if (localTime(now, report.timeZone).day > until) throw new Refused("too_late");
       const note = o.note.trim();
       if (note.length < 3) throw new Refused("invalid_request", { field: "note" });
       const photos = await tx.uploads.use(o.uploads, "evidence", now);
       await tx.problems.shopSays(reportId, { agrees: false, note, photos, at: now });
     });
+
+/** The mail brought it back, and its bags still stand in the shop. `box`: how far the last one is. */
+export const isBackHere = (order: Pick<OrderRecord, "status">, box: string | null): boolean =>
+  box === "returned" && ["roasted", "ready"].includes(order.status);
 
 /**
  * A box came back, and the bags in it are damaged (Web 7.20). The customer gets new ones from us, and the postage back if
@@ -213,9 +215,7 @@ export const makeBoxDamaged =
       if (order.shop.id !== m.shopId) throw new NotFound("order");
       // Also after they said what should happen with it: the new label may not be printed yet.
       const box = await tx.boxes.last(order.id);
-      if (box?.status !== "returned" || !["roasted", "ready"].includes(order.status)) {
-        throw new Refused("too_late");
-      }
+      if (!isBackHere(order, box?.status ?? null)) throw new Refused("too_late");
       const by: By = { kind: "roastery_member", userId: m.userId };
       const affected = { item: null, bags: order.items.reduce((n, i) => n + i.quantity, 0) };
       const { amount } = await moneyFor(tx, order, affected, "damaged_box");

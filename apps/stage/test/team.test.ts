@@ -13,6 +13,7 @@ import {
   getBank,
   getClaim,
   getPayouts,
+  getPayoutYear,
   getRoast,
   getTeam,
   getToday,
@@ -25,6 +26,8 @@ import {
   openBankForm,
   pathOf,
   removePerson,
+  saveBusiness,
+  savePageOfShop,
   sendClaimPaper,
   setAlerts,
   setExtra,
@@ -92,6 +95,7 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
       role: "staff",
       by: "Ana Reyes",
       state: "open",
+      mayAsk: false,
     });
     // Nobody can write such a link, and one that was passed on opens nothing.
     expect((await stage.browser().ask(lookAtInvite, { params: { link: `${link}x` } })).status).toBe(404);
@@ -252,9 +256,21 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     expect(paid).toMatchObject({ accountId: "acct_blue-door" });
     const money = await newOwner.call(getPayouts, { params, query: {} });
     expect(money).toMatchObject({ bankReady: false, bankLast4: null, next: { cents: 0 } });
-    expect(money.payouts).toMatchObject([{ cents: paid?.amount, status: "sent", orders: 1 }]);
+    // Her statement comes to her by email, and is no money of the new owner. The sales tax goes with it: she is the one who files it.
+    expect(money.payouts).toEqual([]);
+    const letters = (await stage.given.mails({ to: ANA })).filter((m) => m.template === "payout_sent");
+    expect(letters.map((m) => m.subject).sort()).toEqual([
+      expect.stringMatching(/^\$\d+\.\d\d is on its way to your bank$/),
+      expect.stringMatching(/^Your sales tax for Apr 1 to 2\d: \$0\.\d\d is on its way$/),
+    ]);
+    expect(letters.every((m) => m.text.includes("Please keep this email"))).toBe(true);
+    for (const to of [lee, MIA]) expect(await stage.mailsTo(to)).not.toContain("payout_sent");
     expect((await newOwner.call(getAgreement, { params })).signed).toBeNull();
-    expect(await newOwner.call(getBank, { params })).toMatchObject({ ready: false, last4: null });
+    // The fourteen days without a bank begin with the first order of the new owner.
+    const bank = { ready: false, last4: null, pausesOn: null };
+    expect(await newOwner.call(getBank, { params })).toMatchObject(bank);
+    const { months } = await newOwner.call(getPayoutYear, { params: { ...params, year: 2027 } });
+    expect(months.map((m) => m.grossCents + m.taxCollectedCents)).toEqual(months.map(() => 0));
     expect(await stage.mailsTo(lee)).toContain("handed_over_roastery");
     expect(await stage.mailsTo(ANA)).toContain("handed_over_roastery");
 
@@ -267,13 +283,76 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
       title: "Owner",
       agrees: true as const,
     };
+    // The shop sells on with this signature. So we know who sells, and who sends the sales tax to the state.
+    expect(a.missing).toEqual(["legal_name", "tax_account"]);
+    expect((await newOwner.ask(signAgreement, { params, body })).details).toMatchObject({ why: "missing" });
+    await newOwner.call(saveBusiness, {
+      params,
+      body: {
+        legalName: "Lee Park LLC",
+        address: "2451 N Milwaukee Ave, Chicago, IL 60647",
+        taxAccount: "4417-3300",
+      },
+    });
     for (let n = 0; n < 2; n++) await newOwner.call(signAgreement, { params, body });
     expect((await newOwner.call(getAgreement, { params })).signed).toMatchObject({ name: "Lee Park" });
-    expect(await newOwner.call(getWork, { params })).toMatchObject({ takesOrders: true, heldBecause: null });
+    expect(await newOwner.call(getWork, { params })).toMatchObject({ state: { is: "open" } });
     const { secret } = await newOwner.call(openBankForm, { params });
     expect(secret).not.toContain("acct_blue-door");
     await stage.given.shopBank({ shop, last4: "9911" });
     expect(await newOwner.call(getBank, { params })).toMatchObject({ ready: true, last4: "9911" });
+  });
+
+  it.each([
+    ["before its time as an early partner ends", "2027-04-16", { firstBps: 2000, until: "2027-04-20" }],
+    ["after it", "2027-04-23", { firstBps: 2500, until: null }],
+  ])("changes hands %s: the new owner signs what the shop pays", async (_, day, offer) => {
+    await stage.given.feesUntil({ shop, until: "2027-04-21" });
+    await stage.given.clock({ to: `${day}T15:00:00Z` });
+    const ana = await as(ANA);
+    await ana.call(handOverRoastery, { params, body: { email: "lee@example.com" } });
+    await ana.call(confirmHandOver, { params });
+    const link = await linkIn("lee@example.com", "new_owner_invite");
+    const lee = await as("lee@example.com", "Lee Park");
+    await lee.call(acceptInvite, { params: { link }, body: {} });
+    const reads = async () => lee.call(getAgreement, { params });
+    const a = await reads();
+    expect(a.offer).toMatchObject({ ...offer, months: null });
+    const business = { legalName: "Lee Park LLC", address: "2451 N Milwaukee Ave, Chicago, IL 60647" };
+    await lee.call(saveBusiness, { params, body: { ...business, taxAccount: "4417-3300" } });
+    const as_ = { name: "Lee Park", title: "Owner", agrees: true as const };
+    await lee.call(signAgreement, { params, body: { version: a.version, plan: a.offer.plan, ...as_ } });
+    // And reads the same afterwards, because the next version is signed from it.
+    expect((await reads()).offer).toEqual(a.offer);
+  });
+
+  it("in the week in which it is sold both owners are paid, each at their own bank", async () => {
+    const buy = async () => {
+      const { number } = await stage.given.order({ email: "dana@example.com", lines: [{ coffee: GUJI }] });
+      return number;
+    };
+    await stage.given.until({ number: await buy(), status: "handed_over" });
+    // Wednesday morning: her usual payout for the week before leaves.
+    await stage.given.clock({ to: "2027-04-28T12:00:00Z" });
+    const [second, third] = [await buy(), await buy()];
+    await stage.given.until({ number: second, status: "roasted" });
+    await stage.given.clock({ to: "2027-05-05T12:00:00Z" });
+    await stage.given.until({ number: second, status: "handed_over" });
+    const ana = await as(ANA);
+    await ana.call(handOverRoastery, { params, body: { email: "lee@example.com" } });
+    await ana.call(confirmHandOver, { params });
+    const link = await linkIn("lee@example.com", "new_owner_invite");
+    const lee = await as("lee@example.com", "Lee Park");
+    await lee.call(acceptInvite, { params: { link }, body: {} });
+    await lee.call(openBankForm, { params });
+    await stage.given.shopBank({ shop, last4: "9911" });
+    await stage.given.until({ number: third, status: "handed_over" });
+    await stage.given.clock({ to: "2027-05-12T12:00:00Z" });
+    await stage.settle();
+    const sales = stage.outside.payouts.sent.filter((p) => p.amount > 500);
+    expect(sales.map((p) => p.accountId === "acct_blue-door")).toEqual([true, true, false]);
+    const money = await lee.call(getPayouts, { params, query: {} });
+    expect(money.payouts).toMatchObject([{ state: { is: "sent" }, orders: 1, arrivesOn: "2027-05-14" }]);
   });
 
   it("a hand-over can be taken back until the other one has said yes", async () => {
@@ -312,6 +391,27 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
       (await ana.ask(answerAccessRequest, { params: { ...params, id }, body: { answer: "owner" } })).code,
     ).toBe("too_late");
     expect((await ana.call(getTeam, { params })).requests).toEqual([]);
+
+    // Later Rob buys the roastery, and the license says so.
+    await stage.given.claims({ listing: shop, email: "rob@example.com", name: "Rob Lane", how: "license" });
+    await stage.given.claim({ listing: shop });
+    await stage.given.clock({ days: 4 });
+    expect((await rob.call(getWork, { params })).role).toBe("owner");
+  });
+
+  it("says “I am the owner”, and the owner lets them in as staff: they are staff", async () => {
+    const inbox = "hello@bluedoorroasters.example";
+    await stage.world.change("listing", { slug: shop }, { contact_email: inbox });
+    // The address on their website is a proof by itself. Whoever reads that inbox has it.
+    const rob = await as(inbox, "Rob Lane");
+    await rob.call(startClaim, { body: { listing: shop, name: "Rob Lane", says: "owner" } });
+    const ana = await as(ANA);
+    const [request] = (await ana.call(getTeam, { params })).requests;
+    await ana.call(answerAccessRequest, {
+      params: { ...params, id: request?.id ?? "" },
+      body: { answer: "staff" },
+    });
+    expect((await rob.call(getWork, { params })).role).toBe("staff");
   });
 
   it("nobody knows this person: they hear that it did not work", async () => {
@@ -338,6 +438,11 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     expect((await lee.call(getClaim, claim)).mine).toMatchObject({ step: "wait_for_owner" });
     const ana = await as(ANA);
     expect((await ana.call(getTeam, { params })).requests).toMatchObject([{ says: "owner" }]);
+    // Until that is settled a new name waits for us, and the bank stays.
+    expect(await ana.call(savePageOfShop, { params, body: { name: "Blue Door Two" } })).toEqual({
+      waits: true,
+    });
+    expect((await ana.ask(openBankForm, { params })).details).toEqual({ why: "somebody_else" });
     await stage.given.clock({ days: 3, minutes: 11 });
     expect((await lee.call(getClaim, claim)).mine).toMatchObject({
       step: "person_checks",

@@ -17,7 +17,7 @@ export default async function Page({
   const { slug } = await params;
   const { coffee } = await searchParams;
   const work = await workFor(slug, "roasts/weigh");
-  only(work.role !== "accountant");
+  only(work.can.staff);
   const p = await askForPage(getScale, { params: { shop: slug } }, paths.shop(slug, "roasts/weigh"));
   return (
     <ShopPage

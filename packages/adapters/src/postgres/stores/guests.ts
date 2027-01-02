@@ -1,6 +1,12 @@
 import type { Guests } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { customerAt, customerOf, dropLonely, knownCustomer } from "../customer";
+
+interface Guest {
+  readonly id: string;
+  readonly email: string;
+}
 
 /** Only for `eb_system`. */
 export function guestStore(trx: Scoped): Guests {
@@ -15,7 +21,7 @@ export function guestStore(trx: Scoped): Guests {
    * The address was typed wrong, or a stranger says it is theirs. Then this payment says nothing about them: their first order is still to
    * come, no shop knows them by it, and nobody reads that we wrote to them. What a shop itself has typed about its customers stays.
    */
-  const unlink = async (checkoutId: string, email: string): Promise<void> => {
+  const unlink = async (checkoutId: string, { id, email }: Guest): Promise<void> => {
     const bought = trx.selectFrom("orders").select("id").where("checkout_id", "=", checkoutId);
     await trx
       .updateTable("promo_redemption")
@@ -26,11 +32,10 @@ export function guestStore(trx: Scoped): Guests {
       .execute();
     await sql`
       delete from customer_roastery_link l using orders o
-      where o.checkout_id = ${checkoutId} and l.roastery_id = o.roastery_id and l.user_id is null
-        and l.email = ${email} and l.source <> 'roastery_list'
-        and not exists (select 1 from orders x join checkout c on c.id = x.checkout_id
-                        where x.roastery_id = l.roastery_id and c.id <> o.checkout_id and c.status = 'paid'
-                          and c.guest_email = ${email})`.execute(trx);
+      where o.checkout_id = ${checkoutId} and l.roastery_id = o.roastery_id
+        and l.customer_id = ${id} and l.source <> 'roastery_list'
+        and not exists (select 1 from orders x where x.roastery_id = l.roastery_id and x.customer_id = l.customer_id
+                        and x.checkout_id <> o.checkout_id and x.status <> 'draft')`.execute(trx);
     await trx
       .updateTable("message_sent")
       .set({ recipient: null })
@@ -38,23 +43,21 @@ export function guestStore(trx: Scoped): Guests {
       .where((e) => e.or([e("dedupe_key", "like", `receipt:${checkoutId}:%`), e("order_id", "in", bought)]))
       .execute();
   };
-  const addressOf = async (checkoutId: string): Promise<string | null> =>
-    (
-      await trx
-        .selectFrom("checkout")
-        .select("guest_email")
-        .where("id", "=", checkoutId)
-        .where("user_id", "is", null)
-        .executeTakeFirst()
-    )?.guest_email ?? null;
+  const guestOf = (checkoutId: string): Promise<Guest | undefined> =>
+    trx
+      .selectFrom("checkout as c")
+      .innerJoin("customer as k", "k.id", "c.customer_id")
+      .select(["k.id", "k.email"])
+      .where("c.id", "=", checkoutId)
+      .where("c.user_id", "is", null)
+      .executeTakeFirst();
   return {
     async hasOrders(email) {
       const row = await trx
-        .selectFrom("checkout as c")
-        .leftJoin("auth_user as u", "u.id", "c.user_id")
-        .select("c.id")
-        .where("c.status", "=", "paid")
-        .where((e) => e.or([e("c.guest_email", "=", email), e("u.email", "=", email)]))
+        .selectFrom("checkout")
+        .select("id")
+        .where("status", "=", "paid")
+        .where("customer_id", "=", knownCustomer({ userId: null, email }))
         .limit(1)
         .executeTakeFirst();
       return row !== undefined;
@@ -62,11 +65,12 @@ export function guestStore(trx: Scoped): Guests {
 
     async paid(checkoutId) {
       const c = await trx
-        .selectFrom("checkout")
-        .select(["user_id", "guest_email", "paid_at"])
-        .where("id", "=", checkoutId)
-        .where("status", "=", "paid")
-        .forNoKeyUpdate()
+        .selectFrom("checkout as c")
+        .leftJoin("customer as k", "k.id", "c.customer_id")
+        .select(["c.user_id", "k.email", "c.paid_at"])
+        .where("c.id", "=", checkoutId)
+        .where("c.status", "=", "paid")
+        .forNoKeyUpdate("c")
         .executeTakeFirst();
       if (!c) return null;
       const sent = await trx
@@ -83,7 +87,7 @@ export function guestStore(trx: Scoped): Guests {
         .executeTakeFirstOrThrow();
       return {
         userId: c.user_id,
-        email: c.guest_email,
+        email: c.email,
         paidAt: c.paid_at,
         receipts: Number(sent.n) + Number(waiting.n),
       };
@@ -91,10 +95,10 @@ export function guestStore(trx: Scoped): Guests {
 
     async changeEmail(checkoutId, email, at) {
       await endLinks(checkoutId, at);
-      const before = await addressOf(checkoutId);
+      const before = await guestOf(checkoutId);
       await trx
         .updateTable("checkout")
-        .set({ guest_email: email })
+        .set({ customer_id: customerAt(email) })
         .where("id", "=", checkoutId)
         .where("user_id", "is", null)
         .execute();
@@ -107,13 +111,13 @@ export function guestStore(trx: Scoped): Guests {
       `.execute(trx);
       if (before) {
         await sql`
-          update customer_roastery_link l set email = ${email}
-          from orders o
-          where o.checkout_id = ${checkoutId} and l.roastery_id = o.roastery_id and l.user_id is null
-            and l.email = ${before} and l.source <> 'roastery_list'
-            and not exists (select 1 from customer_roastery_link x where x.roastery_id = l.roastery_id
-                            and x.user_id is null and x.email = ${email})`.execute(trx);
+          insert into customer_roastery_link (roastery_id, customer_id, source, first_touch_at, locked_at)
+          select l.roastery_id, o.customer_id, l.source, l.first_touch_at, l.locked_at
+          from orders o join customer_roastery_link l on l.roastery_id = o.roastery_id and l.customer_id = ${before.id}
+          where o.checkout_id = ${checkoutId} and l.source <> 'roastery_list'
+          on conflict do nothing`.execute(trx);
         await unlink(checkoutId, before);
+        await dropLonely(trx, [before.id]);
       }
     },
 
@@ -143,27 +147,27 @@ export function guestStore(trx: Scoped): Guests {
 
     async forgetEmail(checkoutId, at) {
       await endLinks(checkoutId, at);
-      const email = await addressOf(checkoutId);
-      if (email) await unlink(checkoutId, email);
+      const guest = await guestOf(checkoutId);
+      if (guest) await unlink(checkoutId, guest);
       await trx
         .updateTable("checkout")
-        .set({ guest_email: null, forgotten_at: at })
+        .set({ customer_id: null, forgotten_at: at })
         .where("id", "=", checkoutId)
         .where("user_id", "is", null)
         .execute();
+      if (guest) await dropLonely(trx, [guest.id]);
     },
 
     async bringInto(userId, email, at) {
       const mine = await trx
         .updateTable("checkout")
-        .set({ user_id: userId, guest_email: null })
-        .where("guest_email", "=", email)
+        .set({ user_id: userId })
+        .where("customer_id", "=", customerOf(userId))
         .where("user_id", "is", null)
         .returning("id")
         .execute();
       const ids = mine.map((c) => c.id);
       if (ids.length > 0) {
-        await trx.updateTable("orders").set({ user_id: userId }).where("checkout_id", "in", ids).execute();
         // An account has the discount of a shop once. Who had it with two addresses keeps both orders, and one of them says so.
         await sql`
           with theirs as (
@@ -179,23 +183,12 @@ export function guestStore(trx: Scoped): Guests {
                    and x.given_back_at is null)
                order by t.roastery_id, t.created_at)`.execute(trx);
         await sql`
-          insert into roastery_follow (user_id, roastery_id, created_at)
-          select distinct ${userId}, o.roastery_id, ${at}::timestamptz from orders o
+          insert into roastery_follow (customer_id, roastery_id, created_at)
+          select distinct o.customer_id, o.roastery_id, ${at}::timestamptz from orders o
             join checkout c on c.id = o.checkout_id
           where o.checkout_id = any (${ids}) and c.status = 'paid'
           on conflict do nothing`.execute(trx);
       }
-      // Who brought this customer is known by the address too. If the account knows it already, that counts.
-      await sql`
-        update customer_roastery_link l set user_id = ${userId}
-        where l.user_id is null and l.email = ${email}
-          and not exists (select 1 from customer_roastery_link x
-                          where x.roastery_id = l.roastery_id and x.user_id = ${userId})`.execute(trx);
-      await sql`
-        insert into roastery_follow (user_id, roastery_id, created_at)
-        select ${userId}, f.roastery_id, f.created_at from email_follow f where f.email = ${email}
-        on conflict do nothing`.execute(trx);
-      await trx.deleteFrom("email_follow").where("email", "=", email).execute();
       await trx
         .updateTable("account_deletion")
         .set({ done_at: at, user_id: null, email: null })

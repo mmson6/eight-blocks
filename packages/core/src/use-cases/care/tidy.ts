@@ -17,6 +17,8 @@ export const KEEP_DAYS = {
   /** Licenses, agreements and yearly answers of a shop that left. */
   papers_of_shops: 3 * YEAR,
   checkouts_nobody_paid: 30 * DAY,
+  /** The address of a guest of whom nothing else is here anymore: no payment, and no shop that they follow and that is still here. */
+  guests_without_a_trace: 1 * DAY,
   /** With the words somebody said yes to. */
   stopped_regulars: 3 * YEAR,
   codes: 0,
@@ -33,6 +35,20 @@ export const KEEP_DAYS = {
   questions: 24 * MONTH,
   page_views: 13 * MONTH,
   sign_ins: 90 * DAY,
+  /** A phone that nobody has opened our app on. The app says so each time it opens. */
+  phones: 60 * DAY,
+  /** The list of notices in the app. */
+  notices: 90 * DAY,
+  /** Who stood at a counter. Only the numbers of the day stay (`arrival_day`). */
+  arrivals: 1 * DAY,
+  /** What stood on lock screens, and the phones that paid without an account, once their order is over. */
+  lock_screens: 2 * DAY,
+  /** Which phones have a card of an order in their wallet, once it is over. */
+  wallets: 30 * DAY,
+  /** "What happened", for the team of a shop. */
+  shop_notes: 14 * DAY,
+  /** A tablet of a shop that somebody has signed out, and one that nobody has let in. Until then we take what was tapped on it before. */
+  shop_devices: 3 * DAY,
   card_codes: 24 * MONTH,
   /** The database itself looks at the date here, and for `sign_ins` and `codes`. */
   what_we_did: 3 * YEAR,
@@ -50,7 +66,7 @@ export const KEEP_DAYS = {
   gift_addresses: 90 * DAY,
   /** Cafés and offices that opened an account, or were typed in, and never got a bag. */
   quiet_businesses: 24 * MONTH,
-  /** Those that did, after their last order and invoice, once nobody orders for them any more. */
+  /** Those that did, after their last order and invoice, once nobody orders for them anymore. */
   old_businesses: 7 * YEAR,
 } as const;
 export type Tidied = keyof typeof KEEP_DAYS;
@@ -65,8 +81,6 @@ export interface Tidying {
   /** Who follows a shop with only an email. */
   followsByEmail(): Promise<{ readonly email: string; readonly shopId: string }[]>;
   dropFollows(some: readonly { readonly email: string; readonly shopId: string }[]): Promise<void>;
-  /** Whoever has an account now follows with it. Shops that left are followed by nobody. */
-  moveFollows(): Promise<number>;
 }
 
 /** So many files in one message to the worker. */
@@ -92,7 +106,6 @@ export const makeTidyUp =
       });
     const tidyFollows = () =>
       unit.run(SYSTEM, async (tx) => {
-        await tx.tidying.moveFollows();
         const follows = await tx.tidying.followsByEmail();
         const hashOf = (email: string) => secrets.fingerprint(email.toLowerCase());
         const stops = await tx.telling.stops([...new Set(follows.map((f) => hashOf(f.email)))]);

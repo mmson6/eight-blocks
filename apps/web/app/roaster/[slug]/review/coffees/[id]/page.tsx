@@ -1,4 +1,5 @@
 import { getCoffeeNumbers } from "@eightblocks/contracts";
+import { ASK_AFTER_DAYS } from "@eightblocks/core/live";
 import {
   ButtonLink,
   ChartBox,
@@ -22,7 +23,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { Todo, Todos } from "../../../../../../src/numbers/todo";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "One coffee" };
 
@@ -30,7 +31,7 @@ export const metadata: Metadata = { title: "One coffee" };
 export default async function Page({ params }: { readonly params: Promise<{ slug: string; id: string }> }) {
   const { slug, id } = await params;
   const work = await workFor(slug, `review/coffees/${id}`);
-  only(seesMoney(work));
+  only(work.can.numbers);
   const c = await askForPage(
     getCoffeeNumbers,
     { params: { shop: slug, id } },
@@ -47,7 +48,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
       title={sold ? c.title : c.name}
       sub={
         sold
-          ? `${c.name}. Average of the last ${w.count(c.weeks, "week")}, after its beans, bags, and fees`
+          ? `${c.name}. ${c.weeks === 1 ? "Last week" : `Average of the last ${c.weeks} weeks`}, after its beans, bags, and fees`
           : "Nothing sold of it yet, as far as we know"
       }
     >
@@ -177,17 +178,18 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
                   ))}
                 </ul>
                 <Muted size={14}>
-                  From the question we ask a week after an order here. Totals only, never names.
+                  From the question we ask {w.span(ASK_AFTER_DAYS)} after an order here. Totals only, never
+                  names.
                   {taste.answers < 10
                     ? ` ${w.sentence(w.numberWord(taste.answers))} answers are too few to say much.`
                     : ""}
                 </Muted>
               </>
             ) : (
-              <Muted>Nobody has answered yet. We ask a week after an order here.</Muted>
+              <Muted>Nobody has answered yet. We ask {w.span(ASK_AFTER_DAYS)} after an order here.</Muted>
             )}
           </Stack>
-          {leads(work) && (c.tryBig || c.tryPrice) ? (
+          {work.can.manager && (c.tryBig || c.tryPrice) ? (
             <Todos title="Things to try">
               {c.tryBig && c.tryBig.left !== null && c.tryBig.webOneIn !== null ? (
                 <Todo

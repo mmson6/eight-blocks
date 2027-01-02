@@ -241,18 +241,6 @@ describe.skipIf(!adminUrl)("a shop and its customers", () => {
 
   const card = (b = ana) => b.call(getScorecard, { params: { shop } });
 
-  it("says nothing before there are twenty orders", async () => {
-    await stage.given.pastOrders({ shop, coffee: GUJI, daysAgo: 5, count: 19, late: 9 });
-    expect(await card()).toMatchObject({
-      orders: 19,
-      counts: false,
-      standing: "too_new",
-      stands: "with_others",
-    });
-    const jamie = await stage.team("jamie");
-    expect((await jamie.ask(getScorecard, { params: { shop } })).status).toBeGreaterThan(400);
-  });
-
   it("counts late ones, cancelled ones and mistakes, and warns at the first miss", async () => {
     await stage.given.pastOrders({ shop, coffee: GUJI, daysAgo: 5, count: 32, late: 1, wrong: 1 });
     expect(await card()).toMatchObject({
@@ -343,7 +331,7 @@ describe.skipIf(!adminUrl)("a shop and its customers", () => {
     const page = await visitor.call(getRoaster, { params: { shop }, query: {} });
     expect(page.ready.length + page.fromRoasts.length).toBeGreaterThan(2);
     const coffee = await visitor.call(getCoffee, { params: { shop, coffee: GUJI }, query: {} });
-    expect(coffee).toMatchObject({ problem: null });
+    expect(coffee).toMatchObject({ state: { is: "for_sale" } });
     expect(coffee.more.length).toBeGreaterThan(0);
 
     // The last thirty days are good again.

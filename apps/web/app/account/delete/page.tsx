@@ -1,4 +1,5 @@
 import { lookAtLeaving } from "@eightblocks/contracts";
+import { FORGET_AFTER_DAYS } from "@eightblocks/core/live";
 import { ButtonLink, Inline, P, Stack, ToolTitle } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -19,8 +20,9 @@ export default async function Page() {
         <Stack gap={[20, 28]}>
           <ToolTitle>{shop.name} needs an owner</ToolTitle>
           <P>
-            You are the only owner of {w.list(owns.map((s) => s.name))}. Hand it to somebody else, or stop
-            selling here. Then you can delete your account.
+            You are the only owner of {w.list(owns.map((s) => s.name))}. Hand{" "}
+            {owns.length === 1 ? "it" : "them"} to somebody else, or stop selling here. Then you can delete
+            your account.
           </P>
           <Stack gap={10}>
             <ButtonLink full to={paths.shop(shop.slug, "team")}>
@@ -43,13 +45,14 @@ export default async function Page() {
         <ToolTitle>Delete your account?</ToolTitle>
         <P>
           {onTheWay + notFinished > 0
-            ? `${whatWaits(onTheWay, notFinished)} We keep your name, email, and address for ${onTheWay + notFinished === 1 ? "it until 14 days after" : "them until 14 days after the last one"}. Everything else goes today.`
+            ? `${whatWaits(onTheWay, notFinished)} We keep your name, email, and address for ${onTheWay + notFinished === 1 ? `it until ${FORGET_AFTER_DAYS} days after` : `them until ${FORGET_AFTER_DAYS} days after the last one`}. Everything else goes today.`
             : "Your name, email, addresses, cards, notes, and the roasters you follow go today. Only the amounts of your orders stay in our books, without your name, because tax law wants them."}
         </P>
         {endsFor.length > 0 ? (
           <P>
-            Nobody else orders for {w.list(endsFor.map((c) => c.name))}. Its regular orders end today, and an
-            invoice that is open is still due. If it should go on,{" "}
+            Nobody else orders for {w.list(endsFor.map((c) => c.name))}.{" "}
+            {endsFor.length === 1 ? "Its" : "Their"} regular orders end today, and an invoice that is open is
+            still due. If {endsFor.length === 1 ? "it" : "that"} should go on,{" "}
             <Inline to={paths.business(endsFor[0]?.slug ?? "", "details")}>invite a colleague first</Inline>.
           </P>
         ) : null}

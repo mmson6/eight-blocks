@@ -26,7 +26,9 @@ export function Decide({ problem: p }: { readonly problem: OurProblem }) {
   const { could } = p;
   const name = w.firstName(p.customer.name) || "The customer";
   const shop = w.shortShop(p.shop.name);
-  const [does, setDoes] = useState<Does | null>(null);
+  // The money is back already, so there is nothing to say yes or no to.
+  const isGiven = could.givenCents > 0;
+  const [does, setDoes] = useState<Does | null>(isGiven ? "answered" : null);
   const [pays, setPays] = useState<Pays>(could.pays);
   const [answer, setAnswer] = useState("");
   const { busy, wrong, setWrong, run } = useCall();
@@ -60,40 +62,41 @@ export function Decide({ problem: p }: { readonly problem: OurProblem }) {
   return (
     <form onSubmit={send} noValidate className="stack" style={{ gap: 22 }}>
       <Title>Decision</Title>
-      {could.givenCents > 0 ? (
+      {isGiven ? (
         <Text as="p">
           {w.usd(could.givenCents)} went back the minute {name} told us, so what is left is an answer.
         </Text>
-      ) : null}
-      <Choices
-        name="does"
-        legend="Decision"
-        hideLegend
-        value={does}
-        onChange={setDoes}
-        options={[
-          ...(could.refundCents === null
-            ? []
-            : [
-                {
-                  value: "refund" as const,
-                  title: `Refund ${w.usd(could.refundCents)}`,
-                  detail: paysWords ?? "Back to the card",
-                },
-              ]),
-          ...(could.newBag
-            ? [
-                {
-                  value: "new_bag" as const,
-                  title: "A new bag",
-                  detail: newBagWords(could.newBag, p),
-                },
-              ]
-            : []),
-          { value: "answered", title: "Only an answer", detail: "Nothing is given, and nobody was wrong" },
-          { value: "no", title: "No", detail: "With a reason" },
-        ]}
-      />
+      ) : (
+        <Choices
+          name="does"
+          legend="Decision"
+          hideLegend
+          value={does}
+          onChange={setDoes}
+          options={[
+            ...(could.refundCents === null
+              ? []
+              : [
+                  {
+                    value: "refund" as const,
+                    title: `Refund ${w.usd(could.refundCents)}`,
+                    detail: paysWords ?? "Back to the card",
+                  },
+                ]),
+            ...(could.newBag
+              ? [
+                  {
+                    value: "new_bag" as const,
+                    title: "A new bag",
+                    detail: newBagWords(could.newBag, p),
+                  },
+                ]
+              : []),
+            { value: "answered", title: "Only an answer", detail: "Nothing is given, and nobody was wrong" },
+            { value: "no", title: "No", detail: "With a reason" },
+          ]}
+        />
+      )}
       {givesSomething && could.canBeShop ? (
         <Stack gap={8}>
           <Text strong size={15}>

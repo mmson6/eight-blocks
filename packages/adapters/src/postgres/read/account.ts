@@ -1,7 +1,18 @@
-import { type FolderTable, localTime, OUR_TIME_ZONE, type Who } from "@eightblocks/core";
+import {
+  type Address,
+  addressForGiver,
+  canAs,
+  type FolderTable,
+  localTime,
+  OUR_TIME_ZONE,
+  type Who,
+} from "@eightblocks/core";
+import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
+import { customerOf } from "../customer";
 import type { Database } from "../database";
 import { asSystem } from "../roles";
+import { roleFor } from "../team-role";
 import { pointsNow } from "./points";
 import { tasteAnswers } from "./taste";
 
@@ -19,15 +30,19 @@ export const readMe = (db: Database, who: Who & { readonly kind: "user" }, email
       const following = await trx
         .selectFrom("roastery_follow")
         .select((e) => e.fn.countAll<number>().as("n"))
-        .where("user_id", "=", who.userId)
+        .where("customer_id", "=", customerOf(who.userId))
         .executeTakeFirstOrThrow();
       const shops = await trx
         .selectFrom("roastery_member as m")
         .innerJoin("roastery as r", "r.id", "m.roastery_id")
+        .leftJoin("shop_device as d", "d.user_id", "m.user_id")
         .select(["r.slug", "r.name", "m.role"])
         .where("m.user_id", "=", who.userId)
+        // A tablet that somebody has signed out still hands in for three days what was tapped on it before. It does not work there anymore.
+        .where("d.signed_out_at", "is", null)
         .orderBy("r.name")
-        .execute();
+        .execute()
+        .then((rows) => rows.map((s) => ({ ...s, role: roleFor(s.role), can: canAs(roleFor(s.role)) })));
       const businesses = await trx
         .selectFrom("company_member as m")
         .innerJoin("company as c", "c.id", "m.company_id")
@@ -99,6 +114,8 @@ export const readCopy = (db: Database, userId: string, now: Date) =>
         await addressTable(trx, userId),
         await followTable(trx, userId, day),
         await answerTable(trx, userId, day),
+        await shelfTable(trx, userId),
+        await noticeTable(trx, userId, day),
         await pointsTable(trx, userId, day),
         await reportTable(trx, userId, day),
         await letterTable(trx, userId, day),
@@ -152,7 +169,8 @@ async function orderTable(trx: Scoped, userId: string, day: DayOf): Promise<Fold
     .innerJoin("orders as o", "o.id", "i.order_id")
     .innerJoin("roastery as r", "r.id", "o.roastery_id")
     .innerJoin("checkout as c", "c.id", "o.checkout_id")
-    .leftJoin("gift as g", "g.order_id", "o.id")
+    // A new bag is for the same friend as the one that went wrong.
+    .leftJoin("gift as g", (j) => j.on("g.order_id", "=", sql<string>`coalesce(o.replaces_order_id, o.id)`))
     .select([
       "o.number",
       "o.placed_at",
@@ -160,7 +178,7 @@ async function orderTable(trx: Scoped, userId: string, day: DayOf): Promise<Fold
       "i.name_snapshot",
       "i.size_snapshot",
       "i.grind",
-      "i.quantity",
+      sql<number>`i.quantity + i.left_out_bags`.as("quantity"),
       "i.unit_price_cents",
       "o.fulfillment",
       "o.status",
@@ -168,7 +186,7 @@ async function orderTable(trx: Scoped, userId: string, day: DayOf): Promise<Fold
       "o.ship_to",
       "g.to_name as gift_for",
       "g.message as gift_note",
-      "g.answered_by as address_from",
+      "g.answered_by",
       "o.total_cents",
       "c.card_brand",
       "c.card_last4",
@@ -179,12 +197,10 @@ async function orderTable(trx: Scoped, userId: string, day: DayOf): Promise<Fold
     .orderBy("o.placed_at")
     .orderBy("o.number")
     .execute();
-  const to = (ship: unknown) => {
-    const a = ship as Record<string, string | null> | null;
+  const to = (ship: unknown, answeredBy: "friend" | "giver" | null) => {
+    const a = addressForGiver({ gift: { answeredBy }, shipTo: ship as Address | null });
     return a && [a.street, a.unit, a.city, a.region, a.postalCode].filter(Boolean).join(", ");
   };
-  // Where a friend lives is the friend's own.
-  const city = (ship: unknown) => (ship as { city?: string } | null)?.city ?? null;
   return {
     file: "orders",
     columns: columns(
@@ -217,7 +233,7 @@ async function orderTable(trx: Scoped, userId: string, day: DayOf): Promise<Fold
       o.total_cents,
       o.fulfillment,
       o.pickup_name,
-      o.address_from === "friend" ? city(o.ship_to) : to(o.ship_to),
+      to(o.ship_to, o.answered_by),
       o.gift_for,
       o.gift_note,
       o.card_last4 && `${o.card_brand} ${o.card_last4}`,
@@ -262,8 +278,8 @@ async function regularTable(trx: Scoped, userId: string, day: DayOf): Promise<Fo
       s.grind.replaceAll("_", " "),
       s.quantity,
       s.every_weeks,
-      s.unit_cents,
-      s.shipping_cents,
+      s.next_unit_cents ?? s.unit_cents,
+      s.next_shipping_cents ?? s.shipping_cents,
       `${s.card_brand} ${s.card_last4}`,
       s.status === "active" ? "goes on" : s.status,
       said(s.agreed_terms),
@@ -301,7 +317,7 @@ async function followTable(trx: Scoped, userId: string, day: DayOf): Promise<Fol
     .selectFrom("roastery_follow as f")
     .innerJoin("roastery as r", "r.id", "f.roastery_id")
     .select(["r.name", "f.created_at"])
-    .where("f.user_id", "=", userId)
+    .where("f.customer_id", "=", customerOf(userId))
     .orderBy("r.name")
     .execute();
   return {
@@ -364,6 +380,70 @@ async function answerTable(trx: Scoped, userId: string, day: DayOf): Promise<Fol
       t.note,
       day(t.answered_at),
     ]),
+  };
+}
+
+/** What they said about the coffee at home, and how they made it. */
+async function shelfTable(trx: Scoped, userId: string): Promise<FolderTable> {
+  const rows = await trx
+    .selectFrom("shelf_bag as s")
+    .leftJoin("brew_log as b", "b.shelf_bag_id", "s.id")
+    .select((e) => [
+      "s.coffee_name",
+      "s.roaster_name",
+      "s.roasted_on",
+      "s.cups_left",
+      "s.counted_on",
+      "s.state",
+      "s.would_buy_again",
+      "s.note",
+      e.fn.count<number>("b.id").as("brews"),
+      e.fn.max("b.method").as("method"),
+    ])
+    .where("s.user_id", "=", userId)
+    .groupBy("s.id")
+    .orderBy("s.created_at")
+    .execute();
+  return {
+    file: "your-shelf",
+    columns: columns(
+      ["Coffee", "text"],
+      ["Roaster", "text"],
+      ["Roasted on", "text"],
+      ["Cups left", "number"],
+      ["Counted on", "text"],
+      ["Where it stands", "text"],
+      ["Would buy again", "text"],
+      ["Note", "text"],
+      ["Cups made with the timer", "number"],
+      ["Made as", "text"],
+    ),
+    rows: rows.map((s) => [
+      s.coffee_name,
+      s.roaster_name,
+      s.roasted_on,
+      Number(s.cups_left),
+      s.counted_on,
+      s.state.replaceAll("_", " "),
+      s.would_buy_again === null ? null : yesNo(s.would_buy_again),
+      s.note,
+      Number(s.brews),
+      s.method?.replaceAll("_", " ") ?? null,
+    ]),
+  };
+}
+
+async function noticeTable(trx: Scoped, userId: string, day: DayOf): Promise<FolderTable> {
+  const rows = await trx
+    .selectFrom("notice")
+    .select(["created_at", "title", "body"])
+    .where("user_id", "=", userId)
+    .orderBy("created_at")
+    .execute();
+  return {
+    file: "what-we-told-you-in-the-app",
+    columns: columns(["On", "text"], ["Title", "text"], ["What it said", "text"]),
+    rows: rows.map((n) => [day(n.created_at), n.title, n.body]),
   };
 }
 

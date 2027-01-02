@@ -1,6 +1,7 @@
 "use client";
 
 import { ApiError, listTalks, type Talk, writeToUs } from "@eightblocks/contracts";
+import { isTalkOver } from "@eightblocks/core/live";
 import { Button, Field, Inline, Muted, P, Stack, Text, Title, ToolTitle } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
@@ -58,7 +59,7 @@ export function Talks({
 }
 
 const sizeOf = (talks: readonly Talk[]): string =>
-  talks.map((t) => `${t.id}:${t.lines.length}:${t.status}`).join(" ");
+  talks.map((t) => `${t.id}:${t.lines.length}:${t.state.is}`).join(" ");
 
 const titleOf = (t: Talk): string =>
   t.orderNumber ? `About ${t.orderNumber}` : `From ${w.day(w.dayAt(t.startedAt, t.timeZone), t.today)}`;
@@ -67,7 +68,7 @@ function OneTalk({ talk: t, onSent }: { readonly talk: Talk | null; readonly onS
   const [text, setText] = useState("");
   const { busy, wrong, run } = useCall();
   // What is solved stays as it is. The next question starts a new conversation.
-  const goesOn = t !== null && t.status !== "closed" && !t.orderNumber;
+  const goesOn = t !== null && !isTalkOver(t.state) && !t.orderNumber;
   const send = (event: FormEvent) => {
     event.preventDefault();
     const body = text.trim();
@@ -83,15 +84,11 @@ function OneTalk({ talk: t, onSent }: { readonly talk: Talk | null; readonly onS
       {t ? <Bubbles talk={t} /> : null}
       {t?.orderNumber ? (
         <Text as="p">
-          This was about an order. <Inline to={paths.order(t.orderNumber, "talk")}>Go on there</Inline>.
+          This was about an order.{" "}
+          <Inline to={paths.order(t.orderNumber, "talk", { with: t.with })}>Go on there</Inline>.
         </Text>
       ) : null}
-      {t?.answerBy && t.status === "open" ? (
-        <Muted as="p">
-          A person answers by {w.dayAndTime(t.answerBy, t.timeZone, t.today)}. We email you, so you can close
-          this page.
-        </Muted>
-      ) : null}
+      {t?.state.is === "open" ? <Muted as="p">{w.underTalk(t)}</Muted> : null}
       <form onSubmit={send} className="write">
         <Field
           label={goesOn ? "Write to us" : "Ask something new"}

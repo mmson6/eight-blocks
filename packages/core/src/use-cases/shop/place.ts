@@ -1,6 +1,6 @@
 import { linkNameFor, OUR_PATHS } from "../../directory/link-name";
 import type { Geocoder } from "../../ports/geocoder";
-
+import { localTime } from "../../shared/local-time";
 import type { Cents } from "../../shared/money";
 import { NotFound, Refused } from "../../shared/refused";
 import type { OpenHours } from "../menu";
@@ -8,6 +8,7 @@ import type { Member } from "../orders/shop";
 import type { Tx } from "../tx";
 import { asPerson, type PictureInOrder, picturesOf, type ShopToolDeps, throwAway } from "./coffees";
 import { hoursChanged } from "./days";
+import { isTaxKnown, tellTheyMoved } from "./moved";
 
 // Where people pick up, what stands on the page, and the short address (Web 8.7, 8.8, 8.9).
 
@@ -23,6 +24,8 @@ export interface PlaceFields {
   readonly proof: "name" | "code";
   readonly ships: boolean;
   readonly freeFrom: Cents | null;
+  /** "I am here" rings in the shop. Off: it only tells the customer to say their name. */
+  readonly ringsHere: boolean;
 }
 export interface PageFields {
   readonly story: string | null;
@@ -45,6 +48,8 @@ export interface PageRecord {
   readonly claimedAt: Date | null;
   /** So many days a new name, address or phone waits for our look. */
   readonly protectedDays: number;
+  /** Somebody else says that it is theirs, and has sent a proof. Nobody has settled it yet. */
+  readonly isDisputed: boolean;
 }
 
 export interface Places {
@@ -74,8 +79,13 @@ export interface PlaceDeps extends ShopToolDeps {
   readonly geocoder: Geocoder;
 }
 
-const inFirstWeek = (p: PageRecord, now: Date): boolean =>
-  p.claimedAt !== null && now.getTime() < p.claimedAt.getTime() + p.protectedDays * 86_400_000;
+/** Why a new name, address or phone waits for our look. null: it counts at once, and we look afterwards. */
+export const whyItWaits = (p: PageRecord, now: Date): "first_week" | "somebody_else" | null =>
+  p.claimedAt !== null && now.getTime() < p.claimedAt.getTime() + p.protectedDays * 86_400_000
+    ? "first_week"
+    : p.isDisputed
+      ? "somebody_else"
+      : null;
 
 export const oneLine = (a: ShopAddress & { readonly region: string }): string =>
   `${a.street}, ${a.town}, ${a.region} ${a.postalCode}`;
@@ -89,7 +99,13 @@ const checkHours = (hours: readonly OpenHours[]): void => {
   }
 };
 
-/** "Save" (Web 8.7). Hours count at once. A new address waits for us in the first week. */
+/** The form sends the hours with everything else, and nobody wants a letter about nothing. */
+const isSameWeek = (a: readonly OpenHours[], b: readonly OpenHours[]): boolean => {
+  const inOrder = (all: readonly OpenHours[]) => all.map((h) => `${h.weekday}:${h.opens}-${h.closes}`).sort();
+  return inOrder(a).join() === inOrder(b).join();
+};
+
+/** "Save" (Web 8.7). Hours count at once. A new address waits for us in the first week, while somebody else says that the page is theirs, and in a town whose sales tax nobody has looked up. */
 export function makeSavePlace({ unit, clock, geocoder }: PlaceDeps) {
   return async (
     m: Member,
@@ -114,16 +130,18 @@ export function makeSavePlace({ unit, clock, geocoder }: PlaceDeps) {
         throw new Refused("invalid_request", { field: "pickup", why: "one_way_at_least" });
       if (pickup && hours.length === 0) throw new Refused("invalid_request", { field: "hours", why: "none" });
       await tx.places.save(m.shopId, rest);
-      if (set.hours) await hoursChanged(tx, m.shopId, now);
+      if (set.hours && !isSameWeek(set.hours, shop.hours)) await hoursChanged(tx, m, now);
       // What a box costs from here is asked at once, so the pages can say it.
       if (ships && (!shop.ships || moved))
         await tx.outbox.add({ kind: "postage", about: { shopId: m.shopId } });
       if (!moved) return { waits: false };
-      if (inFirstWeek(page, now)) {
+      const today = localTime(now, shop.timeZone).day;
+      if (whyItWaits(page, now) || (page.sells && !(await isTaxKnown(tx, address, today)))) {
         await tx.places.askGuarded(page, "address", oneLine(page.address), oneLine(address), m.userId);
         return { waits: true };
       }
       await tx.places.saveGuarded(page, m.shopId, { address, at });
+      await tellTheyMoved(tx, m.shopId, now);
       return { waits: false };
     });
   };
@@ -156,7 +174,7 @@ export const makeSavePage =
       const newName = name !== undefined && name.trim() !== page.name ? name.trim() : null;
       const newPhone = phone !== undefined && digitsOf(phone) !== digitsOf(page.phone);
       if (newName === null && !newPhone) return { waits: false };
-      if (inFirstWeek(page, now)) {
+      if (whyItWaits(page, now)) {
         if (newName !== null) await tx.places.askGuarded(page, "name", page.name, newName, m.userId);
         if (newPhone) await tx.places.askGuarded(page, "phone", page.phone ?? "", phone ?? "", m.userId);
         return { waits: true };

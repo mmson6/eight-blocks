@@ -1,11 +1,14 @@
 import type { Pictures } from "@eightblocks/core";
 import sharp from "sharp";
+import { cutOut } from "./cut-out";
 
 /** Phones take pictures of 4,000 pixels and more. Nobody needs that on a page. */
 const LONGEST_SIDE = 2000;
 
 export function makePictures(): Pictures {
   return {
+    cutOut,
+
     async clean(bytes) {
       try {
         // `rotate` without an angle turns it upright. Writing it anew leaves out everything that was not the picture.

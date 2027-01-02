@@ -1,6 +1,11 @@
 "use client";
 
-import { cancelBusinessOrder, type RegularBusiness, setBusinessRegular } from "@eightblocks/contracts";
+import {
+  type BusinessRegularNow,
+  cancelBusinessOrder,
+  type RegularBusiness,
+  setBusinessRegular,
+} from "@eightblocks/contracts";
 import {
   Button,
   ButtonLink,
@@ -21,6 +26,35 @@ import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 
+/** What comes next, or why nothing does. */
+const STANDS: w.Says<BusinessRegularNow, [RegularBusiness, today: string], React.ReactNode> = {
+  coffee_is_over: (_, r) => (
+    <Text strong size={15}>
+      {r.shop.name} does not sell this coffee anymore. Pick another one, and it goes on.
+    </Text>
+  ),
+  paused: (now, _, today) => (
+    <Text strong size={15}>
+      {now.until ? `Paused until ${w.day(now.until, today)}` : "Paused"}
+    </Text>
+  ),
+  next_is_planned: (now, r, today) => (
+    <>
+      <Text strong size={15}>
+        Next: roasts {w.day(now.roastOn, today)}, {w.leavesSays(now.getsThere, now.goesOutOn, today)}
+      </Text>
+      <Muted size={14}>
+        {now.changeUntil
+          ? `Change until ${w.dayAndTime(now.changeUntil, r.shop.timeZone, today)}`
+          : "Orders for this roast have closed. Changes count from the one after it."}
+      </Muted>
+    </>
+  ),
+  looks_for_a_roast: () => <Muted size={14}>The next one is planned as soon as its roast is known.</Muted>,
+  // Until which day it sells here stands below everything else.
+  shop_leaves: () => null,
+};
+
 /** One regular order (Web 13.12), with what somebody can do about the next one. */
 export function RegularOfBusiness({
   company,
@@ -36,9 +70,12 @@ export function RegularOfBusiness({
   const [open, setOpen] = useState<"pause" | "skip" | null>(null);
   const [how, setHow] = useState<"until" | "open">("until");
   const [until, setUntil] = useState("");
-  const { next } = r;
+  const { state } = r;
+  const next = state.is === "next_is_planned" ? state : null;
   const params = { company, id: r.id };
   const what = w.poundsList(r.lines);
+  const named = (is: "sold_out" | "over") => r.lines.filter((l) => l.state.is === is).map((l) => l.name);
+  const missing = w.missingNow({ soldOut: named("sold_out"), over: named("over") });
   const about = `${w.rhythmOn(r.everyWeeks, r.weekday)}, ${r.shop.name}`;
   const done = () => {
     setOpen(null);
@@ -81,34 +118,31 @@ export function RegularOfBusiness({
           <Muted>
             {what}, {r.shop.name}
           </Muted>
-          {r.paused ? (
+          {w.say(STANDS, state, r, today)}
+          {r.sellsUntil ? (
             <Text strong size={15}>
-              {r.paused.until ? `Paused until ${w.day(r.paused.until, today)}` : "Paused"}
+              {r.shop.name} sells here until {w.day(r.sellsUntil, today)}. After that this stops by itself.
             </Text>
-          ) : next?.roastOn && next.goesOutOn ? (
-            <>
-              <Text strong size={15}>
-                Next: roasts {w.day(next.roastOn, today)},{" "}
-                {w.leavesSays(next.getsThere, next.goesOutOn, today)}
-              </Text>
-              <Muted size={14}>
-                {r.mayChangeNext && next.openUntil
-                  ? `Change until ${w.dayAndTime(next.openUntil, next.timeZone, today)}`
-                  : "Orders for this roast have closed. Changes count from the one after it."}
-              </Muted>
-            </>
-          ) : (
-            <Muted size={14}>The next one is planned as soon as its roast is known.</Muted>
-          )}
+          ) : null}
+          {missing && state.is !== "coffee_is_over" ? <Muted size={14}>{missing}</Muted> : null}
         </Stack>
         <Row gap={8} wrap>
-          {r.paused ? (
+          {state.is === "coffee_is_over" ? (
+            <ButtonLink
+              look="second"
+              small
+              to={paths.business(company, `regular/${r.id}`)}
+              label={`Pick another coffee: ${about}`}
+            >
+              Pick another coffee
+            </ButtonLink>
+          ) : state.is === "paused" ? (
             <Button look="second" small busy={busy} onClick={goOn} aria-label={`Go on: ${about}`}>
               Go on
             </Button>
           ) : (
             <>
-              {next && r.mayChangeNext ? (
+              {next?.changeUntil ? (
                 <Button
                   look="second"
                   small
@@ -134,7 +168,7 @@ export function RegularOfBusiness({
         </Row>
       </div>
       {open === null ? <Wrong>{wrong}</Wrong> : null}
-      {open === "skip" && next?.roastOn ? (
+      {open === "skip" && next ? (
         <Sheet title="Skip the next one?" onClose={() => setOpen(null)} width={460}>
           <Stack gap={16}>
             <Text as="p">
@@ -184,9 +218,9 @@ export function RegularOfBusiness({
                 }}
               />
             ) : null}
-            {next && !r.mayChangeNext && next.roastOn ? (
+            {r.stillComes ? (
               <Muted as="p" size={15}>
-                The bags of {w.day(next.roastOn, today)} still come. Orders for that roast have closed.
+                The bags of {w.day(r.stillComes, today)} still come. Orders for that roast have closed.
               </Muted>
             ) : null}
             <Wrong>{wrong}</Wrong>

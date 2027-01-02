@@ -10,6 +10,7 @@ import {
   sendNumbersFile,
   setFileColumns,
 } from "@eightblocks/contracts";
+import { LARGEST_SHEET_MB } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -64,7 +65,7 @@ export function SendNumbersFile({
         );
         router.push(paths.shop(shop, `review/files/${id}`));
       },
-      (error) => fileWords(error, "This file is over 20 MB. Take fewer months."),
+      (error) => fileWords(error, `This file is over ${LARGEST_SHEET_MB} MB. Take fewer months.`),
     );
   };
   return (
@@ -86,7 +87,7 @@ export function SendNumbersFile({
           <Icon name="up" size={18} />
           {busy ? "Reading the file…" : "Choose the file"}
         </span>
-        <Muted>CSV or Excel, up to 20 MB</Muted>
+        <Muted>CSV or Excel, up to {LARGEST_SHEET_MB} MB</Muted>
         <input
           type="file"
           accept=".csv,.tsv,.txt,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -182,16 +183,7 @@ function nameOfMeans(m: NameMeans | undefined, look: Look): string {
   return size ? `${coffee.name}, ${size.label}` : coffee.name;
 }
 
-/** What is in a file, before anything of it counts (Web 18.7). */
-export function LookAtFile({
-  shop,
-  id,
-  kind,
-  look,
-  known,
-  connected,
-  back,
-}: {
+interface FileProps {
   readonly shop: string;
   readonly id: string;
   readonly kind: "sales" | "roast_log";
@@ -201,36 +193,30 @@ export function LookAtFile({
   /** It came from a connected store. Then there are no columns, and nothing can be thrown away. */
   readonly connected: FilePage["connected"];
   readonly back: string;
-}) {
+}
+const wordsOf = (kind: FileProps["kind"]): Readonly<Record<string, string>> =>
+  kind === "roast_log" ? ROAST_MEANING : SALES_MEANING;
+const countOf = (kind: FileProps["kind"], n: number): string =>
+  kind === "roast_log" ? w.count(n, "batch", "batches") : w.count(n, "order");
+
+/** What is in a file, before anything of it counts (Web 18.7). */
+export function LookAtFile(props: FileProps) {
+  const { shop, id, kind, look, known, connected, back } = props;
   const router = useRouter();
   const isRoast = kind === "roast_log";
   const [names, setNames] = useState<Readonly<Record<string, NameMeans>>>({});
   const [people, setPeople] = useState(false);
   const [tried, setTried] = useState(false);
   const { busy, wrong, run } = useCall();
-  const words = isRoast ? ROAST_MEANING : SALES_MEANING;
-  const thing = (n: number) => (isRoast ? w.count(n, "batch", "batches") : w.count(n, "order"));
 
-  const used = new Map(look.columns.map((c) => [c.means, c] as const));
-  const rows = Object.keys(words).filter(
-    (m) =>
-      look.meanings.includes(m) &&
-      (used.has(m) || ALWAYS[kind].includes(m) || (m === "item_price" && look.missing.includes("amount"))),
-  );
-  const setColumn = (means: string, title: string) =>
-    void run(async () => {
-      await askApi(setFileColumns, { params: { shop, id }, body: { columns: { [means]: title } } });
-      router.refresh();
-    });
   const setName = (key: string, means: NameMeans | null) => {
     const { [key]: _, ...rest } = names;
     setNames(means ? { ...rest, [key]: means } : rest);
   };
-  const openNames = look.open.filter((n) => !names[n.key]);
   const isReady = look.missing.length === 0;
   const add = () => {
     setTried(true);
-    if (openNames.length > 0 || !isReady) return;
+    if (!isReady || look.open.some((n) => !names[n.key])) return;
     void run(
       async () => {
         const { week } = await askApi(bringFile, { params: { shop, id }, body: { names, people } });
@@ -247,80 +233,9 @@ export function LookAtFile({
             : null,
     );
   };
-  const columns = (
-    <Table
-      cards
-      caption="Columns of the file"
-      columns={[
-        { name: "We need", width: "32%" },
-        { name: "In your file", width: "38%" },
-        { name: "Example" },
-      ]}
-      rows={rows.map((m) => ({
-        key: m,
-        cells: [
-          words[m] ?? m,
-          <Select
-            key="title"
-            hideLabel
-            label={`Column for “${words[m] ?? m}”`}
-            disabled={busy}
-            value={used.get(m)?.title ?? ""}
-            onChange={(e) => setColumn(m, e.target.value)}
-            options={[
-              { value: "", label: "Not in the file" },
-              ...look.titles.filter((t) => t !== "").map((t) => ({ value: t, label: t })),
-            ]}
-          />,
-          <Text key="example" tone="muted" className="t--break">
-            {used.get(m)?.example ?? ""}
-          </Text>,
-        ],
-      }))}
-    />
-  );
   return (
     <Stack gap={[28, 40]}>
-      {isReady ? (
-        <Note
-          icon="check"
-          title={
-            connected
-              ? connected.isFirst
-                ? "Look once. Then the rest comes in by itself"
-                : "Say what it is, and they come in"
-              : look.fresh === look.found
-                ? `All ${thing(look.found)} are new`
-                : look.fresh === 0
-                  ? `All ${thing(look.found)} were here already`
-                  : `${look.fresh} ${look.fresh === 1 ? "is" : "are"} new, ${look.found - look.fresh} ${look.found - look.fresh === 1 ? "was" : "were"} already here`
-          }
-        >
-          <span>
-            {connected
-              ? connected.isFirst
-                ? "Below you see what we take each name for. Nothing of it counts yet."
-                : "An order with a name that we do not know waits as a whole. We remember what you say."
-              : `We compare ${isRoast ? "their numbers" : "order numbers"}, so uploading twice never counts twice.`}
-            {look.skipped > 0
-              ? ` ${w.count(look.skipped, "line")} ${look.skipped === 1 ? "is" : "are"} left out: ${isRoast ? "a weight is missing" : "cancelled, not paid, or empty"}.`
-              : ""}
-            {look.replacesTyped
-              ? ` You typed a number for some of these days. ${connected ? "What comes from there" : "The file"} takes its place.`
-              : ""}
-          </span>
-        </Note>
-      ) : (
-        <Note
-          kind="look"
-          title={`Which column is ${w.list(
-            look.missing.map((m) => `“${words[m] ?? m}”`),
-            "and",
-          )}?`}
-        >
-          <span>We did not find it in your file. Choose it below, then we can read the rest.</span>
-        </Note>
-      )}
+      {isReady ? <WhatIsNew {...props} /> : <WhichColumn {...props} />}
       {look.unread.length > 0 ? (
         <Note kind="look" title="We cannot read some of the days">
           <span>
@@ -364,12 +279,12 @@ export function LookAtFile({
       {connected ? null : known && isReady ? (
         <details className="file-known">
           <summary>How we read your file</summary>
-          {columns}
+          <ColumnsOfIt {...props} call={{ busy, run }} />
         </details>
       ) : (
         <Stack gap={[8, 12]} as="section">
           <Title>How we read your file</Title>
-          {columns}
+          <ColumnsOfIt {...props} call={{ busy, run }} />
         </Stack>
       )}
       {look.names.length > 0 ? (
@@ -409,7 +324,7 @@ export function LookAtFile({
         <Row gap={10} wrap>
           {look.fresh > 0 && isReady ? (
             <Button busy={busy} onClick={add}>
-              Add {thing(look.fresh)}
+              Add {countOf(kind, look.fresh)}
             </Button>
           ) : null}
           {connected ? (
@@ -433,5 +348,110 @@ export function LookAtFile({
         </Row>
       </Stack>
     </Stack>
+  );
+}
+
+/** "All 31 orders are new", "12 are new, 19 were already here" */
+function howManyAreNew(kind: FileProps["kind"], { fresh, found }: Look): string {
+  const before = found - fresh;
+  if (before === 0) return found === 1 ? "It is new" : `All ${countOf(kind, found)} are new`;
+  if (fresh === 0)
+    return found === 1 ? "It was here already" : `All ${countOf(kind, found)} were here already`;
+  return `${fresh} ${fresh === 1 ? "is" : "are"} new, ${before} ${before === 1 ? "was" : "were"} already here`;
+}
+function WhatIsNew({ kind, look, connected }: FileProps) {
+  const isRoast = kind === "roast_log";
+  const [title, text] = connected
+    ? connected.isFirst
+      ? [
+          "Look once. Then the rest comes in by itself",
+          "Below you see what we take each name for. Nothing of it counts yet.",
+        ]
+      : [
+          "Say what it is, and they come in",
+          "An order with a name that we do not know waits as a whole. We remember what you say.",
+        ]
+    : [
+        howManyAreNew(kind, look),
+        `We compare ${isRoast ? "their numbers" : "order numbers"}, so uploading twice never counts twice.`,
+      ];
+  return (
+    <Note icon="check" title={title}>
+      <span>
+        {text}
+        {look.skipped > 0
+          ? ` ${w.count(look.skipped, "line")} ${look.skipped === 1 ? "is" : "are"} left out: ${isRoast ? "a weight is missing" : "cancelled, not paid, or empty"}.`
+          : ""}
+        {look.replacesTyped
+          ? ` You typed a number for some of these days. ${connected ? "What comes from there" : "The file"} takes its place.`
+          : ""}
+      </span>
+    </Note>
+  );
+}
+
+const WhichColumn = ({ kind, look }: FileProps) => (
+  <Note
+    kind="look"
+    title={`Which column is ${w.list(
+      look.missing.map((m) => `“${wordsOf(kind)[m] ?? m}”`),
+      "and",
+    )}?`}
+  >
+    <span>We did not find it in your file. Choose it below, then we can read the rest.</span>
+  </Note>
+);
+
+/** Which column of the file means what. Each choice reads the file once more. */
+function ColumnsOfIt({
+  shop,
+  id,
+  kind,
+  look,
+  call: { busy, run },
+}: FileProps & { readonly call: Pick<ReturnType<typeof useCall>, "busy" | "run"> }) {
+  const router = useRouter();
+  const words = wordsOf(kind);
+  const used = new Map(look.columns.map((c) => [c.means, c] as const));
+  const isShown = (m: string) =>
+    used.has(m) || ALWAYS[kind].includes(m) || (m === "item_price" && look.missing.includes("amount"));
+  const setColumn = (means: string, title: string) =>
+    void run(async () => {
+      await askApi(setFileColumns, { params: { shop, id }, body: { columns: { [means]: title } } });
+      router.refresh();
+    });
+  return (
+    <Table
+      cards
+      caption="Columns of the file"
+      columns={[
+        { name: "We need", width: "32%" },
+        { name: "In your file", width: "38%" },
+        { name: "Example" },
+      ]}
+      rows={Object.keys(words)
+        .filter((m) => look.meanings.includes(m) && isShown(m))
+        .map((m) => ({
+          key: m,
+          cells: [
+            words[m] ?? m,
+            <Select
+              key="title"
+              hideLabel
+              label={`Column for “${words[m] ?? m}”`}
+              disabled={busy}
+              value={used.get(m)?.title ?? ""}
+              onChange={(e) => setColumn(m, e.target.value)}
+              options={[
+                { value: "", label: "Not in the file" },
+                ...look.titles.filter((t) => t !== "").map((t) => ({ value: t, label: t })),
+              ]}
+            />,
+            <Text key="example" tone="muted" className="t--break">
+              {used.get(m)?.example ?? ""}
+            </Text>,
+          ],
+        }))}
+    />
   );
 }

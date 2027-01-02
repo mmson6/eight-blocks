@@ -1,5 +1,6 @@
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { dropLonely } from "../customer";
 
 /**
  * Orders lose everything that says whose they were. Amounts, coffees and days stay, because the books and the tax office
@@ -16,12 +17,20 @@ export async function forgetCheckouts(trx: Scoped, ids: readonly string[], at: D
     .deleteFrom("order_access_token")
     .where("checkout_id", "in", [...ids])
     .execute();
-  // The orders follow by themselves (`checkout_propagate_user_id`).
+  // The orders follow by themselves (`checkout_propagate_whose`).
+  const theirs = await trx
+    .selectFrom("checkout")
+    .select("customer_id")
+    .distinct()
+    .where("id", "in", [...ids])
+    .where("customer_id", "is not", null)
+    .$narrowType<{ customer_id: string }>()
+    .execute();
   await trx
     .updateTable("checkout")
     .set({
       user_id: null,
-      guest_email: null,
+      customer_id: null,
       wish: null,
       card_fingerprint: null,
       card_brand: null,
@@ -32,6 +41,10 @@ export async function forgetCheckouts(trx: Scoped, ids: readonly string[], at: D
     })
     .where("id", "in", [...ids])
     .execute();
+  await dropLonely(
+    trx,
+    theirs.map((t) => t.customer_id),
+  );
   if (orders.length === 0) return;
   // What they wrote about it, too.
   await trx.deleteFrom("support_thread").where("order_id", "in", orders).execute();
@@ -44,7 +57,7 @@ export async function forgetCheckouts(trx: Scoped, ids: readonly string[], at: D
     .set({ pickup_name: null, shipping_address_hash: null, ship_to: place("ship_to") })
     .where("id", "in", orders)
     .execute();
-  // The bank has decided (`isNotOver` waits for it). What we wrote to it is not needed any more, and names them.
+  // The bank has decided (`isNotOver` waits for it). What we wrote to it is not needed anymore, and names them.
   await trx
     .updateTable("bank_dispute")
     .set({ evidence: "{}" })

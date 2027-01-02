@@ -49,7 +49,7 @@ Whoever does this needs an hour for the accounts, two for staging, and one more 
 | Goes to | Settings |
 | --- | --- |
 | The API app (API and worker) | Everything in the first part of `.env.example`, except `MIGRATION_DATABASE_URL`, `HOST`, `PORT` and `NODE_ENV` |
-| The website app | `API_URL`, `WEB_URL`, `WEB_KEY` (the same as at the API), and `PUBLIC_SITE=yes` only on the real site after the opening |
+| The website app | `API_URL`, `WEB_URL`, `WEB_KEY` (the same as at the API), and `PUBLIC_SITE=yes` only on the real site after the opening. Once the apps are in the stores: `APPLE_TEAM_ID`, `ANDROID_APP_KEYS` and `ANDROID_ROASTER_APP_KEYS` (`MOBILE.md`, part 6), the same as at the API |
 | GitHub, secrets of the repository | `FLY_API_TOKEN`, `MIGRATION_DATABASE_URL_STAGING`, `MIGRATION_DATABASE_URL_PRODUCTION` |
 | GitHub, variables of the repository | `NEXT_PUBLIC_MAP_TILES_URL`, `NEXT_PUBLIC_MAP_CREDIT`, and `RELEASES=on` once part 3 is done |
 
@@ -164,6 +164,8 @@ Stripe gives each of its three a secret. `STRIPE_WEBHOOK_SECRET` holds all three
 
 Where somebody comes back to: Google `/v1/auth/callback/google`, Apple `/v1/auth/callback/apple`, Square `/connected/square`, each with the address of the site in front.
 
+**Payouts to our own bank: “manual”**, in the settings of our Stripe account. Otherwise Stripe sends the whole balance to our bank each day, also what belongs to the shops, and on the day of their payouts nothing is there. What is ours goes over by hand.
+
 **Apple Pay** shows only on a domain that is [registered at Stripe](https://docs.stripe.com/payments/payment-methods/pmd-registration): the main address, and staging in the sandbox.
 
 ### 3.6 Somebody watches
@@ -205,6 +207,8 @@ Where somebody comes back to: Google `/v1/auth/callback/google`, Apple `/v1/auth
 ## 5. A release, and back
 
 **What is green on `main` goes to staging by itself** (`.github/workflows/release.yml`, once `RELEASES` is `on`). The real site changes only when somebody presses “Run workflow” there and picks `production`, or runs `pnpm release production`.
+
+`db/migrations/0001_the_database.sql` is changed in place until the first server has run it. After that it stays as it is, and every change is a new file.
 
 The order is always the same: the database, the API with the worker, the website, and then a look whether all of it answers. It works because a migration only adds. The old API goes on with the new tables, and the old website with the new API (`PRINCIPLES.md`, part 8).
 

@@ -6,7 +6,17 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!**/openapi.json", "!**/next-env.d.ts", "!data", "!assets", "!docs", "!db"]
+    "includes": [
+      "**",
+      "!**/openapi.json",
+      "!packages/contracts/src/light.ts",
+      "!**/next-env.d.ts",
+      "!data",
+      "!assets",
+      "!docs",
+      "!.claude",
+      "!db"
+    ]
   },
   "formatter": {
     "indentStyle": "space",
@@ -24,7 +34,11 @@
       "style": {
         "noNonNullAssertion": "error",
         "useImportType": "error",
-        "noDescendingSpecificity": "off"
+        "noDescendingSpecificity": "off",
+        "noExcessiveLinesPerFile": {
+          "level": "error",
+          "options": { "maxLines": 1000, "skipBlankLines": true }
+        }
       },
       "performance": {
         "noImgElement": "off"
@@ -34,7 +48,15 @@
       },
       "complexity": {
         "noImportantStyles": "off",
-        "useMathMinMax": "off"
+        "useMathMinMax": "off",
+        "noExcessiveLinesPerFunction": {
+          "level": "error",
+          "options": { "maxLines": 400, "skipBlankLines": true }
+        },
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": { "maxAllowedComplexity": 70 }
+        }
       }
     }
   },
@@ -44,5 +66,57 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "overrides": [
+    {
+      "includes": [
+        "**/*.css",
+        "**/*.test.ts",
+        "**/*.spec.ts",
+        "**/testing/**",
+        "**/stage/**",
+        "**/e2e/**",
+        "packages/adapters/src/postgres/schema.ts",
+        "packages/contracts/src/answers.ts"
+      ],
+      "linter": {
+        "rules": {
+          "style": { "noExcessiveLinesPerFile": "off" },
+          "complexity": {
+            "noExcessiveLinesPerFunction": "off",
+            "noExcessiveCognitiveComplexity": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["apps/mobile/**", "apps/roasters/**", "packages/phone/**"],
+      "linter": {
+        "domains": { "react": "recommended" },
+        "rules": {
+          "correctness": {
+            "noReactNativeRawText": {
+              "level": "error",
+              "options": {
+                "skip": [
+                  "T",
+                  "Button",
+                  "Chip",
+                  "Wrong",
+                  "Badge",
+                  "Hint",
+                  "Num",
+                  "Heading",
+                  "Empty",
+                  "BigName",
+                  "Large",
+                  "Fact"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
 }

@@ -23,7 +23,7 @@ import { Nothing } from "../../../../../src/numbers/nothing";
 import { PlaceMark } from "../../../../../src/numbers/todo";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Sales" };
 
@@ -46,7 +46,7 @@ export default async function Page({
   const asked = (await searchParams).weeks;
   const weeks = SPANS.find(([v]) => v === asked)?.[0] ?? "13";
   const work = await workFor(slug, "review/sales");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const { page: s } = await askForPage(
     getSales,
     { params: { shop: slug }, query: { weeks } },
@@ -78,7 +78,7 @@ export default async function Page({
       sub={`${w.monthDay(s.from)} to ${w.monthDay(s.until)}, ${s.until.slice(0, 4)}, ${s.places.length === 1 ? "one place" : `all ${w.numberWord(s.places.length)} places together`}`}
       actions={
         <>
-          {leads(work) ? (
+          {work.can.manager ? (
             <ButtonLink look="second" small to={paths.shop(slug, "review/note", { back: "sales" })}>
               Add a note
             </ButtonLink>

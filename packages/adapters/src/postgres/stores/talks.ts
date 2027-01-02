@@ -2,8 +2,9 @@ import { NotFound, type Talks, type UploadKind, type Uploads, type Who } from "@
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
+import { talksNow } from "../talk-now";
 
-export function talkStore(trx: Scoped): Talks {
+export function talkStore(trx: Scoped, now: () => Date): Talks {
   return {
     start: (o) =>
       asSystem(trx, async () => {
@@ -11,7 +12,8 @@ export function talkStore(trx: Scoped): Talks {
           ? await trx
               .selectFrom("orders as o")
               .innerJoin("checkout as c", "c.id", "o.checkout_id")
-              .select(["c.user_id as userId", "c.guest_email as email"])
+              .leftJoin("customer as k", "k.id", "c.customer_id")
+              .select(["c.user_id as userId", "k.email"])
               .where("o.id", "=", o.orderId)
               .executeTakeFirstOrThrow()
           : null;
@@ -51,7 +53,8 @@ export function talkStore(trx: Scoped): Talks {
           orderId: t.order_id,
           roasteryId: t.roastery_id,
           person: { userId: t.user_id, email: t.email },
-          status: t.status,
+          about: t.about,
+          state: (await talksNow(trx, [id], now()))(id),
           solvedAt: t.solved_at,
         };
       });
@@ -67,13 +70,14 @@ export function talkStore(trx: Scoped): Talks {
         return t ?? null;
       }),
 
-    openOf: (orderId) =>
+    openOf: (orderId, with_) =>
       asSystem(trx, async () => {
         const t = await trx
           .selectFrom("support_thread")
-          .select("id")
+          .select(["id", "about"])
           .where("order_id", "=", orderId)
-          .where("status", "!=", "closed")
+          .where("roastery_id", with_ === "shop" ? "is not" : "is", null)
+          .$if(with_ === "us", (q) => q.where("status", "!=", "closed"))
           .orderBy("created_at", "desc")
           .limit(1)
           .executeTakeFirst();
@@ -104,9 +108,9 @@ export function talkStore(trx: Scoped): Talks {
         await trx
           .updateTable("support_thread")
           .set({
-            ...(c.status === undefined ? {} : { status: c.status }),
-            ...(c.solvedAt === undefined ? {} : { solved_at: c.solvedAt }),
-            ...(c.wasAllRight === undefined ? {} : { was_all_right: c.wasAllRight }),
+            status: c.status,
+            solved_at: c.solvedAt,
+            was_all_right: c.wasAllRight,
           })
           .where("id", "=", id)
           .execute();

@@ -1,8 +1,7 @@
 /**
- * Every answer that is not a success carries one of these. A page shows the words that belong to it
- * (docs/API.md, "When it does not work", and docs/WORDS.md), never `message`, which is for us. A code
- * keeps its meaning for good, because old apps read it. New ones may come, so an app that does not know a
- * code shows "Something did not load".
+ * Every answer that is not a success carries one of these. A page shows words of its own for it, never `message`, which is for us. A code
+ * keeps its meaning for good, because old apps read it. New ones may come, so an app that does not know a code shows "Something did not
+ * load".
  */
 export const ERROR_STATUS = {
   invalid_request: 400,
@@ -12,8 +11,10 @@ export const ERROR_STATUS = {
   not_yours: 403,
   /** One of us has to prove it with a passkey first (Web 10.18). */
   passkey_needed: 403,
+  /** A tablet of the shop: somebody has to say "It is me" on their own phone first (roasters 12.8). */
+  its_me_needed: 403,
   not_found: 404,
-  /** The step is not possible (any more). The answer carries `allowedActions` as they are now. */
+  /** The step is not possible (anymore). The answer carries `allowedActions` as they are now. */
   too_late: 409,
   /** Somebody else was faster. Load it again. */
   changed_meanwhile: 409,
@@ -29,6 +30,8 @@ export const ERROR_STATUS = {
   code_wrong: 422,
   update_needed: 426,
   too_often: 429,
+  /** The customer went to the bank with this payment, and it has the money or is about to decide. */
+  with_the_bank: 409,
   /** A bill of a business is late by weeks. Nothing new before it is paid. The answer carries its number. */
   unpaid_bill: 409,
   /** A number that looks like a slip. The page asks once, and the same call with `sure` is saved. */

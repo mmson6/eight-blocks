@@ -1,6 +1,8 @@
 import {
   answerChoice,
+  cancelOrder,
   getBank,
+  getEverything,
   getPayouts,
   getPayoutYear,
   getStatement,
@@ -100,9 +102,20 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
         until: "2027-04-25",
         orders: 2,
         cents: sent?.amount,
-        status: "sent",
+        state: { is: "sent" },
         arrivesOn: "2027-04-30",
       },
+    ]);
+    // The same stands in the file that she takes along when she sells the roastery, or stops.
+    const { tables } = await ana.call(getEverything, { params });
+    const inFile = (file: string) => tables.find((t) => t.file === file)?.rows ?? [];
+    expect(inFile("payouts")).toEqual([
+      ["coffee", "2027-04-19", "2027-04-25", sent?.amount, "2027-04-30", "sent"],
+    ]);
+    expect(inFile("orders-here").map((r) => [r[0], r[4], r[10]])).toEqual([
+      [first, "done", "2027-04-30"],
+      [own, "done", "2027-04-30"],
+      [again, "open", null],
     ]);
     const id = after.payouts[0]?.id ?? "";
     const s = await ana.call(getStatement, { params: { ...params, id } });
@@ -123,7 +136,7 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     // It arrives on Friday. The email goes out on Wednesday after seven, once, to those who see the money.
     await stage.given.clock({ to: SEVEN });
     await stage.given.payoutArrives({ id });
-    expect((await ana.call(getPayouts, { params, query: {} })).payouts[0]?.status).toBe("paid");
+    expect((await ana.call(getPayouts, { params, query: {} })).payouts[0]?.state.is).toBe("paid");
     expect((await stage.mailsTo(ANA)).filter((t) => t === "payout_sent")).toHaveLength(1);
     expect(await stage.mailsTo("jamie@bluedoorroasters.example")).not.toContain("payout_sent");
 
@@ -162,6 +175,40 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
       toBankCents: s.payout.cents,
     });
     expect(year.months.find((m) => m.month === "2027-05")).toMatchObject({ orders: 0, toBankCents: 0 });
+  });
+
+  it("an order that was called off is no sale: no statement, no letter and no year speaks of it", async () => {
+    const number = await sold("Dana Kim");
+    const changed = await sold("Priya Shah");
+    const { person } = await stage.given.signedIn({ email: "priya@example.com" });
+    const priya = await stage.browser().signIn(person);
+    expect(await priya.call(cancelOrder, { params: { number: changed } })).toMatchObject({
+      refundCents: 1933,
+    });
+    // And one that the shop could not make.
+    const missed = await sold("Lena Ortiz");
+    await stage.given.cannotMake({ number: missed });
+    await stage.given.clock({ days: 2 });
+    await stage.given.until({ number, status: "handed_over" });
+    const ana = await as("ana");
+    expect((await ana.call(getPayouts, { params, query: {} })).next).toMatchObject({
+      orders: 1,
+      cents: 1674,
+    });
+
+    await stage.given.clock({ to: "2027-04-28T11:05:00Z" });
+    await stage.given.clock({ to: "2027-04-28T12:05:00Z" });
+    const letter = (await stage.given.mails({ to: ANA })).find((m) => m.template === "payout_sent");
+    expect(letter?.text).toContain("Orders: 1");
+    expect(letter?.text).toContain("Coffee sold: $22.00");
+    expect(letter?.text).not.toContain("refunds");
+    const { payouts } = await ana.call(getPayouts, { params, query: {} });
+    expect(payouts[0]).toMatchObject({ orders: 1, coffeeCents: 2200, otherCents: 0, cents: 1674 });
+    const s = await ana.call(getStatement, { params: { ...params, id: payouts[0]?.id ?? "" } });
+    expect(s.orders.map((o) => o.number)).toEqual([number]);
+    expect(s.others).toEqual([]);
+    const year = await ana.call(getPayoutYear, { params: { ...params, year: 2027 } });
+    expect(year.months.find((m) => m.month === "2027-04")).toMatchObject({ orders: 1, coffeeCents: 2200 });
   });
 
   it("a refund after the payout comes off the next one, and never below zero", async () => {
@@ -204,7 +251,9 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     await stage.given.clock({ to: WEDNESDAY });
     const ana = await as("ana");
     const list = await ana.call(getPayouts, { params, query: {} });
-    expect(list.payouts).toMatchObject([{ status: "failed", failed: "The bank account has been closed." }]);
+    expect(list.payouts).toMatchObject([
+      { state: { is: "failed", bankSays: "The bank account has been closed." } },
+    ]);
     await stage.given.clock({ to: SEVEN });
     expect(await stage.mailsTo(ANA)).toContain("payout_failed");
     const id = list.payouts[0]?.id ?? "";
@@ -232,10 +281,10 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     // The same bank says no again. Then they change it, and nobody has to press anything.
     await ana.call(sendPayoutAgain, { params: { ...params, id } });
     await stage.settle();
-    expect((await ana.call(getPayouts, { params, query: {} })).payouts[0]?.status).toBe("failed");
+    expect((await ana.call(getPayouts, { params, query: {} })).payouts[0]?.state.is).toBe("failed");
     await stage.given.shopBank({ shop, last4: "7741" });
     const after = await ana.call(getPayouts, { params, query: {} });
-    expect(after).toMatchObject({ bankLast4: "7741", payouts: [{ status: "sent", failed: null }] });
+    expect(after).toMatchObject({ bankLast4: "7741", payouts: [{ state: { is: "sent" } }] });
     expect(new Set(stage.outside.payouts.sent.map((s) => s.amount)).size).toBe(1);
     expect((await ana.ask(sendPayoutAgain, { params: { ...params, id } })).code).toBe("too_late");
     // Paid once in the books, however often it was tried.
@@ -259,15 +308,23 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     expect(list.payouts).toHaveLength(1);
   });
 
-  it("a shop that files once a quarter gets its tax once a quarter", async () => {
-    await stage.given.taxForm({ shop, every: "quarter" });
-    const number = await sold("Dana Kim");
-    await stage.given.until({ number, status: "handed_over" });
-    const { sales_tax_for_shops: tax = 0 } = await stage.books(number);
+  it("a shop that files once a quarter gets its tax once a quarter, also when it filed each month until now", async () => {
+    const taxOf = async () => {
+      const number = await sold("Dana Kim");
+      await stage.given.until({ number, status: "handed_over" });
+      const { sales_tax_for_shops: tax = 0 } = await stage.books(number);
+      return tax;
+    };
+    const tax = await taxOf();
+    const sent = () => stage.outside.payouts.sent.filter((s) => s.amount === -tax);
     await stage.given.clock({ to: "2027-05-12T11:35:00Z" });
-    expect(stage.outside.payouts.sent.filter((s) => s.amount === -tax)).toEqual([]);
+    expect(sent()).toHaveLength(1);
+    await stage.given.taxForm({ shop, every: "quarter" });
+    expect(await taxOf()).toBe(tax);
+    await stage.given.clock({ to: "2027-06-09T11:35:00Z" });
+    expect(sent()).toHaveLength(1);
     await stage.given.clock({ to: "2027-07-07T11:35:00Z" });
-    expect(stage.outside.payouts.sent.filter((s) => s.amount === -tax)).toHaveLength(1);
+    expect(sent()).toHaveLength(2);
   });
 
   it("without a bank the money waits, we write twice, and after two weeks no new orders come", async () => {
@@ -293,15 +350,14 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     expect(mails.filter((t) => t === "money_waits")).toHaveLength(2);
     expect(mails).toContain("orders_held");
     expect(await ana.call(getWork, { params })).toMatchObject({
-      takesOrders: false,
-      heldBecause: "bank_missing",
+      state: { is: "held", because: "bank_missing" },
     });
 
     const { secret } = await ana.call(openBankForm, { params });
     expect(secret).toContain("acct_");
     expect((await (await as("mia")).ask(openBankForm, { params })).status).toBe(403);
     await stage.given.shopBank({ shop });
-    expect(await ana.call(getWork, { params })).toMatchObject({ takesOrders: true, heldBecause: null });
+    expect(await ana.call(getWork, { params })).toMatchObject({ state: { is: "open" } });
     expect(await ana.call(getBank, { params })).toMatchObject({ ready: true, last4: "2207" });
     await stage.given.clock({ to: "2027-05-12T11:35:00Z" });
     expect(stage.outside.payouts.sent[0]?.amount).toBe(waiting);
@@ -317,6 +373,26 @@ describe.skipIf(!adminUrl)("the money of a shop", () => {
     await stage.given.clock({ minutes: 31 });
     await stage.given.clock({ minutes: 31 });
     expect(stage.outside.payouts.sent).toHaveLength(1);
+  });
+
+  it("Stripe says no for a whole day: it leaves once it can, and the books know where the money is meanwhile", async () => {
+    const number = await sold("Dana Kim");
+    await stage.given.until({ number, status: "handed_over" });
+    const { payouts } = stage.outside;
+    payouts.refuses = true;
+    for (const to of ["28T11:26", "28T11:28", "28T11:34", "28T12:05", "28T14:06", "29T02:07", "29T14:08"])
+      await stage.given.clock({ to: `2027-04-${to}:00Z` });
+    expect(payouts.sent).toEqual([]);
+    // It stands in the shop's account at Stripe already. So no difference stops the payouts of everybody else.
+    const { rows } = await sql`select differences from stripe_day where differences <> '[]'`.execute(
+      stage.world.db,
+    );
+    expect(rows).toEqual([]);
+    expect(stage.outside.alarm.rang.map((a) => a.title)).toContain("A payout does not leave");
+    payouts.refuses = false;
+    for (const days of [1, 1]) await stage.given.clock({ days });
+    expect(payouts.sent).toHaveLength(1);
+    stage.problems.length = 0;
   });
 
   it("one that was written before the switch waits as long as it takes, and nobody calls that a mistake", async () => {

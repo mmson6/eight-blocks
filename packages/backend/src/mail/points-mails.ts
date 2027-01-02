@@ -1,7 +1,10 @@
 import { makeTx } from "@eightblocks/adapters";
+import { paths } from "@eightblocks/contracts/paths";
 import { localTime, pointsEndOn, SYSTEM, takesPointsAway, worthOf } from "@eightblocks/core";
 import { pointsChange, pointsEnd, pointsStay } from "@eightblocks/emails";
+import { notices } from "@eightblocks/words";
 import { personOf } from "./account-mails";
+import { hadLetter } from "./had-letter";
 import type { MailContext, WriteMail } from "./mail-room";
 
 // Emails about points (Web 5.52, and what changes on 10.14).
@@ -24,29 +27,35 @@ const pointsEndMail: WriteMail = async (context, { userId, until }) => {
       key: `points_end:${person.id}:${end}`,
       stop: { topic: "points" },
       timeZone: timezone,
+      app: {
+        userId: person.id,
+        words: notices.points_end(end, localTime(context.now, timezone).day),
+        opens: "/account/points",
+        topic: "offers",
+      },
       mail: pointsEnd({
         points: mine.points,
         worthCents: worthOf(mine.points, policy),
         until: end,
-        coffeeUrl: `${context.config.webUrl}/${slug}/coffee`,
+        coffeeUrl: `${context.config.webUrl}${paths.coffees(slug)}`,
       }),
     },
   ];
 };
 
 /** Like every letter about our rules, it cannot be switched off. */
-const pointsChangeMail: WriteMail = async (context, { userId, startsOn }) => {
+const pointsChangeMail: WriteMail = async (context, { userId, startsOn, announced }) => {
   const person = await personOf(context, userId ?? "");
   if (!person || !startsOn) return [];
   const { points, ourPoints } = txOf(context);
   const have = await points.free(person.id);
   const [now, then] = await ourPoints.versions(context.now);
   // Taken back before this one left, or everything was used in the meantime.
-  if (have <= 0 || !now || !then || !takesPointsAway(now, then)) return [];
+  if (have <= 0 || !now || !then || then.id !== announced || !takesPointsAway(now, then)) return [];
   return [
     {
       to: person.email,
-      key: `points_change:${startsOn}`,
+      key: `points_change:${announced}`,
       timeZone: person.market.timezone,
       mail: pointsChange({
         points: have,
@@ -54,29 +63,22 @@ const pointsChangeMail: WriteMail = async (context, { userId, startsOn }) => {
         worth: { nowCents: worthOf(have, now), thenCents: worthOf(have, then) },
         forADollar: { now: now.forADollar, later: then.forADollar },
         months: { now: now.months, later: then.months },
-        pointsUrl: `${context.config.webUrl}/account/points`,
+        pointsUrl: `${context.config.webUrl}${paths.points}`,
       }),
     },
   ];
 };
 
-/** Only for whoever had the first letter. */
-const pointsStayMail: WriteMail = async (context, { userId, startsOn }) => {
+const pointsStayMail: WriteMail = async (context, { userId, startsOn, announced }) => {
   const person = await personOf(context, userId ?? "");
   if (!person || !startsOn) return [];
-  const heard = await context.trx
-    .selectFrom("message_sent")
-    .select("id")
-    .where("dedupe_key", "=", `points_change:${startsOn}`)
-    .where("recipient", "=", person.email)
-    .executeTakeFirst();
-  if (!heard) return [];
+  if (!(await hadLetter(context, `points_change:${announced}`, person.email))) return [];
   return [
     {
       to: person.email,
-      key: `points_stay:${startsOn}`,
+      key: `points_stay:${announced}`,
       timeZone: person.market.timezone,
-      mail: pointsStay({ startsOn, pointsUrl: `${context.config.webUrl}/account/points` }),
+      mail: pointsStay({ startsOn, pointsUrl: `${context.config.webUrl}${paths.points}` }),
     },
   ];
 };

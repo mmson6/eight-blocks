@@ -1,9 +1,10 @@
 "use client";
+import { CODE_MINUTES, CODE_TRIES } from "@eightblocks/core/live";
 
 import { Button, Choices, Field, Grid, Muted, P, Stack, Text, ToolTitle } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { isEmail, useEmailCode } from "../account/use-email-code";
+import { useEmailCode } from "../account/use-email-code";
 import { Wrong } from "../browser/use-call";
 import type { ClaimPage } from "../server/claim";
 import { claimWords, useClaim } from "./use-claim";
@@ -46,14 +47,14 @@ export function Prove({
     event.preventDefault();
     if (name.trim() === "") return setWrong("Type your name, so that we know whose page it is.");
     if (me) return void goOn();
-    if (!isEmail(email)) return setWrong("Type your own email, like name@example.com.");
+    if (!w.isEmail(email)) return setWrong("Type your own email, like name@example.com.");
     setWrong("");
     void own.send();
   };
 
   if (!me && own.step !== "email") return <OwnCode email={email} own={own} busy={busy} wrong={wrong} />;
   const closed = ways.opensAt
-    ? ` They open again ${w.deadline(ways.opensAt, c.timeZone, w.dayAt(c.now, c.timeZone))}`
+    ? ` They open again ${w.atMoment(ways.opensAt, c.timeZone, w.dayAt(c.now, c.timeZone))}`
     : "";
   return (
     <form onSubmit={send} noValidate>
@@ -162,7 +163,10 @@ function OwnCode({
       <Stack gap={24}>
         <Stack gap={8}>
           <ToolTitle>That code no longer works</ToolTitle>
-          <P>A code works for 10 minutes and 5 tries. Ask for a new one and use the newest email.</P>
+          <P>
+            A code works for {CODE_MINUTES} minutes and {CODE_TRIES} tries. Ask for a new one and use the
+            newest email.
+          </P>
         </Stack>
         <div>
           <Button busy={own.busy} onClick={() => void own.send()}>

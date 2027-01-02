@@ -1,0 +1,50 @@
+import { listNotices } from "@eightblocks/contracts";
+import { renew } from "@eightblocks/phone/api/query";
+import { useGo } from "@eightblocks/phone/kit/go";
+import { useMe } from "@eightblocks/phone/me/me";
+import { prepareNotices, type Tapped, useArrivals, useTaps } from "@eightblocks/phone/platform/notices";
+import { openOnTheWebsite } from "@eightblocks/phone/platform/web-page";
+import { useCallback, useEffect } from "react";
+import { renewOrders } from "../orders/use-order";
+import { useOutsideIsRight } from "../out/keep";
+import { useIconMenu } from "../out/use-icon-menu";
+import { renewShelf } from "../shelf/use-shelf";
+import { useLockScreenIsRight } from "./lock-screen";
+import { afterTap, NOTICE_BUTTONS, NOTICE_TOPICS } from "./notice-buttons";
+import { registerPhone } from "./this-phone";
+import { useGoesWithThem } from "./whose";
+
+/** What a notice is about has changed, so nothing on the phone is new anymore. */
+const renewAll = () => void Promise.all([renewOrders(), renewShelf(), renew(listNotices)]);
+
+/** Stands once in the app: it tells our server where this phone is, and opens what somebody pressed. */
+export function NoticesHost() {
+  const go = useGo();
+  const me = useMe();
+  const id = me?.email;
+  useGoesWithThem();
+  useLockScreenIsRight();
+  useOutsideIsRight();
+  useIconMenu();
+  useEffect(() => {
+    prepareNotices({ buttons: NOTICE_BUTTONS, topics: NOTICE_TOPICS }).catch(() => undefined);
+  }, []);
+  useEffect(() => {
+    if (id) registerPhone("quietly").catch(() => undefined);
+  }, [id]);
+
+  const tapped = useCallback(
+    (t: Tapped) => {
+      renewAll();
+      const then = afterTap(t);
+      if (!then) return;
+      // What only puts it off does not come here (notice-answers.ts).
+      if ("open" in then) return go(then.open);
+      if ("web" in then) openOnTheWebsite(then.web);
+    },
+    [go],
+  );
+  useTaps(tapped);
+  useArrivals(renewAll);
+  return null;
+}

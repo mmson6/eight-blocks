@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { AddCoffee, PriceList } from "../../../../../src/wholesale/prices";
 import { WholesaleTabs } from "../../../../../src/wholesale/tabs";
 
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Wholesale prices" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "wholesale/prices");
-  only(leads(work));
+  only(work.can.manager);
   const page = await askForPage(
     getWholesalePrices,
     { params: { shop: slug } },

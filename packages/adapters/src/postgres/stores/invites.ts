@@ -1,6 +1,7 @@
 import type { Invites } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { knownCustomer } from "../customer";
 import { asSystem } from "../roles";
 
 /** An order that somebody has had or still gets. What we sent back before they had it is no coffee they know us by. */
@@ -72,9 +73,7 @@ export function inviteStore(trx: Scoped): Invites {
             join checkout c on c.id <> me.id
             join orders o on o.checkout_id = c.id
             where me.id = ${checkoutId} and ${REAL}
-              and (c.user_id = me.user_id
-                   or lower(c.guest_email::text) = lower(coalesce(me.guest_email::text,
-                        (select u.email from auth_user u where u.id = me.user_id)))
+              and (c.customer_id = me.customer_id
                    or c.card_fingerprint = me.card_fingerprint
                    or o.shipping_address_hash in
                         (select x.shipping_address_hash from orders x where x.checkout_id = me.id))
@@ -88,7 +87,7 @@ export function inviteStore(trx: Scoped): Invites {
         const { rows } = await sql<{ known: boolean }>`
           select exists (
             select 1 from checkout c join orders o on o.checkout_id = c.id
-            where ${REAL} and (c.user_id = ${userId}::text or c.guest_email = ${email}::citext)
+            where ${REAL} and c.customer_id = ${knownCustomer({ userId, email })}
           ) as known`.execute(trx);
         return rows[0]?.known ?? false;
       }),
@@ -124,7 +123,7 @@ export function inviteStore(trx: Scoped): Invites {
         const { rows } = await sql<{ joined: number; waiting: number; points: number }>`
           select count(*)::int as joined, count(*) filter (where i.sender_got_at is null)::int as waiting,
                  coalesce((select sum(l.delta) from points_ledger l
-                           where l.user_id = ${userId} and l.reason = 'invite'), 0)::int as points
+                           where l.user_id = ${userId} and l.reason = 'invite'), 0) as points
           from invite_use i join invite_code c on c.code = i.code where c.user_id = ${userId}`.execute(trx);
         return rows[0] ?? { joined: 0, waiting: 0, points: 0 };
       }),

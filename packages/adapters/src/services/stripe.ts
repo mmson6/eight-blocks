@@ -35,7 +35,20 @@ export async function askStripe<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-/** Only reasons a person can do something about. Stripe asks that nobody is told more (docs/WORDS.md, part 4). */
+/**
+ * Stripe keeps its answer to a key for a day, also a no, and then it forgets the key. So with one key for good a transfer that was refused
+ * in the morning is refused all day, and one whose answer got lost could go out twice on the next day
+ * (https://docs.stripe.com/error-low-level). That is why money that leaves is looked for first, and each hour has a key of its own.
+ */
+export async function sentOnce<T>(
+  key: string,
+  find: () => Promise<T | undefined>,
+  send: (idempotencyKey: string) => Promise<T>,
+): Promise<T> {
+  return (await find()) ?? send(`${key}:${new Date().toISOString().slice(0, 13)}`);
+}
+
+/** Only reasons a person can do something about. Stripe asks that nobody is told more. */
 const REASONS: Readonly<Record<string, DeclineReason>> = {
   incorrect_cvc: "wrong_numbers",
   invalid_cvc: "wrong_numbers",
@@ -75,6 +88,7 @@ export function makeStripePayments(
 
     look: (cardToken) =>
       ask(async () => {
+        if (isWallet(cardToken)) return cardOf((await stripe.paymentMethods.retrieve(cardToken)).card);
         const token = await stripe.confirmationTokens.retrieve(cardToken);
         return cardOf(token.payment_method_preview?.card);
       }),
@@ -125,7 +139,13 @@ export function makeStripePayments(
         const intent = await ask(() =>
           stripe.paymentIntents.confirm(
             paymentId,
-            { confirmation_token: card.cardToken, return_url: card.returnUrl, use_stripe_sdk: true },
+            {
+              ...(isWallet(card.cardToken)
+                ? { payment_method: card.cardToken }
+                : { confirmation_token: card.cardToken }),
+              return_url: card.returnUrl,
+              use_stripe_sdk: true,
+            },
             { idempotencyKey: card.key },
           ),
         );
@@ -219,9 +239,17 @@ export function makeStripePayments(
 
     refund: (r) =>
       ask(async () => {
-        const refund = await stripe.refunds.create(
-          { payment_intent: r.paymentId, amount: r.amount, metadata: { refundId: r.key } },
-          { idempotencyKey: r.key },
+        const refund = await sentOnce(
+          r.key,
+          async () => {
+            const before = await stripe.refunds.list({ payment_intent: r.paymentId, limit: 100 });
+            return before.data.find((x) => x.metadata?.refundId === r.key);
+          },
+          (idempotencyKey) =>
+            stripe.refunds.create(
+              { payment_intent: r.paymentId, amount: r.amount, metadata: { refundId: r.key } },
+              { idempotencyKey },
+            ),
         );
         return { id: refund.id, status: refund.status === "failed" ? "failed" : "sent" };
       }),
@@ -381,7 +409,7 @@ const cardOf = (
 });
 
 /** The bank said no, and Stripe tells us which payment it was. Everything else is a mistake of ours. */
-/** It is paid, or over: what we asked for is not possible any more. */
+/** It is paid, or over: what we asked for is not possible anymore. */
 const isOtherState = (error: unknown): boolean =>
   error instanceof Stripe.errors.StripeInvalidRequestError &&
   error.code === "payment_intent_unexpected_state";
@@ -398,6 +426,12 @@ function declined(error: unknown): PaymentState {
   throw error;
 }
 
+/**
+ * The app gets one of these from Apple Pay and Google Pay before it opens a card sheet, and a confirmation token from everything else.
+ * It names one card that belongs to nobody yet, so knowing one is worth nothing without the phone it came from.
+ */
+const isWallet = (cardToken: string): boolean => cardToken.startsWith("pm_");
+
 export const reasonOf = (...codes: (string | null | undefined)[]): DeclineReason =>
   codes.map((c) => (c ? REASONS[c] : undefined)).find((r) => r !== undefined) ?? "ask_the_bank";
 
@@ -412,6 +446,7 @@ function stateOf(intent: Stripe.PaymentIntent): PaymentState {
     ...(card ? { card: cardOf(card) } : {}),
     ...(charge?.payment_method_details?.type === "us_bank_account" ? { paidWith: "bank" as const } : {}),
     ...(kept && intent.payment_method ? { keptCard: idOf(intent.payment_method) } : {}),
+    ...(intent.client_secret ? { browserSecret: intent.client_secret } : {}),
   };
   switch (intent.status) {
     case "requires_capture":
@@ -419,11 +454,7 @@ function stateOf(intent: Stripe.PaymentIntent): PaymentState {
     case "succeeded":
       return { ...base, status: "paid" };
     case "requires_action":
-      return {
-        ...base,
-        status: "bank_asks",
-        ...(intent.client_secret ? { browserSecret: intent.client_secret } : {}),
-      };
+      return { ...base, status: "bank_asks" };
     case "requires_payment_method":
     case "canceled":
       return {

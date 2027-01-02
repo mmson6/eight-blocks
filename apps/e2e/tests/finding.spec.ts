@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { addToBag, GUJI } from "../src/shopping";
 import { expect, test } from "../src/test";
 
@@ -48,7 +49,9 @@ test("too far away for now", { tag: "@s2" }, async ({ page, see, context, stand 
   await see("1.26");
 });
 
-test("their device finds the neighborhood", async ({ page, context, stand }) => {
+test("their device finds the neighborhood", {
+  annotation: only("The location of the device on the first page."),
+}, async ({ page, context, stand }) => {
   await context.grantPermissions(["geolocation"], { origin: stand.url });
   await context.setGeolocation({ latitude: 41.9289, longitude: -87.707 });
   await page.goto("/");
@@ -114,10 +117,9 @@ test("this roast is full, so the next one is offered", { tag: "@s10" }, async ({
   await see("1.23");
 });
 
-test("a roaster who roasts almost every day: the next two, and the others behind a button", async ({
-  page,
-  given,
-}) => {
+test("a roaster who roasts almost every day: the next two, and the others behind a button", {
+  annotation: only("Five roasts a week do not fill the page, and do not send five emails."),
+}, async ({ page, given }) => {
   // Tuesday and Thursday are there already.
   await given.ask("roastsOn", { weekdays: [1, 3, 5] });
   await page.goto("/chicago/roasters/blue-door");
@@ -168,7 +170,7 @@ test("a roastery takes a break", { tag: "@s10" }, async ({ page, see, given }) =
   await expect(page.getByText("First order here")).toBeHidden();
 });
 
-test("a roastery that has not joined", { tag: ["@s10", "@s33"] }, async ({ page, see, seeMail }) => {
+test("a roastery that has not joined", { tag: ["@s10", "@s33"] }, async ({ page, see, given }) => {
   await page.goto("/chicago/roasters/halsted-street-coffee");
   await expect(page.getByText("Not on Eight Blocks yet")).toBeVisible();
   await expect(page.getByText("$18 to $24")).toBeVisible();
@@ -182,7 +184,7 @@ test("a roastery that has not joined", { tag: ["@s10", "@s33"] }, async ({ page,
   await page.getByRole("button", { name: "Tell me" }).click();
   await expect(page.getByText("You get one email on the day Halsted Street Coffee opens")).toBeVisible();
   await see("1.16");
-  const mail = await seeMail("5.24", "lea@example.com", "tell_me_when");
+  const mail = await given.mail("lea@example.com", "tell_me_when");
   // The button in it takes it back.
   await page.goto(String(/https?:\/\/\S+\/stop\/\S+/.exec(mail.text)?.[0]));
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Done.");

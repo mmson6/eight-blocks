@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  type AccountNow,
+  type CertificateNow,
   type CompanyPage,
   changeCompany,
   inviteColleague,
@@ -8,6 +10,7 @@ import {
   removeColleague,
   sendCertificate,
 } from "@eightblocks/contracts";
+import { accountIsOver, CERTIFICATE_YEARS } from "@eightblocks/core/live";
 import {
   Button,
   Choices,
@@ -78,7 +81,7 @@ function DetailsForm({ company: c }: { readonly company: CompanyPage }) {
     if (!d.name.trim()) gaps.company = "What is it called?";
     if (people !== null && !(Number.isInteger(people) && people >= 1 && people <= 5000))
       gaps.drinkers = "A number, please.";
-    if (!/^\S+@\S+\.\S+$/.test(d.email.trim())) gaps.email = "An email address, please.";
+    if (!w.isEmail(d.email.trim())) gaps.email = "An email address, please.";
     if (!a.isWhole(how.address, gaps)) return;
     void run(
       async () => {
@@ -212,24 +215,20 @@ function DetailsForm({ company: c }: { readonly company: CompanyPage }) {
   );
 }
 
-type AtRoaster = CompanyPage["accounts"][number]["certificate"];
-type CertificateState = AtRoaster["state"];
-function certificateSays({ until, state }: AtRoaster): string {
-  if (state === "waits" || !until) return "Has to look at it";
-  const day = w.monthDayYear(until);
-  return {
-    counts: `Counts until ${day}`,
-    ends_soon: `Runs out on ${day}. Send a new one before, or sales tax is added from then on`,
-    ran_out: `Ran out on ${day}. Sales tax is added until there is a new one`,
-  }[state];
-}
+const CERTIFICATE: w.Says<CertificateNow, [], string> = {
+  waits: () => "Has to look at it",
+  counts: (now) => `Counts until ${w.monthDayYear(now.until)}`,
+  ends_soon: (now) =>
+    `Runs out on ${w.monthDayYear(now.until)}. Send a new one before, or sales tax is added from then on`,
+  ran_out: (now) => `Ran out on ${w.monthDayYear(now.until)}. Sales tax is added until there is a new one`,
+};
 
 function Certificate({ company: c }: { readonly company: CompanyPage }) {
   const router = useRouter();
   const [paper, setPaper] = useState<SentPaper | null>(null);
-  const open = c.accounts.filter((x) => x.status === "open" || x.status === "asked");
-  const some = (...states: readonly CertificateState[]) =>
-    open.some((x) => states.includes(x.certificate.state));
+  const open = c.accounts.filter((x) => !accountIsOver(x.state));
+  const some = (...states: readonly CertificateNow["is"][]) =>
+    open.some((x) => states.includes(x.certificate.is));
   /** Nobody has one, not on paper either. */
   const none = c.certificate === null && !some("counts", "ends_soon", "ran_out");
   return (
@@ -239,10 +238,10 @@ function Certificate({ company: c }: { readonly company: CompanyPage }) {
         {none
           ? `Your ${w.resalePaper(c.details.address.region, c.resaleForm)}. Each roaster looks at it once. From then on you pay no sales tax there.`
           : some("ends_soon", "ran_out")
-            ? "It counts for three years. Send the next one, and each roaster looks at it once."
+            ? `It counts for ${w.numberWord(CERTIFICATE_YEARS)} years. Send the next one, and each roaster looks at it once.`
             : some("waits")
               ? "Sent. A roaster looks at it before the tax falls away."
-              : "Every roaster of yours has it. It counts for three years."}
+              : `Every roaster of yours has it. It counts for ${w.numberWord(CERTIFICATE_YEARS)} years.`}
       </Muted>
       {none && open.length > 0 ? (
         <Note kind="look" title="Until then sales tax is added" live={false} />
@@ -250,7 +249,7 @@ function Certificate({ company: c }: { readonly company: CompanyPage }) {
       {open.length > 0 && !none ? (
         <Lines label="Who has it" className="rows--lined">
           {open.map((x) => (
-            <Line key={x.shop.id} title={x.shop.name} sub={certificateSays(x.certificate)} />
+            <Line key={x.shop.id} title={x.shop.name} sub={w.say(CERTIFICATE, x.certificate)} />
           ))}
         </Lines>
       ) : null}
@@ -276,7 +275,7 @@ function People({ company: c }: { readonly company: CompanyPage }) {
   const invite = (event: FormEvent) => {
     event.preventDefault();
     const to = email.trim();
-    if (!/^\S+@\S+\.\S+$/.test(to)) return setWrong("An email address, please.");
+    if (!w.isEmail(to)) return setWrong("An email address, please.");
     void run(async () => {
       await askApi(inviteColleague, { params: { company: c.slug }, body: { email: to } });
       setEmail("");
@@ -350,10 +349,14 @@ function People({ company: c }: { readonly company: CompanyPage }) {
   );
 }
 
-const ACCOUNT: Readonly<Record<string, string>> = {
-  asked: "Has not answered yet",
-  declined: "Said no",
-  closed: "Closed",
+const ACCOUNT: w.Says<AccountNow, [], string> = {
+  asked: () => "Has not answered yet",
+  open: (now) =>
+    now.pays === "here"
+      ? "On our invoice, once a month"
+      : `You pay them, ${w.howTheyPay(now.pays, now.payDays).toLowerCase()}`,
+  declined: () => "Said no",
+  closed: () => "Closed",
 };
 function Accounts({ company: c }: { readonly company: CompanyPage }) {
   if (c.accounts.length === 0) return null;
@@ -362,16 +365,7 @@ function Accounts({ company: c }: { readonly company: CompanyPage }) {
       <Title>Your roasters</Title>
       <Lines label="Your roasters" className="rows--lined">
         {c.accounts.map((x) => (
-          <Line
-            key={x.shop.id}
-            title={x.shop.name}
-            sub={
-              ACCOUNT[x.status] ??
-              (x.pays === "here"
-                ? "On our invoice, once a month"
-                : `You pay them, ${w.howTheyPay(x.pays, x.payDays).toLowerCase()}`)
-            }
-          />
+          <Line key={x.shop.id} title={x.shop.name} sub={w.say(ACCOUNT, x.state)} />
         ))}
       </Lines>
     </Stack>

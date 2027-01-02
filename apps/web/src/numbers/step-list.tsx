@@ -1,12 +1,14 @@
 "use client";
 
 import { answerStep, type NumbersStep } from "@eightblocks/contracts";
+import { NOT_NOW_DAYS } from "@eightblocks/core/live";
 import { ButtonLink } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
+import { mayOpen, type Opens } from "../frames/for-books";
 import { paths } from "../paths";
 import { Todo, Todos } from "./todo";
 
@@ -17,15 +19,15 @@ export function StepList({
   steps,
   answered,
   mayAnswer,
-  mayOpen = true,
+  opens = "all",
 }: {
   readonly shop: string;
   readonly today: string;
   readonly steps: readonly NumbersStep[];
   readonly answered: readonly NumbersStep[];
   readonly mayAnswer: boolean;
-  /** Somebody who sees only the review reads what is to do, without buttons to pages that stay closed for them. */
-  readonly mayOpen?: boolean;
+  /** Everybody reads what is to do. A button to a page that stays closed for them is not there. */
+  readonly opens?: Opens;
 }) {
   const router = useRouter();
   const { busy, wrong, run } = useCall();
@@ -45,7 +47,7 @@ export function StepList({
       title={steps.length === 0 ? "Nothing more for this week" : `${number} for this week`}
       note={
         mayAnswer
-          ? "“Not now” keeps a thing away for four weeks. A thing with a date only goes when it is done."
+          ? `“Not now” keeps a thing away for ${w.span(NOT_NOW_DAYS)}. A thing with a date only goes when it is done.`
           : null
       }
     >
@@ -69,7 +71,7 @@ export function StepList({
           </Todo>
         ) : (
           <Todo key={key} title={words.title} text={words.text}>
-            {mayOpen ? (
+            {mayOpen(opens, words.to) ? (
               <ButtonLink
                 look="second"
                 small

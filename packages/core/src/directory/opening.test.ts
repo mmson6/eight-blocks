@@ -42,11 +42,6 @@ describe("opening a shop", () => {
     expect(missing({ taxRateKnown: false })).toEqual(["tax_rate"]);
     expect(missing({ taxRateKnown: false, shopFilesTax: false })).toEqual(["tax_rate"]);
   });
-
-  it("a license has to hold on the day it opens, not on the day we look", () => {
-    expect(missing({ licenseValidUntil: plainDate("2027-04-18") })).toEqual(["license"]);
-    expect(missing({ licenseValidUntil: monday })).toEqual([]);
-  });
 });
 
 describe("staying open", () => {

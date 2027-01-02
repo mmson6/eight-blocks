@@ -1,0 +1,47 @@
+{
+  "cli": {
+    "version": ">=28.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "base": {
+      "node": "26.15.1",
+      "pnpm": "12.30.1",
+      "env": {
+        "EXPO_NO_TELEMETRY": "1"
+      }
+    },
+    "test": {
+      "extends": "base",
+      "distribution": "internal",
+      "channel": "test",
+      "environment": "preview",
+      "env": {
+        "APP_KIND": "test",
+        "SITE_URL": "https://staging.eightblocks.market"
+      }
+    },
+    "simulator": {
+      "extends": "test",
+      "ios": {
+        "simulator": true
+      }
+    },
+    "production": {
+      "extends": "base",
+      "channel": "production",
+      "environment": "production",
+      "autoIncrement": true,
+      "env": {
+        "APP_KIND": "production"
+      }
+    }
+  },
+  "submit": {
+    "production": {
+      "android": {
+        "track": "internal"
+      }
+    }
+  }
+}

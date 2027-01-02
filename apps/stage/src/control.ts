@@ -8,6 +8,7 @@ import { CARD_FIELDS } from "./card-fields";
 import { consentPage } from "./consent";
 import { demoPage } from "./demo-page";
 import { openStage, type Stage, type StageOptions } from "./stage";
+import { toldIn } from "./told";
 
 const PICTURES = path.resolve(import.meta.dirname, "../../../assets");
 
@@ -42,13 +43,18 @@ export async function startControl(
 ) {
   let stage: Stage = await openStage(options);
   let down: keyof typeof DOWN | null = null;
+  /** So many wishes of a test are being made. Each comes in many steps, and the worker sees none of them before the last one. */
+  let giving = 0;
   const closing = new Set<Promise<void>>();
-  /** Which calls of the API somebody used since this process started, for the list of all calls. */
+  /** Which calls of the API somebody used since somebody last asked for it: one test, for the list of all calls. */
   const called = new Set<string>();
   /** The same for our emails. */
   const mailed = new Set<string>();
+  let noted = 0;
   const noteMails = () => {
-    for (const m of stage.outside.mailbox.sent) mailed.add(m.template);
+    const { sent } = stage.outside.mailbox;
+    for (const m of sent.slice(noted)) if (m.template) mailed.add(m.template);
+    noted = sent.length;
   };
 
   async function startAgain(empty = false): Promise<Stage> {
@@ -56,6 +62,9 @@ export async function startControl(
     noteMails();
     down = null;
     stage = await openStage({ ...options, empty });
+    noted = 0;
+    // A new world has never had a job, so all of them are due. They are over before somebody looks at it, or changes something.
+    await stage.settle();
     const done = old.close().finally(() => closing.delete(done));
     closing.add(done);
     return stage;
@@ -101,7 +110,10 @@ export async function startControl(
       return;
     }
     if (url.pathname === "/test/reset") {
-      await startAgain(url.searchParams.has("empty"));
+      const isNew = !url.searchParams.has("empty");
+      await startAgain(!isNew);
+      // A page of the test before can have asked once more.
+      if (isNew) for (const used of [called, mailed]) used.clear();
       return send(response, 200, {});
     }
     if (await demoPage(stage, request, response, url, startAgain)) return;
@@ -112,22 +124,45 @@ export async function startControl(
     }
     if (url.pathname === "/test/used") {
       noteMails();
+      const used = { calls: [...called], mails: [...mailed] };
+      called.clear();
+      mailed.clear();
       return send(response, 200, {
-        calls: { all: stage.server.opened.map((e) => `${e.method} ${e.path}`), used: [...called] },
-        mails: { all: MAIL_NAMES, used: [...mailed] },
+        calls: { all: stage.server.opened.map((e) => `${e.method} ${e.path}`), used: used.calls },
+        mails: { all: MAIL_NAMES, used: used.mails },
       });
     }
     if (url.pathname === "/test/problems") return send(response, 200, stage.problems);
+    if (url.pathname === "/test/told") {
+      await stage.settle();
+      return send(response, 200, toldIn(stage.outside));
+    }
     if (url.pathname.startsWith("/test/given/")) {
       const what = url.pathname.slice("/test/given/".length) as keyof typeof stage.given;
       const make = stage.given[what] as unknown;
       if (typeof make !== "function") return send(response, 404, { error: `Nobody can give "${what}"` });
-      return send(response, 200, await make.call(stage.given, await read(request)));
+      const wish = await read(request);
+      // Nobody presses a button at the very beginning of a minute. There a second more or less would decide which minute a page shows.
+      if (what === "clock" && wish.to) wish.to = new Date(Date.parse(String(wish.to)) + 20_000).toISOString();
+      giving++;
+      try {
+        await stage.atRest();
+        const given = await make.call(stage.given, wish);
+        if (!options.workerMs) await stage.settle();
+        return send(response, 200, given);
+      } finally {
+        giving--;
+      }
     }
     if (url.pathname.startsWith("/files/demo/")) {
+      // The bags without a background lie in a folder of their own.
+      const isCut = url.pathname.startsWith("/files/demo/cut/");
       const name = path.basename(url.pathname);
-      const file = await readFile(path.join(PICTURES, "demo", name)).catch(() => null);
-      response.writeHead(file ? 200 : 404, { "content-type": "image/jpeg", "cache-control": "max-age=3600" });
+      const file = await readFile(path.join(PICTURES, isCut ? "demo/cut" : "demo", name)).catch(() => null);
+      response.writeHead(file ? 200 : 404, {
+        "content-type": isCut ? "image/webp" : "image/jpeg",
+        "cache-control": "max-age=3600",
+      });
       response.end(file);
       return;
     }
@@ -158,25 +193,34 @@ export async function startControl(
     if (down === "gone") return void request.socket.destroy();
     if (down && url.pathname !== tellMistake.path) return send(response, DOWN[down], {});
     const before = stage;
+    // The worker stands right behind the server then: nobody sees anything before it has done what came out of the last request.
+    if (!options.workerMs) await before.atRest();
     response.on("finish", () => {
       if (!options.workerMs && request.method !== "GET" && before === stage) void before.settle();
     });
     const path_ = url.pathname.split("/");
-    const spec = before.server.opened.find((e) => {
-      const parts = e.path.split("/");
-      return (
-        e.method === request.method &&
-        parts.length === path_.length &&
-        parts.every((p, i) => p.startsWith(":") || p === path_[i])
-      );
-    });
+    const named = (e: { readonly path: string }) =>
+      e.path.split("/").filter((p) => !p.startsWith(":")).length;
+    // "batches/next" fits "batches/:id", too. The one that names more is meant, as in the server itself.
+    const [spec] = before.server.opened
+      .filter((e) => {
+        const parts = e.path.split("/");
+        return (
+          e.method === request.method &&
+          parts.length === path_.length &&
+          parts.every((p, i) => p.startsWith(":") || p === path_[i])
+        );
+      })
+      .sort((a, b) => named(b) - named(a));
     if (spec) called.add(`${spec.method} ${spec.path}`);
     before.server.routing(request, response);
   }
 
   await new Promise<void>((ready) => server.listen(options.port, "127.0.0.1", ready));
   // Jobs that are due although nobody pressed anything.
-  const tick = setInterval(() => void stage.settle().catch(() => undefined), options.workerMs || 1000);
+  const tick = setInterval(() => {
+    if (giving === 0) void stage.settle().catch(() => undefined);
+  }, options.workerMs || 1000);
   return {
     async close() {
       clearInterval(tick);

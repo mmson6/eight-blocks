@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { AddressInput } from "./buying";
-import { Cents, Day, Done, Moment } from "./common";
+import { Cents, CoffeeLook, Day, Done, Moment, Role, TeamCan } from "./common";
 import { endpoint } from "./endpoint";
-import { FolderTable } from "./numbers-pages";
+import { FolderTable } from "./numbers-costs";
 import { MarketName } from "./shop";
 
 // The person who is signed in (Web group 4).
@@ -27,7 +27,8 @@ export const whoAmI = endpoint({
           z.object({
             slug: z.string(),
             name: z.string(),
-            role: z.enum(["owner", "manager", "staff", "accountant"]),
+            role: Role,
+            can: TeamCan,
           }),
         ),
         /** Offices and cafés that this person orders for (13.8). */
@@ -56,6 +57,18 @@ export const unfollow = endpoint({
   door: "signed_in",
   what: "Stop hearing from it.",
   params: z.object({ shop: z.string() }),
+  answer: Done,
+});
+/** What reaches somebody from one roastery. Which way it comes stands in the settings of the emails and of the phone. */
+export const HearAbout = z.object({ roastDays: z.boolean(), newCoffee: z.boolean() });
+export const setHearAbout = endpoint({
+  id: "setHearAbout",
+  method: "PUT",
+  path: "/v1/shop/me/following/:shop/about",
+  door: "signed_in",
+  what: "What to hear about from a roastery that somebody follows: each roast, a new coffee.",
+  params: z.object({ shop: z.string() }),
+  body: HearAbout,
   answer: Done,
 });
 
@@ -96,6 +109,7 @@ export const getPoints = endpoint({
   door: "signed_in",
   what: "How many points somebody has, what happened to them, and the rules of today.",
   answer: z.object({
+    today: Day,
     now: z.number(),
     worthCents: Cents,
     /** Of orders that they do not have in their hands yet. */
@@ -261,8 +275,12 @@ export const openCardFields = endpoint({
   door: "signed_in",
   what: "Lets the card fields of the checkout show the cards somebody keeps. null: they work without it.",
   /** Without the box "Save for next time": the page itself says that this card is kept. */
-  query: z.object({ kept: z.literal("1").optional() }),
-  answer: z.object({ browserSecret: z.string().nullable() }),
+  query: z.object({
+    kept: z.literal("1").optional(),
+    /** The card sheet of the app shows the same cards, and wants to know whose they are. */
+    app: z.literal("1").optional(),
+  }),
+  answer: z.object({ browserSecret: z.string().nullable(), holder: z.string().nullable() }),
 });
 
 // ---- Emails and roasters (Web 4.5, 4.6) ---------------------------------------------------------
@@ -299,10 +317,13 @@ export const listFollowing = endpoint({
         slug: z.string(),
         name: z.string(),
         market: z.string(),
+        /** The bag that is roasted next. */
+        look: CoffeeLook.nullable(),
         nextRoast: z.object({ on: Day, orderBy: Moment, timeZone: z.string() }).nullable(),
         /** It takes no orders now. */
         away: z.object({ until: Day.nullable() }).nullable(),
         orders: z.number(),
+        about: HearAbout,
       }),
     ),
   }),

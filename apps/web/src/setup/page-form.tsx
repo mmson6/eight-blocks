@@ -1,6 +1,7 @@
 "use client";
 
 import { type PageOfShop, pathOf, savePageOfShop, sendShopPicture } from "@eightblocks/contracts";
+import { LARGEST_FILE_MB } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -110,7 +111,7 @@ export function PageForm({
       },
       (error) =>
         error.code === "invalid_request"
-          ? "We cannot read this file. Please send a photo, JPG or PNG, up to 10 MB."
+          ? `We cannot read this file. Please send a photo, JPG or PNG, up to ${LARGEST_FILE_MB} MB.`
           : null,
     ).finally(() => setSending(false));
   };
@@ -178,7 +179,7 @@ export function PageForm({
       <Stack gap={22}>
         {p.waits.map((c) => (
           <Note key={c.field} title={`Your new ${FIELD[c.field]} waits for our look`} live={false}>
-            “{c.after}”. In the first week we check it before it shows, so nobody can take your page over.
+            “{c.after}”. {w.WHY_IT_WAITS[c.because]}
           </Note>
         ))}
         <Stack gap={8} as="section">

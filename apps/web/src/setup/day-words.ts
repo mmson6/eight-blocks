@@ -1,6 +1,5 @@
 import type { RoastRhythm } from "@eightblocks/contracts";
 import * as w from "@eightblocks/words";
-import { plusDays } from "../work/line-words";
 
 export const WEEK = [1, 2, 3, 4, 5, 6, 0] as const;
 export const DAY_NAMES = [
@@ -49,5 +48,5 @@ export const timesOfDay = (now: number | null, from = 5 * 60, until = 22 * 60) =
 /** The next date with this weekday. `from`: not before this day. */
 export function nextOn(weekday: number, from: string): string {
   const today = new Date(`${from}T00:00:00Z`).getUTCDay();
-  return plusDays(from, (weekday - today + 7) % 7);
+  return w.plusDays(from, (weekday - today + 7) % 7);
 }

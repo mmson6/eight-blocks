@@ -48,7 +48,7 @@ export default async function Page({ params }: RoastParams) {
           cells: [
             p.name,
             p.coffee,
-            `${p.size}${p.quantity > 1 ? ` × ${p.quantity}` : ""}`,
+            w.sizeTimes(p),
             w.sentence(w.grind(p.grind)),
             p.get === "pickup" ? "Pickup" : "Ship",
             <span key="box" className="tick-box" aria-hidden="true" />,

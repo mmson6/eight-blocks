@@ -244,10 +244,11 @@ export class GivenShop extends Given {
     return {};
   }
 
-  /** "All roasted", at 9:20 in the morning of that day, and the ten minutes for an undo are over. */
+  /** "All roasted", at 9:20 in the morning of that day, and the ten minutes for an undo are over. `at`: later, and with the day on which it was. */
   async roasted({ shop, on, at }: { shop: string; on: string; at?: string }) {
     await this.clock({ to: at ?? `${on}T15:20:00Z` });
-    await this.deps.app.roasted(await this.member(shop), await this.roastOn(shop, on), null);
+    const said = { on: plainDate(at?.slice(0, 10) ?? on) };
+    await this.deps.app.roasted(await this.member(shop), await this.roastOn(shop, on), null, said);
     await this.clock({ minutes: 11 });
     return {};
   }
@@ -266,6 +267,12 @@ export class GivenShop extends Given {
       insert into product_set_item (set_id, product_id, grams)
       select s.id, p.id, 170 from a_set s, product p where p.slug in ('honduras-marcala', 'ethiopia-guji-hambela')`);
     return { coffee: "blue-door/two-from-the-hills", size: "2 x 6 oz" };
+  }
+
+  /** This shop has no counter. It sends boxes, and nothing else. */
+  async onlySends({ shop = "blue-door" }: { shop?: string } = {}) {
+    await this.deps.world.change("roastery", { slug: shop }, { pickup_enabled: false });
+    return {};
   }
 
   /** A shop that roasts more often: all of its coffees on these weekdays, too. Orders close at 6:00 pm the day before. */
@@ -315,11 +322,15 @@ export class GivenShop extends Given {
       if (status === "roasted") return {};
       const next =
         o.fulfillment === "pickup" ? roast.pickup_from : (roast.boxes_leave_at ?? roast.pickup_from);
-      await this.clock({ to: new Date(next.getTime() - 20 * 60_000).toISOString() });
+      const before = o.fulfillment === "pickup" ? 22 : 20;
+      await this.clock({ to: new Date(next.getTime() - before * 60_000).toISOString() });
     }
+    // Another order of the same roast was here before.
+    if (status === "roasted") return {};
     if (o.fulfillment === "pickup") {
       await app.markReady(me, number);
-      await this.deps.settle();
+      // The customer hears it after two minutes: until then the shop can take back a tap on the wrong name.
+      await this.clock({ minutes: 2 });
       if (status === "ready") return {};
       if (status === "expired") {
         const { hold_until } = await world.db
@@ -389,8 +400,8 @@ export class GivenShop extends Given {
         from generate_series(1, ${count}::int) i
       ),
       paid as (
-        insert into checkout (id, guest_email, status, total_cents, paid_at, created_at)
-        select n.checkout, coalesce(${email ?? null}, 'past' || n.i || '-' || left(n.id::text, 8) || '@example.com'),
+        insert into checkout (id, customer_id, status, total_cents, paid_at, created_at)
+        select n.checkout, customer_of(coalesce(${email ?? null}, 'past' || n.i || '-' || left(n.id::text, 8) || '@example.com')::citext),
           'paid', s.price_cents, ${at}, ${at} from n, s returning id, number
       ),
       -- Placed at noon the day before, and set aside in the evening of the promised day.
@@ -419,8 +430,8 @@ export class GivenShop extends Given {
       from n join made on made.id = n.id, s where n.i > ${count - cancelled - wrong}::int and n.i <= ${count - cancelled}::int`);
     if (email && cameFrom !== "platform")
       await world.run(sql`
-        insert into customer_roastery_link (roastery_id, email, source, first_touch_at)
-        select id, ${email}, ${cameFrom}, ${at} from roastery where slug = ${shop}
+        insert into customer_roastery_link (roastery_id, customer_id, source, first_touch_at)
+        select id, customer_of(${email}::citext), ${cameFrom}, ${at} from roastery where slug = ${shop}
         on conflict do nothing`);
     return {};
   }
@@ -514,7 +525,8 @@ export class GivenShop extends Given {
     const news: BoxMeasured = {
       kind: "measured",
       eventId: `${number}:measured:${more}`,
-      billId: bill ?? `bill_${number}`,
+      // Each box has a bill of its own, also the second one of an order.
+      billId: bill ?? `bill_${box.label_ref}`,
       ref: box.label_ref ?? "",
       more: cents(more),
       because: size ? "Dimensions" : "Weight",
@@ -602,6 +614,130 @@ export class GivenShop extends Given {
   async handOver({ number }: { number: string }) {
     const o = await this.orderAt(number);
     await this.deps.app.handOver(await this.member(o.slug), number, { proof: "name", code: null, at: null });
+    await this.deps.settle();
+    return {};
+  }
+
+  /** Somebody takes the ready bags of an order away from those that anybody can buy, and keeps them until the rest is roasted. */
+  async setsAside({ number }: { number: string }) {
+    const { slug } = await this.orderAt(number);
+    const { db } = this.deps.world;
+    const items = await db
+      .selectFrom("order_item as i")
+      .innerJoin("orders as o", "o.id", "i.order_id")
+      .select(["i.id", "i.quantity"])
+      .where("o.number", "=", number)
+      .where("i.roast_id", "is", null)
+      .where("i.roasted_on", "is not", null)
+      .execute();
+    const bags = items.flatMap(({ id, quantity }) =>
+      Array.from({ length: quantity }, (_, n) => ({ itemId: id, bag: n + 1 })),
+    );
+    await this.deps.app.hands.tick(await this.member(slug), bags, true);
+    await this.deps.settle();
+    return { bags: bags.length };
+  }
+
+  /** The number that a coffee of a shop has in our database, by its key in the sample. */
+  async idOf({ coffee, shop = "blue-door" }: { coffee: string; shop?: string }) {
+    const { shopId } = await this.member(shop);
+    return { id: (await this.shelfOf(shopId))[coffee]?.id ?? null };
+  }
+
+  /** What our server knows about an order at this moment. */
+  async statusOf({ number }: { number: string }) {
+    return { status: (await this.orderAt(number)).status };
+  }
+
+  /** Whoever picks this one up presses "I am here". */
+  async isHere({ number }: { number: string }) {
+    await this.deps.app.sayHere(number, "counter");
+    await this.deps.settle();
+    return {};
+  }
+
+  /** The owner scans the code of a new tablet, or types it. */
+  async letIn({ code, shop = "blue-door" }: { code: string; shop?: string }) {
+    await this.deps.app.shopDevices.add(await this.member(shop), code.replace(/\W/g, "").toUpperCase());
+    return {};
+  }
+
+  /** An iPad stands at the counter of this shop, and is awake at this minute. The first time it is let in, after that it only says so. */
+  async listens({ shop = "blue-door" }: { shop?: string } = {}) {
+    const { shopDevices } = this.deps.app;
+    const { shopId, userId: owner } = await this.member(shop);
+    const known = this.tablets.get(shop);
+    const userId =
+      known ??
+      (await (async () => {
+        const secret = `a long word that the iPad of ${shop} has made up`;
+        const { id, code } = await shopDevices.asks({
+          kind: "tablet",
+          platform: "ios",
+          model: "iPad",
+          secret,
+        });
+        await shopDevices.add({ shopId, userId: owner }, code);
+        const { userId: own } = (await shopDevices.signsIn(id, secret)) ?? { userId: "" };
+        await shopDevices.set({ userId: own, shopId }, { place: "counter" });
+        return own;
+      })());
+    this.tablets.set(shop, userId);
+    await shopDevices.says(
+      { userId, shopId },
+      { battery: 80, isCharging: true, version: "1.0.0", canRing: true, soundGoesTo: null, isBehind: false },
+    );
+    return {};
+  }
+  private readonly tablets = new Map<string, string>();
+
+  /** Somebody behind the counter taps on whoever waits there with this order. */
+  async taps({ number, says }: { number: string; says: "one_minute" | "not_here" | "opens_soon" }) {
+    const o = await this.orderAt(number);
+    const waits = await this.deps.world.db
+      .selectFrom("arrival as a")
+      .innerJoin("arrival_order as x", "x.arrival_id", "a.id")
+      .select("a.id")
+      .where("a.ended_at", "is", null)
+      .where("x.order_id", "=", o.id)
+      .executeTakeFirstOrThrow();
+    await this.deps.app.answerHere(await this.member(o.slug), waits.id, says);
+    await this.deps.settle();
+    return {};
+  }
+
+  /** "Not yet? Tell them when." */
+  async newTime({ number, at }: { number: string; at: string }) {
+    const o = await this.orderAt(number);
+    await this.deps.app.sayNewTime(await this.member(o.slug), {
+      roastOn: null,
+      numbers: [number],
+      at: new Date(at),
+    });
+    await this.deps.settle();
+    return {};
+  }
+
+  /** Other hours on one day, in minutes of that day. Without a door that opens it stays closed. */
+  async otherDay({
+    shop = "blue-door",
+    day,
+    opens = null,
+    closes = null,
+    note = null,
+  }: {
+    shop?: string;
+    day: string;
+    opens?: number | null;
+    closes?: number | null;
+    note?: string | null;
+  }) {
+    await this.deps.app.otherDays.set(await this.member(shop), plainDate(day), {
+      isClosed: opens === null && closes === null && note === null,
+      opens,
+      closes,
+      note,
+    });
     await this.deps.settle();
     return {};
   }

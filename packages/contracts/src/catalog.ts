@@ -1,17 +1,24 @@
+import type { CoffeeNow as CoffeeInCore } from "@eightblocks/core/live";
 import { z } from "zod";
-import { Cents, Day, Done, Grind, Moment, Photo, Taste } from "./common";
+import { Cents, CoffeeColor, CoffeeLook, Day, Done, Grind, Moment, Photo, Taste } from "./common";
 import { endpoint } from "./endpoint";
+import { byId, shop } from "./fields";
 
 // The coffees of a shop (Web 8.1 to 8.5, 8.11 to 8.17, 8.20 to 8.24). What a bag leaves is for whoever may see the
 // numbers: `keeps` is null for staff, and wherever a number is missing.
 
-const shop = z.object({ shop: z.string().max(80) });
-const byId = shop.extend({ id: z.uuid() });
 const text = (max: number) => z.string().trim().max(max);
 
 export const RoastLevel = z.enum(["light", "medium", "dark"]);
-export const CoffeeStatus = z.enum(["draft", "published", "archived"]);
-export const SaleState = z.enum(["on_sale", "sold_out", "season_over"]);
+/** How it stands, for its team. Each situation is explained in `packages/core/src/catalog/coffee-now.ts`. */
+export const CoffeeNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("draft") }),
+  z.object({ is: z.literal("archived") }),
+  z.object({ is: z.literal("on_sale"), next: Day.nullable() }),
+  z.object({ is: z.literal("out_once"), on: Day, back: Day.nullable(), part: z.string().nullable() }),
+  z.object({ is: z.literal("sold_out"), part: z.string().nullable() }),
+  z.object({ is: z.literal("season_over") }),
+]) satisfies z.ZodType<CoffeeInCore>;
 /** Without these it cannot go on sale. */
 export const CoffeeMissing = z.enum([
   "name",
@@ -54,12 +61,25 @@ export const SizeOfCoffee = z.object({
 });
 export type SizeOfCoffee = z.infer<typeof SizeOfCoffee>;
 
-export const CoffeeLine = z.object({
+/** What somebody behind the counter asks about a coffee. */
+export const AroundCoffee = z.object({
+  /** The color of its field, and its bag without what stood around it. */
+  look: CoffeeLook,
+  /** Its next roast, with the bags that are ordered from it. */
+  next: z.object({ on: Day, bags: z.number() }).nullable(),
+  /** The one after that. */
+  after: Day.nullable(),
+  /** So many people want to hear when it is back. */
+  asked: z.number(),
+  /** "Would buy it again", from people who drank it. */
+  again: z.object({ yes: z.number(), of: z.number() }).nullable(),
+});
+
+export const CoffeeLine = AroundCoffee.extend({
   id: z.string(),
   name: z.string(),
   kind: z.enum(["coffee", "set"]),
-  status: CoffeeStatus,
-  saleState: SaleState,
+  state: CoffeeNow,
   photo: Photo.nullable(),
   taste: Taste.nullable(),
   notes: z.array(z.string()),
@@ -121,15 +141,16 @@ export const CoffeePhoto = z.object({
   alt: z.string(),
   /** We turned it away, and why. */
   turnedAway: z.enum(["text_in_picture", "not_yours", "too_small", "not_coffee"]).nullable(),
+  /** In the app the bag stands alone on its color. false: we could not cut it out of this photo. null: that takes a minute. */
+  bagFound: z.boolean().nullable(),
 });
 
-export const CoffeeSheet = z.object({
+export const CoffeeSheet = AroundCoffee.extend({
   id: z.string(),
   slug: z.string(),
   name: z.string(),
   kind: z.enum(["coffee", "set"]),
-  status: CoffeeStatus,
-  saleState: SaleState,
+  state: CoffeeNow,
   taste: Taste.nullable(),
   roastLevel: RoastLevel.nullable(),
   notes: z.array(z.string()),
@@ -152,6 +173,9 @@ export const CoffeeSheet = z.object({
   maxBags: z.number().nullable(),
   onSaleFrom: Day.nullable(),
   onSaleUntil: Day.nullable(),
+  /** The field it stands on in the app, and what follows from its taste when the shop has not chosen. */
+  color: CoffeeColor.nullable(),
+  colorByTaste: CoffeeColor,
   /** Ids of roast days. */
   days: z.array(z.string()),
   sizes: z.array(SizeOfCoffee),
@@ -195,10 +219,11 @@ export const getShopCoffee = endpoint({
   answer: CoffeeSheet,
 });
 
-/** What the page says after a change. A coffee that lost something it needs is a draft again. */
+/** What the page says after a change. */
 export const CoffeeState = z.object({
   id: z.string(),
-  status: CoffeeStatus,
+  /** Customers see it. A coffee that lost something it needs is a draft again. */
+  isOnPage: z.boolean(),
   missing: z.array(CoffeeMissing),
   warnings: z.array(CoffeeWarning),
 });
@@ -222,9 +247,11 @@ const CoffeeFields = z.object({
   description: text(2000).nullable(),
   bestFrom: z.number().int().min(0).max(60).nullable(),
   bestUntil: z.number().int().min(1).max(180).nullable(),
-  maxBags: z.number().int().min(1).max(5000).nullable(),
+  maxBags: z.number().int().min(1).max(9999).nullable(),
   onSaleFrom: Day.nullable(),
   onSaleUntil: Day.nullable(),
+  /** The field it stands on in the app. null: what follows from its taste. */
+  color: CoffeeColor.nullable(),
   days: z.array(z.uuid()).max(14),
 });
 
@@ -435,8 +462,15 @@ export const setReadyBags = endpoint({
   weType: true,
   what: "Bags that are roasted already. They leave the page seven days after the roast.",
   params: shop,
-  body: z.object({ size: z.uuid(), bags: z.number().int().min(0).max(5000), roastedOn: Day }),
-  answer: z.object({ until: Day }),
+  body: z.object({
+    size: z.uuid(),
+    bags: z.number().int().min(0).max(5000),
+    /** What the page had shown. Somebody may have bought one in between, and it stays sold. */
+    saw: z.number().int().min(0).max(5000).optional(),
+    roastedOn: Day,
+  }),
+  /** So many are there now. */
+  answer: z.object({ until: Day, bags: z.number() }),
 });
 
 export const ManyChange = z.discriminatedUnion("what", [
@@ -517,7 +551,7 @@ export const saveSet = endpoint({
       .min(2)
       .max(6),
     cents: Cents.min(100).max(1_000_000),
-    maxPerRoast: z.number().int().min(1).max(5000).nullish(),
+    maxPerRoast: z.number().int().min(1).max(9999).nullish(),
     publish: z.boolean(),
   }),
   answer: CoffeeState,

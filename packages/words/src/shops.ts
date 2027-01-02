@@ -1,26 +1,29 @@
+import { NOTICE_DAYS } from "@eightblocks/core/live";
 import { clock, day, list, monthDay, monthDayYear, percent, sentence, weekdayLong } from "./base";
 
 // The shops as we see them (Web 10.7, 10.8).
 
-export const SHOP_STATES: Readonly<Record<string, string>> = {
-  prepared: "We type it in",
-  waiting: "Waiting",
-  open: "Open",
-  held: "Stopped",
-  paused: "Paused",
-  leaving: "Leaving",
-  setting_up: "Getting ready",
-  page_only: "Only a page",
-  left: "Left",
-};
+/**
+ * "20% on a customer’s first order that we bring, 10% on repeat orders, and nothing on your own customers". In basis points. `then`: when the first
+ * one ends, and what comes after it.
+ */
+export function feesSay(
+  r: { readonly first: number; readonly repeat: number; readonly own: number },
+  then: { readonly lastDay: string; readonly first: number } | null = null,
+): string {
+  const first = `${percent(r.first)} on a customer’s first order that we bring${
+    then ? ` until ${monthDay(then.lastDay)}, then ${percent(then.first)}` : ""
+  }`;
+  return `${first}, ${percent(r.repeat)} on repeat orders, and ${r.own === 0 ? "nothing" : percent(r.own)} on your own customers`;
+}
 /** Why a shop takes no new orders, in two or three words. */
-export const HELD_WHY: Readonly<Record<string, string>> = {
+export const HELD_WHY = {
   license_ran_out: "License ran out",
   agreement_missing: "New agreement not signed",
   details_unconfirmed: "No answer to our yearly question",
   bank_missing: "No bank yet",
   us: "Stopped by us",
-};
+} as const;
 export const PAPER_KINDS: Readonly<Record<string, string>> = {
   retail_food: "Retail food license",
   wholesale_food: "Wholesale license",
@@ -28,7 +31,7 @@ export const PAPER_KINDS: Readonly<Record<string, string>> = {
   organic: "Organic certificate",
 };
 /**
- * A paper that does not fit, and what we write then (docs/WORDS.md, part 5). One of us picks one on 10.8 and puts in what stands on this
+ * A paper that does not fit, and what we write then. One of us picks one on 10.8 and puts in what stands on this
  * paper. The first two fit a certificate, too.
  */
 const DOES_NOT_FIT = [
@@ -108,10 +111,21 @@ export function planSays(
     : `${o.signedBy ? o.signedBy.split(" ")[0] : "The owner"} signed this: ${p.name}${
         p.from && p.until ? `, ${when(p.from)} to ${when(p.until)}` : ""
       }.`;
-  const then = p.next ? ` From ${when(p.next.on)}: ${p.next.name}. The owner hears it 30 days before.` : "";
+  const then = p.next
+    ? ` From ${when(p.next.on)}: ${p.next.name}. The owner hears it ${NOTICE_DAYS} days before.`
+    : "";
   return `${first}${then}`;
 }
 
 export const onTime = (bps: number | null): string =>
   bps === null ? "" : percent(Math.round(bps / 100) * 100);
 export const leavesOn = (on: string, today: string): string => sentence(`until ${day(on, today)}`);
+
+const OUNCE = 28.349523125;
+/** "12 oz (340 g)", "2 lb (907 g)": what stands on a bag. A size that has another name, like "Sample", stays as it is. */
+export function bothWeights(size: string): string {
+  const m = /^(\d+(?:\.\d+)?)\s*(oz|lb|lbs)$/i.exec(size.trim());
+  if (!m?.[1] || !m[2]) return size;
+  const grams = Number(m[1]) * (m[2].toLowerCase() === "oz" ? OUNCE : OUNCE * 16);
+  return `${size.trim()} (${Math.round(grams)} g)`;
+}

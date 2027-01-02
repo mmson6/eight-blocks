@@ -34,7 +34,7 @@ export default async function Page() {
             sub={[
               ROLES[s.role],
               s.neighborhood,
-              s.waiting > 0 && s.role !== "accountant" ? `${w.count(s.waiting, "order")} waiting` : null,
+              s.waiting > 0 && s.can.staff ? `${w.count(s.waiting, "order")} waiting` : null,
             ]
               .filter(Boolean)
               .join(", ")}

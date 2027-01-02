@@ -3,14 +3,14 @@ import {
   ActionNotAllowed,
   allowedActions,
   applyAction,
-  type OrderNow,
+  type OrderState,
   type OrderStatus,
   RULES,
 } from "./transitions";
 
 const at = (text: string) => new Date(text);
 const CUTOFF = at("2027-04-19T18:00:00-05:00");
-const order = (over: Partial<OrderNow> = {}): OrderNow => ({
+const order = (over: Partial<OrderState> = {}): OrderState => ({
   status: "placed",
   fulfillment: "pickup",
   changeUntil: CUTOFF,
@@ -59,6 +59,17 @@ describe("order transitions", () => {
     );
   });
 
+  it("nobody takes back a hand-over that never was: another bag goes out instead of this one", () => {
+    const now = at("2027-04-21T10:43:00-05:00");
+    const over = order({ status: "fulfilled", statusSince: at("2027-04-21T10:42:00-05:00") });
+    const replaced = { ...over, neverLeft: true };
+    expect(allowedActions(over, "roastery", now)).toEqual(["undo_hand_over", "left_here"]);
+    // Only a tap that had waited for a signal, because then somebody did have it.
+    expect(allowedActions(replaced, "roastery", now)).toEqual(["gave_before"]);
+    expect(allowedActions(replaced, "customer", now)).toEqual([]);
+    expect(allowedActions(replaced, "us", now)).toEqual(["refund", "refund_part"]);
+  });
+
   it("a parcel cannot be handed over at the counter, and a pickup cannot be scanned", () => {
     const now = at("2027-04-21T10:00:00-05:00");
     expect(() =>
@@ -91,7 +102,10 @@ describe("order transitions", () => {
     // From here it is a pickup.
     const pickup = { ...back, fulfillment: "pickup" as const };
     expect(applyAction(pickup, "mark_ready", "roastery", now)).toBe("ready");
-    expect(allowedActions({ ...pickup, status: "ready" }, "roastery", now)).toEqual(["hand_over"]);
+    expect(allowedActions({ ...pickup, status: "ready" }, "roastery", now)).toEqual([
+      "none_left",
+      "hand_over",
+    ]);
   });
 
   it("a box that never left cannot be turned into a pickup after the cutoff", () => {
@@ -104,10 +118,18 @@ describe("order transitions", () => {
   it("a bag that was roasted before it was sold: free to cancel until the shop has put it aside", () => {
     const now = at("2027-04-15T12:00:00-05:00");
     const bag = order({ changeUntil: null });
-    expect(allowedActions(bag, "customer", now)).toEqual(["change", "cancel", "ship_instead"]);
-    expect(allowedActions(bag, "roastery", now)).toEqual(["cannot_make", "mark_ready", "hand_over"]);
+    expect(allowedActions(bag, "customer", now)).toEqual(["change", "cancel", "say_got_it", "ship_instead"]);
+    // Or there is none, although the page has sold one.
+    expect(allowedActions(bag, "roastery", now)).toEqual([
+      "cannot_make",
+      "none_left",
+      "mark_ready",
+      "hand_over",
+    ]);
+    expect(applyAction(bag, "move_roast", "us", now)).toBe("placed");
     expect(allowedActions({ ...bag, status: "ready" }, "customer", now)).toEqual([
       "extend_hold",
+      "say_got_it",
       "ship_instead",
     ]);
   });
@@ -137,7 +159,9 @@ describe("order transitions", () => {
   it("a ready bag goes in the mail without a roast, and so does a pickup that became a parcel", () => {
     const now = at("2027-04-21T12:00:00-05:00");
     for (const status of ["placed", "scheduled", "roasted", "ready"] as const) {
-      expect(applyAction(order({ status }), "ship_instead", "customer", now)).toBe(status);
+      // Nobody reads "Come by" about a bag that comes to them.
+      const then = status === "ready" ? "roasted" : status;
+      expect(applyAction(order({ status }), "ship_instead", "customer", now)).toBe(then);
       expect(applyAction(order({ status, fulfillment: "shipping" }), "scan", "clock", now)).toBe("shipped");
     }
   });
@@ -167,7 +191,10 @@ describe("order transitions", () => {
     );
     expect(closed).toBe("expired");
     const late = order({ status: "expired", statusSince: at("2027-04-28T15:00:00-05:00") });
-    expect(allowedActions(late, "customer", at("2027-05-05T15:00:00-05:00"))).toEqual(["ship_instead"]);
+    expect(allowedActions(late, "customer", at("2027-05-05T15:00:00-05:00"))).toEqual([
+      "say_got_it",
+      "ship_instead",
+    ]);
     expect(allowedActions(late, "customer", at("2027-05-05T15:00:01-05:00"))).toEqual([]);
     // They may also just come, as long as the shop still has to keep it.
     expect(applyAction(late, "hand_over", "roastery", at("2027-05-01T10:00:00-05:00"))).toBe("fulfilled");
@@ -196,7 +223,7 @@ describe("order transitions", () => {
     const ready = order({ status: "ready" });
     expect(applyAction(ready, "refund_part", "us", now)).toBe("ready");
     expect(applyAction(ready, "refund", "us", now)).toBe("refunded");
-    expect(allowedActions(ready, "roastery", now)).toEqual(["hand_over"]);
+    expect(allowedActions(ready, "roastery", now)).toEqual(["none_left", "hand_over"]);
   });
 
   it("only we can give money back after the cutoff", () => {

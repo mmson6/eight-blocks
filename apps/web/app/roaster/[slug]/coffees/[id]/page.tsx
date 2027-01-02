@@ -1,9 +1,10 @@
+import { isInBusiness } from "@eightblocks/core/live";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { paths } from "../../../../../src/paths";
 import { type CoffeeParams, coffeeFor } from "../../../../../src/server/shelf";
-import { leads, only, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 import { CoffeeForm } from "../../../../../src/shelf/coffee-form";
 import { CoffeeActions } from "../../../../../src/shelf/state-forms";
 
@@ -20,7 +21,7 @@ export default async function Page({
   const { slug, id } = await params;
   const { until } = await searchParams;
   const [work, coffee] = await Promise.all([workFor(slug, `coffees/${id}`), coffeeFor(slug, id)]);
-  only(leads(work));
+  only(work.can.manager);
   if (coffee.kind === "set") redirect(paths.shop(slug, `coffees/sets/${id}`));
   return (
     <ShopPage
@@ -33,7 +34,7 @@ export default async function Page({
       <CoffeeForm
         shop={slug}
         market={work.market.slug}
-        isOpen={work.status === "active" || work.status === "paused"}
+        isOpen={isInBusiness(work.state)}
         today={work.today}
         timeZone={work.timeZone}
         coffee={coffee}

@@ -1,3 +1,4 @@
+import { SAY_IT_DAYS_BEFORE } from "../shared/limits";
 import { addDays, daysBetween, type PlainDate } from "../shared/plain-date";
 
 // The coffee at home (App 2.1, 6.1, 6.3, 6.14). Nobody types in what they drink, so we work it out: what is
@@ -10,8 +11,6 @@ const CUPS_IN_12_OZ = 18;
 const USUAL_DAYS_PER_BAG = 14;
 /** What the roastery did not say: a bag is past its best four weeks after its roast. */
 const BEST_UNTIL_DAY = 28;
-/** "About 3 days left". */
-export const SAY_IT_DAYS_BEFORE = 3;
 /** A roast is still in time when it arrives at most this long after the last cup. */
 export const DAYS_WITHOUT_COFFEE = 2;
 
@@ -45,11 +44,13 @@ export function daysPerBag(
   return answer ?? USUAL_DAYS_PER_BAG;
 }
 
-/** The oldest roast goes first. A bag past its best waits for cold brew and does not count. */
+/** The oldest roast goes first, and of two from the same day the one that is open. A bag past its best waits for cold brew and does not count. */
 function inTurn(bags: readonly BagAtHome[], today: PlainDate): BagAtHome[] {
   return bags
     .filter((b) => b.cupsLeft > 0 && daysBetween(b.roastedOn, today) <= (b.bestUntilDay ?? BEST_UNTIL_DAY))
-    .sort((a, b) => (a.roastedOn < b.roastedOn ? -1 : 1));
+    .sort((a, b) =>
+      a.roastedOn === b.roastedOn ? a.cupsLeft - b.cupsLeft : a.roastedOn < b.roastedOn ? -1 : 1,
+    );
 }
 
 /** The day each bag is empty (`shelf_bag.runs_out_on`), and the day there is no coffee at home. */
@@ -70,7 +71,7 @@ export function whenGone(
 }
 
 /** Every night a day's cups come off. Cups made with the brew timer came off their own bag already. */
-export function afterADay(
+function afterADay(
   bags: readonly BagAtHome[],
   perBag: number,
   today: PlainDate,
@@ -90,13 +91,15 @@ export function afterADay(
 export const LOOK_BACK_DAYS = 90;
 
 /**
- * What is left of the bags somebody had, when nobody counts cups: every day since the first one a day's cups come off the
- * oldest roast that was in the house by then. The website knows no more than this. The app has a shelf where people say so.
+ * What is left of the bags somebody has: every day since the first one a day's cups come off the oldest roast that was in the
+ * house by then. `since` and `cupsLeft` are the day it came and all of it, or the last day somebody counted and what they said
+ * (`shelfNow`). `brewed`: cups that were made with the timer on a day. They came off their own bag already.
  */
 export function leftAtHome(
   bags: readonly (BagAtHome & { readonly since: PlainDate })[],
   perBag: number,
   today: PlainDate,
+  brewed: ReadonlyMap<PlainDate, number> = new Map(),
 ): BagAtHome[] {
   const first = bags.map((b) => b.since).sort()[0];
   if (!first) return [];
@@ -107,6 +110,7 @@ export function leftAtHome(
       here.map((b) => ({ ...b, cupsLeft: left.get(b.id) ?? 0 })),
       perBag,
       day,
+      brewed.get(day),
     );
     left = new Map([...left, ...evening.map((b) => [b.id, b.cupsLeft] as const)]);
   }

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { certificateState, certificateUntil } from "../shared/certificate";
+import { certificateNow, certificateUntil } from "../shared/certificate";
 import { cents } from "../shared/money";
 import { plainDate } from "../shared/plain-date";
 import { askEventBy, bagsForEvent, coffeeForEvent, goodStart } from "./bags";
-import { billFees, byNeed, daysLate, dueOn, mayRemindAgain, remindNow, stopsOrders } from "./bill";
+import { billFees, byNeed, dueOn, invoiceNow, mayRemindAgain, remindNow, whatFits } from "./bill";
 import { goesOutOn, wayTo } from "./on-its-way";
 import { paysNoTax, wholesaleRate } from "./terms";
 
@@ -122,15 +122,44 @@ describe("sales tax", () => {
     ["2030-01-10", "ran_out", "waits"],
   ])("a certificate on %s: %s, and with a newer one on its way %s", (on, alone, withNewer) => {
     const from = cafe.certificateFrom;
-    expect(certificateState({ from, hasNewer: false }, day(on))).toBe(alone);
-    expect(certificateState({ from, hasNewer: true }, day(on))).toBe(withNewer);
+    expect(certificateNow({ from, hasNewer: false }, day(on)).is).toBe(alone);
+    expect(certificateNow({ from, hasNewer: true }, day(on)).is).toBe(withNewer);
   });
   it("waits for a certificate that nobody has", () => {
-    expect(certificateState({ from: null, hasNewer: false }, day("2027-04-15"))).toBe("waits");
+    expect(certificateNow({ from: null, hasNewer: false }, day("2027-04-15")).is).toBe("waits");
   });
 });
 
 describe("a bill", () => {
+  const m = (coffee: number, tax: number, fee: number) => ({
+    coffee: cents(coffee),
+    tax: cents(tax),
+    fee: cents(fee),
+  });
+  it.each([
+    ["all of it fits", m(2000, 30, 200), m(6200, 93, 0), m(2000, 30, 200)],
+    [
+      "it takes the whole bill, to the cent, and the rest waits",
+      m(18_600, 279, 1860),
+      m(6200, 93, 0),
+      m(6200, 93, 620),
+    ],
+    [
+      "nothing is taxed anymore: no more than the bill is worth",
+      m(6200, 93, 620),
+      m(6200, 0, 0),
+      m(6108, 92, 611),
+    ],
+    ["the bill is worth nothing", m(2000, 30, 200), m(0, 0, 0), null],
+    [
+      "a taxed one came off already, and no tax is on the bill",
+      m(15_500, 232, 0),
+      m(3100, -47, 0),
+      m(3008, 45, 0),
+    ],
+  ])("what comes off the next one: %s", (_, credit, room, part) => {
+    expect(whatFits(credit, room)).toEqual(part);
+  });
   it("stands where somebody needs it: late ones first, and what is paid at the end", () => {
     const bill = (
       name: string,
@@ -171,13 +200,28 @@ describe("a bill", () => {
     expect(dueOn("delivery", 30, day("2027-03-12"))).toBe("2027-04-11");
     expect(dueOn("delivery", 15, day("2027-04-02"))).toBe("2027-04-17");
   });
-  it("is late from the day after, and only while nobody pays it", () => {
-    const bill = { status: "due", dueOn: day("2027-04-11") } as const;
-    expect(daysLate(bill, day("2027-04-11"))).toBe(0);
-    expect(daysLate(bill, day("2027-04-15"))).toBe(4);
-    expect(daysLate({ ...bill, status: "on_its_way" }, day("2027-04-15"))).toBe(0);
-    expect(daysLate({ ...bill, status: "open" }, day("2027-04-15"))).toBe(0);
-    expect(daysLate(bill, day("2027-04-01"))).toBe(0);
+  it.each<[string, Partial<Parameters<typeof invoiceNow>[0]>, string, object]>([
+    ["is due until the end of its day", {}, "2027-04-11", { is: "due" }],
+    ["is late from the day after", {}, "2027-04-15", { is: "late", days: 4, stopsOrders: false }],
+    ["stops new orders after two weeks", {}, "2027-04-25", { is: "late", days: 14, stopsOrders: true }],
+    ["only if it is ours", { shopId: "blue-door" }, "2027-04-25", { days: 14, stopsOrders: false }],
+    [
+      "is not late while the money is on its way",
+      { status: "on_its_way" },
+      "2027-04-15",
+      { is: "on_its_way" },
+    ],
+    ["grows until its month is over", { status: "open" }, "2027-04-15", { is: "grows" }],
+    ["has nothing left on it", { status: "void" }, "2027-04-15", { is: "nothing_left" }],
+  ])("%s", (_, more, today, now) => {
+    const bill = {
+      status: "due",
+      dueOn: day("2027-04-11"),
+      paidAt: null,
+      paidWith: null,
+      shopId: null,
+    } as const;
+    expect(invoiceNow({ ...bill, ...more }, day(today))).toMatchObject(now);
   });
   it("is reminded of twice by us, and by the roaster every three days at most", () => {
     expect(remindNow(2, 0)).toBe(false);
@@ -188,10 +232,6 @@ describe("a bill", () => {
     expect(mayRemindAgain(null, day("2027-04-15"))).toBe(true);
     expect(mayRemindAgain(day("2027-04-13"), day("2027-04-15"))).toBe(false);
     expect(mayRemindAgain(day("2027-04-12"), day("2027-04-15"))).toBe(true);
-  });
-  it("stops new orders after two weeks", () => {
-    expect(stopsOrders(13)).toBe(false);
-    expect(stopsOrders(14)).toBe(true);
   });
   const rates = {
     card: { rateBps: 290, fixed: cents(30) },

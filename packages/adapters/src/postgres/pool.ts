@@ -7,7 +7,7 @@ import pg from "pg";
 export const LONGEST_MS = { page: 15_000, job: 300_000 } as const;
 /** For a free connection, or a new one. */
 const CONNECT_MS = 5_000;
-/** A transaction in which nothing happens any more: its program is stuck, and everybody waits for its rows. */
+/** A transaction in which nothing happens anymore: its program is stuck, and everybody waits for its rows. */
 const IDLE_MS = 60_000;
 
 export interface PoolOptions {

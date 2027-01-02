@@ -1,6 +1,6 @@
 # What only Mike can do
 
-Version of December 27, 2026. Everything that could be built without an account, a signature or a shop is built. This is the rest, in the order that works. Prices were read on the companies' own pages in that week, where a link stands. It is not legal or tax advice.
+Version of January 1, 2027. Everything that could be built without an account, a signature or a shop is built, both apps too. This is the rest, in the order that works. Prices were read on the companies' own pages in that week, where a link stands. It is not legal or tax advice.
 
 **Three rules.**
 
@@ -19,17 +19,19 @@ Version of December 27, 2026. Everything that could be built without an account,
 | 7. Fill it | 2 days for the list, then each shop | From March on |
 | 8. Approvals that take weeks | Waiting | As soon as the company exists |
 | 9. The opening | A day | July 18, 2027 in the plan. The code would allow earlier |
+| 11. The two apps | An evening on your own iPhone. The stores: a day of work, weeks of waiting | The evening: any time. The stores: once the company exists |
 
 ## 1. Look at it on your own computer
 
 You need Node 26, pnpm (`npm i -g pnpm@12.30.1`) and Docker for the database. The code is in the folder `eight-blocks` on your computer, with every step of its history. In that folder:
 
 ```bash
+git fetch && git switch overhaul     # once it is merged: git switch main && git pull
 pnpm install && docker compose up -d
 pnpm demo
 ```
 
-It prints two addresses. The second is a desk, and there you can be anybody: Dana who buys, Ana who owns a roastery, one of us. You can move the clock, and read every email that would have gone out. Nothing in it is real: no money, no mail.
+It prints two addresses. With `pnpm demo:app` or `pnpm demo:roasters` there is a third one: the app for customers, or the one for roasteries. The second is a desk, and there you can be anybody: Dana who buys, Ana who owns a roastery, one of us. You can move the clock, and read every email that would have gone out. Nothing in it is real: no money, no mail.
 
 - [ ] Buy a bag as Dana. Then be Ana, press “All roasted” and hand it over
 - [ ] Press “Two years of numbers for Blue Door” on the desk, be Ana, and open “Review”. Write down every word that you have to read twice. You know no business words, and neither do most owners
@@ -37,9 +39,11 @@ It prints two addresses. The second is a desk, and there you can be anybody: Dan
 
 ## 2. A home for the code, the web address, the accounts
 
-**The name is Eight Blocks.** You decided it on December 27, 2026, and nothing waits for it any more: buy the address, make the accounts, print. *A trademark is the right to be the only one who sells a kind of thing under a name.* You know the one risk, and you take it: the owner of EIGHT O’CLOCK coffee went against the name EIGHT50 COFFEE on December 22, and could write to us too. Two habits cost nothing and keep the names apart: never write “Eight Blocks Coffee”, and no digit 8. If a letter from a lawyer ever comes, do not answer it alone. What we found stands in `brand-name.md` of the project.
+**The name is Eight Blocks.** You decided it on December 27, 2026, and nothing waits for it anymore: buy the address, make the accounts, print. *A trademark is the right to be the only one who sells a kind of thing under a name.* You know the one risk, and you take it: the owner of EIGHT O’CLOCK coffee went against the name EIGHT50 COFFEE on December 22, and could write to us too. Two habits cost nothing and keep the names apart: never write “Eight Blocks Coffee”, and no digit 8. If a letter from a lawyer ever comes, do not answer it alone. What we found stands in `brand-name.md` of the project.
 
-- [ ] **GitHub.** The private repository is there: `mmson6/eight-blocks`. In the folder of the code: `git push -u origin main`. The tests start by themselves (“Actions”), there for the first time also in Safari's engine, and once a week in Firefox. If something is red there, send me the text. GitHub gives a private repository [$12 of machine time a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), about 2,000 minutes. One full run takes about 115, so it is enough for 17 runs. After that it costs $0.006 a minute.
+- [x] **GitHub.** The repository is there: `mmson6/eight-blocks`, public since December 31, so its tests cost nothing. They start there by themselves for each pull request (“Actions”), also in Safari's engine, and at night in Firefox and on Android. If something is red there, tell me. When it is private again (before launch), GitHub gives it [$12 of machine time a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), about 2,000 minutes. One full run takes about 125, and up to 110 more when something has changed that both apps are made of. A minute on a Mac counts ten times, so one build for an iPhone and an iPad takes 200 to 450. The runs at night (`weekly.yml`) then have to go back to once a month.
+- [ ] **The overhaul goes in.** Look at the demo first (part 1). Then open [pull request 2](https://github.com/mmson6/eight-blocks/pull/2), press the arrow beside the green button, choose “Create a merge commit” and press it. Not “Squash”: then each step keeps its story. From then on everybody works on `main`.
+- [ ] **Protect `main`,** right after that, so that nobody, and no agent, puts anything there without green tests. In a public repository it is free: [Settings › Rules › Rulesets](https://github.com/mmson6/eight-blocks/settings/rules) › “New branch ruleset”. Name it `main`, set “Enforcement status” to Active, under “Target branches” add the default branch. Switch on “Require a pull request before merging” (0 approvals, because nobody can approve their own) and “Require status checks to pass”, and add `code`, `tests`, `browser (computer)` and `browser (iphone)` there.
 - [ ] **Its address on the internet.** The code says `eightblocks.market`, [$44 a year](https://www.namesilo.com/tld/market). `eightblocks.app` is [$17](https://www.namesilo.com/tld/app). Both were free on December 26, and both leave out the word coffee, so that nobody thinks of EIGHT O’CLOCK COFFEE. If you take another one, tell me: it is one command. Then let Cloudflare look after it (free plan, “Add a domain”, and type their two name servers at the shop where you bought it). Email, files and the site itself need it.
 - [ ] **A mailbox** for `help@` and `hello@eightblocks.market`: Cloudflare › Email Routing forwards them to your Gmail [for free](https://developers.cloudflare.com/email-service/platform/pricing/).
 - [ ] **The accounts.** Use the new email address and an app for the second step of signing in. None needs a company.
@@ -63,7 +67,8 @@ These can wait. Until each is there, its button is not on the site:
 | --- | --- | --- |
 | [Claude API](https://platform.claude.com) | Reads a photo of a bag or a receipt, so nobody types | `ANTHROPIC_API_KEY`. A few cents a day |
 | [Twilio](https://www.twilio.com) | Calls a shop to prove that a page is theirs | `TWILIO_…`. Three other ways to prove it work without |
-| [Apple Developer](https://developer.apple.com/programs/) | “Continue with Apple”. $99 a year, and the app needs it later anyway | `APPLE_…`, from the Services ID and the `.p8` file |
+| [Apple Developer](https://developer.apple.com/programs/) | “Continue with Apple”. $99 a year, and the app needs it anyway (part 11) | `APPLE_…`, from the Services ID and the `.p8` file |
+| The same account, once “Continue with Apple” is on | People may hide their email there. Apple then passes our emails on, but only from an address that we have named before. Without this step these customers never get a confirmation, on the website and in the app | At Apple under Services: “Sign in with Apple for Email Communication”. Name the domain `eightblocks.market` and the address from which we write. Nothing goes into the code |
 | [Square](https://developer.squareup.com) | What a shop's register sold comes in by itself. Its manual asks for no approval | One free app. Back to `https://eightblocks.market/connected/square`. `SQUARE_APP_ID`, `SQUARE_APP_SECRET` |
 | Bank accounts | A shop's costs find themselves | Part 8 |
 
@@ -104,6 +109,104 @@ Each is built the way the first answer says. Another answer is a small change, m
 
 The rest of the rules that nobody has confirmed carry the word **(proposed)** in the documents. They stay as they are unless you object. The guide for owners lists them with the other choice: https://claude.ai/artifact/V5t2636N4CgRczxYbdhHr6 (tab Decisions).
 
+### What the overhaul has decided meanwhile
+
+You said on January 1 that it goes on without waiting for you. Where no document had an answer, the safest one was taken. All of it is **(proposed)**: it stays unless you object, and each is a small change.
+
+**Rules**
+
+| # | The question | What it does now |
+| --- | --- | --- |
+| 1 | A fee that we have announced is taken back, and a shop has signed for it already. Another of today's rates is higher than what it has signed | It cannot be taken back (`FLOWS.md`, part 7) |
+| 2 | Nobody should drink a bag, and at the same time we have asked its customer something else | The warning goes first, everywhere, and the question waits behind it |
+| 3 | A card was refused, and the customer begins anew | The $3.00 and the points are free again at once. Before, they were held for thirty minutes, and whoever came back in that time paid $3.00 more |
+| 4 | How far ahead can we announce a change of our fees, the agreement, our terms or the points? | 90 days at most. So long we know who had our letter, and whoever had it has to hear it if the change does not come |
+| 5 | A set, and one of its coffees is sold out, over for the season or off the page | Its shop reads what its customers read: it is sold out, and until which coffee is back. Before: “On sale” |
+| 6 | “Sold out for one roast”, and orders for that roast are closed | The coffee is on sale again from then on. Before, it said “Sold out” until the roast was done, and “There is some” did nothing |
+| 7 | Can somebody press “All roasted” while people still order for that roast? The website said yes on its day, the app no | No. Every regular order in it would lose its turn. An owner or a manager closes the orders first, with one press, now also on the day itself. A minute later the regular orders are in it, and then it can be pressed. If our payment company is silent, nobody waits longer than ten minutes on the day itself |
+| 8 | Somebody writes to us once more after the shop has found their bag | The page says by when we answer, and asks “Was everything all right?” only after that. The website had asked it at once, and said nothing about an answer |
+| 9 | They say “Not yet”, and then the shop finds the bag. Or they said “Yes”, and we write once more | The page asks again. Before, it said “A person reads it now”, and nobody did |
+| 10 | One of us settles a conversation with the last answer | Nobody is asked how it was. “Yes” in the letter a week later counts all the same. Before, it said “One of us is on it already” |
+| 11 | One of us has only answered a report, or a customer at a closed door took two more days or a box | The page says “Sorted”, and the shop reads “Solved”. Before, the customer read “$41.66 is on its way back”, and the shop “Refunded”, and no money went anywhere |
+| 12 | A customer cancels the new bag and takes the money | The page of the report says that the money comes. It went on promising the bag |
+| 13 | Somebody could get hurt, the money went back at once, and the shop pays | The shop can disagree from that minute on, as our letter to it says. The page had offered it only after our call |
+| 14 | A report came to nothing | The shop is not asked anymore to agree to “your mistake” |
+| 15 | A bag turns up while we read a report a second time | “It turned up” closes it. The button was there, and the server refused it |
+| 16 | The day on the statement is over, and we have not sent the refund yet | The page says that we are sending it. It had said that the money went back |
+| 17 | The card was closed, so the money for a report came back to us | The page of the report says so, and how the customer gets it. It had said that the money is on its way |
+| 18 | One of us has answered a bank a moment ago | It leaves the list of the day, the number at “Problems” and the red note on the payment. Before, half of our pages still asked for it |
+| 19 | A regular order has a card that did not work, and its coffee is over, too. Or somebody has paused it, and the coffee is over since then | In the first case the page asks for another coffee and not for another card, which would bring nothing. In the second it says “Paused”, and we write when it goes on |
+| 20 | The shop sees on “Customers from us” how many “followed you for roast days” | Guests who gave only an email count, too. Until now only people with an account did |
+| 21 | Somebody follows a shop with only an email, and opens an account with it later | They hear of its roast days, as they asked for. New coffees and the letters of the shop come only once they switch them on for this shop in the app, or follow it again. Until now both began by themselves |
+| 22 | A customer goes to their bank, and also tells us that something was wrong, or the order is late | Nothing goes back from our side while the bank decides, and nothing if it gave them the money. One of us reads the report. Before, they could have it twice |
+| 23 | The bank gave them the money for good, and the coffee is not in their hands yet | Once one of us has said who carries it, the order is over. A shop that had not begun to roast is not paid for it. One that had is paid, unless it was at fault |
+| 24 | Somebody bought the same twice, and one of the two goes back before its roast | The shop is not paid for it. Before, we paid it for coffee that nobody makes |
+| 25 | A bag was wrong, and the new one was wrong or got lost, too | Both wrong by the shop: the whole sale is undone, with the commission that it had got back. The mail lost the second: the shop keeps its money. Before, it paid in the second case, and kept our commission twice in the first |
+| 26 | Stripe does not take a payout or a refund | We try every twelve hours until it does, and the phone of one of us rings once a day. Before, it was given up after 15 hours, and no button could send it |
+| 27 | A roast is stopped, and nobody had pressed “All roasted” for it | Its bags stay in the shop, everybody who waits for one hears it at once and chooses, and a bag that somebody took home before is warned of like every other one. We take the day on which it was planned, until the shop says another. Before, such a bag was in no list, and nobody was told not to drink it |
+| 28 | Somebody is put on the list of our people, or comes back to it, and has a passkey in the account already | It goes, and they are signed out. They sign in with a code and make a new one for our pages. The old one could be from somebody else who had read their mail |
+| 29 | A regular order, and the shop does not grind it like that anymore. Or its box goes to a state where nobody mails coffee | It waits, nothing is charged, and we write what has to be picked anew, as when a shop stops mailing. Before, whole beans came without a word, or a box that nobody may send |
+| 30 | The price of a regular order goes up, and the one that the letter was about is asked again: another card, or “Skip” and “Undo” | It still costs what the letter said. The higher price counts from the turn after it |
+| 31 | They change the address after we have named the amount of the next one | It goes to the new address, and a new letter names the amount anew |
+| 32 | A stopped roast, they have not chosen yet, and the shop makes their bag in its next roast | The choice about the stopped bag is over, and the letter about the new day asks instead: wait, or the money. With no answer they wait. Before, no answer would have sent the money back while the new bag was made |
+| 33 | A shop that sells moves to a town whose sales tax nobody has looked up | The new address waits for us, as the first day of a shop there does. Our yes needs the rate of the town. Before, the shop sold without any sales tax from there |
+| 34 | Somebody says that a page with an owner is theirs, and has sent a proof | Until it is settled a new name, address or phone waits for our look, and nobody can change the bank. OWNERS.md said so, and no code did it. Saying it without a proof holds up nothing |
+| 35 | We take a page back from somebody who should not have it | Nobody sees it, and nobody can take it, until one of us has compared what stands on it. Before, it was public at once with everything that they had typed, and they could take it again |
+| 36 | A roastery that sells has a new owner | They type their legal name and their account at the tax office before they can sign. Before, it sold without both |
+| 37 | Somebody has bought a roastery that had left, and the license shows it | The page is open again, and they open the shop like the first time. Everybody who was on the team before is out, also their tablets, and the name, the tax account and the bank of the owner before are gone. If we had ended the work, the page stays closed until one of us takes that back |
+| 38 | A roast day says an hour for the pickup at which the shop is closed, because somebody typed it so, or because the hours of the week are others now | The page names an hour after the door opens, or the next open day. Before, it named the typed hour, and people stood at a closed door |
+| 39 | Somebody says “I am the owner” and sends the license, and whoever has the page answers “Yes, as staff” | The license counts, and a person compares it. Without a license they are staff |
+| 40 | A roaster raises a price, and a café takes one bag out of an order from before | The bags that stay keep the price that the order says. Before, they cost the new one, and nobody had read that |
+| 41 | Our invoice to an office is two weeks late, and it has a regular order | No next turn is planned until it is paid, and nobody begins or changes one. The document said “New orders wait everywhere”, and regular ones went on |
+| 42 | A roaster says yes to a new business, and its first coffee has sold out meanwhile | The account opens. The order ends, and the business reads that the coffee is sold out. Before, the yes did not work, and we told the business that the roaster had not answered |
+| 43 | A shop has filed its sales tax, and a sale of those months comes in later, for example in a file | The page says how much it is and how much tax, and “Ask your accountant how to tell the state”. Before, it stood nowhere. For the accountant: is it a corrected form, or the next one? |
+| 44 | An owner types another rent | It counts from the next day on which it is paid, and in the set-up from today on. Only an amount typed on the same day is a slip, and is written over. Before, a new rent changed what last year had kept |
+
+**Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
+
+| Where | The words | When |
+| --- | --- | --- |
+| The list of orders and the app | “It stays in the shop”, “We look at its roast first” | The roast of a bag was stopped, and we have not written to its customer yet. Before: “Ready for pickup” |
+| The app, also above its tabs | “Please do not drink it. It is on its way. Open this first” | A box with such a bag is in the mail. Before: “Arrives Friday” |
+| The widget | “Please do not drink it”, “Please wait. Blue Door looks at this roast first” | The same two |
+| The first page of the website | “Do not drink it”, “Please wait”, each with one sentence | The same two |
+| The app for roasteries, a roast on its own day | “Roast it now”, “Close orders and roast now?” | People still order for it. Before: “Roast the coffee of Friday, April 30 today?” |
+| “Ship today”, for the shop | “Labels that are being made” | USPS still makes all of them. Before, no button led to the page that waits for them |
+| The page of an order, for the shop | “The first box left all the same” | Another bag was to come for it, and somebody had put the first one in a mailbox |
+| A letter to the shop | “Dana has it mailed now. The postage comes out of your next payout.” | Somebody stood at a closed door, and wants it mailed. Before: “It costs you nothing” |
+| Our own pages | “Stopped”, “Came back”, “was to roast Tue, Apr 20” | One word about an order, for us |
+| A letter to a shop about a higher fee that does not come | “But you have given notice, and that still counts: new orders end after May 17. You can take it back until that day.” Or: “The notice that we gave you still counts”. Or: “Another one comes instead, and it has a letter of its own.” | A notice is running, or another change is on its way. Before: “You do not have to do anything” |
+| The coffees of a shop | “Sold out until Guji Hambela is back” | A set with a coffee that is gone. Before: “On sale” |
+| The same | “On sale, no roast planned” | Nobody can order it, because no roast of it is ahead. Before: “On sale” |
+| The roast plan on the website | “Before orders close? You can close the orders now and roast it today.” | The day of a roast, and people still order for it. Before: “All roasted” |
+| The page of an order, over a report about taste | “Did our tip help?” | They try a tip first. Before: “We are looking at your report”, and nobody did |
+| The problems of a shop | “The customer chooses how it goes on. A box or the money comes out of your next payout. If they come again, it costs you nothing.” | The door was closed, and the customer has not chosen. Before: “Refunded” |
+| A conversation with us | “This takes longer than we said. We answer as soon as we can. We email you, so you can close this page.” For a shop: “We have it. It takes longer than we said, and we answer as soon as we can.” | The hour that we had named is over. Before: “A person answers by” that hour |
+| The pages of a café and of its roaster | “They did not answer in time”, “You did not answer in time” | Nobody has said yes or no to an order for a week. Before: “They said no”, and the letter said something else |
+| The page of an order, for the roaster | “Was due Fri, Apr 23. Did it go out?” | The day is over, and nobody has pressed “It went out”. The list said so already, and the page said “You bring it Fri, Apr 23” |
+| The page of an invoice, for both | “Nothing to pay”, “Everything on it was taken off, so nothing is owed.” | The roaster took everything off. Before: “$0.00 arrived. Thank you.” for the café, and “Due May 1” for the roaster |
+| Our own pages about fees and terms | “The first day can be Jul 15 at the latest. So long we know who had our letter.” | Somebody of us types a day that is too far away |
+| The change of an email address | “Your old email is back.” | “Change it back” in the letter to the old address |
+| Every page with a button that gives money back | “A bank looks at this payment already, so it cannot go back here. Write to us, and one of us helps.” | The customer went to their bank |
+| The page of an order that is over | “You have $19.33 from your bank, because you asked it about this payment.” | They went to their bank, and it gave them the money. Before: “Your money went back”, as if we had sent it |
+| A regular order that waits: the pages and the letter | “Cedar & Sons does not grind it like that anymore”, “Cedar & Sons does not mail to where you live now”. Buttons: “Pick another grind”, “Pick another address”. Below a day: “Only with another grind”, “Only to another address”. When it is possible again: “Cedar & Sons grinds it like that again”, “Cedar & Sons mails to your address” | See row 29 |
+| A new name or address that waits for us, on the pages of the shop | “In the first week we check it before it shows, so nobody can take your page over.” “Somebody else says that this roastery is theirs. Until that is settled, we check it first.” “We look up the sales tax of its town first.” “We look at it within one working day.” | See rows 33 and 34 |
+| Our page of a change | “Nobody has looked up the sales tax of this town yet. Add the town first.” | See row 33 |
+| The page of a stopped roast, and the letter that it was a false alarm | “Your bag does not come from this roast anymore. Your order says how it goes on” | See row 32 |
+| The page of the shop, about a bag of a stopped roast | “Dana does not get it from this roast anymore” | See row 32 |
+| The letter and the notice about a bag that waits, when a shop has changed its hours | “The shop has new opening hours.” | They were promised this letter, and nobody sent it |
+| The letter that the postage for a second way goes back | “USPS brought your box to your door after all, so it does not go out again. This is the postage that you had paid for it.” | Nobody gave it back before |
+| The agreement, for a new owner | “First say who sells from now on. We need your legal name and your account at the state’s tax office. Then you can sign, and new orders come in again.” “Until Oct 18 a first order we bring costs 20%, not 25%.” | See row 36 |
+| The letter to a new owner | “Three things first. Type your legal name and your account at the state’s tax office. Then sign the agreement, so new orders can come in. And connect your bank, so the money finds you.” | See row 36 |
+| The bank of a shop, while somebody else says that it is theirs | “Somebody else says that this roastery is theirs. A person looks at it within one working day. Until then nobody can change the bank.” | See row 34 |
+| The page of an order, when the shop has written, and the page behind it | “A line from Blue Door”. “Blue Door reads what you write here, and so do we.” | The shop could read what somebody had written to us about it. Now there are two conversations. Before, this page also said: “Blue Door does not read this” |
+| The letter to an owner whose roastery had left, and somebody else shows its license | “Kim Real has shown us the food license of Halsted Street, so the page is theirs now. What you earned here stays yours. If this is wrong, answer this email.” | See row 37 |
+| The letter and our own page when we take a page back | “Nobody sees it until one of us has compared what stands on it.” | See row 35. Before: “It shows public facts again” |
+| The sheet for the sales tax, its print, the letter and the step before the day | “Thirty website days have no number: Apr 1, Apr 2 and 28 more”, “We sold nothing” as an answer. “…but 57 counter days and 14 website days are missing” | Before, it named only days at the counter, and none from before the shop told us anything |
+| The same page after it was filed | “After you filed January to March 2027, $3,000 more came in. The form that you sent does not know it: its tax would be $45 more. Ask your accountant how to tell the state.” | See row 43 |
+| Our phones | “A payout does not leave”, “A refund does not leave” | Stripe has said no for 15 hours |
+| Three sentences with a number of a rule | “kept it for seven more days” (before: “for one more week”), “the last 60 days” (“the last sixty days”), “We tell you 30 days before any would go” (“a month before”) | The number comes from the rule now, so it is written as the rule has it. “Nobody opened it in its week” is “in time” |
+
 ## 5. The company around it
 
 *Why a company at all? If somebody gets sick or a shop sues, they sue whoever sold it. Without a company that is you, with your savings. An LLC is a box: they can take what is in the box.*
@@ -119,7 +222,7 @@ The rest of the rules that nobody has confirmed carry the word **(proposed)** in
 | [ ] | **A phone number with a machine** | Under every coffee there has to be a way to report something by phone ([FTC](https://www.ftc.gov/business-guidance/resources/INFORMAct)). You listen to the machine every day | A few dollars a month. Then `SUPPORT_PHONE`, written like `+13125550190` |
 | [ ] | **Insurance**: general liability, and cyber | Pays when somebody gets hurt, and when data is stolen | Ask two brokers. $40 to $100 a month in our plan |
 | [ ] | **Somebody for complaints about pictures** at the [Copyright Office](https://www.copyright.gov/dmca-directory/faq.html) | If a shop uploads a photo that is not theirs, its owner has to find you. With it the shop is responsible, and not you | $6, every three years |
-| [ ] | **Stripe in real mode**, with Connect | Until then only test cards work. It wants the LLC, the EIN, the bank account, the website and the policy pages | A form of an hour, days of waiting |
+| [ ] | **Stripe in real mode**, with Connect | Until then only test cards work. It wants the LLC, the EIN, the bank account, the website and the policy pages | A form of an hour, days of waiting. Then set the payouts to our own bank to “manual” (`DEPLOY.md`, part 3.5). Otherwise the money of the shops leaves with ours |
 | [ ] | **Some money at Stripe** | Refunds and disputes go out of our balance first. Without any, a refund waits | $500 is enough at first |
 
 ## 6. The lawyer and the accountant
@@ -155,6 +258,7 @@ Take these lists along. The pages are written, and each answers one question of 
 - [ ] **When we may stop a shop at once**, and whether we may send a bill to one that has left
 - [ ] **Wholesale**: terms of payment, late bills, the certificate for resale
 - [ ] **Connected stores, registers and banks** (18.6): we read a shop's other sales in its name, and for Shopify with a key that the shop has made. That makes us its service provider, who may use the orders only to show the shop its own numbers. Does our agreement say so, and is our sentence before the yes enough?
+- [ ] **The app.** The part “If you use our app” of the privacy page is new and in my words. It says what stays on the phone, that Google's label reader and map tell Google how well they work, and that small repairs come from Expo. And one question of Google's form: does “somebody felt ill”, in a report about a coffee, count as health data? The answers I propose are in [`STORES.md`](STORES.md), parts 4 to 6
 - [ ] **A license for wholesale only**: we do not open such a shop, because a bag to somebody's home is a retail sale ([Illinois](https://dph.illinois.gov/topics-services/food-safety/manufactured-food.html), [Chicago](https://chicago.gov/content/city/en/sites/chicago-business-licensing/home/wholesalefood.html)). Right?
 
 ## 7. Fill it
@@ -176,7 +280,7 @@ Take these lists along. The pages are written, and each answers one question of 
 
 Until then a shop types its costs or takes a photo of a receipt, and the page offers “Tell me when”.
 
-**Shopify needs nothing from you any more.** I had planned an app in Shopify's App Store. Then I read their rules word by word: they want no marketplaces there without an approval, and the way our page asked for a store is forbidden. So a shop now makes a key in its own Shopify account, five steps on our page, about five minutes (`decisions/0026`). Do it once together with your friend's shop, if they are on Shopify. You will see where people get stuck.
+**Shopify needs nothing from you anymore.** I had planned an app in Shopify's App Store. Then I read their rules word by word: they want no marketplaces there without an approval, and the way our page asked for a store is forbidden. So a shop now makes a key in its own Shopify account, five steps on our page, about five minutes (`decisions/0026`). Do it once together with your friend's shop, if they are on Shopify. You will see where people get stuck.
 
 ## 9. The opening
 
@@ -212,18 +316,57 @@ The software does most of it and reminds you. This is what is left for a person.
 | Every 2 years | The city's license for a business at home, if yours needs one | You |
 | Every 3 years | The person for complaints about pictures, $6 | You |
 
-## 11. The app, later
+## 11. The two apps
 
-After about 500 people use the site each week.
+Both are built: the one for customers with everything of version 1.1, and the one for roasteries, for iPhone, iPad, Android phones and Android tablets ([`MOBILE.md`](MOBILE.md)). They have run in a browser that looks like each of them, and in simulated phones and tablets on GitHub's machines. Nobody has held them in the hand yet. The first three steps need no company and cost nothing. Everything after them waits for the LLC (part 5). The plan was to release once about 500 people use the site each week.
 
-- [ ] **A D-U-N-S number**: a free number for companies that Apple asks for. Up to a week ([Apple](https://developer.apple.com/support/D-U-N-S/))
-- [ ] **Apple**, $99 a year. Join as the company, not as yourself, or your own name shows as the seller ([Apple](https://developer.apple.com/help/account/membership/program-enrollment/))
-- [ ] **Google Play**, with an account of the company. A personal one must first run a test with 12 people for 14 days ([Google](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en))
-- [ ] **Two forms about privacy**, one for each. The answers stand in our privacy policy
-- [ ] Coffee is a real thing, so people pay with Apple Pay or a card, and Apple takes no share of it ([Apple](https://developer.apple.com/app-store/review/guidelines/), 3.1.3(e))
+- [ ] **Look at them**, 15 minutes. `pnpm demo:app` for customers, `pnpm demo:roasters` for roasteries. Each prints its address
+- [ ] **On your own iPhone.** Xcode is on your Mac already. Plug the phone in, `pnpm demo` in one window, `pnpm --filter @eightblocks/mobile on iphone` in another, and sign in to Xcode with your normal Apple account when it asks. Cards are only played there. Then go down the list in `MOBILE.md`, part 7. What needs Apple's services comes later: Apple Pay, notices, our links. Write down what is different from what stands there, and send it to me
+- [ ] **The other one on an iPad or on the same iPhone:** `pnpm --filter @eightblocks/roasters on iphone`. If you know a roaster, take the iPad along. Ten minutes at a real counter show more than all our tests
+- [ ] **The web address has to be bought first** (part 2). The numbers under which both stores know the apps are made of it, `market.eightblocks.app` and `market.eightblocks.roasters`, and can never change after the first upload
+
+**Once the LLC exists:**
+
+| | What | What it is, in plain words | Cost and time |
+| --- | --- | --- | --- |
+| [ ] | **A D-U-N-S number** ([Apple's page for it](https://developer.apple.com/support/D-U-N-S/)). Ask on the same day as the LLC | A free number that says which company you are, a little like a tax number. Neither store lets a company in without it | Free. [Up to 28 days](https://developer.android.com/developer-verification/guides/faq) |
+| [ ] | **Apple's program**, [as the company](https://developer.apple.com/support/enrollment/) and not as yourself | Whoever joins as a person stands as the seller with their own name, and the change to a company later can take months | $99 a year. Days |
+| [ ] | **Google Play**, [as a company](https://support.google.com/googleplay/android-developer/answer/13634885) | As a person you would first have to run a test with [12 people for 14 days](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en) | [$25, once](https://support.google.com/googleplay/android-developer/answer/6112435?hl=en). Days |
+| [ ] | **Expo**, an organization of its own | Makes the app from the code, for both phones, and brings small repairs to people without the stores | [$0](https://expo.dev/pricing) for 15 builds a month for each phone and repairs for up to 1,000 people. Then $19 a month |
+| [ ] | **An Android phone** in your hand for a day | Nobody should release what nobody has held. A borrowed one is enough | – |
+
+**Then these keys, once.** Rule 1 counts here, too: each goes straight into the place in the last column. Which name means what: `MOBILE.md`, part 6.
+
+| | Where | What to make there | Where it goes |
+| --- | --- | --- | --- |
+| [ ] | Expo | `npx eas-cli@latest init` in the folder `apps/mobile`, and once more in `apps/roasters`. Each prints an id, which is no secret | `app.config.ts` of the same folder, line “project” |
+| [ ] | Apple › Keys | One key with “Sign in with Apple” **and** “Apple Push Notifications service”. Apple shows it once | The API: `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_TEAM_ID`, `APPLE_APP_ID`. The website: `APPLE_TEAM_ID` |
+| [ ] | Apple › Identifiers | A Merchant ID, `merchant.market.eightblocks`, and for it a certificate made from the request that [Stripe gives you](https://docs.stripe.com/apple-pay?platform=react-native) | Stripe › Settings › iOS certificates |
+| [ ] | Google Cloud, the project from part 2 | An “OAuth client” for each app on the iPhone, and for each on Android with the print (SHA-1) of the key that signs it: four of them | The names of all four: `GOOGLE_APP_CLIENT_IDS` at the API. Those of the iPhone: `GOOGLE_IOS_CLIENT_ID` and `GOOGLE_IOS_ROASTERS_CLIENT_ID` at Expo |
+| [ ] | Google Cloud | A key for “Maps SDK for Android”, only for our app. [Free, however many people use it](https://developers.google.com/maps/billing-and-pricing/pricing), but Google wants a card on file | Expo: `GOOGLE_MAPS_ANDROID_KEY` |
+| [ ] | [Firebase](https://console.firebase.google.com), in the same project | Two Android apps with our two ids. Without it Android gets emails and no notices, and a tablet at a counter would only ring while its app is open. Free | The file `google-services.json` at Expo (one file knows both), the key of the service account at the API: `FIREBASE_KEY` |
+| [ ] | Play Console › App integrity | Nothing to make: copy the print (SHA-256) of Google's key, for each app | The website **and** the API: `ANDROID_APP_KEYS` and `ANDROID_ROASTER_APP_KEYS`. Then our links open the app, and passkeys work in it |
+| [ ] | Apple › Identifiers | A “Pass Type ID” with its certificate: the card with the pickup in Apple Wallet. Six steps to copy: `MOBILE.md`, part 6. It ends after a year, and an email tells you a month before | The API: `APPLE_PASS_TYPE`, `APPLE_PASS_CERTIFICATE`, `APPLE_PASS_KEY` |
+| [ ] | Google Pay and Wallet Console | The same card in Google Wallet: our number there, and a service account that may make cards. Google looks at one before everybody may have it | The API: `GOOGLE_WALLET_ISSUER`, `GOOGLE_WALLET_KEY` |
+| [ ] | [Apple](https://developer.apple.com/wallet/add-to-apple-wallet-guidelines/) and [Google](https://developers.google.com/wallet/generic/resources/brand-guidelines) | Download the picture of each “Add to Wallet” button, as SVG. Both let nobody draw one of their own. Ours is a plain button until then, and nobody sees it before the two rows above are done | To me. I put them in |
+| [ ] | [Apple](https://developer.apple.com/design/resources/) and [Google](https://developers.google.com/identity/branding-guidelines) | Download their signs for “Continue with Apple” and “Continue with Google”, as SVG. Both want their own sign on these buttons, and nobody may draw it. On an iPhone Apple draws its whole button itself. The one of Google, and both on the website, have only words until then | To me. I put them in |
+| [ ] | Your own head | Six digits for the people at Apple and Google who try the apps ([`STORES.md`](STORES.md), part 3) | The API: `APP_REVIEW_CODE`, and the forms of both stores |
+| [ ] | Google Pay and Wallet Console | Ask for [real payments](https://developers.google.com/pay/api/android/guides/test-and-deploy/request-prod-access), with pictures of our bag and our card sheet from the test version | – |
+
+**Then the release.**
+
+- [ ] The test version on your phone and those of your friend's shop. The whole list of `MOBILE.md`, part 7
+- [ ] The pages in the stores, two for each app: words, pictures, and the forms about privacy. All of it stands ready to copy in [`STORES.md`](STORES.md)
+- [ ] The app for roasteries first, and a week with one shop that uses it every day. A customer who presses “I am here” should be heard
+- [ ] 20 real orders through the app
+- [ ] Send it in, three weeks before the day on which it should be there (proposed). Both stores look at an app first. Apple says [nine of ten within a day](https://developer.apple.com/news/?id=xpkhwg3l), but in the summer of 2026 people wrote in its own forum of [weeks](https://developer.apple.com/forums/thread/841789). Google may take [seven days or longer](https://support.google.com/googleplay/android-developer/answer/9859751?hl=en). In both you can choose that it goes out only when you press “Release”
+
+Coffee is a real thing, so people pay with Apple Pay or a card, and neither store takes a share of it ([Apple](https://developer.apple.com/app-store/review/guidelines/), 3.1.3(e)).
+
+**What it wants from you later.** $99 to Apple each year. Each summer Google asks for the newest Android ([August](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards)), and each spring Apple for the newest Xcode. Ask me once in May for both, and test once before each release.
 
 ## What nobody can promise you
 
-- **That every situation is covered.** 112 of them are walked through, and each one with pages on the website has a test in a browser. Still each round of looking found something. The last one let a crowd that throws dice press everything at once, week after week. It found, for example, that a shop paid for the second label when it had cancelled the first, and that nobody could have sold their roastery: the new owner could not sign. So real customers will find more. The rule for those: they write to us, a person decides, and the page of an order can refund or replace anything.
+- **That every situation is covered.** 135 of them are walked through, and each one with pages on the website has a test in a browser. Still each round of looking found something. The last one let a crowd that throws dice press everything at once, week after week. It found, for example, that a shop paid for the second label when it had cancelled the first, and that nobody could have sold their roastery: the new owner could not sign. So real customers will find more. The rule for those: they write to us, a person decides, and the page of an order can refund or replace anything.
 - **That the companies behave like their manuals.** That is what part 3 is for.
 - **That roasters want it.** No code can answer that. Three conversations can.

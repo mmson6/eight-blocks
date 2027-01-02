@@ -4,23 +4,27 @@ import { type News, oneADay } from "../../directory/one-a-day";
 import type { OpenRoast } from "../../orders/bag";
 import type { Secrets } from "../../ports/secrets";
 import { grouped } from "../../shared/grouped";
+import { ASK_AFTER_DAYS } from "../../shared/limits";
 import { localTime } from "../../shared/local-time";
-import { addDays, type PlainDate } from "../../shared/plain-date";
-import { canBeBought, forLists, isLastRoastOf, type MenuCoffee, nextRoastOf } from "../menu";
+import { addDays, daysBetween, type PlainDate } from "../../shared/plain-date";
+import { shelfNow } from "../../shelf/bag";
+import type { PhoneTopic } from "../account/phones";
+import { canBeBought, forLists, isLastRoastOf, type MenuCoffee, nextRoastOf, roastsFor } from "../menu";
+import { runsOut } from "../running-out";
+import type { ShelfRecord } from "../shelf";
 import { hearsNews, type NewsRecord, stopCounts } from "../shop/news";
 import type { Tx } from "../tx";
 import type { MailHealth } from "./came-back";
 import { onceADay, type TellingDeps } from "./once-a-day";
 
 // Eight o'clock in the morning: roasts of the roasters somebody follows, a coffee they waited for, a new roaster, and
-// one question about a coffee that was new to them. Everybody hears one thing a day at most (`oneADay`).
+// one question about a coffee that was new to them. On a phone also what the shelf says: it runs out, or a bag is at its best.
+// Everybody hears one thing a day at most (`oneADay`).
 
-/** From eight on, and not any more when half of the day is over. */
+/** From eight on, and not anymore when half of the day is over. */
 const HOURS = { from: 8, until: 12 };
 /** News without a date may wait so long for a morning of its own. After that they are old. */
 const FRESH_DAYS = 7;
-/** A week with the coffee, then the question. For three more mornings it lets other news go first. */
-export const ASK_AFTER_DAYS = 7;
 const ASK_UNTIL_DAYS = 10;
 
 export interface Follower {
@@ -60,6 +64,16 @@ export interface Heard {
   readonly shopId: string | null;
   readonly on: PlainDate;
 }
+/** Somebody with a phone that shows our notices, and what they want to see there. */
+export interface OnPhone {
+  readonly email: string;
+  readonly topics: readonly PhoneTopic[];
+}
+/** Somebody who wants to hear on the phone what their shelf says. */
+export interface ShelfOf extends OnPhone {
+  readonly userId: string;
+  readonly shelf: ShelfRecord;
+}
 export interface Stop {
   readonly who: string;
   readonly topic: string;
@@ -72,7 +86,8 @@ export interface Telling {
   menu(marketId: string): Promise<MenuCoffee[]>;
   /** On how many days of its week each shop roasts. */
   roastDays(marketId: string): Promise<ReadonlyMap<string, number>>;
-  followers(marketId: string): Promise<Follower[]>;
+  /** `shopId`: only those of this shop. */
+  followers(marketId: string, shopId?: string): Promise<Follower[]>;
   /** Coffees that went on sale since then, and when. */
   newCoffees(marketId: string, since: Date): Promise<ReadonlyMap<string, Date>>;
   waiters(marketId: string): Promise<Waiter[]>;
@@ -87,6 +102,10 @@ export interface Telling {
   /** By fingerprint: what somebody heard already, and what they do not want to hear. */
   heard(who: readonly string[]): Promise<Heard[]>;
   stops(who: readonly string[]): Promise<Stop[]>;
+  /** By email: who has a phone that shows our notices. */
+  onPhones(emails: readonly string[]): Promise<OnPhone[]>;
+  /** Of everybody who bought here last, or who has never bought anything and we begin in this city. */
+  shelves(marketId: string, now: Date): Promise<ShelfOf[]>;
   remember(told: readonly Heard[]): Promise<void>;
   /** An email did not arrive. Whose it was, or null: not one of ours. */
   cameBack(
@@ -127,7 +146,7 @@ export function makeTellPeopleInTheMorning(deps: MorningDeps) {
       );
       for (const n of words) {
         const people = chosen.filter((c) => c.kind === "shop_words" && c.mail.about.newsId === n.id).length;
-        // Also when nobody hears it: it was said, and cannot be taken back any more.
+        // Also when nobody hears it: it was said, and cannot be taken back anymore.
         await tx.shopWords.wentOut(n.id, people, now);
       }
       return chosen.length;
@@ -139,6 +158,7 @@ interface Book {
   knows(email: string, about: string): boolean;
   /** The last day on which they heard about a roast of this shop. */
   lastRoast(email: string, shopId: string): PlainDate | null;
+  /** By email, or on their phone. "Stop" about one shop counts for both: they had enough of this one. */
   wants(email: string, topic: string, shopId: string | null): boolean;
 }
 
@@ -146,6 +166,12 @@ async function bookOf(tx: Tx, emails: readonly string[], hashOf: (email: string)
   const who = [...new Set(emails.map(hashOf))];
   const heard = grouped(await tx.telling.heard(who), (h) => h.who);
   const stops = grouped(await tx.telling.stops(who), (s) => s.who);
+  const phones = new Map(
+    (await tx.telling.onPhones([...new Set(emails.map((e) => e.toLowerCase()))])).map((p) => [
+      p.email,
+      p.topics,
+    ]),
+  );
   return {
     knows: (email, about) => (heard.get(hashOf(email)) ?? []).some((h) => h.about === about),
     lastRoast: (email, shopId) =>
@@ -154,8 +180,11 @@ async function bookOf(tx: Tx, emails: readonly string[], hashOf: (email: string)
         .map((h) => h.on)
         .sort()
         .at(-1) ?? null,
-    wants: (email, topic, shopId) =>
-      !(stops.get(hashOf(email)) ?? []).some((s) => stopCounts(s, topic, shopId)),
+    wants: (email, topic, shopId) => {
+      const said = (stops.get(hashOf(email)) ?? []).filter((s) => stopCounts(s, topic, shopId));
+      const onPhone = phones.get(email.toLowerCase())?.some((t) => t === topic) ?? false;
+      return said.length === 0 || (onPhone && said.every((s) => s.shopId === null));
+    },
   };
 }
 
@@ -184,12 +213,15 @@ async function everything(
   const week = [addDays(today, -ASK_UNTIL_DAYS), addDays(today, -ASK_AFTER_DAYS)] as const;
   const newToThem = await telling.newToThem(marketId, ...week);
   const solved = await telling.solved(marketId, ...week);
+  const shelves = await telling.shelves(marketId, now);
   const book = await bookOf(
     tx,
-    [...[...followers, ...waiters, ...newToThem, ...solved].map((p) => p.email), ...wantOpenings],
+    [...[...followers, ...waiters, ...newToThem, ...solved, ...shelves].map((p) => p.email), ...wantOpenings],
     hashOf,
   );
+  const how = { now, holidays: shelves.length > 0 ? await tx.shopping.mailHolidays(today) : [] };
   return [
+    ...shelfNews({ shelves, menu, how, book }),
     ...roastNews({ menu, followers, roastDays: await telling.roastDays(marketId), today, book }),
     ...shopWords({ words, menu, followers, book }),
     ...coffeeNews({
@@ -229,11 +261,9 @@ function roastNews(o: {
   }
   const openAt = new Map<string, Map<string, Open>>();
   for (const c of o.menu) {
-    if (c.saleState !== "on_sale") continue;
     const here = openAt.get(c.shop.id) ?? new Map<string, Open>();
     openAt.set(c.shop.id, here);
-    for (const roast of c.roasts) {
-      if (roast.room !== null && roast.room <= 0) continue;
+    for (const roast of roastsFor(c)) {
       const isLast = isLastRoastOf(c, roast.id, o.today);
       const known = here.get(roast.id);
       if (known) {
@@ -258,7 +288,9 @@ function roastNews(o: {
         lastToldOn: o.book.lastRoast(email, f.shopId),
       });
       const one = open.find((x) => x.roast.id === id);
-      return one && !f.inRoasts.includes(one.roast.id) ? [{ shopId: f.shopId, roast: one.roast }] : [];
+      return one && !f.inRoasts.includes(one.roast.id) && !o.book.knows(email, `roast:${one.roast.id}`)
+        ? [{ shopId: f.shopId, roast: one.roast }]
+        : [];
     });
     if (found.length === 0) return [];
     return [
@@ -273,6 +305,55 @@ function roastNews(o: {
         told: found.map((x) => ({ about: `roast:${x.roast.id}`, shopId: x.shopId })),
       },
     ];
+  });
+}
+
+/** So many days after a bag got good we still say so, if other news was more urgent. */
+const BEST_NEWS_DAYS = 2;
+
+/** "Your Pink Bourbon runs out Sunday" and "is at its best from today" (App 0.8). Only on a phone, and only for those who want it. */
+function shelfNews(o: {
+  readonly shelves: readonly ShelfOf[];
+  readonly menu: readonly MenuCoffee[];
+  readonly how: { readonly now: Date; readonly holidays: readonly PlainDate[] };
+  readonly book: Book;
+}): Told[] {
+  const menu = o.menu.map((c) => forLists(c, null));
+  return o.shelves.flatMap(({ email, userId, topics, shelf }): Told[] => {
+    const now = shelfNow({ ...shelf, bags: shelf.had });
+    const news: Told[] = [];
+    const out = topics.includes("runs_out")
+      ? runsOut({ ...shelf, menu, today: shelf.today, how: o.how }, now)
+      : null;
+    if (out && !o.book.knows(email, `runs_out:${out.last.id}`))
+      news.push({
+        email,
+        kind: "runs_out",
+        until: out.roast?.orderBy ?? null,
+        mail: { email: "runs_out", about: { to: email, userId, bag: out.last.id } },
+        // Tomorrow nobody has to hear about the same roast once more.
+        told: [
+          { about: `runs_out:${out.last.id}`, shopId: null },
+          ...(out.roast ? [{ about: `roast:${out.roast.id}`, shopId: out.next.shop.id }] : []),
+        ],
+      });
+    const good = topics.includes("at_its_best")
+      ? shelf.had.find((b) => {
+          const at = now.bags.get(b.id);
+          if (!at || b.state !== "open" || at.cups <= 0) return false;
+          const days = daysBetween(at.best.from, shelf.today);
+          return days >= 0 && days <= BEST_NEWS_DAYS && !o.book.knows(email, `at_its_best:${b.id}`);
+        })
+      : undefined;
+    if (good)
+      news.push({
+        email,
+        kind: "at_its_best",
+        until: null,
+        mail: { email: "at_its_best", about: { to: email, userId, bag: good.id } },
+        told: [{ about: `at_its_best:${good.id}`, shopId: null }],
+      });
+    return news;
   });
 }
 

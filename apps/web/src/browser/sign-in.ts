@@ -25,7 +25,7 @@ export async function auth<T = unknown>(path: string, body?: unknown): Promise<T
 /** Throws if they are still signed in: the computer may not be theirs, so they have to hear it. */
 export async function signOut(to: string): Promise<void> {
   await auth("/sign-out", {}).catch((error: unknown) => {
-    // Nobody was signed in any more.
+    // Nobody was signed in anymore.
     const isOut =
       error instanceof ApiError && (error.status === 401 || error.status === 403 || error.status === 404);
     if (!isOut) throw error;

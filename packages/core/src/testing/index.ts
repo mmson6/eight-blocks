@@ -8,6 +8,7 @@ export {
   FakeLabels,
   FakeLetterBox,
   FakeMailbox,
+  FakeNotices,
   FakePhone,
   FakeReceiptReader,
   FakeTheirStore,
@@ -25,6 +26,7 @@ export {
   type FakeStore,
   fakeSalesSystems,
 } from "./fake-sources";
+export { FakeWallets } from "./fake-wallets";
 export { holds } from "./holds";
 export { InMemoryFeePlans, seedLaunchFeePlans } from "./in-memory-fee-plans";
 export { roastList, shopifyOrders, squareItems } from "./sample-files";

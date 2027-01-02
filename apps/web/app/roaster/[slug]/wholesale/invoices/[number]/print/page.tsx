@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { InvoicePaper } from "../../../../../../../src/business/invoice-paper";
 import { paths } from "../../../../../../../src/paths";
 import { askForPage } from "../../../../../../../src/server/api";
-import { only, seesMoney, workFor } from "../../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../../src/server/work";
 import { PaperPage } from "../../../../../../../src/work/paper";
 
 interface Props {
@@ -17,7 +17,7 @@ export default async function Page({ params }: Props) {
   const { slug, number } = await params;
   const here = `wholesale/invoices/${number}`;
   const work = await workFor(slug, `${here}/print`);
-  only(seesMoney(work));
+  only(work.can.numbers);
   const b = await askForPage(
     getWholesaleBill,
     { params: { shop: slug, number } },

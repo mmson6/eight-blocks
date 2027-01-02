@@ -11,9 +11,9 @@ export const tellMistake = endpoint({
   door: "everybody",
   // Fewer than it takes to ring a phone, so nobody alone can do that.
   limit: { most: 10, per: "day" },
-  what: "A page of ours stopped where it should not. The website and the browser say where and what the program said, and nothing about whom it hit.",
+  what: "A page of ours stopped where it should not. The website, the browser and the app say where and what the program said, and nothing about whom it hit.",
   body: z.object({
-    side: z.enum(["website", "browser"]),
+    side: z.enum(["website", "browser", "app"]),
     /** The pattern of the page: `/[market]/roasters/[slug]`. */
     place: z.string().min(1).max(300),
     said: z.string().min(1).max(1000),
@@ -23,7 +23,7 @@ export const tellMistake = endpoint({
 
 export const OurMistake = z.object({
   id: z.uuid(),
-  side: z.enum(["api", "worker", "website", "browser"]),
+  side: z.enum(["api", "worker", "website", "browser", "app"]),
   place: z.string(),
   said: z.string(),
   times: z.number(),
@@ -31,7 +31,7 @@ export const OurMistake = z.object({
   lastAt: Moment,
   /** The word to look for in the log. */
   trace: z.string().nullable(),
-  /** "Safari on iPhone", from a browser. */
+  /** "Safari on iPhone", from a browser. "Our app 1.4 on iPhone", from the app. */
   device: z.string().nullable(),
   fixedAt: Moment.nullable(),
 });

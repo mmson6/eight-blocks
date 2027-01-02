@@ -238,8 +238,8 @@ export function preparedStore(trx: Scoped, who: Who): PreparedShops {
         const { rows } = await sql<{ key: string }>`
           select f.url as key from listing_photo f join listing l on l.id = f.listing_id
             where l.roastery_id = ${shopId}::uuid and l.status = 'prepared'
-          union all select f.file_key from product_photo f join product p on p.id = f.product_id
-            where p.roastery_id = ${shopId}::uuid
+          union all select unnest(array_remove(array[f.file_key, f.cut_key], null)) from product_photo f
+            join product p on p.id = f.product_id where p.roastery_id = ${shopId}::uuid
           union all select file_key from roastery_license where roastery_id = ${shopId}::uuid
           union all select photo_key from counter_item where roastery_id = ${shopId}::uuid and photo_key is not null`.execute(
           trx,

@@ -18,6 +18,13 @@ import { mustWorkAt } from "./shops";
 /** Orders that are over, so nothing more happens to their money. */
 const ENDED = sql`('fulfilled', 'cancelled', 'refunded')`;
 
+/** A line of the books about an order that its customer had before this moment, or that ended before anybody had it. Or about no order. */
+const isDone = (before: Date) => sql`(
+  j.order_id is null
+  or exists (select 1 from order_transfer t where t.order_id = j.order_id and t.released_at < ${before})
+  or exists (select 1 from orders o where o.id = j.order_id and o.status in ('cancelled', 'refunded')
+             and not exists (select 1 from order_transfer t where t.order_id = o.id and t.released_at >= ${before})))`;
+
 export function payoutStore(trx: Scoped, who: Who): Payouts {
   /** The lines are locked in the order of their ids, so two workers never pay the same one. */
   async function open(account: string, shopId: string, which: ReturnType<typeof sql>): Promise<OpenLines> {
@@ -45,9 +52,11 @@ export function payoutStore(trx: Scoped, who: Who): Payouts {
       from: string;
       until: string;
       tries: number;
+      transferred: boolean;
     }>`
       select p.id, p.roastery_id as shop, p.kind, p.status, p.amount_cents as amount, m.currency,
-             p.stripe_account_id as account, p.period_start::text as "from", p.period_end::text as "until", p.tries
+             p.stripe_account_id as account, p.period_start::text as "from", p.period_end::text as "until", p.tries,
+             p.stripe_transfer_id is not null as transferred
       from payout p
       join roastery r on r.id = p.roastery_id
       join market m on m.id = r.market_id
@@ -64,6 +73,7 @@ export function payoutStore(trx: Scoped, who: Who): Payouts {
     from: plainDate(r.from),
     until: plainDate(r.until),
     tries: r.tries,
+    isTransferred: r.transferred,
   });
   async function get(id: string): Promise<PayoutRecord> {
     const { rows } = await records(sql`p.id = ${id}::uuid`);
@@ -118,47 +128,45 @@ export function payoutStore(trx: Scoped, who: Who): Payouts {
         );
       }),
 
-    has: (shopId, kind, from) =>
+    has: (shopId, kind, until, accountId) =>
       asSystem(trx, async () => {
         const row = await trx
           .selectFrom("payout")
           .select("id")
           .where("roastery_id", "=", shopId)
           .where("kind", "=", kind)
-          .where("period_start", "=", from)
+          .where("period_end", "=", until)
+          .where("stripe_account_id", "=", accountId)
           .executeTakeFirst();
         return row !== undefined;
       }),
 
-    waitsSince: (shopId, kind, from) =>
+    waitsSince: (shopId, kind, until, accountId) =>
       asSystem(trx, async () => {
         const row = await trx
           .selectFrom("payout")
           .select(["status", "created_at"])
           .where("roastery_id", "=", shopId)
           .where("kind", "=", kind)
-          .where("period_start", "=", from)
+          .where("period_end", "=", until)
+          .where("stripe_account_id", "=", accountId)
           .executeTakeFirst();
         if (!row) return null;
         return row.status === "planned" ? row.created_at : "gone";
       }),
 
-    openSales: (shopId, before) =>
+    openSales: (shopId, before) => asSystem(trx, () => open("roastery_payable", shopId, isDone(before))),
+
+    openTax: (shopId, before, doneBefore) =>
       asSystem(trx, () =>
         open(
-          "roastery_payable",
+          "sales_tax_for_shops",
           shopId,
-          sql`(
-            j.order_id is null
-            or exists (select 1 from order_transfer t where t.order_id = j.order_id and t.released_at < ${before})
-            or exists (select 1 from orders o where o.id = j.order_id and o.status in ('cancelled', 'refunded')
-                       and not exists (select 1 from order_transfer t
-                                       where t.order_id = o.id and t.released_at >= ${before})))`,
+          doneBefore
+            ? sql`j.occurred_at < ${before} and ${isDone(doneBefore)}`
+            : sql`j.occurred_at < ${before}`,
         ),
       ),
-
-    openTax: (shopId, before) =>
-      asSystem(trx, () => open("sales_tax_for_shops", shopId, sql`j.occurred_at < ${before}`)),
 
     plan: (o) =>
       asSystem(trx, async () => {
@@ -208,22 +216,32 @@ export function payoutStore(trx: Scoped, who: Who): Payouts {
         return rows.map(recordOf);
       }),
 
-    sent: (id, answer, at) =>
+    transferred: (id, transferId) =>
       asSystem(trx, async () => {
         const done = await trx
           .updateTable("payout")
-          .set((e) => ({
+          .set({ stripe_transfer_id: transferId })
+          .where("id", "=", id)
+          .where("stripe_transfer_id", "is", null)
+          .executeTakeFirst();
+        return done.numUpdatedRows === 1n;
+      }),
+
+    sent: (p, attempt, answer, at) =>
+      asSystem(trx, async () => {
+        const done = await trx
+          .updateTable("payout")
+          .set({
             status: "sent",
             stripe_payout_id: answer.payoutId,
-            ...(answer.transferId
-              ? { stripe_transfer_id: answer.transferId }
-              : { tries: e("tries", "+", 1) }),
+            tries: attempt,
             arrives_on: answer.arrivesOn,
             failure_note: null,
             sent_at: at,
-          }))
-          .where("id", "=", id)
-          .where("status", "in", answer.transferId ? ["planned"] : ["failed"])
+          })
+          .where("id", "=", p.id)
+          .where("status", "=", p.status)
+          .where("tries", "=", p.tries)
           .executeTakeFirst();
         return done.numUpdatedRows === 1n;
       }),

@@ -62,3 +62,24 @@ export function batchesFor(
   const eachLb = Math.max(greenLb / count, smallestLb);
   return { count, eachLb, extraLb: eachLb * count - greenLb };
 }
+
+/** A scale is not exact. For less than this part of a batch nobody heats a roaster up once more. */
+const SCRAPS = 0.05;
+/**
+ * The amounts have changed while somebody roasts. What is weighed or roasted stays as it is, and only what is still missing is divided anew, so the
+ * next batches have another size than the first ones. `went`: the green coffee of each batch that has begun. null: somebody only ticked it off, so
+ * it was as large as planned.
+ */
+export function batchesAfter(
+  greenLb: number,
+  went: readonly (number | null)[],
+  roaster: { readonly largestLb: number; readonly smallestLb: number },
+): { readonly count: number; readonly eachLb: number; readonly extraLb: number } {
+  const planned = batchesFor(greenLb, roaster.largestLb, roaster.smallestLb);
+  const missing = greenLb - went.reduce((n: number, lb) => n + (lb ?? planned.eachLb), 0);
+  if (missing <= planned.eachLb * SCRAPS)
+    return { count: went.length, eachLb: planned.eachLb, extraLb: Math.max(0, -missing) };
+  const more = Math.max(1, Math.ceil(missing / roaster.largestLb - SCRAPS));
+  const eachLb = Math.max(Math.min(missing / more, roaster.largestLb), roaster.smallestLb);
+  return { count: went.length + more, eachLb, extraLb: Math.max(0, eachLb * more - missing) };
+}

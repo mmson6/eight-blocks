@@ -19,10 +19,16 @@ export const inDollars = (cents: number): number => cents / 100;
 export const csvText = (rows: readonly (readonly Cell[])[]): string =>
   `\uFEFF${rows.map((r) => r.map(cell).join(",")).join("\r\n")}\r\n`;
 
+/**
+ * A file to keep. Called `text/csv`, Safari's engine inside another app shows it as a page of text, although the next line says that it
+ * is a file. What opens it goes by the end of its name.
+ *
+ * A link to it has no `download`: then somebody whose sign-in has ended would keep our sign-in page under the name of the file.
+ */
 export function csvFile(name: string, rows: readonly (readonly Cell[])[]): Response {
   return new Response(csvText(rows), {
     headers: {
-      "content-type": "text/csv; charset=utf-8",
+      "content-type": "application/octet-stream",
       "content-disposition": `attachment; filename="${name.replace(/[^\w.-]+/g, "-")}.csv"`,
       "cache-control": "no-store",
     },

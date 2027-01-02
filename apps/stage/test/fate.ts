@@ -217,7 +217,7 @@ export function makeFate(
           body: { what: "stop", because: "Too many reports in one week." },
         });
     },
-    /** This shop is not here any more when everything is over. */
+    /** This shop is not here anymore when everything is over. */
     gone: () => hasLeft,
   };
 }

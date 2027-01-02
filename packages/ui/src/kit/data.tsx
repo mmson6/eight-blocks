@@ -76,6 +76,9 @@ export interface MoneyRow {
   readonly kind?: "ours" | "sum" | "total";
 }
 
+/** A browser may break a line behind the minus of "−$62.93". */
+const isOneAmount = (value: ReactNode): boolean => typeof value === "string" && !value.includes(" ");
+
 export function Money({ rows }: { readonly rows: readonly (MoneyRow | null | false)[] }) {
   return (
     <dl className="money">
@@ -84,7 +87,7 @@ export function Money({ rows }: { readonly rows: readonly (MoneyRow | null | fal
           // biome-ignore lint/suspicious/noArrayIndexKey: a list that never changes its order
           <div key={i} className={row.kind && `money__${row.kind}`}>
             <dt>{row.label}</dt>
-            <dd className="num">
+            <dd className={cx("num", isOneAmount(row.value) && "t--nowrap")}>
               {row.kind === "total" ? <span className="amount">{row.value}</span> : row.value}
             </dd>
           </div>
@@ -164,6 +167,9 @@ export function Table({
   // A browser forgets that something is a table when it is drawn as cards. The roles say it again.
   const role = (name: string) => (cards ? { role: name } : {});
   const right = (i: number) => (columns[i]?.right ? "right" : undefined);
+  // A minus sign stays with its amount.
+  const isAmount = (cell: ReactNode) => typeof cell === "string" && /^[−-]?[$\d][\d.,]*%?$/.test(cell);
+  const look = (i: number, cell: ReactNode) => cx(right(i), isAmount(cell) && "t--nowrap") || undefined;
   const last =
     phoneFoot ??
     (foot
@@ -239,7 +245,7 @@ export function Table({
                     </th>
                   ) : (
                     // biome-ignore lint/suspicious/noArrayIndexKey: cells keep their order
-                    <td key={i} className={right(i)} {...role("cell")}>
+                    <td key={i} className={look(i, cell)} {...role("cell")}>
                       {cards ? (
                         <span className="table__name" aria-hidden="true">
                           {columns[i]?.name}
@@ -257,7 +263,7 @@ export function Table({
               <tr>
                 {foot.map((cell, i) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: cells keep their order
-                  <td key={i} className={right(i)}>
+                  <td key={i} className={look(i, cell)}>
                     {cell}
                   </td>
                 ))}

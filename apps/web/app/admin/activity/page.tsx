@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { readonly searchParams: Wo
       title="Listing activity"
       sub="Start with the roasters people already ask for"
       actions={
-        <ButtonLink look="second" small to={paths.admin("activity/csv", { days: wish })}>
+        <ButtonLink look="second" small to={paths.admin("activity/csv", { days: wish })} outside>
           CSV
         </ButtonLink>
       }

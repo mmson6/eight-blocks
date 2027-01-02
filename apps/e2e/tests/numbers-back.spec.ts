@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { only } from "../src/lists";
 import { DOOR, open, press, title, workAs } from "../src/shop";
 import { expect, type Page, test } from "../src/test";
 
@@ -92,7 +93,7 @@ test("a café with its certificate, an office with its bags, and one that is gon
   await expect(paper).toBeVisible();
   // Behind this link lies a private file, and it opens only with a signature that runs out.
   await expect(paper).toHaveAttribute("href", /signed/);
-  await press(page, "Does not buy any more");
+  await press(page, "Does not buy anymore");
   await expect(page.getByRole("link", { name: "Edit Paulina Market Cafe" })).toHaveCount(0);
 
   await page.goto(`${DOOR}/tax/buyer`);
@@ -120,12 +121,12 @@ test("the income tax is paid, and the shelf of December is counted", async ({ pa
   await expect(first(page, /12 bags/)).toBeVisible();
 });
 
-test("the owner lets somebody of the counter see the review, and only that", async ({
-  page,
-  given,
-  stand,
-}) => {
+test("staff see the review once the owner lets them, and only that", {
+  annotation: only("Staff read no numbers before the owner allows it, and no costs after that."),
+}, async ({ page, given, stand }) => {
   await given.clock({ to: "2027-04-19T12:20:00Z" });
+  await workAs(page, given, stand.url, "jamie", "/review");
+  await expect(title(page)).toHaveText("There is no page here.");
   await workAs(page, given, stand.url, "ana", "/team");
   await link(page, "Edit Jamie Ruiz").click();
   await page.getByRole("switch", { name: /^May see the Monday review/ }).click();
@@ -136,7 +137,11 @@ test("the owner lets somebody of the counter see the review, and only that", asy
   await expect(title(page)).toHaveText("There is no page here.");
 });
 
-test("the list of regulars as a file", async ({ page, given, stand }) => {
+test("the list of regulars as a file", { annotation: only("The file has what the page shows.") }, async ({
+  page,
+  given,
+  stand,
+}) => {
   await workAs(page, given, stand.url, "ana", "/review/customers");
   const waiting = page.waitForEvent("download");
   await page.locator('a[href$="/review/customers/csv"]').click();

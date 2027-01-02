@@ -1,6 +1,7 @@
 import type { Database, Scoped } from "@eightblocks/adapters";
 import { withLook } from "@eightblocks/adapters";
-import { type Alarm, atLocal, type Clock, localTime } from "@eightblocks/core";
+import { paths } from "@eightblocks/contracts/paths";
+import { type Alarm, atLocal, type Clock, localTime, STOP_LATE_DAYS } from "@eightblocks/core";
 import * as w from "@eightblocks/words";
 import type { Config } from "./config";
 
@@ -59,7 +60,7 @@ export const makeRingAlarm =
       ].join(":"),
       title: words.title,
       text: words.text,
-      url: `${config.webUrl}/admin${words.path}`,
+      url: `${config.webUrl}${paths.admin()}${words.path}`,
       loud: words.how !== "quiet",
     });
     return null;
@@ -143,12 +144,12 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
     return {
       title: `A concern about ${shop?.name ?? "a roastery"}`,
       text: `${CONCERNS[about.kind ?? "other"] ?? "Something else"}. Somebody wrote to us from its page.`,
-      path: "/problems",
+      path: "/messages",
       how: about.kind === "food_safety" ? "now" : "quiet",
     };
   },
   unpaid_bill: (_trx, about) => ({
-    title: "A business has not paid for two weeks",
+    title: `A business has not paid for ${w.span(STOP_LATE_DAYS)}`,
     text: `Invoice ${about.bill ?? "?"}. It cannot order anything until it is paid. Call them before they find out.`,
     path: "/businesses",
     how: "daytime",
@@ -160,6 +161,12 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
         ? `Invoice ${about.bill ?? "?"} was paid by card, and its owner disputes it. Stripe waits for an answer.`
         : `Invoice ${about.bill ?? "?"}. It is open again, and the business has an email about it.`,
     path: "/businesses",
+    how: "quiet",
+  }),
+  answers_late: (_trx, about) => ({
+    title: "Somebody waits for our answer",
+    text: `${w.count(Number(about.many ?? 0), "question or report", "questions and reports")} longer than the hours that we have named. They stand under Problems and Messages.`,
+    path: "/problems",
     how: "quiet",
   }),
   refund_failed: () => ({
@@ -239,8 +246,21 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
       title: "Something of ours broke",
       text: m
         ? `${m.place}. ${m.said}${m.times > 1 ? `. ${w.count(m.times, "time")} so far` : ""}`
-        : "It is not there any more.",
+        : "It is not there anymore.",
       path: "/mistakes",
+      how: "quiet",
+    };
+  },
+  name_hidden: async (trx, about) => {
+    const o = await trx
+      .selectFrom("orders")
+      .select("number")
+      .where("id", "=", about.orderId ?? "")
+      .executeTakeFirst();
+    return {
+      title: "A shop has hidden a name",
+      text: `The name on ${o?.number ?? "an order"} is an insult, says the shop. Look at who typed it.`,
+      path: "/orders",
       how: "quiet",
     };
   },
@@ -268,12 +288,31 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
     path: "/listings",
     how: "daytime",
   }),
+  wallet_ends: (_trx, about) => ({
+    title: `Cards for Apple Wallet end on ${w.monthDay(about.day ?? "")}`,
+    text: "Apple's certificate for them is good for a year. After that no card changes anymore, and nobody can take a new one. Make the next one now: docs/MOBILE.md, part 6.",
+    path: "",
+    how: about.soon === "yes" ? "daytime" : "quiet",
+  }),
   stuck: (_trx, about) => ({
     title: "A message is stuck",
     text: `Number ${about.id} (${about.kind}). We tried six times in 15 hours.`,
     path: "",
     how: "quiet",
   }),
+  money_stuck: async (trx, about) => {
+    const row = await trx
+      .selectFrom("outbox")
+      .select("last_error")
+      .where("id", "=", Number(about.id))
+      .executeTakeFirst();
+    return {
+      title: about.kind === "payout" ? "A payout does not leave" : "A refund does not leave",
+      text: `Number ${about.id}. Stripe says: “${row?.last_error ?? "nothing"}”. We try it again every 12 hours until it has left, and ring once a day. Often our balance at Stripe is too low: add money there.`,
+      path: "/money",
+      how: "daytime",
+    };
+  },
   silent_job: (_trx, about) => ({
     title: "A job is silent",
     text: `“${about.job}” did not run for twice its usual time, or it fails again and again.`,

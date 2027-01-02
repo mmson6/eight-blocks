@@ -27,7 +27,7 @@ import { loadShops } from "../menu";
 import { asSystem } from "../roles";
 import { loadPlanned, loadRhythms } from "../stores/days";
 import { makeTx } from "../unit";
-import type { At } from "./work";
+import type { At } from "./work-base";
 
 // A shop that we typed in after a visit: for us while we type (Web 10.23), for whoever has the button, and for its owner
 // (6.20). All three read the same lines, so what Kim checks is what Mike saw.
@@ -152,7 +152,7 @@ export async function loadTypedIn(
     .orderBy("starts_on", "desc")
     .limit(1)
     .executeTakeFirstOrThrow();
-  const { offer, rates, laterFirst } = await feesToSign(tx, s);
+  const { offer, rates, laterFirst } = await feesToSign(tx, s, now);
   const shop = (await loadShops(trx, now, [shopId])).get(shopId);
   const rhythms = await loadRhythms(trx, shopId);
   const planned = await loadPlanned(trx, shopId, today);

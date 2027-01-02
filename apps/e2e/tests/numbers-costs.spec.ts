@@ -1,5 +1,6 @@
 import path from "node:path";
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { countPrints, DOOR, open, press, title, workAs } from "../src/shop";
 import { expect, type Page, test } from "../src/test";
 
@@ -69,32 +70,7 @@ test("a photo of a receipt finds its payment", { tag: "@s87" }, async ({ page, g
   await expect(first(page, /picture|PDF/)).toBeVisible();
 });
 
-test("a paper in euros: nothing is filled in as dollars", { tag: "@s87" }, async ({ page, given, stand }) => {
-  await given.ask("receipt", {
-    paidTo: "Importatori Verdi",
-    paidOn: "2027-04-13",
-    cents: 91_080,
-    currency: "EUR",
-    category: "green",
-    green: [{ name: "Colombia Huila", pounds: 132, centsPerLb: 690 }],
-  });
-  await workAs(page, given, stand.url, "ana", "/costs/receipt");
-  await page.locator('input[type="file"]').setInputFiles(RECEIPT);
-  await expect(page.getByText("This is not in dollars")).toBeVisible();
-  await expect(first(page, "The paper says 910.80 EUR.")).toBeVisible();
-  const paper = new URL(page.url()).pathname;
-  await open(page, "The green arrived");
-  await expect(page.getByLabel("Pounds")).toHaveValue("132");
-  await expect(page.getByLabel("A pound")).toHaveValue("");
-  await expect(page.getByText("The paper is in EUR. Type it in dollars.")).toBeVisible();
-  await page.goto(paper);
-  await open(page, "Add it to the costs");
-  await expect(page.getByLabel("Paid to")).toHaveValue("Importatori Verdi");
-  await expect(page.getByLabel("Amount")).toHaveValue("");
-  await expect(page.getByText("The paper says 910.80 EUR. How many dollars left your bank?")).toBeVisible();
-});
-
-test("an invoice by email waits as a receipt", { tag: "@s87" }, async ({ page, given, stand, seeMail }) => {
+test("an invoice by email waits as a receipt", { tag: "@s87" }, async ({ page, given, stand }) => {
   await given.ask("receipt", {
     paidTo: "Midwest Green Importers",
     paidOn: "2027-04-12",
@@ -107,13 +83,16 @@ test("an invoice by email waits as a receipt", { tag: "@s87" }, async ({ page, g
 
   // Mia forgot the paper, and hears it at once.
   await given.ask("letter", { from: "Mia <mia@bluedoorroasters.example>", papers: [] });
-  const mail = await seeMail("5.81", "mia@bluedoorroasters.example", "no_paper_in_it");
+  const mail = await given.mail("mia@bluedoorroasters.example", "no_paper_in_it");
   await workAs(page, given, stand.url, "mia", "/costs");
   await openLink(page, mail, "Send the paper");
   await expect(page.locator('input[type="file"]').first()).toBeAttached();
 });
 
-test("the rent goes up in June", { tag: "@s87" }, async ({ page, given, stand, see }) => {
+test("the rent goes up in June", {
+  annotation: only("An amount that changes on a day does not change the weeks before it."),
+  tag: "@s87",
+}, async ({ page, given, stand, see }) => {
   await workAs(page, given, stand.url, "ana", "/costs/regular");
   await expect(title(page)).toHaveText("The shop costs $1,100 a week");
   await see("17.4");
@@ -192,4 +171,52 @@ test("one folder for the accountant", { tag: "@s90" }, async ({ page, given, sta
   expect((await waiting).suggestedFilename()).toMatch(/2026.*\.zip$/);
   await given.clock({ to: "2027-04-16T14:12:00Z" });
   expect((await given.mails(ANA)).length).toBeGreaterThan(0);
+});
+
+test("whoever does the taxes: every line of their menu opens, and everything on it", {
+  annotation: only("No line of the menu of an accountant leads to a closed door."),
+  tag: "@s90",
+}, async ({ page, given, stand, see, small }) => {
+  test.slow();
+  await given.ask("change", {
+    table: "roastery_member",
+    where: { role: "manager" },
+    set: { role: "accountant" },
+  });
+  await workAs(page, given, stand.url, "mia", "");
+  await expect(title(page)).toHaveText(/^You kept/);
+  if (small) {
+    await open(page, "Menu");
+    await expect(title(page)).toHaveText("Menu");
+    // Somebody to ask stands in every menu.
+    await expect(link(page, /^Help/)).toBeVisible();
+    await see("9.5");
+  }
+  // `see` opens every link that stands there. What is not for them has none.
+  const pages = [
+    ["15.1", "review"],
+    ["15.13", "review/now"],
+    ["15.2", "review/month"],
+    ["15.3", "review/sales"],
+    ["15.5", "review/bags"],
+    ["15.7", "review/customers"],
+    ["15.10", "review/goal"],
+    ["16.1", "ahead"],
+    ["16.2", "ahead/roasting"],
+    ["16.4", "ahead/green"],
+    ["16.11", "ahead/cash"],
+    ["16.12", "ahead/what-if"],
+    ["16.13", "ahead/seasons"],
+    ["17.1", "costs"],
+    ["17.4", "costs/regular"],
+    ["17.5", "tax"],
+    ["17.7", "tax/income"],
+    ["17.8", "tax/year"],
+    ["9.1", "payouts"],
+  ] as const;
+  for (const [id, at] of pages) {
+    await page.goto(`${DOOR}/${at}`);
+    await expect(title(page), at).not.toHaveText("There is no page here.");
+    await see(id);
+  }
 });

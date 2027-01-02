@@ -108,7 +108,7 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
       id.sumatra = await lot(id.x, "Sumatra");
       id.theirs = await lot(id.y, "Kenya");
       id.checkout = await one(
-        "insert into checkout (user_id, status, total_cents) values ($1,'paid',1800) returning id",
+        "insert into checkout (user_id, customer_id, status, total_cents) values ($1, (select id from customer where user_id = $1), 'paid', 1800) returning id",
         [ANA],
       );
       id.order = await one(
@@ -316,7 +316,7 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
           /permission denied/,
         );
       }
-      await expect(rows(numbers, sql`select guest_email from checkout`)).rejects.toThrow(/permission denied/);
+      await expect(rows(numbers, sql`select email from customer`)).rejects.toThrow(/permission denied/);
       await expect(rows(numbers, sql`select email from own_customer`)).rejects.toThrow(/permission denied/);
       // The lines of a file from a store have names in them. That one waits is all the job has to know.
       expect(await rows(numbers, sql`select id, place from business_file`)).toBeDefined();
@@ -365,6 +365,12 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
       expect(await rows(user(YUN), list)).toHaveLength(0);
       const bags = sql`select name, grams, quantity from app_order_bags(${id.x}, '2027-04-05', '2027-04-11')`;
       expect(await rows(user(KIM), bags)).toEqual([{ name: "House", grams: 340, quantity: 1 }]);
+      // Who was brought here by the shop has a name, for whoever may write to them: not for the books, for none of us, and for no job.
+      await rows(system, sql`update orders set acquisition = 'roastery' where id = ${id.order}`);
+      const people = sql`select name from app_order_people(${id.x}, '2027-04-01')`;
+      expect(await rows(user(MEG), people)).toEqual([{ name: "Ana V." }]);
+      for (const who of [user(KIM), numbers]) expect(await rows(who, people)).toEqual([{ name: null }]);
+      await rows(system, sql`update orders set acquisition = 'platform' where id = ${id.order}`);
     });
 
     it("a test order costs nothing, touches no money, and is in no number", async () => {
@@ -390,7 +396,8 @@ describe.skipIf(!adminUrl)("numbers and problems", () => {
         sql`insert into problem_report (order_id, reason, wants, amount_cents) values (${order?.id}, 'wrong_grind', 'new_bag', 0)`,
         sql`insert into postage_payment (order_id, because, ship_to, amount_cents) values (${order?.id}, 'ship_instead', '{}', 550)`,
       ];
-      for (const attempt of money) await expect(rows(system, attempt)).rejects.toThrow(/A test order has no/);
+      for (const attempt of money)
+        await expect(rows(system, attempt)).rejects.toThrow(/A test order has (no|only) /);
       const paid = sql`select number from app_order_amounts(${id.x}, '2027-04-08', '2027-04-08', 'paid')`;
       expect(await rows(user(KIM), paid)).toEqual([]);
       expect(await rows(numbers, sql`select id from orders where number = 'TEST-1'`)).toEqual([]);

@@ -1,4 +1,12 @@
-import { addDays, localTime, type RoastRhythm, roastDays, WEEKS_AHEAD } from "@eightblocks/core";
+import {
+  addDays,
+  localTime,
+  openDaysOf,
+  type RoastRhythm,
+  readyWhenOpen,
+  roastDays,
+  WEEKS_AHEAD,
+} from "@eightblocks/core";
 import type { Scoped } from "./actor";
 import { loadShops, minutesOf } from "./menu";
 
@@ -16,7 +24,7 @@ export async function openRoastsAhead(trx: Scoped, now: Date, roasteryId: string
     .selectAll()
     .where("roastery_id", "=", roasteryId)
     .execute();
-  const open = { weekdays: [...new Set(shop.hours.map((h) => h.weekday))], daysOff: shop.daysOff };
+  const open = openDaysOf(shop);
 
   const days = rows
     .map(
@@ -43,15 +51,20 @@ export async function openRoastsAhead(trx: Scoped, now: Date, roasteryId: string
   const made = await trx
     .insertInto("roast")
     .values(
-      days.map((d) => ({
-        roastery_id: roasteryId,
-        roast_schedule_id: d.rhythmId,
-        roast_on: d.roastOn,
-        cutoff_at: d.orderBy,
-        pickup_from: d.pickupFrom,
-        boxes_leave_at: d.boxesLeaveAt,
-        max_bags: d.maxBags,
-      })),
+      days.map((d) => {
+        // On a single day the door may open later (8.16).
+        const at = readyWhenOpen(shop, d.pickupFrom);
+        return {
+          roastery_id: roasteryId,
+          roast_schedule_id: d.rhythmId,
+          roast_on: d.roastOn,
+          cutoff_at: d.orderBy,
+          pickup_from: at,
+          pickup_was: at.getTime() === d.pickupFrom.getTime() ? null : d.pickupFrom,
+          boxes_leave_at: d.boxesLeaveAt,
+          max_bags: d.maxBags,
+        };
+      }),
     )
     // One that was not in the plan for a while is there again. One that the shop called off or moved is not.
     .onConflict((c) =>
@@ -63,6 +76,7 @@ export async function openRoastsAhead(trx: Scoped, now: Date, roasteryId: string
           roast_schedule_id: e.ref("excluded.roast_schedule_id"),
           cutoff_at: e.ref("excluded.cutoff_at"),
           pickup_from: e.ref("excluded.pickup_from"),
+          pickup_was: e.ref("excluded.pickup_was"),
           boxes_leave_at: e.ref("excluded.boxes_leave_at"),
           max_bags: e.ref("excluded.max_bags"),
         }))

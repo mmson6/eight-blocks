@@ -1,4 +1,5 @@
 import { listBoxes } from "@eightblocks/contracts";
+import { waitsForLabel } from "@eightblocks/core/live";
 import { ButtonLink, P, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -17,7 +18,8 @@ export default async function Page({ params }: ShopParams) {
     workFor(slug, "labels"),
     askForPage(listBoxes, { params: { shop: slug } }, paths.shop(slug, "labels")),
   ]);
-  const open = page.boxes.filter((b) => b.status !== "label");
+  // One that USPS still makes stands on both pages.
+  const open = page.boxes.filter((b) => waitsForLabel(b.state));
   const printed = page.boxes.length - open.length;
   const days = [...new Set(open.flatMap((b) => (b.roastedOn ? [b.roastedOn] : [])))].sort();
   return (
@@ -28,19 +30,28 @@ export default async function Page({ params }: ShopParams) {
       title="Ship today"
       sub={
         open.length > 0
-          ? `${w.count(open.length, "box", "boxes")}${days.length > 0 ? `, roasted ${w.list(days.map(w.monthDay))}` : ""}`
+          ? `${w.count(open.length, "box", "boxes")}${days.length > 0 ? `, roasted ${w.list(days.map((d) => w.monthDay(d)))}` : ""}`
           : undefined
       }
       actions={
-        printed > 0 ? (
+        printed > 0 || page.labelsWaitSince !== null ? (
           <ButtonLink look="second" small to={paths.shop(slug, "labels/printed")}>
-            {w.count(printed, "label")} printed
+            {printed > 0 ? `${w.count(printed, "label")} printed` : "Labels that are being made"}
           </ButtonLink>
         ) : null
       }
     >
       {open.length > 0 ? (
-        <LabelsPage shop={slug} today={work.today} boxes={open} sizes={page.sizes} collect={page.collect} />
+        <LabelsPage
+          shop={slug}
+          today={work.today}
+          boxes={open}
+          sizes={page.sizes}
+          collect={page.collect}
+          mail={page.mail}
+          weighThem={page.weighThem}
+          labelsWait={page.labelsWaitSince !== null}
+        />
       ) : (
         <Stack gap={18} className="narrow-tool">
           <P>

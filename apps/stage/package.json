@@ -6,6 +6,8 @@
   "scripts": {
     "start": "tsx src/main.ts",
     "demo": "tsx src/demo.ts",
+    "measure": "tsx src/measure.ts",
+    "size": "tsx src/size.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

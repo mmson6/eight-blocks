@@ -38,10 +38,10 @@ describe("the table", () => {
       if (h.group === "bag" || h.group === "pickup") expect(h.pays).toBe("roastery");
     }
   });
-  it("a box the carrier never saw did not leave the shop, so the shop pays", () => {
-    expect(decide("late", { neverScanned: true }).pays).toBe("roastery");
-    expect(decide("late", { neverScanned: false }).pays).toBe("platform");
-    expect(decide("not_here", { neverScanned: true }).pays).toBe("platform");
+  it("a box that the shop gave away late, and with which the mail is in time, is on the shop", () => {
+    expect(decide("late", { shopsDelay: true }).pays).toBe("roastery");
+    expect(decide("late", { shopsDelay: false }).pays).toBe("platform");
+    expect(decide("not_here", { shopsDelay: true }).pays).toBe("platform");
   });
   it("only taste is hidden from the roastery behind a total", () => {
     const hidden = Object.entries(HANDLING).filter(([, h]) => h.roasterySees === "total");

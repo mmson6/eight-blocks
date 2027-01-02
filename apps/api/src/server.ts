@@ -29,13 +29,19 @@ import {
 import { addressOf } from "./address";
 import { headersOf } from "./door";
 import { type Opened, opener } from "./open";
+import { phoneOf } from "./phone";
 import { accountRoutes } from "./routes/account";
+import { appRoutes } from "./routes/app";
 import { buyingRoutes } from "./routes/buying";
 import { connectionRoutes } from "./routes/connections";
 import { customerRoutes } from "./routes/customers";
 import { findingRoutes } from "./routes/finding";
+import { floorRoutes } from "./routes/floor";
 import { friendRoutes } from "./routes/friends";
+import { handRoutes } from "./routes/hands";
+import { hereRoutes } from "./routes/here";
 import { joiningRoutes } from "./routes/joining";
+import { liveRoutes } from "./routes/live";
 import { machineRoutes } from "./routes/machines";
 import { mistakeRoutes } from "./routes/mistakes";
 import { moneyRoutes } from "./routes/money";
@@ -55,8 +61,12 @@ import { preparedRoutes } from "./routes/prepared";
 import { regularRoutes } from "./routes/regular";
 import { shelfRoutes } from "./routes/shelf";
 import { teamRoutes } from "./routes/team";
+import { walletRoutes } from "./routes/wallet";
 import { wholesaleRoutes } from "./routes/wholesale";
+import { wholesaleShopRoutes } from "./routes/wholesale-shop";
 import { workRoutes } from "./routes/work";
+import { workOrderRoutes } from "./routes/work-orders";
+import { workProblemRoutes } from "./routes/work-problems";
 
 declare module "fastify" {
   interface FastifyInstance {
@@ -233,6 +243,9 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
         // The library counts by this address, too.
         const headers = headersOf(request);
         headers.set("x-forwarded-for", addressOf(app.config, request));
+        // The library wants to know which page asks. A browser says it, and our app has no page. Nobody can borrow its name: before a page of
+        // somebody else may send `x-app`, a browser asks us, and we do not answer that.
+        if (!request.headers.origin && phoneOf(request)) headers.set("origin", app.config.webUrl);
         const answer = await app.signIn.handle(
           new Request(new URL(request.url, app.config.webUrl), {
             method: request.method,
@@ -264,12 +277,21 @@ export async function buildServer({ app, close, logger }: BuildServerOptions) {
   });
   findingRoutes(open, app);
   accountRoutes(open, app);
+  appRoutes(open, app);
   buyingRoutes(open, app);
   friendRoutes(open, app);
   regularRoutes(open, app);
   wholesaleRoutes(open, app);
+  wholesaleShopRoutes(open, app);
   orderRoutes(open, app);
+  hereRoutes(open, app);
+  handRoutes(open, app);
+  liveRoutes(open, app);
+  walletRoutes(open, server, app);
   workRoutes(open, app);
+  workOrderRoutes(open, app);
+  workProblemRoutes(open, app);
+  floorRoutes(open, app);
   shelfRoutes(open, app);
   placeRoutes(open, app);
   customerRoutes(open, app);

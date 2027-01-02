@@ -28,7 +28,7 @@ export interface LetterBox {
     body: string,
     signed: { readonly id: string; readonly at: string; readonly signature: string },
   ): Promise<MailNews | null>;
-  /** Null: it is not there any more. */
+  /** Null: it is not there anymore. */
   open(letterId: string): Promise<Letter | null>;
   /** Null: gone, or larger than that. */
   paper(letterId: string, paperId: string, most: number): Promise<Uint8Array | null>;

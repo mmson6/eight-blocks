@@ -1,3 +1,4 @@
+import { bagOf } from "@eightblocks/core/live";
 import { ButtonLink, Muted, Note, Panel, Row, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -18,9 +19,10 @@ export default async function Page({ params }: ShopOrderParams) {
     shopOrderFor(slug, number, "done"),
   ]);
   const given = order.history.findLast((h) => h.what === "handed_over");
-  if (order.status !== "fulfilled" || !given) redirect(paths.shop(slug, `orders/${order.number}`));
+  if (bagOf(order.state) !== "with_them" || !given) redirect(paths.shop(slug, `orders/${order.number}`));
   const first = w.firstName(order.name);
-  const coffees = order.items.map((i) => `${i.name}, ${i.size}${i.quantity > 1 ? ` × ${i.quantity}` : ""}`);
+  // The bag of a stopped roast has stayed here.
+  const coffees = w.bagsOnList(w.thatGo(order.items));
   return (
     <ShopPage work={work} on="Today" back="" title="Handed over">
       <Split
@@ -38,10 +40,10 @@ export default async function Page({ params }: ShopOrderParams) {
         }
       >
         <Stack gap={20}>
-          <Note title={`${w.shortName(order.name)}, ${coffees.join("; ")}`}>
+          <Note title={`${w.shortName(order.name)}, ${coffees}`}>
             <span>
               {w.time(given.at, work.timeZone)}
-              {given.by && given.by !== "customer" ? `, by ${given.by}` : ""}.{" "}
+              {given.by && given.by !== "customer" ? `, ${w.byWhom(given.by)}` : ""}.{" "}
               {order.isTest ? "The email went to you." : `We emailed ${first}.`}
             </span>
           </Note>

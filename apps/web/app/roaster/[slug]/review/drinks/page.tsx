@@ -5,7 +5,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { DrinksForm } from "../../../../../src/numbers/drinks-form";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Drinks and food" };
 
@@ -14,7 +14,7 @@ export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const here = "review/drinks";
   const work = await workFor(slug, here);
-  only(leads(work));
+  only(work.can.manager);
   const [week, start] = await Promise.all([
     askForPage(getTypedWeek, { params: { shop: slug }, query: {} }, paths.shop(slug, here)),
     askForPage(getStart, { params: { shop: slug } }, paths.shop(slug, here)),

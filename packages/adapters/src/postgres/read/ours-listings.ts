@@ -4,7 +4,7 @@ import {
   type Cents,
   cents,
   type Hours,
-  type ListingStatus,
+  listingNow,
   localTime,
   NotFound,
   type PlainDate,
@@ -12,10 +12,9 @@ import {
   sameRoastery,
 } from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
-import { type Scoped, withLook } from "../actor";
+import type { Scoped } from "../actor";
 import { listingHours } from "../menu";
-import { asSystem } from "../roles";
-import type { OursPageDeps } from "./ours-day";
+import { type OursPageDeps, oursBase } from "./ours-base";
 
 // The directory, for us: every listing with what it needs, one listing with everybody who wants something about it, and
 // which roastery to call next (Web 10.9 to 10.12).
@@ -44,7 +43,7 @@ const like = (q: string): string => `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
 const LISTINGS = (today: PlainDate) => sql`(
   select l.id, l.slug, l.name, l.city, n.name as area, l.verified_on, l.verified_by, l.removed_at, l.website_url,
     (select count(*)::int from listing_photo p where p.listing_id = l.id) as photos,
-    (select count(*)::int from notify_request q where q.listing_id = l.id and q.notified_at is null) as asked,
+    (select count(*)::int from waitlist q where q.listing_id = l.id and q.notified_at is null) as asked,
     case
       when exists (select 1 from listing_claim c where c.listing_id = l.id and c.status = 'pending'
         and (c.method in ('license', 'instagram', 'in_person') or c.proof_held_at is not null)) then 'claim'
@@ -130,10 +129,7 @@ export function partsOfAddress(text: string) {
 }
 
 export function makeOursListingPages({ database, clock, secrets }: OursPageDeps) {
-  const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
-    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
-  const rowsOf = async <T>(trx: Scoped, query: RawBuilder<T>): Promise<T[]> =>
-    (await query.execute(trx)).rows;
+  const { read, rowsOf } = oursBase({ database, clock });
 
   const markets = (trx: Scoped) =>
     trx.selectFrom("market").select(["id", "slug", "name", "timezone"]).orderBy("created_at").execute();
@@ -175,7 +171,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
     select l.id, l.slug, l.name, l.contact_email::text,
       ${people("view", since)} as viewed, ${people("outbound_click", since)} as website,
       ${people("nearby_roastery_click", since)} as nearby,
-      (select count(*)::int from notify_request q where q.listing_id = l.id
+      (select count(*)::int from waitlist q where q.listing_id = l.id
         ${since ? sql`and q.created_at >= ${since}` : sql``}) as asked,
       (select max(c.created_at) from listing_claim c where c.listing_id = l.id
         and c.status in ('pending', 'waiting_owner', 'approved')) as claimed_at,
@@ -370,7 +366,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
           .orderBy("created_at")
           .execute();
         const { asked } = await trx
-          .selectFrom("notify_request")
+          .selectFrom("waitlist")
           .select((e) => e.fn.countAll<number>().as("asked"))
           .where("listing_id", "=", l.id)
           .where("notified_at", "is", null)
@@ -389,11 +385,12 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
           timeZone: zone,
           slug: l.slug,
           market: l.market,
-          status: l.status as ListingStatus,
-          shop:
-            hasOwner && l.shop && l.shop_status
-              ? { slug: l.shop, status: l.shop_status, takesOrders: l.takes_orders === true }
-              : null,
+          state: listingNow({
+            status: l.status,
+            shop: hasOwner ? { takesOrders: l.takes_orders === true } : null,
+            removed: { at: l.removed_at, by: l.removed_by ?? "", because: l.removed_because ?? "" },
+          }),
+          shop: hasOwner && l.shop ? { slug: l.shop } : null,
           facts: {
             name: l.name,
             street: l.street,
@@ -421,10 +418,6 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
             ourNote: l.our_note,
           },
           checked: l.verified_on && l.verified_by ? { on: l.verified_on, by: l.verified_by } : null,
-          down:
-            l.status === "removed" && l.removed_at
-              ? { at: l.removed_at, by: l.removed_by ?? "", because: l.removed_because ?? "" }
-              : null,
           at: l.lat !== null && l.lng !== null ? { lat: l.lat, lng: l.lng } : null,
           typed: typed
             ? {
@@ -555,7 +548,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
               slug: l.slug,
               name: l.name,
               address: [l.street, l.city].filter(Boolean).join(", "),
-              status: l.status as ListingStatus,
+              isDown: l.status === "removed",
             })),
         };
       }),
@@ -600,7 +593,7 @@ export function makeOursListingPages({ database, clock, secrets }: OursPageDeps)
           sql<{ viewed: number; website: number; asked: number }>`
             select count(distinct coalesce(e.visitor_key, e.id::text)) filter (where e.kind = 'view')::int as viewed,
               count(distinct coalesce(e.visitor_key, e.id::text)) filter (where e.kind = 'outbound_click')::int as website,
-              (select count(*)::int from notify_request q where q.listing_id = (select id from listing where slug = ${slug})) as asked
+              (select count(*)::int from waitlist q where q.listing_id = (select id from listing where slug = ${slug})) as asked
             from listing_event e
             where e.listing_id = (select id from listing where slug = ${slug})
               and e.occurred_at >= ${atLocal(month, 0, zone)}

@@ -19,7 +19,7 @@ import { ShopPage } from "../../../../../src/frames/shop";
 import { MovedIt, PaidPart, TaxShare } from "../../../../../src/numbers/income-tax";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, type ShopParams, seesMoney, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Income tax" };
 
@@ -32,9 +32,9 @@ const daysUntil = (on: string, today: string) =>
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "tax/income");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const p = await askForPage(getIncomeTax, { params: { shop: slug } }, paths.shop(slug, "tax/income"));
-  const changes = leads(work);
+  const changes = work.can.manager;
   const percent = p.bps === null ? null : w.percent(p.bps);
   return (
     <ShopPage

@@ -44,8 +44,7 @@ export class Given {
     return {};
   }
 
-  /** Somebody with an account, and the cookies of a browser in which they are signed in. */
-  /** Signed in. `passkey`: one of us, who has shown it a moment ago. */
+  /** Somebody with an account, and the cookies of a browser in which they are signed in. `passkey`: one of us, who has shown it a moment ago. */
   async signedIn({ email, name, passkey }: { email?: string; name?: string; passkey?: boolean } = {}) {
     const { world, app } = this.deps;
     const known = email ? await world.personBy(email) : null;
@@ -55,6 +54,19 @@ export class Given {
     const cookies = [...(await test.getCookies({ userId: person.id }))];
     if (passkey) await world.showedPasskey(person.id);
     return { person, cookies };
+  }
+
+  /** They have been signed in for longer than a day. The library goes by the clock of the machine, so nobody can wait for that. */
+  async oldSession({ email }: { email: string }) {
+    const { world } = this.deps;
+    const person = await world.personBy(email);
+    if (!person) throw new Error(`Nobody is called ${email}`);
+    await world.db
+      .updateTable("auth_session")
+      .set({ created_at: new Date(Date.now() - 25 * 3_600_000) })
+      .where("user_id", "=", person.id)
+      .execute();
+    return {};
   }
 
   /** Points that somebody has already, from us. */

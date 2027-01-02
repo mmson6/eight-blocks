@@ -17,7 +17,7 @@ import { type Scoped, withLook } from "../actor";
 import { asSystem } from "../roles";
 import { mustWorkAt } from "../stores/shops";
 import { makeTx } from "../unit";
-import type { At, WorkPageDeps } from "./work";
+import type { At, WorkPageDeps } from "./work-base";
 
 // The team, what each of them hears, and the pages of leaving and of the yearly question (Web 9.4, 9.6, 9.7, 9.9, 6.22).
 
@@ -61,7 +61,7 @@ export function makeTeamPages({ database, clock, secrets }: WorkPageDeps) {
     team: (at: At) =>
       read(at, "member", async (trx, now, zone) => {
         const { shopId } = at;
-        const owner = at.role === "owner";
+        const owner = at.can.owner;
         const day = (moment: Date): PlainDate => localTime(moment, zone).day;
         const people = await trx
           .selectFrom("roastery_member as m")
@@ -76,6 +76,7 @@ export function makeTeamPages({ database, clock, secrets }: WorkPageDeps) {
             "m.answers_customers",
           ])
           .where("m.roastery_id", "=", shopId)
+          .where("m.role", "!=", "device")
           .$if(!owner, (q) => q.where("m.user_id", "=", me(at)))
           .orderBy(sql`case m.role when 'owner' then 0 when 'manager' then 1 when 'staff' then 2 else 3 end`)
           .orderBy("m.created_at")
@@ -167,7 +168,7 @@ export function makeTeamPages({ database, clock, secrets }: WorkPageDeps) {
               }
             : null,
           leavesOn: notice ? plainDate(notice.last_order_on) : null,
-          stillRight: asked !== undefined && at.role !== "staff" && at.role !== "accountant",
+          stillRight: asked !== undefined && at.can.manager,
         };
       }),
 

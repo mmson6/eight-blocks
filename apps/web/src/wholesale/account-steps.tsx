@@ -3,10 +3,12 @@
 import {
   answerBusinessAccount,
   type BusinessAccountPage,
+  type CertificateNow,
   changeBusinessAccount,
   closeBusinessAccount,
   typeWholesaleOrder,
 } from "@eightblocks/contracts";
+import { CERTIFICATE_YEARS, STOP_LATE_DAYS } from "@eightblocks/core/live";
 import {
   Button,
   Field,
@@ -116,20 +118,33 @@ export function AnswerAccount({
   );
 }
 
+const holds = (now: { readonly until: string }): string =>
+  `They sell it on, and you hold their certificate. It counts until ${w.monthDayYear(now.until)}.`;
+const CERTIFICATE: w.Says<CertificateNow, [], string> = {
+  waits: () => "They sell it on. Until you hold their resale certificate, sales tax is added.",
+  counts: holds,
+  ends_soon: (now) => `${holds(now)} We have asked them for a new one.`,
+  ran_out: () =>
+    `Their certificate is older than ${w.numberWord(CERTIFICATE_YEARS)} years. Until you have a new one, sales tax is added.`,
+};
+
 /** How they pay, the certificate that the shop holds, and a note only for the shop. */
 export function ChangeAccount({
   shop,
   account: a,
+  terms: now,
   rate,
 }: {
   readonly shop: string;
   readonly account: BusinessAccountPage;
+  /** How they pay until now. */
+  readonly terms: Extract<BusinessAccountPage["state"], { is: "open" }>;
   /** What we take of them, in words. */
   readonly rate: string;
 }) {
   const router = useRouter();
   const { busy, wrong, setWrong, run } = useCall();
-  const [terms, setTerms] = useState<TermsTyped>({ pays: a.pays, days: String(a.payDays ?? 30) });
+  const [terms, setTerms] = useState<TermsTyped>({ pays: now.pays, days: String(now.payDays ?? 30) });
   const [from, setFrom] = useState(a.certificate.from ?? "");
   const [note, setNote] = useState(a.note ?? "");
   const [isSaved, setSaved] = useState(false);
@@ -186,12 +201,7 @@ export function ChangeAccount({
                 </Note>
               ) : (
                 <Muted as="p">
-                  {c.counts && c.until
-                    ? `They sell it on, and you hold their certificate. It counts until ${w.monthDayYear(c.until)}.${c.state === "ends_soon" ? " We have asked them for a new one." : ""}`
-                    : c.from
-                      ? "Their certificate is older than three years. Until you have a new one, sales tax is added."
-                      : "They sell it on. Until you hold their resale certificate, sales tax is added."}{" "}
-                  {c.url ? <Inline to={c.url}>Open it</Inline> : null}
+                  {w.say(CERTIFICATE, c.state)} {c.url ? <Inline to={c.url}>Open it</Inline> : null}
                 </Muted>
               )}
               <Field
@@ -204,7 +214,7 @@ export function ChangeAccount({
                   setFrom(e.target.value);
                   changed();
                 }}
-                help="It counts for three years. Paper in your folder is as good as a file."
+                help={`It counts for ${w.numberWord(CERTIFICATE_YEARS)} years. Paper in your folder is as good as a file.`}
               />
             </>
           )}
@@ -276,7 +286,7 @@ export function TypeOrder({
         error.code === "sold_out" || error.code === "roast_closed"
           ? "One of these coffees has no roast that is open. Load the page again."
           : error.code === "unpaid_bill"
-            ? "Their invoice with us is more than two weeks late. New orders wait until it is paid."
+            ? `Their invoice with us is more than ${w.span(STOP_LATE_DAYS)} late. New orders wait until it is paid.`
             : null,
     );
   };
@@ -368,8 +378,8 @@ export function CloseAccount({
         <Sheet title={`Close the account of ${name}?`} onClose={() => setAsks(false)} width={460}>
           <Stack gap={16}>
             <Text as="p">
-              They cannot order any more, and their regular orders end. What is placed still goes out, and
-              what is owed is still owed. They get an email.
+              They cannot order anymore, and their regular orders end. What is placed still goes out, and what
+              is owed is still owed. They get an email.
             </Text>
             <Wrong>{wrong}</Wrong>
             <Row gap={10} wrap>

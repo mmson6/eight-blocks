@@ -5,14 +5,18 @@ import {
   type ClaimStep,
   DEFAULT_FEE_PLAN_CODE,
   DISAGREE_DAYS,
+  type FeePlan,
+  feesFrom,
   feesToSign,
   leavesNow,
   localTime,
   lookedAtBy,
+  missingToSign,
   NotFound,
   newestOf,
   openingDays,
   type PlainDate,
+  paperNow,
   plainDate,
   rateIn,
   stepOfClaim,
@@ -28,7 +32,7 @@ import { asSystem } from "../roles";
 import { loadPlanned, loadRhythms } from "../stores/days";
 import { mustWorkAt } from "../stores/shops";
 import { makeTx } from "../unit";
-import type { At, WorkPageDeps } from "./work";
+import type { At, WorkPageDeps } from "./work-base";
 
 /** No shop: only the plans themselves. */
 const NOBODY = "00000000-0000-0000-0000-000000000000";
@@ -229,7 +233,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
                  (select count(*)::int from listing_photo f where f.listing_id = l.id) as photos, r.story,
                  t.visited_on::text as typed_on,
                  (select o.name from our_staff o where o.email = t.prepared_by::citext) as typed_by,
-                 (select count(*)::int from notify_request q
+                 (select count(*)::int from waitlist q
                   where q.listing_id = coalesce(t.listing_id, l.id) and q.notified_at is null) as asked
           from roastery r join listing l on l.roastery_id = r.id
           left join prepared_shop t on t.roastery_id = r.id and t.finished_at is null
@@ -275,11 +279,14 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           papers: papers.map((p) => ({
             kind: p.kind as "retail_food" | "wholesale_food" | "renewal_receipt",
             number: p.number,
-            status: p.status,
-            until: p.valid_until && plainDate(p.valid_until),
-            note: p.decided_note,
+            state: paperNow({
+              status: p.status,
+              until: p.valid_until && plainDate(p.valid_until),
+              note: p.decided_note,
+              checkedOn: p.decided_at && day(p.decided_at),
+              today,
+            }),
             sentOn: day(p.created_at),
-            decidedOn: p.decided_at && day(p.decided_at),
             fileKey: p.file_key,
           })),
           coffees: { onSale: f?.on_sale ?? 0, drafts: f?.drafts ?? 0 },
@@ -308,7 +315,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
       }),
 
     agreement: (at: At) =>
-      read(at, "manager", async (trx) => {
+      read(at, "manager", async (trx, now) => {
         const tx = makeTx(trx, { kind: "system" }, clock, secrets);
         const s = await tx.setups.get(at.shopId);
         const newest = await trx
@@ -325,7 +332,14 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           .orderBy("signed_at", "desc")
           .limit(1)
           .executeTakeFirst();
-        const { offer, rates, laterFirst } = await feesToSign(tx, s);
+        const { offer, rates, laterFirst } = await feesToSign(tx, s, now);
+        const pricing = s.plan ? (await tx.shopping.plans([s.id])).get(s.id) : undefined;
+        const fees = pricing ? feesFrom(pricing, now) : null;
+        const ratesOf = (plan: FeePlan) => ({
+          own: rateIn(plan, "roastery", "first"),
+          first: rateIn(plan, "platform", "first"),
+          repeat: rateIn(plan, "platform", "repeat"),
+        });
         const market = await trx
           .selectFrom("market")
           .select(["partner_places", "report_days"])
@@ -337,9 +351,18 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           changes: signed && signed.version !== newest.version ? newest.changes : [],
           fileKey: newest.file_key,
           legalName: s.legalName,
+          missing: missingToSign(s),
           offer,
           rates,
           laterFirst,
+          /** What it pays now, and what changes. null: it does not sell yet. */
+          fees: fees && {
+            now: ratesOf(fees.now),
+            next: fees.next && {
+              on: localTime(fees.next.from, s.timeZone).day,
+              rates: ratesOf(fees.next.plan),
+            },
+          },
           partnerPlaces: market.partner_places,
           reportDays: market.report_days,
           disagreeDays: DISAGREE_DAYS,
@@ -370,6 +393,7 @@ export function makeJoiningPages({ database, clock, secrets }: WorkPageDeps) {
           .executeTakeFirst();
         return {
           ready: s.bank.canBePaid,
+          isDisputed: await tx.claims.isOpenFor(at.shopId),
           last4: r?.bank_last4 ?? null,
           waiting: await tx.setups.waitingMoney(at.shopId),
           next: { by: addDays(arrives, -3), arrives },

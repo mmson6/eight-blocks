@@ -19,7 +19,7 @@ export default async function Page({
   const { slug, person } = await params;
   const here = `team/${person}`;
   const work = await workFor(slug, here);
-  only(work.role === "owner");
+  only(work.can.owner);
   const team = await askForPage(getTeam, { params: { shop: slug } }, paths.shop(slug, here));
   const them = team.people.find((p) => p.id === decodeURIComponent(person));
   if (!them || them.me) notFound();

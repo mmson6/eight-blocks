@@ -1,9 +1,10 @@
 import { ApiError, lookAtPrepared } from "@eightblocks/contracts";
+import { PREPARED_DAYS } from "@eightblocks/core/live";
 import { ButtonLink, Muted, P, Stack, ToolTitle } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import { BarePage } from "../../../src/frames/site";
-import { paths, withQuery } from "../../../src/paths";
+import { paths } from "../../../src/paths";
 import { ask } from "../../../src/server/api";
 import { type Words, word } from "../../../src/server/order";
 import { visitor } from "../../../src/server/visitor";
@@ -31,7 +32,7 @@ export default async function Page({
     throw error;
   });
   if (t?.state === "open") {
-    const here = `/prepared/${encodeURIComponent(link)}`;
+    const here = paths.prepared(encodeURIComponent(link));
     return (
       <BarePage max={760}>
         <Stack gap={[24, 36]}>
@@ -44,7 +45,7 @@ export default async function Page({
             <P size={17}>Look at each line. Nothing is public and nothing is signed until you say so.</P>
           </Stack>
           {me && me.email.toLowerCase() !== t.to.toLowerCase() ? (
-            <OtherInbox to={t.to} me={me.email} next={withQuery("/signin", { next: here, email: t.to })} />
+            <OtherInbox to={t.to} me={me.email} next={paths.signIn(here, t.to)} />
           ) : (
             <PreparedShop
               shop={t}
@@ -71,11 +72,11 @@ export default async function Page({
       ) : (
         <Stack gap={24}>
           <Stack gap={10}>
-            <ToolTitle>This button does not work any more</ToolTitle>
+            <ToolTitle>This button does not work anymore</ToolTitle>
             <P size={17}>
-              It works for two weeks. After that we delete what we typed, or right away when you tell us.
-              There may also be a newer email from us in your inbox. Your page in our directory is still
-              there, and you can claim it any day.
+              It works for {w.span(PREPARED_DAYS)}. After that we delete what we typed, or right away when you
+              tell us. There may also be a newer email from us in your inbox. Your page in our directory is
+              still there, and you can claim it any day.
             </P>
           </Stack>
           <ButtonLink full to="/claim">

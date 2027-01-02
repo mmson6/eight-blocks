@@ -14,6 +14,7 @@ import {
   getPreparedShop,
   getRoaster,
   getSetup,
+  getShopMenu,
   getTypedShop,
   getWork,
   importFromStore,
@@ -101,7 +102,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     expect(await jamie.call(getWork, at)).toMatchObject({
       role: "manager",
       weType: true,
-      status: "onboarding",
+      state: { is: "setting_up" },
     });
     await jamie.call(savePageOfShop, {
       ...at,
@@ -114,6 +115,14 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     const { path, waits, name } = await mike.call(getPageOfShop, at);
     // What stands there is on no public address yet.
     expect([name, path, waits]).toEqual(["Kedzie Roasting", null, []]);
+    // The menu on a phone: what stands in our list, and nothing of its day, its money or its customers.
+    expect(await mike.call(getShopMenu, at)).toMatchObject({
+      coffees: 0,
+      day: null,
+      payout: null,
+      people: null,
+      numbers: null,
+    });
     // What it keeps on a bag is not for us, and the page does not ask.
     expect((await mike.call(listShopCoffees, at)).seesNumbers).toBe(false);
 
@@ -125,7 +134,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     expect((await mike.call(getOurListing, ours)).typed).toMatchObject({ slug: KEDZIE, openedOn: null });
     expect((await mike.call(listOurShops, { query: { show: "setting_up" } })).shops[0]).toMatchObject({
       slug: KEDZIE,
-      state: "prepared",
+      state: { is: "prepared" },
     });
     // Another shop, a customer, and one of us without a passkey of today stay outside.
     const ana = await stage.team("ana");
@@ -167,7 +176,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     });
     await stage.settle();
     const wrong = await buttonFor("kim@kedzie.example");
-    // That was a typo. The button of the first email opens nothing any more.
+    // That was a typo. The button of the first email opens nothing anymore.
     await mike.call(sendPreparedShop, {
       ...ours,
       body: { to: KIM, personName: "Kim", message: "Thank you for the espresso." },
@@ -242,7 +251,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     // We look once, and it opens on its day.
     const page = await mike.call(getOurShop, ours);
     expect(page).toMatchObject({
-      state: "waiting",
+      state: { is: "setting_up" },
       opening: { on: "2027-04-19", by: "Kim", answer: null },
       agreement: { name: "Kim Park", title: "Owner" },
       missing: ["license"],
@@ -254,7 +263,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     await mike.call(answerShopOpening, { ...ours, body: { yes: true } });
     await stage.given.clock({ to: "2027-04-19T13:05:00Z" });
     await stage.settle();
-    expect((await kim.call(getWork, at)).takesOrders).toBe(true);
+    expect((await kim.call(getWork, at)).state.is).toBe("open");
     expect((await publicPage()).fromRoasts.length).toBeGreaterThan(0);
   });
 
@@ -263,7 +272,7 @@ describe.skipIf(!adminUrl)("a shop that we type in", () => {
     const kim = await enter(await buttonFor(KIM));
     await kim.call(keepOnlyPage, at);
     await stage.settle();
-    expect(await kim.call(getWork, at)).toMatchObject({ status: "page_only", takesOrders: false });
+    expect(await kim.call(getWork, at)).toMatchObject({ state: { is: "page_only" } });
     const page = await publicPage();
     expect(page.photos).toHaveLength(2);
     expect([page.ready, page.fromRoasts]).toEqual([[], []]);

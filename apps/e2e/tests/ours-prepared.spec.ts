@@ -89,7 +89,6 @@ test("the owner looks at each line, changes one, and signs", { tag: "@s48" }, as
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await given.ask("typedIn", { listing: KEDZIE });
   await workAsUs(page, given, stand.url, `/roasteries/${KEDZIE}/prepare`, "jamie");
@@ -100,7 +99,7 @@ test("the owner looks at each line, changes one, and signs", { tag: "@s48" }, as
   await expect(page.getByText("Kim has not opened it yet")).toBeVisible();
   await expect(page.getByText(/The button works until Apr 29/)).toBeVisible();
   await see("10.23");
-  const mail = await seeMail("5.56", KIM, "shop_is_prepared");
+  const mail = await given.mail(KIM, "shop_is_prepared");
   expect(mail.subject).toBe("Your page is ready to check, Kim");
 
   // No account and no code: the button went to this inbox.
@@ -187,7 +186,7 @@ test("they do not want it, and it is gone the same minute", { tag: "@s48" }, asy
   await sheet.getByRole("button", { name: "Delete it" }).click();
   await expect(sheet.getByText("It is deleted")).toBeVisible();
   await page.goto(button);
-  await expect(title(page)).toHaveText("This button does not work any more");
+  await expect(title(page)).toHaveText("This button does not work anymore");
   await workAsUs(page, given, stand.url, `/listings/${KEDZIE}`);
   await expect(page.getByText(/They did not want the shop that we had typed in/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Prepare their shop" })).toBeVisible();

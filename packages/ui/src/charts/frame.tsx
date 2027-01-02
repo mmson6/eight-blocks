@@ -29,11 +29,19 @@ interface Shown {
 export function Tips({ children }: { readonly children: ReactNode }) {
   const [shown, setShown] = useState<Shown | null>(null);
   const box = useRef<HTMLDivElement>(null);
+  // Somebody turned the phone: the mark is somewhere else now.
+  useEffect(() => {
+    if (!shown) return;
+    const away = () => setShown(null);
+    window.addEventListener("resize", away);
+    return () => window.removeEventListener("resize", away);
+  }, [shown]);
   const look = (event: PointerEvent) => {
     const mark = (event.target as Element).closest?.("[data-t]");
     const text = mark?.getAttribute("data-t");
     const frame = box.current?.getBoundingClientRect();
-    if (!text || !frame) return setShown(null);
+    // A chart inside another one says it by itself.
+    if (!text || !frame || mark?.closest(".tips") !== box.current) return setShown(null);
     const x = event.clientX - frame.left;
     setShown({ x, y: event.clientY - frame.top, right: x > frame.width / 2, lines: text.split("|") });
   };
@@ -50,9 +58,12 @@ export function Tips({ children }: { readonly children: ReactNode }) {
         <div
           className="tip"
           aria-hidden="true"
+          // It stands on the side with more room, and takes no more than is there.
           style={{
             top: shown.y,
-            ...(shown.right ? { right: `calc(100% - ${shown.x - 14}px)` } : { left: shown.x + 14 }),
+            ...(shown.right
+              ? { right: `calc(100% - ${shown.x - 14}px)`, maxWidth: `min(280px, ${shown.x - 14}px)` }
+              : { left: shown.x + 14, maxWidth: `min(280px, 100% - ${shown.x + 14}px)` }),
           }}
         >
           {shown.lines.map((line, i) => {

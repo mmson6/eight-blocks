@@ -4,6 +4,7 @@ import {
   type AnswerOf,
   deleteDaysOff,
   type getRoastDays,
+  type OtherDay,
   resumeShop,
   type Work,
 } from "@eightblocks/contracts";
@@ -46,11 +47,14 @@ const shortNames = (coffees: readonly { readonly name: string }[]): string => {
 export function RoastDays({
   work,
   days: d,
+  others,
   offPage,
   onSale,
 }: {
   readonly work: Work;
   readonly days: Days;
+  /** Single days with other hours, from today on. Null: nobody can have a bag there yet. */
+  readonly others: readonly OtherDay[] | null;
   /** Coffees that lost their last roast day a moment ago. */
   readonly offPage: readonly string[];
   /** Coffees that waited for this day, before the shop opens. */
@@ -77,14 +81,14 @@ export function RoastDays({
               pickupFrom={w.dayAndTime(d.seen.pickupFrom, timeZone, today)}
             />
           ) : null}
-          {(work.status === "active" || work.status === "paused") && !work.leaving?.isOver ? (
+          {["open", "paused", "held"].includes(work.state.is) ? (
             <Lined>
               <Stack gap={8}>
                 <Toggle
                   label="Taking orders"
                   sub="Turn off to pause. Orders already in stay."
-                  on={work.takesOrders}
-                  disabled={busy || work.heldBecause !== null}
+                  on={work.state.is === "open"}
+                  disabled={busy || work.state.is === "held"}
                   onChange={(yes) =>
                     yes
                       ? run(async () => {
@@ -267,8 +271,56 @@ export function RoastDays({
             </Lines>
           )}
         </Stack>
+        {others === null ? null : (
+          <Stack gap={12} as="section">
+            <Row between wrap gap={12}>
+              <SmallTitle as="h2">Other hours on one day</SmallTitle>
+              <ButtonLink look="second" small to={paths.shop(shop, "days/other")}>
+                <Icon name="plus" size={18} />
+                Add a day
+              </ButtonLink>
+            </Row>
+            {others.length === 0 ? (
+              <Muted as="p">
+                Closing at noon on December 24? Everybody with a bag here hears it from us.
+              </Muted>
+            ) : (
+              <Lines className="rows--lined" label="Other hours on one day">
+                {others.map((o) => (
+                  <Line key={o.day} title={w.day(o.day, today)} sub={otherWords(o)}>
+                    <ButtonLink
+                      look="second"
+                      small
+                      label={`Change ${w.day(o.day, today)}`}
+                      to={paths.shop(shop, "days/other", { day: o.day })}
+                    >
+                      Change
+                    </ButtonLink>
+                  </Line>
+                ))}
+              </Lines>
+            )}
+          </Stack>
+        )}
         <Wrong>{wrong}</Wrong>
       </Stack>
     </Split>
   );
 }
+
+/** "Closes at 12:00 pm. The power is out." */
+const otherWords = (o: OtherDay): string =>
+  [
+    o.isClosed
+      ? "Closed"
+      : [
+          o.opens === null ? null : `opens at ${w.clock(o.opens)}`,
+          o.closes === null ? null : `closes at ${w.clock(o.closes)}`,
+        ]
+          .filter(Boolean)
+          .join(", "),
+    o.note,
+  ]
+    .filter(Boolean)
+    .map((part) => w.closeSentence(w.sentence(part ?? "")))
+    .join(" ");

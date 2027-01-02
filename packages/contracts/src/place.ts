@@ -1,12 +1,21 @@
 import { z } from "zod";
 import { Cents, Day, Done, Moment, OpenWindow } from "./common";
 import { endpoint } from "./endpoint";
+import { byId, shop } from "./fields";
 
 // Days, hours, the page and the links of a shop (Web 8.6 to 8.10, 8.18, 8.19, 8.25).
 
-const shop = z.object({ shop: z.string().max(80) });
-const byId = shop.extend({ id: z.uuid() });
 const text = (max: number) => z.string().trim().max(max);
+/**
+ * A new name, address or phone that waits for our look. `new_town`: nobody has looked up its sales tax. `our_look`: nothing of that is true anymore, and
+ * nobody of us has been here yet.
+ */
+const Waits = z.object({
+  field: z.enum(["name", "address", "phone"]),
+  now: z.string(),
+  after: z.string(),
+  because: z.enum(["first_week", "somebody_else", "new_town", "our_look"]),
+});
 /** Minutes after midnight. */
 const Minutes = z.number().int().min(0).max(1439);
 
@@ -35,6 +44,7 @@ export const DaysOff = z.object({
   /** Days with a roast that does not take place. */
   skipped: z.array(Day),
 });
+export type DaysOff = z.infer<typeof DaysOff>;
 
 export const getRoastDays = endpoint({
   id: "getRoastDays",
@@ -79,7 +89,7 @@ export const saveRoastDay = endpoint({
     pickupAt: Minutes,
     boxesDaysAfter: z.number().int().min(0).max(6),
     boxesAt: Minutes.nullish(),
-    maxBags: z.number().int().min(1).max(5000).nullish(),
+    maxBags: z.number().int().min(1).max(9999).nullish(),
     coffees: z.array(z.uuid()).max(300),
   }),
   answer: z.object({
@@ -116,7 +126,7 @@ export const addExtraRoast = endpoint({
     closesAt: Minutes,
     pickupDaysAfter: z.number().int().min(0).max(6),
     pickupAt: Minutes,
-    maxBags: z.number().int().min(1).max(5000).nullish(),
+    maxBags: z.number().int().min(1).max(9999).nullish(),
     coffees: z.array(z.uuid()).min(1).max(300),
   }),
   answer: z.object({ id: z.string() }),
@@ -133,10 +143,11 @@ export const lookAtMove = endpoint({
   answer: z.object({
     id: z.string(),
     from: Day,
-    orderBy: Moment,
     orders: z.number(),
     bags: z.number(),
     boxes: z.number(),
+    /** So many of these orders get another day and hear of it. The others wait for a later roast anyway: one trip for bags from two roasts. */
+    hear: z.number(),
     /** Moved once already: without a yes their money goes back. */
     movedBefore: z.number(),
     /** Days that make sense: their next roasts, and the days around. */
@@ -203,11 +214,15 @@ export const Place = z.object({
   hours: z.array(OpenWindow),
   note: z.string().nullable(),
   proof: z.enum(["name", "code"]),
+  /** "I am here" rings in the shop. */
+  ringsHere: z.boolean(),
   ships: z.boolean(),
   shipsTo: z.array(z.string()),
   freeFromCents: Cents.nullable(),
-  /** In the first week a new address waits for our look. */
-  addressWaits: z.string().nullable(),
+  /** A new address that waits for our look. */
+  addressWaits: Waits.nullable(),
+  /** So many regular orders go on in each way. If the shop gives one up, these people have to pick the other one. */
+  regular: z.object({ pickup: z.number(), shipping: z.number() }),
 });
 export type Place = z.infer<typeof Place>;
 
@@ -228,7 +243,7 @@ export const savePlace = endpoint({
   path: "/v1/roaster/:shop/place",
   door: "manager",
   weType: true,
-  what: "Hours count at once. A new address waits for us in the first week.",
+  what: "Hours count at once. A new address waits for us in the first week, and in a town that is new to us.",
   params: shop,
   body: z.object({
     pickup: z.boolean().optional(),
@@ -241,10 +256,33 @@ export const savePlace = endpoint({
     hours: z.array(OpenWindow).max(21).optional(),
     note: text(300).nullable().optional(),
     proof: z.enum(["name", "code"]).optional(),
+    ringsHere: z.boolean().optional(),
     ships: z.boolean().optional(),
     freeFromCents: Cents.min(100).max(1_000_000).nullable().optional(),
   }),
   answer: z.object({ waits: z.boolean() }),
+});
+
+export const setShopHabits = endpoint({
+  id: "setShopHabits",
+  method: "PATCH",
+  path: "/v1/roaster/:shop/habits",
+  door: "staff",
+  what: "What a page asks once, and everybody on the shift may answer: when the mail comes, and whether our sticker has to name the shop.",
+  params: shop,
+  body: z.object({
+    /** Minutes after midnight. null: nobody knows. */
+    mailComesAt: z
+      .number()
+      .int()
+      .min(6 * 60)
+      .max(21 * 60)
+      .nullable()
+      .optional(),
+    /** true: their bags have no label of their own, and the law wants the name and the address on them. */
+    stickerWithAddress: z.boolean().optional(),
+  }),
+  answer: Done,
 });
 
 export const PageOfShop = z.object({
@@ -260,9 +298,7 @@ export const PageOfShop = z.object({
   hours: z.array(OpenWindow),
   photos: z.array(z.object({ id: z.string(), url: z.string(), alt: z.string() })),
   /** Changes that wait for our look. */
-  waits: z.array(
-    z.object({ field: z.enum(["name", "address", "phone"]), now: z.string(), after: z.string() }),
-  ),
+  waits: z.array(Waits),
   /** Still in the first week, when a new name, address or phone waits. */
   protected: z.boolean(),
   protectedUntil: Day.nullable(),

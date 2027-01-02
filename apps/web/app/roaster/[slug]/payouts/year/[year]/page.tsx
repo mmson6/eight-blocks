@@ -7,7 +7,7 @@ import { ShopPage } from "../../../../../../src/frames/shop";
 import { YEAR_COLUMNS, yearTotals } from "../../../../../../src/money/money-words";
 import { paths } from "../../../../../../src/paths";
 import { askForPage } from "../../../../../../src/server/api";
-import { only, seesMoney, workFor } from "../../../../../../src/server/work";
+import { only, workFor } from "../../../../../../src/server/work";
 import { PrintPage } from "../../../../../../src/work/buttons";
 
 export const metadata: Metadata = { title: "The year for your accountant" };
@@ -18,15 +18,22 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
   if (!/^20\d\d$/.test(year)) notFound();
   const here = `payouts/year/${year}`;
   const work = await workFor(slug, here);
-  only(seesMoney(work));
+  only(work.can.numbers);
   const y = await askForPage(
     getPayoutYear,
     { params: { shop: slug, year: Number(year) } },
     paths.shop(slug, here),
   );
   const all = yearTotals(y.months);
-  const line = (m: typeof all) =>
-    YEAR_COLUMNS.map((c) => w.usd(c.minus && m[c.key] !== 0 ? -m[c.key] : m[c.key]));
+  // Most roasters have no business that pays here.
+  const columns = YEAR_COLUMNS.filter((c) => c.key !== "businessesCents" || all.businessesCents !== 0);
+  const line = (m: typeof all) => columns.map((c) => w.usd(c.minus && m[c.key] !== 0 ? -m[c.key] : m[c.key]));
+  const soldIn = (m: Pick<typeof all, "orders" | "coffeeCents" | "businessesCents">) =>
+    [
+      w.count(m.orders, "order"),
+      `sold ${w.usd(m.coffeeCents)}`,
+      ...(m.businessesCents !== 0 ? [`${w.usd(m.businessesCents)} from businesses`] : []),
+    ].join(", ");
   // From the first month with an order to this one.
   const first =
     y.months.find((m) => m.grossCents !== 0 || m.toBankCents !== 0)?.month ?? work.today.slice(0, 7);
@@ -40,7 +47,7 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
       sub={y.shop.legalName ?? y.shop.name}
       actions={
         <>
-          <a className="btn btn--second btn--small" href={paths.shop(slug, `${here}/csv`)} download>
+          <a className="btn btn--second btn--small" href={paths.shop(slug, `${here}/csv`)}>
             <Icon name="down" size={18} />
             CSV
           </a>
@@ -56,19 +63,21 @@ export default async function Page({ params }: { readonly params: Promise<{ slug
           columns={[
             { name: "Month" },
             { name: "Orders", right: true },
-            ...YEAR_COLUMNS.map((c) => ({ name: c.name, right: true })),
+            ...columns.map((c) => ({ name: c.name, right: true })),
           ]}
           rows={seen.map((m) => ({
             key: m.month,
             cells: [w.monthName(`${m.month}-01`), m.orders, ...line(m)],
             phone: {
               title: w.monthName(`${m.month}-01`),
-              sub: `${w.count(m.orders, "order")}, sold ${w.usd(m.coffeeCents)}`,
+              sub: soldIn(m),
               value: w.usd(m.toBankCents),
               under: "to your bank",
             },
           }))}
           foot={["Together", all.orders, ...line(all)]}
+          // The last column is the 1099-K. On a phone each month says what reached the bank, and so does the last line.
+          phoneFoot={{ title: "Together", sub: soldIn(all), value: w.usd(all.toBankCents) }}
         />
         <Stack gap={10} className="narrow-tool">
           <Muted as="p">

@@ -1,5 +1,6 @@
 import type { CoffeePage, RoasterPage } from "@eightblocks/contracts";
 import { weekdayLong } from "@eightblocks/words";
+import { paths } from "../paths";
 
 // What search engines read (ARCHITECTURE.md, "Being found"). Only what also stands on the page.
 
@@ -14,8 +15,8 @@ const Json = ({ data }: { readonly data: unknown }) => (
 );
 
 export function ProductData({ coffee: c }: { readonly coffee: CoffeePage }) {
-  if (c.problem === "gone") return null;
-  const url = `${base}/${c.market.slug}/coffee/${c.shop.slug}/${c.slug}`;
+  if (c.state.is === "gone") return null;
+  const url = `${base}${paths.coffee(c.market.slug, c.shop.slug, c.slug)}`;
   return (
     <Json
       data={{
@@ -32,11 +33,12 @@ export function ProductData({ coffee: c }: { readonly coffee: CoffeePage }) {
           name: s.label,
           price: (s.priceCents / 100).toFixed(2),
           priceCurrency: "USD",
-          availability: c.problem
-            ? "https://schema.org/OutOfStock"
-            : s.ready
-              ? "https://schema.org/InStock"
-              : "https://schema.org/PreOrder",
+          availability:
+            c.state.is !== "for_sale"
+              ? "https://schema.org/OutOfStock"
+              : s.ready
+                ? "https://schema.org/InStock"
+                : "https://schema.org/PreOrder",
           seller: { "@type": "Organization", name: c.shop.name },
         })),
       }}
@@ -51,7 +53,7 @@ export function RoasterData({ roaster: r }: { readonly roaster: RoasterPage }) {
         "@context": "https://schema.org",
         "@type": "LocalBusiness",
         name: r.name,
-        url: `${base}/${r.market.slug}/roasters/${r.slug}`,
+        url: `${base}${paths.roaster(r.market.slug, r.slug)}`,
         ...(r.street
           ? {
               address: {
@@ -65,9 +67,9 @@ export function RoasterData({ roaster: r }: { readonly roaster: RoasterPage }) {
           : {}),
         ...(r.at ? { geo: { "@type": "GeoCoordinates", latitude: r.at.lat, longitude: r.at.lng } } : {}),
         ...(r.phone ? { telephone: r.phone } : {}),
-        ...(r.hours.length > 0
+        ...(r.week.length > 0
           ? {
-              openingHoursSpecification: r.hours.map((h) => ({
+              openingHoursSpecification: r.week.map((h) => ({
                 "@type": "OpeningHoursSpecification",
                 dayOfWeek: weekdayLong(h.weekday),
                 opens: hhmm(h.opens),

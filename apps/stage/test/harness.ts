@@ -1,3 +1,4 @@
+import { appendFileSync } from "node:fs";
 import { buildServer, type Server } from "@eightblocks/api/server";
 import { type App, makeWorker, type Wired, wire } from "@eightblocks/backend";
 import { type FakeOutside, fakeOutside, type PersonInWorld, World } from "@eightblocks/backend/testing";
@@ -5,7 +6,9 @@ import { type AnswerOf, type EndpointSpec, type InputOf, pathOf } from "@eightbl
 import { createMigratedDatabase, ensureApiLogin, isPage } from "@eightblocks/testing";
 import { testUtils } from "better-auth/plugins";
 import { sql } from "kysely";
+import { expect } from "vitest";
 import { openStage } from "../src/stage";
+import { toldIn, writeDown } from "../src/told";
 
 export const adminUrl = process.env.DATABASE_URL;
 
@@ -62,6 +65,23 @@ export async function startBackend() {
 }
 export type Backend = Awaited<ReturnType<typeof startBackend>>;
 
+/** STAGE_NOTES=/tmp/notes.jsonl: a file for every line that "What happened" got in these tests, to see which ones no test has made yet. */
+const NOTES = process.env.STAGE_NOTES;
+async function keepNotes(db: World["db"], file: string): Promise<void> {
+  const { rows } = await sql<{ message: string; kind: string; title: string; body: string }>`
+    select distinct message, kind, title, body from shop_note`.execute(db);
+  for (const row of rows) appendFileSync(file, `${JSON.stringify(row)}\n`);
+}
+
+/** Pages that only the app has: a bag on the shelf, and "Buy again". `apps/mobile/src/links.test.ts` opens them. */
+const IN_THE_APP = /^\/shelf\/(again\/[\w-]+\/[\w-]+|[\w:-]+)$/;
+
+/** What nobody should read in a letter or a notice: a word of a program, a hole where something belongs, or one of something that is called many. */
+const NONSENSE =
+  /undefined|\bnull\b|NaN|Invalid Date|\[object|“”|\(\s*\)|, ,|\w [.,?!](?!\d)|[\w!?]\.\.(?!\.)|[!?]\.(?=\s|$)|\b([Oo]ne|1) (bags|boxes|coffees|customers|days|hours|months|orders|people|points|weeks)\b|\b(0|[Zz]ero) (bags|boxes|customers|days|orders|people)\b/;
+
+/** How many worlds of this file are over. Each file has a process of its own. */
+let closed = 0;
 /** The city of the designs with everything in it, and what a test can say about how it came to be (`stage.given`). */
 export async function startStage(
   env: NodeJS.ProcessEnv = {},
@@ -81,9 +101,14 @@ export async function startStage(
   return {
     ...stage,
     browser,
-    /** Every email that these tests have sent leads to pages that exist. */
+    /** Every email that these tests have sent leads to pages that exist and says no nonsense, and so does every notice on a phone. */
     async close(): Promise<void> {
+      if (NOTES) await keepNotes(stage.world.db, NOTES);
       await stage.close();
+      writeDown(expect.getState().testPath?.split("/apps/stage/")[1] ?? "", ++closed, toldIn(stage.outside));
+      const lost = stage.outside.notices.shown.filter((n) => !isPage(n.opens) && !IN_THE_APP.test(n.opens));
+      if (lost.length > 0)
+        throw new Error(`These notices lead nowhere: ${lost.map((n) => n.opens).join(", ")}`);
       const ours = /href="http:\/\/localhost:3000(\/[^"]*)"/g;
       const wrong = stage.outside.mailbox.sent.flatMap((mail) =>
         [...mail.html.matchAll(ours)].flatMap(([, to = ""]) =>
@@ -91,6 +116,16 @@ export async function startStage(
         ),
       );
       if (wrong.length > 0) throw new Error(`These links in emails lead nowhere:\n${wrong.join("\n")}`);
+      const read = [
+        ...stage.outside.mailbox.sent.map((mail) => `${mail.subject} | ${mail.text}`),
+        ...stage.outside.notices.shown.map((n) => `${n.title} | ${n.body}`),
+      ].map((text) => text.replaceAll(/https?:\/\/\S+/g, ""));
+      const odd = read.flatMap((text) => {
+        const at = NONSENSE.exec(text)?.index;
+        return at === undefined ? [] : [text.slice(Math.max(0, at - 80), at + 60)];
+      });
+      if (odd.length > 0)
+        throw new Error(`Nobody should read this:\n${[...new Set(odd)].slice(0, 20).join("\n")}`);
     },
     /** Somebody new, signed in. */
     async customer(name = "Dana Kim"): Promise<{ email: string; browser: Browser }> {
@@ -130,6 +165,9 @@ export async function startStage(
       }
       return found;
     },
+    /** What stands in the database, for what no page says. */
+    rows: async (query: ReturnType<typeof sql>) =>
+      (await query.execute(stage.world.db)).rows as Record<string, unknown>[],
     /** What stands on each account for this payment, without zeros. */
     async books(number: string): Promise<Record<string, number>> {
       const rows = await stage.world.db
@@ -242,7 +280,7 @@ export class Browser {
       method: spec.method,
       url: pathOf(spec, input as object),
       ...("body" in (input as object) ? { body: (input as { body: unknown }).body } : {}),
-      ...(spec.once ? { headers: { "idempotency-key": key ?? `${this.id}-${++this.keys}` } } : {}),
+      ...(spec.once || key ? { headers: { "idempotency-key": key ?? `${this.id}-${++this.keys}` } } : {}),
     });
     return new Answer(
       response.statusCode,

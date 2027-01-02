@@ -11,12 +11,16 @@ import {
   getShopOrder,
   getStop,
   getTalk,
+  getToday,
+  listShopProblems,
   lookAgain,
   lookAtProblem,
   type ProblemKind,
   pathOf,
   reportProblem,
+  sayGotIt,
   sendPhoto,
+  tickStopStep,
   wasItAllRight,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
@@ -100,7 +104,10 @@ describe.skipIf(!adminUrl)("a problem", () => {
     expect(second).toEqual({ reportId: first.reportId, next: "solved" });
 
     const done = await browser.call(getReport, { params: { number, id: second.reportId } });
-    expect(done).toMatchObject({ status: "approved", byItself: true, newBag: { roastOn: "2027-04-23" } });
+    expect(done).toMatchObject({
+      state: { is: "solved", given: "new_bag", at: null },
+      newBag: { roastOn: "2027-04-23" },
+    });
     const bag = await page(browser, done.newBag?.number ?? "");
     expect(bag).toMatchObject({
       replaces: number,
@@ -129,6 +136,14 @@ describe.skipIf(!adminUrl)("a problem", () => {
     expect(third.next).toBe("person");
     await stage.given.weDecide({ number: bag.number, does: "refund", pays: "roastery" });
     expect((await page(browser, number)).refunds).toMatchObject([{ amountCents: 1982, reason: "problem" }]);
+    // The other bag is torn, and its money goes back as well. Both refunds are booked on the first order, and the shop reads beside each report
+    // what that one took. The new bag was wrong as well, so the commission that had come back with it goes, too.
+    const fourth = await report(browser, number, "torn_bag", { photos: [await photo(browser, number)] });
+    await stage.given.weDecide({ number, does: "refund", pays: "roastery" });
+    const theo = await stage.team("theo");
+    const { problems } = await theo.call(listShopProblems, { params: { shop: "cedar-and-sons" } });
+    const costs = (id: string) => problems.find((p) => p.id === id)?.costCents;
+    expect([costs(third.reportId), costs(fourth.reportId)]).toEqual([1599 + 420, 2150]);
   });
 
   it("over $25 a person looks first, and the money includes the postage", async () => {
@@ -137,13 +152,15 @@ describe.skipIf(!adminUrl)("a problem", () => {
     expect(answer.next).toBe("person");
     expect(await stage.mailsTo(email)).toContain("report_got");
     expect(await browser.call(getReport, { params: { number, id: answer.reportId } })).toMatchObject({
-      status: "open",
+      state: { is: "with_us", answerBy: expect.any(String), isSecond: false },
       amountCents: 4513,
-      answerBy: expect.any(String),
     });
+    // The hour that we named is over, and our phones say so.
+    await stage.given.clock({ days: 1, minutes: 60 });
+    expect((await stage.given.alarms()).map((a) => a.title)).toContain("Somebody waits for our answer");
     await stage.given.weDecide({ number, does: "refund" });
     expect(await page(browser, number)).toMatchObject({
-      status: "refunded",
+      state: { is: "refunded", bag: { is: "never_came" } },
       refunds: [{ amountCents: 4513, reason: "not_arrived" }],
     });
     // We paid. The shop did nothing wrong and keeps its money.
@@ -221,11 +238,49 @@ describe.skipIf(!adminUrl)("a problem", () => {
     );
   });
 
+  it("a photo that never comes: the shop hears of it at no time, and with the photo at once", async () => {
+    const { browser, number } = await pickedUp();
+    const ana = await stage.team("ana");
+    const at = { params: { shop: "blue-door", number } };
+    const atShop = async () => {
+      const { history, problems } = await ana.call(getShopOrder, at);
+      const all = await ana.call(listShopProblems, { params: { shop: "blue-door" } });
+      return [
+        history.filter((e) => e.what === "problem_reported").length,
+        problems.length,
+        all.problems.length,
+      ];
+    };
+    expect((await report(browser, number, "wrong_coffee", { wants: "refund" })).next).toBe("photo");
+    expect(await atShop()).toEqual([0, 0, 0]);
+    // A week later we close it.
+    await stage.given.clock({ days: 8 });
+    const { rows } = await sql<{ closed_because: string }>`select closed_because from problem_report`.execute(
+      stage.world.db,
+    );
+    expect(rows).toEqual([{ closed_because: "unfinished" }]);
+    expect(await atShop()).toEqual([0, 0, 0]);
+    // They tell it once more, and this time there is a picture.
+    const again = await report(browser, number, "wrong_coffee", {
+      wants: "refund",
+      photos: [await photo(browser, number)],
+    });
+    expect(again.next).toBe("solved");
+    expect(await atShop()).toEqual([1, 1, 1]);
+  });
+
   it("the door was closed: two more days, a free box, or the money", async () => {
     const c = await stage.customer();
     const { number } = await stage.given.order({ email: c.email, lines: [{ coffee: GUJI }] });
     await stage.given.until({ number, status: "ready" });
-    expect((await report(c.browser, number, "shop_closed")).next).toBe("choose");
+    expect((await page(c.browser, number)).canSayClosed).toBe(true);
+    // At night nobody stands there. Whoever has been there in the afternoon can still say it, at home.
+    await stage.given.clock({ to: "2027-04-22T03:00:00Z" });
+    expect((await page(c.browser, number)).canSayClosed).toBe(false);
+    const { reportId: id, next } = await report(c.browser, number, "shop_closed");
+    expect(next).toBe("choose");
+    const stands = async () => (await c.browser.call(getReport, { params: { number, id } })).state;
+    expect(await stands()).toEqual({ is: "they_choose" });
     expect(await page(c.browser, number)).toMatchObject({
       holdUntil: "2027-04-28",
       choice: { kind: "shop_closed", options: ["pick_up", "ship", "refund"], holdUntil: "2027-04-30" },
@@ -244,8 +299,10 @@ describe.skipIf(!adminUrl)("a problem", () => {
         },
       },
     });
+    // A box is no money, and no page may say that some is on its way.
+    expect(await stands()).toMatchObject({ is: "solved", given: "nothing" });
     await stage.given.until({ number, status: "shipped" });
-    expect(await page(c.browser, number)).toMatchObject({ status: "shipped", get: "shipping" });
+    expect(await page(c.browser, number)).toMatchObject({ state: { is: "on_its_way" }, get: "shipping" });
     // The label is the shop's: it was closed during its own hours.
     const box = await stage.world.db
       .selectFrom("shipment")
@@ -260,7 +317,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
     await stage.given.until({ number, status: "ready" });
     const asked = await report(c.browser, number, "not_found");
     expect(asked.next).toBe("asked_shop");
-    const talk = await c.browser.call(getTalk, { params: { number } });
+    const talk = await c.browser.call(getTalk, { params: { number }, query: {} });
     expect(talk.lines.map((l) => [l.author, l.body])).toEqual([
       ["customer", "#not_found"],
       ["us", "#asked_shop"],
@@ -271,15 +328,25 @@ describe.skipIf(!adminUrl)("a problem", () => {
       answer: "still_here",
       note: "It was on the shelf for Thursday.",
     });
-    const after = await c.browser.call(getTalk, { params: { number } });
-    expect(after).toMatchObject({ solvedAt: expect.any(String) });
+    const after = await c.browser.call(getTalk, { params: { number }, query: {} });
+    expect(after).toMatchObject({ state: { is: "solved" } });
     expect(after.lines.at(-1)).toMatchObject({
       author: "roastery",
       body: "It was on the shelf for Thursday.",
     });
-    expect(await page(c.browser, number)).toMatchObject({ status: "ready", holdUntil: "2027-04-30" });
+    expect(await page(c.browser, number)).toMatchObject({ state: { is: "ready" }, holdUntil: "2027-04-30" });
     expect(await stage.mailsTo(c.email)).toContain("bag_found");
     await c.browser.call(wasItAllRight, { params: { number }, body: { yes: true } });
+  });
+
+  it("they cannot find the bag, and then it is handed over: the shop pays for no other one", async () => {
+    const { browser, email } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: GUJI }] });
+    await stage.given.until({ number, status: "ready" });
+    await report(browser, number, "not_found");
+    await browser.call(sayGotIt, { params: { number } });
+    await stage.given.clock({ days: 1, minutes: 5 });
+    expect(await page(browser, number)).toMatchObject({ state: { is: "with_them" }, newBags: [] });
   });
 
   it("somebody else took it: a shop that says nothing for a day pays for a new bag", async () => {
@@ -299,7 +366,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
     await report(browser, number, "given_to_someone_else");
     await stage.given.shopAnswers({ number, answer: "still_here" });
     expect(await page(browser, number)).toMatchObject({
-      status: "ready",
+      state: { is: "ready" },
       holdUntil: "2027-04-28",
       newBags: [],
     });
@@ -331,13 +398,33 @@ describe.skipIf(!adminUrl)("a problem", () => {
     });
     expect(told.next).toBe("calling");
     expect(await stage.given.alarms()).toMatchObject([{ title: "Nobody should drink it", loud: true }]);
-    expect(await page(mei.browser, mei.number)).toMatchObject({ status: "refunded" });
+    expect(await page(mei.browser, mei.number)).toMatchObject({
+      state: { is: "do_not_drink", place: { is: "refunded", bag: { is: "with_them" } } },
+    });
     // Nobody else has heard of it until one of us has called.
     const stop = await db.selectFrom("batch_stop").selectAll().executeTakeFirstOrThrow();
     expect(stop).toMatchObject({ kind: "safety", stopped_by: "rule", told_at: null });
     expect((await stage.browser().ask(getStop, { params: { id: stop.id } })).status).toBe(404);
     // The bag that is still in the shop does not leave it.
     await expect(stage.given.handOver({ number: waiting.number })).rejects.toThrow();
+    // The whole team reads at once what to do, and the Today page says it until somebody has done it.
+    for (const email of [ANA, "jamie@bluedoorroasters.example"]) {
+      const [letter] = await stage.given.mails({ to: email });
+      expect(letter).toMatchObject({ template: "shop_problem" });
+      expect(letter?.subject).toBe("Take the April 20 Guji Hambela off the shelf now");
+      expect(letter?.text).toContain("do not hand any over");
+      expect(letter?.html).toContain(`/problems/stopped/${stop.id}`);
+    }
+    const jamie = await stage.team("jamie");
+    const atShop = { params: { shop: "blue-door" } };
+    expect((await jamie.call(getToday, atShop)).stops).toEqual([
+      { id: stop.id, kind: "safety", coffee: "Ethiopia Guji Hambela", roastedOn: "2027-04-20" },
+    ]);
+    await jamie.call(tickStopStep, {
+      params: { ...atShop.params, id: stop.id, step: "shelf" },
+      body: { done: true },
+    });
+    expect((await jamie.call(getToday, atShop)).stops).toEqual([]);
 
     await stage.app.ourStops.tell(
       { email: "mike@eightblocks.example" },
@@ -352,7 +439,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
     // She says nothing, and the next morning the money goes back.
     await stage.given.clock({ days: 1 });
     expect(await page(lee.browser, waiting.number)).toMatchObject({
-      status: "refunded",
+      state: { is: "refunded", bag: null },
       refunds: [{ reason: "batch_stopped" }],
     });
   });
@@ -514,7 +601,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
     });
     expect(done.got).toBe("new_bag");
     expect(await page(c.browser, number)).toMatchObject({
-      status: "fulfilled",
+      state: { is: "never_had_it", instead: "new_bag", because: "never_left" },
       newBags: [{ roastOn: "2027-04-27" }],
       stops: [{ choice: "new_bag" }],
     });
@@ -543,6 +630,10 @@ describe.skipIf(!adminUrl)("a problem", () => {
     const first = await report(c.browser, number, "charged_twice", { note: "Twice!" });
     await stage.given.weDecide({ number, does: "no", answer: "It is a hold. It disappears by Monday." });
     await stage.given.clock({ minutes: 1 });
+    // They did not ask for money back, so "We cannot refund this one" would be no answer.
+    const [letter] = await stage.given.mails({ to: c.email });
+    expect(letter).toMatchObject({ template: "said_no", subject: `About your order ${number}` });
+    expect(letter?.text).toMatch(/^We looked at it\.\n/);
     const again = await report(c.browser, number, "charged_twice", { note: "It is still there." });
     expect(again.reportId).not.toBe(first.reportId);
     const look = { params: { number, id: first.reportId }, body: { note: "Please look again." } };
@@ -554,6 +645,20 @@ describe.skipIf(!adminUrl)("a problem", () => {
     await stage.given.clock({ minutes: 1 });
     await stage.given.weDecide({ number, does: "no", answer: "It is gone now, isn't it?" });
     expect((await c.browser.ask(lookAgain, look)).status).toBe(200);
+  });
+
+  it("somebody felt ill after the money had gone back: a person calls, and does not answer within four hours", async () => {
+    const { browser, number, email } = await pickedUp();
+    const photos = [await photo(browser, number)];
+    expect((await report(browser, number, "wrong_grind", { wants: "refund", photos })).next).toBe("solved");
+    await stage.given.clock({ minutes: 1 });
+    expect((await report(browser, number, "felt_ill", { phone: "7735550118" })).next).toBe("calling");
+    const [letter] = await stage.given.mails({ to: email });
+    expect(letter?.template).toBe("report_got");
+    expect(letter?.text).toContain("Please do not drink any more of it. A person calls you today.");
+    expect(letter?.text).not.toContain("working hours");
+    const [theirs] = (await stage.given.mails({ to: ANA })).filter((m) => m.template === "shop_problem");
+    expect(theirs?.text).toContain("We call Dana K. today, too.");
   });
 
   it("comes too late after 14 days, but never when somebody could get ill", async () => {

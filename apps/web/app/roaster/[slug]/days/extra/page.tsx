@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { daysOf } from "../../../../../src/server/setup";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { DayForm } from "../../../../../src/setup/day-form";
 
 export const metadata: Metadata = { title: "One extra roast" };
@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "One extra roast" };
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const [work, days] = await Promise.all([workFor(slug, "days/extra"), daysOf(slug, "days/extra")]);
-  only(leads(work));
+  only(work.can.manager);
   return (
     <ShopPage
       work={work}

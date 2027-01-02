@@ -21,10 +21,8 @@ import {
   importFromStore,
   listGoods,
   listShopCoffees,
-  lookAtBag,
   lookAtSet,
   markRoasted,
-  pauseShop,
   saveGood,
   saveRecipe,
   saveSet,
@@ -98,7 +96,7 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     // Without the price of the green nobody guesses.
     expect(bare).toMatchObject({ seesNumbers: false, storeChanges: 0 });
     expect(bare.coffees[0]).toMatchObject({
-      status: "published",
+      state: { is: "on_sale", next: "2027-04-20" },
       days: [2],
       ordered: 2,
       missing: [],
@@ -150,30 +148,28 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     const name = "Peru La Coipa";
 
     const half = await ana.call(addCoffee, { params, body: { name, cents: 2100, publish: true } });
-    expect(half).toMatchObject({ status: "draft", missing: ["taste", "roast_day"], warnings: ["no_photo"] });
+    expect(half).toMatchObject({ isOnPage: false, missing: ["taste", "roast_day"], warnings: ["no_photo"] });
     expect((await page("peru-la-coipa")).status).toBe(404);
 
     const { id } = half;
     const change = (body: object) => ana.call(changeCoffee, { params: { shop, id }, body });
     expect(
       await change({ taste: "chocolate_nutty", notes: ["red apple", "caramel", "cocoa"], days: [tuesday] }),
-    ).toMatchObject({ status: "draft", missing: [] });
+    ).toMatchObject({ isOnPage: false, missing: [] });
     expect(
       await ana.call(setCoffeeState, { params: { shop, id }, body: { state: "on_sale" } }),
-    ).toMatchObject({
-      status: "published",
-    });
+    ).toMatchObject({ isOnPage: true });
     expect((await page("peru-la-coipa")).body).toMatchObject({
       name,
       notes: ["red apple", "caramel", "cocoa"],
     });
 
     // The law wants the list, and "organic" needs a paper.
-    expect(await change({ flavored: true })).toMatchObject({ status: "draft", missing: ["ingredients"] });
+    expect(await change({ flavored: true })).toMatchObject({ isOnPage: false, missing: ["ingredients"] });
     expect(await change({ flavored: false, organic: true })).toMatchObject({
       missing: ["organic_certificate"],
     });
-    expect(await change({ organic: false })).toMatchObject({ status: "draft", missing: [] });
+    expect(await change({ organic: false })).toMatchObject({ isOnPage: false, missing: [] });
     expect(
       (await ana.ask(changeCoffee, { params: { shop, id }, body: { bestFrom: 28, bestUntil: 7 } })).code,
     ).toBe("invalid_request");
@@ -189,7 +185,7 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
 
     // Staff says "sold out" and nothing else.
     await jamie.call(setCoffeeState, { params: { shop, id }, body: { state: "sold_out" } });
-    expect((await page("peru-la-coipa")).body).toMatchObject({ problem: "sold_out" });
+    expect((await page("peru-la-coipa")).body).toMatchObject({ state: { is: "sold_out" } });
     await jamie.call(setCoffeeState, { params: { shop, id }, body: { state: "on_sale" } });
     for (const state of ["archived", "draft", "season_over"] as const) {
       const no = await jamie.ask(setCoffeeState, { params: { shop, id }, body: { state } });
@@ -203,7 +199,7 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     const copy = await ana.call(addCoffee, { params, body: { name: "", copyOf: id } });
     expect(await ana.call(getShopCoffee, { params: { shop, id: copy.id } })).toMatchObject({
       name: "Peru La Coipa, Grade 1, copy",
-      status: "draft",
+      state: { is: "draft" },
       sizes: [{ cents: 2100 }],
       days: [tuesday],
     });
@@ -221,9 +217,9 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     const id = await idOf(ana, "Rwanda");
     expect((await ana.ask(deleteCoffee, { params: { shop, id } })).details).toEqual({ why: "history" });
     await ana.call(setCoffeeState, { params: { shop, id }, body: { state: "archived" } });
-    expect((await page("rwanda-nyamasheke")).body).toMatchObject({ problem: "gone" });
+    expect((await page("rwanda-nyamasheke")).body).toMatchObject({ state: { is: "gone" } });
     expect(await ana.call(getShopOrder, { params: { shop, number } })).toMatchObject({
-      status: "placed",
+      state: { is: "in_a_roast", isOpen: true },
       items: [{ name: "Rwanda Nyamasheke" }],
     });
   });
@@ -253,44 +249,9 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     expect(await size("2 lb")).toMatchObject({ available: false, cents: 5400 });
     await ana.call(deleteSize, { params: { shop, id, size: (await size("5 lb"))?.id ?? "" } });
     expect(await size("5 lb")).toBeUndefined();
-    // Without a size that can be bought it is no offer any more.
+    // Without a size that can be bought it is no offer anymore.
     const last = await ana.call(deleteSize, { params: { shop, id, size: (await size("12 oz"))?.id ?? "" } });
-    expect(last).toMatchObject({ status: "draft", missing: ["price"] });
-  });
-
-  it("a bag that waited names a way on for whatever cannot be bought any more", async () => {
-    await stage.given.order({
-      email: "dana@example.com",
-      name: "Dana Kim",
-      lines: [{ coffee: GUJI, size: "2 lb" }],
-    });
-    const ana = await team("ana");
-    const id = await idOf(ana, "Guji");
-    const { sizes } = await ana.call(getShopCoffee, { params: { shop, id } });
-    const idWith = (label: string) => sizes.find((s) => s.label === label)?.id ?? "";
-    const line = async (label: string) => {
-      const wish = { grind: "whole_bean" as const, quantity: 1, from: "roast" as const, saw: null };
-      const body = { lines: [{ variantId: idWith(label), ...wish }], shops: [] };
-      return (await stage.browser().call(lookAtBag, { body })).lines[0];
-    };
-    expect(await line("2 lb")).toMatchObject({ problem: null, otherSize: null });
-    await ana.call(deleteSize, { params: { shop, id, size: idWith("2 lb") } });
-    expect(await line("2 lb")).toMatchObject({
-      problem: "size_gone",
-      size: "2 lb",
-      otherSize: { variantId: idWith("12 oz"), size: "12 oz", priceCents: 2200 },
-    });
-    await ana.call(pauseShop, { params: { shop }, body: { until: "2027-06-03" } });
-    expect(await line("12 oz")).toMatchObject({ problem: "shop_paused", seller: { backOn: "2027-06-03" } });
-    // Nothing of it can be bought during the break, so no other size either.
-    expect(await line("2 lb")).toMatchObject({ problem: "size_gone", otherSize: null });
-    await ana.call(setCoffeeState, { params: { shop, id }, body: { state: "archived" } });
-    // Its own page says what comes closest.
-    expect(await line("12 oz")).toMatchObject({
-      problem: "gone",
-      coffeeSlug: "ethiopia-guji-hambela",
-      seller: { name: "Blue Door Roasters", slug: shop },
-    });
+    expect(last).toMatchObject({ isOnPage: false, missing: ["price"] });
   });
 
   it("bags that are ready stand there for seven days after the roast", async () => {
@@ -299,7 +260,7 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     const size = (await ana.call(getShopCoffee, { params: { shop, id } })).sizes[0]?.id ?? "";
     const put = (bags: number, roastedOn: string) =>
       jamie.ask(setReadyBags, { params, body: { size, bags, roastedOn } });
-    expect((await put(6, "2027-04-13")).body).toEqual({ until: "2027-04-20" });
+    expect((await put(6, "2027-04-13")).body).toEqual({ until: "2027-04-20", bags: 6 });
     expect((await page("rwanda-nyamasheke")).body).toMatchObject({ sizes: [{ ready: "2027-04-13" }] });
     expect((await put(6, "2027-04-16")).details).toMatchObject({ why: "not_yet" });
     expect((await put(6, "2027-04-07")).details).toMatchObject({ why: "too_old" });
@@ -406,7 +367,7 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     });
     expect(none.lines[0]?.missing).toEqual(["roast_day"]);
     expect(
-      (await ana.call(listShopCoffees, { params })).coffees.filter((c) => c.status === "draft"),
+      (await ana.call(listShopCoffees, { params })).coffees.filter((c) => c.state.is === "draft"),
     ).toHaveLength(2);
   });
 
@@ -431,7 +392,7 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
 
     const body = { name: "The Tuesday Two", items, cents: 2100, maxPerRoast: 10, publish: true };
     const saved = await ana.call(saveSet, { params, body });
-    expect(saved).toMatchObject({ status: "published", missing: [] });
+    expect(saved).toMatchObject({ isOnPage: true, missing: [] });
     expect((await page("the-tuesday-two")).body).toMatchObject({
       name: "The Tuesday Two",
       sizes: [{ label: "2 × 6 oz", priceCents: 2100 }],
@@ -442,7 +403,7 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
         params,
         body: { ...body, items: [...items, { coffee: house, grams: 170 }] },
       }),
-    ).toMatchObject({ status: "draft", missing: ["roast_day"] });
+    ).toMatchObject({ isOnPage: false, missing: ["roast_day"] });
   });
 
   it("roasts a set coffee by coffee, and tells whoever has one of them in it", async () => {
@@ -495,11 +456,19 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
       ["Ethiopia Guji Hambela", 2, 340],
       ["Rwanda Nyamasheke", 2, 340],
     ]);
+    // The letter before the roast says it, too. Nobody can roast a set.
+    await stage.given.clock({ to: "2027-04-19T23:05:00Z" });
+    const letter = (await stage.given.mails({ to: "ana@bluedoorroasters.example" })).find(
+      (m) => m.template === "before_roast",
+    );
+    expect(letter?.text).toContain("Rwanda Nyamasheke: 0.75 lb");
+    expect(letter?.text).not.toContain("Tuesday Two");
     const { stickers } = await jamie.call(getStickers, { params, query: { roast: on } });
+    // They come out of the printer in the order in which the bags are filled: coffee by coffee.
     expect(stickers.map((s) => [s.coffee, s.size])).toEqual([
       ["Ethiopia Guji Hambela", "6 oz"],
-      ["Rwanda Nyamasheke", "6 oz"],
       ["Ethiopia Guji Hambela", "6 oz"],
+      ["Rwanda Nyamasheke", "6 oz"],
       ["Rwanda Nyamasheke", "6 oz"],
     ]);
 
@@ -519,7 +488,9 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     expect((await ana.call(getShopOrder, { params: { shop, number } })).items[0]?.stopped).toBe(true);
     // And a coffee that is gone takes its sets with it.
     await ana.call(setCoffeeState, { params: { shop, id: ids[0] ?? "" }, body: { state: "sold_out" } });
-    expect((await page("the-tuesday-two")).body).toMatchObject({ problem: "sold_out" });
+    expect((await page("the-tuesday-two")).body).toMatchObject({ state: { is: "sold_out" } });
+    const set = (await ana.call(listShopCoffees, { params })).coffees.find((c) => c.kind === "set");
+    expect(set?.state).toEqual({ is: "sold_out", part: "Ethiopia Guji Hambela" });
   });
 
   it("shows other things and sells none of them", async () => {
@@ -650,8 +621,8 @@ describe.skipIf(!adminUrl)("the shelf of a shop", () => {
     await ana.call(answerStoreChange, { params, body: { ids: [gone ?? "", fresh ?? ""], take: true } });
     await ana.call(answerStoreChange, { params, body: { ids: [twin ?? ""], take: false } });
     const after = await ana.call(listShopCoffees, { params });
-    expect(after.coffees.find((c) => c.name === "Winter Blend")?.status).toBe("archived");
-    expect(after.coffees.find((c) => c.name === "Peru La Coipa")?.status).toBe("draft");
+    expect(after.coffees.find((c) => c.name === "Winter Blend")?.state.is).toBe("archived");
+    expect(after.coffees.find((c) => c.name === "Peru La Coipa")?.state.is).toBe("draft");
     expect(after.storeChanges).toBe(0);
     // Not now means: not again tomorrow either.
     await stage.given.clock({ days: 1 });

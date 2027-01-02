@@ -63,17 +63,17 @@ const group = (
 });
 
 export function menuOf(work: Work): readonly MenuGroup[] {
-  const { role } = work;
+  const { can } = work;
   const numbers = ["Review", "Plan ahead", "Costs", "Tax"] as const;
-  if (role === "accountant") {
+  if (!can.staff) {
     const books = group("Business", [...numbers, "Payouts"]);
     const invoices = { name: "Wholesale" as const, to: "wholesale/invoices" };
     return [{ ...books, lines: [...books.lines, ...(work.wholesale.on ? [invoices] : [])] }];
   }
-  const lead = role !== "staff";
-  const business = lead ? numbers : work.seesReview ? (["Review"] as const) : [];
-  const you = group("You", [role === "owner" ? "Team" : "Alerts"]);
-  if (work.status === "page_only") {
+  const lead = can.manager;
+  const business = lead ? numbers : can.review ? (["Review"] as const) : [];
+  const you = group("You", [can.owner ? "Team" : "Alerts"]);
+  if (work.state.is === "page_only") {
     const shop = group("Shop", ["Your page", lead && "Turn on orders"]);
     // Its first page is the one that says what the page does for them (Web 6.19).
     const lines = shop.lines.map((l) => (l.name === "Your page" ? { ...l, to: "" } : l));
@@ -81,7 +81,7 @@ export function menuOf(work: Work): readonly MenuGroup[] {
   }
   // One of us types it in (Web 10.23): only what stands in our list.
   if (work.weType) return [group("Shop", ["Coffees", "Your page", "Roast days", "Pickup and shipping"])];
-  if (work.status === "onboarding") {
+  if (work.state.is === "setting_up") {
     const tools = [
       "Turn on orders",
       "Coffees",
@@ -131,6 +131,7 @@ type Tab = readonly [name: string, to: string];
 const TABS: Partial<Record<ShopEntry, readonly Tab[]>> = {
   Review: [
     ["Week", "review"],
+    ["So far", "review/now"],
     ["Month", "review/month"],
     ["Sales", "review/sales"],
     ["Left per bag", "review/bags"],

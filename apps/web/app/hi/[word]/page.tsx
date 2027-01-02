@@ -1,4 +1,5 @@
 import { ApiError, getInvite, howItWorks, tasteMatches } from "@eightblocks/contracts";
+import { INVITE_KEPT_DAYS } from "@eightblocks/core/live";
 import { ButtonLink, Muted, P, PageTitle, Section, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -80,8 +81,8 @@ export default async function Page({ params }: Props) {
             <ButtonLink to={paths.coffees(market.slug)}>See coffee near you</ButtonLink>
           </div>
           <Muted size={14}>
-            For your first order here, within 30 days. The points need an account, and an email is enough for
-            one.
+            For your first order here, within {INVITE_KEPT_DAYS} days. The points need an account, and an
+            email is enough for one.
           </Muted>
         </Stack>
         {three.coffees.length > 0 ? (

@@ -20,6 +20,9 @@ export interface OrderTaxInput {
   readonly rateBps: number;
 }
 
+/** Nobody could have picked it up, so its postage is taxed with the coffee. */
+export const taxesPostage = (order: Pick<OrderTaxInput, "pickupOffered">): boolean => !order.pickupOffered;
+
 /**
  * The amount an order is taxed on, in Illinois. To be confirmed by the accountant before the first sale.
  *
@@ -37,7 +40,7 @@ export function taxedAmount(order: OrderTaxInput): Cents {
   }
   if (order.paidByUs > order.coffee) throw new RangeError("We never pay more than the coffee costs");
   const coffee = order.filedBy === "roastery" ? order.coffee : order.coffee - order.paidByUs;
-  return cents(coffee + (order.pickupOffered ? 0 : order.shipping));
+  return cents(coffee + (taxesPostage(order) ? order.shipping : 0));
 }
 
 /** Rounded once for each order, never line by line. */

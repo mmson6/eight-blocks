@@ -1,8 +1,7 @@
 import { openReceipt, pathOf } from "@eightblocks/contracts";
 import { type NextRequest, NextResponse } from "next/server";
 import { paths } from "../../../src/paths";
-
-const API = process.env.API_URL ?? "http://127.0.0.1:4000";
+import { API, forVisitor } from "../../../src/server/api";
 
 /** "View my order" in a receipt: this browser may see that payment from now on, without an account. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ token: string }> }) {
@@ -10,7 +9,10 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const to = (path: string) => NextResponse.redirect(new URL(path, process.env.WEB_URL ?? request.url), 303);
   const answer = await fetch(`${API}${pathOf(openReceipt, { params: { token } })}`, {
     method: "POST",
-    headers: { cookie: request.headers.get("cookie") ?? "", "content-type": "application/json" },
+    headers: {
+      ...forVisitor(request.headers, request.headers.get("cookie") ?? ""),
+      "content-type": "application/json",
+    },
     body: "{}",
     cache: "no-store",
   }).catch(() => null);

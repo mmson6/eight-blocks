@@ -1,6 +1,7 @@
 "use client";
 
 import { type ApiError, typeClaimCode } from "@eightblocks/contracts";
+import { CLAIM_CODE_MINUTES } from "@eightblocks/core/live";
 import { Button, Facts, Field, Muted, P, Stack, Text, TextLink, ToolTitle } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { type FormEvent, useState } from "react";
@@ -31,7 +32,7 @@ export function ClaimCode({
   const { busy, wrong, setWrong, run, follow, byEmail, byPhone } = useClaim(listing.slug);
   const id = mine?.id ?? "";
   const today = w.dayAt(c.now, c.timeZone);
-  const later = mine?.callAt ? w.deadline(mine.callAt, c.timeZone, today) : null;
+  const later = mine?.callAt ? w.atMoment(mine.callAt, c.timeZone, today) : null;
 
   const confirm = (typed: string) => {
     const digits = typed.replace(/\D/g, "");
@@ -71,7 +72,8 @@ export function ClaimCode({
           </ToolTitle>
           {kind === "email" ? (
             <P size={17}>
-              We sent 6 numbers to <span className="t--break">{ways.email}</span>. They work for 15 minutes.
+              We sent 6 numbers to <span className="t--break">{ways.email}</span>. They work for{" "}
+              {CLAIM_CODE_MINUTES} minutes.
             </P>
           ) : (
             <P size={17}>
@@ -126,7 +128,7 @@ export function ClaimCode({
                       className="link"
                       onClick={() => void run(() => byPhone(id, ways.opensAt ?? undefined), words)}
                     >
-                      Call me {w.deadline(ways.opensAt, c.timeZone, today)}
+                      Call me {w.atMoment(ways.opensAt, c.timeZone, today)}
                     </button>,
                   ]
                 : null,

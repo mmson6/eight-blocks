@@ -44,7 +44,7 @@ export function makeResendLetters(
     .filter(Boolean)
     .map((s) => Buffer.from(s.replace(/^whsec_/, ""), "base64"));
 
-  /** Null: they do not know it any more. */
+  /** Null: they do not know it anymore. */
   async function ask<T>(path: string): Promise<T | null> {
     let response: Response;
     try {

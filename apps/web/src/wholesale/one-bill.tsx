@@ -2,7 +2,8 @@ import type { WholesaleBillPage, Work } from "@eightblocks/contracts";
 import { Money, Muted, Note, Panel, SmallTitle, Split, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { BillLines } from "../business/one-bill";
-import { leads } from "../server/work";
+import { less } from "../money/money-words";
+
 import { BillButton } from "./bill-steps";
 
 /** One invoice as the shop sees it: only its own coffee, and what arrives of it. */
@@ -10,8 +11,9 @@ export function ShopBill({ work, bill: b }: { readonly work: Work; readonly bill
   const step = (what: "remind" | "arrived" | "not_arrived", look: "main" | "second" = "second") => (
     <BillButton shop={work.slug} number={b.number} what={what} name={b.company} look={look} />
   );
-  const lead = leads(work);
-  const paid = b.paidAt ? w.day(w.dayAt(b.paidAt, b.timeZone), b.today) : null;
+  const lead = work.can.manager;
+  const { state } = b;
+  const due = `due ${w.day(b.dueOn, b.today)}`;
   return (
     <Split
       width={340}
@@ -25,8 +27,8 @@ export function ShopBill({ work, bill: b }: { readonly work: Work; readonly bill
                 <Money
                   rows={[
                     { label: "Coffee", value: w.usd(b.coffeeCents) },
-                    { label: "Our commission", value: `−${w.usd(b.gets.feeCents)}` },
-                    { label: "Card or bank fee", value: `−${w.usd(b.gets.cardFeeCents)}` },
+                    { label: "Our commission", value: less(b.gets.feeCents) },
+                    { label: "Card or bank fee", value: less(b.gets.cardFeeCents) },
                     { label: "You get", value: w.usd(b.gets.amountCents), kind: "total" as const },
                   ]}
                 />
@@ -44,14 +46,14 @@ export function ShopBill({ work, bill: b }: { readonly work: Work; readonly bill
               <Muted as="p">
                 {b.howToPay ?? "Say how, under “How you supply them”, and it stands on every invoice."}
               </Muted>
-              {!lead ? null : b.status === "paid" ? (
-                b.paidWith === "outside" ? (
+              {!lead || state.is === "nothing_left" ? null : state.is === "paid" ? (
+                state.with === "outside" ? (
                   step("not_arrived")
                 ) : null
               ) : (
                 <Stack gap={10}>
                   {step("arrived", "main")}
-                  {b.status === "on_its_way" ? step("not_arrived") : null}
+                  {state.is === "on_its_way" ? step("not_arrived") : null}
                   {b.mayRemind ? step("remind") : null}
                 </Stack>
               )}
@@ -61,9 +63,13 @@ export function ShopBill({ work, bill: b }: { readonly work: Work; readonly bill
       }
     >
       <Stack gap={[20, 26]}>
-        {paid ? (
-          <Note kind="calm" title={`Paid ${paid}`} live={false} />
-        ) : b.status === "on_its_way" ? (
+        {state.is === "paid" ? (
+          <Note kind="calm" title={`Paid ${w.day(w.dayAt(state.at, b.timeZone), b.today)}`} live={false} />
+        ) : state.is === "nothing_left" ? (
+          <Note kind="calm" title={w.say(w.BILL, state)} live={false}>
+            <span>{w.NOTHING_LEFT}</span>
+          </Note>
+        ) : state.is === "on_its_way" ? (
           <Note
             kind="info"
             icon="clock"
@@ -76,8 +82,8 @@ export function ShopBill({ work, bill: b }: { readonly work: Work; readonly bill
                 : "Look at your bank or your mail. When it is there, press “It arrived”."}
             </span>
           </Note>
-        ) : b.late > 0 ? (
-          <Note kind="bad" title={`${w.count(b.late, "day")} late`} live={false}>
+        ) : state.is === "late" ? (
+          <Note kind="bad" title={w.lateSays(state)} live={false}>
             <span>
               It was due {w.day(b.dueOn, b.today)}.{" "}
               {b.remindedAt
@@ -87,9 +93,7 @@ export function ShopBill({ work, bill: b }: { readonly work: Work; readonly bill
           </Note>
         ) : (
           <Muted as="p" size={16}>
-            {b.status === "open"
-              ? `It still grows this month, and is due ${w.day(b.dueOn, b.today)}.`
-              : `Due ${w.day(b.dueOn, b.today)}`}
+            {state.is === "grows" ? `It still grows this month, and is ${due}.` : w.sentence(due)}
           </Muted>
         )}
         <BillLines bill={b} today={b.today} withShop={false} />

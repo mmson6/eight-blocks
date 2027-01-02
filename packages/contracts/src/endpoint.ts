@@ -23,6 +23,21 @@ export interface EndpointSpec {
    * Never what is an owner's own: the signature, the bank, the numbers, their customers, and what their own store sells.
    */
   readonly weType?: true;
+  /**
+   * It orders or pays for something. An app that is older than the one we allow gets `update_needed` here (App 10.5): it may not know our
+   * prices and terms as they are now. It can still open orders and show a code.
+   */
+  readonly orders?: true;
+  /**
+   * An app for roasteries that is too old may still do this: whatever happens in the shop anyway, and stopping a coffee (roasters 10.4). Reading
+   * always works.
+   */
+  readonly evenOld?: true;
+  /**
+   * A tablet of the shop can do what staff can. This one it cannot do before somebody has said "It is me" on their own phone: it stops a roast,
+   * moves one, or writes to a customer (roasters 12.8).
+   */
+  readonly person?: true;
   /** It creates something that must exist once: an order, a payment, a refund, a label. Needs an `Idempotency-Key`. */
   readonly once?: true;
   /**
@@ -57,6 +72,10 @@ export type Door =
   | "us_everything"
   | "machine";
 
+/** Our apps say who they are with every call: `x-app: iphone 1.4.2`, or `roaster-ios 1.0.0` from the one for roasteries. The website says nothing. */
+export const APP_HEADER = "x-app";
+export type AppKind = "iphone" | "android" | "roaster-ios" | "roaster-android";
+
 export const endpoint = <const E extends EndpointSpec>(spec: E): E => spec;
 
 type Part<E, K extends string> = E extends { readonly [P in K]: infer S extends z.ZodType }
@@ -76,6 +95,8 @@ export interface How {
   readonly init?: Omit<RequestInit, "body" | "headers" | "method">;
   /** For a call that must happen once. The same key again gives the same answer. */
   readonly key?: string;
+  /** The app keeps its cookies itself, so it does the last step. */
+  readonly fetch?: typeof fetch;
 }
 
 /** The server said no, or did not answer. A page goes by `code` and shows its own words. */
@@ -116,7 +137,7 @@ export async function call<const E extends EndpointSpec>(
   let response: Response;
   let text: string;
   try {
-    response = await fetch(`${how.baseUrl}${pathOf(spec, input as object)}`, {
+    response = await (how.fetch ?? fetch)(`${how.baseUrl}${pathOf(spec, input as object)}`, {
       ...how.init,
       method: spec.method,
       headers: {

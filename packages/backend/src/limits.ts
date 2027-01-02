@@ -15,6 +15,11 @@ const beginning = (at: Date, per: Limit["per"]): Date =>
 
 /** Everything, from one address, on one server, in a minute. */
 const A_MINUTE = { looks: 300, changes: 60 };
+/**
+ * A full shop has one Wi-Fi for its tablets, its team and everybody who waits for a coffee. To us they are one address. Where somebody of a shop
+ * works, there is room for that many more, for a day.
+ */
+const ROOM_OF_A_SHOP = 10;
 
 export interface LimitDeps {
   readonly callCounter: CallCounter;
@@ -25,11 +30,22 @@ export interface LimitDeps {
 export function makeLimits({ callCounter, clock, secrets }: LimitDeps) {
   let minute = 0;
   let calls = new Map<string, number>();
+  /** Networks in which somebody of a shop was signed in, and until when we remember it. In memory: a tablet asks every ten seconds. */
+  const shops = new Map<string, number>();
+  const roomOf = (address: string): number =>
+    (shops.get(address) ?? 0) > clock.now().getTime() ? ROOM_OF_A_SHOP : 1;
   const keyOf = (what: string, address: string): string => {
     const day = clock.now().toISOString().slice(0, 10);
     return `${what}:${secrets.fingerprint(`${day}:${address}`).slice(0, 32)}`;
   };
   return {
+    roomOf,
+    /** Somebody of a shop works in this network. */
+    sawShop(address: string): void {
+      const now = clock.now().getTime();
+      if (shops.size > 10_000) for (const [key, until] of shops) if (until <= now) shops.delete(key);
+      shops.set(address, now + LONG.day);
+    },
     /** Counts one call. False: that was one too many. It lives in memory, because it is asked for every call. */
     aMinute(address: string, changes: boolean): boolean {
       const now = Math.floor(clock.now().getTime() / 60_000);
@@ -43,15 +59,21 @@ export function makeLimits({ callCounter, clock, secrets }: LimitDeps) {
         return n;
       };
       const all = add(address);
-      return all <= A_MINUTE.looks && (!changes || add(`${address} changes`) <= A_MINUTE.changes);
+      const room = roomOf(address);
+      return (
+        all <= A_MINUTE.looks * room && (!changes || add(`${address} changes`) <= A_MINUTE.changes * room)
+      );
     },
     /** Counts it. False: that was one too many. */
     async allows(what: string, address: string, { most, per }: Limit): Promise<boolean> {
-      return (await callCounter.count(keyOf(what, address), beginning(clock.now(), per))) <= most;
+      const room = roomOf(address);
+      return (await callCounter.count(keyOf(what, address), beginning(clock.now(), per))) <= most * room;
     },
     /** Does not count: is it full already? */
     async isFull(what: string, address: string, { most, per }: Limit): Promise<boolean> {
-      return (await callCounter.look(keyOf(what, address), beginning(clock.now(), per))) >= most;
+      return (
+        (await callCounter.look(keyOf(what, address), beginning(clock.now(), per))) >= most * roomOf(address)
+      );
     },
   };
 }

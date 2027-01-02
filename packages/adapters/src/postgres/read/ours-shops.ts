@@ -1,76 +1,97 @@
 import {
-  addDays,
-  commissionFor,
-  firstDayForPlan,
   type HeldBecause,
-  lastDayOf,
-  lastPayoutDay,
   licenseOf,
   localTime,
   NotFound,
   type NotReady,
   type PlainDate,
-  plainDate,
-  planOn,
-  rateIn,
-  taxRateOn,
-  versionOn,
+  shopNow,
   whatIsMissing,
 } from "@eightblocks/core";
-import { type RawBuilder, sql } from "kysely";
-import { type Scoped, withLook } from "../actor";
-import { asSystem } from "../roles";
+import { sql } from "kysely";
 import { loadRhythms } from "../stores/days";
 import { makeTx } from "../unit";
-import { type OursPageDeps, PROMISES } from "./ours-day";
+import { type OursPageDeps, oursBase, PROMISES } from "./ours-base";
+import {
+  coffeesOf,
+  detailsOf,
+  feesOf,
+  hintsOf,
+  historyOf,
+  mayLookUntil,
+  noticeOf,
+  openingOf,
+  papersOf,
+  signedBy,
+  taxOf,
+  teamOf,
+} from "./ours-one-shop";
 
 // The shops, for us: all of them with how they do, and one of them with everything that we decide about it (Web 10.7, 10.8).
 // What an owner's numbers say is not here: those are only for whoever the owner lets in.
 
-/** Where a shop stands. `prepared`: we type it in, or its owner has not opened it yet. `waiting`: one of us has to look at something. */
-export type ShopState =
-  "prepared" | "waiting" | "open" | "held" | "paused" | "leaving" | "setting_up" | "page_only" | "left";
+/** A shop in our list. Counted and sorted by it, so the database decides: what one of us has to look at goes before how the shop itself stands. */
+type InList =
+  "prepared" | "waits_for_us" | "open" | "held" | "paused" | "leaving" | "setting_up" | "page_only" | "left";
 export type ShopsShown = "all" | "waiting" | "open" | "paused" | "setting_up" | "left";
 
 const DAY = 86_400_000;
-const STATE = sql`case
+const IN_LIST = sql`case
   when r.status = 'offboarded' then 'left'
   when exists (select 1 from prepared_shop t where t.roastery_id = r.id and t.opened_at is null) then 'prepared'
   when exists (select 1 from opening_check c where c.roastery_id = r.id and c.answer is null)
-    or exists (select 1 from roastery_license x where x.roastery_id = r.id and x.status = 'pending') then 'waiting'
+    or exists (select 1 from roastery_license x where x.roastery_id = r.id and x.status = 'pending') then 'waits_for_us'
   when r.held_because is not null and r.status in ('active', 'paused') then 'held'
   when r.status = 'onboarding' then 'setting_up'
   when r.status = 'page_only' then 'page_only'
   when n.roastery_id is not null then 'leaving'
   when r.status = 'paused' or not r.accepts_orders then 'paused'
   else 'open' end`;
-const IN_LIST: Readonly<Record<ShopsShown, readonly ShopState[]>> = {
-  all: ["waiting", "open", "held", "paused", "leaving", "prepared", "setting_up", "page_only"],
-  waiting: ["waiting"],
+const SHOWN: Readonly<Record<ShopsShown, readonly InList[]>> = {
+  all: ["waits_for_us", "open", "held", "paused", "leaving", "prepared", "setting_up", "page_only"],
+  waiting: ["waits_for_us"],
   open: ["open", "leaving"],
   paused: ["held", "paused"],
   setting_up: ["prepared", "setting_up", "page_only"],
   left: ["left"],
 };
 
-export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
-  const read = <T>(work: (trx: Scoped, at: Date) => Promise<T>): Promise<T> =>
-    withLook(database, { kind: "system" }, (trx) => asSystem(trx, () => work(trx, clock.now())));
-  const rowsOf = async <T>(trx: Scoped, query: RawBuilder<T>): Promise<T[]> =>
-    (await query.execute(trx)).rows;
+const shownAs = (r: {
+  readonly in_list: InList;
+  readonly held_because: HeldBecause | null;
+  readonly last_order_on: PlainDate | null;
+}) => {
+  const is = r.in_list;
+  if (is === "held") return { is, because: r.held_because ?? ("us" as const) };
+  if (is === "leaving") return { is, lastOrderOn: r.last_order_on as PlainDate };
+  return { is };
+};
 
-  /** Orders, kept promises and problems of thirty days. */
-  const howItGoes = (at: Date) => {
+export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
+  const { read, rowsOf } = oursBase({ database, clock });
+
+  /** Orders, kept promises and problems of thirty days, counted once for all shops (`r`) or for one. */
+  const howItGoes = (at: Date, slug?: string) => {
     const since = new Date(at.getTime() - 30 * DAY);
-    return sql`
-      (select count(*)::int from orders o where o.roastery_id = r.id and not o.is_test
-         and o.status not in ('draft', 'cancelled') and o.placed_at > ${since}) as orders,
-      (select count(*)::int from ${PROMISES} p where p.roastery_id = r.id
-         and p.due > ${since} and p.due <= ${at}) as due,
-      (select count(*)::int from ${PROMISES} p where p.roastery_id = r.id
-         and p.due > ${since} and p.due <= ${at} and p.kept_at <= p.due) as kept,
-      (select count(*)::int from problem_report x join orders o on o.id = x.order_id
-         where o.roastery_id = r.id and not o.is_test and x.created_at > ${since}) as problems`;
+    const here = (shop: string) =>
+      slug ? sql`${sql.ref(shop)} = (select id from roastery where slug = ${slug})` : sql`true`;
+    return {
+      columns: sql`coalesce(bought.n, 0) as orders, coalesce(promised.due, 0) as due, coalesce(promised.kept, 0) as kept,
+              coalesce(wrong.n, 0) as problems`,
+      joins: sql`
+            left join (
+              select o.roastery_id, count(*)::int as n from orders o
+              where ${here("o.roastery_id")} and not o.is_test and o.status not in ('draft', 'cancelled') and o.placed_at > ${since}
+              group by 1) bought on bought.roastery_id = r.id
+            left join (
+              select p.roastery_id, count(*)::int as due, count(*) filter (where p.kept_at <= p.due)::int as kept from ${PROMISES} p
+              where ${here("p.roastery_id")} and p.due > ${since} and p.due <= ${at}
+              group by 1) promised on promised.roastery_id = r.id
+            left join (
+              select o.roastery_id, count(*)::int as n from problem_report x join orders o on o.id = x.order_id
+              where ${here("o.roastery_id")} and not o.is_test and x.created_at > ${since}
+              group by 1) wrong on wrong.roastery_id = r.id`,
+    };
   };
 
   return {
@@ -84,12 +105,13 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
 
     list: (show: ShopsShown) =>
       read(async (trx, at) => {
+        const goes = howItGoes(at);
         const rows = await rowsOf(
           trx,
           sql<{
             slug: string;
             name: string;
-            state: ShopState;
+            in_list: InList;
             held_because: HeldBecause | null;
             last_order_on: PlainDate | null;
             plan: string | null;
@@ -101,7 +123,7 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
             problems: number;
             timezone: string;
           }>`
-            select r.slug, r.name, ${STATE} as state, r.held_because, n.last_order_on::text as last_order_on, r.timezone,
+            select r.slug, r.name, ${IN_LIST} as in_list, r.held_because, n.last_order_on::text as last_order_on, r.timezone,
               -- What it pays, or what it signed for the day on which it opens.
               case when r.status in ('active', 'paused') then coalesce(f.code, s.code)
                 when r.status <> 'offboarded' then g.code end as plan,
@@ -109,8 +131,9 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
                 when r.status <> 'offboarded' then g.name end as plan_name,
               case when r.payouts_enabled then 'connected' when r.stripe_account_id is not null then 'begun'
                 else 'none' end as bank,
-              ${howItGoes(at)}
+              ${goes.columns}
             from roastery r
+            ${goes.joins}
             left join roastery_notice n on n.roastery_id = r.id and n.withdrawn_at is null
             left join lateral (
               select p.code, p.name from roastery_fee_assignment a join fee_plan p on p.id = a.fee_plan_id
@@ -120,9 +143,9 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
               select p.code, p.name from signature_that_counts(r.id) x
               join fee_plan p on p.id = x.fee_plan_id) g on true
             cross join (select code, name from fee_plan where family = 'standard' and starts_at is null) s
-            order by array_position(array['waiting', 'held'], ${STATE}) nulls last, lower(r.name), r.slug`,
+            order by array_position(array['waits_for_us', 'held'], ${IN_LIST}) nulls last, lower(r.name), r.slug`,
         );
-        const count = (which: ShopsShown) => rows.filter((r) => IN_LIST[which].includes(r.state)).length;
+        const count = (which: ShopsShown) => rows.filter((r) => SHOWN[which].includes(r.in_list)).length;
         return {
           today: localTime(at, rows[0]?.timezone ?? "UTC").day,
           counts: {
@@ -134,13 +157,11 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
             left: count("left"),
           },
           shops: rows
-            .filter((r) => IN_LIST[show].includes(r.state))
+            .filter((r) => SHOWN[show].includes(r.in_list))
             .map((r) => ({
               slug: r.slug,
               name: r.name,
-              state: r.state,
-              heldBecause: r.state === "held" ? r.held_because : null,
-              leavesOn: r.state === "leaving" ? r.last_order_on : null,
+              state: shownAs(r),
               plan: r.plan && r.plan_name ? { code: r.plan, name: r.plan_name } : null,
               orders: r.orders,
               onTimeBps: r.due > 0 ? Math.round((r.kept / r.due) * 10_000) : null,
@@ -154,13 +175,16 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
 
     one: (slug: string) =>
       read(async (trx, at) => {
+        const goes = howItGoes(at, slug);
         const [r] = await rowsOf(
           trx,
           sql<{
             id: string;
-            state: ShopState;
+            in_list: InList;
             status: "page_only" | "onboarding" | "active" | "paused" | "offboarded";
             takes_orders: boolean;
+            accepts_orders: boolean;
+            last_order_on: PlainDate | null;
             held_note: string | null;
             held_by: string | null;
             held_at: Date | null;
@@ -189,7 +213,7 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
             problems: number;
             open_orders: number;
           }>`
-            select r.id, ${STATE} as state, r.status, r.takes_orders, r.held_note, r.held_at, r.paused_at,
+            select r.id, ${IN_LIST} as in_list, r.status, r.takes_orders, r.accepts_orders, n.last_order_on::text as last_order_on, r.held_note, r.held_at, r.paused_at,
               coalesce((select o.name from our_staff o where o.email = r.held_by), r.held_by) as held_by,
               r.pause_reason, r.paused_until::text as paused_until, r.bank_last4, r.story, r.link_name, r.claimed_at,
               r.left_at, m.slug as market, m.name as market_name, m.id as market_id, m.report_days, m.shipping_regions,
@@ -197,8 +221,9 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
               (select count(*)::int from listing_photo f where f.listing_id = l.id) as photos,
               (select count(*)::int from orders o where o.roastery_id = r.id and not o.is_test
                  and o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped')) as open_orders,
-              ${howItGoes(at)}
+              ${goes.columns}
             from roastery r join market m on m.id = r.market_id join listing l on l.roastery_id = r.id
+            ${goes.joins}
             left join roastery_notice n on n.roastery_id = r.id and n.withdrawn_at is null
             where r.slug = ${slug}`,
         );
@@ -210,159 +235,14 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
         const today = day(at);
         const isOpen = s.status === "active" || s.status === "paused";
 
-        const papers = await trx
-          .selectFrom("roastery_license")
-          .selectAll()
-          .where("roastery_id", "=", r.id)
-          .orderBy("created_at", "desc")
-          .limit(8)
-          .execute();
-        const team = await trx
-          .selectFrom("roastery_member as m")
-          .innerJoin("auth_user as u", "u.id", "m.user_id")
-          .select(["u.id", "u.name", "u.email", "m.role"])
-          .where("m.roastery_id", "=", r.id)
-          .orderBy(sql`array_position(array['owner', 'manager', 'staff', 'accountant'], m.role)`)
-          .orderBy("m.created_at")
-          .execute();
-        const [coffees] = await rowsOf(
-          trx,
-          sql<{ published: number; drafts: number; without_taste: number; without_price: number }>`
-            select count(*) filter (where p.status = 'published')::int as published,
-              count(*) filter (where p.status = 'draft')::int as drafts,
-              count(*) filter (where p.status = 'published' and p.flavor_family is null)::int as without_taste,
-              count(*) filter (where p.status = 'published' and not exists (
-                select 1 from product_variant v where v.product_id = p.id and v.available and v.price_cents > 0))::int
-                as without_price
-            from product p where p.roastery_id = ${r.id}::uuid`,
-        );
-        const signed = await trx
-          .selectFrom("roastery_agreement as g")
-          .innerJoin("fee_plan as p", "p.id", "g.fee_plan_id")
-          .select(["g.version", "g.signed_at", "g.signed_name", "g.signed_title", "g.fee_plan_months"])
-          .select(["p.code", "p.name"])
-          .where("g.roastery_id", "=", r.id)
-          .orderBy("g.signed_at", "desc")
-          .limit(1)
-          .executeTakeFirst();
-        const sent = await trx
-          .selectFrom("opening_check as c")
-          .leftJoin("auth_user as u", "u.id", "c.sent_by")
-          .select(["c.sent_at", "c.opens_at", "c.answer", "c.what_to_change", "u.name as by"])
-          .where("c.roastery_id", "=", r.id)
-          .orderBy("c.sent_at", "desc")
-          .limit(1)
-          .executeTakeFirst();
-        const notice = await trx
-          .selectFrom("roastery_notice")
-          .selectAll()
-          .where("roastery_id", "=", r.id)
-          .where("withdrawn_at", "is", null)
-          .executeTakeFirst();
-        const look = await trx
-          .selectFrom("support_access")
-          .select("until_at")
-          .where("roastery_id", "=", r.id)
-          .where("revoked_at", "is", null)
-          .where("until_at", ">", at)
-          .orderBy("until_at", "desc")
-          .limit(1)
-          .executeTakeFirst();
-        const hints = await trx
-          .selectFrom("license_hint")
-          .select(["place", "paper"])
-          .where("market_id", "=", r.market_id)
-          .orderBy("sort_order")
-          .execute();
-        const details = await trx
-          .selectFrom("details_check")
-          .select(["year", "asked_at", "answered_at"])
-          .where("roastery_id", "=", r.id)
-          .orderBy("year", "desc")
-          .limit(1)
-          .executeTakeFirst();
-        const history = await trx
-          .selectFrom("audit_log as a")
-          .leftJoin("our_staff as o", "o.email", "a.actor")
-          .select([
-            "a.id",
-            "a.actor",
-            "o.name",
-            "a.action",
-            "a.before",
-            "a.after",
-            "a.because",
-            "a.created_at",
-          ])
-          .where("a.target_kind", "=", "roastery")
-          .where("a.target_id", "=", slug)
-          .orderBy("a.id", "desc")
-          .limit(12)
-          .execute();
-
-        // The town takes something on coffee, and something else on mugs. Neighbors differ, so somebody looks it up.
-        const rates = await tx.shopping.taxRates([s.region]);
-        const town = s.town ? { region: s.region, town: s.town } : null;
-        const coffeeTax = town && taxRateOn(rates, town, "groceries", today);
-        const otherTax = town && taxRateOn(rates, town, "general", today);
-        const lookedUp = town
-          ? await trx
-              .selectFrom("sales_tax_rate")
-              .select((e) => e.fn.max("checked_on").as("on"))
-              .where("region", "=", s.region)
-              .where("town", "=", s.town)
-              .executeTakeFirst()
-          : null;
-
-        const pricing = (await tx.shopping.plans([r.id])).get(r.id);
+        const shop = r.id;
+        const signed = await signedBy(trx, shop);
+        const opening = await openingOf(trx, shop, day);
+        const opensOn = opening && opening.answer !== "change" ? opening.on : null;
+        const pricing = (await tx.shopping.plans([shop])).get(shop);
         if (!pricing) throw new NotFound("fee plan");
-        // One name for all the versions of a plan. The newest one says how it is called.
-        const names = await trx
-          .selectFrom("fee_plan")
-          .select(["family", "name"])
-          .orderBy("created_at")
-          .execute();
-        const planName = (family: string) => names.findLast((p) => p.family === family)?.name ?? family;
-        const familyOf = (code: string) => pricing.plans.find((p) => p.code === code)?.family ?? code;
-        const covers = (a: { readonly startsAt: Date; readonly endsAt: Date | null }, moment: Date) =>
-          a.startsAt <= moment && (a.endsAt === null || a.endsAt > moment);
-        const running = pricing.assignments
-          .filter((a) => covers(a, at))
-          .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())[0];
-        const coming = pricing.assignments
-          .filter((a) => a.startsAt > at)
-          .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())[0];
-        const nowCode = familyOf(
-          commissionFor(pricing, { acquisition: "platform", orderSeq: "first", at }).planCode,
-        );
-        const opensOn = sent && sent.answer !== "change" ? day(sent.opens_at) : null;
-        const signedLast =
-          signed && opensOn
-            ? lastDayOf({ planCode: signed.code, months: signed.fee_plan_months }, opensOn)
-            : null;
-        /** What counts now or from the opening day on, and what comes after it. */
-        const plan = isOpen
-          ? {
-              code: nowCode,
-              name: planName(nowCode),
-              from: running ? day(running.startsAt) : null,
-              until: running?.endsAt ? addDays(day(running.endsAt), -1) : null,
-              next: running?.endsAt
-                ? { on: day(running.endsAt), name: planName(planOn(pricing, running.endsAt).family) }
-                : coming
-                  ? { on: day(coming.startsAt), name: planName(planOn(pricing, coming.startsAt).family) }
-                  : null,
-            }
-          : s.agreement && signed
-            ? {
-                code: familyOf(signed.code),
-                name: signed.name,
-                from: opensOn,
-                until: signedLast,
-                next: signedLast ? { on: addDays(signedLast, 1), name: planName("standard") } : null,
-              }
-            : null;
-        const given = isOpen ? null : coming || running;
+        const counts = s.agreement && signed ? signed : null;
+        const fees = await feesOf(trx, pricing, { isOpen, opensOn, signed: counts, timeZone: zone }, at, day);
 
         return {
           now: at,
@@ -371,25 +251,22 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
           slug,
           name: s.name,
           market: { slug: r.market, name: r.market_name },
-          state: r.state,
-          status: r.status,
-          takesOrders: r.takes_orders,
+          state: shopNow({
+            status: r.status,
+            takesOrders: r.takes_orders,
+            accepts: r.accepts_orders,
+            held: s.heldBecause && { because: s.heldBecause, note: r.held_note, licenseEnded: null },
+            pause: { since: r.paused_at, until: r.paused_until, note: r.pause_reason },
+            lastOrderOn: r.last_order_on,
+            leftOn: r.left_at && day(r.left_at),
+          }),
+          inList: shownAs({ ...r, held_because: s.heldBecause }),
           canBeFreed: r.status === "page_only" || r.status === "onboarding",
           isListed: r.listing_status !== "removed" && r.listing_status !== "draft",
           held: s.heldBecause
             ? { because: s.heldBecause, note: r.held_note, by: r.held_by, at: r.held_at }
             : null,
-          paused: r.paused_at ? { at: r.paused_at, note: r.pause_reason, until: r.paused_until } : null,
-          leftOn: r.left_at && s.status === "offboarded" ? day(r.left_at) : null,
-          opening: sent
-            ? {
-                on: day(sent.opens_at),
-                sentAt: sent.sent_at,
-                by: sent.by,
-                answer: sent.answer,
-                whatToChange: sent.what_to_change,
-              }
-            : null,
+          opening,
           /** Before it opens. Empty: only our yes is missing. */
           missing: isOpen
             ? ([] as NotReady[])
@@ -403,47 +280,25 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
             needsTaxAccount: s.market.taxFiledBy === "roastery",
             region: r.region,
           },
-          tax: {
-            town: s.town,
-            coffeeBps: coffeeTax,
-            otherBps: otherTax,
-            checkedOn: lookedUp?.on ? plainDate(lookedUp.on) : null,
-          },
-          papers: papers.map((p) => ({
-            id: p.id,
-            kind: p.kind,
-            number: p.number,
-            status: p.status,
-            until: p.valid_until && plainDate(p.valid_until),
-            note: p.decided_note,
-            sentOn: day(p.created_at),
-            fileKey: p.file_key,
-          })),
+          tax: await taxOf(trx, tx, s, today),
+          papers: await papersOf(trx, shop, day, today),
           license: { ...licenseOf(s.papers) },
-          hints,
-          coffees: {
-            published: coffees?.published ?? 0,
-            drafts: coffees?.drafts ?? 0,
-            withoutTaste: coffees?.without_taste ?? 0,
-            withoutPrice: coffees?.without_price ?? 0,
-          },
-          roastDays: (await loadRhythms(trx, r.id)).map((x) => ({
+          hints: await hintsOf(trx, r.market_id),
+          coffees: await coffeesOf(trx, shop),
+          roastDays: (await loadRhythms(trx, shop)).map((x) => ({
             weekday: x.weekday,
             everyWeeks: x.everyWeeks,
             closes: x.closes,
           })),
           ways: { pickup: s.pickup, ships: s.ships, shipsTo: r.shipping_regions },
           page: { photos: r.photos, story: Boolean(r.story) },
-          agreement:
-            signed && s.agreement
-              ? {
-                  version: signed.version,
-                  on: day(signed.signed_at),
-                  name: signed.signed_name,
-                  title: signed.signed_title,
-                  isNewest: s.newest === null || s.newest.version === signed.version,
-                }
-              : null,
+          agreement: counts && {
+            version: counts.version,
+            on: day(counts.signed_at),
+            name: counts.signed_name,
+            title: counts.signed_title,
+            isNewest: s.newest === null || s.newest.version === counts.version,
+          },
           bank: {
             connected: s.bank.canBePaid,
             begun: s.bank.accountId !== null,
@@ -451,61 +306,18 @@ export function makeOursShopPages({ database, clock, secrets }: OursPageDeps) {
             days: s.market.bankDays,
             firstOrderOn: s.firstOrderAt && day(s.firstOrderAt),
           },
-          details: details
-            ? {
-                askedOn: day(details.asked_at),
-                answeredOn: details.answered_at ? day(details.answered_at) : null,
-              }
-            : null,
-          team,
+          details: await detailsOf(trx, shop, day),
+          team: await teamOf(trx, shop),
           month: {
             orders: r.orders,
             onTimeBps: r.due > 0 ? Math.round((r.kept / r.due) * 10_000) : null,
             problems: r.problems,
           },
           openOrders: r.open_orders,
-          plan,
-          /** Something cheaper that we gave it before it opens. */
-          given:
-            given && s.agreement
-              ? {
-                  name: planName(pricing.plans.find((p) => p.id === given.feePlanId)?.family ?? ""),
-                  from: day(given.startsAt),
-                  until: given.endsAt ? addDays(day(given.endsAt), -1) : null,
-                }
-              : null,
-          plans: [...new Set(names.map((n) => n.family))].map((family) => {
-            const p = versionOn(pricing.plans, family, at);
-            return {
-              code: family,
-              name: planName(family),
-              first: rateIn(p, "platform", "first"),
-              repeat: rateIn(p, "platform", "repeat"),
-              own: rateIn(p, "roastery", "first"),
-              /** The first day on which this shop could have it. */
-              firstDay: isOpen ? firstDayForPlan(pricing, p, today, today, zone) : today,
-            };
-          }),
-          notice: notice
-            ? {
-                byUs: notice.by_us,
-                because: notice.because ?? notice.feedback,
-                givenOn: day(notice.given_at),
-                lastOrderOn: plainDate(notice.last_order_on),
-                lastPayoutOn: lastPayoutDay(addDays(plainDate(notice.last_order_on), 5), r.report_days),
-              }
-            : null,
-          /** Until then the owner lets us look at its numbers. */
-          lookUntil: look?.until_at ?? null,
-          history: history.map((h) => ({
-            id: String(h.id),
-            by: h.name ?? h.actor,
-            what: h.action,
-            before: h.before as Record<string, unknown> | null,
-            after: h.after as Record<string, unknown> | null,
-            because: h.because,
-            at: h.created_at,
-          })),
+          ...fees,
+          notice: await noticeOf(trx, shop, day, r.report_days),
+          lookUntil: await mayLookUntil(trx, shop, at),
+          history: await historyOf(trx, slug),
         };
       }),
   };

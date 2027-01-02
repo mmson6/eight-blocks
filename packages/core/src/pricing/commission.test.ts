@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { cents } from "../shared/money";
 import { InMemoryFeePlans, seedLaunchFeePlans } from "../testing";
-import { commissionCents, commissionFor, newestOf, versionOn } from "./commission";
+import { commissionCents, commissionFor, feesFrom, newestOf, versionOn } from "./commission";
 import { type Acquisition, type OrderSeq, PricingConfigError } from "./types";
 
 const ROASTERY = "roastery-1";
@@ -36,6 +36,19 @@ describe("commissionFor", () => {
 
     expect(quote.planCode).toBe(plan);
     expect(quote.rateBps).toBe(bps);
+  });
+
+  it("knows what changes next, and that a higher fee never comes for whoever has given notice", async () => {
+    const plans = seedLaunchFeePlans();
+    plans.assign(ROASTERY, "partner", "2026-05-01T00:00:00Z", "2027-03-01T06:00:00Z");
+    const says = async (when: Date) => {
+      const { now, next } = feesFrom(await dataFor(plans), when);
+      return [now.code, next?.plan.code ?? null, next?.from.toISOString() ?? null];
+    };
+    expect(await says(at)).toEqual(["partner", "standard", "2027-03-01T06:00:00.000Z"]);
+    expect(await says(new Date("2027-04-01T12:00:00Z"))).toEqual(["standard", null, null]);
+    plans.notices.set(ROASTERY, new Date("2026-11-20T12:00:00Z"));
+    expect(await says(at)).toEqual(["partner", null, null]);
   });
 
   it("uses the standard plan when the roastery has no assignment", async () => {

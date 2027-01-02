@@ -1,4 +1,5 @@
 import { type AnswerOf, listFollowing } from "@eightblocks/contracts";
+import { TELL_BEFORE_EACH } from "@eightblocks/core/live";
 import { ButtonLink, Line, Lines, P, TextLink } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
@@ -17,7 +18,7 @@ function nextOf(s: Shop, today: string): string {
     const { on, orderBy, timeZone } = s.nextRoast;
     return `Roasts ${w.when(on, today)}, order by ${w.deadline(orderBy, timeZone, today)}`;
   }
-  if (s.away) return s.away.until ? `Closed until ${w.day(s.away.until, today)}` : "Takes no orders now";
+  if (s.away) return s.away.until ? `Back on ${w.day(s.away.until, today)}` : "Takes a break";
   return "No roast is planned";
 }
 
@@ -29,7 +30,7 @@ export default async function Page() {
       on="Following"
       here={paths.following}
       title="Following"
-      sub="We email you on the morning of the last day to order, at most twice a week for one roaster. Buying from a roaster follows it for you."
+      sub={`We email you on the morning of the last day to order, at most ${w.times(TELL_BEFORE_EACH)} a week for one roaster. Buying from a roaster follows it for you.`}
     >
       {shops.length > 0 ? (
         <Lines label="Roasters you follow" className="rows--lined">

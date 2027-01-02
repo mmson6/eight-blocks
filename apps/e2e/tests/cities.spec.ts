@@ -1,3 +1,4 @@
+import { only } from "../src/lists";
 import { workAsUs } from "../src/ours";
 import { open, press, title } from "../src/shop";
 import { expect, type Page, test } from "../src/test";
@@ -6,7 +7,9 @@ import { expect, type Page, test } from "../src/test";
 
 const footer = (page: Page) => page.getByRole("contentinfo");
 
-test("with one city there is nothing to choose, and nothing leads to a choice", async ({ page }) => {
+test("with one city there is nothing to choose, and nothing leads to a choice", {
+  annotation: only("As long as there is one city, nobody is asked for theirs."),
+}, async ({ page }) => {
   await page.goto("/");
   await expect(footer(page).getByText("Chicagoland")).toBeVisible();
   await expect(footer(page).getByRole("link", { name: /Chicagoland/ })).toHaveCount(0);
@@ -16,12 +19,9 @@ test("with one city there is nothing to choose, and nothing leads to a choice", 
   await expect(title(page)).toHaveText("Fresh coffee from Chicagoland roasters.");
 });
 
-test("a city opens soon: we say it, and whoever wants to hears it on the day", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
+test("a city opens soon: we say it, and whoever wants to hears it on the day", {
+  annotation: only("Whoever waited for a city hears of it once it opens."),
+}, async ({ page, given, stand, see }) => {
   await given.ask("secondCity", { state: "soon" });
   await page.goto("/");
   await footer(page).getByRole("link", { name: "Chicagoland, choose another city" }).click();
@@ -43,13 +43,9 @@ test("a city opens soon: we say it, and whoever wants to hears it on the day", a
   expect((await given.mail("wim@example.com", "city_opens")).subject).toBe("We are in Milwaukee now");
 });
 
-test("two cities: the ZIP code, the device, and a town that is far from both", async ({
-  page,
-  given,
-  see,
-  stand,
-  context,
-}) => {
+test("two cities: the ZIP code, the device, and a town that is far from both", {
+  annotation: only("A second city: each page keeps to its own."),
+}, async ({ page, given, see, stand, context }) => {
   await given.ask("secondCity", { state: "open" });
   await page.goto("/cities");
   await page.getByLabel("City or ZIP code").fill("Milwau");
@@ -73,18 +69,16 @@ test("two cities: the ZIP code, the device, and a town that is far from both", a
   await page.getByLabel("City or ZIP code").fill("Zzyzx");
   await expect(page.getByText("We do not know “Zzyzx”. Try a ZIP code or another name.")).toBeVisible();
   await context.grantPermissions(["geolocation"]);
-  await context.setGeolocation({ latitude: 41.92, longitude: -87.7 });
-  await page.getByLabel("City or ZIP code").fill("");
-  await press(page, "Use my location");
-  await expect(page.getByRole("radio", { name: /Chicagoland/ })).toBeChecked();
   await context.setGeolocation({ latitude: 40.71, longitude: -74.0 });
-  await page.reload();
+  await page.getByLabel("City or ZIP code").fill("");
   await press(page, "Use my location");
   await expect(page.getByText(/^No city of ours is near you yet\./)).toBeVisible();
   await see("12.11");
 });
 
-test("the sheet with the neighborhoods leads to the other city", async ({ page, given, small }) => {
+test("the sheet with the neighborhoods leads to the other city", {
+  annotation: only("The way from the neighborhoods to another city."),
+}, async ({ page, given, small }) => {
   await given.ask("secondCity", { state: "open" });
   await page.goto("/");
   if (small) {

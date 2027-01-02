@@ -1,6 +1,6 @@
 /**
  * For whom something is done. The database shows and lets each of them change only what is theirs
- * (db/migrations/0003_row_level_security.sql), so every piece of work says for whom it is.
+ * (row-level security, db/migrations), so every piece of work says for whom it is.
  *
  * - visitor: nobody signed in. Public pages only.
  * - user:    a signed-in person. Sees their own orders; if they work at a roastery, its data.
@@ -9,7 +9,7 @@
  * - support: one of us, looking at one roastery's numbers. Only while an owner's permission runs
  *            (support_access), and without changing anything.
  * - numbers: the nightly job that prepares reviews and reminders. Sees amounts, never people.
- *            `system` cannot read a roastery's numbers at all (migration 0008).
+ *            `system` cannot read a roastery's numbers at all.
  */
 export type Who =
   | { readonly kind: "visitor" }

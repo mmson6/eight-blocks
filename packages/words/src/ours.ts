@@ -1,4 +1,13 @@
 import {
+  bagOf,
+  NOTICE_DAYS,
+  type OrderNow,
+  type OrderPlace,
+  placeOf,
+  REPORTS_COUNT_DAYS,
+  type ReportForUs,
+} from "@eightblocks/core/live";
+import {
   count,
   day,
   dayAndTime,
@@ -18,7 +27,9 @@ import {
   when,
 } from "./base";
 import { GIFT_NOTES } from "./gifts";
+import { whoTapped } from "./history";
 import { PROBLEMS_AT_SHOP } from "./orders";
+import { type Says, say } from "./says";
 
 // Sentences for our own pages (Web group 10). The server sends ids, kinds and numbers, never a sentence.
 
@@ -111,143 +122,152 @@ interface NeedLike {
   readonly timeZone: string;
 }
 
+/** What nearly every one of them says. Empty: there is none. */
+interface Around {
+  readonly shop: string;
+  readonly waits: string;
+  readonly until: string;
+  readonly money: string;
+  readonly today: string;
+  readonly now: Date;
+}
+const line = (...parts: string[]): string => sentence(parts.filter(Boolean).join(", "));
+const NEEDS: Readonly<Record<string, (n: NeedLike, around: Around) => NeedInWords>> = {
+  batch: (n, { shop, waits }) => ({
+    title: `${n.what} by ${shop}: nobody should drink it`,
+    sub: line("nobody has told the customers yet", waits),
+    button: "Open",
+  }),
+  call: (n, { waits }) => ({
+    title: `Call the customer of ${n.number}`,
+    sub: line(problemForUs(n.what ?? ""), n.name ?? "", waits),
+    button: "Open",
+  }),
+  books: (n) => ({
+    title: "Our books and Stripe differ",
+    sub: `${count(n.count ?? 0, "line")}. The payouts have stopped until one of us has looked`,
+    button: "Look",
+  }),
+  mistakes: (n, { now }) => ({
+    title:
+      n.count === 1
+        ? "Something of ours broke"
+        : `${sentence(numberWord(n.count ?? 0))} things of ours broke`,
+    sub: line(n.what ?? "", n.since ? `first ${howLong(n.since, now)} ago` : ""),
+    button: "Look",
+  }),
+  dispute: (n, { waits, until, money }) => ({
+    title: `The customer of ${n.number} went to the bank`,
+    sub: line(money, until ? `send proof by ${until}` : waits),
+    button: "Decide",
+  }),
+  refund_back: (n, { waits, money }) => ({
+    title: `${money} for ${n.number} came back to us`,
+    sub: line("the card is closed. Pay it another way", waits),
+    button: "Open",
+  }),
+  report: (n, { waits, money }) => {
+    const again = (n.count ?? 1) > 1 ? `, the ${ordinal(n.count ?? 1)} one from this customer` : "";
+    return {
+      title: `${problemForUs(n.what ?? "")}${again}`,
+      sub: line(`order ${n.number}`, money, waits),
+      button: "Decide",
+    };
+  },
+  unpaid_invoice: (n, { money, today }) => ({
+    title: `${n.name} has not paid ${n.number}`,
+    sub: line(
+      money,
+      n.since ? `due ${day(dayAt(n.since, n.timeZone), today)}` : "",
+      "they cannot order until it is paid",
+    ),
+    button: "Look",
+  }),
+  late_order: (n, { shop, today }) => {
+    const ships = n.what === "shipping";
+    // A box had the whole day. Its time is the end of that day.
+    const due = n.since && (ships ? new Date(new Date(n.since).getTime() - 1) : n.since);
+    const kept = n.until && latelyInText(n.until, n.timeZone, today);
+    return {
+      title: ships ? `${shop} did not ship ${n.number} in time` : `${shop} missed “ready” on ${n.number}`,
+      sub: line(
+        due ? `due ${ships ? day(dayAt(due, n.timeZone), today) : dayAndTime(due, n.timeZone, today)}` : "",
+        kept ? `${ships ? "with USPS" : "marked ready"} ${kept}` : ships ? "still there" : "not ready yet",
+      ),
+      button: "Look",
+    };
+  },
+  claim: (n, { waits }) => ({
+    title: `Claim: ${n.name}`,
+    sub: line(PROOFS[n.what ?? ""] ?? "a person decides", waits),
+    button: "Check",
+  }),
+  opening: (n, { waits, today }) => ({
+    title: `${n.name} finished set-up`,
+    sub: n.until ? `Wants to open ${day(dayAt(n.until, n.timeZone), today)}` : line(waits),
+    button: "Approve",
+  }),
+  license: (n, { waits }) => ({
+    title: `${n.name}: a license to look at`,
+    sub: line(waits),
+    button: "Check",
+  }),
+  page_change: (n, { waits }) => ({
+    title: `${n.name}: another ${n.what === "phone" ? "phone number" : n.what}`,
+    sub: line(n.count ? "it is on the page already" : "the page is new, so we look first", waits),
+    button: "Check",
+  }),
+  removal: (n, { waits }) => ({
+    title: `${n.name} wants its page removed`,
+    sub: line(waits),
+    button: "Check",
+  }),
+  suggestion: (n, { waits }) => ({
+    title: `Not listed yet: ${n.name}`,
+    sub: line(n.what ?? "", waits),
+    button: "Look",
+  }),
+  concern: (n, { waits }) => ({
+    title: `A concern about ${n.name}`,
+    sub: line(CONCERNS[n.what ?? ""] ?? "", waits),
+    button: "Read",
+  }),
+  disagreement: (n, { shop, waits, money }) => ({
+    title: `${shop} does not agree about ${n.number}`,
+    sub: line(inText(n.what ?? ""), money, waits),
+    button: "Decide",
+  }),
+  boxes: (n, { until, money }) => ({
+    title: `${count(n.count ?? 0, "claim")} to send to USPS`,
+    sub: line(money ? `${money} to get back` : "", until ? `the first until ${until}` : ""),
+    button: "Open",
+  }),
+  tax_towns: (n) => ({
+    title: "Look up the sales tax",
+    sub: `${n.what}. Towns change their rates on January 1 and July 1`,
+    button: "Open",
+  }),
+  look: (n, { today }) => ({
+    title: `${n.name} lets us look at its numbers`,
+    sub: n.until ? `Until ${dayAndTime(n.until, n.timeZone, today)}` : "",
+    button: "Look",
+  }),
+};
+
 /** One thing that waits for one of us, as two lines and a button (Web 10.1). */
 export function need(n: NeedLike, now: Date): NeedInWords {
   const today = dayAt(now, n.timeZone);
-  const shop = shortShop(n.name ?? "");
   const waits = n.since ? `waiting ${howLong(n.since, now)}` : "";
-  const until = n.until ? dayAndTime(n.until, n.timeZone, today) : "";
-  const money = n.cents === null ? "" : usd(n.cents);
-  const line = (...parts: string[]) => sentence(parts.filter(Boolean).join(", "));
-  switch (n.kind) {
-    case "batch":
-      return {
-        title: `${n.what} by ${shop}: nobody should drink it`,
-        sub: line("nobody has told the customers yet", waits),
-        button: "Open",
-      };
-    case "call":
-      return {
-        title: `Call the customer of ${n.number}`,
-        sub: line(problemForUs(n.what ?? ""), n.name ?? "", waits),
-        button: "Open",
-      };
-    case "books":
-      return {
-        title: "Our books and Stripe differ",
-        sub: `${count(n.count ?? 0, "line")}. The payouts have stopped until one of us has looked`,
-        button: "Look",
-      };
-    case "mistakes":
-      return {
-        title:
-          n.count === 1
-            ? "Something of ours broke"
-            : `${sentence(numberWord(n.count ?? 0))} things of ours broke`,
-        sub: line(n.what ?? "", n.since ? `first ${howLong(n.since, now)} ago` : ""),
-        button: "Look",
-      };
-    case "dispute":
-      return {
-        title: `The customer of ${n.number} went to the bank`,
-        sub: line(money, until ? `send proof by ${until}` : waits),
-        button: "Decide",
-      };
-    case "refund_back":
-      return {
-        title: `${money} for ${n.number} came back to us`,
-        sub: line("the card is closed. Pay it another way", waits),
-        button: "Open",
-      };
-    case "report": {
-      const again = (n.count ?? 1) > 1 ? `, the ${ordinal(n.count ?? 1)} one from this customer` : "";
-      return {
-        title: `${problemForUs(n.what ?? "")}${again}`,
-        sub: line(`order ${n.number}`, money, waits),
-        button: "Decide",
-      };
-    }
-    case "unpaid_invoice":
-      return {
-        title: `${n.name} has not paid ${n.number}`,
-        sub: line(
-          money,
-          n.since ? `due ${day(dayAt(n.since, n.timeZone), today)}` : "",
-          "they cannot order until it is paid",
-        ),
-        button: "Look",
-      };
-    case "late_order": {
-      const ships = n.what === "shipping";
-      // A box had the whole day. Its time is the end of that day.
-      const due = n.since && (ships ? new Date(new Date(n.since).getTime() - 1) : n.since);
-      const kept = n.until && latelyInText(n.until, n.timeZone, today);
-      return {
-        title: ships ? `${shop} did not ship ${n.number} in time` : `${shop} missed “ready” on ${n.number}`,
-        sub: line(
-          due ? `due ${ships ? day(dayAt(due, n.timeZone), today) : dayAndTime(due, n.timeZone, today)}` : "",
-          kept ? `${ships ? "with USPS" : "marked ready"} ${kept}` : ships ? "still there" : "not ready yet",
-        ),
-        button: "Look",
-      };
-    }
-    case "claim":
-      return {
-        title: `Claim: ${n.name}`,
-        sub: line(PROOFS[n.what ?? ""] ?? "a person decides", waits),
-        button: "Check",
-      };
-    case "opening":
-      return {
-        title: `${n.name} finished set-up`,
-        sub: n.until ? `Wants to open ${day(dayAt(n.until, n.timeZone), today)}` : line(waits),
-        button: "Approve",
-      };
-    case "license":
-      return { title: `${n.name}: a license to look at`, sub: line(waits), button: "Check" };
-    case "page_change":
-      return {
-        title: `${n.name}: another ${n.what === "phone" ? "phone number" : n.what}`,
-        sub: line(n.count ? "it is on the page already" : "the page is new, so we look first", waits),
-        button: "Check",
-      };
-    case "removal":
-      return { title: `${n.name} wants its page removed`, sub: line(waits), button: "Check" };
-    case "suggestion":
-      return { title: `Not listed yet: ${n.name}`, sub: line(n.what ?? "", waits), button: "Look" };
-    case "concern":
-      return {
-        title: `A concern about ${n.name}`,
-        sub: line(CONCERNS[n.what ?? ""] ?? "", waits),
-        button: "Read",
-      };
-    case "disagreement":
-      return {
-        title: `${shop} does not agree about ${n.number}`,
-        sub: line(inText(n.what ?? ""), money, waits),
-        button: "Decide",
-      };
-    case "boxes":
-      return {
-        title: `${count(n.count ?? 0, "claim")} to send to USPS`,
-        sub: line(money ? `${money} to get back` : "", until ? `the first until ${until}` : ""),
-        button: "Open",
-      };
-    case "tax_towns":
-      return {
-        title: "Look up the sales tax",
-        sub: `${n.what}. Towns change their rates on January 1 and July 1`,
-        button: "Open",
-      };
-    case "look":
-      return {
-        title: `${n.name} lets us look at its numbers`,
-        sub: n.until ? `Until ${dayAndTime(n.until, n.timeZone, today)}` : "",
-        button: "Look",
-      };
-    default:
-      return { title: n.name ?? n.number ?? "", sub: line(waits), button: "Open" };
-  }
+  const says = NEEDS[n.kind];
+  if (!says) return { title: n.name ?? n.number ?? "", sub: line(waits), button: "Open" };
+  return says(n, {
+    shop: shortShop(n.name ?? ""),
+    waits,
+    until: n.until ? dayAndTime(n.until, n.timeZone, today) : "",
+    money: n.cents === null ? "" : usd(n.cents),
+    today,
+    now,
+  });
 }
 
 export const REFUND_WHY = {
@@ -393,7 +413,7 @@ export function whyThisFee(o: FeeLike): string {
 }
 
 interface AheadLike {
-  readonly status: string;
+  readonly state: OrderNow<Date | string>;
   readonly get: string;
   readonly roastOn: string | null;
   readonly pickupFrom: string | null;
@@ -405,35 +425,57 @@ export function whatIsNext(
   o: AheadLike,
   today: string,
 ): { readonly name: string; readonly when: string } | null {
-  switch (o.status) {
-    case "placed":
-    case "scheduled":
-      if (!o.roastOn) return { name: o.get === "pickup" ? "Goes on the shelf" : "Ships", when: "" };
-      return { name: o.get === "pickup" ? "Roasts" : "Roasts and ships", when: day(o.roastOn, today) };
+  const place = placeOf(o.state);
+  switch (place.is) {
+    case "from_the_shelf":
+      return { name: o.get === "pickup" ? "Goes on the shelf" : "Ships", when: "" };
+    case "waits_for_address":
+    case "in_a_roast":
+      return {
+        name: o.get === "pickup" ? "Roasts" : "Roasts and ships",
+        when: o.roastOn ? day(o.roastOn, today) : "",
+      };
     case "roasted":
+    case "came_back":
       return o.get === "pickup"
         ? { name: "Ready for pickup", when: o.pickupFrom ? dayAndTime(o.pickupFrom, o.timeZone, today) : "" }
         : { name: "Ships", when: "" };
     case "ready":
       return { name: "Waits for its customer", when: "" };
-    case "shipped":
+    case "on_its_way":
+    case "late_in_the_mail":
       return { name: "Arrives", when: o.arrives ? days(o.arrives.from, o.arrives.until) : "" };
     default:
       return null;
   }
 }
 
-export const ORDER_STATES: Readonly<Record<string, string>> = {
-  placed: "New",
-  scheduled: "In a roast",
-  roasted: "Roasted",
-  ready: "Ready",
-  shipped: "On its way",
-  fulfilled: "Done",
-  expired: "Nobody came",
-  cancelled: "Cancelled",
-  refunded: "Refunded",
+const isNew = () => "New";
+const isAway = () => "On its way";
+const isDone = () => "Done";
+const nobodyCame = () => "Nobody came";
+const STANDS: Says<OrderPlace<Date | string>, [], string> = {
+  waits_for_address: isNew,
+  from_the_shelf: isNew,
+  in_a_roast: ({ isOpen }) => (isOpen ? "New" : "In a roast"),
+  roasted: () => "Roasted",
+  came_back: () => "Came back",
+  ready: () => "Ready",
+  stays_in_shop: () => "Stopped",
+  on_its_way: isAway,
+  late_in_the_mail: isAway,
+  goes_back: isAway,
+  given_up: isAway,
+  with_them: isDone,
+  never_had_it: isDone,
+  left_all_the_same: isDone,
+  still_there: nobodyCame,
+  given_away: nobodyCame,
+  cancelled: () => "Cancelled",
+  refunded: () => "Refunded",
 };
+/** One word about an order, for us. */
+export const howItStands = (o: Pick<AheadLike, "state">): string => say(STANDS, placeOf(o.state));
 
 // ---- Ready answers (Web 10.26) ------------------------------------------------------------------------
 
@@ -453,7 +495,7 @@ interface KnownLike {
   readonly number: string;
   readonly coffee: string;
   readonly shop: string;
-  readonly status: string;
+  readonly state: OrderNow<Date | string>;
   readonly get: string;
   readonly roastOn: string | null;
   readonly pickupFrom: string | null;
@@ -462,7 +504,7 @@ interface KnownLike {
 }
 function readyWords(o: KnownLike, timeZone: string, today: string): string | undefined {
   if (o.get === "shipping") return o.arrives ? `arrives ${days(o.arrives.from, o.arrives.until)}` : undefined;
-  if (o.status === "ready") return "is ready for you now";
+  if (placeOf(o.state).is === "ready") return "is ready for you now";
   return o.pickupFrom ? `is ready ${dayAndTime(o.pickupFrom, timeZone, today)}` : undefined;
 }
 
@@ -498,16 +540,19 @@ export function knowFirst(
   today: string,
 ): string {
   const shop = shortShop(o.shop);
+  const place = placeOf(o.state);
+  const isReady = place.is === "ready";
+  // Nobody has said that it was roasted.
+  const isLate = place.is === "in_a_roast" && place.isOver;
+  const roast = isLate ? "was to roast" : bagOf(o.state) === "to_come" ? "roasts" : "roasted";
   const line = [
     o.coffee,
-    o.roastOn
-      ? `${o.roastOn < today || ROASTED.includes(o.status) ? "roasted" : "roasts"} ${day(o.roastOn, today)}`
-      : null,
+    o.roastOn ? `${roast} ${day(o.roastOn, today)}` : null,
     o.get === "shipping"
       ? o.arrives && `arrives ${days(o.arrives.from, o.arrives.until)}`
-      : o.pickupFrom && o.status !== "ready"
+      : o.pickupFrom && !isReady
         ? `ready ${dayAndTime(o.pickupFrom, timeZone, today)}`
-        : o.status === "ready"
+        : isReady
           ? "on the shelf"
           : null,
     o.get === "pickup" && o.holdUntil ? `held until ${day(o.holdUntil, today)}` : null,
@@ -518,7 +563,6 @@ export function knowFirst(
       : "";
   return `${sentence(line.filter(Boolean).join(", "))}.${closed}`;
 }
-const ROASTED = ["roasted", "ready", "shipped", "fulfilled", "expired"];
 
 // ---- Problems (Web 10.5, 10.6, 10.24, 10.25) ------------------------------------------------------------
 
@@ -541,23 +585,32 @@ const WANTS: Readonly<Record<string, string>> = {
 export const asksFor = (o: { readonly wants: string; readonly cents: number }): string =>
   `${WANTS[o.wants] ?? o.wants}${o.wants === "refund" && o.cents > 0 ? ` ${usd(o.cents)}` : ""}`;
 
-export const PROBLEM_STANDS: Readonly<Record<string, string>> = {
-  call: "Call them",
-  decide: "Decide",
-  second_look: "Look again",
-  disagreed: "The shop disagrees",
-  waits_for_shop: "The shop answers",
-  waits_for_customer: "The customer answers",
-  solved: "Solved",
-  no: "We said no",
-  closed: "Over",
+const PROBLEM_NOW: Says<ReportForUs<string>, [], string> = {
+  tries_tip: () => "They try a tip",
+  needs_photo: () => "The customer answers",
+  asks_shop: () => "The shop answers",
+  with_us: ({ isSecond }) => (isSecond ? "Look again" : "Decide"),
+  we_call: () => "Call them",
+  they_choose: () => "The customer chooses",
+  solved: () => "Solved",
+  disagreed: () => "The shop disagrees",
+  said_no: () => "We said no",
+  closed: () => "Over",
 };
+/** Whose turn it is, or how it ended. Once they have something for it, that is who paid. */
+export const whoseTurn = (p: {
+  readonly state: ReportForUs<string>;
+  readonly pays: string | null;
+}): string =>
+  p.state.is === "solved" && p.state.given !== "nothing" && p.pays
+    ? `${PAYERS[p.pays]} paid`
+    : say(PROBLEM_NOW, p.state);
 
 /** Why the rule left it to a person. */
 export const WHY_PERSON: Readonly<Record<string, string>> = {
   safety: "Safety. Somebody calls, whatever the amount",
   above_limit: "More than the rule may give by itself",
-  many_reports: "Several reports from this customer in 90 days",
+  many_reports: `Several reports from this customer in ${REPORTS_COUNT_DAYS} days`,
   second_bag: "The new bag was wrong too",
   asked_again: "They asked us to look again",
   shop_says_no: "The shop remembers it another way",
@@ -644,10 +697,14 @@ const HOW_IN_FULL: Readonly<Record<string, string>> = {
   name: "after the customer gave the name on the order",
 };
 
+const whoWorksThere = (by: string): string => {
+  const who = whoTapped(by);
+  return who === by ? `${by}, who works there,` : who;
+};
 function bankOrder(o: BankOrderLike, email: string | null): string {
   const lines = [`Order ${o.number}: ${o.bags.join("; ")}, from ${o.shop}.`];
   if (o.handedOver) {
-    const by = o.handedOver.by ? `${o.handedOver.by}, who works there, handed it over` : "It was handed over";
+    const by = o.handedOver.by ? `${whoWorksThere(o.handedOver.by)} handed it over` : "It was handed over";
     const how = o.handedOver.how ? ` ${HOW_IN_FULL[o.handedOver.how] ?? ""}` : "";
     lines.push(
       `The customer picked it up in person${o.pickupAt ? ` at ${o.pickupAt}` : ""} on ${inFull(o.handedOver.at, o.timeZone)}. ${by}${how}.`,
@@ -709,3 +766,15 @@ export const SHOP_STEPS: Readonly<Record<string, string>> = {
   counter_sign: "The sign is on the door",
   written_down: "The roastery wrote down what happened",
 };
+
+/** Why a change that we announce cannot begin on the day that one of us has chosen (`mayBegin` in core). null: it can, and something else is wrong. */
+export function whyNotThatDay(
+  d: { readonly why?: unknown; readonly firstDay?: unknown; readonly lastDay?: unknown },
+  today: string,
+): string | null {
+  if (d.why === "notice")
+    return `The first day can be ${day(String(d.firstDay), today)}, ${NOTICE_DAYS} days after our letters.`;
+  return d.why === "too_far"
+    ? `The first day can be ${day(String(d.lastDay), today)} at the latest. So long we know who had our letter.`
+    : null;
+}

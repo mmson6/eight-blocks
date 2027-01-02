@@ -1,6 +1,7 @@
 "use client";
 
 import { taxFiled } from "@eightblocks/contracts";
+import { TELL_TAX_DAYS } from "@eightblocks/core/live";
 import { Button, ButtonLink, Field, Grid, Muted, Note, Row, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -15,6 +16,7 @@ export function FiledForm({
   today,
   from,
   until,
+  dueOn,
   toPay,
   filed,
   next,
@@ -24,7 +26,9 @@ export function FiledForm({
   readonly today: string;
   readonly from: string;
   readonly until: string;
-  readonly toPay: number;
+  readonly dueOn: string;
+  /** By the day on which it was filed. */
+  readonly toPay: { readonly onTime: number; readonly late: number };
   readonly filed: {
     readonly on: string;
     readonly paid: number | null;
@@ -35,7 +39,9 @@ export function FiledForm({
 }) {
   const router = useRouter();
   const [on, setOn] = useState(filed?.on ?? today);
-  const [paid, setPaid] = useState(filed ? inField(filed.paid) : inField(toPay));
+  /** Null: what the sheet says for this day. */
+  const [typed, setTyped] = useState(filed ? inField(filed.paid) : null);
+  const paid = typed ?? inField(on <= dueOn ? toPay.onTime : toPay.late);
   const [number, setNumber] = useState(filed?.confirmation ?? "");
   const [tried, setTried] = useState(false);
   const { busy, wrong, run } = useCall();
@@ -82,7 +88,7 @@ export function FiledForm({
             label="Paid"
             inputMode="decimal"
             value={paid}
-            onChange={(e) => setPaid(e.target.value)}
+            onChange={(e) => setTyped(e.target.value)}
             wrong={tried ? wrongs.paid : null}
           />
         </Grid>
@@ -97,7 +103,9 @@ export function FiledForm({
           onChange={(e) => setNumber(e.target.value)}
         />
         <Note title={`Next: ${w.day(next.dueOn, today)}`} live={false}>
-          <span>For {w.periodShort(next.from, next.until)}. We remind you ten days before.</span>
+          <span>
+            For {w.periodShort(next.from, next.until)}. We remind you {w.daysLong(TELL_TAX_DAYS)} before.
+          </span>
         </Note>
         <Wrong>{wrong}</Wrong>
         <Row gap={10} wrap>

@@ -1,6 +1,6 @@
 "use client";
 
-import { decidePaper, type OurShopPage } from "@eightblocks/contracts";
+import { decidePaper, type OurShopPage, type PaperNow } from "@eightblocks/contracts";
 import { Button, Field, Muted, Note, Row, Select, Stack, State, Text, Title } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -14,14 +14,14 @@ const SETTLED = "Somebody has decided it already. Load the page again.";
 
 /** The papers of a shop: what waits for our look, and what we have looked at. */
 export function Papers({ page: p }: { readonly page: OurShopPage }) {
-  const waiting = p.papers.filter((x) => x.status === "pending");
-  const others = p.papers.filter((x) => x.status !== "pending");
+  const waiting = p.papers.flatMap((x) => (x.state.is === "waits" ? { ...x, typed: x.state.until } : []));
+  const others = p.papers.filter((x) => x.state.is !== "waits");
   return (
     <Stack gap={14} as="section">
       <Title>Papers</Title>
       {p.papers.length === 0 ? <Muted>Nothing has come yet.</Muted> : null}
       {waiting.map((x) => (
-        <PaperToCheck key={x.id} paper={x} />
+        <PaperToCheck key={x.id} paper={x} typed={x.typed} />
       ))}
       {others.length > 0 ? (
         <ul className="plain-list stack" style={{ gap: 10 }}>
@@ -29,11 +29,15 @@ export function Papers({ page: p }: { readonly page: OurShopPage }) {
             <li key={x.id}>
               <Text>
                 <Open paper={x} />, number {x.number}.{" "}
-                <State {...(x.status === "approved" ? { tone: "good" as const } : {})}>
-                  {x.status === "approved" ? stand(x, p.today) : "Not taken"}
+                <State {...(x.state.is === "counts" ? { tone: "good" as const } : {})}>
+                  {w.say(STANDS, x.state)}
                 </State>
               </Text>
-              {x.note ? <Muted size={14}>We told them: “{x.note}”</Muted> : null}
+              {x.state.is === "refused" && x.state.note ? (
+                <Muted as="p" size={14}>
+                  We told them: “{x.state.note}”
+                </Muted>
+              ) : null}
             </li>
           ))}
         </ul>
@@ -41,12 +45,12 @@ export function Papers({ page: p }: { readonly page: OurShopPage }) {
     </Stack>
   );
 }
-const stand = (x: Paper, today: string): string =>
-  x.until === null
-    ? "Checked, without an end"
-    : x.until < today
-      ? `Ended ${w.monthDayYear(x.until)}`
-      : `Valid until ${w.monthDayYear(x.until)}`;
+const STANDS: w.Says<PaperNow, [], string> = {
+  waits: () => "Waits for us",
+  counts: ({ until }) => (until ? `Valid until ${w.monthDayYear(until)}` : "Checked, without an end"),
+  ran_out: ({ until }) => `Ended ${w.monthDayYear(until)}`,
+  refused: () => "Not taken",
+};
 
 const Open = ({ paper: x }: { readonly paper: Paper }) => (
   <a className="inline" href={x.url} target="_blank" rel="noopener">
@@ -56,10 +60,10 @@ const Open = ({ paper: x }: { readonly paper: Paper }) => (
 );
 
 /** One of us compares name, address and day. What the paper really is goes before what they chose. */
-function PaperToCheck({ paper: x }: { readonly paper: Paper }) {
+function PaperToCheck({ paper: x, typed }: { readonly paper: Paper; readonly typed: string | null }) {
   const router = useRouter();
   const [kind, setKind] = useState<Paper["kind"]>(x.kind);
-  const [until, setUntil] = useState(x.until ?? "");
+  const [until, setUntil] = useState(typed ?? "");
   const [saysNo, setSaysNo] = useState(false);
   const { busy, wrong, setWrong, run } = useCall();
   const yes = () => {

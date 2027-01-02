@@ -13,6 +13,7 @@ import {
   Text,
   Title,
 } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { askApi } from "../browser/api";
@@ -24,7 +25,11 @@ export interface BagsToHandOver {
   readonly number: string;
   /** "Marcus T." */
   readonly name: string;
+  /** What goes over the counter. */
   readonly coffees: string;
+  /** "The Guji Hambela stays here": its roast was stopped, and the rest may go. */
+  readonly staysHere: string | null;
+  readonly whyItStays: string;
   /** "Roasted Tue, Apr 13" */
   readonly detail: string;
   /** Others with this first name whose bags wait too: "Ana L." */
@@ -127,8 +132,17 @@ export function HandOver({
                 <p className="title title--tool">{o.name}</p>
               </Stack>
               {o.alsoCalled.length > 0 ? (
-                <Note kind="look" live={false} title={`${o.alsoCalled.join(" and ")} waits too`}>
+                <Note
+                  kind="look"
+                  live={false}
+                  title={`${w.list(o.alsoCalled)} ${o.alsoCalled.length === 1 ? "waits" : "wait"} too`}
+                >
                   <span>Please ask for the last name.</span>
+                </Note>
+              ) : null}
+              {o.staysHere ? (
+                <Note kind="bad" live={false} title={o.staysHere}>
+                  <span>{o.whyItStays}. Give them only the rest.</span>
                 </Note>
               ) : null}
               <Panel>
@@ -144,7 +158,7 @@ export function HandOver({
                 className="btn--tall"
                 onClick={() => (known ? give("qr", known) : give("name", null))}
               >
-                Hand over
+                {o.staysHere ? "Hand over the rest" : "Hand over"}
               </Button>
               {known ? null : (
                 <div className="grid" style={{ gridTemplateColumns: "1fr 1fr", gap: 10 }}>
@@ -209,13 +223,60 @@ export function HandOver({
 }
 
 const LETTERS = 4;
+/** Somebody at the counter has several orders, and the shop asks for the code every time: the code of one of them is enough. */
+export function CodeForAll({
+  orders,
+  first,
+  busy,
+  wrong,
+  give,
+  onClose,
+}: {
+  readonly orders: number;
+  readonly first: string;
+  readonly busy: boolean;
+  readonly wrong: string;
+  /** null: somebody has seen a photo ID. */
+  readonly give: (code: string | null) => void;
+  readonly onClose: () => void;
+}) {
+  return (
+    <Sheet title="Enter the pickup code" onClose={onClose} hideTitle>
+      <Stack gap={2}>
+        <Muted size={16}>Your shop asks for the code every time</Muted>
+        <Title>Enter the pickup code</Title>
+      </Stack>
+      <Muted>
+        {first} has {w.numberWord(orders)} orders. The code of one of them is enough.
+      </Muted>
+      <CodeBoxes busy={busy} onDone={give} />
+      <Wrong>{wrong}</Wrong>
+      <Muted size={14}>
+        No code? Check a photo ID for the name, then hand over{" "}
+        <button type="button" className="btn-bare inline" onClick={() => give(null)}>
+          by name
+        </button>
+        .
+      </Muted>
+    </Sheet>
+  );
+}
+
+/**
+ * A finger on a box that is full sets the mark before or behind its character, whatever we had chosen a moment ago. Then the new one comes beside
+ * the old one, and only the new one counts.
+ */
+const newOf = (value: string, old: string): string =>
+  old !== "" && value.length === 2 ? (value.startsWith(old) ? value.slice(1) : value.slice(0, 1)) : value;
+
 /** One box for each character. A code that is pasted or typed in one go fills them all. */
 function CodeBoxes({ busy, onDone }: { readonly busy: boolean; readonly onDone: (code: string) => void }) {
   const [code, setCode] = useState<readonly string[]>(["", "", "", ""]);
   const boxes = useRef<(HTMLInputElement | null)[]>([]);
   const put = (at: number, text: string) => {
     const letters = text.toUpperCase().replace(/[^A-Z0-9]/g, "");
-    const next = [...code];
+    // It was wrong, and they type it once more. Then the old one goes, or each box would send another wrong code.
+    const next = at === 0 && letters.length === 1 && code.every(Boolean) ? ["", "", "", ""] : [...code];
     if (letters === "") next[at] = "";
     for (const [i, letter] of [...letters].entries()) if (at + i < LETTERS) next[at + i] = letter;
     setCode(next);
@@ -242,7 +303,7 @@ function CodeBoxes({ busy, onDone }: { readonly busy: boolean; readonly onDone: 
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
-            onChange={(e) => put(i, e.target.value.slice(-1 * Math.max(1, e.target.value.length)))}
+            onChange={(e) => put(i, newOf(e.target.value.toUpperCase(), letter))}
             onFocus={(e) => e.target.select()}
             onKeyDown={(e) => {
               if (e.key === "Backspace" && letter === "" && i > 0) boxes.current[i - 1]?.focus();

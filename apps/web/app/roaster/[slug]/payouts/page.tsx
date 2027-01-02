@@ -1,4 +1,5 @@
 import { type AnswerOf, getPayouts, type PayoutLine } from "@eightblocks/contracts";
+import { isPayoutMoving } from "@eightblocks/core/live";
 import {
   Amount,
   ButtonLink,
@@ -22,7 +23,7 @@ import { arrives, less, stands, taxTime } from "../../../../src/money/money-word
 import { SendAgain } from "../../../../src/money/send-again";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { only, seesMoney, workFor } from "../../../../src/server/work";
+import { only, workFor } from "../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Payouts" };
 
@@ -39,7 +40,7 @@ export default async function Page({
   const { slug } = await params;
   const { before } = await searchParams;
   const work = await workFor(slug, "payouts");
-  only(seesMoney(work));
+  only(work.can.numbers);
   const older = before && /^\d{4}-\d\d-\d\d$/.test(before) ? before : undefined;
   const p = await askForPage(
     getPayouts,
@@ -49,7 +50,8 @@ export default async function Page({
   const { today } = work;
   const [newest] = p.payouts;
   const last = p.payouts.at(-1);
-  const owner = work.role === "owner";
+  const owner = work.can.owner;
+  const businesses = p.payouts.some((x) => x.businessesCents !== 0);
   const other = p.payouts.some((x) => x.otherCents !== 0);
   const account = p.bankLast4 ? `the account ending ${p.bankLast4}` : "your bank";
   const open = (x: PayoutLine) => paths.shop(slug, `payouts/${x.id}`);
@@ -58,10 +60,10 @@ export default async function Page({
       <Stack gap={28}>
         {older ? null : (
           <>
-            {newest?.status === "failed" ? (
+            {newest?.state.is === "failed" ? (
               <Note kind="bad" title={`Your bank sent ${w.usd(newest.cents)} back`}>
                 <span>
-                  {newest.failed ? `It says: “${newest.failed}” ` : ""}
+                  {newest.state.bankSays ? `It says: “${newest.state.bankSays}” ` : ""}
                   The money is safe and waits for you.
                 </span>
                 {owner ? (
@@ -87,7 +89,7 @@ export default async function Page({
               </Note>
             )}
             <Grid cols={[1, 2]} gap={16} className="money-cards">
-              {newest && (newest.status === "sent" || newest.status === "planned") ? (
+              {newest && isPayoutMoving(newest.state) ? (
                 <Panel>
                   <Stack gap={4}>
                     <Text size={14} strong tone="accent">
@@ -121,6 +123,7 @@ export default async function Page({
               { name: "Coffee sold", right: true },
               { name: "Commission", right: true },
               { name: "Card fees", right: true },
+              ...(businesses ? [{ name: "Businesses", right: true }] : []),
               ...(other ? [{ name: "Other", right: true }] : []),
               { name: "To your bank", right: true },
               { name: <span className="sr-only">Open</span>, width: "14%" },
@@ -133,6 +136,7 @@ export default async function Page({
                 w.usd(x.coffeeCents),
                 less(x.commissionCents),
                 less(x.cardFeesCents),
+                ...(businesses ? [w.usd(x.businessesCents)] : []),
                 ...(other ? [w.usd(x.otherCents)] : []),
                 w.usd(x.cents),
                 <ButtonLink
@@ -147,7 +151,7 @@ export default async function Page({
               ],
               phone: {
                 title: w.days(x.from, x.until),
-                sub: w.count(x.orders, "order"),
+                sub: w.sentence(w.payoutFor(x)),
                 value: w.usd(x.cents),
                 under: stands(x, today),
                 action: (
@@ -247,7 +251,6 @@ function ForTheAccountant({ slug, years }: { readonly slug: string; readonly yea
           <a
             className="btn btn--second btn--small"
             href={paths.shop(slug, `payouts/year/${year}/csv`)}
-            download
             aria-label={`CSV for ${year}`}
           >
             <Icon name="down" size={18} />

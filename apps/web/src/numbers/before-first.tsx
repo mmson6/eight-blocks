@@ -1,4 +1,5 @@
 import type { StartPage } from "@eightblocks/contracts";
+import { MIN_WEEKS } from "@eightblocks/core/live";
 import { ButtonLink, P, Stack, Table } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { paths } from "../paths";
@@ -29,7 +30,7 @@ export function BeforeFirst({
   const rows: [string, string][] = [
     ["Now", "What each bag leaves. How many bags pay for the shop"],
     ...(short ? [] : [[w.day(monday), "What you kept, and where the money went"] as [string, string]]),
-    ["After 4 weeks", "What is usual for you, how many bags to expect, and when to order green"],
+    [`After ${MIN_WEEKS} weeks`, "What is usual for you, how many bags to expect, and when to order green"],
     ["After 12 weeks", "How far off that was, so you know how much to trust it"],
     ["After a year", "Your seasons, and this week against last year’s"],
   ];
@@ -37,8 +38,8 @@ export function BeforeFirst({
     <Stack gap={[36, 56]}>
       <P style={{ maxWidth: 680 }}>
         {weeks === 0
-          ? "There is no whole week of numbers yet. After four weeks we show what is usual for you and start to look ahead."
-          : `There ${weeks === 1 ? "is one week" : `are ${w.numberWord(weeks)} weeks`} of numbers so far, and that says little. After four weeks we show what is usual for you and start to look ahead.`}
+          ? `There is no whole week of numbers yet. After ${w.numberWord(MIN_WEEKS)} weeks we show what is usual for you and start to look ahead.`
+          : `There ${weeks === 1 ? "is one week" : `are ${w.numberWord(weeks)} weeks`} of numbers so far, and that says little. After ${w.numberWord(MIN_WEEKS)} weeks we show what is usual for you and start to look ahead.`}
       </P>
       <Table
         caption="When you can see what"

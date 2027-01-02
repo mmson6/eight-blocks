@@ -120,9 +120,9 @@ describe.skipIf(!adminUrl)("our own pages, the money", () => {
     expect(await browser.call(cancelOrder, { params })).toEqual({ refundCents: paid - 550 });
     await stage.settle();
     const seen = await browser.call(getOrder, { params });
-    expect(seen.refunds.map((r) => [r.amountCents, r.status, r.otherWay])).toEqual([
-      [550, "failed", null],
-      [paid - 550, "failed", null],
+    expect(seen.refunds.map((r) => [r.amountCents, r.state])).toEqual([
+      [550, { is: "came_back" }],
+      [paid - 550, { is: "came_back" }],
     ]);
     expect(await balance("owed_to_customers")).toBe(paid);
     const [mail] = await stage.given.mails({ to: email });
@@ -154,9 +154,10 @@ describe.skipIf(!adminUrl)("our own pages, the money", () => {
       "Check 1042, mailed today",
       "Check 1043, mailed today",
     ]);
-    expect((await browser.call(getOrder, { params })).refunds[0]?.otherWay?.how).toBe(
-      "Check 1042, mailed today",
-    );
+    expect((await browser.call(getOrder, { params })).refunds[0]?.state).toMatchObject({
+      is: "paid_otherwise",
+      how: "Check 1042, mailed today",
+    });
     const { lines } = await mike.call(getOurLog, { query: {} });
     expect(lines.filter((l) => l.what === "refund_other_way")).toHaveLength(2);
   });

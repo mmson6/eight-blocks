@@ -30,7 +30,10 @@ export function Live() {
     };
   }, [router]);
   return kept > 0 ? (
-    <Note kind="look" title={`${w.count(kept, "pickup")} waits for the connection`}>
+    <Note
+      kind="look"
+      title={`${w.count(kept, "pickup")} ${kept === 1 ? "waits" : "wait"} for the connection`}
+    >
       <span>Kept on this device. It goes out by itself.</span>
     </Note>
   ) : null;

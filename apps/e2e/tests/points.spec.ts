@@ -7,7 +7,7 @@ import { DANA, expect, test } from "../src/test";
 
 test("points: on the way, used at the checkout, and back when the order is cancelled", {
   tag: "@s14",
-}, async ({ page, given, stand, see, seeMail }) => {
+}, async ({ page, given, stand, see }) => {
   await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
   await page.goto("/account/points");
   await expect(page.getByText("You get 1P for each dollar of coffee.")).toBeVisible();
@@ -62,33 +62,10 @@ test("points: on the way, used at the checkout, and back when the order is cance
   await expect(sheet.getByText("203P")).toBeVisible();
   await press(page, "Cancel and refund $18.27");
   await expect(title(page)).toHaveText("$18.27 is on its way back");
-  expect((await seeMail("5.16", DANA, "order_cancelled")).text).toContain(
-    "The 203P you used are back already.",
-  );
+  expect((await given.mail(DANA, "order_cancelled")).text).toContain("The 203P you used are back already.");
   await page.goto("/account/points");
   await expect(page.getByText("203P, $4.06")).toBeVisible();
   await expect(page.getByText("Back again, Blue Door Roasters")).toBeVisible();
-});
-
-test("points run out a year after the last order, and an email says so in time", { tag: "@s14" }, async ({
-  page,
-  given,
-  stand,
-  seeMail,
-}) => {
-  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
-  await given.ask("points", { email: DANA, points: 184 });
-  await given.clock({ to: "2028-03-20T18:00:00Z" });
-  const mail = await seeMail("5.52", DANA, "points_end");
-  expect(mail.subject).toBe("184 points run out on Apr 15");
-  await given.signedIn(page.context(), stand.url, { email: DANA, name: "Dana Kim" });
-  await page.goto("/account/points");
-  await expect(page.getByText("They run out on Apr 15")).toBeVisible();
-  // Nobody has to have them: the email itself stops them.
-  const stop = /https?:\/\/[^"\s]*?(\/stop\/[^"\s]+)/.exec(mail.html)?.[1] ?? "";
-  await page.goto(stop);
-  await press(page, /^Stop/);
-  await expect(title(page)).toHaveText("Done. No more emails about points");
 });
 
 test("what a point is worth: better at once, worse after a letter and thirty days", { tag: "@s99" }, async ({

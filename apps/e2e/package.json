@@ -6,12 +6,15 @@
   "scripts": {
     "e2e": "playwright test",
     "e2e:one": "playwright test --project=computer",
+    "app": "playwright test --config playwright.app.config.ts",
+    "roasters": "playwright test --config playwright.roasters.config.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.63.0",
     "@types/node": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "yaml": "2.9.1"
   }
 }

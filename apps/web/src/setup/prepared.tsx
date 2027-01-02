@@ -33,7 +33,7 @@ import { type FormEvent, useState } from "react";
 import { askApi } from "../browser/api";
 import { auth } from "../browser/sign-in";
 import { useCall, Wrong } from "../browser/use-call";
-import { paths, withQuery } from "../paths";
+import { paths } from "../paths";
 
 /** The button of our email, before its first press. */
 export interface FirstPress {
@@ -128,9 +128,7 @@ export function PreparedShop({
     if (!first) return true;
     if (!first.isSignedIn) {
       const signIn = () =>
-        window.location.assign(
-          withQuery("/signin", { next: `/prepared/${encodeURIComponent(first.link)}`, email: first.to }),
-        );
+        window.location.assign(paths.signIn(paths.prepared(encodeURIComponent(first.link)), first.to));
       if (first.hasAccount) {
         signIn();
         return false;

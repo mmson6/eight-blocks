@@ -11,6 +11,7 @@ import {
   reportProblem,
   sendPhoto,
 } from "@eightblocks/contracts";
+import { bagOf, goesToCard, placeOf } from "@eightblocks/core/live";
 import {
   Button,
   ButtonLink,
@@ -39,7 +40,6 @@ import { askApi } from "../browser/api";
 import { Photos, type SentPhoto } from "../browser/photos";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { refundCameBack, toCard } from "./order-words";
 import { nameOf, Top } from "./top";
 
 type Item = Order["items"][number];
@@ -87,14 +87,12 @@ export function useReport(o: Order) {
       (error) => {
         if (error.code !== "too_late") return null;
         return error.details.why === "report_days"
-          ? `It is more than ${w.count(Number(error.details.days), "day")} ago, so we cannot do it by itself. Write to us, and a person looks at it.`
-          : "This does not fit the order any more. Open it again to see how it stands.";
+          ? `It is more than ${w.count(Number(error.details.days), "day")} ago, so this does not work by itself anymore. Write to us, and a person looks at it.`
+          : "This does not fit the order anymore. Open it again to see how it stands.";
       },
     );
   return { ...call, send };
 }
-
-const bagsOf = (n: number) => (n === 1 ? "a new bag" : `${w.numberWord(n)} new bags`);
 
 function wantsOptions(o: Order, page: ProblemPage, bags: number) {
   const back = page.refunds[bags - 1] ?? page.refunds.at(-1) ?? 0;
@@ -117,7 +115,7 @@ function wantsOptions(o: Order, page: ProblemPage, bags: number) {
           {
             value: "refund" as const,
             title: `Refund ${w.usd(back)}`,
-            detail: `${w.sentence(toCard(o.payment.card))}, 5 to 10 days`,
+            detail: `${w.sentence(w.toCard(o.payment.card))}, ${w.BANK_TAKES}`,
           },
         ]
       : []),
@@ -262,7 +260,7 @@ export function NotHere({
   const [looked, setLooked] = useState<readonly number[]>([]);
   const bags = o.items.reduce((n, i) => n + i.quantity, 0);
   const options = wantsOptions(o, page, 1).map((x) =>
-    x.value === "new_bag" ? { ...x, title: `Send ${bagsOf(bags)}` } : x,
+    x.value === "new_bag" ? { ...x, title: `Send ${w.newBags(bags)}` } : x,
   );
   const [wants, setWants] = useState<"new_bag" | "refund">(page.newBag ? "new_bag" : "refund");
   const { busy, wrong, send } = useReport(o);
@@ -364,7 +362,7 @@ export function Taste({
       </Stack>
       {used ? null : (
         <Panel>
-          <Money rows={[{ label: `One bag, back ${toCard(o.payment.card)}`, value: back, kind: "sum" }]} />
+          <Money rows={[{ label: `One bag, back ${w.toCard(o.payment.card)}`, value: back, kind: "sum" }]} />
         </Panel>
       )}
       <Stack gap={12}>
@@ -618,8 +616,8 @@ export function Counter({ order: o, first }: { readonly order: Order; readonly f
   const router = useRouter();
   const { busy, wrong, send } = useReport(o);
   const shop = w.shortShop(o.shop.name);
-  const waits = o.status === "ready";
-  const over = o.status === "fulfilled";
+  const waits = placeOf(o.state).is === "ready";
+  const over = bagOf(o.state) === "with_them";
   const options: { value: AtCounter; title: string; detail?: ReactNode }[] = [
     ...(waits
       ? [
@@ -642,7 +640,7 @@ export function Counter({ order: o, first }: { readonly order: Order; readonly f
           {
             value: "given_to_someone_else" as const,
             title: "It says “picked up”, but that was not me",
-            detail: `${shop} has ${w.count(o.promises.shopHours, "hour")} to answer. If they do not, you get a new bag`,
+            detail: `${shop} has ${w.count(o.promises.shopHours, "hour")} to answer. If they do not, you get ${w.newBags(w.bagsIn(o.items))}`,
           },
         ]
       : []),
@@ -698,8 +696,7 @@ export function PaymentProblem({ order: o, looked }: { readonly order: Order; re
   const held = looked.tries.filter((t) => !t.paid);
   const missing = looked.discounts.find((d) => d.state === "missing");
   const back = looked.refunds.at(-1);
-  // The bank has a refund at once and shows it days later.
-  const openRefund = back && back.status !== "failed" && back.statementBy >= today ? back : null;
+  const openRefund = back && ["waiting", "on_its_way"].includes(back.state.is) ? back : null;
   const at = (m: string) => w.dayAndTime(m, zone, today);
   const rows: Fact[] = [
     ...looked.tries.map(
@@ -713,14 +710,7 @@ export function PaymentProblem({ order: o, looked }: { readonly order: Order; re
     ...(looked.refunds.length === 0
       ? [["Refunds", "None"] as Fact]
       : looked.refunds.map(
-          (r): Fact => [
-            `Refund of ${w.day(w.dayAt(r.at, zone), today)}`,
-            r.status === "failed"
-              ? refundCameBack(r, zone)
-              : r.status === "waiting"
-                ? `${w.usd(r.amountCents)}, we are sending it`
-                : `${w.usd(r.amountCents)}, your bank has it. On your statement by ${w.day(r.statementBy, today)}`,
-          ],
+          (r): Fact => [`Refund of ${w.day(w.dayAt(r.at, zone), today)}`, w.whereRefundIs(r, zone, today)],
         )),
     ...looked.discounts
       .filter((d) => d.cents > 0 || d.state !== "not_first")
@@ -759,7 +749,7 @@ export function PaymentProblem({ order: o, looked }: { readonly order: Order; re
           {held.length === 1 ? "a try" : "the first tries"} failed. Nobody took it.
         </P>
       ) : null}
-      {back && back.status !== "failed" ? (
+      {back && goesToCard(back.state) ? (
         <P>Is the card closed? The money still goes to that bank, and they pass it on to you.</P>
       ) : null}
       <Stack gap={12}>

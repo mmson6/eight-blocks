@@ -1,4 +1,5 @@
 import { openLink } from "../src/letters";
+import { only } from "../src/lists";
 import { countPrints, DOOR, GUJI, open, press, RWANDA, TEAM, title, workAs } from "../src/shop";
 import { DANA, expect, test } from "../src/test";
 
@@ -18,7 +19,6 @@ test("the morning of a roast: how much, all roasted, packed, handed over", { tag
   given,
   stand,
   see,
-  seeMail,
   small,
 }) => {
   const { number } = await given.order(dana);
@@ -49,6 +49,10 @@ test("the morning of a roast: how much, all roasted, packed, handed over", { tag
   await open(page, "Stickers");
   await expect(title(page)).toHaveText("2 stickers for today");
   await see("7.21");
+  // The next person at the printer reads which paper lies in it.
+  const kept = page.waitForResponse((r) => r.url().endsWith("/printer") && r.request().method() === "PUT");
+  await press(page, "Print 2 stickers");
+  expect((await kept).status()).toBe(200);
   await page.goBack();
 
   await press(page, "All roasted");
@@ -62,8 +66,10 @@ test("the morning of a roast: how much, all roasted, packed, handed over", { tag
   await given.clock({ minutes: 11 });
   await press(page, "Tell 1 pickup customer it is ready");
   await expect(page.getByRole("button", { name: /^Tell/ })).toBeHidden();
-  await seeMail("5.3", DANA, "just_roasted");
-  await seeMail("5.4", DANA, "ready");
+  await given.mail(DANA, "just_roasted");
+  // Two minutes, in which a wrong tap can be taken back.
+  await given.clock({ minutes: 3 });
+  await given.mail(DANA, "ready");
 
   await page.goto(DOOR);
   await press(page, "Hand over");
@@ -74,7 +80,7 @@ test("the morning of a roast: how much, all roasted, packed, handed over", { tag
   await expect(title(page)).toHaveText("Handed over");
   await expect(page.getByText(/by Jamie\. We emailed Dana\./)).toBeVisible();
   await see("7.18");
-  await seeMail("5.5", DANA, "picked_up");
+  await given.mail(DANA, "picked_up");
   await press(page, "Undo, wrong person");
   await expect(title(page)).toHaveText("Tuesday, Apr 20");
   await expect(page.getByRole("button", { name: "Hand over" })).toBeVisible();
@@ -82,19 +88,34 @@ test("the morning of a roast: how much, all roasted, packed, handed over", { tag
   await expect(page.getByText("Undone").last()).toBeVisible();
 });
 
-test("only one coffee came out of the roaster", { tag: "@s69" }, async ({
+test("it is six in the evening, and nobody has roasted yet", { tag: "@s116" }, async ({
   page,
   given,
   stand,
-  see,
-  seeMail,
 }) => {
   await given.order(dana);
+  await given.clock({ to: "2027-04-20T23:05:00Z" });
+  await workAs(page, given, stand.url, "jamie");
+  await expect(page.getByText(/^Were they roasted\?/)).toBeVisible();
+  await press(page, "Later tonight");
+  await expect(page.getByText("We ask you again at 9:00 pm.")).toBeVisible();
+});
+
+test("only one coffee came out of the roaster", { tag: "@s69" }, async ({ page, given, stand, see }) => {
+  await given.order(dana);
   const { number } = await given.order({ ...lee, ship: [] });
-  await given.clock({ to: ROAST_DAY });
+  // Somebody says it only on the next morning, so the page asks for the day.
+  await given.clock({ to: "2027-04-21T12:20:00Z" });
   await workAs(page, given, stand.url, "jamie", "/roasts/2027-04-20");
+  // The shop roasts some for itself, too. Nobody has ordered a bag of it here.
+  await press(page, "Change the amounts");
+  await page.getByLabel("Coffee").selectOption({ label: "Honduras Marcala" });
+  await page.getByRole("textbox", { name: "Wholesale, pounds" }).fill("20");
+  await press(page, "Save");
   await open(page, "Only some coffees");
   await expect(title(page)).toHaveText("What came out of the roaster?");
+  await page.getByRole("checkbox", { name: /Honduras Marcala\s*For your own bags/ }).uncheck();
+  await expect(page.getByRole("radio", { name: "Tuesday, April 20" })).toBeChecked();
   const guji = page.getByRole("checkbox", { name: /Ethiopia Guji Hambela/ });
   await guji.check();
   await page.getByRole("checkbox", { name: /Rwanda Nyamasheke/ }).uncheck();
@@ -104,7 +125,7 @@ test("only one coffee came out of the roaster", { tag: "@s69" }, async ({
   await see("7.17");
   await press(page, "Save and tell 2 customers");
   await expect(page.getByText(/^Roasted at/)).toBeVisible();
-  await seeMail("5.38", "lee@example.com", "roast_moved");
+  await given.mail("lee@example.com", "roast_moved");
   await page.goto(`${DOOR}/orders/${number}`);
   await expect(page.getByText("We asked Lee what to do")).toBeVisible();
 });
@@ -150,7 +171,6 @@ test("orders, one of them, a line to the customer, and one that cannot be made",
   given,
   stand,
   see,
-  seeMail,
 }) => {
   const { number } = await given.order(dana);
   await given.order(lee);
@@ -175,15 +195,24 @@ test("orders, one of them, a line to the customer, and one that cannot be made",
   await press(page, "Send");
   await expect(title(page)).toHaveText("Dana K.");
   await expect(page.getByText("Your order is ready early. Come by today if you like.")).toBeVisible();
-  await seeMail("5.68", DANA, "line_from_shop");
+  const line = await given.mail(DANA, "line_from_shop");
 
   await press(page, "I cannot make this order");
   await page.getByLabel("Why? Dana reads this").selectOption("repair");
-  await expect(page.getByText("$19.33 go back")).toBeVisible();
+  await expect(page.getByText("$19.33 goes back")).toBeVisible();
   await see("7.9");
   await press(page, "Send to Dana");
   await expect(page.getByText("We asked Dana what to do")).toBeVisible();
-  await seeMail("5.17", DANA, "cannot_make");
+  await given.mail(DANA, "cannot_make");
+
+  // Dana writes back, and knows who reads it.
+  await page.context().clearCookies();
+  await openLink(page, line, "Write back");
+  await expect(title(page)).toHaveText("A line from Blue Door");
+  await expect(page.getByText("Blue Door reads what you write here, and so do we.")).toBeVisible();
+  await page.getByLabel("Write back").fill("I come at noon.");
+  await press(page, "Send");
+  await expect(page.getByText("I come at noon.")).toBeVisible();
 });
 
 test("labels for the boxes, and the mail collects them", { tag: "@s66" }, async ({
@@ -234,13 +263,16 @@ test("labels do not come: the page says so, and a letter says when they are ther
   await workAs(page, given, stand.url, "jamie", "/labels");
   await given.ask("silent", { who: "labels", on: true });
   await press(page, "Print 1 label");
-  await expect(title(page)).toHaveText("1 label printed");
+  await expect(title(page)).toHaveText("1 label");
   await expect(page.getByText("Labels do not work right now")).toBeVisible({ timeout: 30_000 });
+  await page.goto(`${stand.url}/roaster/blue-door/orders/${number}`);
+  await expect(page.getByText("The label is on its way")).toBeVisible();
   await given.ask("silent", { who: "labels", on: false });
   await given.clock({ minutes: 6 });
   await given.clock({ minutes: 2 });
   const mail = await given.mail("jamie@bluedoorroasters.example", "labels_ready");
   await openLink(page, mail, "Print it");
+  await expect(title(page)).toHaveText("1 label printed");
   await expect(page.getByText(/^Printed \d/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Print again, Lee P." })).toBeEnabled();
 });
@@ -250,11 +282,10 @@ test("a box comes back, and the bags in it are damaged", { tag: "@s66" }, async 
   given,
   stand,
   see,
-  seeMail,
 }) => {
   const { number } = await given.order(lee);
   await given.until(number, "shipped");
-  await given.ask("box", { number, what: "returning", note: "Address not complete" });
+  await given.ask("box", { number, what: "returning", note: "Returned to sender" });
   await given.ask("box", { number, what: "returned" });
   await workAs(page, given, stand.url, "jamie");
   await expect(page.getByRole("heading", { name: "Boxes that came back" })).toBeVisible();
@@ -263,14 +294,15 @@ test("a box comes back, and the bags in it are damaged", { tag: "@s66" }, async 
   await expect(page.getByText("Lee has not chosen yet")).toBeVisible();
   await see("7.20");
   await open(page, "The bags are damaged");
-  await press(page, "Yes, send new ones");
-  await expect(page.getByText("A new bag is on its way")).toBeVisible();
-  await seeMail("5.22", "lee@example.com", "problem_solved");
+  await expect(page.getByText(/^Lee has not told us yet where they go/)).toBeVisible();
+  await press(page, "Yes, they are damaged");
+  await expect(page.getByText("They get another bag for it").first()).toBeVisible();
+  await given.mail("lee@example.com", "problem_solved");
   await open(page, `${number}-B`);
   await expect(page.getByText("We buy the bag from you")).toBeHidden();
 });
 
-test("a break, and back again", { tag: "@s69" }, async ({ page, given, stand, see, seeMail }) => {
+test("a break, and back again", { tag: "@s69" }, async ({ page, given, stand, see }) => {
   await given.order(dana);
   await workAs(page, given, stand.url, "mia");
   await open(page, "Pause new orders");
@@ -280,7 +312,14 @@ test("a break, and back again", { tag: "@s69" }, async ({ page, given, stand, se
   await press(page, "Pause");
   await expect(page.getByText(/^New orders are paused/)).toBeVisible();
   await expect(page.getByText(/The roaster gets a new belt/)).toBeVisible();
-  await seeMail("5.29", TEAM.ana.email, "orders_paused");
+  await given.mail(TEAM.ana.email, "orders_paused");
+  // It gets an end, and nobody has to take orders for a moment for that.
+  await open(page, "Change the day");
+  await expect(page.getByLabel("What customers read")).toHaveValue("The roaster gets a new belt.");
+  await page.getByRole("radio", { name: /^Until a day you choose/ }).check();
+  await page.getByLabel("Orders are on again from").fill("2027-04-23");
+  await press(page, "Save");
+  await expect(page.getByText("New orders are paused until Fri, Apr 23")).toBeVisible();
   await press(page, "Take orders again");
   await expect(page.getByRole("link", { name: "Pause new orders" })).toBeVisible();
 
@@ -320,13 +359,31 @@ test("before the first order: a test order from both sides", { tag: "@s50" }, as
   await expect(page.getByRole("button", { name: "Place a test order" })).toBeVisible();
 });
 
-test("staff sees no amount and no menu for the owner; strangers see nothing", async ({
-  page,
-  given,
-  stand,
-  small,
-  see,
-}) => {
+test("a shop that only sends boxes tries its printer with a test label", {
+  annotation: only("A label on paper, without a box."),
+  tag: "@s50",
+}, async ({ page, given, stand }) => {
+  await given.ask("onlySends");
+  await workAs(page, given, stand.url, "ana");
+  await press(page, "Place a test order");
+  await expect(title(page)).toHaveText("Your test order");
+  await press(page, "All roasted");
+  await expect(page.getByText("This one has “Test” on it and costs nothing")).toBeVisible();
+  await page.getByRole("link", { name: "Print the label" }).click();
+  await expect(title(page)).toHaveText("Ship today");
+  const hint = page.getByText(/Your test order\. The label has “Test” on it/).filter({ visible: true });
+  await expect(hint).toHaveCount(1);
+  await press(page, /^Print (the|1) label/);
+  const label = page.locator("img[src$='/test-label.png']").first();
+  await expect(label).toBeAttached({ timeout: 20_000 });
+  // It stands only on the paper.
+  await page.emulateMedia({ media: "print" });
+  await expect(label).toBeVisible();
+});
+
+test("staff sees no amount and no menu for the owner; strangers see nothing", {
+  annotation: only("Staff see no money, and a stranger sees no shop."),
+}, async ({ page, given, stand, small, see }) => {
   const { number } = await given.order(dana);
   await workAs(page, given, stand.url, "jamie", `/orders/${number}`);
   await expect(page.getByText("What you receive")).toHaveCount(0);

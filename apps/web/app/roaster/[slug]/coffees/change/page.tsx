@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ShopPage } from "../../../../../src/frames/shop";
 import { type Words, word } from "../../../../../src/server/order";
 import { shelfOf } from "../../../../../src/server/shelf";
-import { leads, only, type ShopParams, workFor } from "../../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../../src/server/work";
 import { ChangeMany } from "../../../../../src/shelf/many";
 
 export const metadata: Metadata = { title: "Change several coffees" };
@@ -12,8 +12,8 @@ export default async function Page({ params, searchParams }: ShopParams & { read
   const { slug } = await params;
   const ids = (await word(searchParams, "ids"))?.split(",") ?? [];
   const [work, shelf] = await Promise.all([workFor(slug, "coffees/change"), shelfOf(slug, "coffees/change")]);
-  only(leads(work));
-  const coffees = shelf.coffees.filter((c) => c.status !== "archived");
+  only(work.can.manager);
+  const coffees = shelf.coffees.filter((c) => c.state.is !== "archived");
   return (
     <ShopPage
       work={work}

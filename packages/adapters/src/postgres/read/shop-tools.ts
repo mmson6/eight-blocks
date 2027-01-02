@@ -13,6 +13,7 @@ import {
   type RhythmRecord,
   suggestLinkName,
   weekday,
+  whyItWaits,
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
@@ -21,7 +22,7 @@ import { asSystem } from "../roles";
 import { dayStore, loadPlanned, loadRhythms } from "../stores/days";
 import { mustWorkAt } from "../stores/shops";
 import { makeTx } from "../unit";
-import type { At, WorkPageDeps } from "./work";
+import type { At, WorkPageDeps } from "./work-base";
 
 // Days, place, page, links and the roaster of a shop, for the pages where its owner changes them (Web 8.6 to 8.10,
 // 8.18, 8.25).
@@ -46,7 +47,10 @@ export interface PlaceOnPage {
     readonly field: "name" | "address" | "phone";
     readonly now: string;
     readonly after: string;
+    readonly because: "first_week" | "somebody_else" | "new_town" | "our_look";
   }[];
+  /** So many regular orders go on, by how they are had. */
+  readonly regular: { readonly pickup: number; readonly shipping: number };
 }
 
 /** What happened on the public page last month. Counted without names, so it says how many times, not who. */
@@ -58,7 +62,7 @@ async function seenLastMonth(trx: Scoped, listingId: string, today: PlainDate, z
       select count(*) filter (where e.kind = 'view')::int as views,
              count(*) filter (where e.kind = 'outbound_click')::int as website,
              count(*) filter (where e.kind = 'directions_click')::int as directions,
-             (select count(*)::int from notify_request n where n.listing_id = ${listingId}::uuid) as asked
+             (select count(*)::int from waitlist n where n.listing_id = ${listingId}::uuid) as asked
       from listing_event e
       where e.listing_id = ${listingId}::uuid
         and e.occurred_at >= ${atLocal(month, 0, zone)} and e.occurred_at < ${atLocal(until, 0, zone)}`.execute(
@@ -69,9 +73,13 @@ async function seenLastMonth(trx: Scoped, listingId: string, today: PlainDate, z
 }
 
 export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
-  const read = <T>(at: At, work: (trx: Scoped, now: Date) => Promise<T>): Promise<T> =>
+  const read = <T>(
+    at: At,
+    work: (trx: Scoped, now: Date) => Promise<T>,
+    as: "staff" | "numbers" = "staff",
+  ): Promise<T> =>
     withLook(database, at.who, async (trx) => {
-      await mustWorkAt(trx, at.who, at.shopId);
+      await mustWorkAt(trx, at.who, at.shopId, as);
       return work(trx, clock.now());
     });
 
@@ -81,11 +89,11 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
     return shop;
   }
 
-  async function waitsOf(trx: Scoped, listingId: string): Promise<PlaceOnPage["waits"]> {
+  async function waitsOf(trx: Scoped, page: PageRecord, now: Date): Promise<PlaceOnPage["waits"]> {
     const rows = await trx
       .selectFrom("page_change")
       .select(["field", "old_value", "new_value"])
-      .where("listing_id", "=", listingId)
+      .where("listing_id", "=", page.listingId)
       .where("status", "=", "waiting")
       .where("already_live", "=", false)
       .orderBy("created_at")
@@ -94,6 +102,7 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
       field: r.field,
       now: String(r.old_value ?? ""),
       after: String(r.new_value ?? ""),
+      because: whyItWaits(page, now) ?? (r.field === "address" ? "new_town" : "our_look"),
     }));
   }
 
@@ -153,11 +162,22 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
           .select(["pickup_note", "pickup_proof"])
           .where("id", "=", at.shopId)
           .executeTakeFirstOrThrow();
+        const regular = await asSystem(trx, () =>
+          trx
+            .selectFrom("subscription")
+            .select(["fulfillment", (e) => e.fn.countAll<string>().as("n")])
+            .where("roastery_id", "=", at.shopId)
+            .where("status", "=", "active")
+            .groupBy("fulfillment")
+            .execute(),
+        );
+        const by = (get: "pickup" | "shipping") => Number(regular.find((x) => x.fulfillment === get)?.n ?? 0);
         return {
           shop: await shopOf(trx, now, at.shopId),
           note: r.pickup_note,
           proof: r.pickup_proof,
-          waits: await waitsOf(trx, page.listingId),
+          waits: await waitsOf(trx, page, now),
+          regular: { pickup: by("pickup"), shipping: by("shipping") },
         };
       }),
 
@@ -192,7 +212,7 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
               ? { from: r.price_low_cents, until: r.price_high_cents }
               : null,
           photos,
-          waits: await waitsOf(trx, page.listingId),
+          waits: await waitsOf(trx, page, now),
           protectedUntil: freeFrom && now < freeFrom ? localTime(freeFrom, shop.timeZone).day : null,
           confirmedOn: page.claimedAt && localTime(page.claimedAt, shop.timeZone).day,
           seen: await seenLastMonth(trx, page.listingId, today, shop.timeZone),
@@ -226,18 +246,13 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
             .select((e) => e.fn.countAll<string>().as("n"))
             .where("roastery_id", "=", at.shopId)
             .executeTakeFirst();
-          const byEmail = await trx
-            .selectFrom("email_follow")
-            .select((e) => e.fn.countAll<string>().as("n"))
-            .where("roastery_id", "=", at.shopId)
-            .executeTakeFirst();
           const of = (...sources: string[]) =>
             links.filter((l) => sources.includes(l.source)).reduce((n, l) => n + Number(l.n), 0);
           return {
             scans: of("roastery_qr", "roastery_link"),
             ownCustomers: of("roastery_list"),
             orders: Number(orders?.n ?? 0),
-            followers: Number(followers?.n ?? 0) + Number(byEmail?.n ?? 0),
+            followers: Number(followers?.n ?? 0),
           };
         });
         return { linkName: page.linkName, suggestion, ...numbers };
@@ -245,38 +260,44 @@ export function makeShopToolPages({ database, clock, secrets }: WorkPageDeps) {
 
     /** What stands under each line of the menu on a phone (Web 9.5). */
     menu: (at: At) =>
-      read(at, async (trx, now) => {
-        const shop = await shopOf(trx, now, at.shopId);
-        const published = await trx
-          .selectFrom("product")
-          .select((e) => e.fn.countAll<string>().as("n"))
-          .where("roastery_id", "=", at.shopId)
-          .where("status", "=", "published")
-          .executeTakeFirstOrThrow();
-        const since = new Date(now.getTime() - 30 * 86_400_000);
-        const { scans, team } = await asSystem(trx, async () => ({
-          scans: await trx
-            .selectFrom("customer_roastery_link")
+      read(
+        at,
+        async (trx, now) => {
+          const shop = await shopOf(trx, now, at.shopId);
+          const published = await trx
+            .selectFrom("product")
             .select((e) => e.fn.countAll<string>().as("n"))
             .where("roastery_id", "=", at.shopId)
-            .where("source", "in", ["roastery_qr", "roastery_link"])
-            .where("first_touch_at", ">", since)
-            .executeTakeFirstOrThrow(),
-          team: await trx
-            .selectFrom("roastery_member")
-            .select((e) => e.fn.countAll<string>().as("n"))
-            .where("roastery_id", "=", at.shopId)
-            .executeTakeFirstOrThrow(),
-        }));
-        return {
-          coffees: Number(published.n),
-          roastDays: [...new Set((await loadRhythms(trx, at.shopId)).map((r) => r.weekday))],
-          pickup: shop.pickup,
-          ships: shop.ships,
-          scans: Number(scans.n),
-          team: Number(team.n),
-        };
-      }),
+            .where("status", "=", "published")
+            .executeTakeFirstOrThrow();
+          const since = new Date(now.getTime() - 30 * 86_400_000);
+          const { scans, team } = await asSystem(trx, async () => ({
+            scans: await trx
+              .selectFrom("customer_roastery_link")
+              .select((e) => e.fn.countAll<string>().as("n"))
+              .where("roastery_id", "=", at.shopId)
+              .where("source", "in", ["roastery_qr", "roastery_link"])
+              .where("first_touch_at", ">", since)
+              .executeTakeFirstOrThrow(),
+            team: await trx
+              .selectFrom("roastery_member")
+              .select((e) => e.fn.countAll<string>().as("n"))
+              .where("roastery_id", "=", at.shopId)
+              .where("role", "!=", "device")
+              .executeTakeFirstOrThrow(),
+          }));
+          return {
+            coffees: Number(published.n),
+            roastDays: [...new Set((await loadRhythms(trx, at.shopId)).map((r) => r.weekday))],
+            pickup: shop.pickup,
+            ships: shop.ships,
+            scans: Number(scans.n),
+            team: Number(team.n),
+          };
+        },
+        // Whoever does the taxes, and one of us whom the owner lets look.
+        at.can.staff ? "staff" : "numbers",
+      ),
 
     machine: (at: At) =>
       read(at, async (trx) => {

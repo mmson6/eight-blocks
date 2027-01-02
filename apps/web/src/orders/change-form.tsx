@@ -1,6 +1,7 @@
 "use client";
 
 import { changeOrder, type Order } from "@eightblocks/contracts";
+import { placeOf } from "@eightblocks/core/live";
 import { Button, ButtonLink, Choices, Field, Muted, Select, SmallTitle, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -17,7 +18,6 @@ import {
 } from "../checkout/address-fields";
 import { AddressNote, type Spelled } from "../checkout/address-note";
 import { paths } from "../paths";
-import { friendOf } from "./order-words";
 import { nameOf, Top } from "./top";
 
 export const typedFrom = (a: NonNullable<Order["shipTo"]>): TypedAddress => ({ ...a, unit: a.unit ?? "" });
@@ -35,10 +35,12 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
   );
   const [get, setGet] = useState<"pickup" | "shipping">(o.get);
   // The giver types the address of a friend who has not answered. That ends the link we sent.
-  const waits = o.gift?.waits ?? false;
+  const waits = placeOf(o.state).is === "waits_for_address";
   const [address, setAddress] = useState<TypedAddress | null>(
     o.shipTo ? typedFrom(o.shipTo) : waits ? noAddress(o.shop.region) : null,
   );
+  const aside = o.items.filter((i) => i.isSetAside);
+  const nameStays = aside.length > 0 && o.get === "pickup" && get === "pickup";
   const [missing, setMissing] = useState<Readonly<Record<string, string>>>({});
   const [unclear, setUnclear] = useState<{ says: string; spelled?: Spelled | undefined } | null>(null);
   const fields = useRef<AddressFieldsHandle>(null);
@@ -97,10 +99,10 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
       <Stack gap={[24, 36]}>
         <Top
           small={nameOf(o)}
-          title={waits && o.gift ? `Where ${friendOf(o.gift)} lives` : "Change your order"}
+          title={waits && o.gift ? `Where ${w.friendOf(o.gift)} lives` : "Change your order"}
         >
           {waits && o.gift
-            ? `Type it here, and the coffee is roasted ${o.roastOn ? w.day(o.roastOn, o.today) : "next"}. The link in our email to ${friendOf(o.gift)} stops working then.`
+            ? `Type it here, and the coffee is roasted ${o.roastOn ? w.day(o.roastOn, o.today) : "next"}. The link in our email to ${w.friendOf(o.gift)} stops working then.`
             : o.changeUntil
               ? `You can change it until ${w.dayAndTime(o.changeUntil, zone, o.today)}.`
               : "You can change it until it is set aside for you."}
@@ -126,25 +128,31 @@ export function ChangeForm({ order: o }: { readonly order: Order }) {
           />
         ) : null}
         <div className="two-fields">
-          {o.items.map((i) => (
-            <Select
-              key={i.id}
-              label={o.items.length > 1 ? `Grind of ${i.name}` : "Grind"}
-              name={`grind-${i.id}`}
-              value={grinds[i.id] ?? i.grind}
-              options={i.grinds.map((g) => ({ value: g, label: w.sentence(w.grind(g)) }))}
-              onChange={(e) => setGrinds((all) => ({ ...all, [i.id]: e.target.value }))}
+          {o.items
+            .filter((i) => !i.isSetAside)
+            .map((i) => (
+              <Select
+                key={i.id}
+                label={o.items.length > 1 ? `Grind of ${w.whichOne(i, o.items)}` : "Grind"}
+                name={`grind-${i.id}`}
+                value={grinds[i.id] ?? i.grind}
+                options={i.grinds.map((g) => ({ value: g, label: w.sentence(w.grind(g)) }))}
+                onChange={(e) => setGrinds((all) => ({ ...all, [i.id]: e.target.value }))}
+              />
+            ))}
+          {nameStays ? null : (
+            <Field
+              label={get === "pickup" ? "Name for pickup" : "Name on the box"}
+              name="name"
+              maxLength={100}
+              autoComplete="name"
+              value={name}
+              wrong={missing.name}
+              onChange={(e) => setName(e.target.value)}
             />
-          ))}
-          <Field
-            label={get === "pickup" ? "Name for pickup" : "Name on the box"}
-            name="name"
-            autoComplete="name"
-            value={name}
-            wrong={missing.name}
-            onChange={(e) => setName(e.target.value)}
-          />
+          )}
         </div>
+        {aside.length > 0 ? <Muted as="p">{w.staysAside(aside, nameStays ? name : null)}</Muted> : null}
         {!o.gift && (o.get === "shipping" || o.shipInstead) ? (
           <Choices
             name="get"

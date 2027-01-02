@@ -36,7 +36,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 ARG RELEASE
 ARG NEXT_PUBLIC_MAP_TILES_URL
 ARG NEXT_PUBLIC_MAP_CREDIT
-COPY tsconfig.base.json ./
+COPY tsconfig.base.json name.json app-links.json ./
 COPY apps/web apps/web
 COPY packages packages
 RUN pnpm install --frozen-lockfile --filter "@eightblocks/web..."

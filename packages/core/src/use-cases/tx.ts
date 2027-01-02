@@ -2,7 +2,8 @@ import type { Account, Entry, EntryKind } from "../books/entries";
 import type { OpenRoast } from "../orders/bag";
 import type { BoxMeans } from "../orders/box-news";
 import type { ChoiceKind, ChoiceOption } from "../orders/choices";
-import type { OrderEventKind, OrderNow, OrderStatus } from "../orders/transitions";
+import type { OrderNow } from "../orders/order-now";
+import type { OrderEventKind, OrderState, OrderStatus } from "../orders/transitions";
 import type { CardSeen } from "../ports/payment-gateway";
 import type { Address, BoxMeasured, BoxNews, LabelBought } from "../ports/shipping-labels";
 import type { CardRate } from "../pricing/card-fee";
@@ -13,11 +14,14 @@ import type { TaxRate } from "../pricing/tax-rate";
 import type { Acquisition, PricingData } from "../pricing/types";
 import type { CarrierClaim } from "../problems/carrier-claim";
 import type { Payer, ProblemKind } from "../problems/handling";
+import type { ReportNow, ReportStatus } from "../problems/report-now";
+import type { TalkNow } from "../problems/talk-now";
 import type { EveryWeeks } from "../regular/rhythm";
 import type { Cents } from "../shared/money";
 import type { PlainDate } from "../shared/plain-date";
 import type { Who } from "../shared/who";
 import type { Accounts } from "./account/accounts";
+import type { Phones } from "./account/phones";
 import type { Asks } from "./asks";
 import type { PostagePrices } from "./care/postage";
 import type { Tidying } from "./care/tidy";
@@ -32,12 +36,16 @@ import type { Disputes } from "./money/disputes";
 import type { Payouts } from "./money/payouts";
 import type { ConnectionBook } from "./numbers/connection-book";
 import type { Numbers } from "./numbers/desk";
+import type { Arrivals } from "./orders/arrivals";
 import type { BoxRecord } from "./orders/boxes";
 import type { OpenChoice } from "./orders/choose";
+import type { Friends } from "./orders/friend";
 import type { GiftOfOrder, Gifts, GiftWish } from "./orders/gifts";
+import type { LockScreens } from "./orders/lock-screen";
 import type { RefundReason } from "./orders/money-back";
 import type { NotAgainBecause } from "./orders/more";
 import type { PostageBecause, RoastRecord } from "./orders/moving";
+import type { WalletBook } from "./orders/wallet";
 import type { OurBoxes } from "./ours/boxes";
 import type { OurCities } from "./ours/cities";
 import type { OurDiscounts } from "./ours/discount";
@@ -57,23 +65,31 @@ import type { OurTerms } from "./ours/terms";
 import type { PointsBook } from "./points/book";
 import type { Invites } from "./points/invites";
 import type { PricedOrder, ShopWish } from "./price-bag";
-import type { NewReport, ReportRecord, ReportStatus } from "./problems/report";
+import type { NewReport, ReportRecord } from "./problems/report";
 import type { ShopAnswer } from "./problems/shop-side";
-import type { AfterStop, NewStop, StopRecord } from "./problems/stops";
+import type { NewStop, StopChoice, StopRecord } from "./problems/stops";
 import type { Standings } from "./quality/standings";
 import type { Regulars } from "./regular/book";
+import type { SampleShops } from "./sample/shop";
+import type { HomeShelf } from "./shelf";
 import type { Catalog } from "./shop/coffees";
 import type { Days } from "./shop/days";
+import type { ShopDevices } from "./shop/devices";
 import type { Goods } from "./shop/goods";
 import type { Imports, OwnStores } from "./shop/imports";
 import type { ShopWords } from "./shop/news";
+import type { OtherDays } from "./shop/other-days";
 import type { Places } from "./shop/place";
 import type { Team } from "./shop/team";
+import type { TeamPhones } from "./shop/team-phones";
+import type { WebLinks } from "./shop/web-links";
 import type { Talks } from "./talk";
 import type { Telling } from "./telling/morning";
 import type { ShopNews } from "./telling/shops";
 import type { WholesaleBook } from "./wholesale/book";
 import type { OwnProblem } from "./work/day";
+import type { Hands } from "./work/hands";
+import type { Watching } from "./work/watch";
 
 // What a use case can read and write, inside one transaction (ports/unit-of-work.ts). Every method does one
 // thing with the database and decides nothing. `packages/adapters` holds the SQL behind it.
@@ -88,8 +104,20 @@ export interface Tx {
   readonly checkouts: Checkouts;
   readonly orders: Orders;
   readonly choices: Choices;
+  /** Who stands at a counter right now (`use-cases/orders/arrivals.ts`). */
+  readonly arrivals: Arrivals;
+  /** Who picks up a bag for somebody else (`use-cases/orders/friend.ts`). */
+  readonly friends: Friends;
+  /** Whose lock screen an order stands on (`use-cases/orders/lock-screen.ts`). */
+  readonly lockScreens: LockScreens;
+  /** Cards of orders in the wallets of phones (`use-cases/orders/wallet.ts`). */
+  readonly wallets: WalletBook;
+  /** Lists that several people of a shop share (`use-cases/work/hands.ts`). */
+  readonly hands: Hands;
   readonly shops: Shops;
   readonly tests: TestOrders;
+  /** The one made-up shop for the people who try our apps (`use-cases/sample/shop.ts`). */
+  readonly sampleShops: SampleShops;
   readonly points: PointsBook;
   readonly invites: Invites;
   readonly gifts: Gifts;
@@ -114,14 +142,27 @@ export interface Tx {
   readonly guests: Guests;
   /** A person with an account: name, addresses, emails, and leaving (`use-cases/account`). */
   readonly accounts: Accounts;
+  /** The phones that show our notices, and which ones. */
+  readonly phones: Phones;
+  /** The coffee somebody has at home (`use-cases/shelf`). */
+  readonly homeShelf: HomeShelf;
   /** What an owner changes about their shop (`use-cases/shop`). Written as the person themselves. */
   readonly catalog: Catalog;
   readonly days: Days;
+  /** One day that is not like the others (`use-cases/shop/other-days.ts`). */
+  readonly otherDays: OtherDays;
   readonly places: Places;
   readonly goods: Goods;
   readonly imports: Imports;
   readonly stores: OwnStores;
   readonly team: Team;
+  /** Phones of the team (`use-cases/shop/team-phones.ts`), and tablets that belong to the shop (`use-cases/shop/devices.ts`). */
+  readonly teamPhones: TeamPhones;
+  readonly shopDevices: ShopDevices;
+  /** What a shop would only notice too late (`use-cases/work/watch.ts`). */
+  readonly watching: Watching;
+  /** Pages of the website that an app has opened (`use-cases/shop/web-links.ts`). */
+  readonly webLinks: WebLinks;
   readonly payouts: Payouts;
   /** Our books against the list of the payment company, and what goes to a customer's bank. */
   readonly closing: Closing;
@@ -325,23 +366,32 @@ export interface Checkouts {
   rememberWhoBrought(checkoutId: string, at: Date): Promise<void>;
 }
 
-export interface OrderRecord extends OrderNow {
+export interface OrderRecord extends OrderState {
   readonly id: string;
   readonly number: string;
   readonly checkoutId: string;
   readonly shop: MenuShop;
   readonly person: Person;
   readonly pickupName: string | null;
+  /** The same name as the counter reads it: in letters that somebody there can call out, or the number in place of an insult. */
+  readonly counterName: string;
   readonly shipTo: Address | null;
   readonly roastId: string | null;
   readonly roastOn: PlainDate | null;
+  /** What we have promised: the hour of its roast, or the new one that the shop has named. */
   readonly pickupFrom: Date | null;
+  /** The shop needed longer once already. */
+  readonly newTime: boolean;
   readonly boxesLeaveAt: Date | null;
+  /** "Later tonight": we ask at this hour about the first roast that somebody still has to confirm. */
+  readonly askAgainAt: Date | null;
   /** A box should be with the mail on this day. */
   readonly leavesOn: PlainDate | null;
   readonly holdUntil: PlainDate | null;
   readonly arrives: { readonly from: PlainDate; readonly until: PlainDate } | null;
   readonly coffee: Cents;
+  /** When its bag came onto the shelf. null: it is not there yet. */
+  readonly readyAt: Date | null;
   /** Our discount and points in it. */
   readonly ours: Cents;
   readonly shipping: Cents;
@@ -355,6 +405,8 @@ export interface OrderRecord extends OrderNow {
   readonly acquisition: "platform" | "roastery";
   readonly orderSeq: "first" | "repeat";
   readonly isTest: boolean;
+  /** A test order of the made-up shop. Its own pages show it like any other one (`isOwnTest`). */
+  readonly isSample: boolean;
   readonly placedAt: Date | null;
   readonly releasedAt: Date | null;
   readonly newBag: {
@@ -367,7 +419,24 @@ export interface OrderRecord extends OrderNow {
   readonly labelOn: "roastery" | "platform" | null;
   /** Somebody else drinks it (Web 12.9). The customer is still whoever paid. */
   readonly gift: GiftOfOrder | null;
+  /** What is in it now. */
   readonly items: readonly OrderItem[];
+  /** What was bought, too, and it goes on without: the money for it went back before the shop gave the order away. */
+  readonly without: readonly LeftOut[];
+  /** Lines of which nothing is left in it, so their quantity is 0. A report about one of them still has to end. */
+  readonly gone: readonly OrderItem[];
+}
+
+/** Bags of one line that nobody could make, or find. */
+export interface LeftOut {
+  /** The line. Some of its bags can still be in the order. */
+  readonly id: string;
+  readonly variantId: string;
+  readonly name: string;
+  readonly size: string;
+  readonly grind: string;
+  readonly bags: number;
+  readonly price: Cents;
 }
 
 export interface OrderItem {
@@ -378,14 +447,21 @@ export interface OrderItem {
   readonly size: string;
   readonly grams: number;
   readonly grind: string;
+  /** So many bags are in the order, always at least one. */
   readonly quantity: number;
   /** For so many of them a new bag was made, in an order of its own. */
   readonly replaced: number;
   /** And so many went back as money. Whoever has got something for a bag gets nothing more for it (`openBags`). */
   readonly moneyBack: number;
   readonly price: Cents;
+  /** The roast that makes it. With "one trip" (Web 2.8) not always that of the order. null: from the shelf, or its money went back. */
+  readonly roastId: string | null;
+  /** The day of that roast. */
+  readonly roastOn: PlainDate | null;
   /** The day its bag was roasted, once we know it. */
   readonly roastedOn: PlainDate | null;
+  /** When somebody said so. An undo takes back what the tap of the last ten minutes has said. */
+  readonly saidRoastedAt: Date | null;
   /** The coffees of a set, as it was when it was sold. Empty for a coffee. */
   readonly madeOf: readonly { readonly productId: string; readonly name: string; readonly grams: number }[];
 }
@@ -401,6 +477,7 @@ export interface OrderChange {
   readonly roastOn?: PlainDate | null;
   readonly changeUntil?: Date | null;
   readonly readyAt?: Date | null;
+  readonly readyBy?: Date | null;
   readonly holdUntil?: PlainDate | null;
   readonly fulfilledAt?: Date | null;
   readonly fulfillment?: "pickup" | "shipping";
@@ -431,12 +508,14 @@ export interface NewBagOrder {
 export interface Orders {
   /** Locks it until the transaction ends. Only an order that `who` may see: their own, or one of their shop. */
   get(ref: { readonly number: string } | { readonly id: string }): Promise<OrderRecord>;
+  /** What is true about it right now (`orderNow`). */
+  stateOf(order: OrderRecord): Promise<OrderNow>;
   ofCheckout(checkoutId: string): Promise<OrderRecord[]>;
-  /** Orders in this roast, in these states. */
+  /** Orders with a bag in this roast, in these states. Their own day can be that of a later one ("one trip", Web 2.8). */
   ofRoast(roastId: string, statuses: readonly OrderStatus[]): Promise<OrderRecord[]>;
   /**
    * Writes a step into the order and its history. `applyAction` has decided it. If somebody else was faster,
-   * the order is not in `from` any more, and nothing happens: `ChangedMeanwhile`.
+   * the order is not in `from` anymore, and nothing happens: `ChangedMeanwhile`.
    */
   step(
     order: OrderRecord,
@@ -445,7 +524,7 @@ export interface Orders {
       readonly event: OrderEventKind;
       readonly at: Date;
       readonly by: By;
-      readonly proof?: "name" | "code" | "qr";
+      readonly proof?: "name" | "code" | "qr" | "count";
       readonly note?: string;
       readonly change?: OrderChange;
     },
@@ -456,6 +535,7 @@ export interface Orders {
       readonly grind?: string;
       readonly roastId?: string | null;
       readonly roastedOn?: PlainDate | null;
+      readonly saidRoastedAt?: Date | null;
       readonly variantId?: string;
       readonly name?: string;
       readonly size?: string;
@@ -489,17 +569,35 @@ export interface Orders {
   >;
   /** Something happened that is no step, for example an email that came back. */
   note(orderId: string, event: OrderEventKind, at: Date, by: By, note?: string): Promise<void>;
-  /** Takes bags off the shelf. False: somebody else was faster, and the bags are gone. */
-  takeFromShelf(order: OrderRecord): Promise<boolean>;
-  /** Puts the bags of a cancelled order back, if they are still fresh enough to sell. */
+  /** Takes bags off the shelf. Returns the lines for which somebody else was faster: their bags are gone. */
+  takeFromShelf(order: OrderRecord): Promise<readonly string[]>;
+  /** Anybody can buy the bags of a cancelled order again, except those that somebody has set aside (`setAsideOf`). */
   putBackOnShelf(order: OrderRecord): Promise<void>;
-  /** Too many bags in its roast after all, because two people paid in the same moment. */
-  hasNoRoom(order: OrderRecord): Promise<boolean>;
+  /** The lines of which a bag stands apart already, with a name on it (`tickPacked`). */
+  setAsideOf(orderId: string): Promise<readonly string[]>;
+  /** Too many bags in its roast after all, because two people paid in the same moment. Returns the lines without a place in it. */
+  withoutRoom(order: OrderRecord): Promise<readonly string[]>;
   /** What the shop will get, waiting until the coffee is with the customer. */
   owe(order: OrderRecord, amount: Cents): Promise<void>;
+  /** The name in letters that the counter can read. */
+  nameForCounter(orderId: string, name: string): Promise<void>;
+  /** The bag is off the shelf. False: somebody has said so already. */
+  offShelf(orderId: string, by: string, at: Date): Promise<boolean>;
+  /** An insult: the number of the order stands in its place. */
+  hideName(orderId: string): Promise<void>;
+  /** The shop needs longer, and has said until when (roasters 2.12). */
+  promise(orderId: string, at: Date): Promise<void>;
+  /** Who pays the next label, because the postage of the customer is gone. */
+  labelIsOn(orderId: string, who: "roastery" | "platform"): Promise<void>;
+  /** Its last day is a day on which the door stays closed. */
+  keepUntil(orderId: string, day: PlainDate): Promise<void>;
+  /** The shop has given somebody another bag from the ready ones. */
+  takeReadyBag(variantId: string, bags: number): Promise<void>;
   /** The money of an order is released once. */
   release(orderId: string, at: Date): Promise<boolean>;
   takeBackRelease(orderId: string): Promise<void>;
+  /** What the shop has got, or gets with its next payout, for an order that has left. */
+  gotFor(orderId: string): Promise<Cents>;
   tasteAnswer(o: {
     readonly order: OrderRecord;
     readonly item: OrderItem;
@@ -515,6 +613,13 @@ export interface Orders {
   takeBackOwed(orderId: string, share?: { readonly part: Cents; readonly of: Cents }): Promise<Cents>;
   /** Money went back for these bags. */
   settledWithMoney(some: readonly { readonly item: OrderItem; readonly bags: number }[]): Promise<void>;
+  /** The order goes on without these bags (`OrderRecord.without`). No roast makes them anymore. */
+  leaveOut(
+    orderId: string,
+    some: readonly { readonly item: OrderItem; readonly bags: number }[],
+    /** Their money went back before (`settledWithMoney`). */
+    o?: { readonly werePaidBack: boolean },
+  ): Promise<void>;
 }
 
 /** One shop, as far as its own team changes it. */
@@ -527,12 +632,15 @@ export interface ShopState {
 export interface Shops {
   /** Locks it. */
   get(id: string): Promise<ShopState>;
+  /** Which day it is there. */
+  todayAt(id: string, now: Date): Promise<PlainDate>;
   /** A shop with a team, by the word in its address. */
   withSlug(slug: string): Promise<{ readonly id: string } | null>;
+  /** On a break already: it has another end now, or only another line for the customers. "never": nothing opens there again. */
   pause(
     id: string,
     o: { readonly at: Date; readonly until: PlainDate | null; readonly note: string | null },
-  ): Promise<void>;
+  ): Promise<"begins" | "another_day" | "same_day" | "never">;
   /** "never": it has left, or gave notice and its last day for new orders is over. Then nothing opens again. */
   resume(id: string): Promise<"now" | "already" | "never">;
   paused(): Promise<
@@ -541,6 +649,8 @@ export interface Shops {
       readonly timeZone: string;
       readonly at: Date;
       readonly until: PlainDate | null;
+      /** Its end was changed. */
+      readonly changedAt: Date | null;
       readonly remindedAt: Date | null;
     }[]
   >;
@@ -581,7 +691,9 @@ export interface Choices {
   openOf(orderId: string): Promise<OpenChoice | null>;
   last(orderId: string): Promise<{
     readonly kind: ChoiceKind;
-    readonly answeredAt: Date | null;
+    readonly askedAt: Date;
+    /** When they said "I wait", or said nothing where that means it. null: something else, or the question was over before. */
+    readonly waitsSince: Date | null;
     readonly offers: Readonly<Record<string, string>>;
   } | null>;
   answer(id: string, option: ChoiceOption, at: Date): Promise<void>;
@@ -607,6 +719,8 @@ export interface NewRefund {
   readonly undoesSale: boolean;
   readonly commissionBack: Cents;
   readonly cardFeeBack: Cents;
+  /** So much of the postage has bought a label, and the shop was at fault. */
+  readonly postageOnShop: Cents;
   readonly statementBy: PlainDate;
   readonly by: string;
   readonly at: Date;
@@ -616,13 +730,15 @@ export interface NewRefund {
   readonly look: 0 | 1 | 2;
   /** Whose bags it is for, when they came in place of others. */
   readonly newBagId?: string | null;
+  /** Their bank gave it to them, so we send nothing. */
+  readonly byTheirBank?: boolean | undefined;
 }
 export interface RefundRecord {
   readonly id: string;
   readonly orderId: string;
   readonly checkoutId: string;
   readonly amount: Cents;
-  readonly status: "waiting" | "sent" | "arrived" | "failed";
+  readonly status: "waiting" | "sent" | "arrived" | "failed" | "by_their_bank";
   /** The payment it comes from: the first one, or that of the postage. */
   readonly paymentId: string | null;
 }
@@ -693,9 +809,27 @@ export interface Roasts {
       readonly roastedBy: string | null;
     },
   ): Promise<void>;
+  /** Somebody has said already that some of it is roasted: for customers, for cafés or for the shop itself. */
+  isMade(id: string): Promise<boolean>;
+  /** The same as `sayRoasted` of cafés, for what the shop has typed for itself. Returns how many lines of this roast wait for another word. */
+  sayOwn(o: {
+    readonly roastId: string;
+    readonly of: readonly string[] | null;
+    readonly on: PlainDate;
+    readonly at: Date;
+  }): Promise<number>;
+  takeOwnBack(o: { readonly roastId: string; readonly since: Date; readonly until: Date }): Promise<number>;
+  /**
+   * What the shop has typed for itself and is not roasted, and orders of cafés with such a bag, go into another roast. null: into none, and the cafés
+   * into the next one that fits (`followRoast`).
+   */
+  restOf(id: string, to: string | null): Promise<void>;
   /** It does not happen, and its day stays empty. "moved": its bags are in another one. */
   callOff(id: string, because: "called_off" | "moved"): Promise<void>;
-  /** The day it leaves stays empty, too: the plan of the shop does not put another one there. */
+  /**
+   * The day it leaves stays empty, too: the plan of the shop does not put another one there. `someStays`: a part of it is made, so it stays where it is,
+   * and the rest gets a roast of its own on the new day.
+   */
   move(
     id: string,
     to: {
@@ -706,10 +840,20 @@ export interface Roasts {
       readonly reason: "repair" | "illness" | "green_late" | "other";
       readonly note: string | null;
       readonly at: Date;
+      readonly someStays: boolean;
     },
   ): Promise<RoastRecord>;
-  /** The last day on which this coffee was roasted. */
-  lastOf(productId: string): Promise<PlainDate | null>;
+  /** "Later tonight": then we ask once more. */
+  askAgain(id: string, at: Date): Promise<void>;
+  /** This shop roasts after closing. From now on we ask at nine. */
+  roastsLate(shopId: string): Promise<void>;
+  /** Orders for it close now, and what a regular order has told its customer already is charged now. */
+  closeEarly(id: string, at: Date): Promise<void>;
+  /**
+   * The day on the newest bags of this coffee that can still stand in the shop. Those of a stopped roast do not count, because nobody gives them away.
+   * `parts`: of a set, its coffees. null: there are no others.
+   */
+  lastOf(productId: string, parts: readonly string[]): Promise<PlainDate | null>;
   /** Their own bags in this roast. Zero takes the line out. */
   setExtra(line: {
     readonly roastId: string;
@@ -751,8 +895,6 @@ export interface Boxes {
   last(orderId: string): Promise<BoxRecord | null>;
   /** We ask the mail for the money. Twice for one box is once. */
   claim(boxId: string, claim: CarrierClaim): Promise<void>;
-  /** A label was bought for this order and not given back. */
-  hasLabel(orderId: string): Promise<boolean>;
   /** What the customer paid for postage and no label has used yet. */
   postageLeft(orderIds: readonly string[]): Promise<ReadonlyMap<string, Cents>>;
   /** The label service knows the box by this number. If two asked at once, the first number counts: it is the answer. */
@@ -822,6 +964,8 @@ export interface Switches {
   isOn(key: SwitchKey): Promise<boolean>;
   /** The address of one of us, or "the books". null: it is on. */
   stoppedBy(key: SwitchKey): Promise<string | null>;
+  /** What stands beside it: the line on every page, the oldest app. */
+  value(key: SwitchKey): Promise<string | null>;
   set(
     key: SwitchKey,
     to: { readonly on: boolean; readonly by: string; readonly at: Date; readonly value?: string | null },
@@ -835,6 +979,7 @@ export type SwitchKey =
   | "first_order_discount"
   | "text_messages"
   | "min_app_version"
+  | "min_roaster_app_version"
   | "banner";
 
 /** A message is a row before it is an email, saved with the change it tells about. Only ids, never an amount. */
@@ -845,6 +990,17 @@ export interface Outbox {
 /** What the worker does later. `docs/JOBS_AND_MESSAGES.md` says when each email goes out. */
 export type Message =
   | { readonly kind: "email"; readonly email: string; readonly about: Readonly<Record<string, string>> }
+  /** Somebody has answered a notice of the team, so it leaves the other phones. `by`: who it was. */
+  | {
+      readonly kind: "note_over";
+      readonly about: { readonly shopId: string; readonly key: string; readonly by: string };
+    }
+  /** Something about this order has changed, and it stands on a lock screen, or could begin there (App C.1). */
+  | { readonly kind: "live"; readonly about: { readonly orderId: string } }
+  /** The same for one that is a card in somebody's wallet (App 5.10). */
+  | { readonly kind: "wallet"; readonly about: { readonly orderId: string } }
+  /** Something that our widgets show has changed for this customer. */
+  | { readonly kind: "widgets"; readonly about: { readonly userId: string } }
   | { readonly kind: "refund"; readonly about: { readonly refundId: string } }
   | { readonly kind: "label"; readonly about: { readonly shipmentId: string } }
   /** Nobody uses it. The label service gives its price back. */
@@ -899,7 +1055,7 @@ export interface Problems {
     kind: ProblemKind,
   ): Promise<{
     readonly id: string;
-    readonly status: ReportStatus;
+    readonly state: ReportNow;
     readonly photos: readonly string[];
   } | null>;
   add(report: NewReport): Promise<{ readonly id: string }>;
@@ -938,8 +1094,11 @@ export interface Problems {
   ): Promise<void>;
   /** This report has brought money in this look, or a new bag. */
   hasGiven(id: string, look: 1 | 2): Promise<boolean>;
-  close(id: string, why: "turned_up" | "no_answer", at: Date): Promise<void>;
+  /** `unfinished`: the shop has never heard of it. */
+  close(id: string, why: "turned_up" | "no_answer" | "unfinished", at: Date): Promise<void>;
   quietSince(since: Date): Promise<string[]>;
+  /** Reports and conversations that wait for an answer of ours. */
+  waitForUs(now: Date): Promise<readonly (ReportNow | TalkNow)[]>;
   askShop(o: {
     readonly reportId: string;
     readonly roasteryId: string;
@@ -988,17 +1147,28 @@ export interface Stops {
     o: { readonly alsoRefunded: boolean },
   ): Promise<{ readonly orderId: string; readonly bags: number; readonly open: number }[]>;
   addOrder(stopId: string, orderId: string, bags: number): Promise<void>;
+  /** Orders with bags of a stopped roast that were not known to be from it when it was stopped. The same numbers as in `whoHasIt`. */
+  notCounted(): Promise<
+    {
+      readonly stopId: string;
+      readonly orderId: string;
+      readonly bags: number;
+      readonly open: number;
+    }[]
+  >;
   told(
     id: string,
     o: { readonly message: string; readonly at: Date; readonly chooseBy: PlainDate },
   ): Promise<void>;
   /** Everybody but the one whose report began it. */
   toTell(stopId: string): Promise<{ readonly orderId: string }[]>;
-  choiceOf(stopId: string, orderId: string): Promise<AfterStop | null>;
+  choiceOf(stopId: string, orderId: string): Promise<StopChoice | null>;
+  /** The stops for which this order has not been settled in any way. */
+  openOf(orderId: string): Promise<readonly StopRecord[]>;
   choose(
     stopId: string,
     orderId: string,
-    option: AfterStop,
+    option: StopChoice,
     by: "customer" | "time",
     at: Date,
   ): Promise<void>;
@@ -1013,12 +1183,38 @@ export interface Stops {
       readonly toldAt: Date;
       readonly chooseBy: PlainDate;
       readonly timeZone: string;
-      readonly read: boolean;
     }[]
   >;
   reopen(id: string, at: Date): Promise<void>;
-  /** Bags in this order that must not leave the shop. */
-  heldBack(orderId: string): Promise<number>;
+  /**
+   * A tablet without a signal handed this order over after a stop that it did not know of. So the bag is with them, and did not stay in the shop.
+   * `isGone` false: it was a wrong tap, and the bag is there.
+   */
+  gaveAway(orderId: string, isGone: boolean): Promise<void>;
+  /** None of its bags is from that roast anymore, and its customer has heard nothing. */
+  removeOrder(stopId: string, orderId: string): Promise<void>;
+  /** All that run for a bag of this order. */
+  runningOn(orderId: string): Promise<readonly StopRecord[]>;
+  /** Who was told after this moment, has not opened it, and still has to know. */
+  notOpened(since: Date): Promise<
+    readonly {
+      readonly stopId: string;
+      readonly orderId: string;
+      readonly kind: StopRecord["kind"];
+      readonly toldAt: Date;
+      readonly timeZone: string;
+    }[]
+  >;
+  /** The lines of this order whose bags must not leave the shop. `before`: only by stops from before this moment. */
+  heldBack(orderId: string, before?: Date): Promise<readonly string[]>;
+  /** The stop that keeps a bag of this order in the shop. null: none does. */
+  whyHeldBack(orderId: string): Promise<{
+    readonly stopId: string;
+    readonly kind: "safety" | "quality";
+    readonly stoppedAt: Date;
+    /** It was a false alarm, and somebody has not chosen yet. */
+    readonly isFineAgain: boolean;
+  } | null>;
   /** One line of what is left to do. */
   tick(
     stop: Pick<StopRecord, "id" | "shopId">,

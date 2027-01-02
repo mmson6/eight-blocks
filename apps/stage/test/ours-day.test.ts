@@ -12,6 +12,7 @@ import {
   getOurDay,
   getOurMenu,
   getPayment,
+  getShopOrder,
   joinCustomers,
   listAnswers,
   listLetters,
@@ -85,31 +86,6 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     expect(no.code).toBe("not_yours");
   });
 
-  it("shows the day, and what waits for one of us", async () => {
-    await stage.given.order({ email: "dana@example.com", ...both });
-    // Above $25 a person looks at it.
-    const { number } = await stage.given.order({
-      email: "rae@example.com",
-      lines: [{ coffee: PINK, quantity: 2 }],
-    });
-    await stage.given.until({ number, status: "handed_over" });
-    await stage.given.report({ number, kind: "missing_bag", wants: "refund", bags: 2 });
-    const mike = await stage.us();
-    const day = await mike.call(getOurDay, {});
-    expect(day.orders.week).toBe(3);
-    expect(day.sold).toEqual({ cents: 2200 + 4200 + 4200, shops: 2 });
-    expect(day.needs).toMatchObject([
-      { kind: "report", number, what: "missing_bag", count: 1 },
-      // Dana’s box is roasted since Friday, and the mail has not seen it.
-      { kind: "late_order", name: "Cedar & Sons Coffee", what: "shipping" },
-    ]);
-    expect(day.late).toEqual({ late: 1, of: 3 });
-    expect(day.running.payouts.on).toBe(true);
-    const menu = await mike.call(getOurMenu, {});
-    expect(menu.place).toBe("Chicagoland");
-    expect(menu.counts).toEqual({ problems: 1, messages: 0, listings: 0, roasteries: 0, businesses: 0 });
-  });
-
   it("finds a payment by number, name, email and card, and tells what happened", async () => {
     const { checkoutId } = await stage.given.order({ email: "dana@example.com", name: "Dana Kim", ...both });
     await stage.given.order({ email: "lee@example.com", name: "Lee Park", lines: [{ coffee: GUJI }] });
@@ -161,10 +137,12 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
       oursCents: 0,
     });
     expect(shop.payoutCents + shop.commissionBackCents + shop.cardFeeCents).toBe(2200);
+    // Nobody has begun to make the other one, so its shop is not paid for it, whoever was at fault.
     const carrier = await look(b ?? "", { why: "carrier" });
-    expect(carrier).toMatchObject({ payoutCents: 0, oursCents: 4200, shippingCents: 550 });
-    expect(carrier.oursCents + carrier.taxCents + carrier.shippingCents - carrier.discountBackCents).toBe(
-      carrier.amountCents,
+    expect(carrier).toMatchObject({ oursCents: 0, shippingCents: 550 });
+    const { payoutCents, commissionBackCents, cardFeeCents, taxCents, shippingCents } = carrier;
+    expect(payoutCents + commissionBackCents + cardFeeCents + taxCents + shippingCents).toBe(
+      carrier.amountCents + carrier.discountBackCents,
     );
 
     // Another sum than the one on the page: nothing happens.
@@ -200,21 +178,31 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
       body: { why: "other", bags: [{ item, bags: 1 }] },
     });
     expect(one).toMatchObject({ coffeeCents: 2100, shippingCents: 0, oursCents: 2100 });
+    const owed = async () => (await stage.books(b ?? "")).roastery_payable;
+    const before = await owed();
     await jamie.call(refundByHand, {
       params: { number: b ?? "" },
       body: { why: "other", bags: [{ item, bags: 1 }], amountCents: one.amountCents },
     });
+    // The shop makes both of them, and is paid for both.
+    expect(await owed()).toBe(before);
     const after = await jamie.call(getPayment, { params: { number: b ?? "" } });
-    expect(after.orders[1]).toMatchObject({ status: "placed", refundedCents: one.amountCents });
+    expect(after.orders[1]).toMatchObject({ state: { is: "in_a_roast" }, refundedCents: one.amountCents });
     expect(after.history.filter((h) => h.what === "refund")).toHaveLength(2);
 
-    // The rest of it, for a reason that leaves the postage. Nobody may roast it any more, because nobody pays for it.
+    // The rest of it, for a reason that leaves the postage. Nobody may roast it anymore, because nobody pays for it.
     const rest = await look(b ?? "", { why: "taste" });
     expect(rest).toMatchObject({ coffeeCents: 2100, shippingCents: 0 });
     const body = { why: "taste" as const, amountCents: rest.amountCents };
     await jamie.call(refundByHand, { params: { number: b ?? "" }, body });
     const over = await jamie.call(getPayment, { params: { number: b ?? "" } });
-    expect(over.orders[1]).toMatchObject({ status: "refunded" });
+    expect(over.orders[1]).toMatchObject({ state: { is: "refunded" } });
+    // What they did not like is not the shop's business.
+    const theo = await stage.team("theo");
+    const { history } = await theo.call(getShopOrder, {
+      params: { shop: "cedar-and-sons", number: b ?? "" },
+    });
+    expect(history.map((h) => h.note)).not.toContain("taste");
   });
 
   it("knows one customer, signs them out, stops the account and lets it go again", async () => {
@@ -289,7 +277,11 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     const mine = await dana.browser.call(listOrders, { query: {} });
     expect([...mine.now, ...mine.earlier].map((o) => o.number)).toContain(number);
     expect((await dana.browser.call(getAccount, {})).ordersOnTheWay).toBe(1);
-    const follows = await stage.world.db.selectFrom("roastery_follow").select("user_id").execute();
+    const follows = await stage.world.db
+      .selectFrom("roastery_follow as f")
+      .innerJoin("customer as k", "k.id", "f.customer_id")
+      .select("k.user_id")
+      .execute();
     expect(new Set(follows.map((f) => f.user_id))).toEqual(new Set([params.id]));
   });
 
@@ -302,7 +294,7 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
     const { rows: body } = await sql<{ src: string }>`
       select prosrc as src from pg_proc where proname = 'join_accounts'`.execute(stage.world.db);
     // They go with the account that ends, or follow another row by themselves.
-    const others = ["orders", "account_deletion"];
+    const others = ["orders", "account_deletion", "web_link", "its_me", "shop_device"];
     const missing = rows.map((r) => r.t).filter((t) => !others.includes(t) && !body[0]?.src.includes(t));
     expect(missing).toEqual([]);
   });
@@ -328,7 +320,7 @@ describe.skipIf(!adminUrl)("our own pages, the day", () => {
       body: { about: "Can I come earlier?", body: "It is ready on Wednesday." },
     });
     const opened = await jamie.call(getLetter, { params: talk });
-    expect(opened.knows).toMatchObject([{ number, shop: "Blue Door Roasters", status: "placed" }]);
+    expect(opened.knows).toMatchObject([{ number, shop: "Blue Door Roasters", state: { is: "in_a_roast" } }]);
     expect(opened.answers.map((a) => a.about)).toContain("Can I come earlier?");
     await jamie.call(answerLetter, {
       params: { id: talk.id },

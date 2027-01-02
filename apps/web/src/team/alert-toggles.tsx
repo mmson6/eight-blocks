@@ -23,6 +23,8 @@ export function AlertToggles({
   readonly choices: readonly AlertChoice[];
 }) {
   const [alerts, setAll] = useState(first);
+  // Whoever does the taxes hears of tax dates and of nothing else. A switch that says no is not there.
+  const theirs = choices.filter((c) => c.topic in first);
   const { wrong, save } = useAtOnce();
   const change = (topic: AlertTopic, on: boolean) => {
     // One email for each order, or one a day: never both.
@@ -45,7 +47,7 @@ export function AlertToggles({
   return (
     <>
       <Stack gap={2}>
-        {choices.map((a, i) => (
+        {theirs.map((a, i) => (
           <Fragment key={a.topic}>
             {i > 0 ? <Rule /> : null}
             <Toggle

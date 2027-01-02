@@ -1,13 +1,14 @@
-import { type AnswerOf, getSetup } from "@eightblocks/contracts";
+import { type AnswerOf, getSetup, type PaperNow } from "@eightblocks/contracts";
+import { isNotOpenYet } from "@eightblocks/core/live";
 import { ButtonLink, cx, Icon, Inline, Note, State } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { gettingReady, SetupPage } from "../../../../src/frames/setup";
+import { SetupPage } from "../../../../src/frames/setup";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Set up your shop" };
 
@@ -23,9 +24,9 @@ interface Task {
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "open");
-  only(leads(work));
+  only(work.can.manager);
   if (work.weType) redirect(paths.admin(`roasteries/${slug}/prepare`));
-  if (!gettingReady(work)) redirect(paths.shop(slug));
+  if (!isNotOpenYet(work.state)) redirect(paths.shop(slug));
   const s = await askForPage(getSetup, { params: { shop: slug } }, paths.shop(slug, "open"));
   const tasks = tasksOf(s, work.today).map((t) => ({
     ...t,
@@ -46,7 +47,7 @@ export default async function Page({ params }: ShopParams) {
       }
       sub="Leave and come back any time. Your page stays as it is until you open for orders."
     >
-      {s.typedBy && work.role === "owner" ? (
+      {s.typedBy && work.can.owner ? (
         <Note
           live={false}
           title={`${s.typedBy.name} typed most of it for you on ${w.monthDay(s.typedBy.on)}`}
@@ -104,10 +105,17 @@ export default async function Page({ params }: ShopParams) {
   );
 }
 
+const LICENSE: w.Says<PaperNow, [today: string], string> = {
+  waits: () => "Your license is with us, we look at it",
+  counts: (p, today) => `License checked${p.checkedOn ? ` ${w.day(p.checkedOn, today)}` : ""}`,
+  ran_out: (p, today) => `Your food license ended on ${w.day(p.until, today)}`,
+  refused: () => "We need another look at your license",
+};
+
 function tasksOf(s: Setup, today: string): readonly Task[] {
   const { coffees, place, page, bank } = s;
-  const license = s.papers.find((p) => p.status !== "rejected");
-  const refused = s.papers[0]?.status === "rejected";
+  const [newest] = s.papers;
+  const license = newest?.state.is === "refused" ? newest : s.papers.find((p) => p.state.is !== "refused");
   const ways = [place.pickup && "Pickup at the shop", place.ships && "USPS"].filter((x) => x !== false);
   const closes = s.roastDays[0]?.closes;
   const same = s.roastDays.every(
@@ -116,13 +124,9 @@ function tasksOf(s: Setup, today: string): readonly Task[] {
   return [
     {
       step: "business",
-      sub: refused
-        ? "We need another look at your license"
-        : license?.status === "approved"
-          ? `License checked${license.decidedOn ? ` ${w.day(license.decidedOn, today)}` : ""}`
-          : license
-            ? "Your license is with us, we look at it"
-            : "Who you are, your food license, your tax account",
+      sub: license
+        ? w.say(LICENSE, license.state, today)
+        : "Who you are, your food license, your tax account",
       to: "open/business",
     },
     {

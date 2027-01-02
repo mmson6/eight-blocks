@@ -13,7 +13,9 @@ import {
   roastTestOrder,
   undoHandOver,
 } from "@eightblocks/contracts";
+import { UNDO_MINUTES } from "@eightblocks/core/live";
 import { Button, type ButtonLook, Icon } from "@eightblocks/ui";
+import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { askApi } from "../browser/api";
@@ -105,7 +107,9 @@ export const UndoHandOver = ({ shop, number }: { readonly shop: string; readonly
     full="phone"
     work={() => askApi(undoHandOver, { params: { shop, number } })}
     then={paths.shop(shop)}
-    words={{ too_late: "Ten minutes are over. Open the order and write to us." }}
+    words={{
+      too_late: `${w.sentence(w.minutesLong(UNDO_MINUTES))} are over. Open the order and write to us.`,
+    }}
   >
     Undo, wrong person
   </Do>
@@ -122,7 +126,9 @@ export const FromShelf = ({ shop, number }: { readonly shop: string; readonly nu
     look="second"
     small
     work={() => askApi(fromShelf, { params: { shop, number } })}
-    words={{ too_late: "It is in a roast already, or on its way." }}
+    words={{
+      too_late: "What you have there is from the roast that was stopped, or this one is on its way already.",
+    }}
   >
     I have one on the shelf
   </Do>
@@ -139,14 +145,23 @@ export const CancelLabel = ({ shop, number }: { readonly shop: string; readonly 
   </Do>
 );
 
-export const BagsAreDamaged = ({ shop, number }: { readonly shop: string; readonly number: string }) => (
+export const BagsAreDamaged = ({
+  shop,
+  number,
+  sendsNew,
+}: {
+  readonly shop: string;
+  readonly number: string;
+  /** false: it can be the money as well. */
+  readonly sendsNew: boolean;
+}) => (
   <Do
     full="phone"
     work={() => askApi(boxDamaged, { params: { shop, number } })}
     then={paths.shop(shop, `orders/${number}`)}
     words={{ too_late: "Something else happened with this order already." }}
   >
-    Yes, send new ones
+    {sendsNew ? "Yes, send new ones" : "Yes, they are damaged"}
   </Do>
 );
 

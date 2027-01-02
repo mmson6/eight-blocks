@@ -21,6 +21,7 @@ import {
   saveName,
   saveTaste,
   setEmailTopic,
+  setHearAbout,
   setTasteFromOrders,
   signEveryoneOut,
   signOutElsewhere,
@@ -28,7 +29,7 @@ import {
   unfollow,
   whoAmI,
 } from "@eightblocks/contracts";
-import { OUR_TIME_ZONE, Refused, type SavedAddress } from "@eightblocks/core";
+import { isDevice, OUR_TIME_ZONE, Refused, type SavedAddress } from "@eightblocks/core";
 import type { Entered } from "../door";
 import type { Open } from "../open";
 
@@ -45,7 +46,10 @@ export function accountRoutes(open: Open, app: App) {
 
   open(whoAmI, async ({ who, me }) => {
     if (!me || who.kind !== "user") return { me: null };
-    return { me: { name: me.name, email: me.email, ...(await pages.me(who, me.email)) } };
+    const now = await pages.me(who, me.email);
+    // Somebody has signed this tablet out from far away. Then nobody is signed in here.
+    if (isDevice(who.userId) && now.shops.length === 0) return { me: null };
+    return { me: { name: me.name, email: me.email, ...now } };
   });
   open(follow, async (call) => {
     await app.follow(signedIn(call).userId, call.params.shop, true);
@@ -53,6 +57,10 @@ export function accountRoutes(open: Open, app: App) {
   });
   open(unfollow, async (call) => {
     await app.follow(signedIn(call).userId, call.params.shop, false);
+    return done;
+  });
+  open(setHearAbout, async (call) => {
+    await app.hearAbout(signedIn(call).userId, call.params.shop, call.body);
     return done;
   });
 
@@ -134,11 +142,13 @@ export function accountRoutes(open: Open, app: App) {
     await self.removeCard(signedIn(call).userId, call.params.id);
     return done;
   });
-  open(openCardFields, async (call) => ({
-    browserSecret:
-      (await self.openCardFields(signedIn(call).userId, { offerToKeep: call.query.kept !== "1" }))
-        ?.browserSecret ?? null,
-  }));
+  open(openCardFields, async (call) => {
+    const fields = await self.openCardFields(signedIn(call).userId, {
+      offerToKeep: call.query.kept !== "1",
+      forApp: call.query.app === "1",
+    });
+    return { browserSecret: fields?.browserSecret ?? null, holder: fields?.holder ?? null };
+  });
 
   // Emails and roasters
   open(getEmailTopics, async (call) => {

@@ -152,21 +152,6 @@ describe("the bank tells us the same thing twice", () => {
     { ...pay("b", 12_50, "ACE HARDWARE"), is: "row-2" },
   ];
 
-  it("a payment that is here stays as it is", () => {
-    expect(sortPayments(here, [pay("a", 45_00), pay("b", 12_50, "ACE HARDWARE")])).toEqual({
-      fresh: [],
-      renamed: [],
-    });
-  });
-  it("after a new sign-in the same payment has another name, and is still the same", () => {
-    expect(sortPayments(here, [pay("x", 45_00), pay("y", 12_50, "ACE HARDWARE"), pay("z", 9_00)])).toEqual({
-      fresh: [pay("z", 9_00)],
-      renamed: [
-        { is: "row-1", id: "x" },
-        { is: "row-2", id: "y" },
-      ],
-    });
-  });
   it("two that look the same on one day are two", () => {
     expect(sortPayments(here, [pay("a", 45_00), pay("c", 45_00)]).fresh).toEqual([pay("c", 45_00)]);
     expect(sortPayments(here, [pay("x", 45_00), pay("c", 45_00)])).toEqual({

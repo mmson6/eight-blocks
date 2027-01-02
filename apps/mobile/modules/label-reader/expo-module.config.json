@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["LabelReaderModule"]
+  },
+  "android": {
+    "modules": ["market.eightblocks.labelreader.LabelReaderModule"]
+  }
+}

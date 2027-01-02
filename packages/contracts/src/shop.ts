@@ -1,17 +1,21 @@
+import type { SaleNow as SaleInCore } from "@eightblocks/core/live";
 import { z } from "zod";
 import {
   Cents,
   CityPromises,
+  CoffeeLook,
   Day,
   DayRange,
   Done,
   Moment,
   OpenWindow,
+  OtherDayShown,
   Photo,
   Taste,
   YourTaste,
 } from "./common";
 import { endpoint } from "./endpoint";
+import { OrderNow } from "./order-now";
 
 // Finding coffee and roasteries, without an account (Web group 1).
 
@@ -40,6 +44,7 @@ export const CoffeeCard = z.object({
   decaf: z.boolean(),
   notes: z.array(z.string()),
   photo: Photo.nullable(),
+  look: CoffeeLook,
   priceCents: Cents,
   miles: z.number().nullable(),
   /** The day the bags on the shelf were roasted. */
@@ -57,6 +62,8 @@ export const RoastLine = z.object({
   orderBy: Moment,
   coffees: z.array(z.string()),
   photos: z.array(Photo),
+  /** Of the first coffee in it. */
+  look: CoffeeLook,
 });
 export type RoastLine = z.infer<typeof RoastLine>;
 
@@ -76,6 +83,8 @@ export const RoasterLine = z.object({
   ready: z.number(),
   coffees: z.number(),
   photo: Photo.nullable(),
+  /** The coffee of the next roast, or one that is ready. null: nothing can be bought there. */
+  look: CoffeeLook.nullable(),
   prices: z.object({ from: Cents, until: Cents }).nullable(),
   sellsOnline: z.boolean().nullable(),
   checkedOn: Day.nullable(),
@@ -104,19 +113,23 @@ export const home = endpoint({
         coffee: z.string(),
         more: z.number(),
         photo: Photo.nullable(),
+        look: CoffeeLook,
         get: z.enum(["pickup", "shipping"]),
-        state: z.enum(["roasts", "roasted", "ready", "on_the_way"]),
+        state: OrderNow,
         orderedOn: Day,
         roastOn: Day.nullable(),
         pickupFrom: Moment.nullable(),
         holdUntil: Day.nullable(),
         arrives: DayRange.nullable(),
+        today: Day,
       })
       .nullable(),
     roasts: z.array(RoastLine),
     /** The next roasts are from shops this person knows. */
     ownRoasts: z.boolean(),
     again: z.array(z.object({ coffee: CoffeeCard, boughtOn: Day })),
+    /** What the shops this person knows put on their menu in the last weeks, and they have not had. Only the app shows it (App 2.6). */
+    newFromTheirs: z.array(CoffeeCard),
     /** The last coffee at home is almost gone, and this one comes in time. Null: there is enough, or something is on its way. */
     runsOut: z
       .object({
@@ -190,8 +203,8 @@ export const Brew = z.object({
   waterGrams: z.number(),
   waterCelsius: z.number().nullable(),
   grind: z.string().nullable(),
-  /** `at`: so many seconds after the first pour. */
-  steps: z.array(z.object({ at: z.number(), text: z.string() })),
+  /** `at`: so many seconds after the first pour. `toGrams`: pour until the scale shows it. */
+  steps: z.array(z.object({ at: z.number(), text: z.string(), toGrams: z.number().nullable() })),
 });
 
 /** Who sells it, as the law wants it on the page. */
@@ -203,6 +216,14 @@ export const Seller = z.object({
 
 /** Nobody should drink a coffee of this roast day. It stands at the top of the page for thirty days, for bags from the counter, too. */
 export const Warning = z.object({ id: z.string(), coffee: z.string(), roastedOn: Day });
+
+const SaleNow = z.discriminatedUnion("is", [
+  z.object({ is: z.literal("for_sale") }),
+  z.object({ is: z.literal("sold_out") }),
+  z.object({ is: z.literal("season_over") }),
+  z.object({ is: z.literal("shop_away"), backOn: Day.nullable() }),
+  z.object({ is: z.literal("gone") }),
+]) satisfies z.ZodType<SaleInCore>;
 
 export const getCoffee = endpoint({
   id: "getCoffee",
@@ -224,8 +245,6 @@ export const getCoffee = endpoint({
       pickup: z.boolean(),
       ships: z.boolean(),
       shipsTo: z.array(z.string()),
-      open: z.boolean(),
-      backOn: Day.nullable(),
     }),
     taste: Taste.nullable(),
     roastLevel: z.enum(["light", "medium", "dark"]).nullable(),
@@ -241,12 +260,13 @@ export const getCoffee = endpoint({
     ingredients: z.string().nullable(),
     allergens: z.string().nullable(),
     photos: z.array(Photo),
+    look: CoffeeLook,
     warnings: z.array(Warning),
     /** What is in a set. Empty for a coffee. */
     set: z.array(z.object({ slug: z.string(), name: z.string(), grams: z.number() })),
     sizes: z.array(CoffeeSize),
-    /** Why it cannot be bought. null: it can. */
-    problem: z.enum(["gone", "sold_out", "season_over", "shop_away"]).nullable(),
+    /** Whether it can be bought (`packages/core/src/catalog/coffee-now.ts`). */
+    state: SaleNow,
     ready: z
       .object({
         roastedOn: Day,
@@ -329,7 +349,9 @@ const PlanLine = z.object({
   on: Day,
   orderBy: Moment,
   pickupFrom: Moment,
-  coffees: z.array(z.object({ slug: z.string(), name: z.string(), photo: Photo.nullable() })),
+  coffees: z.array(
+    z.object({ slug: z.string(), name: z.string(), photo: Photo.nullable(), look: CoffeeLook }),
+  ),
 });
 
 export const getRoaster = endpoint({
@@ -362,8 +384,11 @@ export const getRoaster = endpoint({
     confirmedOn: Day.nullable(),
     photos: z.array(Photo),
     warnings: z.array(Warning),
+    /** Those of the next seven days, those of every week, and single days that are different (`ShopBrief`). */
     hours: z.array(OpenWindow),
+    week: z.array(OpenWindow),
     closedDays: z.array(DayRange),
+    otherDays: z.array(OtherDayShown),
     roastDays: z.array(z.number()),
     pickup: z.boolean(),
     pickupNote: z.string().nullable(),
@@ -686,6 +711,7 @@ export const shopStatus = endpoint({
     }),
     banner: z.string().nullable(),
     oldestApp: z.string().nullable(),
+    oldestRoasterApp: z.string().nullable(),
   }),
 });
 

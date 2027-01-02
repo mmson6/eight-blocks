@@ -88,11 +88,27 @@ export function ourFeeStore(trx: Scoped): OurFees {
           .execute();
       }),
 
-    remove: (planId) =>
+    remove: (planId, instead) =>
       asSystem(trx, async () => {
+        for (const table of ["roastery_agreement", "roastery_fee_assignment"] as const) {
+          const theirs = await trx
+            .selectFrom(table)
+            .select("id")
+            .where("fee_plan_id", "=", planId)
+            .limit(1)
+            .executeTakeFirst();
+          if (!theirs) continue;
+          if (!instead) return false;
+          await trx
+            .updateTable(table)
+            .set({ fee_plan_id: instead })
+            .where("fee_plan_id", "=", planId)
+            .execute();
+        }
         // The rules first: the database looks at their plan before it lets them go.
         await trx.deleteFrom("fee_rule").where("fee_plan_id", "=", planId).execute();
         await trx.deleteFrom("fee_plan").where("id", "=", planId).execute();
+        return true;
       }),
 
     shops: () =>
@@ -102,11 +118,8 @@ export function ourFeeStore(trx: Scoped): OurFees {
           timezone: string;
           sells: boolean;
           signed: string | null;
-          leaves: boolean;
         }>`
-          select r.id, r.timezone, r.status in ('active', 'paused') as sells, g.family as signed,
-                 exists (select 1 from roastery_notice n
-                         where n.roastery_id = r.id and n.withdrawn_at is null) as leaves
+          select r.id, r.timezone, r.status in ('active', 'paused') as sells, g.family as signed
           from roastery r
           left join lateral (
             select p.family from signature_that_counts(r.id) x join fee_plan p on p.id = x.fee_plan_id) g on true
@@ -117,7 +130,6 @@ export function ourFeeStore(trx: Scoped): OurFees {
           timeZone: r.timezone,
           sells: r.sells,
           signed: r.sells ? null : r.signed,
-          leaves: r.leaves,
         }));
       }),
 
@@ -126,15 +138,15 @@ export function ourFeeStore(trx: Scoped): OurFees {
         (
           await trx
             .selectFrom("agreement_version")
-            .select(["version", "starts_on"])
+            .select(["id", "version", "starts_on"])
             .orderBy("starts_on")
             .execute()
-        ).map((a) => ({ version: a.version, startsOn: plainDate(a.starts_on) })),
+        ).map((a) => ({ id: a.id, version: a.version, startsOn: plainDate(a.starts_on) })),
       ),
 
     addAgreement: (o) =>
       asSystem(trx, async () => {
-        await trx
+        const row = await trx
           .insertInto("agreement_version")
           .values({
             version: o.version,
@@ -144,7 +156,9 @@ export function ourFeeStore(trx: Scoped): OurFees {
             told_at: o.toldAt,
             created_at: o.at,
           })
-          .execute();
+          .returning("id")
+          .executeTakeFirstOrThrow();
+        return row.id;
       }),
 
     removeAgreement: (version) =>

@@ -39,7 +39,7 @@ export function Goods({
   const router = useRouter();
   const [open, setOpen] = useState<Good | null>(null);
   const [round, setRound] = useState(0);
-  const { busy, run } = useCall();
+  const { busy, wrong, run } = useCall();
   return (
     <Stack gap={[36, 48]}>
       <Text as="p" size={[17, 18]} tone="muted" className="reading">
@@ -136,6 +136,7 @@ export function Goods({
               </Button>
             )}
           </div>
+          <Wrong>{wrong}</Wrong>
         </Stack>
       </Halves>
       {open ? (

@@ -9,6 +9,8 @@ import {
 } from "@eightblocks/core";
 import { type RawBuilder, sql } from "kysely";
 import type { Scoped } from "../actor";
+import { dropLonely, IS_LONELY, knownCustomer } from "../customer";
+import { REPORT_IS_OPEN } from "../open-matters";
 import { asSystem } from "../roles";
 import { forgetCheckouts } from "./forget";
 
@@ -196,7 +198,7 @@ export function tidyStore(trx: Scoped): Tidying {
     withFiles(sql`
       with old as (
         select id, photo_keys || roastery_photo_keys || second_photo_keys as files from problem_report
-        where coalesce(decided_at, created_at) < ${before} and status in ('approved', 'declined', 'closed')
+        where coalesce(decided_at, created_at) < ${before} and status not in ${REPORT_IS_OPEN}
           and (reason in ('bad_smell_or_mold', 'foreign_object', 'felt_ill')) = ${isSafety}
           and cardinality(photo_keys || roastery_photo_keys || second_photo_keys) > 0 limit 500)
       update problem_report p set photo_keys = '{}', roastery_photo_keys = '{}', second_photo_keys = '{}'
@@ -261,6 +263,12 @@ export function tidyStore(trx: Scoped): Tidying {
         sql`delete from checkout c where c.id in ${old} and not exists (select 1 from orders o where o.checkout_id = c.id)`,
       );
     },
+    guests_without_a_trace: (before) =>
+      run(
+        sql`delete from roastery_follow f using customer k, roastery r
+            where k.id = f.customer_id and k.user_id is null and r.id = f.roastery_id and r.status = 'offboarded'`,
+        sql`delete from customer k where k.created_at < ${before} and ${IS_LONELY}`,
+      ),
     stopped_regulars: (before) =>
       run(sql`delete from subscription where status = 'stopped' and stopped_at < ${before}`),
     codes: (before) =>
@@ -270,16 +278,8 @@ export function tidyStore(trx: Scoped): Tidying {
         sql`update listing_claim set code_hash = null where code_hash is not null and code_expires_at < ${before}`,
         sql`delete from order_access_token where expires_at < ${before}`,
       ),
-    told_when: (before) =>
-      run(
-        sql`delete from waitlist where notified_at < ${before}`,
-        sql`delete from notify_request where notified_at < ${before}`,
-      ),
-    tell_me_when: (before) =>
-      run(
-        sql`delete from waitlist where created_at < ${before}`,
-        sql`delete from notify_request where created_at < ${before}`,
-      ),
+    told_when: (before) => run(sql`delete from waitlist where notified_at < ${before}`),
+    tell_me_when: (before) => run(sql`delete from waitlist where created_at < ${before}`),
     shop_news: (before) => run(sql`delete from announcement where sent_at < ${before}`),
     call_keys: (before) =>
       run(sql`delete from idempotency_key where request_hash <> '' and created_at < ${before}`),
@@ -303,6 +303,31 @@ export function tidyStore(trx: Scoped): Tidying {
             on conflict (listing_id, day, kind) do update set people = listing_day.people + excluded.people`,
         sql`delete from listing_event where occurred_at < ${before}`,
       ),
+    // A tablet of the shop stays until somebody signs it out.
+    phones: (before) =>
+      run(sql`delete from device d where last_seen_at < ${before}
+                and not exists (select 1 from shop_device s where s.user_id = d.user_id)`),
+    arrivals: (before) => run(sql`delete from arrival where rang_at < ${before}`),
+    lock_screens: (before) =>
+      run(
+        sql`delete from live_order where created_at < ${before}`,
+        sql`delete from guest_phone g where g.last_seen_at < ${before} and not exists (
+              select 1 from orders o where o.checkout_id = g.checkout_id
+                and o.status in ('placed', 'scheduled', 'roasted', 'ready', 'shipped', 'expired'))`,
+      ),
+    wallets: (before) => run(sql`delete from wallet_card where ended_at < ${before}`),
+    shop_notes: (before) => run(sql`delete from shop_note where created_at < ${before}`),
+    shop_devices: (before) =>
+      run(
+        sql`delete from auth_session s using shop_device d where s.user_id = d.user_id and d.signed_out_at < ${before}`,
+        sql`delete from roastery_member m using shop_device d where m.user_id = d.user_id and d.signed_out_at < ${before}`,
+        sql`delete from shop_device where roastery_id is null and asked_at < ${before}`,
+        sql`delete from its_me where asked_at < ${before}`,
+        sql`delete from web_link where until < ${before}`,
+        sql`delete from browser_page where seen_at < ${before}`,
+        sql`delete from device_day where day < ${before}::date`,
+      ),
+    notices: (before) => run(sql`delete from notice where created_at < ${before}`),
     sign_ins: () =>
       run(
         sql`delete from auth_session where expires_at < now() - make_interval(days => ${KEEP_DAYS.sign_ins})`,
@@ -323,6 +348,10 @@ export function tidyStore(trx: Scoped): Tidying {
         sql`delete from staff_invite where coalesce(accepted_at, taken_back_at, expires_at) < ${before}`,
         sql`delete from ownership_transfer where coalesce(accepted_at, cancelled_at, expires_at) < ${before}`,
         sql`delete from access_request where coalesce(answered_at, answer_by) < ${before}`,
+        // The email of a friend who picked up a bag belongs to somebody who has never been here.
+        sql`delete from friend_pickup f using orders o where o.id = f.order_id
+              and (f.ended_at < ${before} or o.fulfilled_at < ${before}
+                   or (o.status in ('cancelled', 'refunded') and o.updated_at < ${before}))`,
         // A café that a roaster has typed in keeps its link for as long as nobody has used it.
         sql`delete from company_invite
             where coalesce(accepted_at, case when from_shop is null then made_at end) < ${before}`,
@@ -369,31 +398,29 @@ export function tidyStore(trx: Scoped): Tidying {
 
     followsByEmail: () =>
       asSystem(trx, async () => {
-        const rows = await trx.selectFrom("email_follow").select(["email", "roastery_id"]).execute();
+        const rows = await trx
+          .selectFrom("roastery_follow as f")
+          .innerJoin("customer as k", "k.id", "f.customer_id")
+          .select(["k.email", "f.roastery_id"])
+          .where("k.user_id", "is", null)
+          .execute();
         return rows.map((r) => ({ email: r.email, shopId: r.roastery_id }));
       }),
 
     dropFollows: (some) =>
       asSystem(trx, async () => {
         for (const f of some) {
-          await trx
-            .deleteFrom("email_follow")
-            .where("email", "=", f.email)
+          const gone = await trx
+            .deleteFrom("roastery_follow")
+            .where("customer_id", "=", knownCustomer({ userId: null, email: f.email }))
             .where("roastery_id", "=", f.shopId)
+            .returning("customer_id")
             .execute();
+          await dropLonely(
+            trx,
+            gone.map((g) => g.customer_id),
+          );
         }
-      }),
-
-    moveFollows: () =>
-      asSystem(trx, async () => {
-        const { rows } = await run(
-          sql`insert into roastery_follow (user_id, roastery_id, new_coffee, created_at)
-              select u.id, e.roastery_id, false, e.created_at from email_follow e join auth_user u on lower(u.email) = lower(e.email::text)
-              on conflict do nothing`,
-          sql`delete from email_follow e where exists (select 1 from auth_user u where lower(u.email) = lower(e.email::text))
-                 or exists (select 1 from roastery r where r.id = e.roastery_id and r.status = 'offboarded')`,
-        );
-        return rows;
       }),
   };
 }

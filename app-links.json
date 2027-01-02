@@ -1,0 +1,24 @@
+{
+  "exact": [
+    "/account",
+    "/account/addresses",
+    "/account/delete",
+    "/account/following",
+    "/account/invite",
+    "/account/notes",
+    "/account/points",
+    "/bag",
+    "/cities",
+    "/help",
+    "/help/talk",
+    "/privacy",
+    "/refunds",
+    "/shipping-and-pickup",
+    "/taste",
+    "/terms"
+  ],
+  "start": ["/hi/", "/orders", "/receipt/", "/stopped/"],
+  "city": ["coffee", "roasters", "search"],
+  "never": ["/admin/*", "/business/*", "/receipt/*/*", "/roaster/*"],
+  "roasters": ["/join/", "/roaster", "/tablet/"]
+}

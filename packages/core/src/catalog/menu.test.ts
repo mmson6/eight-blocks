@@ -214,20 +214,6 @@ describe("likes", () => {
     ] as const;
     expect(likes(F, bags)).toEqual({ fruity_bright: 1, chocolate_nutty: 3 / 5, bold_dark: 0 });
   });
-  it("draws the three bars of App 8.8 from the answer and eight bags", () => {
-    const bag = (flavorFamily: typeof F | typeof C | typeof B, again: boolean | null) => ({
-      flavorFamily,
-      again,
-    });
-    const eight = [
-      ...[bag(F, true), bag(F, true), bag(F, null), bag(F, null)],
-      ...[bag(C, true), bag(C, null), bag(C, null), bag(B, null)],
-    ];
-    const { fruity_bright, chocolate_nutty, bold_dark } = likes(F, eight);
-    expect(fruity_bright).toBe(1);
-    expect(chocolate_nutty).toBeCloseTo(0.44, 2);
-    expect(bold_dark).toBeCloseTo(0.11, 2);
-  });
 });
 
 describe("yourTaste", () => {

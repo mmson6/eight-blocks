@@ -10,7 +10,8 @@
       "dependsOn": ["^typecheck"]
     },
     "test": {
-      "env": ["DATABASE_URL", "EMPTY_CLUSTER_URL"]
+      "env": ["DATABASE_URL", "EMPTY_CLUSTER_URL"],
+      "passThroughEnv": ["SAID"]
     },
     "dev": {
       "cache": false,

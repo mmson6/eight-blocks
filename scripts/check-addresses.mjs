@@ -1,5 +1,6 @@
 // Every address that is written in the code leads to a page of the website. A link that nobody has pressed yet is found here and not
-// by a customer. What an address holds of its own (`${…}`) counts as one word.
+// by a customer. What an address holds of its own (`${…}`) counts as one word. An address is put together in one place,
+// packages/contracts/src/paths.ts, so whoever puts one together by hand is listed, too.
 // Run with `pnpm lint`. Exits 1 and lists every address without a page.
 
 import { readdirSync, readFileSync } from "node:fs";
@@ -42,24 +43,28 @@ const MADE_BY = [
   [/\bworkFor\(/g, 1, "/roaster/x/"],
   [/\b(?:push|replace|redirect)\((?=["`]\/)/g, 0, ""],
 ];
-const WRITTEN = [
-  [new RegExp(`\\b(?:to|href)=\\{?(?=["\`]/)${TEXT}`, "g"), ""],
-  [/`\$\{(?:[\w.]+\.)?webUrl\}(\/(?:\$\{[^}]*\}|[^`$])*)`/g, ""],
-];
+const WRITTEN = [[new RegExp(`\\b(?:to|href)=\\{?(?=["\`]/)${TEXT}`, "g"), ""]];
 const BACK = [
   [/app\/roaster\//, "/roaster/x/"],
   [/app\/admin\//, "/admin/"],
   [/app\/business\//, "/business/x/"],
 ];
+/** An address that somebody puts together: a page of a city, of a shop or of an invite, signing in, or anything behind the name of the website. */
+const BY_HAND =
+  /\$\{[^}]*\}\/(?:coffee|roasters|near|told)\b|\bwebUrl\}\/(?!pictures|test-label|v1\/)|["`]\/(?:roaster|join|prepared|claim)\/\$\{|["`]\/signin\?/g;
 /** Files that anybody can fetch, and what the API answers itself. */
 const NO_PAGE = /^\/(pictures|files-to-fill|files|v1)\//;
 
 const wrong = [];
+const byHand = [];
 let count = 0;
 for (const file of [
   ...files(path.join(root, "apps/web/app"), /\.tsx?$/),
   ...files(path.join(root, "apps/web/src"), /\.tsx?$/),
   ...files(path.join(root, "packages/backend/src"), /\.ts$/),
+  ...files(path.join(root, "apps/api/src"), /\.ts$/),
+  ...files(path.join(root, "apps/mobile/src"), /\.tsx?$/),
+  ...files(path.join(root, "apps/roasters/src"), /\.tsx?$/),
 ]) {
   if (/\.test\.tsx?$|\/gallery\//.test(file)) continue;
   const text = readFileSync(file, "utf8");
@@ -72,6 +77,11 @@ for (const file of [
     if (isPage(address)) return;
     wrong.push(`${path.relative(root, file)}:${text.slice(0, at).split("\n").length}  ${address}`);
   };
+  // The apps have pages of their own.
+  const isOwn = /apps\/(mobile|roasters)\//.test(file);
+  for (const found of isOwn && file.endsWith("src/paths.ts") ? [] : text.matchAll(BY_HAND))
+    byHand.push(`${path.relative(root, file)}:${text.slice(0, found.index).split("\n").length}  ${found[0]}`);
+  if (isOwn) continue;
   for (const [call, nth, before] of MADE_BY)
     for (const found of text.matchAll(call)) {
       const page = handedOver(text, found.index + found[0].length)[nth] ?? "";
@@ -87,6 +97,10 @@ for (const file of [
 }
 if (wrong.length > 0) {
   console.error(`These addresses lead to no page:\n${wrong.join("\n")}`);
+  process.exit(1);
+}
+if (byHand.length > 0) {
+  console.error(`Take these addresses from packages/contracts/src/paths.ts:\n${byHand.join("\n")}`);
   process.exit(1);
 }
 console.log(`Address check passed (${count} addresses, ${PAGES.length} pages).`);

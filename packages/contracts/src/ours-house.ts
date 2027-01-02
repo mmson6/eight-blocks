@@ -59,7 +59,7 @@ export const removeStaff = endpoint({
   method: "DELETE",
   path: "/v1/admin/staff/:email",
   door: "us_everything",
-  what: "Not one of us any more, from this minute on.",
+  what: "Not one of us anymore, from this minute on.",
   params: Person,
   answer: Done,
 });
@@ -135,6 +135,8 @@ export const getSwitches = endpoint({
     booksDiffer: z.number(),
     emailsWait: z.number(),
     oldestApp: z.string(),
+    /** The one for roasteries. */
+    oldestRoasterApp: z.string(),
     banner: z.string().nullable(),
   }),
 });
@@ -165,6 +167,9 @@ export const setOldestApp = endpoint({
   path: "/v1/admin/oldest-app",
   door: "us_everything",
   what: "Apps that are older are asked to update before they order.",
-  body: z.object({ version: z.string().trim().max(20) }),
+  body: z.object({
+    version: z.string().trim().max(20),
+    app: z.enum(["customer", "roaster"]).default("customer"),
+  }),
   answer: Done,
 });

@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { adminUrl, type StageForTest, startStage } from "./harness";
 
 // A label costs money before a box goes anywhere (Web 7.12). When the box does not go after all, whoever paid gets it back, and nothing goes
-// to an address that does not count any more. Today is Thursday, April 15, 2027, 9:12 am. Blue Door roasts on Tuesday.
+// to an address that does not count anymore. Today is Thursday, April 15, 2027, 9:12 am. Blue Door roasts on Tuesday.
 
 const shop = "blue-door";
 const params = { shop };
@@ -58,7 +58,7 @@ describe.skipIf(!adminUrl)("a label that nobody uses", () => {
       await (await stage.team("jamie")).call(cancelLabel, { params: { shop, number } });
       await stage.settle();
       expect(await stage.books(number)).toEqual(before);
-      expect(await box(number)).toMatchObject({ status: "none", paidBy: "customer" });
+      expect(await box(number)).toMatchObject({ state: { is: "to_print" }, paidBy: "customer" });
       await print(number);
       expect(await stage.books(number)).toEqual(once);
     }
@@ -135,9 +135,22 @@ describe.skipIf(!adminUrl)("a label that nobody uses", () => {
       note: null,
       postalCode: null,
     });
-    expect((await one.browser.call(getOrder, { params: { number: one.number } })).status).toBe("placed");
+    const { state } = await one.browser.call(getOrder, { params: { number: one.number } });
+    expect(state).toMatchObject({ is: "asks", about: "moved", meanwhile: { is: "in_a_roast" } });
     const { history } = await ana.call(getShopOrder, { params: { shop, number: one.number } });
     expect(history.at(-1)).toMatchObject({ what: "shipped" });
+  });
+
+  it("on a bag that was ready when they bought it: it is set aside, so nobody calls it off or picks it up instead", async () => {
+    const marcala = [{ coffee: "blue-door/honduras-marcala", from: "shelf" }];
+    const { number, browser } = await order({ lines: marcala });
+    const may = async () => (await browser.call(getOrder, { params: { number } })).allowed;
+    expect(await may()).toContain("cancel");
+    await print(number);
+    await stage.given.clock({ minutes: 300 });
+    expect(await may()).not.toEqual(expect.arrayContaining(["cancel"]));
+    expect((await browser.ask(cancelOrder, { params: { number } })).code).toBe("too_late");
+    expect(labels()).toMatchObject([{ cancelled: false }]);
   });
 
   it("is given back when it was called off while it was being bought", async () => {
@@ -155,6 +168,6 @@ describe.skipIf(!adminUrl)("a label that nobody uses", () => {
     await stage.settle();
     expect(labels()).toMatchObject([{ cancelled: true }]);
     expect(await stage.books(number)).toEqual(before);
-    expect(await box(number)).toMatchObject({ status: "none", paidBy: "customer" });
+    expect(await box(number)).toMatchObject({ state: { is: "to_print" }, paidBy: "customer" });
   });
 });

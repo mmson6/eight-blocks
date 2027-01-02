@@ -21,7 +21,7 @@ export default async function Page({
     problemFor(slug, id),
   ]);
   const first = w.firstName(problem.name);
-  const asks = problem.question !== null && problem.question.answer === null;
+  const asks = problem.state.is === "asks_shop";
   return (
     <ShopPage
       work={work}

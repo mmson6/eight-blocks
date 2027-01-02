@@ -6,6 +6,7 @@ import type { Geocoder } from "../ports/geocoder";
 import { HelperSilent } from "../ports/helper-silent";
 import type { LabelReader, LabelWords } from "../ports/label-reader";
 import type { Letter, LetterBox, MailNews } from "../ports/letter-box";
+import type { AppName, LiveMessage, NoticeSender, OnePhoneToTell, PhoneNotice } from "../ports/notice-sender";
 import { NotSigned } from "../ports/payment-gateway";
 import type { PhoneCaller } from "../ports/phone-caller";
 import type { ReceiptReader } from "../ports/receipt-reader";
@@ -23,6 +24,7 @@ import type { TheirStore } from "../ports/their-store";
 import type { WebPages } from "../ports/web-pages";
 import { cents } from "../shared/money";
 import { type PlainDate, plainDate } from "../shared/plain-date";
+import type { Platform } from "../use-cases/account/phones";
 import type { ReceiptWords } from "../use-cases/numbers/desk";
 
 export interface SentEmail extends Email {
@@ -290,6 +292,75 @@ export class FakePhone implements PhoneCaller {
     if (!this.loseNextAnswer) return;
     this.loseNextAnswer = false;
     throw new HelperSilent("Phone");
+  }
+}
+
+export interface ShownNotice extends PhoneNotice {
+  readonly platform: Platform;
+  readonly token: string;
+  readonly app: AppName;
+  readonly key: string;
+}
+/** What the phones of all people show, in order. */
+export class FakeNotices implements NoticeSender {
+  ready = { ios: true, android: true };
+  silent = false;
+  /** Phones without our app. */
+  readonly gone = new Set<string>();
+  readonly shown: ShownNotice[] = [];
+  /** What stands in the place of one that somebody has answered on another phone. */
+  readonly takenBack: { readonly token: string; readonly key: string; readonly title: string }[] = [];
+  /** How often each phone made a sound. */
+  readonly sounds: string[] = [];
+  async send({ app = "customer", ...phone }: OnePhoneToTell, notice: PhoneNotice, key: string) {
+    if (this.silent) throw new HelperSilent("Push");
+    if (this.gone.has(phone.token)) return "gone" as const;
+    // The same key takes the place of the first one.
+    const before = this.shown.findIndex((n) => n.token === phone.token && n.key === key);
+    if (before >= 0) this.shown.splice(before, 1);
+    this.shown.push({ ...notice, ...phone, app, key });
+    if (notice.sound !== "none") this.sounds.push(phone.token);
+    return { id: `notice_${this.shown.length}` };
+  }
+  async takeBack({ token }: OnePhoneToTell, instead: { title: string }, key: string) {
+    if (this.silent) throw new HelperSilent("Push");
+    if (this.gone.has(token)) return "gone" as const;
+    const before = this.shown.findIndex((n) => n.token === token && n.key === key);
+    if (before >= 0) this.shown.splice(before, 1);
+    this.takenBack.push({ token, key, title: instead.title });
+    return { id: null };
+  }
+  /** What stands on lock screens: by the address of the card on an iPhone, and by that of the phone on Android. */
+  readonly cards = new Map<string, LiveMessage>();
+  /** Everything that was sent about them, in order. */
+  readonly liveSent: { readonly token: string; readonly event: "begin" | "change" | "end" }[] = [];
+  /** And what it said. */
+  readonly liveSaid: LiveMessage[] = [];
+  /** Phones that looked for what is new. */
+  readonly woken: string[] = [];
+  async live({ token, platform }: OnePhoneToTell, message: LiveMessage, event: "begin" | "change" | "end") {
+    if (this.silent) throw new HelperSilent("Push");
+    if (this.gone.has(token)) return "gone" as const;
+    this.liveSent.push({ token, event });
+    this.liveSaid.push(message);
+    const at = platform === "android" ? `${token} ${message.place}` : token;
+    if (event === "end") this.cards.delete(at);
+    else this.cards.set(at, message);
+    return { id: `live_${this.liveSent.length}` };
+  }
+  /** What a card says, on the phone or at the address of the card. */
+  card<T = Record<string, unknown>>(token: string): T | null {
+    const found = [...this.cards].find(([at]) => at === token || at.startsWith(`${token} `));
+    return found?.[1].card ? (JSON.parse(found[1].card) as T) : null;
+  }
+  async wake({ token }: OnePhoneToTell) {
+    if (this.silent) throw new HelperSilent("Push");
+    if (this.gone.has(token)) return "gone" as const;
+    this.woken.push(token);
+    return { id: null };
+  }
+  on(token: string): ShownNotice[] {
+    return this.shown.filter((n) => n.token === token);
   }
 }
 

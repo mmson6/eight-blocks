@@ -1,6 +1,7 @@
 "use client";
 
 import { deleteBuyer, pathOf, saveBuyer, sendNumbersPaper, setBought } from "@eightblocks/contracts";
+import { CERTIFICATE_YEARS } from "@eightblocks/core/live";
 import { Button, ButtonLink, Choices, Field, Muted, Row, Stack } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,6 @@ import type { TaxSheet } from "./tax-lines";
 import { centsOf, inField } from "./typed";
 
 type Buyer = TaxSheet["buyers"][number];
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** A café with its certificate, or an office that drinks the coffee itself (Web 17.5). */
 export function BuyerForm({
@@ -49,7 +49,7 @@ export function BuyerForm({
   const cents = bought.trim() === "" ? null : centsOf(bought);
   const wrongs = {
     name: name.trim() === "" ? "What are they called?" : null,
-    email: email.trim() !== "" && !EMAIL.test(email.trim()) ? "This is no email address." : null,
+    email: email.trim() !== "" && !w.isEmail(email) ? "This is no email address." : null,
     from: sells && has === "have" && from > today ? "This day is still to come." : null,
     bought: !sells && bought.trim() !== "" && cents === null ? "Type an amount, like $372." : null,
   };
@@ -146,7 +146,7 @@ export function BuyerForm({
                   type="date"
                   optional
                   max={today}
-                  help="It counts for three years. We tell you before it runs out."
+                  help={`It counts for ${w.numberWord(CERTIFICATE_YEARS)} years. We tell you before it runs out.`}
                   value={from}
                   onChange={(e) => setFrom(e.target.value)}
                   wrong={tried ? wrongs.from : null}
@@ -191,7 +191,7 @@ export function BuyerForm({
                 })
               }
             >
-              Does not buy any more
+              Does not buy anymore
             </Button>
           ) : null}
         </Row>

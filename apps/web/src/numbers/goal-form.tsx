@@ -75,7 +75,7 @@ export function GoalForm({
                 </Button>
                 {goal ? (
                   <Button look="second" busy={busy} onClick={() => void save({ goal: null })}>
-                    No goal any more
+                    No goal anymore
                   </Button>
                 ) : null}
               </Row>

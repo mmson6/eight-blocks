@@ -131,7 +131,10 @@ export function PlaceSheet({
             takes orders here yet.{" "}
             <a
               className="inline"
-              href={`/${market.slug}/too-far?miles=${Math.round(found.far.miles)}&from=${encodeURIComponent(found.far.name)}`}
+              href={paths.tooFar(market.slug, {
+                miles: String(Math.round(found.far.miles)),
+                from: found.far.name,
+              })}
             >
               Tell me when you open here
             </a>

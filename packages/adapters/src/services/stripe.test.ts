@@ -15,7 +15,7 @@ interface Intent {
   client_secret: string;
   last_payment_error?: { code?: string; decline_code?: string };
 }
-type Card = "ct_good" | "ct_poor" | "ct_asks" | "ct_slow";
+type Card = "ct_good" | "ct_poor" | "ct_asks" | "ct_slow" | "pm_wallet";
 
 function smallStripe() {
   const intents = new Map<string, Intent>();
@@ -39,7 +39,12 @@ function smallStripe() {
       i.last_payment_error = { code: "card_declined", decline_code: "insufficient_funds" };
       return refuse(402, { type: "card_error", ...i.last_payment_error, payment_intent: { ...i } });
     }
-    i.status = { ct_good: "succeeded", ct_asks: "requires_action", ct_slow: "processing" }[card];
+    i.status = {
+      ct_good: "succeeded",
+      pm_wallet: "succeeded",
+      ct_asks: "requires_action",
+      ct_slow: "processing",
+    }[card];
     return { status: 200, body: { ...i } };
   }
   function answer(method: string, path: string, body: URLSearchParams) {
@@ -73,7 +78,13 @@ function smallStripe() {
     const intent = intents.get(id ?? "");
     if (!intent) return refuse(404, { type: "invalid_request_error", message: "No such payment_intent" });
     if (method === "GET") return { status: 200, body: { ...intent } };
-    if (what === "confirm") return confirm(intent, body.get("confirmation_token") as Card);
+    // Stripe refuses a word in the wrong place, so each has its own here, too.
+    if (what === "confirm") {
+      const card = [body.get("confirmation_token"), body.get("payment_method")] as const;
+      return card[0]?.startsWith("ct_") || card[1]?.startsWith("pm_")
+        ? confirm(intent, (card[0] ?? card[1]) as Card)
+        : refuse(400, { type: "invalid_request_error", message: "No such card" });
+    }
     if (what === "cancel") {
       if (["succeeded", "canceled", "processing"].includes(intent.status)) return otherState(intent);
       intent.status = "canceled";
@@ -142,6 +153,12 @@ describe("charging a card at Stripe", () => {
       about: { checkoutId: "7" },
     });
     expect(calls).toEqual(["POST ", "POST /pi_1/confirm"]);
+    expect(intents()).toEqual([["pi_1", "succeeded", 6650]]);
+  });
+
+  it("what a phone got from Apple Pay is charged like any card, and the card sheet can look what became of it", async () => {
+    const { gateway, intents } = smallStripe();
+    expect(await press(gateway, "pm_wallet")).toMatchObject({ status: "paid", browserSecret: "pi_1_secret" });
     expect(intents()).toEqual([["pi_1", "succeeded", 6650]]);
   });
 

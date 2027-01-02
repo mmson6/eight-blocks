@@ -1,6 +1,7 @@
 "use client";
 
 import { ApiError, askForCopy, saveName, signOutElsewhere } from "@eightblocks/contracts";
+import { COPY_DAYS } from "@eightblocks/core/live";
 import { Button, Facts, Field, Grid, Muted, P, Row, SmallTitle, Stack, Text } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -9,7 +10,7 @@ import { askApi } from "../browser/api";
 import { auth } from "../browser/sign-in";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { isEmail } from "./use-email-code";
+import { Passkeys } from "./passkeys";
 
 const TRIES = 5;
 
@@ -32,7 +33,7 @@ export function DetailsForm({ name: first, email: now }: { readonly name: string
 
   const to = email.trim().toLowerCase();
   const nameWrong = name.trim() === "" ? "Type the name you give at the counter." : null;
-  const emailWrong = isEmail(to) ? null : "Type an email, like name@example.com.";
+  const emailWrong = w.isEmail(to) ? null : "Type an email, like name@example.com.";
 
   const askForCode = async () => {
     await auth("/email-otp/request-email-change", { newEmail: to });
@@ -220,6 +221,7 @@ export function WaysToSignIn({
       <Facts
         rows={[
           ["Email code", email],
+          ["Passkey", <Passkeys key="passkeys" email={email} here={here} />],
           ...ways.map(
             ({ way, connected }) =>
               [
@@ -279,7 +281,7 @@ export function CopyOfData({ email }: { readonly email: string }) {
       <div role="status">
         {asked ? (
           <Text strong size={15}>
-            On its way to {email}. The link works for 7 days.
+            On its way to {email}. The link works for {COPY_DAYS} days.
           </Text>
         ) : (
           <Button

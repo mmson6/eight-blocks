@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { openLink } from "../src/letters";
 import { workAsUs } from "../src/ours";
-import { CEDAR, DOOR, press, TEAM, title, workAs } from "../src/shop";
+import { DOOR, press, TEAM, title, workAs } from "../src/shop";
 import { DANA, expect, type Given, type Page, test } from "../src/test";
 
 // Who buys at a shop, a few words to its followers, and its scorecard (Web 13.1 to 13.3; docs/PRODUCT.md, "A shop and its
@@ -75,7 +75,6 @@ test("a few words to followers: a test, taken back, and at eight the next mornin
   given,
   stand,
   see,
-  seeMail,
 }) => {
   await workAs(page, given, stand.url, "ana", "/news");
   await expect(page.getByText("Nobody would get it yet")).toBeVisible();
@@ -97,7 +96,7 @@ test("a few words to followers: a test, taken back, and at eight the next mornin
   await see("13.2");
   await press(page, "Send me a test");
   await expect(page.getByRole("status")).toContainText(`We sent a test to ${ANA}. Nobody else got it.`);
-  expect((await seeMail("5.18", ANA, "shop_words")).subject).toBe("Test: A new coffee at Blue Door");
+  expect((await given.mail(ANA, "shop_words")).subject).toBe("Test: A new coffee at Blue Door");
 
   await press(page, "Send to 1 follower");
   await expect(page.getByRole("status")).toContainText("It goes out tomorrow at 8:00 am.");
@@ -111,7 +110,7 @@ test("a few words to followers: a test, taken back, and at eight the next mornin
   expect((await given.mails(DANA)).map((m) => m.template)).not.toContain("shop_words");
 
   await given.clock({ to: at8("2027-04-16") });
-  const mail = await seeMail("5.18", DANA, "shop_words");
+  const mail = await given.mail(DANA, "shop_words");
   expect(mail.subject).toBe("A new coffee at Blue Door");
   expect(mail.text).toContain("Washed this time.");
   await page.reload();
@@ -148,6 +147,11 @@ test("the scorecard: twenty orders first, a missed goal, and a storm nobody answ
     "One alone never counts against you",
   );
   await see("13.3");
+  // Nobody has to look: the night after, the team gets a letter.
+  await given.clock({ to: at8("2027-04-16") });
+  const mail = await given.mail(ANA, "scorecard");
+  expect(mail.subject).toBe("One goal of your scorecard is missed");
+  await openLink(page, mail, "See your scorecard");
   await row(page, "Ready or shipped by the promised date").getByRole("link").first().click();
   await expect(title(page)).toHaveText(/^EB-|Rae/);
 
@@ -172,32 +176,4 @@ test("the scorecard: twenty orders first, a missed goal, and a storm nobody answ
   await workAsUs(page, given, stand.url, "/problems/quality");
   await days.getByRole("button", { name: /^Count it again/ }).click();
   await expect(page.getByText("None in the last 90 days.")).toBeVisible();
-});
-
-test("a shop under a goal reads it once by email, and its menu says how it stands", async ({
-  page,
-  given,
-  stand,
-  see,
-}) => {
-  await given.ask("pastOrders", {
-    shop: "cedar-and-sons",
-    coffee: "colombia-pink-bourbon",
-    daysAgo: 4,
-    count: 24,
-    late: 2,
-    cancelled: 2,
-  });
-  await given.clock({ to: "2027-04-16T13:10:00Z" });
-  const mail = await given.mail(TEAM.theo.email, "scorecard");
-  expect(mail.subject).toBe("Two goals of your scorecard are missed");
-  expect(mail.text).toContain("Orders you cancelled: 8.3%. The goal is 2.5% or less.");
-  await workAs(page, given, stand.url, "theo", "/menu");
-  await expect(page.getByRole("link", { name: "Scorecard One month under a goal" })).toBeVisible();
-  await openLink(page, mail, "See your scorecard");
-  await expect(page).toHaveURL(new RegExp(`${CEDAR}/scorecard$`));
-  await expect(page.getByText("Nothing changes by itself. One of us calls you.")).toBeVisible();
-  await see("13.3");
-  await page.getByRole("link", { name: /^EB-/ }).first().click();
-  await expect(title(page)).not.toHaveText("Scorecard");
 });

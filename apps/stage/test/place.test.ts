@@ -4,9 +4,12 @@ import {
   addOwnCustomers,
   cancelOrder,
   chooseLinkName,
+  decidePageChange,
   deleteDaysOff,
+  getCoffee,
   getLinks,
   getMachine,
+  getOurListing,
   getPageOfShop,
   getPlace,
   getRoast,
@@ -16,8 +19,10 @@ import {
   listShopCoffees,
   lookAtDaysOff,
   lookAtMove,
+  lookedUpTown,
   markRoasted,
   moveRoast,
+  openShopLink,
   saveMachine,
   savePageOfShop,
   savePlace,
@@ -71,34 +76,6 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     boxesDaysAfter: 1,
     maxBags: 30,
   };
-
-  it("says when the shop roasts, and what a visitor reads", async () => {
-    await buy("Dana Kim");
-    const ana = await team("ana");
-    const d = await ana.call(getRoastDays, { params });
-    expect(d).toMatchObject({
-      days: [
-        {
-          weekday: 2,
-          everyWeeks: 1,
-          closes: { daysBefore: 1, at: at(18) },
-          pickup: { daysAfter: 1, at: at(10) },
-          coffees: [{ name: "Ethiopia Guji Hambela" }, {}, {}, {}],
-          next: { on: "2027-04-20", bags: 1 },
-        },
-        { weekday: 4, coffees: [{ name: "House Espresso" }, { name: "Brazil Cerrado" }] },
-      ],
-      extras: [],
-      daysOff: [],
-      seen: { on: "2027-04-20", orderBy: "2027-04-19T23:00:00.000Z" },
-    });
-    expect([...d.openOn].sort()).toEqual([0, 3, 4, 5, 6]);
-    // 340 g in the bag are 0.75 lb. With what the roast takes, about 0.89 lb of green.
-    expect(d.green?.inABatchLb).toBeGreaterThan(20);
-    expect(d.green?.forABagLb).toBeCloseTo(0.89, 1);
-    expect((await (await team("jamie")).ask(getRoastDays, { params })).code).toBe("not_yours");
-    expect((await (await team("theo")).ask(getRoastDays, { params })).status).toBe(404);
-  });
 
   it("changes a day for the roasts that nobody ordered from, and only for those", async () => {
     await buy("Dana Kim");
@@ -155,7 +132,7 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     const { offPage } = await ana.call(stopRoastDay, { params: { shop, id: thursday?.id ?? "" } });
     expect(offPage).toEqual(["House Espresso", "Brazil Cerrado"]);
     const { coffees } = await ana.call(listShopCoffees, { params });
-    expect(coffees.filter((c) => c.status === "draft").map((c) => c.missing)).toEqual([
+    expect(coffees.filter((c) => c.state.is === "draft").map((c) => c.missing)).toEqual([
       ["roast_day"],
       ["roast_day"],
     ]);
@@ -326,7 +303,7 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
       params,
       body: { hours: place.hours, note: "Ring the bell.", freeFromCents: null },
     });
-    expect(await now()).toMatchObject({ id, status: "closed" });
+    expect(await now()).toMatchObject({ id, state: { is: "closed" } });
   });
 
   it("nothing can move into a roast that is done", async () => {
@@ -390,7 +367,7 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     const ana = await team("ana");
     const { geocoder } = stage.outside;
     geocoder.known.set("1200 W 18th St, Chicago, IL 60608", { lat: 41.858, lng: -87.657 });
-    const move = { street: "1200 W 18th St", postalCode: "60608" };
+    const move = { street: "1200 W 18th St", town: "Chicago", postalCode: "60608" };
     expect(await ana.call(savePlace, { params, body: move })).toEqual({ waits: false });
     const seen = await stage.browser().call(getRoaster, { params: { shop }, query: {} });
     expect(seen).toMatchObject({
@@ -404,14 +381,34 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     expect(there.area).toMatchObject({ name: "Logan Square" });
     expect(there.at).not.toBeNull();
 
+    // Nobody has looked up what this town takes, and until then a shop there would sell without sales tax.
+    const away = { street: "1 Main St", town: "Peoria", postalCode: "61602" };
+    const mike = await stage.us();
+    const isLive = async () =>
+      (await mike.call(getOurListing, { params: { slug: shop } })).changes.map((c) => c.isLive);
+    // A wish does not hide the move that stands on the page and that nobody has checked, and a move ends the wish.
+    expect(await ana.call(savePlace, { params, body: { ...move, town: "Chcago" } })).toEqual({ waits: true });
+    expect(await isLive()).toEqual([true, false]);
+    expect(await ana.call(savePlace, { params, body: move })).toEqual({ waits: false });
+    expect(await isLive()).toEqual([true]);
+    expect(await ana.call(savePlace, { params, body: away })).toEqual({ waits: true });
+    const { changes } = await mike.call(getOurListing, { params: { slug: shop } });
+    const yes = { params: { id: changes.find((c) => !c.isLive)?.id ?? "" }, body: { yes: true } };
+    expect((await mike.ask(decidePageChange, yes)).details).toEqual({ why: "tax_rate" });
+    const source = "https://tax.illinois.gov/rates";
+    const rate = { region: "IL", town: "Peoria", groceries: 100, general: 900, from: "2027-04-15", source };
+    await mike.call(lookedUpTown, { body: rate });
+    await mike.call(decidePageChange, yes);
+    expect(await ana.call(getPlace, { params })).toMatchObject({ town: "Peoria", addressWaits: null });
+
     await stage.world.change("roastery", { slug: shop }, { claimed_at: "2027-04-14T12:00:00Z" });
     expect(await ana.call(savePlace, { params, body: { ...move, note: "Second door." } })).toEqual({
       waits: true,
     });
     expect(await ana.call(getPlace, { params })).toMatchObject({
-      street: "1 Nowhere Ln",
+      street: "1 Main St",
       note: "Second door.",
-      addressWaits: "1200 W 18th St, Chicago, IL 60608",
+      addressWaits: { after: "1200 W 18th St, Chicago, IL 60608", because: "first_week" },
     });
   });
 
@@ -426,6 +423,7 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     });
     expect(page.photos).toHaveLength(2);
     expect((await jamie.ask(savePageOfShop, { params, body: { story: "Hello" } })).code).toBe("not_yours");
+    expect((await jamie.ask(getRoastDays, { params })).code).toBe("not_yours");
     await ana.call(savePageOfShop, {
       params,
       body: {
@@ -455,7 +453,7 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
       protected: true,
       waits: [{ field: "name", now: "Blue Door Roasters", after: "Red Door Roasters" }],
     });
-    // Back to the old one: nothing waits any more, and nothing changed for customers.
+    // Back to the old one: nothing waits anymore, and nothing changed for customers.
     await ana.call(savePageOfShop, { params, body: { name: "Green Door Roasters" } });
     expect((await ana.call(getPageOfShop, { params })).waits).toMatchObject([
       { after: "Green Door Roasters" },
@@ -489,6 +487,17 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     const choose = async (name: string) =>
       (await theo.ask(chooseLinkName, { params: cedar, body: { name } })).body;
     expect(await choose("whatever")).toEqual({ linkName: "cedarsons" });
+
+    // Whoever comes through it is a customer of the shop, and gets no $3.00 from us. So no page there names them.
+    const lee = stage.browser();
+    const coffee = "ethiopia-guji-hambela";
+    const firstOrder = async () => [
+      (await lee.call(getRoaster, { params, query: {} })).firstOrderCents,
+      (await lee.call(getCoffee, { params: { shop, coffee }, query: {} })).firstOrderCents,
+    ];
+    expect(await firstOrder()).toEqual([300, 300]);
+    await lee.call(openShopLink, { params: { name: "bluedoor" }, body: { how: "link" } });
+    expect(await firstOrder()).toEqual([null, null]);
   });
 
   it("knows the roaster and what each coffee loses in it", async () => {

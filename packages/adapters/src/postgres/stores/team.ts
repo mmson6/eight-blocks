@@ -1,5 +1,6 @@
 import {
   type AccessRequest,
+  mayWriteAs,
   NotFound,
   type Team,
   type TeamRole,
@@ -8,7 +9,9 @@ import {
 } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { changesNothing } from "../changes";
 import { asSystem } from "../roles";
+import { isPerson, roleFor } from "../team-role";
 import { mustWorkAt } from "./shops";
 
 /**
@@ -39,7 +42,17 @@ export function teamStore(trx: Scoped, who: Who): Team {
         .where("roastery_id", "=", shopId)
         .where("user_id", "=", userId)
         .executeTakeFirst();
-      return row?.role ?? null;
+      return row ? roleFor(row.role) : null;
+    },
+
+    async mayWrite(shopId, userId) {
+      const m = await trx
+        .selectFrom("roastery_member")
+        .select(["role", "answers_customers"])
+        .where("roastery_id", "=", shopId)
+        .where("user_id", "=", userId)
+        .executeTakeFirst();
+      return m !== undefined && mayWriteAs(roleFor(m.role), m.answers_customers);
     },
 
     member: (shopId, userId) =>
@@ -51,7 +64,7 @@ export function teamStore(trx: Scoped, who: Who): Team {
           .where("user_id", "=", userId)
           .forNoKeyUpdate()
           .executeTakeFirst();
-        return m
+        return m && isPerson(m)
           ? { userId, role: m.role, seesReview: m.sees_review, answersCustomers: m.answers_customers }
           : null;
       }),
@@ -64,7 +77,7 @@ export function teamStore(trx: Scoped, who: Who): Team {
           .select(["m.user_id", "m.role", "m.sees_review", "m.answers_customers", "u.email"])
           .where("m.roastery_id", "=", shopId)
           .execute();
-        return rows.map((m) => ({
+        return rows.filter(isPerson).map((m) => ({
           userId: m.user_id,
           role: m.role,
           seesReview: m.sees_review,
@@ -115,6 +128,21 @@ export function teamStore(trx: Scoped, who: Who): Team {
           .orderBy("created_at")
           .execute(),
       ),
+
+    async endedInvites(now) {
+      const rows = await trx
+        .selectFrom("staff_invite as i")
+        .innerJoin("roastery as r", "r.id", "i.roastery_id")
+        .select(["i.id", "i.roastery_id", "i.email"])
+        .where("i.accepted_at", "is", null)
+        .where("i.taken_back_at", "is", null)
+        .where("i.expires_at", "<=", now)
+        // The job comes every night. What ended long before it was there is no news.
+        .where("i.expires_at", ">", new Date(now.getTime() - 3 * 86_400_000))
+        .orderBy("i.expires_at")
+        .execute();
+      return rows.map((i) => ({ id: i.id, shopId: i.roastery_id, email: i.email }));
+    },
 
     takeInviteBack: (shopId, id, at) =>
       asOwner(shopId, async () => {
@@ -185,11 +213,11 @@ export function teamStore(trx: Scoped, who: Who): Team {
     change: (shopId, userId, set) =>
       asOwner(shopId, async () => {
         const values = {
-          ...(set.role === undefined ? {} : { role: set.role }),
-          ...(set.seesReview === undefined ? {} : { sees_review: set.seesReview }),
-          ...(set.answersCustomers === undefined ? {} : { answers_customers: set.answersCustomers }),
+          role: set.role,
+          sees_review: set.seesReview,
+          answers_customers: set.answersCustomers,
         };
-        if (Object.keys(values).length === 0) return;
+        if (changesNothing(values)) return;
         const done = await trx
           .updateTable("roastery_member")
           .set(values)
@@ -267,11 +295,43 @@ export function teamStore(trx: Scoped, who: Who): Team {
         await trx.updateTable("ownership_transfer").set({ cancelled_at: at }).where("id", "=", id).execute();
       }),
 
-    startOver: (shopId) =>
+    onlyFor: (shopId, owner, at) =>
+      asSystem(trx, async () => {
+        // The letters about their last money still find them.
+        await sql`
+          insert into ownership_transfer (roastery_id, from_user, to_email, token_hash, expires_at, accepted_at)
+          select m.roastery_id, m.user_id, u.email, gen_random_uuid()::text, ${at}, ${at}
+          from roastery_member m, auth_user u
+          where m.roastery_id = ${shopId} and m.role = 'owner' and m.user_id <> ${owner} and u.id = ${owner}`.execute(
+          trx,
+        );
+        await trx
+          .deleteFrom("roastery_member")
+          .where("roastery_id", "=", shopId)
+          .where("user_id", "!=", owner)
+          .execute();
+        await trx
+          .updateTable("shop_device")
+          .set({ signed_out_at: at, signed_out_by: owner, code: null, acts_for: null, acts_until: null })
+          .where("roastery_id", "=", shopId)
+          .where("signed_out_at", "is", null)
+          .execute();
+        await takeBack(shopId, at).execute();
+        await trx
+          .updateTable("ownership_transfer")
+          .set({ cancelled_at: at })
+          .where("roastery_id", "=", shopId)
+          .where("accepted_at", "is", null)
+          .where("cancelled_at", "is", null)
+          .execute();
+      }),
+
+    startOver: (shopId, at) =>
       asSystem(trx, async () => {
         await trx
           .updateTable("roastery")
           .set((e) => ({
+            owner_since: at,
             stripe_account_id: null,
             payouts_enabled: false,
             bank_last4: null,

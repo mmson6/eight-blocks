@@ -27,7 +27,7 @@ export default async function RegularOrderPage({
     <SitePage on="Orders" back={paths.orders} max={620}>
       <RegularOrder
         order={order}
-        title={w.regularState({ everyWeeks: order.everyWeeks, status: order.state })}
+        title={w.regularState(order)}
         cards={kept?.cards ?? []}
         payment={payment}
         look={LOOKS.find((l) => l === look) ?? null}

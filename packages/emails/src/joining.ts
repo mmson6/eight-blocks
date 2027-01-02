@@ -1,5 +1,6 @@
+import { CLAIM_CODE_MINUTES, INVITE_DAYS, NOTICE_DAYS, RECEIPT_DAYS } from "@eightblocks/core/live";
 import * as w from "@eightblocks/words";
-import type { Mail } from "./render";
+import type { Block, Mail } from "./render";
 
 // From a page to a shop, its team and its money (Web 5.13, 5.19 to 5.21, 5.26, 5.33, 5.34, 5.40, 5.43, 5.54, 5.55, 5.65,
 // 5.74, 5.75, 5.77, 5.80). An amount is only ever in an email to an owner or a manager.
@@ -15,7 +16,7 @@ export const claimCode = (d: { readonly shop: string; readonly code: string }): 
     { title: `Claim ${d.shop}` },
     { code: threes(d.code) },
     {
-      text: "Type this code on the page you have open. It works for 15 minutes. If you did not ask for it, ignore this email and nothing changes.",
+      text: `Type this code on the page you have open. It works for ${CLAIM_CODE_MINUTES} minutes. If you did not ask for it, ignore this email and nothing changes.`,
     },
   ],
 });
@@ -75,6 +76,32 @@ export const someoneAsks = (d: {
           ? "If you do nothing, nobody gets in."
           : "If you do nothing, one of us compares the license before anything happens, and calls you first.",
     },
+  ],
+});
+
+const AS: Readonly<Record<Role, string>> = {
+  owner: "as an owner",
+  manager: "as a manager",
+  staff: "as staff",
+  accountant: "as your accountant",
+};
+/** To the owner, with the look of 5.54: the link of an invite has ended, and they still want to come in. */
+export const inviteWanted = (d: {
+  readonly email: string;
+  readonly role: Role;
+  readonly shop: string;
+  /** "Apr 22" */
+  readonly endedOn: string;
+  readonly url: string;
+}): Mail => ({
+  subject: `${d.email} asks for a new invite`,
+  blocks: [
+    { title: "Send it once more?" },
+    {
+      text: `You had invited ${d.email} to ${d.shop} ${AS[d.role]}. The link ended on ${d.endedOn}, and they would still like to come in. Under “Invited” one press sends a new one.`,
+    },
+    { button: "Open your team", to: d.url },
+    { small: "If you do nothing, nobody gets in." },
   ],
 });
 
@@ -141,7 +168,9 @@ export function teamInvite(d: {
           text: `${d.by} gave you access to the numbers, costs, receipts, and tax sheets of ${d.shop}. You see everything you need for the return, and no customer data.`,
         },
         { button: "Open the books", to: d.url },
-        { small: "You sign in with this email address. No password, no cost. The button works for 7 days." },
+        {
+          small: `You sign in with this email address. No password, no cost. The button works for ${INVITE_DAYS} days.`,
+        },
       ],
     };
   }
@@ -151,7 +180,7 @@ export function teamInvite(d: {
       { title: `Join ${d.shop}` },
       { text: `${d.by} wants you on the team. You will see ${SEES[d.role]}.${NOT[d.role]}` },
       { button: "Accept", to: d.url },
-      { small: "The invite works for 7 days." },
+      { small: `The invite works for ${INVITE_DAYS} days.` },
     ],
   };
 }
@@ -210,10 +239,10 @@ export const newOwnerInvite = (d: {
   blocks: [
     { title: `${d.shop} is about to be yours` },
     {
-      text: `${d.by} said yes. When you accept, the page, the coffees, and the orders that are still open are yours. Then you sign the agreement and connect your own bank. New orders wait until you have signed.`,
+      text: `${d.by} said yes. When you accept, the page, the coffees, and the orders that are still open are yours. If a customer gets money back for an older order, it comes off your payout. Then you sign the agreement and connect your own bank. New orders wait until you have signed.`,
     },
     { button: "Accept", to: d.url },
-    { small: "The button works for 7 days. You sign in with this email address." },
+    { small: `The button works for ${INVITE_DAYS} days. You sign in with this email address.` },
   ],
 });
 
@@ -222,21 +251,29 @@ export const handedOver = (d: {
   readonly shop: string;
   readonly newOwner: string;
   readonly mine: boolean;
+  /** Nobody handed it over: the shop had left, and the new owner has shown us the license. */
+  readonly byLicense: boolean;
   readonly url: string | null;
 }): Mail => ({
   subject: d.mine ? `${d.shop} is yours` : `${d.shop} belongs to ${d.newOwner} now`,
   blocks: d.mine
     ? [
-        { title: "Two things first." },
+        { title: "Three things first." },
         {
-          text: "Sign the agreement, so new orders can come in. Then connect your bank, so the money finds you.",
+          text: "Type your legal name and your account at the state’s tax office. Then sign the agreement, so new orders can come in. And connect your bank, so the money finds you.",
         },
         { button: "Sign the agreement", to: d.url ?? "" },
+        {
+          small:
+            "The tablets of the shop stay signed in, so the counter goes on as it was. Under Team you can sign out one that you did not get.",
+        },
       ]
     : [
         { title: "It is done." },
         {
-          text: `${d.newOwner} has accepted. What you earned until today is on its way to your bank. Thank you for roasting with us.`,
+          text: d.byLicense
+            ? `${d.newOwner} has shown us the food license of ${d.shop}, so the page is theirs now. What you earned here stays yours. If this is wrong, answer this email.`
+            : `${d.newOwner} has accepted. What you earned until today, and the sales tax on it, is on its way to your bank. We write to you when it leaves. Thank you for roasting with us.`,
         },
       ],
 });
@@ -321,20 +358,33 @@ export const shopIsOpen = (d: {
     { title: "You are open." },
     {
       text: `Customers can order now.${d.firstRoast ? ` Your first roast closes ${d.firstRoast}.` : ""}${
-        d.told > 0 ? ` We just told the ${w.count(d.told, "person", "people")} who asked.` : ""
+        d.told > 0 ? ` We just told the ${d.told === 1 ? "one person" : `${d.told} people`} who asked.` : ""
       }`,
     },
     ...(d.partnerUntil
       ? [
           {
-            text: `You are an early partner until ${d.partnerUntil}: a first order we bring costs ${d.firstPercent}, not ${d.laterPercent}. We write 30 days before that ends.`,
+            text: `You are an early partner until ${d.partnerUntil}: a first order we bring costs ${d.firstPercent}, not ${d.laterPercent}. We write ${NOTICE_DAYS} days before that ends.`,
           },
         ]
       : []),
     { button: "Open my page", to: d.url },
     { button: "Print the counter card", to: d.linksUrl, quiet: true },
+    ...theAppForShops(),
   ],
 });
+
+/** One of three places in which a shop hears of the app. The others are its pages Team and Today. */
+const theAppForShops = (): Mail["blocks"] => {
+  const links = w.storeLinks("roasters");
+  if (links.length === 0) return [];
+  return [
+    {
+      text: "There is an app for whoever works in your shop. On a tablet at the counter it rings when a customer says “I am here”.",
+    },
+    ...links.map((l) => ({ button: l.name, to: l.to, quiet: true })),
+  ];
+};
 
 /** 5.26 */
 export const licenseEnds = (d: {
@@ -346,7 +396,7 @@ export const licenseEnds = (d: {
   blocks: [
     { title: `Your license runs out on ${d.on}.` },
     {
-      text: `Send us the new one before then. If it has not come yet, the receipt for the renewal is enough for 30 more days. Without either we pause new orders on ${d.nextDay}. Orders you already have are not affected.`,
+      text: `Send us the new one before then. If it has not come yet, the receipt for the renewal is enough for ${RECEIPT_DAYS} more days. Without either we pause new orders on ${d.nextDay}. Orders you already have are not affected.`,
     },
     { button: "Send the new license", to: d.url },
   ],
@@ -458,11 +508,22 @@ export function payoutSent(d: {
   readonly coffeeCents: number;
   readonly commissionCents: number;
   readonly cardFeesCents: number;
+  /** What cafés and offices paid here on their invoices, less our part. */
+  readonly businessesCents: number;
   readonly otherCents: number;
   readonly arrives: string;
   readonly again: boolean;
-  readonly url: string;
+  /** null: they have sold the roastery, and cannot open its pages anymore. */
+  readonly url: string | null;
 }): Mail {
+  const end = (button: string): Block[] =>
+    d.url
+      ? [{ button, to: d.url }]
+      : [
+          {
+            text: "It is from the time before you handed the roastery over. Please keep this email: its page is not open to you anymore.",
+          },
+        ];
   if (d.kind === "sales_tax") {
     return {
       subject: `Your sales tax for ${d.period}: ${w.usd(d.cents)} is on its way`,
@@ -471,25 +532,34 @@ export function payoutSent(d: {
         {
           text: `Customers paid it on top of the coffee, and we kept it for you. ${w.usd(d.cents)} arrives on ${d.arrives}. You send it to the state together with your own.`,
         },
-        { button: "See the orders", to: d.url },
+        ...end("See the orders"),
       ],
     };
   }
+  // A week can bring only what a business has paid.
+  const hasOrders = d.orders > 0 || d.businessesCents === 0;
   return {
     subject: `${w.usd(d.cents)} is on its way to your bank`,
     blocks: [
       { title: d.again ? "We sent it again." : `Your payout for ${d.period}` },
       {
         facts: [
-          ["Orders", String(d.orders)],
-          ["Coffee sold", w.usd(d.coffeeCents)],
-          ["Our commission", w.usd(-d.commissionCents)],
-          ["Card fees", w.usd(-d.cardFeesCents)],
+          ...(hasOrders
+            ? ([
+                ["Orders", String(d.orders)],
+                ["Coffee sold", w.usd(d.coffeeCents)],
+                ["Our commission", w.usd(-d.commissionCents)],
+                ["Card fees", w.usd(-d.cardFeesCents)],
+              ] as const)
+            : []),
+          ...(d.businessesCents !== 0
+            ? [["Invoices that businesses paid, less our part", w.usd(d.businessesCents)] as const]
+            : []),
           ...(d.otherCents !== 0 ? [["Labels, refunds, new bags", w.usd(d.otherCents)] as const] : []),
           ["To your bank", `${w.usd(d.cents)} on ${d.arrives}`],
         ],
       },
-      { button: "See every order", to: d.url },
+      ...end("See every order"),
     ],
   };
 }
@@ -511,7 +581,8 @@ export const payoutFailed = (d: {
   readonly cents: number;
   readonly last4: string | null;
   readonly bankSays: string | null;
-  readonly url: string;
+  /** null: they have sold the roastery, so its bank is another one now. */
+  readonly url: string | null;
 }): Mail => ({
   subject: "Your bank returned your payout",
   blocks: [
@@ -519,9 +590,13 @@ export const payoutFailed = (d: {
     {
       text: `${w.usd(d.cents)} came back${d.last4 ? ` from the account ending ${d.last4}` : ""}.${
         d.bankSays ? ` The bank says: “${d.bankSays}”` : ""
-      } Check the account, or add a new one, and we send it the next working day. The money is safe.`,
+      } ${
+        d.url
+          ? "Check the account, or add a new one, and we send it the next working day."
+          : "It is from the time before you handed the roastery over. Answer this email, and one of us sends it another way."
+      } The money is safe.`,
     },
-    { button: "Change my account", to: d.url },
+    ...(d.url ? [{ button: "Change my account", to: d.url }] : []),
   ],
 });
 
@@ -705,19 +780,19 @@ export const noticeTakenBack = (d: { readonly shop: string; readonly url: string
   subject: `${d.shop} stays on Eight Blocks`,
   blocks: [
     { title: "You stay." },
-    { text: "We take our notice back. Orders go on as before, and there is no last day any more." },
+    { text: "We take our notice back. Orders go on as before, and there is no last day anymore." },
     { button: "See today", to: d.url },
   ],
 });
 
 /** Somebody had a page who should not have it (Web 10.8). It goes to everybody who was on its team. */
 export const pageTakenBack = (d: { readonly shop: string; readonly because: string }): Mail => ({
-  subject: `The page of ${d.shop} is not yours any more`,
+  subject: `The page of ${d.shop} is not yours anymore`,
   blocks: [
     { title: "We took the page back." },
     { text: d.because },
     {
-      text: "It shows public facts again. Is this wrong? Answer this email with your license, and a person looks at it the same day.",
+      text: "Nobody sees it until one of us has compared what stands on it. Is this wrong? Answer this email with your license, and a person looks at it the same day.",
     },
   ],
 });

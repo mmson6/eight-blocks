@@ -1,12 +1,10 @@
 import { z } from "zod";
-import { Day, Done, Moment } from "./common";
+import { Day, Done, Moment, Role } from "./common";
 import { endpoint } from "./endpoint";
-import { Role } from "./work";
+import { byId, shop } from "./fields";
 
 // Who works at a shop, what each of them hears, and leaving (Web 9.4, 9.6, 9.7, 9.9, 6.15, 6.22). docs/OWNERS.md, part 6.
 
-const shop = z.object({ shop: z.string().max(80) });
-const byId = shop.extend({ id: z.uuid() });
 const byPerson = shop.extend({ person: z.string().max(80) });
 const Email = z.string().trim().toLowerCase().pipe(z.email().max(200));
 
@@ -68,6 +66,14 @@ export const getTeam = endpoint({
   }),
 });
 
+const Invited = z.object({
+  id: z.string(),
+  url: z
+    .string()
+    .describe(
+      "The same address as in the email, for whoever stands beside you and scans it. It only works for this email.",
+    ),
+});
 export const invitePerson = endpoint({
   id: "invitePerson",
   method: "POST",
@@ -76,7 +82,7 @@ export const invitePerson = endpoint({
   what: "Invites somebody by email. The link works for a week.",
   params: shop,
   body: z.object({ email: Email, role: Role }),
-  answer: z.object({ id: z.string() }),
+  answer: Invited,
 });
 export const invitePersonAgain = endpoint({
   id: "invitePersonAgain",
@@ -85,7 +91,7 @@ export const invitePersonAgain = endpoint({
   door: "owner",
   what: "Sends a new link. The old one stops.",
   params: byId,
-  answer: z.object({ id: z.string() }),
+  answer: Invited,
 });
 export const deleteInvite = endpoint({
   id: "deleteInvite",
@@ -204,7 +210,19 @@ export const lookAtInvite = endpoint({
     role: Role,
     by: z.string(),
     state: z.enum(["open", "used", "ended"]),
+    /** Its week is over, and the shop has not taken it back: they may ask for a new one. */
+    mayAsk: z.boolean(),
   }),
+});
+export const askForInvite = endpoint({
+  id: "askForInvite",
+  method: "POST",
+  path: "/v1/roaster/invites/:link/again",
+  door: "everybody",
+  what: "The link of an invite has ended, and somebody still wants to come in. The owners hear it, once a day at most.",
+  params: byLink,
+  body: z.object({}),
+  answer: Done,
 });
 export const acceptInvite = endpoint({
   id: "acceptInvite",

@@ -3,7 +3,7 @@ export interface FileStore {
   put(file: { readonly key: string; readonly bytes: Uint8Array; readonly type: string }): Promise<void>;
   /** An address for the browser. A private file: for an hour. */
   link(key: string): Promise<string>;
-  /** null: it is not there any more. */
+  /** null: it is not there anymore. */
   get(key: string): Promise<Uint8Array | null>;
   remove(keys: readonly string[]): Promise<void>;
 }
@@ -19,6 +19,8 @@ export interface Picture {
 export interface Pictures {
   /** null: it is not a picture that we can open. */
   clean(bytes: Uint8Array): Promise<Picture | null>;
+  /** The bag alone, on nothing, as WebP. null: it does not stand before a plain background. */
+  cutOut(bytes: Uint8Array): Promise<Uint8Array | null>;
 }
 
 export const PRIVATE = "private/";

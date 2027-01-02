@@ -1,7 +1,9 @@
-import { NotFound, promisedOn, type Shops, type TestOrders, type Who } from "@eightblocks/core";
+import { localTime, NotFound, promisedOn, type Shops, type TestOrders, type Who } from "@eightblocks/core";
 import { sql } from "kysely";
 import type { Scoped } from "../actor";
+import { customerOf } from "../customer";
 import { asSystem } from "../roles";
+import { freeCode } from "./pickup-code";
 
 /** Whether this person works there is asked by the database itself, before anything is written with more rights. */
 export async function mustWorkAt(
@@ -18,6 +20,11 @@ export async function mustWorkAt(
 
 export function shopStore(trx: Scoped, who: Who): Shops {
   return {
+    async todayAt(id, now) {
+      const r = await trx.selectFrom("roastery").select("timezone").where("id", "=", id).executeTakeFirst();
+      if (!r) throw new NotFound("roastery");
+      return localTime(now, r.timezone).day;
+    },
     async withSlug(slug) {
       const row = await trx
         .selectFrom("roastery as r")
@@ -47,20 +54,28 @@ export function shopStore(trx: Scoped, who: Who): Shops {
 
     async pause(id, { at, until, note }) {
       await mustWorkAt(trx, who, id, "manager");
-      await asSystem(trx, () =>
-        trx
+      return asSystem(trx, async () => {
+        const was = await trx
+          .selectFrom("roastery")
+          .select(["status", "accepts_orders", "paused_until"])
+          .where("id", "=", id)
+          .executeTakeFirstOrThrow();
+        const isOn = was.status === "paused";
+        if (isOn && !was.accepts_orders) return "never";
+        const isSame = isOn && was.paused_until === until;
+        await trx
           .updateTable("roastery")
           .set({
             status: "paused",
-            paused_at: at,
             paused_until: until,
             pause_reason: note,
-            pause_reminded_at: null,
+            ...(isOn ? {} : { paused_at: at }),
+            ...(isSame ? {} : { pause_reminded_at: null, pause_changed_at: isOn ? at : null }),
           })
           .where("id", "=", id)
-          .where("status", "=", "active")
-          .execute(),
-      );
+          .execute();
+        return isSame ? "same_day" : isOn ? "another_day" : "begins";
+      });
     },
 
     async resume(id) {
@@ -81,6 +96,7 @@ export function shopStore(trx: Scoped, who: Who): Shops {
             paused_until: null,
             pause_reason: null,
             pause_reminded_at: null,
+            pause_changed_at: null,
           })
           .where("id", "=", id)
           .execute();
@@ -92,7 +108,7 @@ export function shopStore(trx: Scoped, who: Who): Shops {
       asSystem(trx, async () => {
         const rows = await trx
           .selectFrom("roastery")
-          .select(["id", "timezone", "paused_at", "paused_until", "pause_reminded_at"])
+          .select(["id", "timezone", "paused_at", "paused_until", "pause_changed_at", "pause_reminded_at"])
           .where("status", "=", "paused")
           // One that is leaving stays closed, and we do not ask it whether it forgot.
           .where("accepts_orders", "=", true)
@@ -105,6 +121,7 @@ export function shopStore(trx: Scoped, who: Who): Shops {
                   timeZone: r.timezone,
                   at: r.paused_at,
                   until: r.paused_until,
+                  changedAt: r.pause_changed_at,
                   remindedAt: r.pause_reminded_at,
                 },
               ]
@@ -128,6 +145,7 @@ export function testOrderStore(trx: Scoped, who: Who, secrets: { code(length: nu
           .select("number")
           .where("roastery_id", "=", roasteryId)
           .where("is_test", "=", true)
+          .where("is_sample", "=", false)
           .orderBy("created_at", "desc")
           .limit(1)
           .executeTakeFirst();
@@ -145,7 +163,14 @@ export function testOrderStore(trx: Scoped, who: Who, secrets: { code(length: nu
           .executeTakeFirst();
         const c = await trx
           .insertInto("checkout")
-          .values({ user_id: by, status: "paid", total_cents: 0, created_at: at, paid_at: at })
+          .values({
+            customer_id: customerOf(by),
+            user_id: by,
+            status: "paid",
+            total_cents: 0,
+            created_at: at,
+            paid_at: at,
+          })
           .returning(["id", "number"])
           .executeTakeFirstOrThrow();
         const get = shop.pickup || !shop.ships ? ("pickup" as const) : ("shipping" as const);
@@ -162,7 +187,7 @@ export function testOrderStore(trx: Scoped, who: Who, secrets: { code(length: nu
             roast_id: roast?.id ?? null,
             roast_date: roast?.roastOn ?? null,
             change_until: roast?.orderBy ?? null,
-            pickup_code: secrets.code(4),
+            pickup_code: await freeCode(trx, secrets, shop.id),
             pickup_name: person?.name || "Test",
             ship_to:
               get === "shipping"
@@ -202,6 +227,8 @@ export function testOrderStore(trx: Scoped, who: Who, secrets: { code(length: nu
             unit_price_cents: size.price,
             quantity: 1,
             roast_id: roast?.id ?? null,
+            // Without a roast ahead it is like a bag from the shelf, and that one has a day on it.
+            roasted_on: roast ? null : localTime(at, shop.timeZone).day,
           })
           .execute();
         await trx
@@ -229,6 +256,8 @@ export function testOrderStore(trx: Scoped, who: Who, secrets: { code(length: nu
           .selectFrom("orders")
           .select("checkout_id")
           .where("is_test", "=", true)
+          // Those of the made-up shop go together, after midnight.
+          .where("is_sample", "=", false)
           .where("created_at", "<", before)
           .execute();
         await removeAll(

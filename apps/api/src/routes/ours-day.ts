@@ -24,11 +24,11 @@ import {
   saveAnswer,
   writeToPerson,
 } from "@eightblocks/contracts";
-import { NotFound } from "@eightblocks/core";
+import { NotFound, type TalkNow } from "@eightblocks/core";
 import type { Entered } from "../door";
-import { passkeyIsFresh } from "../door";
+import { hasShownTheirKey } from "../door";
 import type { Open } from "../open";
-import { iso, isoOrNull } from "../views";
+import { iso, isoOrNull, leftOutView, sent } from "../views";
 import { signedIn } from "./account";
 
 /** Behind our own doors there is always one of us. */
@@ -43,10 +43,10 @@ export function oursDayRoutes(open: Open, app: App) {
 
   open(amIOneOfUs, async (call) => {
     const me = signedIn(call);
-    const staff = await app.people.ourStaff(me.email);
+    const staff = await app.people.ourStaff(me);
     if (!staff) return { us: null };
     const made = staff.hasPasskey ? ("asked" as const) : ("none" as const);
-    const passkey = passkeyIsFresh(me, app.clock.now()) ? ("shown" as const) : made;
+    const passkey = hasShownTheirKey(me, staff, app.clock.now()) ? ("shown" as const) : made;
     return { us: { name: staff.name, can: staff.can, passkey } };
   });
   open(getOurMenu, async (call) => {
@@ -102,10 +102,12 @@ export function oursDayRoutes(open: Open, app: App) {
       totalCents: p.total,
       history: p.history.map((h) => ({ ...h, at: iso(h.at) })),
       cameBack: p.cameBack.map((r) => ({ ...r, at: iso(r.at) })),
+      dispute: p.dispute && { ...p.dispute, state: sent(p.dispute.state) },
+      talks: p.talks.map((t) => ({ ...t, state: sent(t.state) })),
       orders: p.orders.map(({ order: o, ...x }) => ({
         number: o.number,
         shop: { slug: o.shop.slug, name: o.shop.name },
-        status: o.status,
+        state: sent(x.state),
         get: o.fulfillment,
         roastOn: o.roastOn,
         pickupFrom: isoOrNull(o.pickupFrom),
@@ -122,6 +124,7 @@ export function oursDayRoutes(open: Open, app: App) {
           quantity: i.quantity,
           cents: i.price * i.quantity,
         })),
+        without: leftOutView(o),
         coffeeCents: o.coffee,
         discountCents: o.ours,
         shippingCents: o.shipping,
@@ -139,12 +142,11 @@ export function oursDayRoutes(open: Open, app: App) {
         gift: o.gift && {
           to: o.gift.to,
           email: o.gift.asked?.email ?? null,
-          waits: o.waitsForAddress ?? false,
           answeredBy: o.gift.answeredBy,
         },
         refundedCents: x.refunded,
         leftCents: x.left,
-        reports: x.reports,
+        reports: x.reports.map((r) => ({ ...r, state: sent(r.state) })),
       })),
     };
   });
@@ -179,7 +181,7 @@ export function oursDayRoutes(open: Open, app: App) {
 
   // ---- Customers ------------------------------------------------------------------------------------
 
-  open(findCustomers, async ({ query }) => ({ people: await ours.customers(query.q) }));
+  open(findCustomers, ({ query }) => ours.customers(query.q));
   open(getCustomer, async ({ params }) => {
     const c = await ours.customer(params.id);
     return {
@@ -219,10 +221,10 @@ export function oursDayRoutes(open: Open, app: App) {
 
   // ---- Messages -------------------------------------------------------------------------------------
 
-  const letter = <T extends { readonly at: Date; readonly answerBy: Date | null }>(l: T) => ({
+  const letter = <T extends { readonly at: Date; readonly state: TalkNow }>(l: T) => ({
     ...l,
     at: iso(l.at),
-    answerBy: isoOrNull(l.answerBy),
+    state: sent(l.state),
   });
   open(listLetters, async ({ query }) => {
     const found = await ours.letters(query.done === "1");
@@ -233,7 +235,7 @@ export function oursDayRoutes(open: Open, app: App) {
     return {
       ...letter(l),
       lines: l.lines.map((x) => ({ ...x, at: iso(x.at) })),
-      knows: l.knows.map((k) => ({ ...k, pickupFrom: isoOrNull(k.pickupFrom) })),
+      knows: l.knows.map((k) => ({ ...k, state: sent(k.state), pickupFrom: isoOrNull(k.pickupFrom) })),
     };
   });
   open(answerLetter, async (call) => {

@@ -27,7 +27,7 @@ export interface OpenRoast {
   readonly room: number | null;
 }
 
-/** What the shop sells now. `null` instead of this: the size does not exist any more. */
+/** What the shop sells now. `null` instead of this: the size does not exist anymore. */
 export interface OnSale {
   readonly price: Cents;
   readonly grinds: readonly string[];
@@ -46,7 +46,7 @@ export type Take =
 
 export type Problem = "gone" | "size_gone" | "sold_out" | "shop_paused";
 
-/** What the customer should know before going on. The words are in docs/WORDS.md, part 3. */
+/** What the customer should know before going on. */
 export type Changed =
   | { readonly what: "price"; readonly was: Cents; readonly now: Cents }
   | { readonly what: "day"; readonly was: PlainDate; readonly now: PlainDate }

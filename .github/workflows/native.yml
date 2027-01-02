@@ -1,0 +1,281 @@
+# The app itself, for a phone: do the Swift, the Kotlin and every package fit together, and does it run? It builds the app, starts it in a
+# simulated phone beside the pretend world, plays the flows (apps/mobile/flows) and opens one page after the other. By hand, before a
+# release and after an upgrade of Expo.
+#
+# `git push origin HEAD:native/android-1` for Android, `native/iphone-1` for an iPhone and an iPad, any other name behind `native/` for
+# all of them. With `roasters` in the name it is the app for roasteries. Once this file is on `main`, the same is Actions › Native › Run
+# workflow.
+#
+# `native/look-1` only looks at our own Swift and Kotlin, in a few minutes. Do that first after a change there.
+#
+# The pictures go to a branch of their own, `pictures/<run>-<phone>`, with result.txt and the log of the app. It can be deleted after
+# somebody has looked. The app lies under the run for a week.
+#
+# The built app is kept for the next run of the same branch, so use the same name again: `git push -f origin HEAD:native/android-1`. As long as
+# only our TypeScript changes, the next run puts the new code into it, and that takes two minutes and not half an hour. Whoever changes how it
+# is built below raises BUILD by one.
+#
+# A minute on a Mac counts ten times. So Android comes first.
+name: Native
+
+on:
+  workflow_dispatch:
+    inputs:
+      phone:
+        description: For which phone
+        type: choice
+        options: [android, iphone, both, look]
+        default: android
+      app:
+        description: Which app
+        type: choice
+        options: [mobile, roasters]
+        default: mobile
+  push:
+    branches: ["native/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUILD: 2
+  APP: ${{ (inputs.app == 'roasters' || contains(github.ref_name, 'roasters')) && 'roasters' || 'mobile' }}
+  APP_KIND: test
+  SITE_URL: http://localhost:3000
+  EXPO_PUBLIC_PRETEND: "yes"
+  EXPO_NO_TELEMETRY: 1
+  MAESTRO_CLI_NO_ANALYTICS: 1
+  MAESTRO_OPTS: -Xmx768m
+
+jobs:
+  kotlin:
+    if: inputs.phone == 'look' || contains(github.ref_name, 'look')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ready
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - run: pnpm exec expo prebuild --platform android --no-install
+        working-directory: apps/${{ env.APP }}
+      - name: Our own Kotlin, and what a phone reads about the app
+        run: |
+          own="$(for one in ../modules/*/android; do echo ":$(basename "$(dirname "$one")"):compileReleaseKotlin"; done)"
+          ./gradlew $own :app:processReleaseMainManifest -PreactNativeArchitectures=x86_64 --console=plain
+        working-directory: apps/${{ env.APP }}/android
+
+  swift:
+    if: inputs.phone == 'look' || contains(github.ref_name, 'look')
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: apps/mobile/scripts/look-at-swift.sh "apps/$APP"
+
+  android:
+    if: inputs.phone != 'iphone' && inputs.phone != 'look' && !contains(github.ref_name, 'iphone') && !contains(github.ref_name, 'look')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      DATABASE_URL: postgres://eightblocks:eightblocks@localhost:5432/eightblocks
+    defaults:
+      run:
+        working-directory: apps/${{ env.APP }}
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: eightblocks
+          POSTGRES_PASSWORD: eightblocks
+          POSTGRES_DB: eightblocks
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U eightblocks"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ready
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      - name: Room on the disk, and leave to use the processor for a simulated phone
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/share/swift
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          df -h / | tail -1
+      # Everything that the native part is made of, also our pictures. Our TypeScript is not in it.
+      - id: kept
+        uses: actions/cache/restore@v5
+        with:
+          path: apps/${{ env.APP }}/kept
+          key: android-${{ env.APP }}-${{ env.BUILD }}-${{ hashFiles(format('apps/{0}/app.config.ts', env.APP), format('apps/{0}/package.json', env.APP), format('apps/{0}/modules/**', env.APP), format('apps/{0}/assets/**', env.APP), 'packages/phone/assets/**', 'packages/phone/app-config.ts', 'pnpm-lock.yaml', 'name.json', 'app-links.json') }}
+      - if: steps.kept.outputs.cache-hit != 'true'
+        run: pnpm exec expo prebuild --platform android --no-install
+      # Only for a simulated phone: a quarter of the work. One program does all of it, because this machine has 8 GB for everything.
+      - if: steps.kept.outputs.cache-hit != 'true'
+        timeout-minutes: 45
+        run: |
+          ./gradlew :app:assembleRelease -PreactNativeArchitectures=x86_64 -Pkotlin.compiler.execution.strategy=in-process --console=plain
+          mkdir -p ../kept
+          cp app/build/outputs/apk/release/*.apk ../kept/eight-blocks.apk
+          # Both would keep the memory that the simulated phone needs.
+          ./gradlew --stop
+          pkill -f KotlinCompileDaemon || true
+        working-directory: apps/${{ env.APP }}/android
+      # Kept at once: a flow that fails later must not cost another half an hour.
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: apps/${{ env.APP }}/kept
+          key: ${{ steps.kept.outputs.cache-primary-key }}
+      - name: Or put the new code into the one that is there
+        if: steps.kept.outputs.cache-hit == 'true'
+        run: ../mobile/scripts/new-code.sh android kept/eight-blocks.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: eight-blocks-${{ env.APP }}-test-android
+          path: apps/${{ env.APP }}/kept/*.apk
+          retention-days: 7
+      - name: The pretend world
+        run: ../mobile/scripts/pretend-world.sh
+      - name: A phone with Android 16
+        run: |
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          # Some of these machines keep simulated phones elsewhere.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          image="system-images;android-36;google_apis;x86_64"
+          yes | sdkmanager --install "emulator" "platform-tools" "$image" > /dev/null || true
+          echo no | avdmanager create avd --force --name phone --package "$image" --device pixel_7
+          printf '%s\n' hw.lcd.width=720 hw.lcd.height=1600 hw.lcd.density=280 hw.ramSize=2560 hw.cpu.ncore=2 hw.keyboard=yes \
+            disk.dataPartition.size=6G >> "$ANDROID_AVD_HOME/phone.avd/config.ini"
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect \
+            -camera-back emulated > /tmp/emulator.log 2>&1 &
+          timeout 480 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done' \
+            || { tail -n 40 /tmp/emulator.log; df -h /; free -m; exit 1; }
+          adb shell settings put global hide_error_dialogs 1
+          adb shell settings put global stay_on_while_plugged_in 7
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          free -m
+      - run: curl -fsSL https://get.maestro.mobile.dev | bash
+      - run: APP_FOLDER="$PWD" node ../mobile/scripts/walk.mjs android kept/eight-blocks.apk "$RUNNER_TEMP/pictures"
+      - name: And as large as a tablet
+        if: env.APP == 'roasters' && !cancelled()
+        run: |
+          export APP_FOLDER="$PWD" SHAPE=tablet FLOWS=counter,roast,tablet
+          node ../mobile/scripts/walk.mjs android kept/eight-blocks.apk "$RUNNER_TEMP/pictures/tablet"
+      - name: The pictures, on a branch of their own
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: ../mobile/scripts/keep-pictures.sh "$RUNNER_TEMP/pictures" "pictures/${{ github.run_number }}-android"
+
+  iphone:
+    if: inputs.phone != 'android' && inputs.phone != 'look' && !contains(github.ref_name, 'android') && !contains(github.ref_name, 'look')
+    runs-on: macos-26
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      DATABASE_URL: postgres://eightblocks@localhost:5432/postgres
+    defaults:
+      run:
+        working-directory: apps/${{ env.APP }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # A minute here is dear. What a glance finds, the long build need not find.
+      - run: ../mobile/scripts/look-at-swift.sh .
+      - uses: ./.github/actions/ready
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      # Everything that the native part is made of, also our pictures. Our TypeScript is not in it.
+      - id: kept
+        uses: actions/cache/restore@v5
+        with:
+          path: apps/${{ env.APP }}/kept
+          key: iphone-${{ env.APP }}-${{ env.BUILD }}-${{ hashFiles(format('apps/{0}/app.config.ts', env.APP), format('apps/{0}/package.json', env.APP), format('apps/{0}/modules/**', env.APP), format('apps/{0}/siri/**', env.APP), format('apps/{0}/assets/**', env.APP), 'packages/phone/assets/**', 'packages/phone/app-config.ts', 'pnpm-lock.yaml', 'name.json', 'app-links.json') }}
+      # Signed by nobody ("-"). Without any signature a simulator gives the app neither its keychain nor the shelf that it shares with the
+      # widgets.
+      - name: Build it
+        if: steps.kept.outputs.cache-hit != 'true'
+        run: |
+          set -o pipefail
+          pnpm exec expo prebuild --platform ios --no-install
+          cd ios
+          pod install
+          name="$(basename *.xcworkspace .xcworkspace)"
+          xcodebuild -workspace "$name.xcworkspace" -scheme "$name" -configuration Release -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" -derivedDataPath build \
+            -IDEBuildingContinueBuildingAfterErrors=YES \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO AD_HOC_CODE_SIGNING_ALLOWED=YES ARCHS=arm64 build > /tmp/xcodebuild.log 2>&1 || {
+              echo "Errors:"; grep -E "error:|FAILED|fatal" /tmp/xcodebuild.log | sort -u | head -60
+              # How far it came. The last ones are the widgets and the app itself.
+              echo "Compiled:"; grep -oE "in target '[^']+'" /tmp/xcodebuild.log | uniq | tail -n 40
+              grep -vE "^note: Run script|^$" /tmp/xcodebuild.log | tail -n 60; exit 1; }
+          mkdir -p ../kept
+          ditto build/Build/Products/Release-iphonesimulator/*.app ../kept/Eight.app
+      # Kept at once: a flow that fails later must not cost another hour of a Mac.
+      - if: steps.kept.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: apps/${{ env.APP }}/kept
+          key: ${{ steps.kept.outputs.cache-primary-key }}
+      - name: Or put the new code into the one that is there
+        if: steps.kept.outputs.cache-hit == 'true'
+        run: ../mobile/scripts/new-code.sh iphone kept/Eight.app
+      - run: ditto -c -k --keepParent kept/Eight.app "$RUNNER_TEMP/eight-blocks-test.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: eight-blocks-${{ env.APP }}-test-simulator
+          path: ${{ runner.temp }}/eight-blocks-test.zip
+          retention-days: 7
+      - name: The pretend world
+        run: |
+          brew install postgresql@16 > /dev/null
+          bin="$(brew --prefix postgresql@16)/bin"
+          "$bin/initdb" -D "$RUNNER_TEMP/pg" -U eightblocks -A trust > /dev/null
+          "$bin/pg_ctl" -D "$RUNNER_TEMP/pg" -l "$RUNNER_TEMP/pg.log" -w start
+          ../mobile/scripts/pretend-world.sh
+      - run: curl -fsSL https://get.maestro.mobile.dev | bash
+      - name: An iPhone and an iPad
+        run: |
+          export APP_FOLDER="$PWD"
+          node ../mobile/scripts/simulators.mjs > /tmp/simulators.txt
+          cat /tmp/simulators.txt
+          status=0
+          while read -r what udid; do
+            node ../mobile/scripts/walk.mjs iphone kept/Eight.app "$RUNNER_TEMP/pictures/$what" "$udid" < /dev/null || status=1
+          done < /tmp/simulators.txt
+          exit $status
+      - name: The pictures, on a branch of their own
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+        run: ../mobile/scripts/keep-pictures.sh "$RUNNER_TEMP/pictures" "pictures/${{ github.run_number }}-iphone"

@@ -7,7 +7,6 @@ import {
   type Order,
   receiptAgain,
   reportProblem,
-  sendToFriend,
 } from "@eightblocks/contracts";
 import {
   Button,
@@ -31,7 +30,6 @@ import { bagNow, saveBag } from "../bag/use-bag";
 import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
-import { cardOf, friendOf } from "./order-words";
 
 /** The same coffees go into the bag, and the bag opens. */
 export function BuyAgain({
@@ -118,14 +116,18 @@ export function CancelOrder({ order: o, open: first }: { readonly order: Order; 
                   ...(o.money.points > 0
                     ? [{ label: "Back to your points", value: w.points(o.money.points) }]
                     : []),
-                  { label: `Back to ${cardOf(o.payment.card)}`, value: w.usd(amount), kind: "sum" as const },
+                  {
+                    label: `Back to ${w.cardOf(o.payment.card)}`,
+                    value: w.usd(amount),
+                    kind: "sum" as const,
+                  },
                 ]}
               />
             </Panel>
           ) : (
             <Muted as="p">
-              This is a new bag, so there is nothing to pay. The money for the first one, {w.usd(paidFor(o))},
-              goes back to {cardOf(o.payment.card)}.
+              This one is free, because it comes for another order. The money for that one,{" "}
+              {w.usd(paidFor(o))}, goes back to {w.cardOf(o.payment.card)}.
             </Muted>
           )}
           {o.regular ? (
@@ -134,8 +136,8 @@ export function CancelOrder({ order: o, open: first }: { readonly order: Order; 
               <Inline to={paths.regular(o.regular.id, "", { look: "stop" })}>stop it</Inline>.
             </Muted>
           ) : null}
-          {o.payment.withShops.length > 0 ? (
-            <Muted size={14}>Your order from {w.list([...o.payment.withShops])} is not affected.</Muted>
+          {o.payment.stillCome.length > 0 ? (
+            <Muted size={14}>{w.notAffected(o.payment.stillCome, o.shop.name)}</Muted>
           ) : null}
           <Wrong>{wrong}</Wrong>
           <Stack gap={10}>
@@ -256,59 +258,6 @@ export const Print = () => (
   </Button>
 );
 
-/** Somebody else picks it up. They get the code and the way there by email (Web 3.6). */
-export function SendToFriend({ order: o }: { readonly order: Order }) {
-  const [open, setOpen] = useState(false);
-  const [email, setEmail] = useState("");
-  const [sentTo, setSentTo] = useState("");
-  const { busy, wrong, setWrong, run } = useCall();
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    const to = email.trim();
-    if (!/^\S+@\S+\.\S+$/.test(to)) return setWrong("Type an email, like name@example.com.");
-    void run(async () => {
-      await askApi(sendToFriend, { params: { number: o.number }, body: { email: to } });
-      setSentTo(to);
-      setOpen(false);
-      setEmail("");
-    });
-  };
-  return (
-    <>
-      {sentTo ? (
-        <Text as="p" role="status" align="center">
-          We sent the code and the way there to {sentTo}.
-        </Text>
-      ) : null}
-      <Button look="second" full onClick={() => setOpen(true)}>
-        Send to a friend
-      </Button>
-      {open ? (
-        <Sheet title="Who picks it up?" onClose={() => setOpen(false)}>
-          <form onSubmit={send} noValidate className="stack" style={{ gap: 16 }}>
-            <P>
-              They get an email with this code, the address, and the hours of {o.shop.name}. Nothing about
-              your payment stands in it.
-            </P>
-            <Field
-              label="Their email"
-              type="email"
-              name="friend"
-              inputMode="email"
-              value={email}
-              wrong={wrong}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-            <Button type="submit" full busy={busy}>
-              Send
-            </Button>
-          </form>
-        </Sheet>
-      ) : null}
-    </>
-  );
-}
-
 /** The letter to the friend once more, maybe to another address (docs/FLOWS.md, situation 38). */
 export function AskFriend({ order: o, look }: { readonly order: Order; readonly look?: ButtonLook["look"] }) {
   const router = useRouter();
@@ -318,11 +267,11 @@ export function AskFriend({ order: o, look }: { readonly order: Order; readonly 
   const [sentTo, setSentTo] = useState("");
   const { busy, wrong, setWrong, run } = useCall();
   if (!o.gift || !asked) return null;
-  const them = friendOf(o.gift);
+  const them = w.friendOf(o.gift);
   const send = (event: FormEvent) => {
     event.preventDefault();
     const to = email.trim();
-    if (!/^\S+@\S+\.\S+$/.test(to)) return setWrong("Type an email, like name@example.com.");
+    if (!w.isEmail(to)) return setWrong("Type an email, like name@example.com.");
     void run(
       async () => {
         await askApi(askFriendAgain, { params: { number: o.number }, body: { email: to } });

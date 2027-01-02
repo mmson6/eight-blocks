@@ -7,6 +7,7 @@ import {
   getAccount,
   getEmailTopics,
   getOrder,
+  getOurDay,
   joinWaitlist,
   listAddresses,
   listCards,
@@ -72,6 +73,7 @@ describe.skipIf(!adminUrl)("an account", () => {
     const asked = await browser.raw({
       method: "POST",
       url: "/v1/auth/email-otp/request-email-change",
+      headers: { origin: "http://localhost:3000" },
       body: { newEmail: to },
     });
     expect(asked.statusCode).toBe(200);
@@ -79,6 +81,7 @@ describe.skipIf(!adminUrl)("an account", () => {
     return browser.raw({
       method: "POST",
       url: "/v1/auth/email-otp/change-email",
+      headers: { origin: "http://localhost:3000" },
       body: { newEmail: to, otp: code },
     });
   };
@@ -104,13 +107,48 @@ describe.skipIf(!adminUrl)("an account", () => {
     expect((await dana.browser.ask(getAccount, {})).status).toBe(200);
   });
   const idOf = async (email: string) => (await stage.world.personBy(email))?.id ?? "";
+  /** A passkey that somebody saved on a phone. How one is really made shows a browser (apps/e2e, situations 3 and 42). */
+  const savesPasskey = async (email: string, at: string) => {
+    const id = `key-${Math.random().toString(36).slice(2)}`;
+    await stage.world.db
+      .insertInto("auth_passkey")
+      .values({
+        id,
+        name: "iPhone",
+        public_key: "pretend",
+        user_id: await idOf(email),
+        credential_id: id,
+        counter: 0,
+        device_type: "multiDevice",
+        backed_up: true,
+        transports: "internal",
+        aaguid: null,
+        created_at: new Date(at),
+      })
+      .execute();
+  };
+  const passkeysOf = async (email: string) =>
+    (
+      await stage.world.db
+        .selectFrom("auth_passkey")
+        .select("id")
+        .where("user_id", "=", await idOf(email))
+        .execute()
+    ).length;
 
   it("signs everyone out from an email, once somebody else was in", async () => {
     const dana = await stage.customer();
+    const min = await stage.customer();
+    // One that the other person saved right after coming in, and one from before. Nobody can tell from outside whose it is, so both go.
+    await savesPasskey(dana.email, "2027-04-15T14:12:30.000Z");
+    await savesPasskey(dana.email, "2027-03-01T10:00:00.000Z");
+    await savesPasskey(min.email, "2027-04-15T14:12:30.000Z");
     const token = stage.app.secrets.sign(`end:${await idOf(dana.email)}:2027-04-15T14:12:00.000Z`);
     expect((await stage.browser().ask(signEveryoneOut, { params: { token: `${token}x` } })).status).toBe(404);
+    expect(await passkeysOf(dana.email)).toBe(2);
     await stage.browser().call(signEveryoneOut, { params: { token } });
     expect((await dana.browser.call(whoAmI, {})).me).toBeNull();
+    expect([await passkeysOf(dana.email), await passkeysOf(min.email)]).toEqual([0, 1]);
     await stage.given.clock({ days: 31 });
     expect((await stage.browser().ask(signEveryoneOut, { params: { token } })).status).toBe(410);
   });
@@ -120,7 +158,10 @@ describe.skipIf(!adminUrl)("an account", () => {
     const guji = await coffeeId("ethiopia-guji-hambela");
     await dana.browser.call(joinWaitlist, { body: { about: "product_back", productId: guji } });
     const NEW = "dana.k@example.com";
+    // Whoever did this may have kept a door open for themselves before.
+    await savesPasskey(dana.email, "2027-04-01T10:00:00.000Z");
     expect((await changeEmail(dana.browser, NEW)).statusCode).toBe(200);
+    expect(await passkeysOf(NEW)).toBe(1);
     expect((await dana.browser.call(getAccount, {})).email).toBe(NEW);
     const waits = () => stage.world.db.selectFrom("waitlist").select("email").execute();
     expect(await waits()).toEqual([{ email: NEW }]);
@@ -142,11 +183,41 @@ describe.skipIf(!adminUrl)("an account", () => {
     expect((await dana.browser.call(whoAmI, {})).me).toBeNull();
     expect(await idOf(NEW)).toBe("");
     expect(await idOf(dana.email)).not.toBe("");
+    expect(await passkeysOf(dana.email)).toBe(0);
     expect(await waits()).toEqual([{ email: dana.email }]);
     expect(await heard()).toEqual([stage.app.secrets.fingerprint(dana.email)]);
     // Once more is no harm, and the page says that it is done.
     await stage.browser().call(takeEmailBack, back);
     expect((await stage.browser().call(lookAtEmailChange, back)).state).toBe("undone");
+  });
+
+  it("taken back, it stays back: whoever had the account meanwhile changed the email twice", async () => {
+    const dana = await stage.customer();
+    await changeEmail(dana.browser, "thief1@example.com");
+    await stage.given.clock({ minutes: 1 });
+    await changeEmail(dana.browser, "thief2@example.com");
+    const tokenOf = async (to: string) => linkIn((await mail(to, "email_changed")).text, "email-back");
+    await stage.browser().call(takeEmailBack, { params: { token: await tokenOf(dana.email) } });
+    await stage.browser().call(takeEmailBack, { params: { token: await tokenOf("thief1@example.com") } });
+    expect(await idOf(dana.email)).not.toBe("");
+    expect(await idOf("thief1@example.com")).toBe("");
+  });
+
+  it("whoever reads the mailbox of one of us makes no key, and no other account opens our pages from there", async () => {
+    const MIKE = "mike@eightblocks.example";
+    await stage.us();
+    const { person } = await stage.given.signedIn({ email: MIKE });
+    const byCode = await stage.browser().signIn(person);
+    const newKey = async () =>
+      (await byCode.raw({ method: "GET", url: "/v1/auth/passkey/generate-register-options" })).statusCode;
+    expect(await newKey()).toBe(403);
+    expect((await changeEmail(byCode, "eve@example.com")).statusCode).toBe(200);
+    expect(await newKey()).toBe(403);
+    // An account with a key of its own moves to the address that is free now.
+    const eve = await stage.customer();
+    await stage.world.showedPasskey(await idOf(eve.email));
+    expect((await changeEmail(eve.browser, MIKE)).statusCode).toBe(200);
+    expect((await eve.browser.ask(getOurDay, {})).code).toBe("passkey_needed");
   });
 
   it("does not take an address that somebody else uses, and does not say so", async () => {
@@ -155,6 +226,7 @@ describe.skipIf(!adminUrl)("an account", () => {
     const asked = await dana.browser.raw({
       method: "POST",
       url: "/v1/auth/email-otp/request-email-change",
+      headers: { origin: "http://localhost:3000" },
       body: { newEmail: lee.email },
     });
     expect(asked.statusCode).toBe(200);
@@ -446,12 +518,14 @@ describe.skipIf(!adminUrl)("an account", () => {
     await again.raw({
       method: "POST",
       url: "/v1/auth/email-otp/send-verification-otp",
+      headers: { origin: "http://localhost:3000" },
       body: { email: dana.email, type: "sign-in" },
     });
     const code = /\d{3} \d{3}/.exec((await mail(dana.email, "sign_in_code")).subject)?.[0]?.replace(" ", "");
     await again.raw({
       method: "POST",
       url: "/v1/auth/sign-in/email-otp",
+      headers: { origin: "http://localhost:3000" },
       body: { email: dana.email, otp: code },
     });
     expect(await again.call(getAccount, {})).toMatchObject({ ordersOnTheWay: 1, following: 1 });
@@ -480,11 +554,18 @@ describe.skipIf(!adminUrl)("an account", () => {
     await stage.browser().call(notMyOrder, { params: { token } });
     await stage.settle();
     const row = await stage.world.db
-      .selectFrom("checkout as c")
-      .innerJoin("orders as o", "o.checkout_id", "c.id")
-      .select(["c.guest_email", "o.status"])
-      .where("o.number", "=", number)
+      .selectFrom("orders")
+      .select(["customer_id", "status"])
+      .where("number", "=", number)
       .executeTakeFirstOrThrow();
-    expect(row).toEqual({ guest_email: null, status: "placed" });
+    expect(row).toEqual({ customer_id: null, status: "placed" });
+    // Nothing else of theirs was here, so the address itself is gone.
+    expect(
+      await stage.world.db
+        .selectFrom("customer")
+        .select("id")
+        .where("email", "=", "typo@example.com")
+        .execute(),
+    ).toEqual([]);
   });
 });

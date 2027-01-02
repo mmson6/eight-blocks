@@ -1,18 +1,51 @@
 import type { App } from "@eightblocks/backend";
-import type { Bag, Photo, ShopBrief } from "@eightblocks/contracts";
-import { localTime, type MenuCoffee, type MenuShop, type PricedBag } from "@eightblocks/core";
+import type { Bag, CoffeeLook, LeftOut, Photo, ShopBrief } from "@eightblocks/contracts";
+import {
+  closedDaysOf,
+  hoursFromToday,
+  localTime,
+  type MenuCoffee,
+  type MenuShop,
+  type OrderRecord,
+  type PricedBag,
+  singleDaysOf,
+} from "@eightblocks/core";
 
 // From what the code knows to what a page may see. Fees, room in a roast and card fingerprints stop here.
 
 export const iso = (at: Date): string => at.toISOString();
 export const isoOrNull = (at: Date | null): string | null => at?.toISOString() ?? null;
+/** A thing of `core` as it goes over the wire: every moment in it becomes text. */
+export type Sent<T> = T extends Date
+  ? string
+  : T extends string
+    ? T
+    : T extends object
+      ? { [Key in keyof T]: Sent<T[Key]> }
+      : T;
+export const sent = <T>(thing: T): Sent<T> => JSON.parse(JSON.stringify(thing)) as Sent<T>;
 
 export const photoOf = (app: App, coffee: Pick<MenuCoffee, "photos"> | null): Photo | null => {
   const first = coffee?.photos[0];
   return first ? { url: `${app.config.filesUrl}/${first.key}`, alt: first.alt } : null;
 };
 
-export const shopBrief = (shop: MenuShop): ShopBrief => ({
+/** A coffee that is not sold anymore has no menu. It stands on a plain field then, with a drawn bag. */
+export const lookOf = (app: App, coffee: Pick<MenuCoffee, "photos" | "color"> | null): CoffeeLook => {
+  const cut = coffee?.photos[0]?.cut;
+  return { color: coffee?.color ?? "straw", bag: cut ? `${app.config.filesUrl}/${cut}` : null };
+};
+
+export const leftOutView = (order: Pick<OrderRecord, "without">): LeftOut[] =>
+  order.without.map((i) => ({
+    id: i.id,
+    name: i.name,
+    size: i.size,
+    quantity: i.bags,
+    cents: i.price * i.bags,
+  }));
+
+export const shopBrief = (shop: MenuShop, now: Date): ShopBrief => ({
   id: shop.id,
   slug: shop.slug,
   name: shop.name,
@@ -23,7 +56,10 @@ export const shopBrief = (shop: MenuShop): ShopBrief => ({
   region: shop.region,
   address: [shop.street, shop.town === shop.market.city ? null : shop.town].filter(Boolean).join(", "),
   timeZone: shop.timeZone,
-  hours: [...shop.hours],
+  hours: hoursFromToday(shop, localTime(now, shop.timeZone).day),
+  week: [...shop.hours],
+  closedDays: closedDaysOf(shop),
+  otherDays: singleDaysOf(shop),
 });
 
 export function bagView(app: App, bag: PricedBag): Bag {
@@ -57,6 +93,7 @@ export function bagView(app: App, bag: PricedBag): Bag {
       from: l.wish.from,
       priceCents: l.price,
       photo: photoOf(app, l.coffee),
+      look: lookOf(app, l.coffee),
       day: l.take === null ? null : l.take.from === "shelf" ? l.take.roastedOn : l.take.roast.roastOn,
       problem: l.problem,
       instead: l.instead?.roastOn ?? null,
@@ -73,7 +110,7 @@ export function bagView(app: App, bag: PricedBag): Bag {
         orders.flatMap((o) => o.lines.map((l) => (l.take.from === "shelf" ? "" : l.take.roast.roastOn))),
       );
       return {
-        shop: shopBrief(shop),
+        shop: shopBrief(shop, now),
         offers: [
           ...(shop.pickup ? (["pickup"] as const) : []),
           ...(shop.ships ? (["shipping"] as const) : []),

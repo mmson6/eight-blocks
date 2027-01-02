@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
   Cents,
+  CoffeeLook,
   Day,
   DayRange,
   Done,
@@ -38,7 +39,7 @@ export const ShopChoice = z.object({
 });
 export type ShopChoice = z.infer<typeof ShopChoice>;
 
-/** What is different from what the customer saw. The words are in docs/WORDS.md, part 3. */
+/** What is different from what the customer saw. */
 export const Changed = z.discriminatedUnion("what", [
   z.object({ what: z.literal("price"), was: Cents, now: Cents }),
   z.object({ what: z.literal("day"), was: Day, now: Day }),
@@ -62,6 +63,7 @@ export const BagLine = z.object({
   from: z.enum(["shelf", "roast"]),
   priceCents: Cents,
   photo: Photo.nullable(),
+  look: CoffeeLook,
   /** The day it was or will be roasted. null: it cannot be bought now. */
   day: Day.nullable(),
   problem: z.enum(["gone", "size_gone", "sold_out", "shop_paused"]).nullable(),
@@ -177,6 +179,7 @@ export const startCheckout = endpoint({
   method: "POST",
   path: "/v1/shop/checkouts",
   door: "everybody",
+  orders: true,
   what: "Makes draft orders with tax, discount and the exact postage. Nothing is charged.",
   once: true,
   body: z.object({
@@ -209,18 +212,20 @@ export const pay = endpoint({
   method: "POST",
   path: "/v1/shop/checkouts/:id/confirm",
   door: "customer",
+  orders: true,
   what: "Checks everything once more and charges the card. If something is different, nothing is charged.",
   once: true,
   params: z.object({ id: z.uuid() }),
   body: z.object({
-    /** What the card fields gave the browser. Card numbers never reach us. */
+    /** What the card fields gave the browser, or Apple Pay and Google Pay the app. Card numbers never reach us. */
     cardToken: z.string().min(1).max(200),
     /** The amount on the button. */
     totalCents: Cents,
   }),
   answer: z.discriminatedUnion("status", [
-    z.object({ status: z.literal("paid") }),
-    z.object({ status: z.literal("working") }),
+    /** The card sheet of the app closes with `browserSecret`: it looks itself what became of the payment. */
+    z.object({ status: z.literal("paid"), browserSecret: z.string().nullable() }),
+    z.object({ status: z.literal("working"), browserSecret: z.string().nullable() }),
     z.object({ status: z.literal("bank_asks"), browserSecret: z.string() }),
     z.object({ status: z.literal("declined"), because: DeclineReason, triesLeft: z.number() }),
     /** `points`: another window has used them a moment ago. */
@@ -241,6 +246,7 @@ export const CheckoutOrder = z.object({
   pickupFrom: Moment.nullable(),
   arrives: DayRange.nullable(),
   photo: Photo.nullable(),
+  look: CoffeeLook,
   coffees: z.array(
     z.object({ name: z.string(), size: z.string(), grind: z.string(), quantity: z.number(), cents: Cents }),
   ),
@@ -257,9 +263,8 @@ export type CheckoutOrder = z.infer<typeof CheckoutOrder>;
 export const Checkout = z.object({
   id: z.string(),
   number: z.string(),
-  status: z.enum(["open", "paid", "failed", "expired"]),
-  /** Somebody has pressed "Pay", and their bank has not answered yet. Open and not this: no card was charged (2.12). */
-  paying: z.boolean(),
+  /** paying: somebody has pressed "Pay", and their bank has not answered yet. open: no card was charged (2.12). */
+  state: z.object({ is: z.enum(["open", "paying", "paid", "failed", "expired"]) }),
   today: Day,
   /** "Thanks, Dana." */
   firstName: z.string(),

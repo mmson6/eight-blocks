@@ -6,21 +6,24 @@ import { redirect } from "next/navigation";
 import { ShopPage } from "../../../../src/frames/shop";
 import { paths } from "../../../../src/paths";
 import { askForPage } from "../../../../src/server/api";
-import { leads, only, type ShopParams, workFor } from "../../../../src/server/work";
+import { only, type ShopParams, workFor } from "../../../../src/server/work";
 import { PauseForm } from "../../../../src/work/pause-form";
 
 export const metadata: Metadata = { title: "Pause new orders" };
 
-/** No new orders for a while (Web 7.16). */
+/** No new orders for a while (Web 7.16). On a break already it is another end for it. */
 export default async function Page({ params }: ShopParams) {
   const { slug } = await params;
   const work = await workFor(slug, "pause");
-  only(leads(work));
-  if (!work.takesOrders) redirect(paths.shop(slug));
+  only(work.can.manager);
+  // We have stopped them, or they leave: nothing on this page could change that.
+  const { state } = work;
+  if (state.is !== "open" && state.is !== "paused") redirect(paths.shop(slug));
+  const isAway = state.is === "paused";
   const today = await askForPage(getToday, { params: { shop: slug } }, paths.shop(slug, "pause"));
-  const next = today.roast?.status === "roasted" ? today.next : (today.roast ?? today.next);
+  const next = today.roast?.state.is === "roasted" ? today.next : (today.roast ?? today.next);
   return (
-    <ShopPage work={work} on="Today" back="" title="Pause new orders">
+    <ShopPage work={work} on="Today" back="" title={isAway ? "Change your break" : "Pause new orders"}>
       <Split
         width={320}
         gap={[28, 64]}
@@ -38,7 +41,7 @@ export default async function Page({ params }: ShopParams) {
           </Panel>
         }
       >
-        <PauseForm shop={slug} today={work.today} />
+        <PauseForm shop={slug} today={work.today} was={isAway ? state : null} />
       </Split>
     </ShopPage>
   );

@@ -15,8 +15,11 @@ import {
   skipTurn,
   stopRegular,
 } from "@eightblocks/contracts";
+import { paths } from "@eightblocks/contracts/paths";
 import {
+  agreedFor,
   cents,
+  comesNext,
   localTime,
   type MenuCoffee,
   OUR_TIME_ZONE,
@@ -24,7 +27,7 @@ import {
   type RegularWish,
 } from "@eightblocks/core";
 import type { Open } from "../open";
-import { iso, isoOrNull, photoOf } from "../views";
+import { iso, lookOf, photoOf, sent } from "../views";
 import { signedIn } from "./account";
 
 /** Regular orders (Web 12.6 and 12.7). */
@@ -42,6 +45,7 @@ export function regularRoutes(open: Open, app: App) {
       neighborhood: c.shop.neighborhood?.name ?? null,
     },
     photo: photoOf(app, c),
+    look: lookOf(app, c),
   });
   const waysOf = (shop: MenuCoffee["shop"]) => [
     ...(shop.pickup ? (["pickup"] as const) : []),
@@ -79,18 +83,15 @@ export function regularRoutes(open: Open, app: App) {
     const all = await regulars.list(signedIn(call).userId);
     return {
       today: todayAt(all[0]?.coffee.shop.timeZone ?? OUR_TIME_ZONE),
-      regular: all.map(({ regular: r, coffee, next }) => ({
+      regular: all.map(({ regular: r, coffee, now }) => ({
         id: r.id,
         coffee: coffeeIn(coffee),
         quantity: r.quantity,
         everyWeeks: r.everyWeeks,
-        paused: r.paused,
-        next: next && {
-          on: next.on,
-          state: next.state,
-          changeUntil: isoOrNull(next.changeUntil),
-          timeZone: coffee.shop.timeZone,
-        },
+        get: r.get,
+        timeZone: coffee.shop.timeZone,
+        state: now.state,
+        next: sent(now.next),
       })),
     };
   });
@@ -99,11 +100,11 @@ export function regularRoutes(open: Open, app: App) {
       regular: r,
       coffee,
       address,
-      why,
+      now,
       pauses,
-      turns,
       onItsWay,
     } = await regulars.page(signedIn(call).userId, call.params.id);
+    const price = agreedFor(r, comesNext(now.turns)?.plannedOn ?? null);
     return {
       id: r.id,
       today: todayAt(coffee.shop.timeZone),
@@ -116,20 +117,12 @@ export function regularRoutes(open: Open, app: App) {
       everyWeeks: r.everyWeeks,
       get: r.get,
       address: address && { ...address, overruled: address.checked === "overruled" },
-      unitCents: r.agreed.unit,
-      shippingCents: r.agreed.shipping,
-      eachCents: r.agreed.unit * r.quantity + r.agreed.shipping,
+      unitCents: price.unit,
+      shippingCents: price.shipping,
+      eachCents: price.unit * r.quantity + price.shipping,
       card: r.card,
-      state: r.status,
-      paused: r.paused,
-      notNow: why,
-      turns: turns.map((t) => ({
-        day: t.plannedOn,
-        on: t.on,
-        state: t.state,
-        changeUntil: isoOrNull(t.changeUntil),
-        totalCents: t.total,
-      })),
+      state: now.state,
+      turns: now.turns.map((t) => ({ day: t.plannedOn, on: t.on, state: sent(t.state) })),
       pauses,
       onItsWay,
     };
@@ -138,9 +131,12 @@ export function regularRoutes(open: Open, app: App) {
     const { shop, coffees } = await regulars.choices(signedIn(call).userId, call.params.id);
     return {
       ways: waysOf(shop),
-      coffees: coffees.map(({ coffee, sizes, rhythms }) => ({
+      coffees: coffees.map(({ coffee, sizes, rhythms, isClose }) => ({
         id: coffee.id,
         name: coffee.name,
+        look: lookOf(app, coffee),
+        taste: coffee.taste,
+        isClose,
         rhythms: [...rhythms],
         sizes: sizes.map((s) => ({
           variantId: s.variantId,
@@ -200,8 +196,10 @@ export function regularRoutes(open: Open, app: App) {
     const answer = await me.addCard(userId, {
       key: `card:${userId}:${call.body.cardToken}`,
       cardToken: call.body.cardToken,
-      returnUrl: `${app.config.webUrl}/account/addresses`,
+      returnUrl: `${app.config.webUrl}${paths.addresses}`,
     });
-    return answer.status === "kept" ? { status: "kept" as const, cardId: answer.card } : answer;
+    return answer.status === "kept"
+      ? { status: "kept" as const, cardId: answer.card, browserSecret: answer.browserSecret }
+      : answer;
   });
 }

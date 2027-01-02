@@ -8,7 +8,7 @@ const guji = {
   number: "EB-1042-A",
   coffee: "Ethiopia Guji Hambela",
   shop: "Blue Door Roasters",
-  status: "placed",
+  state: { is: "in_a_roast", on: "2027-04-20", isOver: false, isOpen: true } as const,
   get: "pickup",
   roastOn: "2027-04-20",
   pickupFrom: "2027-04-21T15:00:00.000Z",
@@ -163,11 +163,12 @@ describe("ready answers", () => {
   });
 
   it("that we start with use only fields that exist", () => {
-    const sql = readFileSync(
-      new URL("../../../db/migrations/0024_ready_answers.sql", import.meta.url),
+    const database = readFileSync(
+      new URL("../../../db/migrations/0001_the_database.sql", import.meta.url),
       "utf8",
     );
-    const fields = [...sql.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+    const answers = database.slice(database.indexOf("insert into saved_answer"));
+    const fields = [...answers.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
     expect(fields.length).toBeGreaterThan(10);
     for (const field of fields) expect(Object.keys(w.ANSWER_FIELDS), field).toContain(field);
   });

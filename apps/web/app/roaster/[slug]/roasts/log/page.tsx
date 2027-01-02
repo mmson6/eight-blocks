@@ -20,7 +20,7 @@ import { BatchNote } from "../../../../../src/numbers/batch-note";
 import { ChipLinks } from "../../../../../src/numbers/links";
 import { paths } from "../../../../../src/paths";
 import { askForPage } from "../../../../../src/server/api";
-import { leads, only, workFor } from "../../../../../src/server/work";
+import { only, workFor } from "../../../../../src/server/work";
 
 export const metadata: Metadata = { title: "Roast log" };
 
@@ -64,7 +64,7 @@ function LossChart({
       }
     >
       <Dots
-        label={`Weight lost in each of the last ${p.dots.length} batches of ${coffee.name}`}
+        label={`Weight lost in ${p.dots.length === 1 ? "the last batch" : `each of the last ${p.dots.length} batches`} of ${coffee.name}`}
         height={260}
         unit="points"
         low={range.lowBps / 100}
@@ -94,7 +94,7 @@ export default async function Page({
   const { slug } = await params;
   const { coffee: asked } = await searchParams;
   const work = await workFor(slug, "roasts/log");
-  only(work.role !== "accountant");
+  only(work.can.staff);
   const here = paths.shop(slug, "roasts/log", { coffee: asked });
   const p = await askForPage(
     getRoastLog,
@@ -111,7 +111,7 @@ export default async function Page({
       sub="Every batch: green in, roasted out"
       actions={
         <>
-          {leads(work) ? (
+          {work.can.manager ? (
             <ButtonLink look="second" small to={paths.shop(slug, "review/files/new", { kind: "roast_log" })}>
               <Icon name="up" size={18} />
               Upload a roast file
@@ -198,21 +198,48 @@ export default async function Page({
                 { name: "Roasted out", right: true },
                 { name: "Lost", right: true },
                 { name: "Note" },
+                { name: <span className="sr-only">Look at it</span> },
               ]}
               rows={p.batches.map((b) => {
                 const when = `${w.day(b.on, work.today)}, ${w.clock(b.at)}`;
+                const note = [b.isCorrected ? "Corrected" : null, b.note].filter(Boolean).join(". ");
                 return {
                   key: b.id,
-                  cells: [when, b.coffee, lb(b.greenLb), lb(b.roastedLb), lost(b.lossBps), b.note ?? ""],
+                  cells: [
+                    when,
+                    b.coffee,
+                    lb(b.greenLb),
+                    lb(b.roastedLb),
+                    lost(b.lossBps),
+                    note,
+                    <ButtonLink
+                      key="look"
+                      look="second"
+                      small
+                      to={paths.shop(slug, `roasts/log/${b.id}`)}
+                      label={`Look at ${b.coffee}, ${when}`}
+                    >
+                      Look
+                    </ButtonLink>,
+                  ],
                   phone: {
                     title: b.coffee,
-                    sub: `${when}. ${lb(b.greenLb)} in, ${lb(b.roastedLb)} out${b.note ? `. ${b.note}` : ""}`,
-                    value: lost(b.lossBps),
+                    sub: `${when}. ${lb(b.greenLb)} in, ${lb(b.roastedLb)} out${note ? `. ${note}` : ""}`,
+                    action: (
+                      <ButtonLink
+                        look="second"
+                        small
+                        to={paths.shop(slug, `roasts/log/${b.id}`)}
+                        label={`${lost(b.lossBps)}. Look at ${b.coffee}, ${when}`}
+                      >
+                        {lost(b.lossBps)}
+                      </ButtonLink>
+                    ),
                   },
                 };
               })}
             />
-            {leads(work) ? (
+            {work.can.manager ? (
               <Muted>
                 Already use Artisan, Cropster, or RoasTime? Upload the file and we read the two weights.
               </Muted>

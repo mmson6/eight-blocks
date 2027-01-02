@@ -1,4 +1,5 @@
-import type { BusinessOrderPage } from "@eightblocks/contracts";
+import type { BusinessOrderNow, BusinessOrderPage } from "@eightblocks/contracts";
+import { businessOrderIsOver, businessOrderIsRoasted } from "@eightblocks/core/live";
 import {
   Facts,
   Inline,
@@ -16,10 +17,12 @@ import * as w from "@eightblocks/words";
 import { paths } from "../paths";
 import { OrderSteps } from "./order-steps";
 
-const TITLES: Readonly<Record<string, string>> = {
-  asked: "It waits for their yes",
-  declined: "They said no",
-  cancelled: "It was called off",
+/** Somebody at the roaster can forget to press "It went out". */
+const NOT_SERVE = "If you have it already, please do not serve it.";
+const TITLE: w.Says<BusinessOrderNow, [BusinessOrderPage], string> = {
+  ...w.BUSINESS_ORDER,
+  asked: () => "It waits for their yes",
+  called_off: () => "It was called off",
 };
 
 /** One order of a business: when it is roasted, how it gets there, what is in it, and what can still be changed. */
@@ -31,17 +34,15 @@ export function OrderOfBusiness({
   readonly order: BusinessOrderPage;
 }) {
   const shop = w.shortShop(o.shop.name);
-  const isOver = o.status === "declined" || o.status === "cancelled";
+  const { state } = o;
+  const isOver = businessOrderIsOver(state);
+  const isAsked = state.is === "asked";
+  const isRoasted = businessOrderIsRoasted(state);
   const isSample = o.kind === "sample";
   const taken = o.credits.reduce((n, c) => n + c.coffeeCents + c.taxCents, 0);
   const total = o.coffeeCents + o.taxCents;
-  const leaves = o.goesOutOn ? w.sentence(w.leavesSays(o.getsThere, o.goesOutOn, o.today)) : null;
-  const title =
-    TITLES[o.status] ??
-    (o.status === "out" && o.outAt
-      ? w.wentOutSays(o.getsThere, o.outAt, o.timeZone, o.today)
-      : (leaves ?? "Ordered"));
-  const why = o.ended ? w.whyEnded(o.ended.because) : null;
+  const title = w.say(TITLE, state, o);
+  const why = "because" in state ? w.whyEnded(state.because) : null;
   return (
     <Split
       width={320}
@@ -86,9 +87,21 @@ export function OrderOfBusiness({
       }
     >
       <Stack gap={[24, 32]}>
+        {o.stopped.map((s) => {
+          const says = w.stopServing(s, o.today);
+          return (
+            <Note key={`${s.coffee} ${s.roastedOn}`} kind="look" title={says.title} live={false}>
+              <span>
+                {says.text} {s.message ? `${shop} writes: “${s.message}” ` : ""}
+                {isSample ? "" : "You do not pay for it."}
+              </span>
+            </Note>
+          );
+        })}
         {isOver ? (
           <Note kind="info" icon="x" title={title} live={false}>
             {why ? <span>{why}</span> : null}
+            {o.takenOut.length > 0 ? <span>{NOT_SERVE}</span> : null}
           </Note>
         ) : (
           <Stack gap={14}>
@@ -98,41 +111,44 @@ export function OrderOfBusiness({
             <Timeline
               steps={[
                 {
-                  name: o.status === "asked" ? `${shop} says yes` : "Ordered",
-                  detail:
-                    o.status === "asked"
-                      ? "You get an email with the answer. Nothing is owed before that."
-                      : w.dayAndTime(o.createdAt, o.timeZone, o.today),
-                  state: o.status === "asked" ? "next" : "done",
+                  name: isAsked ? `${shop} says yes` : "Ordered",
+                  detail: isAsked
+                    ? "You get an email with the answer. Nothing is owed before that."
+                    : w.dayAndTime(o.createdAt, o.timeZone, o.today),
+                  state: isAsked ? "next" : "done",
                 },
                 {
                   name: o.roastOn
-                    ? `${o.status === "out" || o.roastOn < o.today ? "Roasted" : "Roasts"} ${w.day(o.roastOn, o.today)}`
+                    ? `${isRoasted ? "Roasted" : "Roasts"} ${w.day(o.roastOn, o.today)}`
                     : "Roasted",
                   detail: o.openUntil
                     ? `Orders close ${w.dayAndTime(o.openUntil, o.timeZone, o.today)}`
                     : undefined,
-                  state:
-                    o.status === "out" || (o.roastOn !== null && o.roastOn < o.today)
-                      ? "done"
-                      : o.status === "asked"
-                        ? "later"
-                        : "next",
+                  state: isRoasted ? "done" : isAsked ? "later" : "next",
                 },
                 {
                   name:
-                    o.status === "out" && o.outAt
-                      ? w.wentOutSays(o.getsThere, o.outAt, o.timeZone, o.today)
-                      : (leaves ?? "On its way"),
+                    !isAsked && state.is !== "without_roast"
+                      ? title
+                      : o.goesOutOn
+                        ? w.sentence(w.leavesSays(o.getsThere, o.goesOutOn, o.today))
+                        : "On its way",
                   detail: o.tracking ? (
                     <Inline to={w.tracking(o.tracking)}>USPS {o.tracking}</Inline>
                   ) : undefined,
-                  state: o.status === "out" ? "done" : "later",
+                  state: state.is === "went_out" ? "done" : "later",
                 },
               ]}
             />
           </Stack>
         )}
+        {!isOver && o.takenOut.length > 0 ? (
+          <Note kind="look" title="Something of it does not come" live={false}>
+            <span>
+              {o.takenOut.map((t) => w.takenOut(t, o.today)).join(" ")} {NOT_SERVE}
+            </span>
+          </Note>
+        ) : null}
         <OrderSteps company={company} order={o} />
         <Facts
           rows={[

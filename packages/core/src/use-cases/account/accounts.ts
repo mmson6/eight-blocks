@@ -39,7 +39,6 @@ export interface TasteAnswers {
 
 /** Whoever took the place of an email address, and until when the old one can take it back (Web 5.44). */
 export interface EmailChange {
-  readonly id: string;
   readonly userId: string;
   readonly from: string;
   readonly to: string;
@@ -61,6 +60,8 @@ export interface Accounts {
   /** Locks the person. Null: there is no such account. */
   get(userId: string): Promise<{ readonly name: string; readonly email: string } | null>;
   rename(userId: string, name: string): Promise<void>;
+  /** For all orders that come: how the counter reads their name. */
+  nameForCounter(userId: string, name: string): Promise<void>;
   /** False: this address has an account of its own. */
   setEmail(userId: string, email: string): Promise<boolean>;
   addEmailChange(o: {
@@ -72,7 +73,8 @@ export interface Accounts {
     readonly undoUntil: Date;
   }): Promise<string>;
   emailChange(tokenHash: string): Promise<EmailChange | null>;
-  emailChangeUndone(id: string, at: Date): Promise<void>;
+  /** This one is taken back, and every later one with it: whoever had the account meanwhile may have changed it again. */
+  emailChangeUndone(c: EmailChange, at: Date): Promise<void>;
   /** What waits for the old address waits for the new one, and a "stop" holds for both. */
   moveAddress(
     from: string,
@@ -82,6 +84,8 @@ export interface Accounts {
 
   /** Signs out everywhere, except in this one browser. */
   endSessions(userId: string, except: string | null): Promise<void>;
+  /** All of them, whenever they were made. One of us keeps theirs: another one can only be made with it. */
+  dropPasskeys(userId: string): Promise<void>;
   /** Google, Apple and passkeys that were added after this moment. */
   dropWaysSince(userId: string, since: Date): Promise<void>;
 

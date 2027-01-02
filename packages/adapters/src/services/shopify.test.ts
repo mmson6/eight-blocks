@@ -177,7 +177,7 @@ describe("a day later", () => {
       access: "a2",
     });
   });
-  it("and when Shopify does not take it any more, we are out", async () => {
+  it("and when Shopify does not take it anymore, we are out", async () => {
     answers(() => json({ error: "app_not_installed" }, 400));
     await expect(shopify().renewed(STORE, keys(null))).rejects.toMatchObject({ name: "SignedOut" });
   });

@@ -20,7 +20,7 @@ export default async function Page({
   if (kind !== "talk" && kind !== "listing" && kind !== "concern") notFound();
   const here = paths.admin(`messages/${kind}/${id}`);
   const letter = await askOurs(getLetter, { params: { kind, id } }, here);
-  const isDone = letter.status !== "open";
+  const isDone = letter.state.is !== "open";
   const [page, { answerHours }] = await Promise.all([
     askOurs(listLetters, { query: isDone ? { done: "1" } : {} }, here),
     ourMenu(),
