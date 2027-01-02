@@ -353,10 +353,10 @@ describe.skipIf(!adminUrl)("around the businesses of a shop", () => {
       );
       await ana.call(setExtra, { params, body: { product: guji, website: 4 * BAG } });
       await at(`${TUE}T20:00:00Z`);
-      // The page of a bad batch finds it, before and after somebody says that it is roasted.
+      // The page of a bad batch finds it once it is roasted. What is only planned is no batch, or an owner in a hurry would stop that one.
       const bad = async () =>
-        (await ana.call(lookAtBatch, { params: shop, query: { product: guji, roasted: TUE } })).chosen;
-      expect(await bad()).toMatchObject({ roastedOn: TUE, website: 4 * BAG });
+        (await ana.call(lookAtBatch, { params: shop, query: { product: guji } })).chosen;
+      expect((await bad())?.roastedOn).not.toBe(TUE);
       await some({ ana, guji, params }, "next_roast");
       const own = async (on: string) =>
         (await plan(ana, on)).coffees.find((c) => c.id === guji)?.extra.website;

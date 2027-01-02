@@ -13,17 +13,22 @@ export const keepsPast = (r: Pick<RegularRow, "typedOn" | "startsOn">, today: Pl
   r.typedOn < today && (r.startsOn === null || r.startsOn <= today);
 
 /**
- * A cost that is typed for the first time was always there. After one that is over it begins today, and beside one whose last day is known with its
- * first payment, or the weeks before would have both.
+ * A cost that is typed for the first time was always there. Only in the place of one that ends it is new, or the weeks before would have both: after
+ * that one is over it begins today, and before that with its next payment, at the latest on the day after the last one of the other.
  */
 export function beginsOn(
-  all: readonly Pick<RegularRow, "category" | "endedOn">[],
+  all: readonly Pick<RegularRow, "category" | "startsOn" | "endedOn">[],
   { category, nextOn }: Pick<RegularRow, "category" | "nextOn">,
   today: PlainDate,
 ): PlainDate | null {
-  const ends = all.flatMap((r) => (r.category === category && r.endedOn !== null ? [r.endedOn] : []));
-  if (ends.length === 0) return null;
-  return ends.some((d) => d >= today) && nextOn > today ? nextOn : today;
+  const like = all.filter((r) => r.category === category);
+  const free = like
+    .flatMap((r) => (r.endedOn === null ? [] : [addDays(r.endedOn, 1)]))
+    // The same cost with another amount is no end.
+    .filter((day) => !like.some((r) => r.startsOn === day));
+  if (free.length === 0) return null;
+  const [first = today] = free.filter((day) => day > today).sort();
+  return nextOn > today && nextOn < first ? nextOn : first;
 }
 
 /** What a cost is from a day on: its amount, its next day, and its end. */
