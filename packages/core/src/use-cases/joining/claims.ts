@@ -103,6 +103,8 @@ export interface Claims {
   askOwner(claim: ClaimRecord, answerBy: Date, at: Date): Promise<void>;
   /** The page becomes a shop without orders, and this person its owner. */
   makeShop(claim: ClaimRecord, at: Date): Promise<{ readonly roasteryId: string }>;
+  /** Somebody else says that this shop is theirs, and has sent a proof. Nobody has settled it yet. */
+  isOpenFor(shopId: string): Promise<boolean>;
   callsDue(at: Date): Promise<string[]>;
   /** Claims whose owner did not answer in time, and claims nobody went on with. */
   overdue(at: Date, quietSince: Date): Promise<string[]>;
@@ -199,7 +201,8 @@ const seen = (c: ClaimRecord, step: ClaimStep, shopSlug: string | null = null): 
 
 /** Where a claim stands at this moment. */
 export function stepOfClaim(c: ClaimRecord, at: Date): ClaimStep {
-  if (c.status === "approved") return c.says === "owner" ? "yours" : "on_the_team";
+  if (c.status === "approved")
+    return c.says === "owner" && c.asked?.answer !== "staff" ? "yours" : "on_the_team";
   if (c.status === "rejected" || c.status === "expired") return "refused";
   const answer = c.asked?.answer ?? null;
   return nextClaimStep(
@@ -208,16 +211,11 @@ export function stepOfClaim(c: ClaimRecord, at: Date): ClaimStep {
       proofHolds: c.proofHeldAt ? true : null,
       hasOwner: c.listing.roasteryId !== null,
       says: c.says,
-      ownerAnswer: answer === null ? null : answer === "unknown_person" ? "no" : "yes",
+      ownerAnswer: answer === "unknown_person" ? "no" : answer,
       // The days run from the moment the owner was asked.
       daysSinceAsked: c.asked ? Math.max(1, Math.floor((at.getTime() - c.asked.at.getTime()) / DAY)) : 0,
     },
-    {
-      codeMinutes: CLAIM_CODE_MINUTES,
-      maxTries: CLAIM_CODE_TRIES,
-      ownerAnswerDays: c.rules.ownerAnswerDays,
-      protectedDays: 0,
-    },
+    c.rules.ownerAnswerDays,
   );
 }
 
@@ -228,6 +226,8 @@ async function settle(tx: Tx, claim: ClaimRecord, at: Date, by = "rule"): Promis
   switch (step) {
     case "yours": {
       if (roasteryId) {
+        // Whoever proves the page of a shop that has left has it again, and opens it like the first time.
+        await tx.ourShops.comeBack(roasteryId, at);
         // The owner said yes to a second one, or one of us compared the license.
         if (!(await tx.team.member(roasteryId, claim.userId))) {
           await tx.team.add(roasteryId, claim.userId, "owner", at);

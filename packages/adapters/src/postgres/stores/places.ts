@@ -3,6 +3,7 @@ import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { changesNothing } from "../changes";
 import { asSystem } from "../roles";
+import { isDisputed } from "./claims";
 import { clockTime } from "./days";
 import { tellScreensOfShop } from "./lock-screens";
 import { mustWorkAt } from "./shops";
@@ -47,6 +48,7 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
         sells: r.status === "active" || r.status === "paused",
         claimedAt: r.claimed_at,
         protectedDays: r.claim_protected_days,
+        isDisputed: await isDisputed(trx, shopId),
       };
     },
 

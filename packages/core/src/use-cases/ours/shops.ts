@@ -44,9 +44,9 @@ export interface OurShops {
   ): Promise<{ readonly byUs: boolean; readonly lastOrderOn: PlainDate; readonly isOver: boolean } | null>;
   takeNoticeBack(shopId: string, at: Date): Promise<void>;
   people(shopId: string): Promise<readonly string[]>;
-  /** Nobody has the page anymore. The keys of the pictures that go with it. */
+  /** Nobody has the page anymore, and nobody sees it before one of us has compared it. The keys of the pictures that go with it. */
   freePage(shopId: string, because: string, at: Date): Promise<readonly string[]>;
-  /** From "left" to a page without orders. false: somebody else has the page now. */
+  /** From "left" to a page without orders. false: it has not left, or somebody else has the page now. */
   comeBack(shopId: string, at: Date): Promise<boolean>;
 }
 
@@ -257,7 +257,7 @@ export function makeOurShops({ unit, clock }: OurShopsDeps) {
         await write(tx, us, slug, "shop_stays", { because: why });
       }),
 
-    /** Somebody had the page who should not. It has never sold anything, so it is nobody's again, with public facts. */
+    /** Somebody had the page who should not. It has never sold anything, so it is nobody's again, and waits for our look at its facts. */
     freePage: (us: Us, slug: string, because: string): Promise<void> =>
       unit.run(SYSTEM, async (tx) => {
         const why = said(because, "because");

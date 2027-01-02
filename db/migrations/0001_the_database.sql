@@ -1111,6 +1111,8 @@ begin
     (select a.fee_plan_id from roastery_fee_assignment a
       where a.roastery_id = new.roastery_id and a.id <> new.id and a.starts_at <= on_day
         and (a.ends_at is null or a.ends_at > on_day)
+        -- A shop that has left and comes back begins anew.
+        and a.starts_at > coalesce((select r.left_at from roastery r where r.id = new.roastery_id), '-infinity')
       order by a.starts_at desc limit 1),
     (select p.id from fee_plan p where p.family = 'standard' and p.starts_at is null)), on_day) into other_plan;
   if (new.told_at is null or on_day < new.told_at + interval '30 days')

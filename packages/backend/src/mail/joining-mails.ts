@@ -414,13 +414,13 @@ const shopIsOpen: WriteMail = async (context, about) => {
            (select a.ends_at from roastery_fee_assignment a where a.roastery_id = ${s.id}::uuid
               order by a.starts_at desc limit 1) as until`.execute(trx);
   const tx = makeTx(trx, { kind: "system" }, context.clock, context.secrets);
-  const { rates, laterFirst } = await feesToSign(tx, s);
+  const { rates, laterFirst } = await feesToSign(tx, s, now);
   const until = rows[0]?.until ?? null;
   return toTeam(
     context,
     s,
     LEADS,
-    `shop_is_open:${s.id}`,
+    `shop_is_open:${s.id}:${today}`,
     mails.shopIsOpen({
       firstRoast: first ? w.dayAndTime(first.orderBy, s.timeZone, today) : null,
       told: rows[0]?.told ?? 0,

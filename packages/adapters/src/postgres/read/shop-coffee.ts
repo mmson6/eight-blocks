@@ -67,7 +67,7 @@ export function coffeePages(base: ShopBase) {
           .where((e) => e.or([e("r.slug", "=", shopSlug), sql<boolean>`r.id::text = ${shopSlug}`]))
           .where("p.slug", "=", coffeeSlug)
           .where("p.status", "!=", "draft")
-          .where("r.status", "in", ["active", "paused", "offboarded"])
+          .where("r.status", "in", ["active", "paused"])
           .select(["p.id", "r.market_id"])
           .executeTakeFirst();
         if (!row) throw new NotFound("coffee");

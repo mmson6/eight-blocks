@@ -105,12 +105,15 @@ export function feesFrom(
   return { now, next: null };
 }
 
-/** The plan that was agreed for a moment, whether the shop stays or not. */
-export function planOn(data: PricingData, at: Date): FeePlan {
-  const current = data.assignments
+/** What was agreed for a moment, with its end. undefined: nothing of its own, so the usual plan counts. */
+export const assignmentOn = (data: PricingData, at: Date): FeeAssignment | undefined =>
+  data.assignments
     .filter((a) => covers(a, at))
     .sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime())[0];
 
+/** The plan that was agreed for a moment, whether the shop stays or not. */
+export function planOn(data: PricingData, at: Date): FeePlan {
+  const current = assignmentOn(data, at);
   if (!current) return versionOn(data.plans, DEFAULT_FEE_PLAN_CODE, at);
   const plan = data.plans.find((p) => p.id === current.feePlanId);
   if (!plan) {

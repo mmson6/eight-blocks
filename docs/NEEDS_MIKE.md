@@ -148,6 +148,10 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 31 | They change the address after we have named the amount of the next one | It goes to the new address, and a new letter names the amount anew |
 | 32 | A stopped roast, they have not chosen yet, and the shop makes their bag in its next roast | The choice about the stopped bag is over, and the letter about the new day asks instead: wait, or the money. With no answer they wait. Before, no answer would have sent the money back while the new bag was made |
 | 33 | A shop that sells moves to a town whose sales tax nobody has looked up | The new address waits for us, as the first day of a shop there does. Our yes needs the rate of the town. Before, the shop sold without any sales tax from there |
+| 34 | Somebody says that a page with an owner is theirs, and has sent a proof | Until it is settled a new name, address or phone waits for our look, and nobody can change the bank. OWNERS.md said so, and no code did it. Saying it without a proof holds up nothing |
+| 35 | We take a page back from somebody who should not have it | Nobody sees it, and nobody can take it, until one of us has compared what stands on it. Before, it was public at once with everything that they had typed, and they could take it again |
+| 36 | A roastery that sells has a new owner | They type their legal name and their account at the tax office before they can sign. Before, it sold without both |
+| 37 | Somebody has bought a roastery that had left, and the license shows it | The page is open again, and they open the shop like the first time |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 
@@ -177,12 +181,15 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | Every page with a button that gives money back | “A bank looks at this payment already, so it cannot go back here. Write to us, and one of us helps.” | The customer went to their bank |
 | The page of an order that is over | “You have $19.33 from your bank, because you asked it about this payment.” | They went to their bank, and it gave them the money. Before: “Your money went back”, as if we had sent it |
 | A regular order that waits: the pages and the letter | “Cedar & Sons does not grind it like that anymore”, “Cedar & Sons does not mail to where you live now”. Buttons: “Pick another grind”, “Pick another address”. Below a day: “Only with another grind”, “Only to another address”. When it is possible again: “Cedar & Sons grinds it like that again”, “Cedar & Sons mails to your address” | See row 29 |
-| The pages “Place” and “Page” of a shop | “We check it in the first week, so nobody can send your customers somewhere else. And in a new town, because its sales tax can be another one.” and “We look up the sales tax of its town first.” | See row 33 |
+| A new name or address that waits for us, on the pages of the shop | “In the first week we check it before it shows, so nobody can take your page over.” “Somebody else says that this roastery is theirs. Until that is settled, we check it first.” “We look up the sales tax of its town first.” “We look at it within one working day.” | See rows 33 and 34 |
 | Our page of a change | “Nobody has looked up the sales tax of this town yet. Add the town first.” | See row 33 |
 | The page of a stopped roast, and the letter that it was a false alarm | “Your bag does not come from this roast anymore. Your order says how it goes on” | See row 32 |
 | The page of the shop, about a bag of a stopped roast | “Dana does not get it from this roast anymore” | See row 32 |
 | The letter and the notice about a bag that waits, when a shop has changed its hours | “The shop has new opening hours.” | They were promised this letter, and nobody sent it |
 | The letter that the postage for a second way goes back | “USPS brought your box to your door after all, so it does not go out again. This is the postage that you had paid for it.” | Nobody gave it back before |
+| The agreement, for a new owner | “First say who sells from now on. We need your legal name and your account at the state’s tax office. Then you can sign, and new orders come in again.” “Until Oct 18 a first order we bring costs 20%, not 25%.” | See row 36 |
+| The letter to a new owner | “Three things first. Type your legal name and your account at the state’s tax office. Then sign the agreement, so new orders can come in. And connect your bank, so the money finds you.” | See row 36 |
+| The bank of a shop, while somebody else says that it is theirs | “Somebody else says that this roastery is theirs. A person looks at it within one working day. Until then nobody can change the bank.” | See row 34 |
 | Our phones | “A payout does not leave”, “A refund does not leave” | Stripe has said no for 15 hours |
 | Three sentences with a number of a rule | “kept it for seven more days” (before: “for one more week”), “the last 60 days” (“the last sixty days”), “We tell you 30 days before any would go” (“a month before”) | The number comes from the rule now, so it is written as the rule has it. “Nobody opened it in its week” is “in time” |
 

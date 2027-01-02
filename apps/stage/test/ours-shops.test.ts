@@ -19,6 +19,7 @@ import {
   letUsLook,
   listOurShops,
   releaseShop,
+  saveOurListing,
   setBalance,
   setShopPlan,
   signAgreement,
@@ -355,9 +356,22 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
     await stage.settle();
     expect((await eve.ask(getWork, door)).status).toBe(404);
     expect((await mail("eve@example.com", "page_taken_back"))?.text).toContain("belongs to somebody else");
-    expect((await stage.browser().call(findRoastery, { query: { q: "halsted" } })).found).toMatchObject([
-      { slug: HALSTED, hasOwner: false },
-    ]);
+    // What stands on the page is what she had typed. So nobody finds it, and she cannot take it again, before we have compared it.
+    const found = async () =>
+      (await stage.browser().call(findRoastery, { query: { q: "halsted" } })).found.map((l) => l.hasOwner);
+    expect(await found()).toEqual([]);
+    const place = { street: "2200 N Halsted St", town: "Chicago", postalCode: "60614", area: "", hours: "" };
+    const reach = {
+      phone: "(773) 555-0118",
+      website: "halsted-street.example",
+      instagram: "",
+      contactEmail: "",
+    };
+    const sells = { prices: null, freeShippingFromCents: null, sellsOnline: null, pickup: null };
+    const notes = { roastNote: "", sourceNote: "", ourNote: "" };
+    const facts = { name: "Halsted Street Coffee", ...place, ...reach, ...sells, ...notes };
+    await mike.call(saveOurListing, { params, body: { facts, isChecked: true } });
+    expect(await found()).toEqual([false]);
     const ben = await as(BEN, "Ben Cole");
     const { id } = await ben.call(startClaim, {
       body: { listing: HALSTED, name: "Ben Cole", says: "owner" },

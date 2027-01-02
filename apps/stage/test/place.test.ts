@@ -401,7 +401,7 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
     expect(await ana.call(getPlace, { params })).toMatchObject({
       street: "1 Main St",
       note: "Second door.",
-      addressWaits: "1200 W 18th St, Chicago, IL 60608",
+      addressWaits: { after: "1200 W 18th St, Chicago, IL 60608", because: "first_week" },
     });
   });
 

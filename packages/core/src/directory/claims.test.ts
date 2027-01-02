@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { type ClaimNow, type ClaimRules, nextClaimStep, visitTimes, waitsForUs } from "./claims";
+import { type ClaimNow, nextClaimStep, visitTimes } from "./claims";
 
-const rules: ClaimRules = { codeMinutes: 15, maxTries: 5, ownerAnswerDays: 3, protectedDays: 7 };
 const claim = (over: Partial<ClaimNow> = {}): ClaimNow => ({
   proof: "email_code",
   proofHolds: null,
@@ -11,7 +10,7 @@ const claim = (over: Partial<ClaimNow> = {}): ClaimNow => ({
   daysSinceAsked: 0,
   ...over,
 });
-const next = (over: Partial<ClaimNow>) => nextClaimStep(claim(over), rules);
+const next = (over: Partial<ClaimNow>) => nextClaimStep(claim(over), 3);
 
 describe("claiming a page", () => {
   it("a code settles it on the spot", () => {
@@ -31,7 +30,8 @@ describe("when the page already has an owner", () => {
     const worker = { hasOwner: true, says: "works_there" as const };
     expect(next(worker)).toBe("ask_owner");
     expect(next({ ...worker, daysSinceAsked: 2 })).toBe("wait_for_owner");
-    expect(next({ ...worker, ownerAnswer: "yes" })).toBe("on_the_team");
+    expect(next({ ...worker, ownerAnswer: "staff" })).toBe("on_the_team");
+    expect(next({ ...worker, ownerAnswer: "owner" })).toBe("on_the_team");
     expect(next({ ...worker, ownerAnswer: "no" })).toBe("refused");
     expect(next({ ...worker, daysSinceAsked: 3 })).toBe("refused");
   });
@@ -39,20 +39,14 @@ describe("when the page already has an owner", () => {
     const buyer = { hasOwner: true, proof: "license" as const, proofHolds: true };
     expect(next(buyer)).toBe("ask_owner");
     expect(next({ ...buyer, daysSinceAsked: 1 })).toBe("wait_for_owner");
-    expect(next({ ...buyer, ownerAnswer: "yes" })).toBe("yours");
+    expect(next({ ...buyer, ownerAnswer: "owner" })).toBe("yours");
+    // Whatever they had said themselves.
+    expect(next({ ...buyer, ownerAnswer: "staff" })).toBe("on_the_team");
     expect(next({ ...buyer, daysSinceAsked: 3 })).toBe("yours");
   });
   it("a code alone never takes a page away from somebody who says no", () => {
     expect(next({ hasOwner: true, proofHolds: true, ownerAnswer: "no" })).toBe("person_checks");
     expect(next({ hasOwner: true, proofHolds: true, daysSinceAsked: 5 })).toBe("person_checks");
-  });
-});
-
-describe("the first week", () => {
-  it("hours change at once, the name and the address wait for our look", () => {
-    expect(waitsForUs("hours", 0, rules)).toBe(false);
-    expect(waitsForUs("address", 0, rules)).toBe(true);
-    expect(waitsForUs("address", 7, rules)).toBe(false);
   });
 });
 

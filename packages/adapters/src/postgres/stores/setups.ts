@@ -14,6 +14,7 @@ import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { changesNothing } from "../changes";
 import { asSystem } from "../roles";
+import { hoursBack } from "./claims";
 import { mustWorkAt } from "./shops";
 
 /** From a page to a shop that sells, and what keeps it open (Web 6.5 to 6.9, 9.9). */
@@ -575,7 +576,7 @@ export function noticeStore(trx: Scoped, who: Who, now: () => Date): Notices {
                   removed_by: "owner",
                   removed_because: "They stopped selling here and wanted no page.",
                 }
-              : { status: "public_info" },
+              : { status: "public_info", hours: hoursBack(o.shopId) },
           )
           .where("roastery_id", "=", o.shopId)
           .execute();

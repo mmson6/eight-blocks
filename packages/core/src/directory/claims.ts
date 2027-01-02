@@ -20,33 +20,27 @@ export const INSTANT: readonly Proof[] = [
   "website_word",
 ];
 
-export interface ClaimRules {
-  readonly codeMinutes: number;
-  readonly maxTries: number;
-  /** Days the present owner has to answer somebody who asks. */
-  readonly ownerAnswerDays: number;
-  /** Days after a claim in which name, address and phone wait for our look. */
-  readonly protectedDays: number;
-}
-
 export interface ClaimNow {
   readonly proof: Proof;
   /** Set once a machine or a person has settled the proof. */
   readonly proofHolds: boolean | null;
   readonly hasOwner: boolean;
   readonly says: "owner" | "works_there";
-  readonly ownerAnswer: "yes" | "no" | null;
+  /** What the present owner lets them be. */
+  readonly ownerAnswer: "owner" | "staff" | "no" | null;
   readonly daysSinceAsked: number;
 }
 
 export type ClaimStep =
   "wait_for_proof" | "person_checks" | "ask_owner" | "wait_for_owner" | "yours" | "on_the_team" | "refused";
 
-/** The next step of a claim. Pure, so every path can be tested. */
-export function nextClaimStep(claim: ClaimNow, rules: ClaimRules): ClaimStep {
+/** The next step of a claim. `ownerAnswerDays`: so long the present owner has to answer. */
+export function nextClaimStep(claim: ClaimNow, ownerAnswerDays: number): ClaimStep {
+  // The owner knows them, and says what they are. Whatever they had said themselves, "as staff" makes nobody an owner.
+  if (claim.hasOwner && claim.ownerAnswer === "staff") return "on_the_team";
   if (claim.hasOwner && claim.says === "works_there") {
-    if (claim.ownerAnswer === "yes") return "on_the_team";
-    if (claim.ownerAnswer === "no" || claim.daysSinceAsked >= rules.ownerAnswerDays) return "refused";
+    if (claim.ownerAnswer === "owner") return "on_the_team";
+    if (claim.ownerAnswer === "no" || claim.daysSinceAsked >= ownerAnswerDays) return "refused";
     return claim.daysSinceAsked === 0 ? "ask_owner" : "wait_for_owner";
   }
 
@@ -55,20 +49,12 @@ export function nextClaimStep(claim: ClaimNow, rules: ClaimRules): ClaimStep {
   if (!claim.hasOwner) return "yours";
 
   // Somebody already holds the page. They always hear about it first.
-  if (claim.ownerAnswer === "yes") return "yours";
-  if (claim.ownerAnswer === null && claim.daysSinceAsked < rules.ownerAnswerDays) {
+  if (claim.ownerAnswer === "owner") return "yours";
+  if (claim.ownerAnswer === null && claim.daysSinceAsked < ownerAnswerDays) {
     return claim.daysSinceAsked === 0 ? "ask_owner" : "wait_for_owner";
   }
   // They said no, or nothing: only the license settles who owns a business.
   return claim.proof === "license" ? "yours" : "person_checks";
-}
-
-export type PageField = "name" | "address" | "phone" | "hours" | "story" | "photos" | "prices" | "roast_days";
-const PROTECTED: readonly PageField[] = ["name", "address", "phone"];
-
-/** Hours go live at once. A new name or address right after a claim is looked at first. */
-export function waitsForUs(field: PageField, daysSinceClaim: number, rules: ClaimRules): boolean {
-  return PROTECTED.includes(field) && daysSinceClaim < rules.protectedDays;
 }
 
 /**

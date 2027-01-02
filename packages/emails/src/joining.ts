@@ -256,9 +256,9 @@ export const handedOver = (d: {
   subject: d.mine ? `${d.shop} is yours` : `${d.shop} belongs to ${d.newOwner} now`,
   blocks: d.mine
     ? [
-        { title: "Two things first." },
+        { title: "Three things first." },
         {
-          text: "Sign the agreement, so new orders can come in. Then connect your bank, so the money finds you.",
+          text: "Type your legal name and your account at the state’s tax office. Then sign the agreement, so new orders can come in. And connect your bank, so the money finds you.",
         },
         { button: "Sign the agreement", to: d.url ?? "" },
         {

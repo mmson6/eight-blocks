@@ -25,6 +25,8 @@ import {
   openBankForm,
   pathOf,
   removePerson,
+  saveBusiness,
+  savePageOfShop,
   sendClaimPaper,
   setAlerts,
   setExtra,
@@ -276,6 +278,17 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
       title: "Owner",
       agrees: true as const,
     };
+    // The shop sells on with this signature. So we know who sells, and who sends the sales tax to the state.
+    expect(a.missing).toEqual(["legal_name", "tax_account"]);
+    expect((await newOwner.ask(signAgreement, { params, body })).details).toMatchObject({ why: "missing" });
+    await newOwner.call(saveBusiness, {
+      params,
+      body: {
+        legalName: "Lee Park LLC",
+        address: "2451 N Milwaukee Ave, Chicago, IL 60647",
+        taxAccount: "4417-3300",
+      },
+    });
     for (let n = 0; n < 2; n++) await newOwner.call(signAgreement, { params, body });
     expect((await newOwner.call(getAgreement, { params })).signed).toMatchObject({ name: "Lee Park" });
     expect(await newOwner.call(getWork, { params })).toMatchObject({ state: { is: "open" } });
@@ -283,6 +296,21 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     expect(secret).not.toContain("acct_blue-door");
     await stage.given.shopBank({ shop, last4: "9911" });
     expect(await newOwner.call(getBank, { params })).toMatchObject({ ready: true, last4: "9911" });
+  });
+
+  it.each([
+    ["before its time as an early partner ends", "2027-04-16", { firstBps: 2000, until: "2027-04-20" }],
+    ["after it", "2027-04-23", { firstBps: 2500, until: null }],
+  ])("changes hands %s: the new owner signs what the shop pays", async (_, day, offer) => {
+    await stage.given.feesUntil({ shop, until: "2027-04-21" });
+    await stage.given.clock({ to: `${day}T15:00:00Z` });
+    const ana = await as(ANA);
+    await ana.call(handOverRoastery, { params, body: { email: "lee@example.com" } });
+    await ana.call(confirmHandOver, { params });
+    const link = await linkIn("lee@example.com", "new_owner_invite");
+    const lee = await as("lee@example.com", "Lee Park");
+    await lee.call(acceptInvite, { params: { link }, body: {} });
+    expect((await lee.call(getAgreement, { params })).offer).toMatchObject({ ...offer, months: null });
   });
 
   it("in the week in which it is sold both owners are paid, each at their own bank", async () => {
@@ -352,6 +380,21 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     expect((await ana.call(getTeam, { params })).requests).toEqual([]);
   });
 
+  it("says “I am the owner”, and the owner lets them in as staff: they are staff", async () => {
+    const inbox = "hello@bluedoorroasters.example";
+    await stage.world.change("listing", { slug: shop }, { contact_email: inbox });
+    // The address on their website is a proof by itself. Whoever reads that inbox has it.
+    const rob = await as(inbox, "Rob Lane");
+    await rob.call(startClaim, { body: { listing: shop, name: "Rob Lane", says: "owner" } });
+    const ana = await as(ANA);
+    const [request] = (await ana.call(getTeam, { params })).requests;
+    await ana.call(answerAccessRequest, {
+      params: { ...params, id: request?.id ?? "" },
+      body: { answer: "staff" },
+    });
+    expect((await rob.call(getWork, { params })).role).toBe("staff");
+  });
+
   it("nobody knows this person: they hear that it did not work", async () => {
     const eve = await as("eve@example.com", "Eve Stone");
     await eve.call(startClaim, { body: { listing: shop, name: "Eve Stone", says: "works_there" } });
@@ -376,6 +419,11 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     expect((await lee.call(getClaim, claim)).mine).toMatchObject({ step: "wait_for_owner" });
     const ana = await as(ANA);
     expect((await ana.call(getTeam, { params })).requests).toMatchObject([{ says: "owner" }]);
+    // Until that is settled a new name waits for us, and the bank stays.
+    expect(await ana.call(savePageOfShop, { params, body: { name: "Blue Door Two" } })).toEqual({
+      waits: true,
+    });
+    expect((await ana.ask(openBankForm, { params })).details).toEqual({ why: "somebody_else" });
     await stage.given.clock({ days: 3, minutes: 11 });
     expect((await lee.call(getClaim, claim)).mine).toMatchObject({
       step: "person_checks",

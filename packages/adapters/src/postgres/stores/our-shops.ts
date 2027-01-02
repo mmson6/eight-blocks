@@ -122,7 +122,8 @@ export function ourShopStore(trx: Scoped): OurShops {
           .updateTable("listing")
           .set({
             roastery_id: null,
-            status: "public_info",
+            // What stands on it is what they had typed. Nobody sees it, or takes it, before one of us has compared it.
+            status: "draft",
             verified_on: null,
             verified_by: null,
             updated_at: at,
@@ -176,9 +177,13 @@ export function ourShopStore(trx: Scoped): OurShops {
             removed_because: null,
             updated_at: at,
           })
-          .where("roastery_id", "=", shopId)
+          .where("roastery_id", "=", (e) =>
+            e.selectFrom("roastery").select("id").where("id", "=", shopId).where("status", "=", "offboarded"),
+          )
           .executeTakeFirst();
         if (back.numUpdatedRows === 0n) return false;
+        // They choose a day anew, and we look anew. The yes of the first time opens nothing.
+        await trx.deleteFrom("opening_check").where("roastery_id", "=", shopId).execute();
         await trx
           .updateTable("roastery")
           .set({

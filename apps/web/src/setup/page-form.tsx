@@ -179,10 +179,7 @@ export function PageForm({
       <Stack gap={22}>
         {p.waits.map((c) => (
           <Note key={c.field} title={`Your new ${FIELD[c.field]} waits for our look`} live={false}>
-            “{c.after}”.{" "}
-            {p.protected
-              ? "In the first week we check it before it shows, so nobody can take your page over."
-              : "We look up the sales tax of its town first."}
+            “{c.after}”. {w.WHY_IT_WAITS[c.because]}
           </Note>
         ))}
         <Stack gap={8} as="section">
