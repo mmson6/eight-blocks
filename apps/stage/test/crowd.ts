@@ -843,25 +843,26 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
   }
 
   const asked = new Set<string>();
+  async function goesToTheBank(): Promise<void> {
+    if (!dice.chance(0.12)) return;
+    const paid = await db
+      .selectFrom("checkout")
+      .select("stripe_payment_intent_id as id")
+      .where("status", "=", "paid")
+      .where("stripe_payment_intent_id", "is not", null)
+      .execute();
+    const id = dice.one(paid)?.id;
+    if (!id || asked.has(id)) return;
+    asked.add(id);
+    note("a customer goes to the bank");
+    stage.outside.payments.disputed(id);
+  }
+
   async function banks(): Promise<void> {
     const { payments } = stage.outside;
     for (const id of payments.waiting())
       if (dice.chance(0.4))
         payments.finish(id, dice.of("paid" as const, "paid" as const, "declined" as const));
-    if (dice.chance(0.12)) {
-      const paid = await db
-        .selectFrom("checkout")
-        .select("stripe_payment_intent_id as id")
-        .where("status", "=", "paid")
-        .where("stripe_payment_intent_id", "is not", null)
-        .execute();
-      const id = dice.one(paid)?.id;
-      if (id && !asked.has(id)) {
-        asked.add(id);
-        note("a customer goes to the bank");
-        payments.disputed(id);
-      }
-    }
     for (const d of await db.selectFrom("bank_dispute").selectAll().where("status", "=", "sent").execute()) {
       if (!dice.chance(0.3)) continue;
       const how = dice.of("won" as const, "lost" as const);
@@ -947,6 +948,7 @@ export async function gather(stage: StageForTest, seed: number, count: number) {
         rosaReads(),
         mail(false),
         us(),
+        goesToTheBank(),
         banks(),
         stage.settle(),
       ]);
