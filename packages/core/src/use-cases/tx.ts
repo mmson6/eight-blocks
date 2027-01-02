@@ -806,9 +806,19 @@ export interface Roasts {
       readonly roastedBy: string | null;
     },
   ): Promise<void>;
+  /** Coffees of which somebody has said already that they are roasted, for customers or for cafés. */
+  madeIn(id: string): Promise<readonly string[]>;
+  /**
+   * What the shop has typed for itself, and orders of cafés with a bag that is not roasted yet, go into another roast. `to` null: into none, and the
+   * cafés into the next one that fits (`followRoast`). `except`: coffees that are made.
+   */
+  restOf(id: string, o: { readonly to: string | null; readonly except: readonly string[] }): Promise<void>;
   /** It does not happen, and its day stays empty. "moved": its bags are in another one. */
   callOff(id: string, because: "called_off" | "moved"): Promise<void>;
-  /** The day it leaves stays empty, too: the plan of the shop does not put another one there. */
+  /**
+   * The day it leaves stays empty, too: the plan of the shop does not put another one there. `someStays`: a part of it is made, so it stays where it is,
+   * and the rest gets a roast of its own on the new day.
+   */
   move(
     id: string,
     to: {
@@ -819,6 +829,7 @@ export interface Roasts {
       readonly reason: "repair" | "illness" | "green_late" | "other";
       readonly note: string | null;
       readonly at: Date;
+      readonly someStays: boolean;
     },
   ): Promise<RoastRecord>;
   /** "Later tonight": then we ask once more. */

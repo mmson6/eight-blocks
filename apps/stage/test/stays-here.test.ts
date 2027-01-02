@@ -19,6 +19,7 @@ import {
   listShopOrders,
   markReady,
   markRoasted,
+  moveRoast,
   type ProblemKind,
   printLabels,
   reopenOurStop,
@@ -122,11 +123,8 @@ describe.skipIf(!adminUrl)("what stays in the shop, and what goes", () => {
     const what = { shop, coffee: "rwanda-nyamasheke", roastedOn: TUE, message: "Metal fell in." };
     const { stopId: id } = await stage.given.stopBatch({ ...what, kind: "safety" });
     await stage.settle();
-    const others = { to: "next_roast", reason: "bad_batch" } as const;
-    await ana.call(markRoasted, {
-      params: { shop, id: (await plan()).id },
-      body: { products: [], on: TUE, others },
-    });
+    const { id: roast, next } = await plan();
+    await ana.call(moveRoast, { params: { shop, id: roast }, body: { on: next ?? "", reason: "repair" } });
     await stage.settle();
     expect((await his(number)).state).toMatchObject({ is: "asks", about: "moved" });
     const stop = await owen.browser.call(getMyStop, { params: { number, id } });

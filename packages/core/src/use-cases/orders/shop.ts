@@ -117,8 +117,12 @@ export const makeRoasted =
       });
       if (roast.status === "cancelled" || !canBeRoasted(state)) throw new Refused("changed_meanwhile");
       const today = when.on ?? localTime(at, zone).day;
-      const [oldest, newest] = [addDays(localTime(now, zone).day, -3), localTime(now, zone).day];
-      if (today < oldest || today > newest) throw new Refused("invalid_request", { field: "on" });
+      // The day finds the people of a bad batch. Once its own day is over nobody can guess it, so somebody has to say it.
+      const isGuess = !when.on && today > roast.roastOn;
+      const newest = localTime(now, zone).day;
+      const threeAgo = addDays(newest, -3);
+      const oldest = roast.roastOn < threeAgo ? roast.roastOn : threeAgo;
+      if (isGuess || today < oldest || today > newest) throw new Refused("invalid_request", { field: "on" });
       let done = 0;
       let left = 0;
       // A set is roasted when all of it is.
@@ -233,8 +237,9 @@ export interface NewDay {
 }
 
 /**
- * A whole roast moves (Web 8.19). Everybody whose day it is hears it, and may take the money instead. Whoever waits for a later roast anyway
- * ("one trip") gets the coffee on the same day as before. Returns how many hear it.
+ * A roast moves (Web 8.19), with everything that is in it. If some of it is made already, that stays with its day, and only the rest moves. Everybody
+ * whose day it is hears it, and may take the money instead. Whoever waits for a later roast anyway ("one trip") gets the coffee on the same day as
+ * before. Returns how many hear it.
  */
 export const makeMoveRoast =
   ({ unit, clock }: ShopDeps) =>
@@ -251,6 +256,7 @@ export const makeMoveRoast =
       // There may be a roast on that day already. Then the bags go into that one.
       const there = await tx.roasts.on(m.shopId, to.on);
       if (there?.status === "roasted") throw new Refused("invalid_request", { field: "on", why: "roasted" });
+      const made = await tx.roasts.madeIn(roast.id);
       const target =
         there ??
         (await tx.roasts.move(roast.id, {
@@ -261,6 +267,7 @@ export const makeMoveRoast =
           reason: to.reason === "bad_batch" ? "other" : to.reason,
           note: to.reason === "other" || to.reason === "bad_batch" ? shopSays : null,
           at: now,
+          someStays: made.length > 0,
         }));
       let told = 0;
       for (const order of orders) {
@@ -284,17 +291,26 @@ export const makeMoveRoast =
         });
         told += 1;
       }
-      if (there) {
-        // Some coffees of it are roasted, and only the rest went into the other one (Web 7.17).
-        const rest = await tx.orders.ofRoast(roastId, EVER_ROASTED);
-        const some = rest.some((o) => o.items.some((i) => i.roastId === roast.id && i.roastedOn !== null));
-        if (some) await tx.roasts.set(roast.id, { status: "roasted", roastedAt: now, roastedBy: m.userId });
-        else await tx.roasts.callOff(roast.id, "moved");
-      }
+      if (target.id !== roast.id) await leaves(tx, roast.id, { to: target.id, made, by: m.userId, now });
       return { orders: told };
     });
-/** One bag of an order can be roasted while the order waits for another one. */
-const EVER_ROASTED = ["placed", "scheduled", "roasted", "ready", "shipped", "fulfilled", "expired"] as const;
+
+/** Everything that is not made leaves this roast. With nothing made it does not happen at all. */
+async function leaves(
+  tx: Tx,
+  roastId: string,
+  o: {
+    readonly to: string | null;
+    readonly made: readonly string[];
+    readonly by: string;
+    readonly now: Date;
+  },
+): Promise<void> {
+  if (o.to || o.made.length > 0) await tx.roasts.restOf(roastId, { to: o.to, except: o.made });
+  if (o.made.length > 0)
+    await tx.roasts.set(roastId, { status: "roasted", roastedAt: o.now, roastedBy: o.by });
+  else await tx.roasts.callOff(roastId, o.to ? "moved" : "called_off");
+}
 
 /** "It moved two days." No answer is a yes once. The second time the money goes back (16 CFR 435.2). */
 async function askAboutNewDay(
@@ -376,7 +392,8 @@ export const makeCancelRoast =
         );
         asked += 1;
       }
-      if (o.productIds === null) await tx.roasts.callOff(roast.id, "called_off");
+      if (o.productIds === null)
+        await leaves(tx, roast.id, { to: null, made: await tx.roasts.madeIn(roast.id), by: m.userId, now });
       // Nobody can order it for this roast anymore, also while orders are still open.
       else for (const id of o.productIds) await leaveOut(tx, roast.id, id, m.userId, now);
       return { orders: asked };

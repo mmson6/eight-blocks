@@ -120,6 +120,37 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
           .execute();
       }),
 
+    madeIn: (id) =>
+      asSystem(trx, async () => {
+        const { rows } = await sql<{ coffee: string }>`
+          select coalesce(part ->> 'product_id', v.product_id::text) as coffee
+          from order_item i join product_variant v on v.id = i.product_variant_id
+          left join lateral jsonb_array_elements(i.made_of) part on true
+          where i.roast_id = ${id} and i.roasted_on is not null
+          union
+          select coalesce(l.product_id, l.coffee_id)::text from wholesale_order_line l join wholesale_order o on o.id = l.order_id
+          where o.roast_id = ${id} and l.roasted_on is not null`.execute(trx);
+        return rows.map((r) => r.coffee);
+      }),
+
+    restOf: (id, { to, except }) =>
+      asSystem(trx, async () => {
+        const rest = sql`roast_id = ${id} and product_id <> all (${[...except]}::uuid[])`;
+        if (to)
+          await sql`
+            insert into roast_extra_line as x (roast_id, product_id, place, grams, note, added_by)
+            select ${to}, product_id, place, grams, note, added_by from roast_extra_line where ${rest}
+            on conflict (roast_id, product_id, place) do update set grams = x.grams + excluded.grams`.execute(
+            trx,
+          );
+        await sql`delete from roast_extra_line where ${rest}`.execute(trx);
+        await sql`
+          update wholesale_order o set roast_id = ${to} where o.roast_id = ${id} and o.status in ('asked', 'placed')
+            and exists (select 1 from wholesale_order_line l where l.order_id = o.id and l.roasted_on is null)`.execute(
+          trx,
+        );
+      }),
+
     callOff: (id, because) =>
       asSystem(trx, async () => {
         await trx
@@ -140,21 +171,43 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
           .where("roast_on", "=", to.roastOn)
           .where("status", "=", "cancelled")
           .executeTakeFirst();
+        const day = {
+          // The first day stays written down, however often it moves, until it is there again.
+          moved_from: was.moved_from === to.roastOn ? null : (was.moved_from ?? was.roast_on),
+          roast_on: to.roastOn,
+          cutoff_at: to.orderBy,
+          pickup_from: to.pickupFrom,
+          pickup_was: null,
+          boxes_leave_at: to.boxesLeaveAt,
+          move_reason: to.reason,
+          move_note: to.note,
+          status: to.orderBy > to.at ? ("open" as const) : ("closed" as const),
+        };
+        if (to.someStays) {
+          const own = {
+            roast_schedule_id: was.roast_schedule_id,
+            is_extra: was.is_extra,
+            max_bags: was.max_bags,
+          };
+          const rest = await trx
+            .insertInto("roast")
+            .values({ ...day, ...own, roastery_id: was.roastery_id })
+            // The one that is off there is on again.
+            .onConflict((c) =>
+              c.columns(["roastery_id", "roast_on"]).doUpdateSet({ ...day, ...own, off_because: null }),
+            )
+            .returningAll()
+            .executeTakeFirstOrThrow();
+          await trx.deleteFrom("roast_product").where("roast_id", "=", rest.id).execute();
+          await sql`
+            insert into roast_product (roast_id, product_id)
+            select ${rest.id}, product_id from roast_product where roast_id = ${id}`.execute(trx);
+          return record(rest);
+        }
         if (off) await trx.updateTable("roast").set({ roast_on: NO_DAY }).where("id", "=", off.id).execute();
         const r = await trx
           .updateTable("roast")
-          .set({
-            // The first day stays written down, however often it moves, until it is there again.
-            moved_from: sql<PlainDate | null>`nullif(coalesce(moved_from, roast_on), ${to.roastOn}::date)`,
-            roast_on: to.roastOn,
-            cutoff_at: to.orderBy,
-            pickup_from: to.pickupFrom,
-            pickup_was: null,
-            boxes_leave_at: to.boxesLeaveAt,
-            move_reason: to.reason,
-            move_note: to.note,
-            status: to.orderBy > to.at ? ("open" as const) : ("closed" as const),
-          })
+          .set(day)
           .where("id", "=", id)
           .returningAll()
           .executeTakeFirstOrThrow();

@@ -104,10 +104,12 @@ test("it is six in the evening, and nobody has roasted yet", { tag: "@s116" }, a
 test("only one coffee came out of the roaster", { tag: "@s69" }, async ({ page, given, stand, see }) => {
   await given.order(dana);
   const { number } = await given.order({ ...lee, ship: [] });
-  await given.clock({ to: ROAST_DAY });
+  // Somebody says it only on the next morning, so the page asks for the day.
+  await given.clock({ to: "2027-04-21T12:20:00Z" });
   await workAs(page, given, stand.url, "jamie", "/roasts/2027-04-20");
   await open(page, "Only some coffees");
   await expect(title(page)).toHaveText("What came out of the roaster?");
+  await expect(page.getByRole("radio", { name: "Tuesday, April 20" })).toBeChecked();
   const guji = page.getByRole("checkbox", { name: /Ethiopia Guji Hambela/ });
   await guji.check();
   await page.getByRole("checkbox", { name: /Rwanda Nyamasheke/ }).uncheck();

@@ -1195,7 +1195,7 @@ The money went back, another bag comes for it, or nobody came in fourteen days.
 
 - **Website:** 7.30 Roast it a day early → 8.11 Sold out → 7.5 After roasting
 - **Shop app:** 4.11 The next roast → 5.3 Sold out → 4.6 All roasted?
-- **Rule:** A day early closes the orders now, and the regular orders of that day come along. “Sold out for one roast” comes back by itself, as soon as orders for that roast are closed (`coffeeNow`) **(proposed)**. If “All roasted” is pressed after midnight, the page asks for the day, because it stands on every bag.
+- **Rule:** A day early closes the orders now, and the regular orders of that day come along. “Sold out for one roast” comes back by itself, as soon as orders for that roast are closed (`coffeeNow`) **(proposed)**. If “All roasted” or “Only some coffees” is pressed after midnight or later, the page asks for the day, because it stands on every bag and finds the people of a bad batch. Nobody guesses it. What is roasted already stays with its day: only the rest moves, goes into the next roast or is called off, with the bags of cafés and what the shop has typed for itself.
 
 #### 125. A tablet that belongs to the shop
 

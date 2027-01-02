@@ -88,15 +88,18 @@ describe.skipIf(!adminUrl)("promises of a shop", () => {
     ]);
   });
 
-  it("pressed after midnight: the day of the roast stands on the bags", async () => {
+  it.each([
+    ["after midnight", "2027-04-21T00:20:00-05:00"],
+    ["four days later", "2027-04-24T09:00:00-05:00"],
+  ])("pressed %s: the day is asked, and that of the roast stands on the bags", async (_, moment) => {
     const { number } = await dana();
     const jamie = await stage.team("jamie");
-    await at("2027-04-21T00:20:00-05:00");
+    await at(moment);
     const plan = await jamie.call(getRoast, { params: { shop, on: "2027-04-20" } });
-    await jamie.call(markRoasted, {
-      params: { shop, id: plan.id },
-      body: { products: null, on: "2027-04-20" },
-    });
+    const done = { params: { shop, id: plan.id }, body: { products: null } };
+    // Nobody guesses the day by which a bad batch finds its people.
+    expect((await jamie.ask(markRoasted, done)).details).toEqual({ field: "on" });
+    await jamie.call(markRoasted, { ...done, body: { products: null, on: "2027-04-20" } });
     expect(await jamie.call(getRoast, { params: { shop, on: "2027-04-20" } })).toMatchObject({
       state: { is: "roasted" },
     });
