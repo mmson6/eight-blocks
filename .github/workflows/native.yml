@@ -201,6 +201,8 @@ jobs:
       contents: write
     env:
       DATABASE_URL: postgres://eightblocks@localhost:5432/postgres
+      # Some Macs at GitHub are four times slower than others, and two minutes are too short there.
+      MAESTRO_DRIVER_STARTUP_TIMEOUT: 400000
     defaults:
       run:
         working-directory: apps/${{ env.APP }}
@@ -278,4 +280,7 @@ jobs:
         if: always()
         env:
           TOKEN: ${{ github.token }}
-        run: ../mobile/scripts/keep-pictures.sh "$RUNNER_TEMP/pictures" "pictures/${{ github.run_number }}-iphone"
+        run: |
+          # If the app crashed, the phone has written down where.
+          cp ~/Library/Logs/DiagnosticReports/*.ips "$RUNNER_TEMP/pictures/" 2>/dev/null || true
+          ../mobile/scripts/keep-pictures.sh "$RUNNER_TEMP/pictures" "pictures/${{ github.run_number }}-iphone"
