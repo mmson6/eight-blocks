@@ -47,7 +47,12 @@ export function ourProblemStore(trx: Scoped): OurProblems {
         if (carried.refunds.length > 0) {
           await trx
             .updateTable("refund")
-            .set({ undoes_sale: false, fee_back_cents: 0, card_fee_back_cents: 0 })
+            .set({
+              undoes_sale: false,
+              fee_back_cents: 0,
+              card_fee_back_cents: 0,
+              postage_on_shop_cents: 0,
+            })
             .where(
               "id",
               "in",
