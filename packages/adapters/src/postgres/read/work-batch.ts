@@ -16,7 +16,9 @@ export function batchPages(deps: WorkPageDeps) {
         const extra = await trx
           .selectFrom("roast_extra_line as x")
           .innerJoin("roast as r", "r.id", "x.roast_id")
-          .select(["x.product_id", "x.place", "x.grams", "x.roasted_on"])
+          // As for the cafés: the planned day, until somebody says another.
+          .select(["x.product_id", "x.place", "x.grams"])
+          .select(sql<PlainDate>`coalesce(x.roasted_on, r.roast_on)`.as("roasted_on"))
           .where("r.roastery_id", "=", at.shopId)
           .execute();
         return asSystem(trx, async () => {

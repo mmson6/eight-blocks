@@ -144,7 +144,7 @@ const ALARMS: Readonly<Record<string, WordsFor>> = {
     return {
       title: `A concern about ${shop?.name ?? "a roastery"}`,
       text: `${CONCERNS[about.kind ?? "other"] ?? "Something else"}. Somebody wrote to us from its page.`,
-      path: "/problems",
+      path: "/messages",
       how: about.kind === "food_safety" ? "now" : "quiet",
     };
   },
