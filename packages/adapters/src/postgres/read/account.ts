@@ -1,4 +1,12 @@
-import { canAs, type FolderTable, localTime, OUR_TIME_ZONE, type Who } from "@eightblocks/core";
+import {
+  type Address,
+  addressForGiver,
+  canAs,
+  type FolderTable,
+  localTime,
+  OUR_TIME_ZONE,
+  type Who,
+} from "@eightblocks/core";
 import { sql } from "kysely";
 import { type Scoped, withLook } from "../actor";
 import { customerOf } from "../customer";
@@ -161,7 +169,8 @@ async function orderTable(trx: Scoped, userId: string, day: DayOf): Promise<Fold
     .innerJoin("orders as o", "o.id", "i.order_id")
     .innerJoin("roastery as r", "r.id", "o.roastery_id")
     .innerJoin("checkout as c", "c.id", "o.checkout_id")
-    .leftJoin("gift as g", "g.order_id", "o.id")
+    // A new bag is for the same friend as the one that went wrong.
+    .leftJoin("gift as g", (j) => j.on("g.order_id", "=", sql<string>`coalesce(o.replaces_order_id, o.id)`))
     .select([
       "o.number",
       "o.placed_at",
@@ -177,7 +186,7 @@ async function orderTable(trx: Scoped, userId: string, day: DayOf): Promise<Fold
       "o.ship_to",
       "g.to_name as gift_for",
       "g.message as gift_note",
-      "g.answered_by as address_from",
+      "g.answered_by",
       "o.total_cents",
       "c.card_brand",
       "c.card_last4",
@@ -188,12 +197,10 @@ async function orderTable(trx: Scoped, userId: string, day: DayOf): Promise<Fold
     .orderBy("o.placed_at")
     .orderBy("o.number")
     .execute();
-  const to = (ship: unknown) => {
-    const a = ship as Record<string, string | null> | null;
+  const to = (ship: unknown, answeredBy: "friend" | "giver" | null) => {
+    const a = addressForGiver({ gift: { answeredBy }, shipTo: ship as Address | null });
     return a && [a.street, a.unit, a.city, a.region, a.postalCode].filter(Boolean).join(", ");
   };
-  // Where a friend lives is the friend's own.
-  const city = (ship: unknown) => (ship as { city?: string } | null)?.city ?? null;
   return {
     file: "orders",
     columns: columns(
@@ -226,7 +233,7 @@ async function orderTable(trx: Scoped, userId: string, day: DayOf): Promise<Fold
       o.total_cents,
       o.fulfillment,
       o.pickup_name,
-      o.address_from === "friend" ? city(o.ship_to) : to(o.ship_to),
+      to(o.ship_to, o.answered_by),
       o.gift_for,
       o.gift_note,
       o.card_last4 && `${o.card_brand} ${o.card_last4}`,

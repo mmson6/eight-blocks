@@ -101,7 +101,7 @@ export function pointsStore(trx: Scoped): PointsBook {
         }>`
           select o.id, o.user_id, o.points_earned, o.subtotal_cents,
                  coalesce((select sum(r.coffee_cents) from refund r
-                           where r.order_id = o.id and r.reason not in ('discount', 'goodwill')), 0) as refunded
+                           where r.order_id = o.id and r.reason <> 'discount'), 0) as refunded
           from orders o
           where o.status = 'fulfilled' and o.points_earned > 0 and o.points_arrived_at is null and not o.is_test
             and (o.fulfilled_at <= ${hadBefore}

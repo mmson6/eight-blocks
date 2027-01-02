@@ -17,7 +17,7 @@ import { oneByOne } from "../one-by-one";
 import { isOpenNow, ring } from "../orders/arrivals";
 import { withoutTheMissing } from "../orders/choose";
 import { byCustomer } from "../orders/customer";
-import { giveAmountBack, isWithTheBank } from "../orders/money-back";
+import { giveDiscountBack, isWithTheBank } from "../orders/money-back";
 import { eveningOf, isShopsDelay } from "../orders/moving";
 import { shopAnswersBy } from "../orders/promises";
 import { startTalk } from "../talk";
@@ -441,7 +441,7 @@ async function discountComes(it: Told): Promise<Reported> {
     return { reportId: await write(it, "closed"), next: "fine" };
   const reportId = await write(it, "approved");
   const { amount } = missing;
-  await giveAmountBack(tx, { order, amount, reason: "discount", by: "rule", reportId, now });
+  await giveDiscountBack(tx, { order, amount, reportId, now });
   await mail(it, "refund", reportId);
   return { reportId, next: "solved" };
 }

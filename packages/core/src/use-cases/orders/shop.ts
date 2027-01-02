@@ -20,6 +20,7 @@ import { nobodyWaitsFor, personOf } from "./arrivals";
 import { askWhatInstead } from "./asking";
 import { changed } from "./changed";
 import { withoutTheMissing, withoutTheStopped } from "./choose";
+import { giftWaits } from "./gifts";
 import { mayLeaveTheShop } from "./held";
 import { coffeesIn } from "./in-a-set";
 import { may } from "./may";
@@ -138,6 +139,11 @@ export const makeRoasted =
         for (const item of order.items.filter((i) => isDone(i) && leftUnsaid(i, roast.id))) await say(item);
       }
       for (const order of orders) {
+        // Nobody has said where this gift goes, and its roast was moved into this one. It waits for the next one, as when orders close.
+        if (order.waitsForAddress) {
+          await giftWaits(tx, order, now);
+          continue;
+        }
         const waiting = madeIn(order, roast.id);
         const now_ = waiting.filter(isDone);
         for (const item of now_) await say(item);

@@ -340,15 +340,13 @@ async function takeBackNewBag(
   });
 }
 
-/** Our own mistake: an amount that has nothing to do with a bag. The shop keeps its money. */
-export async function giveAmountBack(
+/** The discount that we had forgotten. It has nothing to do with a bag, and the shop keeps its money. */
+export async function giveDiscountBack(
   tx: Tx,
   o: {
     readonly order: OrderRecord;
     readonly amount: Cents;
-    readonly reason: "discount" | "goodwill";
-    readonly by: string;
-    readonly reportId: string | null;
+    readonly reportId: string;
     readonly now: Date;
   },
 ): Promise<void> {
@@ -358,12 +356,12 @@ export async function giveAmountBack(
   const { id } = await tx.refunds.add({
     orderId: order.id,
     parts,
-    reason: o.reason,
+    reason: "discount",
     undoesSale: false,
     commissionBack: nothing,
     cardFeeBack: nothing,
     statementBy: statementDay(now, order.shop.timeZone),
-    by: o.by,
+    by: "rule",
     at: now,
     reportId: o.reportId,
     postagePaymentId: null,

@@ -1,5 +1,6 @@
 import {
   answerGift,
+  askForCopy,
   askFriendAgain,
   buyItAgain,
   cancelOrder,
@@ -18,6 +19,10 @@ import {
   listOrders,
   listShopOrders,
   lookAtGift,
+  markRoasted,
+  moveRoast,
+  openCopy,
+  printLabels,
   reopenOurStop,
   startCheckout,
 } from "@eightblocks/contracts";
@@ -54,11 +59,15 @@ describe.skipIf(!adminUrl)("a gift", () => {
     await stage.close();
   });
 
-  const give = (email: string, o: { ask?: string; coffee?: string; quantity?: number } = {}) =>
+  const give = (
+    email: string,
+    o: { ask?: string; coffee?: string; quantity?: number; notBefore?: string } = {},
+  ) =>
     stage.given.order({
       email,
       lines: [{ coffee: o.coffee ?? GUJI, quantity: o.quantity ?? 1 }],
       gift: { to: "Min Park", note: NOTE, ...(o.ask ? { ask: o.ask } : {}) },
+      ...(o.notBefore ? { notBefore: o.notBefore } : {}),
       ...(o.ask ? {} : { address: { street: "1417 Oak St, Apt 3", city: "Evanston", postalCode: "60201" } }),
     });
   const mail = async (to: string, template: string) => {
@@ -77,6 +86,11 @@ describe.skipIf(!adminUrl)("a gift", () => {
   const at = (to: string) => stage.given.clock({ to });
   const mine = (b: Browser, number: string) => b.call(getOrder, { params: { number } });
   const shop = { shop: "blue-door" };
+  const moves = async (ana: Browser, from: string, on: string) => {
+    const { id } = await ana.call(getRoast, { params: { ...shop, on: from } });
+    await ana.call(moveRoast, { params: { ...shop, id }, body: { on, reason: "repair" } });
+    await stage.settle();
+  };
 
   it("goes to an address that the giver types, and the friend hears nothing before it is there", async () => {
     const dana = await stage.customer();
@@ -237,6 +251,28 @@ describe.skipIf(!adminUrl)("a gift", () => {
       expect(await stage.mailsTo(MIN)).toEqual(["gift_ask", "gift_shipped"]);
     });
 
+    it("its roast moved after the label was printed, and they say it anew: the box goes to the new address", async () => {
+      const dana = await stage.customer();
+      const { number } = await give(dana.email, { ask: MIN });
+      const t = await token();
+      await answer(t);
+      await at("2027-04-20T14:00:00Z");
+      const ana = await stage.team("ana");
+      const print = { params: shop, body: { boxes: [{ number }] } };
+      await ana.call(printLabels, print);
+      await stage.settle();
+      await moves(ana, "2027-04-20", "2027-04-22");
+      const address = { ...OAK, street: "900 Chicago Ave", unit: null, overruled: true };
+      expect((await answer(t, { address })).status).toBe(200);
+      await at("2027-04-22T14:00:00Z");
+      await ana.call(printLabels, print);
+      await stage.settle();
+      expect(stage.outside.labels.bought.map((l) => [l.to.street, l.cancelled])).toEqual([
+        ["1417 Oak St", true],
+        ["900 Chicago Ave", false],
+      ]);
+    });
+
     it("refuses another state, a street that the mail does not know, and a grind the shop does not have", async () => {
       const dana = await stage.customer();
       await give(dana.email, { ask: MIN });
@@ -307,6 +343,22 @@ describe.skipIf(!adminUrl)("a gift", () => {
         stage.world.db,
       );
       expect(rows[0]?.n).toBe(1);
+    });
+
+    it("its roast is made earlier, together with another one: that one is roasted, and the gift waits for the next", async () => {
+      const [dana, owen] = [await stage.customer(), await stage.customer("Owen Lund")];
+      const his = await stage.given.order({ email: owen.email, lines: [{ coffee: GUJI }] });
+      const { number } = await give(dana.email, { ask: MIN, notBefore: "2027-04-25" });
+      await at("2027-04-20T14:00:00Z");
+      const ana = await stage.team("ana");
+      await moves(ana, "2027-04-27", "2027-04-20");
+      const { id } = await ana.call(getRoast, { params: { ...shop, on: "2027-04-20" } });
+      await ana.call(markRoasted, { params: { ...shop, id }, body: { products: null } });
+      expect((await mine(owen.browser, his.number)).roastedOn).toBe("2027-04-20");
+      expect((await mine(dana.browser, number)).state).toMatchObject({
+        is: "asks",
+        meanwhile: { is: "waits_for_address" },
+      });
     });
 
     it("goes back at once when there is no other roast", async () => {
@@ -574,7 +626,8 @@ describe.skipIf(!adminUrl)("a gift", () => {
 
   it("stays a gift when a new bag goes out, and when two accounts become one", async () => {
     const dana = await stage.customer();
-    const { number } = await give(dana.email, { coffee: PINK });
+    const { number } = await give(dana.email, { coffee: PINK, ask: MIN });
+    await answer(await token());
     await stage.given.until({ number, status: "delivered" });
     await stage.given.report({ number, kind: "missing_bag", wants: "new_bag" });
     const { newBags } = await mine(dana.browser, number);
@@ -584,6 +637,13 @@ describe.skipIf(!adminUrl)("a gift", () => {
       params: { shop: "cedar-and-sons", number: newBags[0]?.number ?? "" },
     });
     expect(bag).toMatchObject({ gift: { to: "Min Park" }, replaces: number });
+    // Where the friend lives is theirs, for the new bag as well.
+    await dana.browser.call(askForCopy, {});
+    await stage.settle();
+    const copy = /account\/copy\/([^\s"<)]+)/.exec((await mail(dana.email, "copy_of_data")).text)?.[1] ?? "";
+    const { tables } = await dana.browser.call(openCopy, { params: { token: decodeURIComponent(copy) } });
+    const all = JSON.stringify(tables);
+    expect([all.includes("Evanston"), all.includes("Oak")]).toEqual([true, false]);
 
     const second = await stage.customer();
     const mike = await stage.us("mike");

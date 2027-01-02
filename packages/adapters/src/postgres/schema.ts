@@ -1531,7 +1531,6 @@ export interface PointsLedgerTable {
   reason: "earn" | "redeem" | "expire" | "adjust" | "take_back" | "give_back" | "invite" | "invited";
   order_id: string | null;
   created_at: Generated<Date>;
-  expires_at: Date | null;
   note: string | null;
 }
 

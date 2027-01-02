@@ -259,6 +259,20 @@ describe.skipIf(!adminUrl)("points", () => {
     expect((await stage.books(number)).points_liability).toBeUndefined();
   });
 
+  it("do not come for a bag whose money went back before they had it, whatever one of us wrote as the reason", async () => {
+    const { email, browser } = await stage.customer();
+    const { number } = await stage.given.order({ email, lines: [{ coffee: PINK, quantity: 2 }] });
+    const item = (await browser.call(getOrder, { params: { number } })).items[0]?.id ?? "";
+    const mike = await stage.us("mike");
+    const body = { why: "other" as const, bags: [{ item, bags: 1 }] };
+    const { amountCents } = await mike.call(lookAtHandRefund, { params: { number }, body });
+    await mike.call(refundByHand, { params: { number }, body: { ...body, amountCents } });
+    await stage.given.until({ number, status: "handed_over" });
+    await stage.given.clock({ minutes: 11 });
+    // Half of the 39 for $42.00 less $3.00.
+    expect((await points(browser)).now).toBe(19);
+  });
+
   it("end a year after the last order, and we write thirty days before", async () => {
     const { email, browser } = await stage.customer();
     await stage.given.points({ email, points: 184 });

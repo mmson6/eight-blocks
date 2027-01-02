@@ -3280,7 +3280,6 @@ create table points_ledger (
     'invited')),
   order_id   uuid references orders (id),
   created_at timestamptz not null default now(),
-  expires_at timestamptz,
   -- What one of us wrote beside points that were added by hand.
   note       text check (char_length(note) <= 200)
 );
