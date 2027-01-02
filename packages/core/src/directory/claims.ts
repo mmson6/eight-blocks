@@ -36,8 +36,10 @@ export type ClaimStep =
 
 /** The next step of a claim. `ownerAnswerDays`: so long the present owner has to answer. */
 export function nextClaimStep(claim: ClaimNow, ownerAnswerDays: number): ClaimStep {
-  // The owner knows them, and says what they are. Whatever they had said themselves, "as staff" makes nobody an owner.
-  if (claim.hasOwner && claim.ownerAnswer === "staff") return "on_the_team";
+  // The owner knows them, and says what they are. Whatever they had said themselves, "as staff" makes nobody an owner. Only a license is stronger than
+  // the word of whoever has the page, also while we still compare it.
+  const hasLicense = claim.says === "owner" && claim.proof === "license" && claim.proofHolds !== false;
+  if (claim.hasOwner && claim.ownerAnswer === "staff" && !hasLicense) return "on_the_team";
   if (claim.hasOwner && claim.says === "works_there") {
     if (claim.ownerAnswer === "owner") return "on_the_team";
     if (claim.ownerAnswer === "no" || claim.daysSinceAsked >= ownerAnswerDays) return "refused";

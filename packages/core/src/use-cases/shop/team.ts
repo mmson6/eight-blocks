@@ -142,6 +142,8 @@ export interface Team {
   ): Promise<{ readonly id: string; readonly from: string; readonly to: string } | null>;
   confirmHandOver(id: string, at: Date): Promise<void>;
   cancelHandOver(id: string, at: Date): Promise<void>;
+  /** Nobody but this owner is left: no team, no tablet, and no invite or hand-over that is still open. */
+  onlyFor(shopId: string, owner: string, at: Date): Promise<void>;
   /** A new owner signs again and connects their own bank. What was earned before goes to the old one. */
   startOver(shopId: string, at: Date): Promise<void>;
   request(shopId: string, id: string): Promise<AccessRequest | null>;

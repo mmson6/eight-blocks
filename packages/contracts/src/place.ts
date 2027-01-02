@@ -6,7 +6,6 @@ import { byId, shop } from "./fields";
 // Days, hours, the page and the links of a shop (Web 8.6 to 8.10, 8.18, 8.19, 8.25).
 
 const text = (max: number) => z.string().trim().max(max);
-/** Minutes after midnight. */
 /**
  * A new name, address or phone that waits for our look. `new_town`: nobody has looked up its sales tax. `our_look`: nothing of that is true anymore, and
  * nobody of us has been here yet.
@@ -17,6 +16,7 @@ const Waits = z.object({
   after: z.string(),
   because: z.enum(["first_week", "somebody_else", "new_town", "our_look"]),
 });
+/** Minutes after midnight. */
 const Minutes = z.number().int().min(0).max(1439);
 
 export const RoastRhythm = z.object({

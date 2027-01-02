@@ -251,6 +251,8 @@ export const handedOver = (d: {
   readonly shop: string;
   readonly newOwner: string;
   readonly mine: boolean;
+  /** Nobody handed it over: the shop had left, and the new owner has shown us the license. */
+  readonly byLicense: boolean;
   readonly url: string | null;
 }): Mail => ({
   subject: d.mine ? `${d.shop} is yours` : `${d.shop} belongs to ${d.newOwner} now`,
@@ -269,7 +271,9 @@ export const handedOver = (d: {
     : [
         { title: "It is done." },
         {
-          text: `${d.newOwner} has accepted. What you earned until today, and the sales tax on it, is on its way to your bank. We write to you when it leaves. Thank you for roasting with us.`,
+          text: d.byLicense
+            ? `${d.newOwner} has shown us the food license of ${d.shop}, so the page is theirs now. What you earned here stays yours. If this is wrong, answer this email.`
+            : `${d.newOwner} has accepted. What you earned until today, and the sales tax on it, is on its way to your bank. We write to you when it leaves. Thank you for roasting with us.`,
         },
       ],
 });
@@ -788,7 +792,7 @@ export const pageTakenBack = (d: { readonly shop: string; readonly because: stri
     { title: "We took the page back." },
     { text: d.because },
     {
-      text: "It shows public facts again. Is this wrong? Answer this email with your license, and a person looks at it the same day.",
+      text: "Nobody sees it until one of us has compared what stands on it. Is this wrong? Answer this email with your license, and a person looks at it the same day.",
     },
   ],
 });

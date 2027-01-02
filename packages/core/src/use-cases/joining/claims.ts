@@ -7,6 +7,7 @@ import type { Clock } from "../../shared/clock";
 import { CLAIM_CODE_MINUTES } from "../../shared/limits";
 import { NotFound, Refused } from "../../shared/refused";
 import { SYSTEM } from "../../shared/who";
+import { payUntilNow } from "../money/payouts";
 import { oneByOne } from "../one-by-one";
 import type { Member } from "../orders/shop";
 import type { PreparedRecord } from "../ours/prepared";
@@ -169,9 +170,9 @@ export const makeStartClaim =
         word: `eightblocks-${deps.secrets.code(4)}`,
         at,
       });
-      if (claim.listing.roasteryId && (await tx.team.member(claim.listing.roasteryId, who.userId))) {
-        return seen(claim, "yours");
-      }
+      // Whoever works there can be the one who has bought it.
+      const known = claim.listing.roasteryId && (await tx.team.member(claim.listing.roasteryId, who.userId));
+      if (known && (known.role === "owner" || o.says === "works_there")) return seen(claim, "yours");
       // Whoever works there proves nothing: the owner knows them, or not.
       if (claim.says === "works_there" && claim.listing.roasteryId) return settle(tx, claim, at);
       if (claim.status === "pending" && isTheirAddress(claim)) {
@@ -202,7 +203,9 @@ const seen = (c: ClaimRecord, step: ClaimStep, shopSlug: string | null = null): 
 /** Where a claim stands at this moment. */
 export function stepOfClaim(c: ClaimRecord, at: Date): ClaimStep {
   if (c.status === "approved")
-    return c.says === "owner" && c.asked?.answer !== "staff" ? "yours" : "on_the_team";
+    return c.says === "owner" && (c.asked?.answer !== "staff" || c.method === "license")
+      ? "yours"
+      : "on_the_team";
   if (c.status === "rejected" || c.status === "expired") return "refused";
   const answer = c.asked?.answer ?? null;
   return nextClaimStep(
@@ -219,6 +222,24 @@ export function stepOfClaim(c: ClaimRecord, at: Date): ClaimStep {
   );
 }
 
+/**
+ * Somebody has bought a roastery that had left. They open it like the first time, with nothing of whoever had it before: not the team, the tablets, the
+ * bank or the name. One that we have ended stays closed until one of us takes that back.
+ */
+async function beginsAnew(tx: Tx, shopId: string, userId: string, at: Date): Promise<void> {
+  const before = (await tx.team.members(shopId)).filter((m) => m.role === "owner" && m.userId !== userId);
+  await tx.team.onlyFor(shopId, userId, at);
+  await payUntilNow(tx, shopId, at);
+  await tx.team.startOver(shopId, at);
+  if (!(await tx.ourShops.noticeOf(shopId))?.byUs) await tx.ourShops.comeBack(shopId, at);
+  for (const { userId: who } of before)
+    await tx.outbox.add({
+      kind: "email",
+      email: "handed_over_roastery",
+      about: { roasteryId: shopId, userId, before: who, by: "license" },
+    });
+}
+
 /** Does what the next step says. Everything that lets somebody in goes through here. */
 async function settle(tx: Tx, claim: ClaimRecord, at: Date, by = "rule"): Promise<ClaimSeen> {
   const step = stepOfClaim(claim, at);
@@ -226,11 +247,12 @@ async function settle(tx: Tx, claim: ClaimRecord, at: Date, by = "rule"): Promis
   switch (step) {
     case "yours": {
       if (roasteryId) {
-        // Whoever proves the page of a shop that has left has it again, and opens it like the first time.
-        await tx.ourShops.comeBack(roasteryId, at);
         // The owner said yes to a second one, or one of us compared the license.
-        if (!(await tx.team.member(roasteryId, claim.userId))) {
-          await tx.team.add(roasteryId, claim.userId, "owner", at);
+        const known = await tx.team.member(roasteryId, claim.userId);
+        const hasLeft = (await tx.setups.get(roasteryId)).status === "offboarded";
+        if (known?.role !== "owner") {
+          if (known) await tx.team.change(roasteryId, claim.userId, { role: "owner" });
+          else await tx.team.add(roasteryId, claim.userId, "owner", at);
           // Whoever had the page before hears it from us, and not from the page.
           await tx.outbox.add({
             kind: "email",
@@ -238,6 +260,7 @@ async function settle(tx: Tx, claim: ClaimRecord, at: Date, by = "rule"): Promis
             about: { roasteryId, userId: claim.userId },
           });
         }
+        if (hasLeft && claim.method === "license") await beginsAnew(tx, roasteryId, claim.userId, at);
       } else {
         // We may have typed it in for them after a visit. Then this proof is as good as the button in our email.
         const typed = await tx.prepared.ofPage(claim.listing.id);

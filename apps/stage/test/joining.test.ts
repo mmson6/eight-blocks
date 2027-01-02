@@ -11,6 +11,7 @@ import {
   doForShop,
   findRoastery,
   getAgreement,
+  getBank,
   getClaim,
   getCoffee,
   getDetailsCheck,
@@ -681,14 +682,30 @@ describe.skipIf(!adminUrl)("a roastery joins", () => {
       expect((await stage.mailsTo(BEN)).filter((m) => m === "shop_is_open")).toHaveLength(2);
     }, 60_000);
 
-    it("with somebody who has bought it, and shows that with the license", async () => {
-      await hasLeft();
-      const kim = { email: "kim@example.com", name: "Kim Real" };
-      await stage.given.claims({ listing, ...kim, how: "license" });
-      await stage.given.claim({ listing });
-      await stage.given.clock({ days: 4 });
-      expect((await (await as(kim.email)).call(getWork, { params })).state.is).toBe("page_only");
-    }, 60_000);
+    it.each([
+      ["begins anew, with nothing of whoever had it before", false, "page_only"],
+      ["stays closed if we had ended it", true, "closed"],
+    ])(
+      "with somebody who has bought it, and shows that with the license: it %s",
+      async (_, byUs, is) => {
+        const b = await hasLeft();
+        if (byUs)
+          await sql`update roastery_notice set by_us = true, because = 'Mold'`.execute(stage.world.db);
+        const bank = { stripe_account_id: "acct_ben", payouts_enabled: true, bank_last4: "1111" };
+        await stage.world.change("roastery", { slug: listing }, bank);
+        const kim = { email: "kim@example.com", name: "Kim Real" };
+        await stage.given.claims({ listing, ...kim, how: "license" });
+        await stage.given.claim({ listing });
+        await stage.given.clock({ days: 4 });
+        const hers = await as(kim.email);
+        expect((await hers.call(getWork, { params })).state.is).toBe(is);
+        expect(await hers.call(getBank, { params })).toMatchObject({ ready: false, last4: null });
+        expect((await hers.call(getAgreement, { params })).legalName).toBeNull();
+        expect((await b.ask(getWork, { params })).status).toBe(404);
+        expect(await stage.mailsTo(BEN)).toContain("handed_over_roastery");
+      },
+      60_000,
+    );
   });
 
   it("a break does not end once the shop has left", async () => {

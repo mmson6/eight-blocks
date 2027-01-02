@@ -325,26 +325,30 @@ const handedOver: WriteMail = async (context, about) => {
   const before = people.find((p) => p.id === about.before);
   if (!shop || !now) return [];
   const key = `handed_over:${shop.id}:${about.userId}`;
-  const newOwner = now.name || now.email;
+  const said = { shop: shop.name, newOwner: now.name || now.email, byLicense: about.by === "license" };
   return [
-    {
-      to: now.email,
-      key,
-      timeZone: shop.timezone,
-      mail: mails.handedOver({
-        shop: shop.name,
-        newOwner,
-        mine: true,
-        url: shopUrl(context, shop.slug, "/open/agreement"),
-      }),
-    },
+    // Whoever has shown the license reads that the page is theirs in the letter about it.
+    ...(said.byLicense
+      ? []
+      : [
+          {
+            to: now.email,
+            key,
+            timeZone: shop.timezone,
+            mail: mails.handedOver({
+              ...said,
+              mine: true,
+              url: shopUrl(context, shop.slug, "/open/agreement"),
+            }),
+          },
+        ]),
     ...(before && before.id !== now.id
       ? [
           {
             to: before.email,
             key,
             timeZone: shop.timezone,
-            mail: mails.handedOver({ shop: shop.name, newOwner, mine: false, url: null }),
+            mail: mails.handedOver({ ...said, mine: false, url: null }),
           },
         ]
       : []),

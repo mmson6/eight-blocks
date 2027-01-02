@@ -209,9 +209,12 @@ export const makeSendLicense =
       await tx.outbox.add(weLook("license", m.shopId));
     });
 
+/** Its orders are open, or on a break. */
+const sells = (s: SetupRecord): boolean => s.status === "active" || s.status === "paused";
+
 /**
- * What this shop would pay, before anybody signs. Whoever has signed and not opened yet keeps what stood on the page. Whoever
- * sells already reads the newest rates under the same name, because those are what a new signature is about.
+ * What this shop signs. Whoever has signed and not opened yet keeps what stood on the page. Whoever sells already reads what counts today and for how
+ * long, with the newest rates under the same name, because those are what a new signature is about. So does a new owner.
  */
 export async function offerFor(
   tx: Tx,
@@ -221,11 +224,10 @@ export async function offerFor(
   const plans = await plansFor(tx, s);
   const newest = (code: string): string =>
     newestOf(plans, plans.find((p) => p.code === code)?.family ?? code).code;
-  if (s.agreement) {
+  if (s.agreement && !sells(s)) {
     const { planCode, months } = s.agreement;
-    return { planCode: s.plan ? newest(planCode) : planCode, months, until: null };
+    return { planCode, months, until: null };
   }
-  // A new owner takes over what the shop pays today, and for as long as it does.
   const data = s.plan && (await tx.shopping.plans([s.id])).get(s.id);
   if (data) {
     const ends = assignmentOn(data, at)?.endsAt ?? null;
@@ -275,10 +277,10 @@ export interface SignedWith {
 
 /**
  * A shop that sells goes on with the signature, also after somebody else has bought it. So who sells, and who sends the sales tax to the state, has to
- * be there before. A shop that has not opened yet is asked for both on its way (`missingToOpen`).
+ * be there before. A shop that has not opened yet is asked for the account on its way (`missingToOpen`).
  */
 export const missingToSign = (s: SetupRecord): readonly ("legal_name" | "tax_account")[] =>
-  s.status !== "active" && s.status !== "paused"
+  !sells(s)
     ? []
     : [
         ...(s.legalName ? [] : ["legal_name" as const]),

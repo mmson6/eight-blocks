@@ -149,7 +149,6 @@ export const pageChangeTitle = (field: "name" | "address" | "phone", isLive: boo
   const thing = field === "phone" ? "phone number" : field;
   return isLive ? `A new ${thing}, and everybody sees it already` : `A new ${thing} waits for us`;
 };
-/** What to do before saying yes to a change (docs/OWNERS.md). */
 /** Under a new name, address or phone that waits for our look. */
 export const WHY_IT_WAITS = {
   first_week: "In the first week we check it before it shows, so nobody can take your page over.",
@@ -158,6 +157,7 @@ export const WHY_IT_WAITS = {
   our_look: "We look at it within one working day.",
 } as const;
 
+/** What to do before saying yes to a change (docs/OWNERS.md). */
 export const CHANGE_HOW: Readonly<Record<"name" | "address" | "phone", string>> = {
   name: "Compare it with the license and their website.",
   address: "A new address needs the license of the new place, and the sales tax of its town.",

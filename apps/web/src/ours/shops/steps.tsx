@@ -125,7 +125,7 @@ export function IfItGoesWrong({ page: p, mayAll }: { readonly page: OurShopPage;
       {doing === "free_page" ? (
         <AskWhy
           title="Take the page back"
-          text="For a page that somebody should not have. Nobody is on its team anymore, and it shows public facts again, so the right owner can claim it. It cannot be undone."
+          text="For a page that somebody should not have. Nobody is on its team anymore, and nobody sees it until you have compared what stands on it. Then the right owner can claim it. It cannot be undone."
           label="What they read"
           help="Everybody on the team gets it by email."
           long

@@ -295,6 +295,29 @@ export function teamStore(trx: Scoped, who: Who): Team {
         await trx.updateTable("ownership_transfer").set({ cancelled_at: at }).where("id", "=", id).execute();
       }),
 
+    onlyFor: (shopId, owner, at) =>
+      asSystem(trx, async () => {
+        await trx
+          .deleteFrom("roastery_member")
+          .where("roastery_id", "=", shopId)
+          .where("user_id", "!=", owner)
+          .execute();
+        await trx
+          .updateTable("shop_device")
+          .set({ signed_out_at: at, signed_out_by: owner, code: null, acts_for: null, acts_until: null })
+          .where("roastery_id", "=", shopId)
+          .where("signed_out_at", "is", null)
+          .execute();
+        await takeBack(shopId, at).execute();
+        await trx
+          .updateTable("ownership_transfer")
+          .set({ cancelled_at: at })
+          .where("roastery_id", "=", shopId)
+          .where("accepted_at", "is", null)
+          .where("cancelled_at", "is", null)
+          .execute();
+      }),
+
     startOver: (shopId) =>
       asSystem(trx, async () => {
         await trx

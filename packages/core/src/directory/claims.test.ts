@@ -40,8 +40,12 @@ describe("when the page already has an owner", () => {
     expect(next(buyer)).toBe("ask_owner");
     expect(next({ ...buyer, daysSinceAsked: 1 })).toBe("wait_for_owner");
     expect(next({ ...buyer, ownerAnswer: "owner" })).toBe("yours");
-    // Whatever they had said themselves.
-    expect(next({ ...buyer, ownerAnswer: "staff" })).toBe("on_the_team");
+    // Only the license is stronger than "as staff", also while a person still compares it.
+    const staff = { ...buyer, ownerAnswer: "staff" as const };
+    expect(next(staff)).toBe("yours");
+    expect(next({ ...staff, proofHolds: null })).toBe("person_checks");
+    expect(next({ ...staff, proofHolds: false })).toBe("on_the_team");
+    expect(next({ ...staff, proof: "email_code" })).toBe("on_the_team");
     expect(next({ ...buyer, daysSinceAsked: 3 })).toBe("yours");
   });
   it("a code alone never takes a page away from somebody who says no", () => {

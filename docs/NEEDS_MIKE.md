@@ -151,8 +151,9 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 34 | Somebody says that a page with an owner is theirs, and has sent a proof | Until it is settled a new name, address or phone waits for our look, and nobody can change the bank. OWNERS.md said so, and no code did it. Saying it without a proof holds up nothing |
 | 35 | We take a page back from somebody who should not have it | Nobody sees it, and nobody can take it, until one of us has compared what stands on it. Before, it was public at once with everything that they had typed, and they could take it again |
 | 36 | A roastery that sells has a new owner | They type their legal name and their account at the tax office before they can sign. Before, it sold without both |
-| 37 | Somebody has bought a roastery that had left, and the license shows it | The page is open again, and they open the shop like the first time |
+| 37 | Somebody has bought a roastery that had left, and the license shows it | The page is open again, and they open the shop like the first time. Everybody who was on the team before is out, also their tablets, and the name, the tax account and the bank of the owner before are gone. If we had ended the work, the page stays closed until one of us takes that back |
 | 38 | A roast day says an hour for the pickup at which the shop is closed, because somebody typed it so, or because the hours of the week are others now | The page names an hour after the door opens, or the next open day. Before, it named the typed hour, and people stood at a closed door |
+| 39 | Somebody says “I am the owner” and sends the license, and whoever has the page answers “Yes, as staff” | The license counts, and a person compares it. Without a license they are staff |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 
@@ -192,6 +193,8 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | The letter to a new owner | “Three things first. Type your legal name and your account at the state’s tax office. Then sign the agreement, so new orders can come in. And connect your bank, so the money finds you.” | See row 36 |
 | The bank of a shop, while somebody else says that it is theirs | “Somebody else says that this roastery is theirs. A person looks at it within one working day. Until then nobody can change the bank.” | See row 34 |
 | The page of an order, when the shop has written, and the page behind it | “A line from Blue Door”. “Blue Door reads what you write here, and so do we.” | The shop could read what somebody had written to us about it. Now there are two conversations. Before, this page also said: “Blue Door does not read this” |
+| The letter to an owner whose roastery had left, and somebody else shows its license | “Kim Real has shown us the food license of Halsted Street, so the page is theirs now. What you earned here stays yours. If this is wrong, answer this email.” | See row 37 |
+| The letter and our own page when we take a page back | “Nobody sees it until one of us has compared what stands on it.” | See row 35. Before: “It shows public facts again” |
 | Our phones | “A payout does not leave”, “A refund does not leave” | Stripe has said no for 15 hours |
 | Three sentences with a number of a rule | “kept it for seven more days” (before: “for one more week”), “the last 60 days” (“the last sixty days”), “We tell you 30 days before any would go” (“a month before”) | The number comes from the rule now, so it is written as the rule has it. “Nobody opened it in its week” is “in time” |
 

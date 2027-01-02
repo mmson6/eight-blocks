@@ -310,7 +310,15 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     const link = await linkIn("lee@example.com", "new_owner_invite");
     const lee = await as("lee@example.com", "Lee Park");
     await lee.call(acceptInvite, { params: { link }, body: {} });
-    expect((await lee.call(getAgreement, { params })).offer).toMatchObject({ ...offer, months: null });
+    const reads = async () => lee.call(getAgreement, { params });
+    const a = await reads();
+    expect(a.offer).toMatchObject({ ...offer, months: null });
+    const business = { legalName: "Lee Park LLC", address: "2451 N Milwaukee Ave, Chicago, IL 60647" };
+    await lee.call(saveBusiness, { params, body: { ...business, taxAccount: "4417-3300" } });
+    const as_ = { name: "Lee Park", title: "Owner", agrees: true as const };
+    await lee.call(signAgreement, { params, body: { version: a.version, plan: a.offer.plan, ...as_ } });
+    // And reads the same afterwards, because the next version is signed from it.
+    expect((await reads()).offer).toEqual(a.offer);
   });
 
   it("in the week in which it is sold both owners are paid, each at their own bank", async () => {
@@ -378,6 +386,12 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
       (await ana.ask(answerAccessRequest, { params: { ...params, id }, body: { answer: "owner" } })).code,
     ).toBe("too_late");
     expect((await ana.call(getTeam, { params })).requests).toEqual([]);
+
+    // Later Rob buys the roastery, and the license says so.
+    await stage.given.claims({ listing: shop, email: "rob@example.com", name: "Rob Lane", how: "license" });
+    await stage.given.claim({ listing: shop });
+    await stage.given.clock({ days: 4 });
+    expect((await rob.call(getWork, { params })).role).toBe("owner");
   });
 
   it("says “I am the owner”, and the owner lets them in as staff: they are staff", async () => {
