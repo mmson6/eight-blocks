@@ -448,7 +448,7 @@ export function lineFromShop(o: OrderInMail, d: { readonly body: string; readonl
     subject: `${w.shortShop(o.shop)} about your order ${o.number}`,
     from: `${o.shop} via Eight Blocks`,
     blocks: [
-      { title: `A line from ${w.shortShop(o.shop)}.` },
+      { title: `${w.lineFrom(o.shop)}.` },
       { panel: o.shop, text: `“${d.body}”` },
       { button: "Write back", to: d.url, quiet: true },
     ],

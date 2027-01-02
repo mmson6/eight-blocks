@@ -15,6 +15,7 @@ import {
   shortShop,
   time,
 } from "./base";
+import { workingHours } from "./help";
 import { type Says, say } from "./says";
 
 // Words about an order that a page and an email both say.
@@ -165,6 +166,19 @@ const UNDER_TALK: Says<TalkNow<string>, [TalkInWords], string> = {
 /** What stands under a conversation, for whoever wrote to us. "": nothing. */
 export const underTalk = (t: TalkInWords & { readonly state: TalkNow<string> }): string =>
   say(UNDER_TALK, t.state, t);
+
+/** What the shop has written about an order. */
+export const lineFrom = (shop: string): string => `A line from ${shortShop(shop)}`;
+
+/** Who reads what somebody writes about an order, and how soon they hear. */
+export const whoReads = (o: {
+  readonly with: "us" | "shop";
+  readonly shop: string;
+  readonly answerHours: number;
+}): string =>
+  o.with === "shop"
+    ? `${shortShop(o.shop)} reads what you write here, and so do we.`
+    : `A person answers within ${workingHours(o.answerHours)}, Monday to Friday, 9 to 5. ${shortShop(o.shop)} does not read this unless we ask them.`;
 
 /** Why a bag on the shelf belongs to nobody anymore (roasters 3.16). */
 export const WHY_NOBODYS = {

@@ -7,9 +7,12 @@ import type { Who } from "../shared/who";
 import type { OrderRecord, Person, Tx } from "./tx";
 
 // Talking with us (Web 3.35, 10.21, 11.2). One conversation about one thing, and everybody writes under their own name.
+// About an order there can be two: what somebody writes to us, which their shop never reads, and the lines of the shop with the answers to them.
 // Lines that our own rule writes are a word with "#" in front. `packages/words` holds the sentence.
 
 export type Author = "customer" | "us" | "roastery";
+/** Who reads it with them. We read both. */
+export type TalkWith = "us" | "shop";
 
 export interface TalkRecord {
   readonly id: string;
@@ -35,8 +38,8 @@ export interface Talks {
   /** Locks it. Only for whoever may read it. */
   get(id: string): Promise<TalkRecord>;
   ofReport(reportId: string): Promise<{ readonly id: string } | null>;
-  /** The conversation about this order that is still open. */
-  openOf(orderId: string): Promise<{ readonly id: string; readonly about: string } | null>;
+  /** The conversation about this order that goes on. With us it ends, and the next question starts a new one. With the shop there is only one. */
+  openOf(orderId: string, with_: TalkWith): Promise<{ readonly id: string; readonly about: string } | null>;
   say(
     id: string,
     line: {
@@ -69,7 +72,7 @@ export async function startTalk(
   const { id } = await tx.talks.start({
     person: null,
     orderId: o.order.id,
-    roasteryId: o.order.shop.id,
+    roasteryId: null,
     about: o.about,
     reportId: o.reportId,
     at: o.now,
@@ -101,6 +104,8 @@ export interface LineWish {
   /** Goes on in this conversation. */
   readonly talkId: string | null;
   readonly orderNumber: string | null;
+  /** About an order: who should read it. */
+  readonly with?: TalkWith;
   /** For somebody we do not know yet. */
   readonly email: string | null;
   readonly about: string | null;
@@ -128,8 +133,10 @@ export const makeWriteToUs =
       const going = wish.talkId
         ? await tx.talks.get(wish.talkId)
         : order
-          ? await tx.talks.openOf(order.id)
+          ? await tx.talks.openOf(order.id, wish.with ?? "us")
           : null;
+      // The shop writes first, or not at all.
+      if (order && wish.with === "shop" && !going) throw new NotFound("conversation");
       const shop = wish.shop ? await tx.shops.withSlug(wish.shop) : null;
       const isTheirs = shop && who.kind === "user" && (await tx.team.roleOf(shop.id, who.userId)) !== null;
       const { id } =
@@ -229,7 +236,7 @@ export const makeShopWrites =
       if (!(await tx.team.mayWrite(m.shopId, m.userId))) throw new Refused("not_yours", { needs: "manager" });
       const body = text.trim();
       if (body.length < 2 || body.length > 1000) throw new Refused("invalid_request", { field: "body" });
-      const going = await tx.talks.openOf(order.id);
+      const going = await tx.talks.openOf(order.id, "shop");
       const { id } =
         going ??
         (await tx.talks.start({

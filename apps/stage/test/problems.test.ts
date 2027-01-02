@@ -314,7 +314,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
     await stage.given.until({ number, status: "ready" });
     const asked = await report(c.browser, number, "not_found");
     expect(asked.next).toBe("asked_shop");
-    const talk = await c.browser.call(getTalk, { params: { number } });
+    const talk = await c.browser.call(getTalk, { params: { number }, query: {} });
     expect(talk.lines.map((l) => [l.author, l.body])).toEqual([
       ["customer", "#not_found"],
       ["us", "#asked_shop"],
@@ -325,7 +325,7 @@ describe.skipIf(!adminUrl)("a problem", () => {
       answer: "still_here",
       note: "It was on the shelf for Thursday.",
     });
-    const after = await c.browser.call(getTalk, { params: { number } });
+    const after = await c.browser.call(getTalk, { params: { number }, query: {} });
     expect(after).toMatchObject({ state: { is: "solved" } });
     expect(after.lines.at(-1)).toMatchObject({
       author: "roastery",

@@ -83,6 +83,7 @@ export const StepKind = words("order_green", "sales_tax", "income_tax", "tax_rat
 export const StopReason = words("something_in_it", "felt_ill", "mold");
 export const StopTopic = words("roast_days", "new_coffee", "openings", "one_question", "tell_me_when", "offers", "listing_report", "from_roaster", "points", "everything");
 export const SwitchName = words("take_orders", "take_payments", "send_payouts", "send_messages", "first_order_discount");
+export const TalkWith = words("us", "shop");
 export const Taste = words("fruity_bright", "chocolate_nutty", "bold_dark");
 export const TeamTopic = words("here", "sold", "question", "forgotten", "next_roast", "new_order", "happened", "week", "money", "payout");
 export const WhenHere = words("until_tap", "once", "show", "nothing");

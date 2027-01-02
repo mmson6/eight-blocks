@@ -590,7 +590,8 @@ const talkMail =
     const order = t.order_id ? await oneOrder(context, t.order_id) : null;
     // Somebody without an account and without an order has no page to go on. Their answer to this email reaches us.
     const page = t.user_email ? `${config.webUrl}${paths.talk}` : null;
-    const url = order ? await linkTo(context, order, "/talk") : page;
+    const talk = t.roastery_id ? "talk?with=shop" : "talk";
+    const url = order ? await linkTo(context, order, `/${talk}`) : page;
     const base = {
       to,
       key: `${author}_wrote:${line.id}`,
@@ -617,7 +618,7 @@ const talkMail =
               app: {
                 userId: t.user_id,
                 words: w.notices.answer(order?.number ?? null),
-                opens: order ? `/orders/${order.number}/talk` : "/help/talk",
+                opens: order ? `/orders/${order.number}/${talk}` : "/help/talk",
                 pile: order?.number ?? "talk",
                 productId: null,
                 topic: "orders" as const,

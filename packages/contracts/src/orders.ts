@@ -61,6 +61,8 @@ export const ProblemKind = z.enum([
 ]);
 export type ProblemKind = z.infer<typeof ProblemKind>;
 /** Why a report stopped a whole roast by itself. */
+/** Who reads a conversation about an order with whoever bought it. We read both. */
+export const TalkWith = z.enum(["us", "shop"]);
 export const StopReason = z.enum(["something_in_it", "felt_ill", "mold"]);
 
 export const Address = z.object({
@@ -287,7 +289,8 @@ export const Order = z.object({
       fineAgain: z.boolean(),
     }),
   ),
-  talkId: z.string().nullable(),
+  /** The conversations about it. With the shop there is one as soon as the shop has written. */
+  talks: z.array(TalkWith),
   /** The door should be open right now, and a bag waits behind it. */
   canSayClosed: z.boolean(),
   /** The same coffees again, as far as they can be bought now. */
@@ -679,6 +682,7 @@ export const TalkLine = z.object({
 export const Talk = z.object({
   id: z.string(),
   about: z.string(),
+  with: TalkWith,
   orderNumber: z.string().nullable(),
   coffee: z.string().nullable(),
   shop: z.string().nullable(),
@@ -697,8 +701,9 @@ export const getTalk = endpoint({
   method: "GET",
   path: "/v1/shop/orders/:number/talk",
   door: "customer",
-  what: "The conversation about this order.",
+  what: "The conversation about this order: with us, or with the shop if it has written.",
   params: byNumber,
+  query: z.object({ with: TalkWith.default("us") }),
   answer: Talk,
 });
 
@@ -726,9 +731,9 @@ export const writeAboutOrder = endpoint({
   method: "POST",
   path: "/v1/shop/orders/:number/talk",
   door: "customer",
-  what: "One more line in the conversation about this order.",
+  what: "One more line in the conversation about this order. The shop reads it only if it is with the shop.",
   params: byNumber,
-  body: z.object({ body: z.string().trim().min(1).max(4000) }),
+  body: z.object({ body: z.string().trim().min(1).max(4000), with: TalkWith.default("us") }),
   answer: Done,
 });
 
@@ -759,6 +764,7 @@ export const wasItAllRight = endpoint({
   params: byNumber,
   body: z.object({
     yes: z.boolean(),
+    with: TalkWith.default("us"),
     report: z.uuid().nullish(),
     note: z.string().trim().max(2000).nullish(),
   }),

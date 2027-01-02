@@ -233,6 +233,8 @@ A report over $25, or a third one in 90 days, waits for a person before money mo
 
 `talkNow` says how a conversation stands, for the page of an order, for “Write to us” without one, and for our own list (10.21).
 
+About an order there can be two conversations. **With us:** the shop never reads it, because it may be about the shop. **With the shop:** it begins when the shop writes, the shop reads the answers, and so do we. Each has its own page, which says who reads it.
+
 | It is | When | What the page says |
 | --- | --- | --- |
 | `open` | They wrote last, and wait for us. Also if it had been solved, or if they have said “Not yet” **(proposed)** | By when a person answers. Once that hour is over: that it takes longer **(proposed)** |

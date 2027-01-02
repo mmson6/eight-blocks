@@ -117,9 +117,9 @@ Made by `pnpm openapi` from `packages/contracts`. Do not edit it by hand. What g
 | `GET /v1/shop/batch-stops/:id` | `getStop` | Everybody | A roast that was stopped. If nobody should drink it, everybody may read it. |  |
 | `GET /v1/shop/orders/:number/stops/:id` | `getMyStop` | The customer, or a guest who paid | The same for somebody who has a bag of it, with what they can choose. Opening it counts as read. |  |
 | `POST /v1/shop/orders/:number/stops/:id/choice` | `chooseAfterStop` | The customer, or a guest who paid | A new bag, or the money. **Once.** |  |
-| `GET /v1/shop/orders/:number/talk` | `getTalk` | The customer, or a guest who paid | The conversation about this order. |  |
+| `GET /v1/shop/orders/:number/talk` | `getTalk` | The customer, or a guest who paid | The conversation about this order: with us, or with the shop if it has written. |  |
 | `GET /v1/shop/me/talks` | `listTalks` | Signed in | My conversations with us, the newest first. |  |
-| `POST /v1/shop/orders/:number/talk` | `writeAboutOrder` | The customer, or a guest who paid | One more line in the conversation about this order. |  |
+| `POST /v1/shop/orders/:number/talk` | `writeAboutOrder` | The customer, or a guest who paid | One more line in the conversation about this order. The shop reads it only if it is with the shop. |  |
 | `POST /v1/shop/talk` | `writeToUs` | Everybody | A question to us. One of us answers within four working hours. | 20 a day |
 | `POST /v1/shop/orders/:number/talk/right` | `wasItAllRight` | The customer, or a guest who paid | Was everything all right in the end? If not, one of us reads it. With `report`: a week after it was solved. |  |
 | `GET /v1/shop/orders/:number/here` | `lookAtHere` | The customer, or a guest who paid | What the shop knows of somebody at its counter. The page asks every few seconds while it is open. |  |

@@ -29,10 +29,16 @@ import { coffeesOf } from "./words";
 
 /** "Ask about this order" (App 5.27), and what was said about it since (8.4). New lines appear by themselves while the page is open. */
 export function TalkScreen() {
-  const { number = "" } = useLocalSearchParams<{ number: string }>();
+  const { number = "", with: said } = useLocalSearchParams<{ number: string; with?: string }>();
+  const who = said === "shop" ? "shop" : "us";
   const order = useOrder(number);
   const o = order.data;
-  const talk = useAsk(getTalk, { params: { number } }, { when: Boolean(o?.talkId), every: 8, fresh: 5 });
+  const isThere = o?.talks.includes(who) ?? false;
+  const talk = useAsk(
+    getTalk,
+    { params: { number }, query: { with: who } },
+    { when: isThere, every: 8, fresh: 5 },
+  );
   if (!o)
     return (
       <Page title="Write to us" home={paths.order(number)}>
@@ -40,21 +46,23 @@ export function TalkScreen() {
       </Page>
     );
   // The first line makes the conversation, so before that there is none to ask for.
-  return o.talkId && !talk.data ? (
+  return isThere && !talk.data ? (
     <Page title={`About ${number}`} home={paths.order(number)}>
       {talk.isError ? <Loaded of={talk}>{() => null}</Loaded> : <Waiting />}
     </Page>
   ) : (
-    <Write order={o} talk={o.talkId ? (talk.data ?? null) : null} look={() => talk.refetch()} />
+    <Write order={o} who={who} talk={isThere ? (talk.data ?? null) : null} look={() => talk.refetch()} />
   );
 }
 
 function Write({
   order: o,
+  who,
   talk: t,
   look,
 }: {
   readonly order: Order;
+  readonly who: Talk["with"];
   readonly talk: Talk | null;
   readonly look: () => Promise<unknown>;
 }) {
@@ -70,7 +78,7 @@ function Write({
     const body = text.trim();
     if (!body) return feel.no();
     void run(async () => {
-      await ask(writeAboutOrder, { params: { number: o.number }, body: { body } });
+      await ask(writeAboutOrder, { params: { number: o.number }, body: { body, with: who } });
       feel.done();
       setText("");
       await renewOrders();
@@ -79,7 +87,7 @@ function Write({
   };
   const right = (yes: boolean) =>
     void run(async () => {
-      await ask(wasItAllRight, { params: { number: o.number }, body: { yes } });
+      await ask(wasItAllRight, { params: { number: o.number }, body: { yes, with: who } });
       await look();
     });
   const shop = w.shortShop(o.shop.name);
@@ -91,7 +99,9 @@ function Write({
           ? "Ask about this order"
           : t.about === "not_found"
             ? "They could not find your bag"
-            : `About ${o.number}`
+            : who === "shop"
+              ? w.lineFrom(o.shop.name)
+              : `About ${o.number}`
       }
       sub={t ? `${coffeesOf(o.items)}, ${shop}` : undefined}
       home={paths.order(o.number)}
@@ -151,7 +161,7 @@ function Write({
       <T k="note" tone="soft">
         {t?.state.is === "open"
           ? w.underTalk(t)
-          : `A person answers within ${w.workingHours(o.promises.answerHours)}, Monday to Friday, 9 to 5. ${shop} does not read this unless we ask them.`}
+          : w.whoReads({ with: who, shop: o.shop.name, ...o.promises })}
       </T>
     </Page>
   );

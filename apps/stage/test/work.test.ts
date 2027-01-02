@@ -17,6 +17,7 @@ import {
   getShopProblem,
   getShopStop,
   getStickers,
+  getTalk,
   getTeam,
   getToday,
   getWork,
@@ -43,6 +44,7 @@ import {
   tickStopStep,
   undoHandOver,
   undoRoasted,
+  writeAboutOrder,
   writeToCustomer,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
@@ -323,13 +325,17 @@ describe.skipIf(!adminUrl)("a day in the shop", () => {
     const person = people.find((p) => p.name.startsWith("Jamie"))?.id ?? "";
     await ana.call(changePerson, { params: { shop, person }, body: { answersCustomers: true } });
     expect(await mayWrite(jamie)).toBe(true);
+    const toUs = { params: { number }, body: { body: "The man at the counter scares me." } };
+    await browser.call(writeAboutOrder, toUs);
     await jamie.call(writeToCustomer, line);
     await stage.settle();
     expect(await stage.mailsTo(email)).toContain("line_from_shop");
-    expect((await jamie.call(getShopOrder, { params: { shop, number } })).talk.at(-1)).toMatchObject({
-      author: "roastery",
-      body: "Sorry about that, Dana!",
-    });
+    // The shop never reads what somebody writes to us, and we still owe an answer to it.
+    expect((await jamie.call(getShopOrder, { params: { shop, number } })).talk).toMatchObject([
+      { author: "roastery", body: "Sorry about that, Dana!" },
+    ]);
+    const withUs = await browser.call(getTalk, { params: { number }, query: {} });
+    expect(withUs).toMatchObject({ state: { is: "open" }, lines: [toUs.body] });
   });
 
   it("takes a break, and comes back by itself in the morning", async () => {

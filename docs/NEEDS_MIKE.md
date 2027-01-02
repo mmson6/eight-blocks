@@ -191,6 +191,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | The agreement, for a new owner | “First say who sells from now on. We need your legal name and your account at the state’s tax office. Then you can sign, and new orders come in again.” “Until Oct 18 a first order we bring costs 20%, not 25%.” | See row 36 |
 | The letter to a new owner | “Three things first. Type your legal name and your account at the state’s tax office. Then sign the agreement, so new orders can come in. And connect your bank, so the money finds you.” | See row 36 |
 | The bank of a shop, while somebody else says that it is theirs | “Somebody else says that this roastery is theirs. A person looks at it within one working day. Until then nobody can change the bank.” | See row 34 |
+| The page of an order, when the shop has written, and the page behind it | “A line from Blue Door”. “Blue Door reads what you write here, and so do we.” | The shop could read what somebody had written to us about it. Now there are two conversations. Before, this page also said: “Blue Door does not read this” |
 | Our phones | “A payout does not leave”, “A refund does not leave” | Stripe has said no for 15 hours |
 | Three sentences with a number of a rule | “kept it for seven more days” (before: “for one more week”), “the last 60 days” (“the last sixty days”), “We tell you 30 days before any would go” (“a month before”) | The number comes from the rule now, so it is written as the rule has it. “Nobody opened it in its week” is “in time” |
 

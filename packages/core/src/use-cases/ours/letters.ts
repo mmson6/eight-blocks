@@ -58,7 +58,7 @@ export function makeOurLetters({ unit, clock }: OurLettersDeps) {
           ? { userId: known.userId, email: null }
           : { userId: null, email: known.email };
         const order = o.orderNumber ? await tx.orders.get({ number: o.orderNumber }) : null;
-        const going = order ? await tx.talks.openOf(order.id) : null;
+        const going = order ? await tx.talks.openOf(order.id, "us") : null;
         const { id } =
           going ??
           (await tx.talks.start({

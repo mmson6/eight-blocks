@@ -52,6 +52,7 @@ import {
   stayedThere,
   stoppedItems,
   TASTE_INSTEAD,
+  type TalkWith,
   type Tx,
   WARNING_DAYS,
   type Who,
@@ -175,7 +176,7 @@ export interface OrderOnPage {
     /** They picked up the rest, and this bag stayed in the shop. */
     readonly stayed: boolean;
   }[];
-  readonly talkId: string | null;
+  readonly talks: TalkWith[];
   readonly again: readonly Wish[];
   readonly askAbout: string | null;
   readonly friend: { readonly since: Date; readonly email: string | null } | null;
@@ -374,13 +375,14 @@ export function makeOrderPages({ database, clock, secrets }: ReadDeps) {
         });
       }),
 
-    talkAbout: (who: Who, number: string) =>
+    talkAbout: (who: Who, number: string, with_: TalkWith) =>
       read(who, async (trx, _tx, now) => {
         const order = await mine(trx, number, now);
         const seen = await trx
           .selectFrom("support_thread")
           .select("id")
           .where("order_id", "=", order.id)
+          .where("roastery_id", with_ === "shop" ? "is not" : "is", null)
           .orderBy("created_at", "desc")
           .limit(1)
           .executeTakeFirst();
@@ -588,13 +590,11 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
     .where("s.told_at", "is not", null)
     .where(sql<boolean>`(s.reopened_at is null or ${STOP_COUNTS})`)
     .execute();
-  const talk = await trx
+  const talks = await trx
     .selectFrom("support_thread")
-    .select("id")
+    .select("roastery_id")
     .where("order_id", "=", id)
-    .orderBy("created_at", "desc")
-    .limit(1)
-    .executeTakeFirst();
+    .execute();
   const held = await tx.stops.heldBack(id);
   const isStopped = (i: OrderRecord["items"][number]) => held.includes(i.id);
   const labelAt = await labelledAt(trx, id);
@@ -724,7 +724,7 @@ async function onPage(trx: Scoped, tx: Tx, order: OrderRecord, now: Date): Promi
       fineAgain: fine.has(s.id),
       stayed: stayed(s),
     })),
-    talkId: talk?.id ?? null,
+    talks: (["us", "shop"] as const).filter((x) => talks.some((t) => isWith(t) === x)),
     friend: friend ? { since: friend.created_at, email: friend.email } : null,
     counterName:
       order.pickupName === null || canReadAtCounter(order.pickupName) || !canBeFetched(state)
@@ -887,6 +887,9 @@ async function stopOnPage(trx: Scoped, id: string, now: Date) {
   };
 }
 
+/** About an order: the shop reads along only where it has written. */
+const isWith = (t: { readonly roastery_id: string | null }): TalkWith => (t.roastery_id ? "shop" : "us");
+
 async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
   if (ids.length === 0) return [];
   const rows = await trx
@@ -923,6 +926,7 @@ async function talksOnPage(trx: Scoped, ids: readonly string[], now: Date) {
       {
         id: t.id,
         about: t.about,
+        with: t.order_id ? isWith(t) : ("us" as const),
         orderNumber: t.number,
         coffee: t.coffee,
         shop: t.shop,

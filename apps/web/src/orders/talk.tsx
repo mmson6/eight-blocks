@@ -42,7 +42,15 @@ export function Bubbles({ talk: t }: { readonly talk: Talk }) {
 }
 
 /** "Talking with us" (Web 3.35). New lines appear by themselves while the page is open. */
-export function OrderTalk({ order: o, first }: { readonly order: Order; readonly first: Talk | null }) {
+export function OrderTalk({
+  order: o,
+  who,
+  first,
+}: {
+  readonly order: Order;
+  readonly who: Talk["with"];
+  readonly first: Talk | null;
+}) {
   const [talk, setTalk] = useState(first);
   const [text, setText] = useState("");
   const { busy, wrong, run } = useCall();
@@ -50,13 +58,13 @@ export function OrderTalk({ order: o, first }: { readonly order: Order; readonly
 
   const load = useCallback(async () => {
     try {
-      const next = await askApi(getTalk, { params: { number: o.number } });
+      const next = await askApi(getTalk, { params: { number: o.number }, query: { with: who } });
       setTalk((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
     } catch (error) {
       // No conversation yet, or no signal. The next look finds out.
       if (!(error instanceof ApiError)) throw error;
     }
-  }, [o.number]);
+  }, [o.number, who]);
   useEffect(() => {
     const timer = setInterval(() => {
       if (document.visibilityState === "visible") void load();
@@ -69,7 +77,7 @@ export function OrderTalk({ order: o, first }: { readonly order: Order; readonly
     const body = text.trim();
     if (!body) return;
     void run(async () => {
-      await askApi(writeAboutOrder, { params: { number: o.number }, body: { body } });
+      await askApi(writeAboutOrder, { params: { number: o.number }, body: { body, with: who } });
       setText("");
       await load();
       end.current?.scrollIntoView({ block: "end", behavior: "smooth" });
@@ -77,23 +85,22 @@ export function OrderTalk({ order: o, first }: { readonly order: Order; readonly
   };
   const right = (yes: boolean) =>
     run(async () => {
-      await askApi(wasItAllRight, { params: { number: o.number }, body: { yes } });
+      await askApi(wasItAllRight, { params: { number: o.number }, body: { yes, with: who } });
       await load();
     });
 
-  const shop = w.shortShop(o.shop.name);
   const title = !talk
     ? "Write to us"
-    : talk.about === "not_found"
-      ? "They could not find your bag"
-      : "Talking with us";
+    : who === "shop"
+      ? w.lineFrom(o.shop.name)
+      : talk.about === "not_found"
+        ? "They could not find your bag"
+        : "Talking with us";
   const under = talk && w.underTalk(talk);
   return (
     <Stack gap={[24, 32]}>
       <Top small={`${o.number}, ${coffeesOf(o.items)}`} title={title}>
-        {talk
-          ? null
-          : `A person answers within ${w.workingHours(o.promises.answerHours)}, Monday to Friday, 9:00 am to 5:00 pm. ${shop} does not read this unless we ask them.`}
+        {talk && who === "us" ? null : w.whoReads({ with: who, shop: o.shop.name, ...o.promises })}
       </Top>
       {talk && talk.lines.length > 0 ? <Bubbles talk={talk} /> : null}
       {talk?.state.is === "solved" ? (
@@ -125,7 +132,7 @@ export function OrderTalk({ order: o, first }: { readonly order: Order; readonly
       ) : null}
       <form onSubmit={send} className="write">
         <Field
-          label="Write to us"
+          label={who === "shop" ? "Write back" : "Write to us"}
           name="line"
           value={text}
           maxLength={4000}

@@ -187,7 +187,7 @@ test("orders, one of them, a line to the customer, and one that cannot be made",
   await press(page, "Send");
   await expect(title(page)).toHaveText("Dana K.");
   await expect(page.getByText("Your order is ready early. Come by today if you like.")).toBeVisible();
-  await given.mail(DANA, "line_from_shop");
+  const line = await given.mail(DANA, "line_from_shop");
 
   await press(page, "I cannot make this order");
   await page.getByLabel("Why? Dana reads this").selectOption("repair");
@@ -196,6 +196,15 @@ test("orders, one of them, a line to the customer, and one that cannot be made",
   await press(page, "Send to Dana");
   await expect(page.getByText("We asked Dana what to do")).toBeVisible();
   await given.mail(DANA, "cannot_make");
+
+  // Dana writes back, and knows who reads it.
+  await page.context().clearCookies();
+  await openLink(page, line, "Write back");
+  await expect(title(page)).toHaveText("A line from Blue Door");
+  await expect(page.getByText("Blue Door reads what you write here, and so do we.")).toBeVisible();
+  await page.getByLabel("Write back").fill("I come at noon.");
+  await press(page, "Send");
+  await expect(page.getByText("I come at noon.")).toBeVisible();
 });
 
 test("labels for the boxes, and the mail collects them", { tag: "@s66" }, async ({

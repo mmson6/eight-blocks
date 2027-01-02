@@ -82,7 +82,7 @@ describe.skipIf(!adminUrl)("whose an order is", () => {
   const say = (browser: Browser, number: string, body: string) =>
     browser.call(writeAboutOrder, { params: { number }, body: { body } });
   const lines = async (browser: Browser, number: string) =>
-    (await browser.call(getTalk, { params: { number } })).lines.map((l) => l.body);
+    (await browser.call(getTalk, { params: { number }, query: {} })).lines.map((l) => l.body);
   const answer = async (number: string, body: string) => {
     const mike = await stage.us();
     const { letters } = await mike.call(listLetters, { query: {} });

@@ -183,6 +183,8 @@ async function orderOnPage(trx: Scoped, at: At, line: LineOnPage, now: Date, clo
       .innerJoin("support_thread as t", "t.id", "m.thread_id")
       .select(["m.author", "m.body", "m.created_at as at"])
       .where("t.order_id", "=", order.id)
+      // What they wrote to us is not for the shop.
+      .where("t.roastery_id", "=", order.shop.id)
       .orderBy("m.created_at")
       .execute(),
     regular: (await regularBehind(trx, { orderId: order.id }))?.everyWeeks ?? null,
