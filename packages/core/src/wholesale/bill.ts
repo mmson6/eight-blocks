@@ -120,8 +120,9 @@ export function whatFits(c: Money, room: Pick<Money, "coffee" | "tax">): Money |
   const share = (of: number, coffee: number): Cents => cents(Math.round((of * coffee) / c.coffee));
   const part = (coffee: number): Money => ({
     coffee: cents(coffee),
-    // All of the bill. No cent of it stays because of rounding.
-    tax: coffee === room.coffee && c.tax >= room.tax ? room.tax : share(c.tax, coffee),
+    // All of the bill. No cent of it stays because of rounding. Its tax is below zero after something taxed came off a bill without tax, and nobody
+    // takes that from it.
+    tax: coffee === room.coffee && room.tax >= 0 && c.tax >= room.tax ? room.tax : share(c.tax, coffee),
     fee: share(c.fee, coffee),
   });
   // Something of it stays. So its row has coffee, and not only tax.
