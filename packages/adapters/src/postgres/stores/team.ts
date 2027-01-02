@@ -297,6 +297,14 @@ export function teamStore(trx: Scoped, who: Who): Team {
 
     onlyFor: (shopId, owner, at) =>
       asSystem(trx, async () => {
+        // The letters about their last money still find them.
+        await sql`
+          insert into ownership_transfer (roastery_id, from_user, to_email, token_hash, expires_at, accepted_at)
+          select m.roastery_id, m.user_id, u.email, gen_random_uuid()::text, ${at}, ${at}
+          from roastery_member m, auth_user u
+          where m.roastery_id = ${shopId} and m.role = 'owner' and m.user_id <> ${owner} and u.id = ${owner}`.execute(
+          trx,
+        );
         await trx
           .deleteFrom("roastery_member")
           .where("roastery_id", "=", shopId)

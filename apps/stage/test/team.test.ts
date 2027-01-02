@@ -13,6 +13,7 @@ import {
   getBank,
   getClaim,
   getPayouts,
+  getPayoutYear,
   getRoast,
   getTeam,
   getToday,
@@ -268,6 +269,8 @@ describe.skipIf(!adminUrl)("the team of a shop", () => {
     // The fourteen days without a bank begin with the first order of the new owner.
     const bank = { ready: false, last4: null, pausesOn: null };
     expect(await newOwner.call(getBank, { params })).toMatchObject(bank);
+    const { months } = await newOwner.call(getPayoutYear, { params: { ...params, year: 2027 } });
+    expect(months.map((m) => m.grossCents + m.taxCollectedCents)).toEqual(months.map(() => 0));
     expect(await stage.mailsTo(lee)).toContain("handed_over_roastery");
     expect(await stage.mailsTo(ANA)).toContain("handed_over_roastery");
 
