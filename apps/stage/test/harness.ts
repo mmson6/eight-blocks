@@ -280,7 +280,7 @@ export class Browser {
       method: spec.method,
       url: pathOf(spec, input as object),
       ...("body" in (input as object) ? { body: (input as { body: unknown }).body } : {}),
-      ...(spec.once ? { headers: { "idempotency-key": key ?? `${this.id}-${++this.keys}` } } : {}),
+      ...(spec.once || key ? { headers: { "idempotency-key": key ?? `${this.id}-${++this.keys}` } } : {}),
     });
     return new Answer(
       response.statusCode,

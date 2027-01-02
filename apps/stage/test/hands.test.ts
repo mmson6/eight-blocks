@@ -45,6 +45,7 @@ import {
   weighBatch,
   whoAmI,
   whoIsOnShift,
+  writeToCustomer,
 } from "@eightblocks/contracts";
 import { sql } from "kysely";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -302,6 +303,43 @@ describe.skipIf(!adminUrl)("several hands in one shop", () => {
       "Jamie says that Guji Hambela has arrived",
       "Jamie says that Kenya Nyeri has arrived",
     ]);
+  });
+
+  it("words to a customer with the same key arrive once: the phone sends them by itself, and then the app", async () => {
+    const [{ number = "" } = {}] = await orders();
+    const ana = await stage.team("ana");
+    const line = { params: { ...params, number }, body: { body: "Your bag is ready early." } };
+    for (let n = 0; n < 2; n++) await ana.call(writeToCustomer, line, "the-key-of-these-words");
+    expect((await ana.call(getShopOrder, { params: { ...params, number } })).talk).toHaveLength(1);
+  });
+
+  it.each([30, 120])("an undo that waited %i minutes together with its step counts", async (minutes) => {
+    const [{ number = "" } = {}] = await orders();
+    await stage.given.until({ number, status: "ready" });
+    await stage.given.clock({ to: "2027-04-22T14:00:00-05:00" });
+    const jamie = await stage.team("jamie");
+    const { id } = await roast(jamie, "2027-04-22");
+    const on = "2027-04-22";
+    const ago = minutes * 60;
+    const give = {
+      what: "hand_over" as const,
+      numbers: [number],
+      proof: "name" as const,
+      code: null,
+      idSeen: false,
+    };
+    const said = await send(
+      jamie,
+      tap(give, ago),
+      tap({ what: "undo_hand_over", number }, ago - 120),
+      tap({ what: "roasted", roast: id, products: null, on }, ago),
+      tap({ what: "undo_roasted", roast: id }, ago - 120),
+    );
+    expect(said.map(([state]) => state)).toEqual(["done", "done", "done", "done"]);
+    expect(await jamie.call(getShopOrder, { params: { ...params, number } })).toMatchObject({
+      state: { is: "ready" },
+    });
+    expect((await roast(jamie, on)).state.is).not.toBe("roasted");
   });
 
   it("counts taps that have waited, each of them once", async () => {

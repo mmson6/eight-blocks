@@ -79,9 +79,10 @@ export function opener(server: FastifyInstance, app: App, opened: Opened) {
             throw error;
           }
         };
-        if (!spec.once) return work();
-
+        // Whoever sends a key can send the same thing again when no answer came. Where it would cost somebody money, we ask for one.
         const key = request.headers["idempotency-key"];
+        if (!spec.once && key === undefined) return work();
+
         if (typeof key !== "string" || key.length < 8 || key.length > 200) {
           throw new Refused("invalid_request", { field: "idempotency-key" });
         }

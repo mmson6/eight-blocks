@@ -49,13 +49,16 @@ const byMember = (m: Member): By => ({ kind: "roastery_member", userId: m.userId
 export interface TapTime {
   /** In seconds. */
   readonly ago?: number;
+  /** An undo that came together with its step. So nobody has heard of the step yet, however long both have waited. */
+  readonly withItsStep?: boolean;
 }
 export function tappedAt(now: Date, { ago = 0 }: TapTime): Date {
   if (ago > OLDEST_TAP_HOURS * 3600) throw new Refused("too_late", { why: "too_old" });
   return new Date(now.getTime() - Math.max(0, ago) * 1000);
 }
 /** "Undo" counts from when it was pressed. A device that was without a signal for longer finds the money and the points gone. */
-const undoneAt = (now: Date, when: TapTime): Date => ((when.ago ?? 0) > 3600 ? now : tappedAt(now, when));
+const undoneAt = (now: Date, when: TapTime): Date =>
+  !when.withItsStep && (when.ago ?? 0) > 3600 ? now : tappedAt(now, when);
 
 const later = (a: Date, b: Date): Date => (a > b ? a : b);
 const minutesLater = (at: Date, minutes: number): Date => new Date(at.getTime() + minutes * 60_000);

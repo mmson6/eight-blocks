@@ -78,11 +78,12 @@ function Count({ coffee: c }: { readonly coffee: CoffeeSheet }) {
   const name = w.shortCoffee(c.name);
   const save = () =>
     run(
-      async () => {
-        const { bags } = await ask(setReadyBags, {
-          params: { shop },
-          body: { size: size.id, bags: n, saw: has?.bags ?? 0, roastedOn },
-        });
+      async (key) => {
+        const { bags } = await ask(
+          setReadyBags,
+          { params: { shop }, body: { size: size.id, bags: n, saw: has?.bags ?? 0, roastedOn } },
+          { key },
+        );
         await renewCoffees();
         feel.done();
         say(

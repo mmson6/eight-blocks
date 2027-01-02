@@ -16,6 +16,11 @@ const OF_A_PERSON = /^\/(account|help)(?=[/?]|$)/;
 
 type Outcome = c.AnswerOf<typeof c.sendTaps>["taps"][number];
 
+/** A wrong tap, and its "Undo". */
+const takesBack = (undo: WaitingTap, step: WaitingTap): boolean =>
+  (undo.what === "undo_roasted" && step.what === "roasted" && step.roast === undo.roast) ||
+  (undo.what === "undo_hand_over" && step.what === "hand_over" && step.numbers.includes(undo.number));
+
 export function handRoutes(open: Open, app: App) {
   const { work } = app.pages;
   const { hands, numbersGreen: green } = app;
@@ -172,9 +177,13 @@ export function handRoutes(open: Open, app: App) {
     if (no[0] && no.length === numbers.length) throw no[0];
   }
 
-  /** What each of the others does. A refusal is an answer, too: somebody else was faster. */
-  async function play(m: Member, t: Exclude<WaitingTap, { what: "hand_over" }>): Promise<void> {
-    const at = { ago: t.ago };
+  /** What each of the others does. A refusal is an answer, too: somebody else was faster. `came`: what counts since a moment ago. */
+  async function play(
+    m: Member,
+    t: Exclude<WaitingTap, { what: "hand_over" }>,
+    came: readonly WaitingTap[],
+  ): Promise<void> {
+    const at = { ago: t.ago, withItsStep: came.some((step) => takesBack(t, step)) };
     switch (t.what) {
       case "undo_hand_over":
         return app.undoHandOver(m, t.number, at);
@@ -245,7 +254,12 @@ export function handRoutes(open: Open, app: App) {
   }
 
   /** The same tap twice counts once, also when the answer was lost on its way back. */
-  async function once(m: Member, shop: NonNullable<Entered["shop"]>, t: WaitingTap): Promise<Outcome> {
+  async function once(
+    m: Member,
+    shop: NonNullable<Entered["shop"]>,
+    t: WaitingTap,
+    came: readonly WaitingTap[],
+  ): Promise<Outcome> {
     const now = app.clock.now();
     const say = (state: Outcome["state"], code: string | null = null): Outcome => ({ id: t.id, state, code });
     // This tablet was signed out. What was tapped before that still counts.
@@ -268,7 +282,7 @@ export function handRoutes(open: Open, app: App) {
     try {
       let code: "twice" | null = null;
       if (t.what === "hand_over") code = await handOver(m, t);
-      else await play(m, t);
+      else await play(m, t, came);
       const answer = say("done", code);
       await app.onceStore.finish(key, answer);
       return answer;
@@ -290,12 +304,17 @@ export function handRoutes(open: Open, app: App) {
     const { member } = atWork(call);
     if (!call.shop) throw new Refused("sign_in");
     const taps: Outcome[] = [];
+    const came: WaitingTap[] = [];
     const now = app.clock.now().getTime();
     const all = call.body.taps.map((t) =>
       t.at ? { ...t, ago: Math.max(0, (now - Date.parse(t.at)) / 1000) } : t,
     );
     // The oldest one first, whatever the order in which they come.
-    for (const t of all.sort((a, b) => b.ago - a.ago)) taps.push(await once(member, call.shop, t));
+    for (const t of all.sort((a, b) => b.ago - a.ago)) {
+      const said = await once(member, call.shop, t, came);
+      if (said.state === "done") came.push(t);
+      taps.push(said);
+    }
     return { taps };
   });
 }
