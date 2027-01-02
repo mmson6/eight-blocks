@@ -141,6 +141,18 @@ describe.skipIf(!adminUrl)("a label that nobody uses", () => {
     expect(history.at(-1)).toMatchObject({ what: "shipped" });
   });
 
+  it("on a bag that was ready when they bought it: it is set aside, so nobody calls it off or picks it up instead", async () => {
+    const marcala = [{ coffee: "blue-door/honduras-marcala", from: "shelf" }];
+    const { number, browser } = await order({ lines: marcala });
+    const may = async () => (await browser.call(getOrder, { params: { number } })).allowed;
+    expect(await may()).toContain("cancel");
+    await print(number);
+    await stage.given.clock({ minutes: 300 });
+    expect(await may()).not.toEqual(expect.arrayContaining(["cancel"]));
+    expect((await browser.ask(cancelOrder, { params: { number } })).code).toBe("too_late");
+    expect(labels()).toMatchObject([{ cancelled: false }]);
+  });
+
   it("is given back when it was called off while it was being bought", async () => {
     const { number } = await order();
     await stage.given.until({ number, status: "roasted" });

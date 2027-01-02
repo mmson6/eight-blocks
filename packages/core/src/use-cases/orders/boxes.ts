@@ -344,6 +344,13 @@ async function isDelivered(it: Heard): Promise<void> {
     change: { fulfilledAt: news.at },
   });
   await tx.choices.close(order.id, "outdated", now);
+  // It was on its way back, they had paid for a second way, and here it is.
+  if (it.box.status === "returning" && (await secondPostageBack(tx, again, "not_arrived", now)))
+    await tx.outbox.add({
+      kind: "email",
+      email: "refund",
+      about: { orderId: order.id, because: "came_after_all" },
+    });
   await mail(it, "delivered");
 }
 

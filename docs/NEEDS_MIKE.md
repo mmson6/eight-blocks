@@ -182,6 +182,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | The page of a stopped roast, and the letter that it was a false alarm | “Your bag does not come from this roast anymore. Your order says how it goes on” | See row 32 |
 | The page of the shop, about a bag of a stopped roast | “Dana does not get it from this roast anymore” | See row 32 |
 | The letter and the notice about a bag that waits, when a shop has changed its hours | “The shop has new opening hours.” | They were promised this letter, and nobody sent it |
+| The letter that the postage for a second way goes back | “USPS brought your box to your door after all, so it does not go out again. This is the postage that you had paid for it.” | Nobody gave it back before |
 | Our phones | “A payout does not leave”, “A refund does not leave” | Stripe has said no for 15 hours |
 | Three sentences with a number of a rule | “kept it for seven more days” (before: “for one more week”), “the last 60 days” (“the last sixty days”), “We tell you 30 days before any would go” (“a month before”) | The number comes from the rule now, so it is written as the rule has it. “Nobody opened it in its week” is “in time” |
 

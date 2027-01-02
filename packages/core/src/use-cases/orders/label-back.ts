@@ -50,11 +50,11 @@ async function backToWhoCarried(tx: Tx, order: OrderRecord, boxId: string, now: 
 
 /**
  * The order is over, or it goes another way, and nothing of it is roasted yet. So nothing is in the box. Later the box may lie in a mailbox
- * without a scan, and then only the shop knows.
+ * without a scan, and then only the shop knows. So it is with a bag that was bought from the shelf (`changeUntil`), from the label on.
  */
 export async function noBoxGoes(tx: Tx, order: OrderRecord, by: By, now: Date): Promise<void> {
-  if (order.fulfillment === "shipping" && (order.status === "placed" || order.status === "scheduled"))
-    await giveLabelBack(tx, order, by, now);
+  const isToBeRoasted = order.changeUntil !== null && ["placed", "scheduled"].includes(order.status);
+  if (order.fulfillment === "shipping" && isToBeRoasted) await giveLabelBack(tx, order, by, now);
 }
 
 /**

@@ -45,6 +45,14 @@ describe.skipIf(!adminUrl)("a box", () => {
     return { number, email, browser };
   };
   const page = (browser: Browser, number: string) => browser.call(getOrder, { params: { number } });
+  /** They pay for a second way while it goes back. Returns what that costs. */
+  const paysAgain = async (browser: Browser, number: string) => {
+    const totalCents = (await page(browser, number)).shipInstead?.cents ?? 0;
+    const body = { address: WELLS, cardToken: "card_visa_4242", totalCents };
+    expect((await browser.call(payPostage, { params: { number }, body })).status).toBe("paid");
+    await stage.settle();
+    return totalCents;
+  };
   const labels = () => stage.outside.labels.bought;
   /** The label service was silent, and our programs said so. */
   const saidSo = () => {
@@ -372,13 +380,8 @@ describe.skipIf(!adminUrl)("a box", () => {
     it("gets lost on its way back: after two weeks they choose again, and postage for a second way goes back", async () => {
       const { number, email, browser } = await order("shipped");
       await stage.given.box({ number, what: "returning", note: "Insufficient Address" });
-      const { shipInstead, money } = await page(browser, number);
-      const paid = await browser.call(payPostage, {
-        params: { number },
-        body: { address: WELLS, cardToken: "card_visa_4242", totalCents: shipInstead?.cents ?? 0 },
-      });
-      expect(paid.status).toBe("paid");
-      await stage.settle();
+      const { money } = await page(browser, number);
+      const postage = await paysAgain(browser, number);
       await stage.given.clock({ days: 13 });
       expect(await page(browser, number)).toMatchObject({
         state: { is: "goes_back", wants: "ship" },
@@ -387,20 +390,36 @@ describe.skipIf(!adminUrl)("a box", () => {
       await stage.given.clock({ days: 2 });
       expect(await page(browser, number)).toMatchObject({
         choice: { kind: "late", options: ["refund", "new_bag", "wait"] },
-        refunds: [{ amountCents: shipInstead?.cents }],
+        refunds: [{ amountCents: postage }],
       });
       const letter = (await stage.given.mails({ to: email })).find((m) => m.template === "box_late");
       expect(letter?.text).toContain("USPS was bringing your box back to Blue Door, and it is not there.");
       await browser.call(answerChoice, { params: { number }, body: { option: "refund" } });
       const { refunds } = await page(browser, number);
-      expect(refunds.reduce((n, r) => n + r.amountCents, 0)).toBe(
-        money.totalCents + (shipInstead?.cents ?? 0),
-      );
+      expect(refunds.reduce((n, r) => n + r.amountCents, 0)).toBe(money.totalCents + postage);
       // No label had used the second postage, so it waits nowhere anymore.
       expect((await stage.books(number)).postage_payable).toBeUndefined();
     });
 
-    it("was brought all the same: the last scan was where the customer lives", async () => {
+    it.each(["late", "returned"] as const)(
+      "%s on its second way: they are asked about that one, whatever they had wished for the first",
+      async (what) => {
+        const { number, browser } = await order("shipped");
+        await stage.given.box({ number, what: "returning", note: "Insufficient Address" });
+        await paysAgain(browser, number);
+        await stage.given.clock({ days: 2 });
+        await stage.given.box({ number, what: "returned", note: "Delivered, To Original Sender" });
+        await (await stage.team("jamie")).call(printLabels, { params, body: { boxes: [{ number }] } });
+        await stage.given.clock({ minutes: 200 });
+        await stage.given.box({ number, what: "scanned", note: "Left Chicago" });
+        if (what === "late") await stage.given.clock({ days: 7 });
+        else await stage.given.box({ number, what, note: "Delivered, To Original Sender" });
+        // A label has used the postage of the second way, so it does not go back.
+        expect(await page(browser, number)).toMatchObject({ choice: { kind: what }, refunds: [] });
+      },
+    );
+
+    it("was brought all the same: the last scan was where the customer lives, and a second way goes back", async () => {
       const { number, email, browser } = await order("shipped");
       const { shipTo } = await page(browser, number);
       await stage.world.db
@@ -409,9 +428,14 @@ describe.skipIf(!adminUrl)("a box", () => {
         .where("name", "=", "Blue Door Roasters")
         .execute();
       await stage.given.box({ number, what: "returning", note: "Return to Sender" });
+      const postage = await paysAgain(browser, number);
       await stage.given.clock({ days: 1 });
       await stage.given.box({ number, what: "delivered", postalCode: shipTo?.postalCode ?? "" });
-      expect(await page(browser, number)).toMatchObject({ state: { is: "with_them" }, choice: null });
+      expect(await page(browser, number)).toMatchObject({
+        state: { is: "with_them" },
+        choice: null,
+        refunds: [{ amountCents: postage }],
+      });
       expect(await count(email, "delivered")).toBe(1);
     });
   });

@@ -1,4 +1,5 @@
 import type { ChoiceOption, Choices, OpenChoice } from "@eightblocks/core";
+import { sql } from "kysely";
 import type { Scoped } from "../actor";
 import { asSystem } from "../roles";
 
@@ -47,6 +48,11 @@ export function choiceStore(trx: Scoped): Choices {
           .selectFrom("order_choice")
           .select(["kind", "created_at", "chosen", "chosen_at", "options"])
           .where("order_id", "=", orderId)
+          // What they wished for a box that came back was for that one. Another box has left since then, or will.
+          .where(
+            sql<boolean>`not (kind = 'returned' and exists (select 1 from shipment h
+              where h.order_id = order_choice.order_id and h.status <> 'cancelled' and h.created_at > order_choice.created_at))`,
+          )
           .orderBy("created_at", "desc")
           .limit(1)
           .executeTakeFirst();

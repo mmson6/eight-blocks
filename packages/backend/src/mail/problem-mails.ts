@@ -88,6 +88,8 @@ function whyRefund(o: OrderForMail, about: About, kind: string | null): string {
       return `USPS sent your ${friend ? `gift for ${friend}` : "box"} back by mistake.`;
     case "postage":
       return `${o.shop} called this roast back, so the box does not go out again. This is the postage that you had paid for it.`;
+    case "came_after_all":
+      return `USPS brought your ${friend ? `gift to ${friend}` : "box to your door"} after all, so it does not go out again. This is the postage that you had paid for it.`;
     case "wrong_address":
       return `USPS could not deliver your ${friend ? `gift for ${friend}` : "box"} to that address. This is the money for the coffee. The postage is used up.`;
     case "late":

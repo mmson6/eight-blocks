@@ -342,6 +342,8 @@ export interface OrderState {
   readonly fulfillment: Fulfillment;
   /** The order-by time of its roast. null: the bag was roasted before it was sold. */
   readonly changeUntil: Date | null;
+  /** Its box has one, or will in a moment. It may be in the mailbox already, and then only the shop knows. */
+  readonly hasLabel?: boolean;
   /** The last thing the carrier did was to bring the box back to the shop. */
   readonly cameBack?: boolean;
   /** It replaces a bag that went wrong. Nothing was paid for it. */
@@ -378,8 +380,9 @@ const allows = (rule: Rule, order: OrderState, actor: Actor, now: Date): boolean
   rule.by.includes(actor) &&
   rule.from.includes(order.status) &&
   (rule.only === undefined || rule.only === order.fulfillment) &&
-  // Without an order-by time the status alone decides: until the shop has put the bag aside.
-  (rule.before === undefined || order.changeUntil === null || now < order.changeUntil) &&
+  // Without an order-by time: until the shop has put the bag aside, for somebody who comes or in a box.
+  (rule.before === undefined ||
+    (order.changeUntil === null ? order.hasLabel !== true : now < order.changeUntil)) &&
   (rule.needsRoast === undefined || rule.needsRoast === (order.changeUntil !== null)) &&
   (rule.cameBack === undefined || order.cameBack === true) &&
   (rule.newBag === undefined || order.isNewBag === true) &&
