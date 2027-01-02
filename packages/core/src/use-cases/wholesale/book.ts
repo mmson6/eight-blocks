@@ -105,8 +105,8 @@ export interface WholesaleLine {
   readonly bags: number;
   readonly grams: number;
   readonly price: Cents;
-  /** "All roasted" said this day. Until then it is the day of its roast. */
-  readonly roasted?: { readonly on: PlainDate; readonly at: Date } | null;
+  /** "All roasted" said this day. Until then it is the day of its roast. `in`: that roast. Its order can have gone on into another one. */
+  readonly roasted?: { readonly on: PlainDate; readonly at: Date; readonly in: string | null } | null;
   /** It came off the invoice, because this roast was stopped. */
   readonly stopId?: string | null;
   /** The roast of these bags is stopped now. */

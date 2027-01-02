@@ -163,6 +163,14 @@ export const PAID_WITH = {
 export const bankFeeSays = (b: { readonly rateBps: number; readonly mostCents: number }): string =>
   `${percentShort(b.rateBps)}, $${b.mostCents / 100} at most`;
 
+/** Under a coffee of a roast of which nobody has ordered a bag here. */
+export const notForHere = (c: { readonly businessGrams: number; readonly grams: number }): string =>
+  c.businessGrams === 0
+    ? "For your own bags"
+    : c.grams > c.businessGrams
+      ? "For cafés, offices and your own bags"
+      : "For cafés and offices";
+
 /** What the button says when the bags leave the shop. */
 export const WENT_OUT: Readonly<Record<"delivery" | "shipping" | "pickup", string>> = {
   delivery: "It went out",

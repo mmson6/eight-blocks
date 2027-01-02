@@ -4,6 +4,7 @@ import type { Scoped } from "./actor";
 import { loadMenu } from "./menu";
 import { asSystem } from "./roles";
 import { partsFrom } from "./stores/orders";
+import { isFromRoast } from "./stores/wholesale-orders";
 
 // How much of what a shop roasts on one day (Web 7.5, roasters 4.1). The pages show it, and the first batch of a coffee writes down how much it was
 // then (`stores/hands.ts`).
@@ -92,7 +93,7 @@ export async function planned(
   const machine = await machineOf(trx, shopId);
   const extra = await trx
     .selectFrom("roast_extra_line")
-    .select(["product_id", "place", "grams"])
+    .select(["product_id", "place", "grams", "roasted_on"])
     .where("roast_id", "=", roastId)
     .execute();
   const losses = await trx
@@ -128,7 +129,7 @@ export async function planned(
       .selectFrom("wholesale_order_line as l")
       .innerJoin("wholesale_order as o", "o.id", "l.order_id")
       .select(["l.product_id", "l.coffee_id", "l.name", "l.bags", "l.grams", "l.roasted_on"])
-      .where("o.roast_id", "=", roastId)
+      .where(isFromRoast(roastId))
       .where("o.status", "in", ["placed", "out"])
       .execute();
     const gramsOf = (rows: readonly { readonly bags: number; readonly grams: number }[]) =>
@@ -171,7 +172,8 @@ export async function planned(
     const coffees = menu.map((c): PlannedCoffee => {
       const mine = items.filter((i) => i.product_id === c.id);
       const theirs = business.filter((l) => l.product_id === c.id);
-      const places = placesOf(extra.filter((x) => x.product_id === c.id));
+      const own = extra.filter((x) => x.product_id === c.id);
+      const places = placesOf(own);
       const hereGrams = mine.reduce((n, i) => n + (i.grams ?? 0) * i.quantity, 0);
       const businessGrams = gramsOf(theirs);
       const grams = hereGrams + businessGrams + places.website + places.wholesale + places.shelf;
@@ -194,7 +196,7 @@ export async function planned(
         madeOf: made
           .filter((m) => m.product_id === c.id)
           .map((m) => ({ name: m.name, shareBps: m.share_bps })),
-        roasted: isRoasted([...mine, ...theirs]),
+        roasted: isRoasted([...mine, ...theirs, ...own]),
         stepGrams: smallestBag(c),
         coffee: c,
       };

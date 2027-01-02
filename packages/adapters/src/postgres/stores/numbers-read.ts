@@ -156,9 +156,10 @@ export function readNumbers(trx: Scoped, who: Who, now: () => Date) {
           .where("roast_id", "in", ids)
           .execute();
         const { rows: business } = await sql<{ roast_id: string; coffee: string; grams: number }>`
-          select o.roast_id, l.product_id::text as coffee, sum(l.bags * l.grams) as grams
+          select coalesce(l.made_in, o.roast_id) as roast_id, l.product_id::text as coffee, sum(l.bags * l.grams) as grams
           from wholesale_order_line l join wholesale_order o on o.id = l.order_id
-          where o.roast_id = any (${ids}::uuid[]) and o.status in ('placed', 'out') and l.product_id is not null
+          where (o.roast_id = any (${ids}::uuid[]) or l.made_in = any (${ids}::uuid[])) and o.status in ('placed', 'out')
+            and l.product_id is not null
           group by 1, 2`.execute(trx);
         const days = await trx
           .selectFrom("product_roast_day as d")

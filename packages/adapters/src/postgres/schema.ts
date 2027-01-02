@@ -2013,6 +2013,8 @@ export interface RoastExtraLineTable {
   added_by: string;
   created_at: Generated<Date>;
   place: Generated<"website" | "wholesale" | "shelf">;
+  roasted_on: PlainDate | null;
+  said_roasted_at: Date | null;
 }
 
 export interface RoastOrderTable {
@@ -2896,6 +2898,7 @@ export interface WholesaleOrderLineTable {
   price_cents: number;
   roasted_on: PlainDate | null;
   said_roasted_at: Date | null;
+  made_in: string | null;
   stop_id: string | null;
 }
 

@@ -162,11 +162,13 @@ export const makeRoasted =
         );
         done += 1;
       }
-      const forCafes = await tx.wholesale.sayRoasted({ roastId: roast.id, of: productIds, on: today, at });
+      const said = { roastId: roast.id, of: productIds, on: today, at };
+      const forCafes = await tx.wholesale.sayRoasted(said);
+      const ownLeft = await tx.roasts.sayOwn(said);
       // It was stopped before somebody pressed this.
       await joinStops(tx, now);
       await joinStopsOfBusinesses(tx, forCafes.coffees, today, now);
-      if (left === 0 && forCafes.left === 0)
+      if (left === 0 && forCafes.left === 0 && ownLeft === 0)
         await tx.roasts.set(roast.id, { status: "roasted", roastedAt: at, roastedBy: m.userId });
       if (done > 0) {
         const about = { roastId: roast.id, at: at.toISOString() };
@@ -221,6 +223,7 @@ export const makeUndoRoasted =
             await tx.orders.changeItem(item.id, { roastedOn: roast.roastOn, saidRoastedAt: null });
       }
       back += await tx.wholesale.takeRoastedBack({ roastId, since: new Date(since) });
+      back += await tx.roasts.takeOwnBack({ roastId, since: new Date(since) });
       if (back === 0 && (stopped || (roast.roastedAt?.getTime() ?? 0) < since)) throw new Refused("too_late");
       if (roast.status === "roasted")
         await tx.roasts.set(roast.id, {
@@ -256,7 +259,7 @@ export const makeMoveRoast =
       // There may be a roast on that day already. Then the bags go into that one.
       const there = await tx.roasts.on(m.shopId, to.on);
       if (there?.status === "roasted") throw new Refused("invalid_request", { field: "on", why: "roasted" });
-      const made = await tx.roasts.madeIn(roast.id);
+      const someStays = await tx.roasts.isMade(roast.id);
       const target =
         there ??
         (await tx.roasts.move(roast.id, {
@@ -267,7 +270,7 @@ export const makeMoveRoast =
           reason: to.reason === "bad_batch" ? "other" : to.reason,
           note: to.reason === "other" || to.reason === "bad_batch" ? shopSays : null,
           at: now,
-          someStays: made.length > 0,
+          someStays,
         }));
       let told = 0;
       for (const order of orders) {
@@ -291,7 +294,7 @@ export const makeMoveRoast =
         });
         told += 1;
       }
-      if (target.id !== roast.id) await leaves(tx, roast.id, { to: target.id, made, by: m.userId, now });
+      if (target.id !== roast.id) await leaves(tx, roast.id, { to: target.id, someStays, by: m.userId, now });
       return { orders: told };
     });
 
@@ -301,14 +304,13 @@ async function leaves(
   roastId: string,
   o: {
     readonly to: string | null;
-    readonly made: readonly string[];
+    readonly someStays: boolean;
     readonly by: string;
     readonly now: Date;
   },
 ): Promise<void> {
-  if (o.to || o.made.length > 0) await tx.roasts.restOf(roastId, { to: o.to, except: o.made });
-  if (o.made.length > 0)
-    await tx.roasts.set(roastId, { status: "roasted", roastedAt: o.now, roastedBy: o.by });
+  if (o.to || o.someStays) await tx.roasts.restOf(roastId, o.to);
+  if (o.someStays) await tx.roasts.set(roastId, { status: "roasted", roastedAt: o.now, roastedBy: o.by });
   else await tx.roasts.callOff(roastId, o.to ? "moved" : "called_off");
 }
 
@@ -393,7 +395,12 @@ export const makeCancelRoast =
         asked += 1;
       }
       if (o.productIds === null)
-        await leaves(tx, roast.id, { to: null, made: await tx.roasts.madeIn(roast.id), by: m.userId, now });
+        await leaves(tx, roast.id, {
+          to: null,
+          someStays: await tx.roasts.isMade(roast.id),
+          by: m.userId,
+          now,
+        });
       // Nobody can order it for this roast anymore, also while orders are still open.
       else for (const id of o.productIds) await leaveOut(tx, roast.id, id, m.userId, now);
       return { orders: asked };

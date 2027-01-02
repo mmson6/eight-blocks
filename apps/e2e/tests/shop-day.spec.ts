@@ -107,8 +107,14 @@ test("only one coffee came out of the roaster", { tag: "@s69" }, async ({ page, 
   // Somebody says it only on the next morning, so the page asks for the day.
   await given.clock({ to: "2027-04-21T12:20:00Z" });
   await workAs(page, given, stand.url, "jamie", "/roasts/2027-04-20");
+  // The shop roasts some for itself, too. Nobody has ordered a bag of it here.
+  await press(page, "Change the amounts");
+  await page.getByLabel("Coffee").selectOption({ label: "Honduras Marcala" });
+  await page.getByRole("textbox", { name: "Wholesale, pounds" }).fill("20");
+  await press(page, "Save");
   await open(page, "Only some coffees");
   await expect(title(page)).toHaveText("What came out of the roaster?");
+  await page.getByRole("checkbox", { name: /Honduras Marcala\s*For your own bags/ }).uncheck();
   await expect(page.getByRole("radio", { name: "Tuesday, April 20" })).toBeChecked();
   const guji = page.getByRole("checkbox", { name: /Ethiopia Guji Hambela/ });
   await guji.check();

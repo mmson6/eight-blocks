@@ -806,13 +806,21 @@ export interface Roasts {
       readonly roastedBy: string | null;
     },
   ): Promise<void>;
-  /** Coffees of which somebody has said already that they are roasted, for customers or for cafés. */
-  madeIn(id: string): Promise<readonly string[]>;
+  /** Somebody has said already that some of it is roasted: for customers, for cafés or for the shop itself. */
+  isMade(id: string): Promise<boolean>;
+  /** The same as `sayRoasted` of cafés, for what the shop has typed for itself. Returns how many lines of this roast wait for another word. */
+  sayOwn(o: {
+    readonly roastId: string;
+    readonly of: readonly string[] | null;
+    readonly on: PlainDate;
+    readonly at: Date;
+  }): Promise<number>;
+  takeOwnBack(o: { readonly roastId: string; readonly since: Date }): Promise<number>;
   /**
-   * What the shop has typed for itself, and orders of cafés with a bag that is not roasted yet, go into another roast. `to` null: into none, and the
-   * cafés into the next one that fits (`followRoast`). `except`: coffees that are made.
+   * What the shop has typed for itself and is not roasted, and orders of cafés with such a bag, go into another roast. null: into none, and the cafés
+   * into the next one that fits (`followRoast`).
    */
-  restOf(id: string, o: { readonly to: string | null; readonly except: readonly string[] }): Promise<void>;
+  restOf(id: string, to: string | null): Promise<void>;
   /** It does not happen, and its day stays empty. "moved": its bags are in another one. */
   callOff(id: string, because: "called_off" | "moved"): Promise<void>;
   /**

@@ -2485,7 +2485,11 @@ create table roast_extra_line (
   added_by   text not null,
   created_at timestamptz not null default now(),
   -- What else goes into a roast besides the orders from here: their own website, standing wholesale orders, the shelf.
-  place      text not null default 'shelf' check (place in ('website', 'wholesale', 'shelf'))
+  place      text not null default 'shelf' check (place in ('website', 'wholesale', 'shelf')),
+  -- Somebody has said that it is roasted, and for which day. Until then it can go into another roast.
+  roasted_on      date,
+  said_roasted_at timestamptz,
+  constraint roast_extra_line_roasted_check check ((roasted_on is null) = (said_roasted_at is null))
 );
 create unique index roast_extra_line_once_idx on roast_extra_line (roast_id, product_id, place);
 create index roast_extra_line_product_idx on roast_extra_line (product_id);
@@ -5234,6 +5238,8 @@ create table wholesale_order_line (
   -- counts.
   roasted_on      date,
   said_roasted_at timestamptz,
+  -- The roast that has made it. Its order can go on into another one, with the coffees that are not done yet.
+  made_in         uuid references roast (id),
   -- It came off the invoice because of this one. So it comes off once, also if the same roast is stopped twice.
   stop_id         uuid references batch_stop (id),
   unique (order_id, coffee_id),
@@ -5241,6 +5247,7 @@ create table wholesale_order_line (
 );
 create index wholesale_order_line_coffee_idx on wholesale_order_line (coffee_id);
 create index wholesale_order_line_product_idx on wholesale_order_line (product_id) where product_id is not null;
+create index wholesale_order_line_made_in_idx on wholesale_order_line (made_in) where made_in is not null;
 create index wholesale_order_line_stop_idx on wholesale_order_line (stop_id) where stop_id is not null;
 alter table wholesale_order_line enable row level security;
 grant select on wholesale_order_line to eb_app;

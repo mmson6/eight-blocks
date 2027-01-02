@@ -281,7 +281,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **roast_began**: **roast_id** →roast, **coffee_id** uuid, roastery_id →roastery, grams int4, began_at timestamptz
 
-**roast_extra_line**: **id**= uuid, roast_id →roast, product_id →product, grams int4, note? text, added_by text, created_at= timestamptz, place= website/wholesale/shelf
+**roast_extra_line**: **id**= uuid, roast_id →roast, product_id →product, grams int4, note? text, added_by text, created_at= timestamptz, place= website/wholesale/shelf, roasted_on? date, said_roasted_at? timestamptz
 
 **roast_order**: **roastery_id** →roastery, **product_id** →product, place int2
 
@@ -409,7 +409,7 @@ Made by `pnpm --filter @eightblocks/adapters schema` from `db/migrations`. Do no
 
 **wholesale_order**: **id**= uuid, number= text, account_id →wholesale_account, roastery_id →roastery, company_id →company, kind order/regular/event/sample, status asked/placed/out/cancelled/declined, regular_id? →wholesale_regular, planned_on? date, roast_id? →roast, roast_on? date, open_until? timestamptz, gets_there delivery/shipping/pickup, goes_out_on? date, grind text, ship_to jsonb, event_on? date, people? int4, words? text, coffee_cents int4, tax_bps int4, tax_cents int4, tax_filed_by roastery/eightblocks, fee_bps int4, fee_cents= int4, placed_by? text, placed_at? timestamptz, told_at? timestamptz, out_at? timestamptz, tracking? text, ended_at? timestamptz, ended_by? company/roastery/clock, because? text, bill_id? →wholesale_bill, created_at timestamptz, asked_out_at? timestamptz, taken_out= jsonb
 
-**wholesale_order_line**: **id**= int8, order_id →wholesale_order, coffee_id →wholesale_coffee, product_id? →product, name text, bags int4, grams int4, price_cents int4, roasted_on? date, said_roasted_at? timestamptz, stop_id? →batch_stop
+**wholesale_order_line**: **id**= int8, order_id →wholesale_order, coffee_id →wholesale_coffee, product_id? →product, name text, bags int4, grams int4, price_cents int4, roasted_on? date, said_roasted_at? timestamptz, made_in? →roast, stop_id? →batch_stop
 
 **wholesale_own_price**: **account_id** →wholesale_account, **coffee_id** →wholesale_coffee, roastery_id →roastery, price_cents int4
 

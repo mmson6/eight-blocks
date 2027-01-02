@@ -234,7 +234,7 @@ function Asks({ plan }: { readonly plan: RoastPlan }) {
               key={c.id}
               strong
               title={c.name}
-              sub={c.bags > 0 ? `${w.count(c.bags, "bag")} for people here` : "For your own bags"}
+              sub={c.bags > 0 ? `${w.count(c.bags, "bag")} for people here` : w.notForHere(c)}
               picture={
                 <Box row gap={12}>
                   <Tick on={isIn} size={34} />

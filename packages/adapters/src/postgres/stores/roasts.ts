@@ -4,6 +4,7 @@ import type { Scoped } from "../actor";
 import { loadShops } from "../menu";
 import { asSystem } from "../roles";
 import type { DB } from "../schema";
+import { holdCompaniesIn } from "./wholesale-orders";
 
 const record = (r: Selectable<DB["roast"]>): RoastRecord => ({
   id: r.id,
@@ -120,27 +121,50 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
           .execute();
       }),
 
-    madeIn: (id) =>
+    isMade: (id) =>
       asSystem(trx, async () => {
-        const { rows } = await sql<{ coffee: string }>`
-          select coalesce(part ->> 'product_id', v.product_id::text) as coffee
-          from order_item i join product_variant v on v.id = i.product_variant_id
-          left join lateral jsonb_array_elements(i.made_of) part on true
-          where i.roast_id = ${id} and i.roasted_on is not null
-          union
-          select coalesce(l.product_id, l.coffee_id)::text from wholesale_order_line l join wholesale_order o on o.id = l.order_id
-          where o.roast_id = ${id} and l.roasted_on is not null`.execute(trx);
-        return rows.map((r) => r.coffee);
+        const { rows } = await sql<{ some: boolean }>`
+          select exists (select 1 from order_item where roast_id = ${id} and roasted_on is not null)
+            or exists (select 1 from wholesale_order_line where made_in = ${id})
+            or exists (select 1 from roast_extra_line where roast_id = ${id} and roasted_on is not null) as some`.execute(
+          trx,
+        );
+        return rows[0]?.some === true;
       }),
 
-    restOf: (id, { to, except }) =>
+    sayOwn: ({ roastId, of, on, at }) =>
       asSystem(trx, async () => {
-        const rest = sql`roast_id = ${id} and product_id <> all (${[...except]}::uuid[])`;
+        const waits = sql`roast_id = ${roastId} and roasted_on is null`;
+        await sql`
+          update roast_extra_line set roasted_on = ${on}, said_roasted_at = ${at}
+          where ${waits} and (${of === null} or product_id = any (${[...(of ?? [])]}::uuid[]))`.execute(trx);
+        const { rows } = await sql<{ n: number }>`
+          select count(*)::int as n from roast_extra_line where ${waits}`.execute(trx);
+        return rows[0]?.n ?? 0;
+      }),
+
+    takeOwnBack: ({ roastId, since }) =>
+      asSystem(trx, async () => {
+        const { numUpdatedRows } = await trx
+          .updateTable("roast_extra_line")
+          .set({ roasted_on: null, said_roasted_at: null })
+          .where("roast_id", "=", roastId)
+          .where("said_roasted_at", ">=", since)
+          .executeTakeFirst();
+        return Number(numUpdatedRows);
+      }),
+
+    restOf: (id, to) =>
+      asSystem(trx, async () => {
+        await holdCompaniesIn(trx, id);
+        const rest = sql`roast_id = ${id} and roasted_on is null`;
         if (to)
+          // If that one has made some of this coffee already, the two together are not done.
           await sql`
             insert into roast_extra_line as x (roast_id, product_id, place, grams, note, added_by)
             select ${to}, product_id, place, grams, note, added_by from roast_extra_line where ${rest}
-            on conflict (roast_id, product_id, place) do update set grams = x.grams + excluded.grams`.execute(
+            on conflict (roast_id, product_id, place)
+              do update set grams = x.grams + excluded.grams, roasted_on = null, said_roasted_at = null`.execute(
             trx,
           );
         await sql`delete from roast_extra_line where ${rest}`.execute(trx);
@@ -198,10 +222,17 @@ export function roastStore(trx: Scoped, now: () => Date): Roasts {
             )
             .returningAll()
             .executeTakeFirstOrThrow();
-          await trx.deleteFrom("roast_product").where("roast_id", "=", rest.id).execute();
+          // What stood there before it was called off is over. What is not for sale in this one is not for sale on the new day either.
+          for (const table of ["roast_product", "roast_without", "roast_extra_line"] as const)
+            await trx.deleteFrom(table).where("roast_id", "=", rest.id).execute();
           await sql`
             insert into roast_product (roast_id, product_id)
             select ${rest.id}, product_id from roast_product where roast_id = ${id}`.execute(trx);
+          await sql`
+            insert into roast_without (roast_id, product_id, set_by, set_at)
+            select ${rest.id}, product_id, set_by, set_at from roast_without where roast_id = ${id}`.execute(
+            trx,
+          );
           return record(rest);
         }
         if (off) await trx.updateTable("roast").set({ roast_on: NO_DAY }).where("id", "=", off.id).execute();

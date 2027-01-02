@@ -248,7 +248,7 @@ export const makeShopWrites =
           at: now,
         }));
       await tx.talks.say(id, { author: "roastery", authorId: m.userId, body, at: now });
-      await tx.talks.set(id, { status: "answered" });
+      await tx.talks.set(id, { status: "answered", solvedAt: null });
       await tx.outbox.add({
         kind: "email",
         email: "line_from_shop",

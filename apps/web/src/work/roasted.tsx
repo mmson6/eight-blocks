@@ -270,7 +270,8 @@ export function OnlySome({
 }) {
   const router = useRouter();
   const { said, ask } = useRoastedOn(plan, today);
-  const mine = plan.coffees.filter((c) => c.bags > 0 && !c.roasted);
+  // Also what only cafés or the shop itself get: what nobody ticks goes on with the rest.
+  const mine = plan.coffees.filter((c) => !c.roasted);
   const [done, setDone] = useState<readonly string[]>(mine.slice(0, 1).map((c) => c.id));
   const [to, setTo] = useState<"later_today" | "next_roast">("later_today");
   const [reason, setReason] = useState<ShopReason>("bad_batch");
@@ -302,7 +303,7 @@ export function OnlySome({
             key={c.id}
             checked={done.includes(c.id)}
             onChange={() => setDone(done.includes(c.id) ? done.filter((x) => x !== c.id) : [...done, c.id])}
-            sub={`${w.count(c.bags, "bag")}, ${w.count(c.orders, "order")}`}
+            sub={c.bags > 0 ? `${w.count(c.bags, "bag")}, ${w.count(c.orders, "order")}` : w.notForHere(c)}
           >
             {c.name}
           </Check>

@@ -19,6 +19,15 @@ import { hold, only } from "./wholesale-rows";
 export const isStoppedLine = sql<boolean>`exists (select 1 from batch_stop s where s.product_id = l.product_id
   and s.roasted_on = coalesce(l.roasted_on, o.roast_on) and s.reopened_at is null)`;
 
+/** Everybody who changes orders of a company holds it first, always in the same order. */
+export const holdCompaniesIn = (trx: Scoped, roastId: string) =>
+  sql`select id from company where id in (select company_id from wholesale_order where roast_id = ${roastId})
+    order by id for no key update`.execute(trx);
+
+/** The bags of cafés that this roast makes, or has made (`wholesale_order_line` l, `wholesale_order` o). */
+export const isFromRoast = (roastId: string) =>
+  sql<boolean>`(l.made_in = ${roastId} or (l.made_in is null and o.roast_id = ${roastId}))`;
+
 type LineRow = Selectable<WholesaleOrderLineTable> & { readonly is_stopped: boolean };
 
 const lineOf = (l: LineRow): WholesaleLine => ({
@@ -28,7 +37,7 @@ const lineOf = (l: LineRow): WholesaleLine => ({
   bags: l.bags,
   grams: l.grams,
   price: cents(l.price_cents),
-  roasted: l.roasted_on && l.said_roasted_at && { on: l.roasted_on, at: l.said_roasted_at },
+  roasted: l.roasted_on && l.said_roasted_at && { on: l.roasted_on, at: l.said_roasted_at, in: l.made_in },
   stopId: l.stop_id,
   isStopped: l.is_stopped,
 });
@@ -59,7 +68,7 @@ const takenOutFrom = (json: unknown): TakenOut[] =>
       bags: t.bags,
       grams: t.grams,
       price: cents(t.cents),
-      roasted: t.said === null ? null : { on: plainDate(t.day), at: new Date(t.said) },
+      roasted: t.said === null ? null : { on: plainDate(t.day), at: new Date(t.said), in: null },
     },
   }));
 
@@ -145,6 +154,7 @@ export function businessOrderRows(trx: Scoped) {
           price_cents: l.price,
           roasted_on: l.roasted?.on ?? null,
           said_roasted_at: l.roasted?.at ?? null,
+          made_in: l.roasted?.in ?? null,
           stop_id: l.stopId ?? null,
         })),
       )
@@ -228,11 +238,10 @@ export function businessOrderRows(trx: Scoped) {
 
     sayRoasted: ({ roastId, of, on, at }) =>
       asSystem(trx, async () => {
-        await sql`select id from company where id in (select company_id from wholesale_order where roast_id = ${roastId})
-          order by id for no key update`.execute(trx);
+        await holdCompaniesIn(trx, roastId);
         const waits = sql`l.roasted_on is null and o.id = l.order_id and o.roast_id = ${roastId} and o.status in ('placed', 'out')`;
         const { rows } = await sql<{ product: string | null }>`
-          update wholesale_order_line l set said_roasted_at = ${at},
+          update wholesale_order_line l set said_roasted_at = ${at}, made_in = ${roastId},
             -- Stopped on its planned day: then it stays that day, as with the bags of everybody else (makeRoasted).
             roasted_on = case when exists (select 1 from batch_stop s where s.product_id = l.product_id
               and s.roasted_on = o.roast_on and s.reopened_at is null) then o.roast_on else ${on}::date end
@@ -252,8 +261,8 @@ export function businessOrderRows(trx: Scoped) {
     takeRoastedBack: ({ roastId, since }) =>
       asSystem(trx, async () => {
         const { rows } = await sql`
-          update wholesale_order_line l set roasted_on = null, said_roasted_at = null from wholesale_order o
-          where o.id = l.order_id and o.roast_id = ${roastId} and l.said_roasted_at >= ${since}
+          update wholesale_order_line l set roasted_on = null, said_roasted_at = null, made_in = null
+          where l.made_in = ${roastId} and l.said_roasted_at >= ${since}
             and not exists (select 1 from batch_stop s
               where s.product_id = l.product_id and s.roasted_on = l.roasted_on and s.reopened_at is null)
           returning l.id`.execute(trx);
