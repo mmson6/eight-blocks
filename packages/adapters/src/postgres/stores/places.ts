@@ -177,6 +177,8 @@ export function placeStore(trx: Scoped, who: Who, now: () => Date): Places {
           .where("listing_id", "=", page.listingId)
           .where("field", "=", field)
           .where("status", "=", "waiting")
+          // One that stands on the page waits for our check all the same.
+          .where("already_live", "=", false)
           .execute(),
       );
       if (before === after) return;

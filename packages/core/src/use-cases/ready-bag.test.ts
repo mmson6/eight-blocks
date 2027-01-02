@@ -53,9 +53,12 @@ describe("a ready bag", () => {
       "2027-04-26",
     ],
     ["the day after is a holiday of the mail", at("17:00", "2027-05-31"), "2027-05-28", "2027-06-01"],
+    ["before a month without anybody there: after it", null, "2027-06-02", "2027-07-01"],
   ])("by mail, %s", (_, roast, today, expected) => {
     const mailHolidays = [plainDate("2027-05-31")];
-    expect(leaves(blueDoor, roast, plainDate(today), { mailHolidays })).toBe(expected);
+    const june = Array.from({ length: 28 }, (_, i) => `2027-06-${String(i + 3).padStart(2, "0")}`);
+    const shop = shopWith([...blueDoor.hours], june);
+    expect(leaves(shop, roast, plainDate(today), { mailHolidays })).toBe(expected);
   });
 
   it("the page says until when, and nothing where that would send somebody to a closed door", () => {

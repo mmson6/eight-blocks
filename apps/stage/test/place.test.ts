@@ -383,8 +383,15 @@ describe.skipIf(!adminUrl)("days, place and page of a shop", () => {
 
     // Nobody has looked up what this town takes, and until then a shop there would sell without sales tax.
     const away = { street: "1 Main St", town: "Peoria", postalCode: "61602" };
-    expect(await ana.call(savePlace, { params, body: away })).toEqual({ waits: true });
     const mike = await stage.us();
+    const isLive = async () =>
+      (await mike.call(getOurListing, { params: { slug: shop } })).changes.map((c) => c.isLive);
+    // A wish does not hide the move that stands on the page and that nobody has checked, and a move ends the wish.
+    expect(await ana.call(savePlace, { params, body: { ...move, town: "Chcago" } })).toEqual({ waits: true });
+    expect(await isLive()).toEqual([true, false]);
+    expect(await ana.call(savePlace, { params, body: move })).toEqual({ waits: false });
+    expect(await isLive()).toEqual([true]);
+    expect(await ana.call(savePlace, { params, body: away })).toEqual({ waits: true });
     const { changes } = await mike.call(getOurListing, { params: { slug: shop } });
     const yes = { params: { id: changes.find((c) => !c.isLive)?.id ?? "" }, body: { yes: true } };
     expect((await mike.ask(decidePageChange, yes)).details).toEqual({ why: "tax_rate" });

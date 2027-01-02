@@ -152,6 +152,7 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 35 | We take a page back from somebody who should not have it | Nobody sees it, and nobody can take it, until one of us has compared what stands on it. Before, it was public at once with everything that they had typed, and they could take it again |
 | 36 | A roastery that sells has a new owner | They type their legal name and their account at the tax office before they can sign. Before, it sold without both |
 | 37 | Somebody has bought a roastery that had left, and the license shows it | The page is open again, and they open the shop like the first time |
+| 38 | A roast day says an hour for the pickup at which the shop is closed, because somebody typed it so, or because the hours of the week are others now | The page names an hour after the door opens, or the next open day. Before, it named the typed hour, and people stood at a closed door |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 

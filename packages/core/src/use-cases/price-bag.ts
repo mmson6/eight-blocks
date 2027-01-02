@@ -316,10 +316,10 @@ export function leaves(
   const tomorrow = addDays(today, 1);
   const open = openDaysOf(shop);
   if (open.weekdays.length === 0) return nextWorkday(tomorrow, mailHolidays);
-  const first = mailDayFrom(tomorrow, mailHolidays);
-  for (let on = first, i = 0; i < 14; i++, on = mailDayFrom(addDays(on, 1), mailHolidays))
-    if (nextOpenDay(on, open) === on) return on;
-  return first;
+  // As far as the break is long. A shop that opens only on Sundays has somebody there for the mail on another day.
+  for (let on = nextOpenDay(tomorrow, open), n = 0; n < 14; n++, on = nextOpenDay(addDays(on, 1), open))
+    if (mailDayFrom(on, mailHolidays) === on) return on;
+  return mailDayFrom(tomorrow, mailHolidays);
 }
 
 /** So long a shop has to put a ready bag aside after somebody has bought it. */

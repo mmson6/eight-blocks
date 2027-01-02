@@ -312,22 +312,41 @@ describe.skipIf(!adminUrl)("promises of a shop", () => {
   describe("nobody can come on the day on which they would", () => {
     const friday = "2027-04-23";
     const isOpen = (...days: number[]) => days.map((weekday) => ({ weekday, opens: 480, closes: 900 }));
+    const fromNoon = (ana: Browser) => {
+      const hours = [3, 4, 5, 6, 0].map((weekday) => ({ weekday, opens: 720, closes: 1080 }));
+      return ana.call(savePlace, { params, body: { hours } });
+    };
     const onlyFridays = (ana: Browser) => ana.call(savePlace, { params, body: { hours: isOpen(5, 6, 0) } });
     const daysOff = (ana: Browser) =>
       ana.call(addDaysOff, { params, body: { from: "2027-04-21", until: "2027-04-25", reason: null } });
 
     it.each<[string, (ana: Browser) => Promise<unknown>, string]>([
-      ["days off after “All roasted”", daysOff, "2027-04-28"],
-      ["other hours from now on", onlyFridays, friday],
-    ])("%s: it is ready when the door is open again, and they read it", async (_, change, day) => {
+      ["days off after “All roasted”", daysOff, "2027-04-28T15:00:00.000Z"],
+      ["other days from now on", onlyFridays, `${friday}T15:00:00.000Z`],
+      ["it opens at noon from now on", fromNoon, "2027-04-21T18:00:00.000Z"],
+    ])("%s: it is ready when the door is open again, and they read it", async (_, change, at) => {
       const d = await dana();
       await stage.given.until({ number: d.number, status: "roasted" });
       await change(await stage.team("ana"));
       await stage.settle();
       const { pickupFrom } = await d.browser.call(getOrder, { params: d.params });
-      expect(pickupFrom).toBe(`${day}T15:00:00.000Z`);
+      expect(pickupFrom).toBe(at);
       const [mail] = await stage.given.mails({ to: d.email });
       expect(mail?.template).toBe("new_time");
+    });
+
+    it("the usual hours again after the day that was planned first: the day that they read stays", async () => {
+      const d = await dana();
+      await stage.given.until({ number: d.number, status: "roasted" });
+      const ana = await stage.team("ana");
+      await onlyFridays(ana);
+      await at("2027-04-22T18:00:00-05:00");
+      await ana.call(savePlace, { params, body: { hours: isOpen(3, 4, 5, 6, 0) } });
+      await stage.given.clock({ minutes: 20 });
+      expect(await d.browser.call(getOrder, { params: d.params })).toMatchObject({
+        state: { is: "roasted" },
+        pickupFrom: `${friday}T15:00:00.000Z`,
+      });
     });
 
     it("other hours while a bag waits: its last day is one on which the shop is open, and they read it", async () => {

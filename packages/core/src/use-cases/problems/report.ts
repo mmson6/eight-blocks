@@ -1,4 +1,5 @@
 import { CHOICES, whenSilent } from "../../orders/choices";
+import { wasOpen } from "../../orders/hold";
 import type { UnitOfWork } from "../../ports/unit-of-work";
 import { firstOrderDiscount } from "../../pricing/first-order";
 import { answerBy } from "../../problems/answer-by";
@@ -132,9 +133,9 @@ export function canReport(order: OrderRecord, kind: ProblemKind, now: Date): boo
     case "came_back_address":
     case "came_back_carrier":
       return false;
-    // While nobody has to be there it is no mistake of the shop.
+    // While nobody has to be there it is no mistake of the shop. Somebody can also say it in the evening, at home.
     case "shop_closed":
-      return fulfillment === "pickup" && status === "ready" && isOpenNow(order.shop, now);
+      return fulfillment === "pickup" && status === "ready" && wasOpen(order.shop, order.readyAt ?? now, now);
     case "not_ready":
     case "not_found":
       return fulfillment === "pickup" && status === "ready";
@@ -149,6 +150,10 @@ export function canReport(order: OrderRecord, kind: ProblemKind, now: Date): boo
       return MAY_BE_IN_HAND.includes(status);
   }
 }
+
+/** "The shop is closed": for somebody who stands there. */
+export const canSayClosed = (order: OrderRecord, now: Date): boolean =>
+  canReport(order, "shop_closed", now) && isOpenNow(order.shop, now);
 
 /** After the last day we had promised. */
 export const isLate = (order: OrderRecord, now: Date): boolean =>

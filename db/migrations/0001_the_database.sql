@@ -1620,8 +1620,12 @@ begin
       ('address', concat_ws(', ', old.street, old.city, old.region, old.postal_code),
                   concat_ws(', ', new.street, new.city, new.region, new.postal_code))) c (field, before, after)
     where c.before is distinct from c.after
-    on conflict (listing_id, field) where status = 'waiting'
+    on conflict (listing_id, field, already_live) where status = 'waiting'
       do update set new_value = excluded.new_value, asked_by = excluded.asked_by;
+    -- What they had wished for before this is not wanted anymore.
+    delete from page_change c where c.listing_id = new.id and c.status = 'waiting' and not c.already_live
+      and ((c.field = 'name' and old.name is distinct from new.name) or (c.field = 'phone' and old.phone is distinct from new.phone)
+        or (c.field = 'address' and (old.street, old.city, old.postal_code) is distinct from (new.street, new.city, new.postal_code)));
   end if;
   return new;
 end $$;
@@ -1795,7 +1799,8 @@ create table page_change (
   decided_by   text,
   check ((status = 'waiting') = (decided_at is null))
 );
-create unique index page_change_waiting_idx on page_change (listing_id, field) where status = 'waiting';
+-- One that they wish for, and one that stands on the page already and nobody of us has checked.
+create unique index page_change_waiting_idx on page_change (listing_id, field, already_live) where status = 'waiting';
 create index page_change_listing_idx on page_change (listing_id);
 alter table page_change enable row level security;
 grant select on page_change to eb_app;

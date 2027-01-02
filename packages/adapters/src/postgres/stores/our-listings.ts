@@ -353,7 +353,16 @@ export function ourListingStore(trx: Scoped): OurListings {
         await trx
           .updateTable("page_change")
           .set({ status: yes ? "approved" : "refused", decided_at: now, decided_by: by, answer })
-          .where("id", "=", c.id)
+          // Whoever says yes to a new one has looked, also at the one that stands there unchecked.
+          .where((e) =>
+            yes && !c.alreadyLive
+              ? e.and([
+                  e("listing_id", "=", c.listingId),
+                  e("field", "=", c.field),
+                  e("status", "=", "waiting"),
+                ])
+              : e("id", "=", c.id),
+          )
           .execute();
         if (!write) return;
         if (write.name !== undefined && c.roasteryId) {
