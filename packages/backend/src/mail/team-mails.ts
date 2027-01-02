@@ -146,7 +146,7 @@ export const TEAM_MAILS: Readonly<Record<string, WriteTeam>> = {
     { audience: "owner", sound: "none", kind: "team" },
   ),
   fee_changes: house(
-    (a) => `fee:${a.on ?? a.assignmentId}`,
+    (a) => `fee:${a.on ?? a.assignmentId}:${a.announced ?? a.version ?? ""}`,
     async (a, shop, context) => {
       const fees = await newFees(context, shop, a);
       return fees && fees.on >= shop.today ? w.teamNotices.fee_changes({ ...shop, ...fees }) : null;

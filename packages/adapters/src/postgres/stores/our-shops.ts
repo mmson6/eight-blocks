@@ -27,9 +27,14 @@ export function ourShopStore(trx: Scoped): OurShops {
           .deleteFrom("roastery_fee_assignment")
           .where("roastery_id", "=", shopId)
           .where("starts_at", ">=", after)
-          .returning(["id", "starts_at"])
+          .returning(["id", "fee_plan_id", "starts_at", "told_at"])
           .execute();
-        return gone.map((r) => ({ id: r.id, startsAt: r.starts_at }));
+        return gone.map((r) => ({
+          id: r.id,
+          planId: r.fee_plan_id,
+          startsAt: r.starts_at,
+          toldAt: r.told_at,
+        }));
       }),
 
     addPlan: (shopId, o) =>
@@ -37,6 +42,7 @@ export function ourShopStore(trx: Scoped): OurShops {
         const row = await trx
           .insertInto("roastery_fee_assignment")
           .values({
+            ...(o.id ? { id: o.id } : {}),
             roastery_id: shopId,
             fee_plan_id: o.planId,
             starts_at: o.from,

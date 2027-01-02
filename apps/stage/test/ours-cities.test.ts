@@ -304,6 +304,10 @@ describe.skipIf(!adminUrl)("our own pages, the cities", () => {
       });
       expect(early.details.after).toBe("2027-07-01");
       expect((await jamie.ask(lookedUpTown, { body: { ...evanston, general: 9000 } })).status).toBe(400);
+      const both = await jamie.ask(lookedUpTown, {
+        body: { ...evanston, general: 1060, from: "2027-08-01" },
+      });
+      expect(both.details).toEqual({ field: "from", after: "2027-07-01", hasBegun: false });
       // One that has not begun can be put right: its day, and its rates.
       for (const right of [
         { ...higher, from: "2027-08-01" },

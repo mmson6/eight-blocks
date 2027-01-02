@@ -364,10 +364,10 @@ export function makeOurCities({ unit, clock }: OurCitiesDeps) {
           await write(tx, us, "tax_rate", { kind: "tax_rate", id }, { after: { checked: true } });
           return { isNew: false };
         }
-        // Between two days nobody could say which one counts.
+        // Between two days nobody could say which one counts. And behind one that has not begun another one would hide a mistake in it.
         const before = (isWrong ? days.at(-2) : last) ?? null;
-        if (before !== null && o.from <= before)
-          throw new Refused("invalid_request", { field: "from", after: before });
+        if (before !== null && (o.from <= before || before > on))
+          throw new Refused("invalid_request", { field: "from", after: before, hasBegun: before <= on });
         if (isWrong) await tx.ourCities.dropRate({ region, town: written, validFrom: last });
         for (const kind of ["groceries", "general"] as const) {
           await tx.ourCities.addRate({

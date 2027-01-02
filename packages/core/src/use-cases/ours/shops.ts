@@ -20,14 +20,21 @@ export interface OurShops {
   /** Our own hold, with the words that the owner reads. */
   hold(shopId: string, o: { readonly note: string; readonly by: string; readonly at: Date }): Promise<void>;
   /** Plans that begin after this moment go: another one takes their place. */
-  /** What was planned from then on does not come. */
   dropPlansAfter(
     shopId: string,
     after: Date,
-  ): Promise<readonly { readonly id: string; readonly startsAt: Date }[]>;
+  ): Promise<
+    readonly {
+      readonly id: string;
+      readonly planId: string;
+      readonly startsAt: Date;
+      readonly toldAt: Date | null;
+    }[]
+  >;
   addPlan(
     shopId: string,
     o: {
+      readonly id?: string | undefined;
       readonly planId: string;
       readonly from: Date;
       readonly until: Date | null;
@@ -199,15 +206,18 @@ export function makeOurShops({ unit, clock }: OurShopsDeps) {
         // The letter counts from the day on which it leaves.
         const toldAt = isDear ? atLocal(today, 0, s.timeZone) : null;
         const dropped = await tx.ourShops.dropPlansAfter(s.id, from);
+        // The same once more, with another last day for example: it stays the one that our letter was about.
+        const same = dropped.find((d) => d.planId === next.id && d.startsAt.getTime() === from.getTime());
         const announced = await tx.ourShops.addPlan(s.id, {
+          id: same?.id,
           planId: next.id,
           from,
           until,
-          toldAt,
+          toldAt: same?.toldAt ?? toldAt,
           by: us.email,
         });
         // Whoever had our letter about one of these hears that it does not come. Somebody may have given notice because of it.
-        for (const d of dropped)
+        for (const d of dropped.filter((d) => d !== same))
           await tx.outbox.add({
             kind: "email",
             email: "fees_stay",

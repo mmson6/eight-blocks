@@ -213,7 +213,7 @@ describe.skipIf(!adminUrl)("our own pages, the shops", () => {
       next: { on: "2027-05-29", name: "Standard" },
     });
     // A day later we think again, and she hears that as well. Then it comes after all, with a letter of its own.
-    for (const plan of ["partner", "standard"]) {
+    for (const plan of ["partner", "standard", "standard"]) {
       const body = { plan, from: "2027-05-29", until: null };
       await again.call(setShopPlan, { params, body });
     }

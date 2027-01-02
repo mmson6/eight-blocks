@@ -192,11 +192,13 @@ function TownSheet({
         router.refresh();
       },
       (error) =>
-        error.details.after
-          ? `A new rate starts after ${w.monthDayYear(String(error.details.after))}, the first day of the last one.`
-          : error.details.field === "source" || error.code === "invalid_request"
-            ? "Paste the address of the page of the state where it says so."
-            : null,
+        error.details.hasBegun === false
+          ? `The rate from ${w.monthDayYear(String(error.details.after))} has not begun yet. Put that one right first: its rates, or its day.`
+          : error.details.after
+            ? `A new rate starts after ${w.monthDayYear(String(error.details.after))}, the first day of the last one.`
+            : error.details.field === "source" || error.code === "invalid_request"
+              ? "Paste the address of the page of the state where it says so."
+              : null,
     );
   };
   return (
