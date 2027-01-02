@@ -1,0 +1,75 @@
+again  pocket.yaml (510 s)
+	at maestro.drivers.IOSDriver.deviceInfo$lambda$6$lambda$5(IOSDriver.kt:116)
+	at maestro.drivers.IOSDriver.runDeviceCall(IOSDriver.kt:655)
+	at maestro.drivers.IOSDriver.deviceInfo$lambda$6(IOSDriver.kt:116)
+	at maestro.utils.Metrics.measured(Metrics.kt:48)
+	at maestro.drivers.IOSDriver.deviceInfo(IOSDriver.kt:115)
+	at maestro.Maestro.cachedDeviceInfo_delegate$lambda$0(Maestro.kt:58)
+	at kotlin.SynchronizedLazyImpl.getValue(LazyJVM.kt:86)
+	at maestro.Maestro.getCachedDeviceInfo(Maestro.kt:56)
+	at maestro.orchestra.Orchestra._init_$lambda$12(Orchestra.kt:167)
+	at maestro.orchestra.Orchestra.initJsEngine(Orchestra.kt:419)
+	at maestro.orchestra.Orchestra.runFlow(Orchestra.kt:234)
+	at maestro.cli.runner.MaestroCommandRunner.runCommands(MaestroCommandRunner.kt:192)
+	at maestro.cli.runner.TestRunner$runSingle$result$1$1.invokeSuspend(TestRunner.kt:74)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:263)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:94)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking(Builders.kt:70)
+	at kotlinx.coroutines.BuildersKt.runBlocking(Unknown Source)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlocking$default(Builders.kt:48)
+	at kotlinx.coroutines.BuildersKt.runBlocking$default(Unknown Source)
+	at maestro.cli.runner.TestRunner.runSingle$lambda$0(TestRunner.kt:73)
+	at maestro.cli.runner.TestRunner.runCatching-ta8aW1Q(TestRunner.kt:190)
+	at maestro.cli.runner.TestRunner.runSingle(TestRunner.kt:72)
+	at maestro.cli.command.TestCommand.runSingleFlow(TestCommand.kt:567)
+	at maestro.cli.command.TestCommand.runShardSuite$lambda$10(TestCommand.kt:529)
+	at maestro.cli.session.MaestroSessionManager.newSession(MaestroSessionManager.kt:131)
+	at maestro.cli.session.MaestroSessionManager.newSession$default(MaestroSessionManager.kt:63)
+	at maestro.cli.command.TestCommand.runShardSuite(TestCommand.kt:478)
+	at maestro.cli.command.TestCommand.access$runShardSuite(TestCommand.kt:81)
+	at maestro.cli.command.TestCommand$handleSessions$1$results$1$1.invokeSuspend(TestCommand.kt:439)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.internal.LimitedDispatcher$Worker.run(LimitedDispatcher.kt:124)
+	at kotlinx.coroutines.scheduling.TaskImpl.run(Tasks.kt:89)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler.runSafely(CoroutineScheduler.kt:586)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.executeTask(CoroutineScheduler.kt:820)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.runWorker(CoroutineScheduler.kt:717)
+	at kotlinx.coroutines.scheduling.CoroutineScheduler$Worker.run(CoroutineScheduler.kt:704)
+
+FAILED pocket.yaml (195 s)
+Running on iPhone 17 - iOS 26.5 - 2842ADE0-EA39-4B18-B79F-3874B9EB5ECE
+ > Flow pocket
+Run parts/on-the-shelf.yaml...
+  Run two-orders.yaml...
+    Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+    Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+    Run ${output.dana = output.number}... COMPLETED
+    Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+    Run ${output.owen = output.number}... COMPLETED
+  Run two-orders.yaml... COMPLETED
+  Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+  Run ../../../mobile/flows/parts/pretend.js... COMPLETED
+Run parts/on-the-shelf.yaml... COMPLETED
+Run parts/ana.yaml...
+  Launch app "market.eightblocks.roasters.test" with clear state and clear keychain... COMPLETED
+  Tap on "Continue with email"... FAILED
+Run parts/ana.yaml... FAILED
+
+Element not found: Text matching regex: Continue with email
+
+Element with Text matching regex: Continue with email not found. Check the UI hierarchy in debug artifacts to verify if the element exists.
+
+Possible causes:
+- Element selector may be incorrect - check if there are similar elements with slightly different names/properties.
+- Element may be temporarily unavailable due to loading state.
+- This could be a real regression that needs to be addressed.
+
+==== Debug output (logs & screenshots) ====
+
+/Users/runner/work/_temp/pictures/iphone/maestro/pocket/.maestro/tests/2027-01-02_090550
+
+
+Lines in the log of the app: 10

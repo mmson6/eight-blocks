@@ -1,0 +1,61 @@
+2027-01-02 08:59:51.463 xcodebuild[9949:36178] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2027-01-02 08:59:51.504 xcodebuild[9949:36178] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.5, na2027-01-02 09:01:16.333106+0000 maestro-driver-iosUITests-Runner[13583:45348] [Default] Running tests...
+2027-01-02 09:01:16.929277+0000 maestro-driver-iosUITests-Runner[13583:45348] snapshotKeyHonorModalViews configured to value: (null)
+objc[13583]: Class UIAcce** BUILD INTERRUPTED **
+ is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x109d6c310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x109cd0398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =      nans Interface orientation changed to Portrait
+Test Suite 'Selected tests' started at 2027-01-02 09:01:32.280.
+Test Suite 'maestro-driver-iosUITests.xctest' started at 2027-01-02 09:01:32.286.
+Test Suite 'SwipeRouteHandlerV2ClassificationTests' started at 2027-01-02 09:01:32.287.
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testClassifiedTimeoutPreservesTheRealMessage]' started.
+    t =     0.01s Start Test at 2027-01-02 09:01:32.294
+    t =     0.01s Set Up
+    t =     0.02s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testClassifiedTimeoutPreservesTheRealMessage]' passed (0.014 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testMainThreadBusyIsClassifiedAsTimeout]' started.
+    t =     0.00s Start Test at 2027-01-02 09:01:32.308
+    t =     0.00s Set Up
+    t =     0.00s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testMainThreadBusyIsClassifiedAsTimeout]' passed (0.003 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testTimeoutMessageWithWrongDomainStaysInternal]' started.
+    t =     0.00s Start Test at 2027-01-02 09:01:32.359
+    t =     0.00s Set Up
+    t =     0.01s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testTimeoutMessageWithWrongDomainStaysInternal]' passed (0.007 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUIQueryTimeoutIsClassifiedAsTimeout]' started.
+    t =     0.00s Start Test at 2027-01-02 09:01:32.367
+    t =     0.00s Set Up
+    t =     0.01s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUIQueryTimeoutIsClassifiedAsTimeout]' passed (0.008 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUnrelatedXCTFutureErrorStaysInternal]' started.
+    t =     0.00s Start Test at 2027-01-02 09:01:32.376
+    t =     0.02s Set Up
+    t =     0.02s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUnrelatedXCTFutureErrorStaysInternal]' passed (0.021 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testXCTFutureCode1000WithUnrelatedMessageStaysInternal]' started.
+    t =     0.00s Start Test at 2027-01-02 09:01:32.397
+    t =     0.01s Set Up
+    t =     0.02s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testXCTFutureCode1000WithUnrelatedMessageStaysInternal]' passed (0.016 seconds).
+Test Suite 'SwipeRouteHandlerV2ClassificationTests' passed at 2027-01-02 09:01:32.413.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.068 (0.126) seconds
+Test Suite 'maestro_driver_iosUITests' started at 2027-01-02 09:01:32.414.
+    t =      nans Suite Set Up
+Test Case '-[maestro_driver_iosUITests.maestro_driver_iosUITests testHttpServer]' started.
+    t =     0.00s Start Test at 2027-01-02 09:01:32.415
+    t =     0.00s Set Up
+2027-01-02 09:01:32.417996+0000 maestro-driver-iosUITests-Runner[13583:45980] [maestro_driver_iosUITests] Will start HTTP server
+2027-01-02 09:01:32.555415+0000 maestro-driver-iosUITests-Runner[13583:45982] [FlyingFox] starting server 127.0.0.1:51225
+2027-01-02 09:01:33.185774+0000 maestro-driver-iosUITests-Runner[13583:45988] [FlyingFox] <127.0.0.1> open connection
+2027-01-02 09:01:33.202940+0000 maestro-driver-iosUITests-Runner[13583:45988] [FlyingFox] <127.0.0.1> request: GET /status
+2027-01-02 09:01:33.535856+0000 maestro-driver-iosUITests-Runner[13583:45980] [FlyingFox] <127.0.0.1> open connection
+2027-01-02 09:01:33.562168+0000 maestro-driver-iosUITests-Runner[13583:45982] [FlyingFox] <127.0.0.1> request: POST /deviceInfo
+    t =     1.15s Getting device orientation
+2027-01-02 09:02:42.339569+0000 maestro-driver-iosUITests-Runner[13583:45348] Using singleton test manager
+2027-01-02 09:02:42.369428+0000 maestro-driver-iosUITests-Runner[13583:45348] Detected running apps: ["com.apple.springboard"]
+    t =    69.96s Getting device orientation
+    t =    69.97s Find the Application 'com.apple.springboard'
+2027-01-02 09:03:19.626023+0000 maestro-driver-iosUITests-Runner[13583:45348] Device orientation is 1
+2027-01-02 09:03:19.640398+0000 maestro-driver-iosUITests-Runner[13583:45982] [FlyingFox] handler error: Task timed out before completion. Timeout: 100.0 seconds.
