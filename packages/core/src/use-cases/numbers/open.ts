@@ -2,6 +2,7 @@ import { type Bank, type BankInput, bankPlan, type RegularDue } from "../../busi
 import { type Book, openBook } from "../../business/book";
 import type { CostKind } from "../../business/costs";
 import { usualBill } from "../../business/costs";
+import type { OwnPlace } from "../../business/facts";
 import { type FoundStep, findSteps } from "../../business/find-steps";
 import { incomeTaxFor, incomeTaxParts } from "../../business/income-tax";
 import { coffeeWords } from "../../business/names";
@@ -37,6 +38,7 @@ import {
   addDays,
   addMonths,
   daysBetween,
+  lastOfMonth,
   mondayOf,
   monthOf,
   type PlainDate,
@@ -64,8 +66,8 @@ export interface SalesTaxNow extends Period {
   readonly dueOn: PlainDate;
   readonly every: FilesEvery;
   readonly sheet: SalesTaxSheet;
-  /** Days on which the counter was open and nobody knows what it sold, and weeks without any number. */
-  readonly gaps: readonly PlainDate[];
+  /** Days on which one of their own places sold something, or nothing, and nobody has told us. */
+  readonly gaps: readonly { readonly place: OwnPlace; readonly days: readonly PlainDate[] }[];
   readonly buyers: ReturnType<typeof wholesaleForTax>;
   /** Who ordered here in this period, known to the cent. */
   readonly business: ReturnType<typeof byCompany>;
@@ -76,6 +78,8 @@ export interface SalesTaxNow extends Period {
     readonly on: PlainDate;
     readonly paid: Cents | null;
     readonly confirmation: string | null;
+    /** What came in, or went out again, for these days after the form was sent. Null: nothing. */
+    readonly since: { readonly sold: Cents; readonly tax: Cents } | null;
   } | null;
 }
 
@@ -220,7 +224,7 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
       const m = book.month(month);
       const at = (p: "counter" | "website" | "wholesale") => m.places.find((x) => x.place === p)?.sales ?? 0;
       const ours = paid.reduce(
-        (n, p) => n + (p.month === month && p.filedBy === "roastery" ? p.coffee : 0),
+        (n, p) => n + (p.month === month && p.filedBy === "roastery" ? p.coffee + p.taxedPostage : 0),
         0,
       );
       const other = book.otherIn(month);
@@ -228,7 +232,7 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
       const cafes = cafesIn(month);
       // What went to offices is taxed. It lies in the months like all of wholesale does.
       const resale = wholesale > 0 ? Math.round((cafes * buyers.resale) / wholesale) : 0;
-      const last = addDays(addMonths(`${month}-01` as PlainDate, 1), -1);
+      const last = lastOfMonth(month);
       return {
         month,
         sold: cents(at("counter") + at("website") + cafes + ours + general),
@@ -239,12 +243,21 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
       };
     });
     const filed = desk.filings.find((f) => f.from === period.from && f.filedOn !== null) ?? null;
+    const dueOn = salesTaxDueOn(period.until, rules);
+    const live = salesTaxSheet(parts, rules, (filed?.filedOn ?? today) > dueOn);
+    // What was filed stays as it was that day, whatever is typed later.
+    const sheet = { ...live, ...(filed?.sheet as Partial<SalesTaxSheet> | undefined) };
+    const taxOf = (s: SalesTaxSheet) => s.generalTax + s.groceriesTax;
+    // Pages know two years of sales (`FarBack`), and the rates since we looked them up. What is older is not missing, it is only not here.
+    const isKnown =
+      period.from >= addMonths(today, -24) &&
+      taxRateOn(shop.taxRates, place, "groceries", lastOfMonth(monthOf(period.from))) !== null;
+    const since = { sold: cents(live.taxed - sheet.taxed), tax: cents(taxOf(live) - taxOf(sheet)) };
     return {
       ...period,
       every,
-      dueOn: salesTaxDueOn(period.until, rules),
-      // What was filed stays as it was that day, whatever is typed later.
-      sheet: { ...salesTaxSheet(parts, rules), ...(filed?.sheet as Partial<SalesTaxSheet> | undefined) },
+      dueOn,
+      sheet,
       gaps: await gapsIn(period),
       buyers,
       business: byCompany(business),
@@ -254,19 +267,34 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
         tax: cents(paid.reduce((n, p) => n + (p.filedBy === "roastery" ? p.tax : 0), 0)),
       },
       filed: filed?.filedOn
-        ? { on: filed.filedOn, paid: filed.paid, confirmation: filed.confirmation }
+        ? {
+            on: filed.filedOn,
+            paid: filed.paid,
+            confirmation: filed.confirmation,
+            since: isKnown && (since.sold !== 0 || since.tax !== 0) ? since : null,
+          }
         : null,
     };
   };
 
-  /** Days of a period that have no number: the counter was open and sold nothing, or nobody told us about the week. */
-  const gapsIn = async (period: Period): Promise<PlainDate[]> => {
+  /** Also those from before they told us anything: the form asks for the whole period. */
+  const gapsIn = async (period: Period): Promise<SalesTaxNow["gaps"]> => {
+    const all = [
+      { place: "counter" as const, days: await counterGaps(period) },
+      ...(["website", "wholesale"] as const).map((place) => ({
+        place,
+        days: book.unknownDays(place, period.from, period.until),
+      })),
+    ];
+    return all.filter((g) => g.days.length > 0);
+  };
+  /** The counter was open and sold nothing, or nobody told us about the week. */
+  const counterGaps = async (period: Period): Promise<PlainDate[]> => {
     if (!book.sellsAt("counter")) return [];
     const last = period.until < today ? period.until : addDays(today, -1);
-    const first = book.firstWeek && book.firstWeek > period.from ? book.firstWeek : period.from;
-    const sold = new Set(await tx.numbers.soldDays(shopId, "counter", first, last, shop.timeZone));
+    const sold = new Set(await tx.numbers.soldDays(shopId, "counter", period.from, last, shop.timeZone));
     const days: PlainDate[] = [];
-    for (let d = first; d <= last; d = addDays(d, 1)) {
+    for (let d = period.from; d <= last; d = addDays(d, 1)) {
       if (!shop.openDays.includes(weekday(d)) || sold.has(d)) continue;
       if (shop.daysOff.some((x) => x.from <= d && x.until >= d)) continue;
       if (
@@ -283,23 +311,24 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
 
   /** The return that waits: the last one that is over and not filed. If all are filed, the last one. */
   const salesTax = once(async (): Promise<SalesTaxNow | null> => {
-    if (!shop.tax || !book.hasOwnNumbers) return null;
+    if (!shop.tax) return null;
     const first = book.firstWeek;
-    let period = periodBefore(every, periodOf(every, today));
     const isOpen = (p: Period) => !desk.filings.some((f) => f.from === p.from && f.filedOn !== null);
-    // Never before the shop told us anything: those returns it filed without us.
-    if (first !== null && period.until < first) period = periodOf(every, today);
-    else {
-      for (
-        let p = periodBefore(every, period);
-        first !== null && p.from >= first;
-        p = periodBefore(every, p)
-      ) {
-        if (!isOpen(p)) break;
-        // One that is long over and was never marked is not a surprise for today.
-        if (daysBetween(p.until, today) > 200) break;
-        period = p;
-      }
+    /** They sold here, and have our part of the tax from us. */
+    const soldHere = async (p: Period) =>
+      (await tx.numbers.paidHere(shopId, p.from, p.until)).some((x) => x.filedBy === "roastery");
+    let period = periodBefore(every, periodOf(every, today));
+    // Never before the shop told us or sold anything: those returns it filed without us.
+    if ((first === null || period.until < first) && !(await soldHere(period)))
+      return taxFor(periodOf(every, today));
+    for (
+      let p = periodBefore(every, period);
+      // One that is long over and was never marked is not a surprise for today.
+      isOpen(p) && daysBetween(p.until, today) <= 200;
+      p = periodBefore(every, p)
+    ) {
+      if ((first === null || p.from < first) && !(await soldHere(p))) break;
+      period = p;
     }
     return taxFor(period);
   });
@@ -437,7 +466,7 @@ export async function openNumbers(tx: Tx, shopId: string, now: Date, far?: FarBa
               until: tax.until,
               due: tax.dueOn,
               cents: tax.sheet.toPay,
-              gaps: tax.gaps.length,
+              gaps: tax.gaps.map((g) => ({ place: g.place, days: g.days.length })),
             }
           : null,
       incomeTax: income && {

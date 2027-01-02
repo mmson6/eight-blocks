@@ -91,6 +91,8 @@ const wholeDollars = (amount: number): Cents => cents(Math.floor((amount + 50) /
 export function salesTaxSheet(
   input: SalesTaxInput | readonly SalesTaxInput[],
   rules: SalesTaxRules,
+  /** The last day is over, so nothing comes off for filing on time. */
+  isLate = false,
 ): SalesTaxSheet {
   const byRate = new Map<string, { sold: number; resale: number; general: number; rates: SalesTaxInput }>();
   for (const part of Array.isArray(input) ? (input as readonly SalesTaxInput[]) : [input as SalesTaxInput]) {
@@ -119,7 +121,9 @@ export function salesTaxSheet(
   }
   const taxed = cents(sum.sold - sum.resale);
   const tax = cents(sum.generalTax + sum.groceriesTax);
-  const discount = wholeDollars(Math.min(applyRate(tax, rules.onTimeDiscountBps), rules.onTimeDiscountCap));
+  const discount = isLate
+    ? cents(0)
+    : wholeDollars(Math.min(applyRate(tax, rules.onTimeDiscountBps), rules.onTimeDiscountCap));
   return {
     tookIn: cents(sum.sold + tax),
     comesOff: cents(sum.resale + tax),

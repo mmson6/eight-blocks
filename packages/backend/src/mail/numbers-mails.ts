@@ -326,7 +326,7 @@ const taxDate: WriteMail = async (context, about) => {
             from: page.from,
             until: page.until,
             cents: page.sheet.toPay,
-            gaps: page.gaps.length,
+            gaps: page.gaps.map((g) => ({ place: g.place, days: g.days.length })),
             site: page.form.site,
             discount: page.sheet.discount,
             url,

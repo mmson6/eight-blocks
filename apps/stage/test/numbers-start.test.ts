@@ -8,6 +8,7 @@ import {
   getNumbersFile,
   getRoastLog,
   getSales,
+  getSalesTax,
   getScale,
   getShopCosts,
   getSources,
@@ -414,5 +415,37 @@ describe.skipIf(!adminUrl)("the numbers of a shop that begins", () => {
     expect(w).toMatchObject({ complete: false, missing: [{ place: "website", lastDay: "2027-04-04" }] });
     await ana.call(soldNothing, { params, body: { place: "website", week: LAST_WEEK } });
     expect(await week()).toMatchObject({ complete: true, missing: [], sales: 181_000 });
+  });
+
+  it("fills in the state's form for a shop that only sells here, with the postage that was taxed", async () => {
+    await stage.given.onlySends();
+    const numbers: string[] = [];
+    for (const email of ["rae@example.com", "lee@example.com"]) {
+      const lines = [{ coffee: "blue-door/ethiopia-guji-hambela" }];
+      numbers.push((await stage.given.order({ email, ship: ["blue-door"], lines })).number);
+    }
+    const sheet = async () => {
+      const page = await ana.call(getSalesTax, { params, query: {} });
+      if (!page.ready) throw new Error("There is no sheet");
+      return page;
+    };
+    // Two bags for $22.00, and $5.50 of postage for each box.
+    expect(await sheet()).toMatchObject({ from: "2027-04-01", isOver: false, sheet: { taxed: 5_500 } });
+
+    // One box never came, and that was the shop's mistake. It carries the label, in its payout and in its numbers.
+    const [number = ""] = numbers;
+    await stage.given.until({ number, status: "delivered" });
+    await stage.given.report({ number, kind: "missing_bag", wants: "refund" });
+    await stage.given.clock({ to: "2027-07-21T10:00:00-05:00" });
+    ana = await stage.team("ana");
+    expect(await how("2027-04-19")).toMatchObject({ postage: 550, kept: -550 });
+
+    // After the last day nothing comes off for filing on time. And as soon as they type one week of their website, all others are missing.
+    await type({ website: 1_000_000 }, {}, "2027-06-14");
+    const over = await sheet();
+    expect(over).toMatchObject({ from: "2027-04-01", isOver: true, sheet: { discount: 0 } });
+    expect(over.gaps.map((g) => [g.place, g.days.length, g.days[0]])).toEqual([
+      ["website", 84, "2027-04-01"],
+    ]);
   });
 });

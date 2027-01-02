@@ -157,6 +157,8 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | 40 | A roaster raises a price, and a café takes one bag out of an order from before | The bags that stay keep the price that the order says. Before, they cost the new one, and nobody had read that |
 | 41 | Our invoice to an office is two weeks late, and it has a regular order | No next turn is planned until it is paid, and nobody begins or changes one. The document said “New orders wait everywhere”, and regular ones went on |
 | 42 | A roaster says yes to a new business, and its first coffee has sold out meanwhile | The account opens. The order ends, and the business reads that the coffee is sold out. Before, the yes did not work, and we told the business that the roaster had not answered |
+| 43 | A shop has filed its sales tax, and a sale of those months comes in later, for example in a file | The page says how much it is and how much tax, and “Ask your accountant how to tell the state”. Before, it stood nowhere. For the accountant: is it a corrected form, or the next one? |
+| 44 | An owner types another rent | It counts from the next day on which it is paid, and in the set-up from today on. Only an amount typed on the same day is a slip, and is written over. Before, a new rent changed what last year had kept |
 
 **Words that nobody had written yet.** Each of them replaces a sentence that was wrong in that moment.
 
@@ -198,6 +200,8 @@ You said on January 1 that it goes on without waiting for you. Where no document
 | The page of an order, when the shop has written, and the page behind it | “A line from Blue Door”. “Blue Door reads what you write here, and so do we.” | The shop could read what somebody had written to us about it. Now there are two conversations. Before, this page also said: “Blue Door does not read this” |
 | The letter to an owner whose roastery had left, and somebody else shows its license | “Kim Real has shown us the food license of Halsted Street, so the page is theirs now. What you earned here stays yours. If this is wrong, answer this email.” | See row 37 |
 | The letter and our own page when we take a page back | “Nobody sees it until one of us has compared what stands on it.” | See row 35. Before: “It shows public facts again” |
+| The sheet for the sales tax, its print, the letter and the step before the day | “Thirty website days have no number: Apr 1, Apr 2 and 28 more”, “We sold nothing” as an answer. “…but 57 counter days and 14 website days are missing” | Before, it named only days at the counter, and none from before the shop told us anything |
+| The same page after it was filed | “After you filed January to March 2027, $3,000 more came in. The form that you sent does not know it: its tax would be $45 more. Ask your accountant how to tell the state.” | See row 43 |
 | Our phones | “A payout does not leave”, “A refund does not leave” | Stripe has said no for 15 hours |
 | Three sentences with a number of a rule | “kept it for seven more days” (before: “for one more week”), “the last 60 days” (“the last sixty days”), “We tell you 30 days before any would go” (“a month before”) | The number comes from the rule now, so it is written as the rule has it. “Nobody opened it in its week” is “in time” |
 

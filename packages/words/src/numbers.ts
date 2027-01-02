@@ -32,6 +32,23 @@ export const PLACE_NAMES = {
   counter: "Counter",
   wholesale: "Wholesale",
 } as const;
+/** Days for which nobody told us what a place sold. */
+export type Gaps = readonly { readonly place: string; readonly days: number }[];
+export const daysWithout = (gaps: Gaps): string =>
+  list(gaps.map(({ place, days }) => count(days, `${place} day`)));
+/** A return that was filed, and its sales have changed since. */
+export function afterFiling(
+  p: { readonly from: Day; readonly until: Day },
+  since: { readonly sold: number; readonly tax: number },
+) {
+  const [sold, tax] = [whole(Math.abs(since.sold)), whole(Math.abs(since.tax))];
+  const isLess = since.sold < 0 || since.tax < 0;
+  return {
+    title: `After you filed ${period(p.from, p.until)}, ${sold} ${isLess ? "fell away" : "more came in"}`,
+    text: `The form that you sent does not know it: its tax would be ${tax} ${isLess ? "less" : "more"}. Ask your accountant how to tell the state.`,
+  };
+}
+
 export const placeName = (place: string): string => PLACE_NAMES[place as keyof typeof PLACE_NAMES] ?? place;
 /** Within a sentence: "your counter" */
 export const placeInText = (place: string): string =>
@@ -151,7 +168,7 @@ export type StepForWords = {
       readonly from: Day;
       readonly until: Day;
       readonly cents: number;
-      readonly gaps: number;
+      readonly gaps: Gaps;
     }
   | { readonly kind: "income_tax"; readonly from: Day; readonly until: Day; readonly cents: number }
   | { readonly kind: "tax_rate"; readonly town: string; readonly rateBps: number; readonly from: Day }
@@ -289,7 +306,7 @@ const STEPS: {
   },
   sales_tax: (s, today) => ({
     title: `Sales tax is due ${dueOn(s.due ?? today, today)}`,
-    text: `${whole(s.cents)} for ${periodShort(s.from, s.until)}. ${s.gaps > 0 ? `The sheet is filled in but for ${count(s.gaps, "counter day")}.` : "The sheet is filled in."}`,
+    text: `${whole(s.cents)} for ${periodShort(s.from, s.until)}. ${s.gaps.length > 0 ? `The sheet is filled in but for ${daysWithout(s.gaps)}.` : "The sheet is filled in."}`,
     button: "Open the sheet",
     to: `/tax?from=${s.from}`,
     ...done("I filed it", ["Sales tax is filed", "Write down the day and the number the state gave you."]),

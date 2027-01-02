@@ -125,6 +125,7 @@ export function checkoutStore(trx: Scoped, secrets: Secrets): Checkouts {
             shipping_cents: o.shipping,
             tax_cents: o.tax,
             tax_rate_bps: o.taxRateBps,
+            postage_is_taxed: o.postageIsTaxed,
             tax_filed_by: o.shop.market.taxFiledBy,
             city_rules: JSON.stringify(promisedOn(o.shop.market)),
             total_cents: o.total,

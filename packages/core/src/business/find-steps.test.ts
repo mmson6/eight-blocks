@@ -87,8 +87,8 @@ describe("things with a date", () => {
       due,
       cents: cents(45_700),
     });
-    expect(kinds({ salesTax: { ...tax(inDays(10)), gaps: 2 } })).toEqual(["sales_tax"]);
-    expect(kinds({ salesTax: { ...tax(inDays(11)), gaps: 0 } })).toEqual([]);
+    expect(kinds({ salesTax: { ...tax(inDays(10)), gaps: [] } })).toEqual(["sales_tax"]);
+    expect(kinds({ salesTax: { ...tax(inDays(11)), gaps: [] } })).toEqual([]);
     expect(kinds({ incomeTax: tax(inDays(3)) })).toEqual(["income_tax"]);
     expect(kinds({ licenseEndsOn: inDays(30) })).toEqual(["license"]);
     expect(kinds({ licenseEndsOn: inDays(31) })).toEqual([]);

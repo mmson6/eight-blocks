@@ -16,6 +16,7 @@ import type { Member } from "../orders/shop";
 import { asPerson } from "../shop/coffees";
 import type { NoteAbout, NumbersSetting } from "./desk";
 import { type NumbersDeps, type OpenNumbers, openNumbers } from "./open";
+import { changeRegular, keepsPast } from "./regular-costs";
 import { checkDay } from "./review";
 import { type FirstCost, looksLikeASlip, usualAt } from "./setup";
 
@@ -145,7 +146,7 @@ export function makeNumbersTyping(deps: NumbersDeps) {
         await tx.numbers.madeOf(m.shopId, coffeeId, made);
       }),
 
-    /** Rent, wages, power (Web 18.3). A row that was emptied ends today. */
+    /** Rent, wages, power (Web 18.3). What is changed here counts from today on. A row that was emptied had its last day yesterday. */
     shopCosts: (
       m: Member,
       rows: readonly {
@@ -163,25 +164,23 @@ export function makeNumbersTyping(deps: NumbersDeps) {
           );
           if (mine.length > 1) continue;
           const [old] = mine;
+          const { every } = row;
           if (!row.cents) {
-            if (old) await tx.numbers.forgetRegular(m.shopId, old.id);
+            if (!old) continue;
+            const isUsed = keepsPast(old, today) || desk.expenses.some((e) => e.regularId === old.id);
+            if (isUsed) await tx.numbers.saveRegular(m.shopId, { ...old, endedOn: addDays(today, -1) }, now);
+            else await tx.numbers.forgetRegular(m.shopId, old.id);
             continue;
           }
-          if (old && old.amount === row.cents && old.every === row.every) continue;
-          await tx.numbers.saveRegular(
-            m.shopId,
-            {
-              id: old?.id ?? null,
-              name: old?.name ?? COST_NAME[row.category],
-              category: row.category,
-              amount: row.cents,
-              every: row.every,
-              nextOn: old && old.every === row.every ? old.nextOn : firstDue(row.every, today),
-              startsOn: old?.startsOn ?? null,
-              endedOn: null,
-            },
-            now,
-          );
+          const said = { category: row.category, amount: row.cents, every, endedOn: null };
+          if (!old) {
+            const first = { ...said, name: COST_NAME[row.category], nextOn: firstDue(every, today) };
+            await tx.numbers.saveRegular(m.shopId, { ...first, id: null, startsOn: null }, now);
+          } else if (old.amount !== row.cents || old.every !== every) {
+            const nextOn = old.every === every ? old.nextOn : firstDue(every, today);
+            const other = { ...said, name: old.name, nextOn };
+            await changeRegular(tx, m.shopId, old, other, { from: today, today, now });
+          }
         }
       }),
 

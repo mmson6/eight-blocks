@@ -43,7 +43,7 @@ export const NumbersStep = z.discriminatedUnion("kind", [
     from: Day,
     until: Day,
     cents: Cents,
-    gaps: z.number(),
+    gaps: z.array(z.object({ place: OwnPlace, days: z.number() })),
     kind: z.literal("sales_tax"),
     about: z.string(),
     due: Day.nullable(),

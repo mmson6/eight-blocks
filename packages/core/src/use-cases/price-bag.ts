@@ -11,7 +11,7 @@ import {
 import { type CardRate, cardFees } from "../pricing/card-fee";
 import { commissionCents, commissionFor } from "../pricing/commission";
 import { type DiscountRule, firstOrderDiscount } from "../pricing/first-order";
-import { orderTax } from "../pricing/order-tax";
+import { orderTax, taxesPostage } from "../pricing/order-tax";
 import { boxOf } from "../pricing/parcel";
 import { postageFor } from "../pricing/postage";
 import { type TaxRate, taxRateOn } from "../pricing/tax-rate";
@@ -87,6 +87,7 @@ export interface PricedOrder {
   readonly untilFreeShipping: Cents | null;
   readonly tax: Cents;
   readonly taxRateBps: number;
+  readonly postageIsTaxed: boolean;
   readonly total: Cents;
   readonly acquisition: Acquisition;
   readonly orderSeq: OrderSeq;
@@ -296,6 +297,7 @@ function priceOrder(
         : null,
     tax,
     taxRateBps,
+    postageIsTaxed: taxesPostage({ pickupOffered: shop.pickup }),
     total: cents(coffee - discount - points.cents + shipping + tax),
     cardFee: cents(0),
     grams,

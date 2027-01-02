@@ -155,9 +155,10 @@ At most one email a week that is not urgent. Everything that can wait, waits for
 
 - The Monday job runs on Monday from 7:00 am on and all of Tuesday, so an hour in which we were down skips no review.
 - A typed number is asked about once when it is twice the average of the last four weeks or more, or half of it or less, and that average is $50 or more (`looksLikeASlip`).
-- A regular cost that changes from a day on ends the old row the day before. So last year keeps its rent.
+- A regular cost with another amount ends the old row the day before the new one begins (`changeRegular`), on 17.4 from its next day on, in the set-up (18.3) from today on. So last year keeps its rent. Only what was typed today is a slip and is written over **(proposed)**. One that is emptied in the set-up had its last day yesterday.
 - A payment for a loan becomes two: the interest is a cost, the rest is not.
-- “I filed it” writes down the payment and keeps the sheet as it was filed. A sale that comes in later changes the next one.
+- “I filed it” writes down the payment and keeps the sheet as it was filed. What comes in later for those days is not on the next sheet either. The page of both names it in dollars and in tax, and says to ask the accountant how the state hears of it **(proposed)**.
+- The sheet names every day without a number at each of their places, also from before they told us anything. A shop that only sells here has a sheet, too. After the last day nothing comes off for filing on time.
 - “Pay when it arrives” is suggested for an order of green only if it lifts the lowest day by $200 or more.
 - “Let us look” ends at 9:00 pm in the time of the shop. With less than an hour left until then it is 24 hours. One of us sees the same pages as the owner, not “Download everything”, and each page we open stands in our log once a day.
 - Staff with the switch for the review read the review as it was written on Monday, not the live numbers. Staff who count green do not see how many pounds the books expect.
@@ -245,7 +246,7 @@ One of us looks each town up at the state's rate finder ([MyTax Illinois](https:
 
 - Our $3.00 and points do not lower the tax while the shop files, because we pay them back to the shop ([86 Ill. Adm. Code 130.2125](https://ilga.gov/commission/jcar/admincode/086/086001300S21250R.html)). A $22 bag carries 33¢, with the discount or without.
 - Once we file, nobody pays us back, and the tax is on what the customer pays.
-- Postage is not taxed when it stands on its own line and people could have picked the coffee up at the same price ([86 Ill. Adm. Code 130.415](https://ilga.gov/ftp/JCAR/AdminCode/086/086001300D04150R.html)). A shop that only ships is taxed on it.
+- Postage is not taxed when it stands on its own line and people could have picked the coffee up at the same price ([86 Ill. Adm. Code 130.415](https://ilga.gov/ftp/JCAR/AdminCode/086/086001300D04150R.html)). A shop that only ships is taxed on it. The order remembers it (`orders.postage_is_taxed`), and it is on the shop's form.
 
 **Not in the sheet:** taxes that are filed with a city, such as Chicago's restaurant tax, 0.5% of what a “place for eating” sells ([City of Chicago](https://chicago.gov/city/en/depts/fin/supp_info/revenue/tax_list/restaurant_tax.html)). Whether it touches beans from a roastery that also serves drinks is a question for the accountant. The page says that it is not in here.
 

@@ -718,6 +718,8 @@ export interface NewRefund {
   readonly undoesSale: boolean;
   readonly commissionBack: Cents;
   readonly cardFeeBack: Cents;
+  /** So much of the postage has bought a label, and the shop was at fault. */
+  readonly postageOnShop: Cents;
   readonly statementBy: PlainDate;
   readonly by: string;
   readonly at: Date;

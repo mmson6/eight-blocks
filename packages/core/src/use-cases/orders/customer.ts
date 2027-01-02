@@ -194,6 +194,7 @@ async function postageBack(tx: Tx, order: OrderRecord, now: Date): Promise<void>
     undoesSale: false,
     commissionBack: cents(0),
     cardFeeBack: cents(0),
+    postageOnShop: cents(0),
     statementBy: addDays(localTime(now, order.shop.timeZone).day, 10),
     by: "customer",
     at: now,

@@ -1362,6 +1362,7 @@ export interface OrdersTable {
   new_bag_on: "roastery" | "platform" | null;
   tax_filed_by: Generated<"roastery" | "eightblocks">;
   tax_rate_bps: number | null;
+  postage_is_taxed: Generated<boolean>;
   label_on: "roastery" | "platform" | null;
   leaves_on: PlainDate | null;
   city_rules: ColumnType<Json, unknown, unknown>;
@@ -1863,6 +1864,7 @@ export interface RefundTable {
   ours_cents: Generated<number>;
   tax_cents: Generated<number>;
   shipping_cents: Generated<number>;
+  postage_on_shop_cents: Generated<number>;
   postage_payment_id: string | null;
   fee_back_cents: Generated<number>;
   card_fee_back_cents: Generated<number>;

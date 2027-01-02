@@ -2,6 +2,7 @@ import { SEASON_NOTICE_DAYS } from "../shared/limits";
 import { type Cents, cents } from "../shared/money";
 import { addDays, type PlainDate } from "../shared/plain-date";
 import type { Book } from "./book";
+import type { OwnPlace } from "./facts";
 import { priceChange } from "./kept";
 import type { GreenOrder, LotAhead } from "./outlook";
 import type { People } from "./people";
@@ -24,7 +25,7 @@ export interface StepDetails {
     readonly from: PlainDate;
     readonly until: PlainDate;
     readonly cents: Cents;
-    readonly gaps: number;
+    readonly gaps: readonly { readonly place: OwnPlace; readonly days: number }[];
   };
   readonly income_tax: { readonly from: PlainDate; readonly until: PlainDate; readonly cents: Cents };
   readonly tax_rate: { readonly town: string; readonly rateBps: number; readonly from: PlainDate };
@@ -81,7 +82,7 @@ export interface StepFacts {
     readonly until: PlainDate;
     readonly due: PlainDate;
     readonly cents: Cents;
-    readonly gaps: number;
+    readonly gaps: StepDetails["sales_tax"]["gaps"];
   } | null;
   readonly incomeTax: {
     readonly from: PlainDate;

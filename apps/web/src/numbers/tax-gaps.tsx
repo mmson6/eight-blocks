@@ -1,6 +1,6 @@
 "use client";
 
-import { soldNothing } from "@eightblocks/contracts";
+import { type OwnPlace, soldNothing } from "@eightblocks/contracts";
 import { Button, ButtonLink, Note, Row } from "@eightblocks/ui";
 import * as w from "@eightblocks/words";
 import { useRouter } from "next/navigation";
@@ -8,14 +8,16 @@ import { askApi } from "../browser/api";
 import { useCall, Wrong } from "../browser/use-call";
 import { paths } from "../paths";
 
-/** Days on which the shop was open and nobody told us a number. We never guess (Web 17.5). */
+/** Days for which nobody told us what one of their own places sold. We never guess (Web 17.5). */
 export function TaxGaps({
   shop,
+  place,
   days,
   week,
   mayChange,
 }: {
   readonly shop: string;
+  readonly place: OwnPlace;
   readonly days: readonly string[];
   /** The week of the first one, to type it. */
   readonly week: string;
@@ -28,11 +30,12 @@ export function TaxGaps({
   return (
     <Note
       kind="look"
-      title={`${w.sentence(w.numberWord(days.length))} counter ${days.length === 1 ? "day has" : "days have"} no number: ${names}`}
+      title={`${w.sentence(w.numberWord(days.length))} ${place} ${days.length === 1 ? "day has" : "days have"} no number: ${names}`}
     >
       <span>
-        Type {days.length === 1 ? "it" : "them"}, or tell us you were closed. We never guess, so until then
-        this sheet is not finished.
+        Type {days.length === 1 ? "it" : "them"}, or tell us{" "}
+        {place === "counter" ? "you were closed" : "nothing was sold"}. We never guess, so until then this
+        sheet is not finished.
       </span>
       {mayChange ? (
         <Row gap={10} wrap>
@@ -45,12 +48,12 @@ export function TaxGaps({
             busy={busy}
             onClick={() =>
               void run(async () => {
-                await askApi(soldNothing, { params: { shop }, body: { place: "counter", days: [...days] } });
+                await askApi(soldNothing, { params: { shop }, body: { place, days: [...days] } });
                 router.refresh();
               })
             }
           >
-            We were closed
+            {place === "counter" ? "We were closed" : "We sold nothing"}
           </Button>
         </Row>
       ) : null}

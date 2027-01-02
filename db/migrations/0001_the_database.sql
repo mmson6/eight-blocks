@@ -2942,6 +2942,8 @@ create table orders (
   tax_filed_by          text not null default 'roastery' check (tax_filed_by in ('roastery', 'eightblocks')),
   -- The rate this order was taxed at. Rates change on January 1 and July 1, and a refund gives back the old one.
   tax_rate_bps          integer check (tax_rate_bps between 0 and 2000),
+  -- The customer could not have picked it up, so the postage was taxed with the coffee (`taxesPostage`).
+  postage_is_taxed      boolean not null default false,
   -- Who pays the next label when the customer does not: the shop after a closed door, we after a mistake of the mail. Null: the customer
   -- has paid the postage, or the shop ships for free.
   label_on              text check (label_on in ('roastery', 'platform')),
@@ -3720,6 +3722,8 @@ create table refund (
   ours_cents          integer not null default 0 check (ours_cents >= 0),
   tax_cents           integer not null default 0 check (tax_cents >= 0),
   shipping_cents      integer not null default 0 check (shipping_cents >= 0),
+  -- So much of the postage has bought a label already, and the shop was at fault: it comes off its payout, and so off its numbers.
+  postage_on_shop_cents integer not null default 0 check (postage_on_shop_cents between 0 and shipping_cents),
   -- Null: from the first payment. Else from the postage that was paid later.
   postage_payment_id  uuid,
   -- The shop's mistake costs it what it got for the bag, not the price on the shelf. Our commission comes back to it, and we carry the card
@@ -3743,7 +3747,7 @@ create table refund (
   constraint refund_adds_up check (amount_cents = coffee_cents - ours_cents + tax_cents + shipping_cents),
   constraint refund_of_postage_only check (postage_payment_id is null or (coffee_cents = 0 and ours_cents = 0 and tax_cents = 0)),
   constraint refund_fees_back check (fee_back_cents + card_fee_back_cents <= coffee_cents
-    and (undoes_sale or fee_back_cents + card_fee_back_cents = 0)),
+    and (undoes_sale or fee_back_cents + card_fee_back_cents + postage_on_shop_cents = 0)),
   constraint refund_came_back check ((status = 'failed') = (came_back_at is not null)),
   constraint refund_other_way check ((other_way_at is null and other_way_by is null and other_way_how is null)
     or (status = 'failed' and other_way_at is not null and other_way_by is not null and other_way_how is not null))
@@ -6681,7 +6685,7 @@ create function app_order_amounts(shop uuid, since date, until date, by_day text
                  status text, fulfillment text, subtotal_cents integer,
                  shipping_cents integer, tax_cents integer, discount_cents integer, total_cents integer,
                  acquisition text, order_seq text, fee_cents integer, card_fee_cents integer,
-                 postage_cents integer, new_bag boolean)
+                 postage_cents integer, new_bag boolean, taxed_postage_cents integer)
   language sql stable security definer
   set search_path = public, pg_temp
   as $$
@@ -6695,7 +6699,7 @@ create function app_order_amounts(shop uuid, since date, until date, by_day text
            t.card_fee_cents - gone.card_fee,
            (select sum(s.postage_cents)::int from shipment s
              where s.order_id = o.id and s.postage_paid_by = 'roastery' and s.status <> 'cancelled'),
-           o.new_bag_on is not null
+           o.new_bag_on is not null, case when o.postage_is_taxed then o.shipping_cents - gone.shipping else 0 end
     from orders o
     join roastery r on r.id = o.roastery_id
     left join order_transfer t on t.order_id = o.id
@@ -6743,12 +6747,16 @@ grant execute on function app_order_bags(uuid, date, date, text) to eb_app, eb_n
 -- The sale is undone, whichever way the money finds its customer.
 create function app_order_refunds(shop uuid, since date, until date, by_day text default 'handed_over')
   returns table (order_id uuid, on_day date, coffee_cents integer, tax_cents integer, tax_filed_by text,
-                 fee_back_cents integer, card_fee_back_cents integer)
+                 fee_back_cents integer, card_fee_back_cents integer, postage_on_shop_cents integer,
+                 taxed_postage_cents integer)
   language sql stable security definer
   set search_path = public, pg_temp
   as $$
     select f.order_id, (f.created_at at time zone r.timezone)::date, f.coffee_cents, f.tax_cents, o.tax_filed_by,
-           f.fee_back_cents, f.card_fee_back_cents
+           f.fee_back_cents, f.card_fee_back_cents, f.postage_on_shop_cents,
+           -- The tax goes back with the bags, also that on the postage (`refundFor`). So the postage leaves the form in the same parts.
+           case when o.postage_is_taxed and o.subtotal_cents > 0
+             then round(o.shipping_cents::numeric * f.coffee_cents / o.subtotal_cents)::int else 0 end
     from refund f
     join orders o on o.id = f.order_id
     join roastery r on r.id = o.roastery_id
@@ -6795,7 +6803,8 @@ revoke all on function files_sales_tax_every(uuid) from public;
 grant execute on function files_sales_tax_every(uuid) to eb_system;
 
 -- Who bought here, for "who comes back" (Web 15.7): a person is a fingerprint of the email, the same one that their own list gives, so
--- somebody who buys at both places is one person. The shop reads the name only of people it brought.
+-- somebody who buys at both places is one person. The shop reads the name only of people it brought, and only whoever may write to them: no
+-- accountant, none of us, and no job.
 create function app_order_people(shop uuid, since date)
   returns table (order_id uuid, on_day date, person text, name text, brought_by text, follows boolean)
   language sql stable security definer
@@ -6803,7 +6812,8 @@ create function app_order_people(shop uuid, since date)
   as $$
     select o.id, app_order_day('handed_over', null, t.released_at, r.timezone),
            md5(lower(k.email::text) || shop::text),
-           case when o.acquisition = 'roastery' then coalesce(o.pickup_name, o.ship_to ->> 'recipient') end,
+           case when o.acquisition = 'roastery' and shop = any (app_roastery_ids('manager'))
+             then coalesce(o.pickup_name, o.ship_to ->> 'recipient') end,
            o.acquisition,
            exists (select 1 from roastery_follow f where f.roastery_id = shop and f.customer_id = o.customer_id)
     from orders o

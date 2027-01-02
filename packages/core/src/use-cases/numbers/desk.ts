@@ -114,6 +114,7 @@ export interface RegularRow {
   readonly nextOn: PlainDate;
   readonly startsOn: PlainDate | null;
   readonly endedOn: PlainDate | null;
+  readonly typedOn: PlainDate;
 }
 export interface ExpenseRow {
   readonly id: string;
@@ -473,6 +474,8 @@ export interface TasteTotal {
 export interface PaidHere {
   readonly month: string;
   readonly coffee: Cents;
+  /** Of a shop that only ships. */
+  readonly taxedPostage: Cents;
   readonly tax: Cents;
   readonly filedBy: "roastery" | "eightblocks";
 }
@@ -675,7 +678,7 @@ export interface Numbers {
 
   saveRegular(
     shopId: string,
-    r: Omit<RegularRow, "id"> & { readonly id: string | null },
+    r: Omit<RegularRow, "id" | "typedOn"> & { readonly id: string | null },
     at: Date,
   ): Promise<string>;
   forgetRegular(shopId: string, id: string): Promise<void>;

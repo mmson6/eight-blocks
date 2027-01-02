@@ -44,6 +44,7 @@ import {
   saveMonthNote,
   saveNumbersSetting,
   saveRegularCost,
+  saveShopCosts,
   saveWeekNote,
   setBalance,
   setBought,
@@ -170,6 +171,13 @@ describe.skipIf(!adminUrl)("a year of numbers, changed", () => {
       ["2027-05-01", -270_000],
       ["2027-06-01", -270_000],
     ]);
+    // The page of the set-up changes it from today on, too. Emptied, it ends. Last week stays as it was.
+    const typed = (cents: number | null) =>
+      ana.call(saveShopCosts, { params, body: { rows: [{ category: "wages", cents, every: "week" }] } });
+    for (const cents of [90_000, null]) {
+      await typed(cents);
+      expect((await week()).kept).toBe(last.kept);
+    }
     // Something with payments ends, but is never gone.
     const gone = await ana.ask(deleteRegularCost, { params: { ...params, id: rent.id } });
     expect([gone.status, gone.code]).toEqual([409, "too_late"]);
@@ -369,6 +377,8 @@ describe.skipIf(!adminUrl)("a year of numbers, changed", () => {
     const after = await sheet({ from: "2027-01-01" });
     expect(after.sheet).toEqual(ready.sheet);
     expect(after.filed).toMatchObject({ on: "2027-04-15", confirmation: "0-111-222-333" });
+    // But the page says what is different now: $999 more is taxed, at 1.5%.
+    expect(after.filed?.since).toEqual({ sold: 99_900, tax: 1_500 });
   });
 
   it("puts tax aside, and pays one part of the year once", async () => {

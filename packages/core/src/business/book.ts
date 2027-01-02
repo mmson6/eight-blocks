@@ -166,6 +166,14 @@ export function openBook(facts: Facts) {
     );
   };
 
+  /** Days without a number at a place that has one otherwise: not where all of it is sold here, and not since it closed. */
+  const unknownDays = (place: OwnPlace, from: PlainDate, until: PlainDate): PlainDate[] => {
+    if (!everSoldAt.get(place) || (place === "wholesale" && allCafesAreHere)) return [];
+    const days = gaps(place, "coffee", from, until);
+    const closed = new Set([...new Set(days.map(mondayOf))].filter((monday) => isClosed(place, monday)));
+    return days.filter((d) => !closed.has(mondayOf(d)));
+  };
+
   const placeIn = (
     place: SalesPlace,
     from: PlainDate,
@@ -481,6 +489,7 @@ export function openBook(facts: Facts) {
     bagsPerOrder,
     mailedShare,
     gaps,
+    unknownDays,
     /** What files say about drinks or mugs in these days. Null: nothing. */
     otherFromFiles: (what: Exclude<SoldWhat, "coffee">, from: PlainDate, until: PlainDate): Cents | null => {
       const rows = within(other, from, until).filter((r) => r.what === what);

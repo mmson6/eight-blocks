@@ -1,4 +1,4 @@
 // Made by `pnpm openapi`. Do not edit it by hand.
 
 /** How all our answers look, in one word. It is another one as soon as one of them looks different. */
-export const ANSWERS = "7473c954134c";
+export const ANSWERS = "1b25a44386d4";
