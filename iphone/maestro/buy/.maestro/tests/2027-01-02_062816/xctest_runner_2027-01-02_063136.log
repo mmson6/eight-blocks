@@ -1,0 +1,30 @@
+2027-01-02 06:31:49.614 xcodebuild[93264:253666] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2027-01-02 06:31:49.794 xcodebuild[93264:253666] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2027-01-02 06:32:49.800 xcodebuild[93264:253666] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2027-01-02 06:32:49.847 xcodebuild[93264:253666] Writing error result bundle to /var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/ResultBundle_2027-02-01_06-32-0049.xcresult
+xcodebuild: error: Unable to find a device matching the provided destination specifier:
+		{ id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE }
+
+	The requested device could not be found because no available devices matched the request.
+
+	Available destinations for the "maestro-driver-ios" scheme:
+		{ platform:macOS, arch:arm64e, id:a0d634bb7001a98d0c7f05d43546598ca8ea50e7, name:My Mac }
+		{ platform:macOS, arch:arm64, id:a0d634bb7001a98d0c7f05d43546598ca8ea50e7, name:My Mac }
+		{ platform:macOS, arch:x86_64, id:a0d634bb7001a98d0c7f05d43546598ca8ea50e7, name:My Mac }
+		{ platform:macOS, arch:arm64e, variant:Mac Catalyst, id:a0d634bb7001a98d0c7f05d43546598ca8ea50e7, name:My Mac }
+		{ platform:macOS, arch:arm64, variant:Mac Catalyst, id:a0d634bb7001a98d0c7f05d43546598ca8ea50e7, name:My Mac }
+		{ platform:macOS, arch:x86_64, variant:Mac Catalyst, id:a0d634bb7001a98d0c7f05d43546598ca8ea50e7, name:My Mac }
+		{ platform:macOS, arch:arm64e, variant:DriverKit, id:a0d634bb7001a98d0c7f05d43546598ca8ea50e7, name:My Mac }
+		{ platform:macOS, arch:arm64, variant:DriverKit, id:a0d634bb7001a98d0c7f05d43546598ca8ea50e7, name:My Mac }
+		{ platform:macOS, arch:arm64e, variant:Designed for [iPad,iPhone], id:a0d634bb7001a98d0c7f05d43546598ca8ea50e7, name:My Mac }
+		{ platform:macOS, arch:arm64, variant:Designed for [iPad,iPhone], id:a0d634bb7001a98d0c7f05d43546598ca8ea50e7, name:My Mac }
+		{ platform:iOS, id:dvtdevice-DVTiPhonePlaceholder-iphoneos:placeholder, name:Any iOS Device }
+		{ platform:iOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-iphonesimulator:placeholder, name:Any iOS Simulator Device }
+		{ platform:macOS, name:Any Mac }
+		{ platform:macOS, variant:Mac Catalyst, name:Any Mac }
+		{ platform:tvOS, id:dvtdevice-DVTiOSDevicePlaceholder-appletvos:placeholder, name:Any tvOS Device }
+		{ platform:tvOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-appletvsimulator:placeholder, name:Any tvOS Simulator Device }
+		{ platform:visionOS, id:dvtdevice-DVTiOSDevicePlaceholder-xros:placeholder, name:Any visionOS Device }
+		{ platform:visionOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-xrsimulator:placeholder, name:Any visionOS Simulator Device }
+		{ platform:watchOS, id:dvtdevice-DVTiOSDevicePlaceholder-watchos:placeholder, name:Any watchOS Device }
+		{ platform:watchOS Simulator, id:dvtdevice-DVTiOSDeviceSimulatorPlaceholder-watchsimulator:placeholder, name:Any watchOS Simulator Device }

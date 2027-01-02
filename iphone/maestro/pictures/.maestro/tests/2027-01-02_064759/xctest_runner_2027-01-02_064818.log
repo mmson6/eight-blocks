@@ -1,0 +1,17 @@
+2027-01-02 06:48:26.916 xcodebuild[29893:349826] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2027-01-02 06:48:26.968 xcodebuild[29893:349826] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26
+Test session results, code coverage, and logs:
+	/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/maestro_xctestrunner_xcodebuild_output5803292217255587352/Logs/Test/Test-maestro-driver-ios-2027.01.02_06-48-26-+0000.xcresult
+
+Testing started
+the current scheme is empty.
+2027-01-02 06:51:39.125 xcodebuild[29893:349826] [MT] IDETestOperationsObserverDebug: 183.924 elapsed -- Testing started completed.
+2027-01-02 06:51:39.126 xcodebuild[29893:349826] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2027-01-02 06:51:39.126 xcodebuild[29893:349826] [MT] IDETestOperationsObserverDebug: 183.927 sec, +183.927 sec -- end
+Testing failed:
+	maestro-driver-iosUITests-Runner (30376) encountered an error (Early unexpected exit, operation never finished bootstrapping - no restart will be attempted. (Underlying Error: Test crashed with signal kill before establishing connection.))
+
+** TEST EXECUTE FAILED **
+

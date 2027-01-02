@@ -1,0 +1,77 @@
+2027-01-02 06:19:32.651 xcodebuild[79999:213491] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2027-01-02 06:19:32.678 xcodebuild[79999:213491] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.52027-01-02 06:26:27.165849+0000 maestro-driver-iosUITests-Runner[83929:225275] [Default] Running tests...
+2027-01-02 06:26:28.013619+0000 maestro-driver-iosUITests-Runner[83929:225275] snapshotKeyHonorModalViews configured to value: (null)
+objc[83929]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x105d5c310) and /Lib2027-01-02 06:34:32.473 xcodebuild[79999:213491] [MT] IDETestOperationsObserverDebug: 894.059 elapsed -- Testing started completed.
+2027-01-02 06:34:32.474 xcodebuild[79999:213491] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2027-01-02 06:34:32.474 xcodebuild[79999:213491] [MT] IDETestOperationsObserverDebug: 894.059 sec, +894.059 sec -- end
+Failing tests:
+	maestro_driver_iosUITests.testHttpServer()
+
+** TEST EXECUTE FAILED **
+
+.947.
+Test Suite 'maestro-driver-iosUITests.xctest' started at 2027-01-02 06:26:38.948.
+Test Suite 'SwipeRouteHandlerV2ClassificationTests' started at 2027-01-02 06:26:38.948.
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testClassifiedTimeoutPreservesTheRealMessage]' started.
+    t =     0.00s Start Test at 2027-01-02 06:26:38.951
+    t =     0.01s Set Up
+    t =     0.02s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testClassifiedTimeoutPreservesTheRealMessage]' passed (0.016 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testMainThreadBusyIsClassifiedAsTimeout]' started.
+    t =     0.00s Start Test at 2027-01-02 06:26:38.968
+    t =     0.00s Set Up
+    t =     0.00s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testMainThreadBusyIsClassifiedAsTimeout]' passed (0.003 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testTimeoutMessageWithWrongDomainStaysInternal]' started.
+    t =     0.00s Start Test at 2027-01-02 06:26:38.971
+    t =     0.00s Set Up
+    t =     0.00s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testTimeoutMessageWithWrongDomainStaysInternal]' passed (0.003 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUIQueryTimeoutIsClassifiedAsTimeout]' started.
+    t =     0.00s Start Test at 2027-01-02 06:26:39.278
+    t =     0.00s Set Up
+    t =     0.01s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUIQueryTimeoutIsClassifiedAsTimeout]' passed (0.008 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUnrelatedXCTFutureErrorStaysInternal]' started.
+    t =     0.00s Start Test at 2027-01-02 06:26:39.287
+    t =     0.00s Set Up
+    t =     0.01s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUnrelatedXCTFutureErrorStaysInternal]' passed (0.006 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testXCTFutureCode1000WithUnrelatedMessageStaysInternal]' started.
+    t =     0.06s Start Test at 2027-01-02 06:26:39.353
+    t =     0.06s Set Up
+    t =     0.06s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testXCTFutureCode1000WithUnrelatedMessageStaysInternal]' passed (0.063 seconds).
+Test Suite 'SwipeRouteHandlerV2ClassificationTests' passed at 2027-01-02 06:26:39.356.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.098 (0.408) seconds
+Test Suite 'maestro_driver_iosUITests' started at 2027-01-02 06:26:39.356.
+    t =      nans Suite Set Up
+Test Case '-[maestro_driver_iosUITests.maestro_driver_iosUITests testHttpServer]' started.
+    t =     0.00s Start Test at 2027-01-02 06:26:39.359
+    t =     0.00s Set Up
+2027-01-02 06:26:39.363204+0000 maestro-driver-iosUITests-Runner[83929:239950] [maestro_driver_iosUITests] Will start HTTP server
+2027-01-02 06:27:15.029110+0000 maestro-driver-iosUITests-Runner[89521:242135] [Default] Running tests...
+2027-01-02 06:27:15.205941+0000 maestro-driver-iosUITests-Runner[89521:242135] snapshotKeyHonorModalViews configured to value: (null)
+    t =      nans Interface orientation changed to Portrait
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2027-01-02 06:27:18.864.
+Test Suite 'maestro-driver-iosUITests.xctest' started at 2027-01-02 06:27:18.865.
+Test Suite 'maestro_driver_iosUITests' started at 2027-01-02 06:27:18.866.
+    t =      nans Suite Set Up
+    t =      nans Suite Tear Down
+Test Suite 'maestro_driver_iosUITests' passed at 2027-01-02 06:27:18.870.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.004) seconds
+Test Suite 'maestro-driver-iosUITests.xctest' passed at 2027-01-02 06:27:18.871.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.005) seconds
+Test Suite 'Selected tests' passed at 2027-01-02 06:27:18.872.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.008) seconds
+objc[89521]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x108168310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x108e40398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+
+Test session results, code coverage, and logs:
+	/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/maestro_xctestrunner_xcodebuild_output15668713768260706725/Logs/Test/Test-maestro-driver-ios-2027.01.02_06-19-32-+0000.xcresult
+
+Testing started

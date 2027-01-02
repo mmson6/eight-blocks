@@ -1,0 +1,19 @@
+2027-01-02 06:55:11.370 xcodebuild[45666:392754] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2027-01-02 06:55:11.602 xcodebuild[45666:392754] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2027-01-02 06:55:13.035 xcodebuild[45666:392754] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+--- xcodebuild: W
+Test session results, code coverage, and logs:
+	/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/maestro_xctestrunner_xcodebuild_output9506606207881962597/Logs/Test/Test-maestro-driver-ios-2027.01.02_06-55-13-+0000.xcresult
+
+Testing started
+, OS:26.5, name:iPhone 17 }
+2027-01-02 06:55:25.819 xcodebuild[45666:392754] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2027-01-02 06:55:27.692 xcodebuild[45666:392754] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2027-01-02 06:57:29.338 xcodebuild[45666:392754] [MT] IDETestOperationsObserverDebug: 123.415 elapsed -- Testing started completed.
+2027-01-02 06:57:29.339 xcodebuild[45666:392754] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2027-01-02 06:57:29.339 xcodebuild[45666:392754] [MT] IDETestOperationsObserverDebug: 123.415 sec, +123.415 sec -- end
+Testing failed:
+	maestro-driver-iosUITests-Runner (46858) encountered an error (Early unexpected exit, operation never finished bootstrapping - no restart will be attempted. (Underlying Error: Test crashed with signal kill before establishing connection.))
+
+** TEST EXECUTE FAILED **
+

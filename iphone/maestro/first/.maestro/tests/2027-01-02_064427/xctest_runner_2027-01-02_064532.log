@@ -1,0 +1,73 @@
+2027-01-02 06:45:36.774 xcodebuild[20745:326009] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+2027-01-02 06:45:36.792 xcodebuild[20745:326009] [MT] IDERunDestination: Supported platforms for the buildables in the current scheme is empty.
+--- xcodebuild: WARNING: Using the first of multiple matching destinations:
+{ platform:iOS Simulator, arch:arm64, id:2842ADE0-EA39-4B18-B79F-3874B9EB5ECE, OS:26.2027-01-02 06:47:21.258656+0000 maestro-driver-iosUITests-Runner[23263:332265] [Default] Running tests...
+2027-01-02 06:47:30.918616+0000 maestro-driver-iosUITests-Runner[23263:332265] snapshotKeyHonorModalViews configured to value: (null)
+    t =      nans Interface or2027-01-02 06:53:16.383 xcodebuild[20745:326009] [MT] IDETestOperationsObserverDebug: 457.214 elapsed -- Testing started completed.
+2027-01-02 06:53:16.386 xcodebuild[20745:326009] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+2027-01-02 06:53:16.386 xcodebuild[20745:326009] [MT] IDETestOperationsObserverDebug: 457.214 sec, +457.214 sec -- end
+Failing tests:
+	maestro_driver_iosUITests.testHttpServer()
+
+** TEST EXECUTE FAILED **
+
+   t =     0.01s Set Up
+    t =     0.01s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testClassifiedTimeoutPreservesTheRealMessage]' passed (0.007 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testMainThreadBusyIsClassifiedAsTimeout]' started.
+    t =     0.00s Start Test at 2027-01-02 06:47:40.457
+    t =     0.00s Set Up
+    t =     0.00s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testMainThreadBusyIsClassifiedAsTimeout]' passed (0.003 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testTimeoutMessageWithWrongDomainStaysInternal]' started.
+    t =     0.00s Start Test at 2027-01-02 06:47:40.599
+    t =     0.00s Set Up
+    t =     0.00s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testTimeoutMessageWithWrongDomainStaysInternal]' passed (0.003 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUIQueryTimeoutIsClassifiedAsTimeout]' started.
+    t =     0.00s Start Test at 2027-01-02 06:47:40.602
+    t =     0.01s Set Up
+    t =     0.02s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUIQueryTimeoutIsClassifiedAsTimeout]' passed (0.020 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUnrelatedXCTFutureErrorStaysInternal]' started.
+objc[23263]: Class UIAccessibilityLoaderWebShared is implemented in both /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebCore.axbundle/WebCore (0x107ddc310) and /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/System/Library/AccessibilityBundles/WebKit.axbundle/WebKit (0x106a3c398). This may cause spurious casting failures and mysterious crashes. One of the duplicates must be removed or renamed.
+    t =     0.97s Start Test at 2027-01-02 06:47:41.596
+    t =     0.98s Set Up
+    t =     0.98s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testUnrelatedXCTFutureErrorStaysInternal]' passed (0.976 seconds).
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testXCTFutureCode1000WithUnrelatedMessageStaysInternal]' started.
+    t =     5.04s Start Test at 2027-01-02 06:47:46.641
+    t =     5.05s Set Up
+    t =     5.05s Tear Down
+Test Case '-[maestro_driver_iosUITests.SwipeRouteHandlerV2ClassificationTests testXCTFutureCode1000WithUnrelatedMessageStaysInternal]' passed (5.048 seconds).
+Test Suite 'SwipeRouteHandlerV2ClassificationTests' passed at 2027-01-02 06:47:46.647.
+	 Executed 6 tests, with 0 failures (0 unexpected) in 6.057 (6.201) seconds
+Test Suite 'maestro_driver_iosUITests' started at 2027-01-02 06:47:46.648.
+    t =      nans Suite Set Up
+Test Case '-[maestro_driver_iosUITests.maestro_driver_iosUITests testHttpServer]' started.
+    t =     0.00s Start Test at 2027-01-02 06:47:46.650
+    t =     0.00s Set Up
+2027-01-02 06:47:46.651511+0000 maestro-driver-iosUITests-Runner[23263:342506] [maestro_driver_iosUITests] Will start HTTP server
+2027-01-02 06:48:42.285458+0000 maestro-driver-iosUITests-Runner[23263:351110] [FlyingFox] starting server 127.0.0.1:53297
+2027-01-02 06:50:50.652818+0000 maestro-driver-iosUITests-Runner[35803:364450] [Default] Running tests...
+2027-01-02 06:51:07.311736+0000 maestro-driver-iosUITests-Runner[35803:364450] snapshotKeyHonorModalViews configured to value: (null)
+    t =      nans Interface orientation changed to Portrait
+
+Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+
+Test Suite 'Selected tests' started at 2027-01-02 06:51:13.096.
+Test Suite 'maestro-driver-iosUITests.xctest' started at 2027-01-02 06:51:13.099.
+Test Suite 'maestro_driver_iosUITests' started at 2027-01-02 06:51:13.100.
+    t =      nans Suite Set Up
+    t =      nans Suite Tear Down
+Test Suite 'maestro_driver_iosUITests' passed at 2027-01-02 06:51:13.106.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.006) seconds
+Test Suite 'maestro-driver-iosUITests.xctest' passed at 2027-01-02 06:51:13.107.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.008) seconds
+Test Suite 'Selected tests' passed at 2027-01-02 06:51:13.108.
+	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.012) seconds
+
+Test session results, code coverage, and logs:
+	/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/maestro_xctestrunner_xcodebuild_output11771814850464706160/Logs/Test/Test-maestro-driver-ios-2027.01.02_06-45-36-+0000.xcresult
+
+Testing started
