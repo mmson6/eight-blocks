@@ -1,6 +1,6 @@
 # What only Mike can do
 
-Version of December 30, 2026. Everything that could be built without an account, a signature or a shop is built, both apps too. This is the rest, in the order that works. Prices were read on the companies' own pages in that week, where a link stands. It is not legal or tax advice.
+Version of January 1, 2027. Everything that could be built without an account, a signature or a shop is built, both apps too. This is the rest, in the order that works. Prices were read on the companies' own pages in that week, where a link stands. It is not legal or tax advice.
 
 **Three rules.**
 
@@ -26,7 +26,7 @@ Version of December 30, 2026. Everything that could be built without an account,
 You need Node 26, pnpm (`npm i -g pnpm@12.30.1`) and Docker for the database. The code is in the folder `eight-blocks` on your computer, with every step of its history. In that folder:
 
 ```bash
-git fetch && git switch mobile-next     # until it is merged, both apps and everything new are on this branch
+git fetch && git switch overhaul     # once it is merged: git switch main && git pull
 pnpm install && docker compose up -d
 pnpm demo
 ```
@@ -42,6 +42,8 @@ It prints two addresses. With `pnpm demo:app` or `pnpm demo:roasters` there is a
 **The name is Eight Blocks.** You decided it on December 27, 2026, and nothing waits for it anymore: buy the address, make the accounts, print. *A trademark is the right to be the only one who sells a kind of thing under a name.* You know the one risk, and you take it: the owner of EIGHT O’CLOCK coffee went against the name EIGHT50 COFFEE on December 22, and could write to us too. Two habits cost nothing and keep the names apart: never write “Eight Blocks Coffee”, and no digit 8. If a letter from a lawyer ever comes, do not answer it alone. What we found stands in `brand-name.md` of the project.
 
 - [x] **GitHub.** The repository is there: `mmson6/eight-blocks`, public since December 31, so its tests cost nothing. They start there by themselves for each pull request (“Actions”), also in Safari's engine, and at night in Firefox and on Android. If something is red there, tell me. When it is private again (before launch), GitHub gives it [$12 of machine time a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), about 2,000 minutes. One full run takes about 125, and up to 110 more when something has changed that both apps are made of. A minute on a Mac counts ten times, so one build for an iPhone and an iPad takes 200 to 450. The runs at night (`weekly.yml`) then have to go back to once a month.
+- [ ] **The overhaul goes in.** Look at the demo first (part 1). Then open [pull request 2](https://github.com/mmson6/eight-blocks/pull/2), press the arrow beside the green button, choose “Create a merge commit” and press it. Not “Squash”: then each step keeps its story. From then on everybody works on `main`.
+- [ ] **Protect `main`,** right after that, so that nobody, and no agent, puts anything there without green tests. In a public repository it is free: [Settings › Rules › Rulesets](https://github.com/mmson6/eight-blocks/settings/rules) › “New branch ruleset”. Name it `main`, set “Enforcement status” to Active, under “Target branches” add the default branch. Switch on “Require a pull request before merging” (0 approvals, because nobody can approve their own) and “Require status checks to pass”, and add `code`, `tests`, `browser (computer)` and `browser (iphone)` there.
 - [ ] **Its address on the internet.** The code says `eightblocks.market`, [$44 a year](https://www.namesilo.com/tld/market). `eightblocks.app` is [$17](https://www.namesilo.com/tld/app). Both were free on December 26, and both leave out the word coffee, so that nobody thinks of EIGHT O’CLOCK COFFEE. If you take another one, tell me: it is one command. Then let Cloudflare look after it (free plan, “Add a domain”, and type their two name servers at the shop where you bought it). Email, files and the site itself need it.
 - [ ] **A mailbox** for `help@` and `hello@eightblocks.market`: Cloudflare › Email Routing forwards them to your Gmail [for free](https://developers.cloudflare.com/email-service/platform/pricing/).
 - [ ] **The accounts.** Use the new email address and an app for the second step of signing in. None needs a company.
