@@ -1622,11 +1622,11 @@ begin
     where c.before is distinct from c.after
     on conflict (listing_id, field, already_live) where status = 'waiting'
       do update set new_value = excluded.new_value, asked_by = excluded.asked_by;
-    -- What they had wished for before this is not wanted anymore.
-    delete from page_change c where c.listing_id = new.id and c.status = 'waiting' and not c.already_live
-      and ((c.field = 'name' and old.name is distinct from new.name) or (c.field = 'phone' and old.phone is distinct from new.phone)
-        or (c.field = 'address' and (old.street, old.city, old.postal_code) is distinct from (new.street, new.city, new.postal_code)));
   end if;
+  -- What they had wished for before this is not wanted anymore.
+  delete from page_change c where c.listing_id = new.id and c.status = 'waiting' and not c.already_live
+    and ((c.field = 'name' and old.name is distinct from new.name) or (c.field = 'phone' and old.phone is distinct from new.phone)
+      or (c.field = 'address' and (old.street, old.city, old.postal_code) is distinct from (new.street, new.city, new.postal_code)));
   return new;
 end $$;
 

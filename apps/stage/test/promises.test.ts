@@ -320,11 +320,20 @@ describe.skipIf(!adminUrl)("promises of a shop", () => {
     const daysOff = (ana: Browser) =>
       ana.call(addDaysOff, { params, body: { from: "2027-04-21", until: "2027-04-25", reason: null } });
 
-    it.each<[string, (ana: Browser) => Promise<unknown>, string]>([
-      ["days off after “All roasted”", daysOff, "2027-04-28T15:00:00.000Z"],
-      ["other days from now on", onlyFridays, `${friday}T15:00:00.000Z`],
-      ["it opens at noon from now on", fromNoon, "2027-04-21T18:00:00.000Z"],
-    ])("%s: it is ready when the door is open again, and they read it", async (_, change, at) => {
+    const closedToday = async (ana: Browser) => {
+      await at("2027-04-21T10:15:00-05:00");
+      await ana.call(setOtherDay, {
+        params: { shop, day: "2027-04-21" },
+        body: { isClosed: true, opens: null, closes: null, note: null },
+      });
+    };
+
+    it.each<[string, (ana: Browser) => Promise<unknown>, string, string]>([
+      ["days off after “All roasted”", daysOff, "2027-04-28T15:00:00.000Z", "new_time"],
+      ["closed today, said after the hour", closedToday, "2027-04-22T15:00:00.000Z", "other_hours"],
+      ["other days from now on", onlyFridays, `${friday}T15:00:00.000Z`, "new_time"],
+      ["it opens at noon from now on", fromNoon, "2027-04-21T18:00:00.000Z", "new_time"],
+    ])("%s: it is ready when the door is open again, and they read it", async (_, change, at, letter) => {
       const d = await dana();
       await stage.given.until({ number: d.number, status: "roasted" });
       await change(await stage.team("ana"));
@@ -332,7 +341,7 @@ describe.skipIf(!adminUrl)("promises of a shop", () => {
       const { pickupFrom } = await d.browser.call(getOrder, { params: d.params });
       expect(pickupFrom).toBe(at);
       const [mail] = await stage.given.mails({ to: d.email });
-      expect(mail?.template).toBe("new_time");
+      expect(mail?.template).toBe(letter);
     });
 
     it("the usual hours again after the day that was planned first: the day that they read stays", async () => {

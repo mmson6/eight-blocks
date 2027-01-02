@@ -75,15 +75,15 @@ const shopAt = async (tx: Tx, id: string): Promise<MenuShop> => {
 async function waitForTheDoor(tx: Tx, shop: MenuShop, days: Days, now: Date): Promise<Later[]> {
   const later: Later[] = [];
   for (const { id, planned, pickupFrom: was } of await tx.otherDays.roastsReadyIn(shop.id, days)) {
-    // An hour that is over does not come back, and the one that we have named since then stays. Otherwise all of them would be late at once.
+    // We never name an hour that is over, and one that we have named since then stays. Otherwise all of them would be late at once.
     const at = readyWhenOpen(shop, planned > now ? planned : was);
-    if (was <= now || at.getTime() === was.getTime()) continue;
+    if (at <= now || at.getTime() === was.getTime()) continue;
     await tx.otherDays.readyFrom(id, { at, planned });
     later.push({ roastId: id, was, at });
   }
   for (const { id, readyBy: was } of await tx.otherDays.ownHoursIn(shop.id, days)) {
     const at = readyWhenOpen(shop, was);
-    if (was <= now || at.getTime() === was.getTime()) continue;
+    if (at <= now || at.getTime() === was.getTime()) continue;
     await tx.orders.promise(id, at);
     later.push({ orderId: id, was, at });
   }
