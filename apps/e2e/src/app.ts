@@ -71,10 +71,14 @@ export class Phone<Id extends string = ScreenId> {
     return this.os === "ios" ? iphone : android;
   }
 
-  /** So much time goes by. What the app asks for in five seconds is answered before the next five begin, on a slow machine as well. */
+  /**
+   * So much time goes by. What the app asks for in five seconds is answered before the next five begin, on a slow machine as well. Ten minutes go by
+   * in forty longer steps, or a slow machine needs more than the minute that a test has.
+   */
   async wait(seconds: number): Promise<void> {
-    for (let left = seconds; left > 0; left -= 5) {
-      await this.page.clock.runFor(Math.min(left, 5) * 1000);
+    const step = Math.max(5, seconds / 40);
+    for (let left = seconds; left > 0; left -= step) {
+      await this.page.clock.runFor(Math.min(left, step) * 1000);
       await quiet(this.page);
     }
   }
