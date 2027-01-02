@@ -11,7 +11,7 @@ There are two, both written in React Native with Expo, and each is one app for A
 
 They live beside the website and import nothing of it ([0032](decisions/0032-the-app-stands-beside-the-website.md)). They ask the same calls, with the same accounts ([0031](decisions/0031-the-app-signs-in-and-pays.md)). What both need lies in `packages/phone` ([0037](decisions/0037-one-package-for-both-apps.md)).
 
-**Where they stand, December 30, 2026.** Every screen of both is there. A test walks through each of them in a browser that looks like the phone or the tablet, and flows walk through them in simulated phones, iPads and tablets on GitHub's machines. Nobody has held them in the hand yet. What that leaves open is part 7.
+**Where they stand, January 2, 2027.** Every screen of both is there. A test walks through each of them in a browser that looks like the phone or the tablet, and flows walk through them in simulated phones, iPads and tablets on GitHub's machines. After the overhaul all flows of both pass on Android. On the iPhone both start, and a whole purchase passes. The rest of the flows there has to run once more (`native/iphone-1`, `native/iphone-roasters-1`): on that day the Macs at GitHub were too slow for it. Nobody has held them in the hand yet. What that leaves open is part 7.
 
 ## 1. Look at them
 
